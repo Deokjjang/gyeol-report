@@ -1,0 +1,339 @@
+/**
+ * 「남이 본 나」 v2 측정 엔진(docs/mirror/SPEC.md 「측정 설계」 · 「친구 흐름」 · 「기록과 결 보고서」 · 「이름 사전」). 순수 함수만 둔다.
+ * 답은 레벨 0~3(그 면 100% 쪽으로 기운 정도)으로 저장한다. 점수 = 0 · 33 · 67 · 100. null = 「잘 모르겠어요」(친구만, 어디에도 넣지 않는다).
+ */
+import { BALANCED_NAME, NAME_DICT, WORDS, WORD_PICK } from "../../data/mirror/names";
+import {
+  BASE_FACETS, FACETS, FACET_BY_ID, HIDDEN_QUESTIONS, HUMOR_FACETS, MAIN_FACETS, QUESTIONS, QUESTION_BY_ID, questionsOf,
+  type FacetId, type Question,
+} from "../../data/mirror/questions";
+import { hash32, seededShuffle } from "./hash";
+
+export type Level = 0 | 1 | 2 | 3;
+export const LEVEL_SCORE: readonly number[] = [0, 33, 67, 100];
+export type Closeness = 1 | 2 | 3;
+export const CLOSENESS_LABEL: Readonly<Record<Closeness, string>> = { 1: "아는 사이", 2: "친구", 3: "가까운 사이" };
+
+export const PER_FACET = 5;
+export const ROUND_SIZE = MAIN_FACETS.length; // 17
+export const MAX_ROUNDS = PER_FACET; // 한 친구 최대 85
+export const SELF_MAIN_COUNT = MAIN_FACETS.length * PER_FACET; // 85
+export const OPEN_STEPS = { words: 17, domains: 51, full: 85 } as const;
+export const DIFF_POINTS = 20;
+export const SPLIT_POINTS = 25;
+export const GROUP_MIN_PEOPLE = 3;
+export const DOMAIN_MIN_ANSWERS = 6;
+
+/** 답 하나. version이 지금 문항 버전과 다르면 계산에서 빠진다(옛 답은 보관만). */
+export type Answer = { questionId: string; version: number; level: Level | null };
+/** 내 답: 문항 id → 답(최신 시도만). */
+export type SelfAnswers = ReadonlyMap<string, Answer>;
+export type FriendSession = { id: string; closeness: Closeness; ownerDevice?: boolean; answers: readonly Answer[] };
+
+const isCurrent = (a: Answer): boolean => QUESTION_BY_ID.get(a.questionId)?.version === a.version;
+const scored = (a: Answer): a is Answer & { level: Level } => a.level !== null && isCurrent(a);
+const facetOf = (a: Answer): FacetId => QUESTION_BY_ID.get(a.questionId)!.facet;
+export const mean = (xs: readonly number[]): number | null => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
+export const round = (x: number | null): number | null => (x === null ? null : Math.round(x));
+
+/** 화면에서 고른 점 → 레벨. side = 고른 행동(a · b), strong = 끝의 큰 점. */
+export function levelOf(q: Pick<Question, "key">, side: "a" | "b", strong: boolean): Level {
+  return side === q.key ? (strong ? 3 : 2) : strong ? 0 : 1;
+}
+/** 레벨 → 화면 점(되돌아가 보여 줄 때). */
+export function pickOf(q: Pick<Question, "key">, level: Level): { side: "a" | "b"; strong: boolean } {
+  const toward = level >= 2, other = q.key === "a" ? "b" : "a";
+  return { side: toward ? q.key : other, strong: level === 3 || level === 0 };
+}
+
+export const counted = (sessions: readonly FriendSession[]): FriendSession[] => sessions.filter(s => !s.ownerDevice);
+
+// ── 점수 ────────────────────────────────────────────────
+
+/** 내 면 점수: 그 면 5문항이 다 있을 때 평균(0~100), 아니면 null. */
+export function selfScores(self: SelfAnswers): Record<FacetId, number | null> {
+  const out = {} as Record<FacetId, number | null>;
+  for (const f of FACETS) {
+    const levels = questionsOf(f.id).map(q => self.get(q.id)).filter((a): a is Answer & { level: Level } => !!a && scored(a)).map(a => LEVEL_SCORE[a.level]);
+    out[f.id] = levels.length === PER_FACET ? mean(levels) : null;
+  }
+  return out;
+}
+export const selfMainDone = (self: SelfAnswers): boolean => MAIN_FACETS.every(f => questionsOf(f).every(q => { const a = self.get(q.id); return !!a && scored(a); }));
+export const selfHiddenDone = (self: SelfAnswers): boolean => HIDDEN_QUESTIONS.every(q => { const a = self.get(q.id); return !!a && scored(a); });
+
+/** 친구 한 사람의 면 점수와 답 수(답한 문항 평균). */
+export function personFacets(session: FriendSession): Map<FacetId, { score: number; n: number }> {
+  const by = new Map<FacetId, number[]>();
+  for (const a of session.answers) if (scored(a)) { const f = facetOf(a); by.set(f, [...(by.get(f) ?? []), LEVEL_SCORE[a.level]]); }
+  return new Map([...by].map(([f, xs]) => [f, { score: mean(xs)!, n: xs.length }]));
+}
+const weight = (n: number): number => n / (n + 1);
+
+export type OthersFacet = { score: number; answers: number; people: number; spread: number };
+/** 남이 본 나: 사람 단위 가중 평균(가중치 n/(n+1)). 주인 기기 세션은 뺀다. */
+export function othersScores(sessions: readonly FriendSession[]): Partial<Record<FacetId, OthersFacet>> {
+  const acc = new Map<FacetId, { ws: number; w: number; answers: number; scores: number[] }>();
+  for (const s of counted(sessions)) for (const [f, { score, n }] of personFacets(s)) {
+    const cur = acc.get(f) ?? { ws: 0, w: 0, answers: 0, scores: [] };
+    cur.ws += weight(n) * score; cur.w += weight(n); cur.answers += n; cur.scores.push(score);
+    acc.set(f, cur);
+  }
+  const out: Partial<Record<FacetId, OthersFacet>> = {};
+  for (const [f, c] of acc) out[f] = { score: c.ws / c.w, answers: c.answers, people: c.scores.length, spread: Math.max(...c.scores) - Math.min(...c.scores) };
+  return out;
+}
+
+/** 문항 일치 = 100 − |내 점수 − 친구 점수|. */
+export const itemAgreement = (self: Level, friend: Level): number => 100 - Math.abs(LEVEL_SCORE[self] - LEVEL_SCORE[friend]);
+
+/** 친구 한 사람의 일치율: 면별 문항 일치 평균 → 면끼리 평균. 비교할 답이 없으면 null. */
+export function personAgreement(self: SelfAnswers, session: FriendSession): { rate: number; n: number } | null {
+  const by = new Map<FacetId, number[]>();
+  let n = 0;
+  for (const a of session.answers) {
+    const mine = self.get(a.questionId);
+    if (!scored(a) || !mine || !scored(mine)) continue;
+    const f = facetOf(a);
+    by.set(f, [...(by.get(f) ?? []), itemAgreement(mine.level, a.level)]);
+    n++;
+  }
+  const rate = mean([...by.values()].map(xs => mean(xs)!));
+  return rate === null ? null : { rate, n };
+}
+
+/** 전체 일치율: 친구별 일치율을 사람 단위 같은 가중치(n/(n+1), n = 그 사람이 비교된 답 수)로 평균. */
+export function overallAgreement(self: SelfAnswers, sessions: readonly FriendSession[]): number | null {
+  let ws = 0, w = 0;
+  for (const s of counted(sessions)) { const p = personAgreement(self, s); if (p) { ws += weight(p.n) * p.rate; w += weight(p.n); } }
+  return w ? ws / w : null;
+}
+
+// ── 개수 · 열림 단계 ─────────────────────────────────────
+
+/** 문항별로 모인 친구 답 수(잘 모르겠어요 · 주인 기기 · 옛 버전 제외). */
+export function answerCounts(sessions: readonly FriendSession[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const s of counted(sessions)) for (const a of s.answers) if (scored(a)) out.set(a.questionId, (out.get(a.questionId) ?? 0) + 1);
+  return out;
+}
+export function facetAnswerCounts(sessions: readonly FriendSession[]): Record<FacetId, number> {
+  const out = Object.fromEntries(FACETS.map(f => [f.id, 0])) as Record<FacetId, number>;
+  for (const [id, n] of answerCounts(sessions)) out[QUESTION_BY_ID.get(id)!.facet] += n;
+  return out;
+}
+export const friendAnswerTotal = (sessions: readonly FriendSession[]): number => [...answerCounts(sessions).values()].reduce((s, n) => s + n, 0);
+/** 비교 분석까지 남은 개수: 17면 각각 5개까지 모자란 답의 합. 0이면 열림. */
+export function remainingToFull(sessions: readonly FriendSession[]): number {
+  const c = facetAnswerCounts(sessions);
+  return MAIN_FACETS.reduce((s, f) => s + Math.max(0, PER_FACET - c[f]), 0);
+}
+/** 답한 사람(1개 이상) 수, 친밀도별 사람 수. */
+export function people(sessions: readonly FriendSession[]): { total: number; byCloseness: Record<Closeness, number> } {
+  const byCloseness: Record<Closeness, number> = { 1: 0, 2: 0, 3: 0 };
+  let total = 0;
+  for (const s of counted(sessions)) if (s.answers.some(scored)) { total++; byCloseness[s.closeness]++; }
+  return { total, byCloseness };
+}
+
+export type OpenState = {
+  answers: number; remaining: number;
+  words: boolean; // 17: 친구별 일치율 · 친구 단어
+  domains: string[]; // 51: 「남이 본 나」가 열린 영역(면 2개 합쳐 답 6개 이상)
+  full: boolean; // 85(17면 각각 5개): 면별 전체 비교 · 남이 본 나 이름 · 유머 · 맞춤 · 조하리 · 가까운 관계
+  closenessGroups: Closeness[]; // 3명 이상인 친밀도 묶음
+  closer: boolean; // 「가까울수록 보이는 나」: 아는 사이 · 가까운 사이 둘 다 3명 이상
+};
+export function openState(sessions: readonly FriendSession[]): OpenState {
+  const answers = friendAnswerTotal(sessions), remaining = remainingToFull(sessions), fc = facetAnswerCounts(sessions);
+  const groups = [...new Set(FACETS.filter(f => f.friend).map(f => f.group))];
+  const domains = answers >= OPEN_STEPS.domains
+    ? groups.filter(g => { const fs = FACETS.filter(f => f.group === g); return fs.length === 2 && fs.reduce((s, f) => s + fc[f.id], 0) >= DOMAIN_MIN_ANSWERS; })
+    : [];
+  const by = people(sessions).byCloseness;
+  const closenessGroups = ([1, 2, 3] as const).filter(c => by[c] >= GROUP_MIN_PEOPLE);
+  return { answers, remaining, words: answers >= OPEN_STEPS.words, domains, full: remaining === 0, closenessGroups, closer: by[1] >= GROUP_MIN_PEOPLE && by[3] >= GROUP_MIN_PEOPLE };
+}
+
+// ── 문항 배정 · 순서 ─────────────────────────────────────
+
+const groupOf = (q: Question): string => FACET_BY_ID.get(q.facet)!.group;
+/** 같은 영역이 연달아 나오지 않게 놓는다(남은 게 가장 많은 영역부터, 같으면 섞은 순서). prev = 바로 앞 문항의 영역. */
+function spread(list: readonly Question[], seed: string, prev: string | null = null): Question[] {
+  const left = seededShuffle(list, seed), out: Question[] = [];
+  let last = prev;
+  while (left.length) {
+    const count = new Map<string, number>();
+    for (const q of left) count.set(groupOf(q), (count.get(groupOf(q)) ?? 0) + 1);
+    let best = -1;
+    for (let i = 0; i < left.length; i++) {
+      if (groupOf(left[i]) === last && left.some(q => groupOf(q) !== last)) continue;
+      if (best < 0 || count.get(groupOf(left[i]))! > count.get(groupOf(left[best]))!) best = i;
+    }
+    const [q] = left.splice(best, 1);
+    out.push(q);
+    last = groupOf(q);
+  }
+  return out;
+}
+
+/** 내 85문항 순서: 17문항씩 다섯 바퀴(바퀴마다 면 1문항씩). 같은 사람은 늘 같은 순서. */
+export function selfOrder(seed: string): Question[] {
+  const out: Question[] = [];
+  for (let r = 0; r < PER_FACET; r++) {
+    const batch = MAIN_FACETS.map(f => questionsOf(f)[r]);
+    out.push(...spread(batch, `${seed}:self:${r}`, out.length ? groupOf(out[out.length - 1]) : null));
+  }
+  return out;
+}
+/** 나만 아는 나 15문항 순서(면을 번갈아). */
+export function hiddenOrder(seed: string): Question[] {
+  return [0, 1, 2, 3, 4].flatMap(r => seededShuffle(HIDDEN_QUESTIONS.filter(q => questionsOf(q.facet)[r] === q), `${seed}:hidden:${r}`));
+}
+/** 위아래 순서(a 먼저 / b 먼저). 문항마다 섞고 같은 사람에게는 늘 같다. */
+export const optionOrder = (seed: string, questionId: string): readonly ["a", "b"] | readonly ["b", "a"] => (hash32(`${seed}:opt:${questionId}`) & 1 ? ["b", "a"] : ["a", "b"]);
+
+/**
+ * 친구 한 번(17문항): 면마다 1문항, 그 면에서 주인에게 답이 가장 적게 모인 문항부터(같으면 시드 순).
+ * asked = 이 친구가 지금 세션에서 이미 받은 문항(답 · 잘 모르겠어요 모두). 그 면을 다 받았으면 빠진다. 같은 영역이 연달아 나오지 않게 섞는다.
+ */
+export function pickRound(opts: { asked: ReadonlySet<string>; counts: ReadonlyMap<string, number>; seed: string }): Question[] {
+  const picked = MAIN_FACETS.flatMap(f => {
+    const left = questionsOf(f).filter(q => !opts.asked.has(q.id));
+    if (!left.length) return [];
+    const key = (q: Question) => [opts.counts.get(q.id) ?? 0, hash32(`${opts.seed}:pick:${q.id}`)] as const;
+    return [left.reduce((best, q) => { const a = key(q), b = key(best); return a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]) ? q : best; })];
+  });
+  return spread(picked, `${opts.seed}:round:${opts.asked.size}`);
+}
+/** 친구에게 더 낼 문항이 남았나(최대 85). */
+export const canAskMore = (asked: ReadonlySet<string>): boolean => asked.size < SELF_MAIN_COUNT;
+
+// ── 단계 이름 ────────────────────────────────────────────
+
+/** 내 측정 중 17문항마다: 1 빛의 구름 · 2 빅뱅 · 3 첫 별들 · 4 성운 · 5 은하. 0은 아직. */
+export const SELF_STAGES = ["", "빛의 구름", "빅뱅", "첫 별들", "성운", "은하"] as const;
+export const selfStage = (answered: number): number => Math.min(5, Math.floor(answered / ROUND_SIZE));
+/** 친구 은하 단계: 받은 문항 17 별 · 34 성단 · 51 성운 · 68 은하 · 85 완성 은하. */
+export const FRIEND_STAGES = ["", "별", "성단", "성운", "은하", "완성 은하"] as const;
+export const friendStage = (asked: number): number => Math.min(5, Math.floor(asked / ROUND_SIZE));
+
+// ── 해석 ────────────────────────────────────────────────
+
+/** 5구간: 0 = 0~19 … 4 = 80~100. */
+export const band = (score: number): 0 | 1 | 2 | 3 | 4 => (score >= 80 ? 4 : score >= 60 ? 3 : score >= 40 ? 2 : score >= 20 ? 1 : 0);
+export const differs = (self: number, others: number): boolean => Math.abs(self - others) >= DIFF_POINTS;
+export const friendsSplit = (o: Pick<OthersFacet, "spread" | "people">): boolean => o.people >= 2 && o.spread > SPLIT_POINTS;
+
+export type AttachmentType = "secure" | "anxious" | "avoidant" | "fearful";
+export const ATTACHMENT_LABEL: Readonly<Record<AttachmentType, string>> = { secure: "안정형", anxious: "불안형", avoidant: "회피형", fearful: "불안-회피형" };
+/** 가까운 관계 4유형: 확인(불안) × 거리(회피). 둘 다 40~60이면 near(「~에 가까워요」). */
+export function attachment(check: number, dist: number): { type: AttachmentType; near: boolean } {
+  const hi = (x: number) => x >= 50;
+  const type: AttachmentType = hi(check) ? (hi(dist) ? "fearful" : "anxious") : hi(dist) ? "avoidant" : "secure";
+  return { type, near: check >= 40 && check <= 60 && dist >= 40 && dist <= 60 };
+}
+export type FocusType = "attack" | "defend" | "allround" | "easy";
+export const FOCUS_LABEL: Readonly<Record<FocusType, string>> = { attack: "공격형", defend: "수비형", allround: "전천후", easy: "유유자적" };
+/** 얻기 × 지키기 4칸. */
+export function focusType(gain: number, guard: number): FocusType {
+  return gain >= 50 ? (guard >= 50 ? "allround" : "attack") : guard >= 50 ? "defend" : "easy";
+}
+/** 유머 대표 스타일: 4면 중 가장 높은 면(같으면 표 순서). */
+export function humorStyle(scores: Partial<Record<FacetId, number | null>>): FacetId | null {
+  let best: FacetId | null = null;
+  for (const f of HUMOR_FACETS) { const s = scores[f]; if (s != null && (best === null || s > scores[best]!)) best = f; }
+  return best;
+}
+
+// ── 이름 ────────────────────────────────────────────────
+
+export type GyeolName = { text: string; noun: { facet: FacetId; side: "high" | "low" } | null; phrase: { facet: FacetId; side: "high" | "low"; pick: 0 | 1 } | null };
+/**
+ * 이름: 기본 10면 중 50에서 가장 먼 면 → 명사, 두 번째로 먼 면 → 앞 구절. 모든 면이 50±15 안이면 균형가.
+ * 구절 ① · ② 선택은 사람(seed)마다 고정. 같은 거리면 표 순서. 10면이 다 없으면 null.
+ */
+export function nameOf(scores: Partial<Record<FacetId, number | null>>, seed: string): GyeolName | null {
+  const list = BASE_FACETS.map(f => ({ f, s: scores[f] }));
+  if (list.some(x => x.s == null)) return null;
+  const ranked = [...list].sort((x, y) => Math.abs(y.s! - 50) - Math.abs(x.s! - 50) || BASE_FACETS.indexOf(x.f) - BASE_FACETS.indexOf(y.f));
+  if (Math.abs(ranked[0].s! - 50) <= 15) return { text: BALANCED_NAME, noun: null, phrase: null };
+  const side = (s: number): "high" | "low" => (s >= 50 ? "high" : "low");
+  const n = ranked[0], p = ranked[1], nSide = side(n.s!), pSide = side(p.s!);
+  const pick = (hash32(`${seed}:phrase:${p.f}:${pSide}`) & 1) as 0 | 1;
+  const text = `${NAME_DICT[p.f]![pSide].phrases[pick]} ${NAME_DICT[n.f]![nSide].noun}`;
+  return { text, noun: { facet: n.f, side: nSide }, phrase: { facet: p.f, side: pSide, pick } };
+}
+/** 남이 본 나 점수 표(이름 · 비교용). */
+export const othersScoreMap = (o: Partial<Record<FacetId, OthersFacet>>): Partial<Record<FacetId, number>> =>
+  Object.fromEntries(Object.entries(o).map(([f, v]) => [f, v!.score]));
+
+// ── MBTI 비교 ────────────────────────────────────────────
+
+export const MBTI_TYPES = ["ISTJ", "ISFJ", "INFJ", "INTJ", "ISTP", "ISFP", "INFP", "INTP", "ESTP", "ESFP", "ENFP", "ENTP", "ESTJ", "ESFJ", "ENFJ", "ENTJ"] as const;
+export type Mbti = typeof MBTI_TYPES[number];
+/** 글자 → [면, 그 글자가 100% 쪽인가]. E-사교 높음, N-상상 높음, F-공감 높음, J-계획 높음. */
+const MBTI_AXIS: Readonly<Record<string, readonly [FacetId, boolean]>> = {
+  E: ["soc", true], I: ["soc", false], N: ["imag", true], S: ["imag", false], F: ["emp", true], T: ["emp", false], J: ["plan", true], P: ["plan", false],
+};
+export type MbtiFit = "same" | "slightly-opposite" | "opposite";
+export const MBTI_FIT_LABEL: Readonly<Record<MbtiFit, string>> = { same: "같은 방향", "slightly-opposite": "살짝 반대", opposite: "반대" };
+export function mbtiFit(letter: string, score: number): MbtiFit {
+  const [, high] = MBTI_AXIS[letter];
+  const toward = high ? score >= 50 : score < 50;
+  return toward ? "same" : score >= 40 && score <= 60 ? "slightly-opposite" : "opposite";
+}
+export function mbtiCompare(mbti: Mbti, self: Partial<Record<FacetId, number | null>>, others?: Partial<Record<FacetId, number>>) {
+  return [...mbti].map(letter => {
+    const facet = MBTI_AXIS[letter][0], s = self[facet] ?? null, o = others?.[facet] ?? null;
+    return { letter, facet, self: s, selfFit: s === null ? null : mbtiFit(letter, s), others: o, othersFit: o === null ? null : mbtiFit(letter, o) };
+  });
+}
+
+// ── 단어 ────────────────────────────────────────────────
+
+/** 칩 순서(사람마다 섞음, 같은 사람은 늘 같음). 값은 WORDS 번호. */
+export const wordOrder = (seed: string): number[] => seededShuffle(WORDS.map((_, i) => i), `${seed}:words`);
+export const validWords = (picks: readonly number[]): boolean =>
+  picks.length === WORD_PICK && new Set(picks).size === WORD_PICK && picks.every(i => Number.isInteger(i) && i >= 0 && i < WORDS.length);
+/** 친구 단어 빈도(주인 기기 제외). 많은 순, 같으면 번호 순. */
+export function wordFrequency(picks: readonly { ownerDevice?: boolean; words: readonly number[] }[]): { word: number; count: number }[] {
+  const c = new Map<number, number>();
+  for (const p of picks) if (!p.ownerDevice) for (const w of p.words) c.set(w, (c.get(w) ?? 0) + 1);
+  return [...c].map(([word, count]) => ({ word, count })).sort((a, b) => b.count - a.count || a.word - b.word);
+}
+
+// ── 측정 스냅샷(유료 연결부 1) ─────────────────────────────
+
+export const SNAPSHOT_SCHEMA = 1;
+/** 유료가 읽는 측정 스냅샷. 다시 하기마다 새로 만들고 이전 것은 보관한다. 유료 리포트는 발행 때 쓴 스냅샷 id를 기록한다. */
+export type MeasureSnapshot = {
+  schema: typeof SNAPSHOT_SCHEMA;
+  userId: string;
+  attempt: number;
+  measuredAt: string;
+  itemVersions: Record<string, number>;
+  self: Record<FacetId, number | null>;
+  others: Partial<Record<FacetId, number>>;
+  answersByFacet: Record<FacetId, number>;
+  people: number;
+  peopleByCloseness: Record<Closeness, number>;
+  selfWords: number[];
+  friendWords: { word: number; count: number }[];
+  mbti: Mbti | null;
+};
+export function buildSnapshot(input: {
+  userId: string; attempt: number; measuredAt: string; self: SelfAnswers; sessions: readonly FriendSession[];
+  selfWords: readonly number[]; friendWords: readonly { ownerDevice?: boolean; words: readonly number[] }[]; mbti: Mbti | null;
+}): MeasureSnapshot {
+  const others = othersScores(input.sessions), p = people(input.sessions);
+  return {
+    schema: SNAPSHOT_SCHEMA, userId: input.userId, attempt: input.attempt, measuredAt: input.measuredAt,
+    itemVersions: Object.fromEntries(QUESTIONS.map(q => [q.id, q.version])),
+    self: selfScores(input.self), others: othersScoreMap(others), answersByFacet: facetAnswerCounts(input.sessions),
+    people: p.total, peopleByCloseness: p.byCloseness, selfWords: [...input.selfWords], friendWords: wordFrequency(input.friendWords), mbti: input.mbti,
+  };
+}
+
+/** 은하 시드: 내 은하는 사용자, 친구 은하는 그 세션 고유값. 다시 그려도 같다. */
+export const galaxySeed = (key: string): number => hash32(`mirror-galaxy:${key}`);

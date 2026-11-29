@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MIRROR_FACETS, MIRROR_FACET_IDS, MIRROR_ITEMS } from "../../../src/data/mirror/items";
+import { QUESTIONS } from "../../../src/data/mirror/questions";
 import { fillName, friendSentence } from "../../../src/lib/mirror/text";
 import { optionOrder, pickBundle, selfQuizOrder } from "../../../src/lib/mirror/order";
 
@@ -15,17 +14,8 @@ describe("문항 데이터", () => {
     for (const f of MIRROR_FACET_IDS) expect(MIRROR_ITEMS.filter(i => i.facet === f).map(i => i.id)).toEqual([1, 2, 3, 4, 5].map(n => `${f}-${n}`));
     expect(MIRROR_ITEMS.every(i => i.version === 1)).toBe(true);
   });
-  it("자가용 문장은 SPEC 「60문항 초안」 표와 글자 하나까지 같다", () => {
-    const spec = readFileSync(join(process.cwd(), "docs/mirror/SPEC.md"), "utf8");
-    const section = spec.slice(spec.indexOf("## 60문항 초안"), spec.indexOf("## 별자리 모양"));
-    const rows = section.split("\n").filter(l => /^\| \d+ \| /.test(l)).map(l => l.split("|").slice(1, -1).map(c => c.trim()));
-    expect(rows).toHaveLength(60);
-    rows.forEach(([n, facetName, situation, a, b], k) => {
-      const item = MIRROR_ITEMS[k];
-      expect(Number(n)).toBe(k + 1);
-      expect(MIRROR_FACETS.find(f => f.id === item.facet)!.name).toBe(facetName);
-      expect(item.self).toEqual({ situation, a, b });
-    });
+  it("v2 문항 1~60은 v1 문장과 글자 하나까지 같다(설계본 v2 「기존 60문항 그대로」)", () => {
+    expect(QUESTIONS.slice(0, 60).map(q => [q.facet, q.self, q.friend])).toEqual(MIRROR_ITEMS.map(i => [i.facet, i.self, i.friend]));
   });
   it("친구용 문장: 모든 문항에 주인 이름이 들어가고 자리표가 남지 않는다", () => {
     for (const item of MIRROR_ITEMS) {
