@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { QUESTION_BY_ID } from "../../data/mirror/questions";
 import type { Answer, Level, Mbti, SelfAnswers } from "../../lib/mirror/measure";
 import { onTrialHost } from "../../lib/mirror/trial";
+import type { CardState } from "../../lib/mirror/card";
 import type { SkyView } from "../../lib/mirror/friend";
 
 export type ProfileView = {
@@ -12,7 +13,7 @@ export type ProfileView = {
 export type SelfView = { attempt: number; mainCompletedAt: string | null; everCompleted: boolean; words: number[] | null; seed: string; answers: Record<string, Level> };
 export type SessionView =
   | { account: "guest" }
-  | { account: "needs_consent" | "member"; provider: "kakao" | "google"; policy: { terms: string; privacy: string }; prefillName?: string; profile: ProfileView | null; self: SelfView; sky: SkyView | null; who: { name: string; email: string | null } };
+  | { account: "needs_consent" | "member"; provider: "kakao" | "google"; policy: { terms: string; privacy: string }; prefillName?: string; profile: ProfileView | null; self: SelfView; sky: SkyView | null; card: CardState | null; who: { name: string; email: string | null } };
 export type Member = Extract<SessionView, { account: "needs_consent" | "member" }>;
 /** 화면의 답(문항 id → 레벨) → 계산용 답 지도(지금 버전). */
 export const toSelfAnswers = (answers: Readonly<Record<string, Level>>): SelfAnswers =>

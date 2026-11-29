@@ -55,6 +55,7 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
     redeemHandoff: async (hash, nowIso) => { const h = handoffs.get(hash); handoffs.delete(hash); return h && h.expiresAt > nowIso ? { deviceHash: h.deviceHash, ipKey: h.ipKey, next: h.next } : null; },
     withdraw: async () => true,
     touchSkySeen: async () => undefined,
+    saveShare: async (_u: string, line: string | null, showCount: boolean) => { profile = profile && { ...profile, shareLine: line, shareShowCount: showCount }; return true; },
     board: async () => opts.board ?? [],
     issues: async () => issues,
     publishIssue: async (_u: string, issueNo: number, stage: string, report: unknown, snap: MeasureSnapshot) => { issues.push({ issueNo, issuedAt: "2026-11-30T03:00:00Z", stage, report }); snapshots.push(snap); return true; },
@@ -202,6 +203,36 @@ describe("내 측정", () => {
     const r = await run(f, "session", { cookie: `${DEVICE_COOKIE}=${"D".repeat(43)}` });
     expect(r.headers.get("set-cookie")).toBeNull();
     expect(f.devices).toEqual([deviceHash("D".repeat(43))]);
+  });
+});
+
+describe("공유(D6)", () => {
+  it("한마디 · 친구 수: 정리해서 저장 · 20자 · 욕설 · 연락처는 400 · 빈 한마디는 기본 문장(null)", async () => {
+    const f = fakes({ snapshot: consented });
+    await post(f, "profile", profileBody());
+    const ok = await (await post(f, "share", { line: "  나는   어떤\n사람?  ", showCount: true })).json();
+    expect(ok.share).toEqual({ line: "나는 어떤 사람?", showCount: true });
+    expect((await (await run(f, "session")).json()).profile.share).toEqual({ line: "나는 어떤 사람?", showCount: true });
+    for (const bad of ["가".repeat(21), "시발 뭐야", "010-1234-5678로 연락", "me@x.com 연락"]) {
+      const r = await post(f, "share", { line: bad, showCount: false });
+      expect(r.status, bad).toBe(400);
+      expect((await r.json()).code).toBe("LINE_INVALID");
+    }
+    for (const bad of [{ line: 3, showCount: true }, { line: "a" }, {}]) expect((await post(f, "share", bad)).status).toBe(400);
+    expect((await (await post(f, "share", { line: "", showCount: false })).json()).share).toEqual({ line: null, showCount: false });
+    expect((await post(f, "share", { line: null, showCount: true })).status).toBe(200);
+    // 흔한 말은 막지 않는다.
+    expect((await post(f, "share", { line: "미친 듯이 웃긴 나", showCount: false })).status).toBe(200);
+  });
+  it("세션 카드 값: 85 + 단어 전에는 없음 · 뒤에는 보고서 머리와 같은 이름 · 일치(친구 답 17개부터) · 친구 수", async () => {
+    const friend = MAIN_QUESTIONS.slice(0, 17).map(q => ({ questionId: q.id, version: q.version, level: 2 as const }));
+    const f = fakes({ snapshot: consented, board: [{ id: "s1", closeness: 2, ownerDevice: false, galaxySeed: 9, words: [1, 2, 3], endedAt: null, asked: 17, answers: friend }] });
+    await post(f, "profile", profileBody());
+    expect((await (await run(f, "session")).json()).card).toBeNull();
+    await answerAll(f, MAIN_QUESTIONS, 2); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
+    const view = await (await run(f, "session")).json(), rec = await (await run(f, "record")).json();
+    expect(view.card).toEqual({ selfName: rec.report.names.self, othersName: null, agreement: rec.report.agreement, friends: 1 });
+    expect(view.card.agreement).toBe(100);
   });
 });
 

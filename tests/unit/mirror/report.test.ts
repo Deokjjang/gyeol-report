@@ -4,7 +4,9 @@ import { QUESTIONS, type FacetId } from "../../../src/data/mirror/questions";
 import { C, C_DROPPED, C_FIX, C_UNREVIEWED, type Variant } from "../../../src/data/mirror/reportBank";
 import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
 import { answerCounts, pickRound, type Answer, type Closeness, type FriendSession, type Level } from "../../../src/lib/mirror/measure";
-import { buildReport, fixQuoteJosa, overlap, relOf, issueDue, issueHead, reportLines, reportProblems, reportToText, slotPath, STALE_LINE, type Report } from "../../../src/lib/mirror/report";
+import { cardFace, sceneText, type CardState } from "../../../src/lib/mirror/card";
+import { galaxySvg } from "../../../src/lib/mirror/galaxy";
+import { buildReport, cardState, fixQuoteJosa, overlap, relOf, issueDue, issueHead, reportLines, reportProblems, reportToText, slotPath, STALE_LINE, type Report } from "../../../src/lib/mirror/report";
 
 type P = Partial<Record<FacetId, number>>;
 const lvl = (t: number, r: () => number): Level => Math.max(0, Math.min(3, Math.round((t / 100) * 3 + (r() - 0.5) * 1.1))) as Level;
@@ -223,5 +225,52 @@ describe("호 발행", () => {
     expect(reportProblems(second, first)).toEqual([]);
     expect(second.held.length).toBeGreaterThan(0);
     expect(second.sections[0].key).toBe("summary");
+  });
+});
+
+describe("공유 카드(D6)", () => {
+  const face = (state: CardState, extra: Partial<Parameters<typeof cardFace>[0]> = {}) => cardFace({ handle: "minji.k", state, showCount: false, line: null, ...extra });
+  it("단계별 큰 글씨 / 작은 글씨: 친구 답 전 이름 / 「내가 본 나」 · 일치 68% / 「일치」 · 비교 분석 뒤 이름 두 줄 / 「68% 일치」", () => {
+    expect(face({ selfName: "설명은 세 줄까지만 듣는 몽상가", othersName: null, agreement: null, friends: 0 })).toMatchObject({ big: ["설명은 세 줄까지만 듣는 몽상가"], labels: null, small: "내가 본 나", count: null });
+    expect(face({ selfName: "A", othersName: null, agreement: 68, friends: 2 })).toMatchObject({ big: ["68%"], small: "일치" });
+    expect(face({ selfName: "A", othersName: "B", agreement: 68, friends: 6 })).toMatchObject({ big: ["A", "B"], labels: ["내가 본 나", "남이 본 나"], small: "68% 일치" });
+    const all = JSON.stringify([face({ selfName: "A", othersName: null, agreement: null, friends: 0 }), face({ selfName: "A", othersName: "B", agreement: 68, friends: 6 })]);
+    for (const gone of ["?%", "싱크로율", "×", "별 하나", "단계"]) expect(all).not.toContain(gone);
+  });
+  it("한마디 기본 「나는 어떤 사람이야?」 · 친구 수는 스위치를 켜고 친구가 있을 때만 · 주소는 gyeolreport.com/@아이디", () => {
+    const st: CardState = { selfName: "A", othersName: null, agreement: 70, friends: 3 };
+    expect(face(st)).toMatchObject({ line: "나는 어떤 사람이야?", count: null, link: "gyeolreport.com/@minji.k", handle: "@minji.k" });
+    expect(face(st, { showCount: true, line: "  나 이런   사람? " })).toMatchObject({ line: "나 이런 사람?", count: "친구 3명이 답해 줬어요" });
+    expect(face({ ...st, friends: 0 }, { showCount: true }).count).toBeNull();
+  });
+  it("카드 숫자 · 이름 = 보고서 머리(같은 함수)", () => {
+    for (const sessions of [[], friends(1, 1, seen, "c1"), friends(3, 1, seen, "c3"), friends(5, 1, seen, "c5")]) {
+      const r = make(sessions), c = cardState(selfOf(base, "s"), sessions, "u");
+      expect(c).toEqual({ selfName: r.names.self, othersName: r.names.others, agreement: r.agreement, friends: r.people });
+    }
+  });
+  it("장면 공유: 친구 쪽 선택이 2명 이상 답한 문항만 · 문장은 친구에게 보인 문장 그대로(주어 = 이름) · 보고서 장면과 같은 n · k", () => {
+    const r = make(friends(6, 5, seen, "sc"));
+    const shared = r.sections.filter(s => s.share);
+    expect(shared.length).toBeGreaterThan(0);
+    for (const s of shared) {
+      const x = s.share!, t = sceneText(x, "민지")!;
+      expect(x.n).toBeGreaterThanOrEqual(2);
+      expect(s.scenes!.join(" ")).toContain(`친구 ${x.n}명 중 ${x.k}명`);
+      expect(t.count).toBe(`친구 ${x.n}명 중 ${x.k}명`);
+      expect(t.text.startsWith("민지")).toBe(true);
+      expect(t.text).not.toMatch(/\{|undefined/);
+    }
+    expect(sceneText({ q: "soc-2", side: "b", n: 1, k: 1 }, "민지")).toBeNull();
+    expect(sceneText({ q: "gain-1", side: "a", n: 3, k: 2 }, "민지")).toBeNull();
+    expect(sceneText({ q: "soc-2", side: "a", n: 3, k: 2 }, "민지")!.text).toBe("민지는 모임이 끝나고 나면 아직 텐션이 남아 있다");
+    // 그 영역에 답한 친구가 3명 미만이면 장면도 공유도 없다(3명 원칙).
+    expect(make(friends(2, 3, seen, "sc2")).sections.filter(s => s.share)).toHaveLength(0);
+  });
+  it("링크 미리보기 은하: 같은 시드면 같은 그림 · 별 수만큼 점", () => {
+    const a = galaxySvg(123, 560, { count: 400 }), b = galaxySvg(123, 560, { count: 400 });
+    expect(a).toBe(b);
+    expect(a).not.toBe(galaxySvg(124, 560, { count: 400 }));
+    expect(a.match(/<rect /g)!.length).toBeGreaterThanOrEqual(400);
   });
 });

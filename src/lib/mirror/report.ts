@@ -7,6 +7,7 @@
 import { WORDS } from "../../data/mirror/names";
 import { FACETS, FACET_BY_ID, HUMOR_FACETS, MAIN_FACETS, QUESTION_BY_ID, questionsOf, type FacetId, type Question } from "../../data/mirror/questions";
 import { BANNED, C, C_DROPPED, DOMAINS, HUMOR_QUIET, MIDDLE_LINE, NAME_LINE, SOLO_VERDICT, VERDICT, type Band5, type DomainKey, type Variant } from "../../data/mirror/reportBank";
+import type { CardState, SceneShare } from "./card";
 import { hash32 } from "./hash";
 import {
   ATTACHMENT_LABEL, attachment, CLOSENESS_LABEL, counted, focusType, FOCUS_LABEL, friendsSplitAmong, humorStyle, MBTI_AXIS, nameOf, openState, othersScoreMap, othersScores,
@@ -24,6 +25,7 @@ export type Section = {
   /** 이번 호에 쓴 장면 문항(다음 호에서 다른 장면을 고르려고 남긴다). */ used?: string[];
   /** 이번 꼭지에 쓴 뱅크 칸(자동 점검: 구간 섞임 · 가운데 단정). */ slots?: string[];
   /** 고른 변형 「칸#번호(1부터)」(다음 호의 겹침 피하기 · 자동 점검). */ picks?: string[];
+  /** 이 꼭지 장면을 카드로 공유할 때(친구 쪽 선택이 2명 이상 답한 문항일 때만, 3명 원칙). */ share?: SceneShare;
 };
 export type Report = {
   /** 이 호를 쓴 내 측정 시도(다시 하기 뒤에는 새 호). */ attempt: number;
@@ -117,7 +119,7 @@ const areaPeople = (sessions: readonly FriendSession[], area: readonly FacetId[]
  * 친구 쪽 선택은 그 영역에 답한 친구가 3명 이상일 때만 쓴다: 그 문항 답이 2개 이상이면 「친구 n명 중 m명은」, 1개면 「친구 중에는 …를 고른 사람도 있었어요」.
  * 3명 미만이면 내 쪽 답만(혼자 장면과 같은 꼴). 친구 한 명의 한 문항 답이 그대로 드러나지 않게(감사 F1).
  */
-function compareScene(self: SelfAnswers, sessions: readonly FriendSession[], facet: FacetId, avoid: ReadonlySet<string>, wantSplit: boolean, area: readonly FacetId[], score: number | null): { id: string; text: string } | null {
+function compareScene(self: SelfAnswers, sessions: readonly FriendSession[], facet: FacetId, avoid: ReadonlySet<string>, wantSplit: boolean, area: readonly FacetId[], score: number | null): { id: string; text: string; share?: SceneShare } | null {
   if (areaPeople(sessions, area) < SCENE_MIN_PEOPLE) return soloScene(self, facet, avoid, score);
   let best: { q: Question; n: number; k: number; theirs: "a" | "b"; score: number } | null = null;
   for (const q of questionsOf(facet)) {
@@ -132,9 +134,9 @@ function compareScene(self: SelfAnswers, sessions: readonly FriendSession[], fac
   }
   if (!best) return null;
   const { q, n, k, theirs } = best, mine = act(q, side(q, self.get(q.id)!.level as Level));
-  const sit = `"${q.self.situation.replace(/"/g, "'")}" →`;
-  if (wantSplit) return { id: q.id, text: n >= 2 ? `${sit} 나는 「${mine}」, 친구 ${n}명 중 ${k}명은 「${act(q, theirs)}」.` : `${sit} 나는 「${mine}」. 친구 중에는 「${act(q, theirs)}」를 고른 사람도 있었어요.` };
-  return { id: q.id, text: n >= 2 ? `${sit} 나와 친구 ${n}명 중 ${k}명이 「${mine}」.` : `${sit} 나는 「${mine}」. 친구 중에도 「${mine}」를 고른 사람이 있었어요.` };
+  const sit = `"${q.self.situation.replace(/"/g, "'")}" →`, share: SceneShare | undefined = n >= 2 ? { q: q.id, side: theirs, n, k } : undefined;
+  if (wantSplit) return { id: q.id, share, text: n >= 2 ? `${sit} 나는 「${mine}」, 친구 ${n}명 중 ${k}명은 「${act(q, theirs)}」.` : `${sit} 나는 「${mine}」. 친구 중에는 「${act(q, theirs)}」를 고른 사람도 있었어요.` };
+  return { id: q.id, share, text: n >= 2 ? `${sit} 나와 친구 ${n}명 중 ${k}명이 「${mine}」.` : `${sit} 나는 「${mine}」. 친구 중에도 「${mine}」를 고른 사람이 있었어요.` };
 }
 /** 그 면에 답한 친구 수 · 나와 같은 쪽(50 기준)으로 본 친구 수(일치 칸 {n명} · {m명}). */
 function agreeCount(sessions: readonly FriendSession[], f: FacetId, high: boolean): { n: number; m: number } {
@@ -142,11 +144,25 @@ function agreeCount(sessions: readonly FriendSession[], f: FacetId, high: boolea
   return { n: xs.length, m: xs.filter(x => (Math.round(x) >= 50) === high).length };
 }
 
+/**
+ * 공유 카드 · 링크 미리보기의 숫자 · 이름(src/lib/mirror/card.ts): 보고서 머리와 같은 계산(일치는 친구 답 17개부터 · 남이 본 나 이름은 비교 분석이 열린 뒤).
+ * 친구 수는 실제 답이 있는 사람(주인 기기 제외).
+ */
+export function cardState(self: SelfAnswers, all: readonly FriendSession[], seed: string): CardState {
+  const sessions = counted(all), st = openState(sessions);
+  return {
+    selfName: nameOf(selfScores(self), seed)?.text ?? null,
+    othersName: st.full ? nameOf(othersScoreMap(othersScores(sessions)), `${seed}:others`)?.text ?? null : null,
+    agreement: st.words ? r0(overallAgreement(self, sessions)) : null,
+    friends: people(sessions).total,
+  };
+}
+
 export function buildReport(input: ReportInput): Report {
   const sessions = counted(input.sessions as FriendSession[]);
   const selfRaw = selfScores(input.self), oFull = othersScores(sessions), othersRaw = othersScoreMap(oFull);
   const st = openState(sessions), stage = stageOf(st), p = people(sessions);
-  const agreement = st.words ? r0(overallAgreement(input.self, sessions)) : null;
+  const card = cardState(input.self, sessions, input.seed), agreement = card.agreement;
   // 판정은 화면 정수로.
   const S: Partial<Record<FacetId, number>> = Object.fromEntries(FACETS.flatMap(f => (selfRaw[f.id] == null ? [] : [[f.id, Math.round(selfRaw[f.id]!)]])));
   const domainOpen = (title: string) => st.full || st.domains.includes(title);
@@ -162,7 +178,7 @@ export function buildReport(input: ReportInput): Report {
   const friendWords = wf.slice(0, 3).map(w => WORDS[w.word]);
   const wordCount = new Map<string, number>(wf.map(w => [WORDS[w.word], w.count]));
   const selfWords = (input.selfWords ?? []).map(w => WORDS[w]);
-  const names: Report["names"] = { self: nameOf(selfRaw, input.seed)?.text ?? null, others: st.full ? nameOf(othersRaw, `${input.seed}:others`)?.text ?? null : null };
+  const names: Report["names"] = { self: card.selfName, others: card.othersName };
   const sections: Section[] = [];
   const judges: Record<string, string> = {};
   const push = (s: Section, judge: string) => { judges[s.key] = judge; const { slots, picks } = P.reset(); sections.push({ ...s, slots, picks }); };
@@ -273,7 +289,7 @@ export function buildReport(input: ReportInput): Report {
     const c = compareFacet(f, d.facets);
     const split = compared.find(g => friendsSplitAmong(sessions, g));
     const body = [...c.body, ...(split ? [`${josa(fname(split), "은는")} 친구들 사이에서도 갈렸어요.`] : [])];
-    push({ key: d.key, title: d.title, ask: d.ask, label, bars, head: c.head ?? undefined, scenes: c.scene ? [c.scene.text] : [], body, tip: tipOf(c.tip), used: c.scene ? [c.scene.id] : [] },
+    push({ key: d.key, title: d.title, ask: d.ask, label, bars, head: c.head ?? undefined, scenes: c.scene ? [c.scene.text] : [], share: c.scene?.share, body, tip: tipOf(c.tip), used: c.scene ? [c.scene.id] : [] },
       `${f}:${judgeOf(fa)}:${judgeOf(fb)}:${split ?? "-"}`);
   }
 
@@ -314,7 +330,7 @@ export function buildReport(input: ReportInput): Report {
     const judge = `${quiet ? "quiet" : style}:${gapF ? judgeOf(gapF) : "-"}:${os ?? "-"}`;
     if (gapF) {
       const c = compareFacet(gapF, HUMOR_FACETS);
-      push({ key: "humor", title: "유머", ask: "나는 어떻게 웃기나?", bars, head: c.head ?? undefined, scenes: c.scene ? [c.scene.text] : [], body: [...c.body, ...(osLine ? [osLine] : [])], tip: tipOf(c.tip), used: c.scene ? [c.scene.id] : [] }, judge);
+      push({ key: "humor", title: "유머", ask: "나는 어떻게 웃기나?", bars, head: c.head ?? undefined, scenes: c.scene ? [c.scene.text] : [], share: c.scene?.share, body: [...c.body, ...(osLine ? [osLine] : [])], tip: tipOf(c.tip), used: c.scene ? [c.scene.id] : [] }, judge);
     } else if (quiet) {
       push({ key: "humor", title: "유머", ask: "나는 어떻게 웃기나?", bars, head: HUMOR_QUIET.head, body: [HUMOR_QUIET.strength, HUMOR_QUIET.direct, ...(osLine ? [osLine] : [])] }, judge);
     } else {

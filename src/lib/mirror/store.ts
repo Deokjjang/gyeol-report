@@ -130,6 +130,10 @@ export function createMirrorStore(): MirrorStore | null {
     async touchSkySeen(userId, at) {
       await db.from("mirror_profiles").update({ sky_seen_at: at }).eq("user_id", userId);
     },
+    async saveShare(userId, line, showCount) {
+      const { error } = await db.from("mirror_profiles").update({ share_line: line, share_show_count: showCount }).eq("user_id", userId);
+      return !error;
+    },
 
     // ---------- 친구 흐름 ----------
     async ownerByHandle(handle) {

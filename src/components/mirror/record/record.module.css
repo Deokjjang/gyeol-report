@@ -51,3 +51,4 @@
 .cover small { font-size: 10px; opacity: .7; }
 .deeper { font-size: 13px; color: var(--mist); text-decoration: none; }
 .ask { height: 50px; border: 0; border-radius: 999px; background: var(--pearl); color: #000 !important; font-size: 15px; cursor: pointer; }
+.shareBtn { justify-self: start; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--mist) !important; font-size: 12px; cursor: pointer; }

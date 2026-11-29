@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import type { ShelfBook } from "../../../lib/library/shelf";
+import { sceneText, type CardState } from "../../../lib/mirror/card";
 import type { Report, Section } from "../../../lib/mirror/report";
 import { startLibraryHome } from "../../account/LibraryHome";
 import { mirrorApi } from "../client";
@@ -14,7 +15,9 @@ type RecordData = { issues: { no: number; date: string; stage: string }[]; repor
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 const ymd = (iso: string) => { const d = new Date(Date.parse(iso) + 9 * 3_600_000); return `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, "0")}.${String(d.getUTCDate()).padStart(2, "0")}`; };
 
-export function Record({ onAsk }: { onAsk: () => void }) {
+type Share = (state: CardState | null, scene: { count: string; text: string } | null) => void;
+/** owner: 장면 카드 문장의 주어(친구에게 보인 문장 그대로). onShare: 보고서 요약(그 호의 이름 · 일치) · 장면 하나를 공유 시트로. */
+export function Record({ owner, onAsk, onShare }: { owner: string; onAsk: () => void; onShare: Share }) {
   const [data, setData] = useState<RecordData | null>(null), [no, setNo] = useState<number | null>(null), [error, setError] = useState(""), [books, setBooks] = useState<ShelfBook[] | null>(null);
   useEffect(() => {
     let live = true;
@@ -37,8 +40,9 @@ export function Record({ onAsk }: { onAsk: () => void }) {
           <p><small>내가 본 나</small><b data-name-self>{rep.names.self}</b></p>
           <p><small>남이 본 나</small>{rep.names.others ? <b data-name-others>{rep.names.others}</b> : <span>친구 답이 85개 모이면 열려요.</span>}</p>
         </div>
+        {rep.names.self ? <button type="button" className={r.shareBtn} onClick={() => onShare({ selfName: rep.names.self, othersName: rep.names.others, agreement: rep.agreement, friends: rep.people }, null)} data-share-summary>공유</button> : null}
       </header>
-      {rep.sections.map(s => <SectionView key={s.key} s={s} />)}
+      {rep.sections.map(s => <SectionView key={s.key} s={s} owner={owner} onShare={onShare} />)}
       {rep.held.length ? <p className={r.held} data-held>지난 호와 같음 · {rep.held.join(" · ")}</p> : null}
       <details className={r.evidence} data-evidence>
         <summary>근거 모두 보기</summary>
@@ -59,7 +63,8 @@ export function Record({ onAsk }: { onAsk: () => void }) {
   </div>;
 }
 
-function SectionView({ s }: { s: Section }) {
+function SectionView({ s, owner, onShare }: { s: Section; owner: string; onShare: Share }) {
+  const scene = s.share && owner ? sceneText(s.share, owner) : null;
   return <section className={r.section} data-section={s.key}>
     <h3>{s.title}{s.label ? <em>{s.label}</em> : null}</h3>
     {s.bars ? <div className={r.bars}>{s.bars.map(b => <div key={b.name} className={r.bar}>
@@ -72,6 +77,7 @@ function SectionView({ s }: { s: Section }) {
     </div>)}</div> : null}
     {s.head ? <p className={r.lead}>{s.head}</p> : null}
     {s.scenes?.map(x => <p key={x} className={r.scene}>{x}</p>)}
+    {scene ? <button type="button" className={r.shareBtn} onClick={() => onShare(null, scene)} data-share-scene={s.key}>이 장면 공유</button> : null}
     {s.body?.map(x => <p key={x} className={r.body}>{x}</p>)}
     {s.rows ? <table className={r.table}><tbody>{s.rows.map((row, i) => <tr key={i}>{row.cells.map((c, j) => i === 0 ? <th key={j}>{c}</th> : <td key={j}>{c}</td>)}</tr>)}</tbody></table> : null}
     {s.lists?.map(l => <p key={l.label} className={r.item}><b>{l.label}</b>{l.text ? ` ${l.text}` : ""}</p>)}

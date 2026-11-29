@@ -10,10 +10,11 @@ import type { AccountPort } from "../account/handler";
 import { publicRequestOrigin } from "../account/origin";
 import { ACCOUNT_POLICY_VERSIONS, accountSession, validConsentSubmission } from "../account/policy";
 import { FRIEND_ROUTES, handleFriend, keyedHex, skyView, type BoardSession, type FriendStore } from "./friend";
-import { buildReport, issueDue, type Report, type Stage } from "./report";
+import type { CardState } from "./card";
+import { buildReport, cardState, issueDue, type Report, type Stage } from "./report";
 import { hash32 } from "./hash";
 import { buildSnapshot, MBTI_TYPES, selfMainDone, validWords, type Answer, type Level, type Mbti, type MeasureSnapshot } from "./measure";
-import { handleChangeAllowedAt, handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "./profileRules";
+import { charCount, handleChangeAllowedAt, handleProblem, HANDLE_MESSAGES, LINE_MAX, lineProblem, nameProblem, normalizeHandle, normalizeLine, normalizeName } from "./profileRules";
 
 export type MirrorProfile = {
   name: string; handle: string; handleChangedAt: string | null; mbti: Mbti | null; receiving: boolean; shareLine: string | null; shareShowCount: boolean;
@@ -45,6 +46,8 @@ export type MirrorStore = {
   withdraw(userId: string): Promise<boolean>;
   /** 하늘을 본 시각(그 뒤에 온 은하만 다음에 도착 연출). */
   touchSkySeen(userId: string, at: string): Promise<void>;
+  /** 공유 카드 한마디(null = 기본 문장) · 친구 수 스위치. */
+  saveShare(userId: string, line: string | null, showCount: boolean): Promise<boolean>;
   /** 결 보고서 호(번호 순). */
   issues(userId: string): Promise<{ issueNo: number; issuedAt: string; stage: Stage; report: Report }[]>;
   /** 호와 측정 스냅샷을 한 트랜잭션에서 낸다(번호가 차례가 아니면 false). */
@@ -88,7 +91,7 @@ function expectedOrigin(request: NextRequest, dev: boolean): string | null {
 }
 
 export const CORE_ROUTES: Readonly<Record<string, "GET" | "POST">> = {
-  session: "GET", handle: "GET", prefill: "GET", profile: "POST", answer: "POST", complete: "POST", words: "POST", retake: "POST", "sky-seen": "POST", record: "GET",
+  session: "GET", handle: "GET", prefill: "GET", profile: "POST", answer: "POST", complete: "POST", words: "POST", retake: "POST", "sky-seen": "POST", record: "GET", share: "POST",
 };
 
 /** 비교용 내 답 지도(마지막으로 끝낸 시도). 없으면 빈 지도. */
@@ -188,7 +191,10 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       const [profile, self] = await Promise.all([store.profile(user.id), store.selfState(user.id)]);
       const prefill = profile ? null : (await store.contactName(user.id)) ?? snapshot.profile?.displayName ?? user.displayName;
       // 하늘: 85를 한 번이라도 끝낸 뒤에만(친구 은하 · 일치 · 안내 한 줄). 친구 답 원본 · 세션 id · 시각은 보내지 않는다.
-      const sky = profile && self.everCompleted ? skyView(compareSelf(self), await store.board(user.id), profile.skySeenAt, profile.receiving) : null;
+      const board = profile && self.everCompleted ? await store.board(user.id) : null;
+      const sky = profile && board ? skyView(compareSelf(self), board, profile.skySeenAt, profile.receiving) : null;
+      // 공유 카드 숫자 · 이름: 보고서와 같은 계산(비교용 시도 기준). 링크 미리보기도 같은 함수(landing.ts).
+      const card: CardState | null = board && self.done ? cardState(compareSelf(self), board, personSeed(user.id)) : null;
       return {
         account: status, provider: user.provider, policy: ACCOUNT_POLICY_VERSIONS,
         ...(prefill ? { prefillName: [...normalizeName(prefill)].slice(0, 10).join("") } : {}),
@@ -200,7 +206,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
           attempt: self.attempt, mainCompletedAt: self.mainCompletedAt, everCompleted: self.everCompleted, words: self.words, seed: personSeed(user.id),
           answers: Object.fromEntries(self.answers.filter(a => QUESTION_BY_ID.get(a.questionId)?.version === a.version).map(a => [a.questionId, a.level])),
         },
-        sky,
+        sky, card,
         who: { name: snapshot.contact?.name ?? snapshot.profile?.displayName ?? user.displayName, email: maskEmail(snapshot.contact?.email ?? user.email ?? null) },
       };
     };
@@ -245,6 +251,16 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     const self = await store.selfState(user.id);
 
     if (action === "sky-seen") { await store.touchSkySeen(user.id, now.toISOString()); return json({ ok: true }); }
+    // 공유 카드 한마디 · 친구 수 스위치(SPEC 「공유」). 한마디는 친구 랜딩 제목 · 링크 미리보기에 보이므로 같은 거르기를 서버가 한 번 더.
+    if (action === "share") {
+      const line = typeof body.line === "string" ? normalizeLine(body.line) : body.line === null ? "" : null;
+      if (line === null || typeof body.showCount !== "boolean") return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 400);
+      if (charCount(line) > LINE_MAX) return json({ code: "LINE_INVALID", error: `${LINE_MAX}자까지 쓸 수 있어요.` }, 400);
+      const problem = line ? lineProblem(line) : null;
+      if (problem) return json({ code: "LINE_INVALID", error: problem }, 400);
+      if (!await store.saveShare(user.id, line || null, body.showCount)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
+      return json({ share: { line: line || null, showCount: body.showCount } });
+    }
     // 기록: 호 목록 · 고른 호(기본 최신) · 지금 수치(바로 바뀐다). 친구 답 원본은 보내지 않는다.
     if (action === "record") {
       const board = await store.board(user.id);

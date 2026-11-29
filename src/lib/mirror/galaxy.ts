@@ -144,3 +144,17 @@ function oklchToRgb(L: number, C: number, hDeg: number): [number, number, number
   const lin = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
   return lin.map(v => { const c = Math.max(0, Math.min(1, v)); return Math.round((c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055) * 255); }) as [number, number, number];
 }
+
+/**
+ * 링크 미리보기용 은하 SVG(서버 next/og가 그린다): paintStars와 같은 별 · 같은 색 계산을 작은 사각형으로. 사진은 쓰지 않는다.
+ * px = 별 크기 배율(카드 · 미리보기는 하늘보다 크게 그려 별도 그만큼 키운다).
+ */
+export function galaxySvg(seed: number, size: number, opts: { count?: number; px?: number } = {}): string {
+  const p = galaxyParams(seed), [cr, cg, cb] = PALETTE[p.color % 12], half = size / 2, radius = half * 0.9, px = opts.px ?? size / 400;
+  const rects = galaxyStars(p, 5, opts.count ?? 1400).map(s => {
+    const w = +(s.size * px).toFixed(2), x = +(half + s.x * radius - w / 2).toFixed(1), y = +(half + s.y * radius - w / 2).toFixed(1);
+    const c = `rgb(${Math.round(255 + (cr - 255) * s.tint)},${Math.round(255 + (cg - 255) * s.tint)},${Math.round(255 + (cb - 255) * s.tint)})`;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${w}" fill="${c}" fill-opacity="${Math.min(1, s.alpha).toFixed(2)}"/>`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${rects.join("")}</svg>`;
+}

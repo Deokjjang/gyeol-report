@@ -7,15 +7,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MAIN_QUESTIONS } from "../../data/mirror/questions";
 import { inAppBrowser } from "../../lib/account/inAppBrowser";
 import { hiddenOrder, nameOf, selfOrder, selfScores, SELF_MAIN_COUNT, type Level } from "../../lib/mirror/measure";
-import { copyText, mirrorApi, toSelfAnswers, useHideSiteFooter, type Member, type SessionView } from "./client";
+import type { CardState } from "../../lib/mirror/card";
+import { mirrorApi, toSelfAnswers, useHideSiteFooter, type Member, type SessionView } from "./client";
 import { BirthName, FirstLight, HiddenOffer, IntroScreen, Layer, LoginScreen, MILESTONES, ProfileScreen, QuizScreen, SkyScreen, takeRelogin, WordsScreen } from "./screens";
 import { Sky, type SkyHandle, type SkyPhase } from "./sky/Sky";
 import { SkyField, type FieldGalaxy, type FieldHandle } from "./sky/SkyField";
 import { Record } from "./record/Record";
+import { ShareSheet } from "./share/ShareSheet";
 import s from "./mirror.module.css";
 
 type Phase = "boot" | "login" | "profile" | "light" | "intro" | "quiz" | "words" | "birth" | "name" | "offer" | "hidden" | "fix" | "refix" | "sky";
-type Overlay = "record" | "ask" | null;
+type Overlay = "record" | null;
+/** 공유 시트: 지금 카드(하늘 「물어보기」) · 보고서 요약(그 호의 이름 · 일치) · 보고서 장면. 기록 위에 떠서, 닫으면 기록으로 돌아간다. */
+type SheetFor = { state: CardState | null; scene: { count: string; text: string } | null };
 const BORN_KEY = "gyeol-mirror-born-v2", OFFER_KEY = "gyeol-mirror-offer-v2";
 const GUIDE_ZERO = "가까운 사람 2~3명이면 충분해요. 85개가 모이면 비교 분석이 열려요.";
 type Picked = { stageName: string; agree: number | null; line: string | null };
@@ -35,7 +39,7 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
   const [session, setSession] = useState<SessionView | null>(null), [phase, setPhase] = useState<Phase>("boot");
   const [answers, setAnswers] = useState<Record<string, Level>>({}), [qi, setQi] = useState(0), [busy, setBusy] = useState(false);
   const [milestone, setMilestone] = useState<string | null>(null), [overlay, setOverlay] = useState<Overlay>(null), [toast, setToast] = useState<string | null>(null);
-  const [friendCard, setFriendCard] = useState<Picked | null>(null), seenSent = useRef(false), [fixIds, setFixIds] = useState<string[]>([]);
+  const [friendCard, setFriendCard] = useState<Picked | null>(null), seenSent = useRef(false), [fixIds, setFixIds] = useState<string[]>([]), [sheet, setSheet] = useState<SheetFor | null>(null);
   const field = useRef<FieldHandle>(null);
   const sky = useRef<SkyHandle>(null), toastTimer = useRef(0), mileTimer = useRef(0);
   const reduce = typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -54,7 +58,7 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
     void mirrorApi<SessionView>("session").then(r => {
       if (!r.ok) { setPhase("login"); say(r.data.error ?? "잠시 후 다시 시도해 주세요."); return; }
       apply(r.data); setPhase(phaseFor(r.data));
-      if (ask && phaseFor(r.data) === "sky") setOverlay("ask");
+      if (ask && phaseFor(r.data) === "sky") setSheet({ state: null, scene: null });
     });
     return () => { document.documentElement.style.overflow = ""; document.body.style.overflow = ""; };
   }, [apply, say, appPath]);
@@ -169,7 +173,7 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
     : phase === "light" || phase === "intro" ? "light" : phase === "quiz" ? "build" : phase === "fix" || phase === "refix" ? "home" : phase === "words" || phase === "birth" ? "birth" : "home";
   const handle = member?.profile?.handle ?? "";
   return <div className={s.root} data-mirror-phase={phase}>
-    {phase === "sky" ? <div className={s.fieldIn}><SkyField ref={field} galaxies={galaxies} total={friends.length} onTap={overlay ? undefined : tapGalaxy} dim={!!overlay} /></div>
+    {phase === "sky" ? <div className={s.fieldIn}><SkyField ref={field} galaxies={galaxies} total={friends.length} onTap={overlay || sheet ? undefined : tapGalaxy} dim={!!overlay || !!sheet} /></div>
       : <Sky ref={sky} phase={skyPhase} seed={member?.profile?.galaxySeed ?? 0} answered={phase === "quiz" || phase === "intro" ? mainDone : SELF_MAIN_COUNT} halo={hiddenDone} />}
     {phase === "login" ? <LoginScreen next={appPath} /> : null}
     {phase === "profile" && member ? <ProfileScreen session={member} onSaved={view => { apply(view); const p = phaseFor(view); setPhase(p === "intro" ? "light" : p); }} /> : null}
@@ -183,16 +187,16 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
     {phase === "name" ? <BirthName name={name} short={local.get(BORN_KEY) === "1"} onDone={afterName} /> : null}
     {phase === "offer" ? <HiddenOffer onYes={() => { setQi(Math.min(firstOpen(hidOrder, answers), hidOrder.length - 1)); setPhase("hidden"); }} onLater={() => setPhase("sky")} /> : null}
     {phase === "sky" && member?.profile ? <SkyScreen initial={[...member.profile.name][0] ?? "나"} name={name} guide={member.sky?.guide ?? GUIDE_ZERO} covered={!!overlay}
-      onAccount={() => location.assign("/me")} onRecord={openRecord} onAsk={() => setOverlay("ask")} /> : null}
+      onAccount={() => location.assign("/me")} onRecord={openRecord} onAsk={() => setSheet({ state: null, scene: null })} /> : null}
     {phase === "sky" && friendCard && !overlay ? <div className={s.friendCard} role="dialog" aria-label="친구 은하" onClick={() => setFriendCard(null)} data-friend-card>
       <span className={s.lab}>{friendCard.stageName}</span>
       {friendCard.agree !== null ? <b>{friendCard.agree}% 일치</b> : null}
       {friendCard.line ? <p>{friendCard.line}</p> : null}
     </div> : null}
-    {overlay === "record" ? <Layer label="기록" onClose={closeOverlay}><Record onAsk={() => setOverlay("ask")} /></Layer> : null}
-    {overlay === "ask" && member?.profile ? <Layer label="물어보기" onClose={closeOverlay}>
-      <button className={`${s.cta} ${s.press}`} type="button" data-copy-link onClick={async () => say(await copyText(`${location.origin}/@${handle}`) ? "복사했어요" : "복사하지 못했어요")}>링크 복사</button>
-    </Layer> : null}
+    {overlay === "record" ? <Layer label="기록" onClose={closeOverlay}><Record owner={member?.profile?.name ?? ""} onAsk={() => setSheet({ state: null, scene: null })} onShare={(state, scene) => setSheet({ state, scene })} /></Layer> : null}
+    {sheet && member?.profile ? <ShareSheet handle={handle} name={member.profile.name} seed={member.profile.galaxySeed} halo={hiddenDone} share={member.profile.share} scene={sheet.scene}
+      state={sheet.state ?? member.card ?? { selfName: name || null, othersName: null, agreement: null, friends: 0 }}
+      onSaved={share => setSession(v => v && v.account !== "guest" && v.profile ? { ...v, profile: { ...v.profile, share } } : v)} onClose={() => setSheet(null)} say={say} /> : null}
     <div className={`${s.toast} ${toast ? s.toastOn : ""}`} role="status" aria-live="polite">{toast}</div>
   </div>;
 }
