@@ -113,6 +113,39 @@
 .toastOn { opacity: 1; transform: translate(-50%, 0); }
 .boot { position: fixed; inset: 0; z-index: 50; background: #000; }
 
+/* v2: 프로필 · 첫 빛 · 4단계 점 · 단어 · 이름 · 하늘 */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.handleBox b { white-space: nowrap; font-size: 15px; }
+.handleBox i { font-style: normal; padding: 0 14px 0 4px; }
+.chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.chip { height: 38px; border-radius: 10px; border: 1px solid var(--line); background: rgba(8, 8, 11, .6); font-size: 13px; letter-spacing: .02em; cursor: pointer; transition: border-color .25s var(--ease), background .25s var(--ease); }
+.chipOn { border-color: var(--pearl); background: rgba(255, 255, 255, .1); }
+.engrave { margin: 0; font-size: 15px; letter-spacing: .04em; color: var(--mist); font-variant-numeric: tabular-nums; position: relative; top: 18vh; }
+.engrave span { display: inline-block; animation: up .5s var(--ease) both; }
+.backIcon { width: 38px; height: 38px; margin-left: -8px; display: grid; place-items: center; border: 0; background: none; color: var(--mist) !important; cursor: pointer; }
+.hide { visibility: hidden; }
+.qline { flex: 1; height: 1px; background: rgba(255, 255, 255, .12); position: relative; overflow: hidden; }
+.qline i { position: absolute; inset: 0; background: rgba(255, 255, 255, .55); transform-origin: left; transition: transform .6s var(--ease); }
+.scale { display: grid; gap: 14px; margin-top: 22px; }
+.end { margin: 0; padding: 0 4px; font-size: 16px; line-height: 1.5; color: var(--pearl); }
+.end:last-child { text-align: right; }
+.dots { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
+.dot { width: 56px; height: 56px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; }
+.dot i { display: block; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .55); transition: background .2s var(--ease), border-color .2s var(--ease), transform .2s var(--ease); }
+.dotBig i { width: 34px; height: 34px; }
+.dotSmall i { width: 20px; height: 20px; }
+.dot:active i { transform: scale(.92); }
+.dotOn i { background: var(--pearl); border-color: var(--pearl); }
+.words { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; }
+.word { height: 40px; padding: 0 14px; font-size: 14px; letter-spacing: 0; }
+.sticky { position: sticky; bottom: 0; margin-top: 18px; flex: none; }
+.birth { justify-content: flex-end; align-items: center; text-align: center; gap: 8px; padding-bottom: 12vh; }
+.gname { margin: 0; font-size: clamp(22px, 6.4vw, 30px); font-weight: 400; letter-spacing: -.03em; line-height: 1.4; text-wrap: balance; }
+.gname span { display: inline-block; white-space: pre; animation: up .6s var(--ease) both; }
+.skyMid { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14vh; }
+.myName { background: none; border: 0; cursor: pointer; font-size: 17px; letter-spacing: -.02em; color: var(--pearl); text-shadow: 0 1px 14px rgba(0, 0, 0, .8); }
+.guide { margin: 0 0 12px; font-size: 13px; line-height: 1.6; color: var(--mist); text-align: center; }
+
 /* WebGL을 못 쓰는 기기 · 컨텍스트가 끊긴 동안: 같은 별자리를 2D로 */
 .sky2d { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(120% 80% at 50% 40%, #07070C 0%, #000 70%); }
 .sky2d svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -122,3 +155,4 @@
 @media (prefers-reduced-motion: reduce) {
   .root *, .root *::before, .root *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+.skipArea { position: fixed; inset: 0; z-index: 3; }

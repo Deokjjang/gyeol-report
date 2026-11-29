@@ -37,10 +37,8 @@ describe("공개 관문 두 개(routes · root)", () => {
     const read = (p: string) => readFileSync(p, "utf8");
     expect(read("src/app/api/mirror/[action]/route.ts")).toMatch(/if \(!mirrorRoutesEnabled\(\)\) return new NextResponse\(null, \{ status: 404 \}\)/);
     expect(read("src/app/u/[handle]/page.tsx")).toMatch(/if \(!mirrorRoutesEnabled\(\)\) notFound\(\)/);
-    expect(read("src/app/api/mirror/og/[handle]/route.tsx")).toMatch(/if \(!mirrorRoutesEnabled\(\)\) return new NextResponse\(null, \{ status: 404 \}\)/);
     expect(read("src/app/start/page.tsx")).toMatch(/if \(!mirrorRoutesEnabled\(\)\) notFound\(\);\s+if \(mirrorRootEnabled\(\)\)/);
     expect(read("src/app/me/page.tsx")).toMatch(/if \(!mirrorRoutesEnabled\(\)\) notFound\(\)/);
-    expect(read("src/app/admin/mirror-items/page.tsx")).toMatch(/mirrorRoutesEnabled\(\)/);
     expect(read("src/app/auth/[action]/route.ts")).toMatch(/if \(!mirrorRoutesEnabled\(\)\) return \{\};/);
     const home = read("src/app/page.tsx");
     expect(home.indexOf("mirrorRootEnabled()")).toBeGreaterThan(-1);

@@ -1,164 +1,150 @@
 "use client";
 /**
- * 「남이 본 나」 한 화면 앱(D2): 로그인 → 프로필 → 자가 질문지 60개(답마다 서버 저장 · 이전 · 이어서 하기 · 12개마다 이정표) → 붕괴 → 빅뱅 → 홈.
- * 연출은 docs/mirror/prototype-v4.html 그대로, 별자리 모양은 D0(selfConstellation)에서 나온다.
+ * 「남이 본 나」 v2 한 화면 앱(SPEC 「가입과 내 측정」): 로그인 → 프로필 → 첫 빛 → 85문항(답마다 저장 · ← · 이어서 하기 · 17마다 단계)
+ * → 내 단어 → 은하 탄생과 이름 → 15문항 제안(한 번) → 하늘. 하늘 캔버스(Sky) 하나가 모든 화면 뒤에 있고, 화면 전환은 그 캔버스 상태로 만든다.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { inAppBrowser } from "../../lib/account/inAppBrowser";
-import { selfConstellation } from "../../lib/mirror/constellation";
-import { selfAnsweredCount, selfComplete, type Choice } from "../../lib/mirror/engine";
-import { selfQuizOrder } from "../../lib/mirror/order";
-import { mirrorApi, useHideSiteFooter, type SessionView } from "./client";
-import { HomeScreen, IntroScreen, LoginScreen, MILESTONES, ProfileScreen, QuizScreen, type PageKey } from "./screens";
-import { BoardPage, SpacePage, StoriesPage } from "./pages";
-import { ShareSheet } from "./share/ShareSheet";
-import { Sky, type SkyHandle } from "./sky/Sky";
+import { hiddenOrder, nameOf, selfOrder, selfScores, SELF_MAIN_COUNT, type Level } from "../../lib/mirror/measure";
+import { copyText, mirrorApi, toSelfAnswers, useHideSiteFooter, type Member, type SessionView } from "./client";
+import { BirthName, FirstLight, HiddenOffer, IntroScreen, Layer, LoginScreen, MILESTONES, ProfileScreen, QuizScreen, SkyScreen, WordsScreen } from "./screens";
+import { Sky, type SkyHandle, type SkyPhase } from "./sky/Sky";
 import s from "./mirror.module.css";
 
-type Phase = "boot" | "login" | "profile" | "intro" | "quiz" | "collapse" | "home";
-type Member = Extract<SessionView, { account: "needs_consent" | "member" }>;
-const SEEN_KEY = "gyeol-mirror-seen-v1", STORIES_SEEN_KEY = "gyeol-mirror-stories-seen-v1";
+type Phase = "boot" | "login" | "profile" | "light" | "intro" | "quiz" | "words" | "birth" | "name" | "offer" | "hidden" | "sky";
+type Overlay = "record" | "ask" | null;
+const BORN_KEY = "gyeol-mirror-born-v2", OFFER_KEY = "gyeol-mirror-offer-v2";
+const GUIDE_ZERO = "가까운 사람 2~3명이면 충분해요. 85개가 모이면 비교 분석이 열려요.";
+const local = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* 저장소 없음 */ } } };
 
 function phaseFor(view: SessionView): Phase {
   if (view.account === "guest") return "login";
   if (!view.profile || view.account === "needs_consent") return "profile";
-  return view.self.completedAt ? "home" : "intro";
+  if (!view.self.mainCompletedAt) return "intro";
+  if (!view.self.words) return "words";
+  return "sky";
 }
 
 export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" }) {
   const [session, setSession] = useState<SessionView | null>(null), [phase, setPhase] = useState<Phase>("boot");
-  const [answers, setAnswers] = useState<Record<string, Choice>>({}), [qi, setQi] = useState(0), [busy, setBusy] = useState(false);
-  const [milestone, setMilestone] = useState<string | null>(null), [page, setPage] = useState<PageKey | null>(null);
-  const [toast, setToast] = useState<string | null>(null), [newFrom, setNewFrom] = useState(0);
-  const [sheet, setSheet] = useState<{ scene: { count: string; text: string } | null } | null>(null), [storiesNew, setStoriesNew] = useState(0), [openIssue, setOpenIssue] = useState<number | null>(null);
-  const askOnHome = useRef(false);
+  const [answers, setAnswers] = useState<Record<string, Level>>({}), [qi, setQi] = useState(0), [busy, setBusy] = useState(false);
+  const [milestone, setMilestone] = useState<string | null>(null), [overlay, setOverlay] = useState<Overlay>(null), [toast, setToast] = useState<string | null>(null);
   const sky = useRef<SkyHandle>(null), toastTimer = useRef(0), mileTimer = useRef(0);
   const reduce = typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   useHideSiteFooter();
 
   const say = useCallback((m: string) => { setToast(m); clearTimeout(toastTimer.current); toastTimer.current = window.setTimeout(() => setToast(null), 2600); }, []);
-  const apply = useCallback((view: SessionView) => {
-    setSession(view);
-    if (view.account !== "guest") setAnswers(view.self.answers);
-  }, []);
-  /** 홈으로: 지난번에 본 친구 별 수 다음부터 날아와 달린다(이 기기에 센 수만 남긴다). */
-  const enter = useCallback((next: Phase, view: SessionView | null) => {
-    if (next === "home" && view && view.account !== "guest" && view.profile) {
-      const key = `${SEEN_KEY}:${view.profile.handle}`, total = view.home?.stars.length ?? 0;
-      let seen = 0;
-      try { seen = Number(localStorage.getItem(key) ?? "0") || 0; localStorage.setItem(key, String(total)); } catch { /* 저장소 없음 */ }
-      setNewFrom(Math.min(seen, total));
-      // 받은 이야기 숫자(앱 안 표시): 이 기기에서 마지막으로 열어 본 뒤 새로 온 수.
-      const sk = `${STORIES_SEEN_KEY}:${view.profile.handle}`, all = view.home?.stories ?? 0;
-      let read = all;
-      try { const v = localStorage.getItem(sk); read = v === null ? 0 : Number(v) || 0; } catch { /* 저장소 없음 */ }
-      setStoriesNew(Math.max(0, all - read));
-      if (askOnHome.current) { askOnHome.current = false; setSheet({ scene: null }); }
-    }
-    setPhase(next);
-  }, []);
-  const latestSession = useRef<SessionView | null>(null), phaseRef = useRef<Phase>("boot");
-  useEffect(() => { latestSession.current = session; phaseRef.current = phase; }, [session, phase]);
+  const apply = useCallback((view: SessionView) => { setSession(view); if (view.account !== "guest") setAnswers(view.self.answers); }, []);
 
   useEffect(() => {
     document.documentElement.style.overflow = "hidden"; document.body.style.overflow = "hidden";
-    // 인앱 → 기본 브라우저로 넘어온 경우: 주소의 일회용 토큰으로 이전 기기 상태를 잇는다(인앱 안에서는 쓰지 않는다).
-    const h = new URLSearchParams(location.search).get("h");
-    // 친구 링크(/@내아이디)의 「친구에게 물어보기」로 들어오면 홈에서 공유 시트를 바로 연다.
-    if (new URLSearchParams(location.search).get("ask") === "1") { askOnHome.current = true; history.replaceState(null, "", appPath); }
+    const q = new URLSearchParams(location.search), h = q.get("h"), ask = q.get("ask") === "1";
+    if (ask) history.replaceState(null, "", appPath);
+    // 인앱 → 기본 브라우저로 넘어온 경우: 주소의 일회용 토큰으로 이전 기기 상태를 잇는다.
     if (h && /^[A-Za-z0-9_-]{43}$/.test(h) && !inAppBrowser(navigator.userAgent)) { location.replace(`/api/mirror/handoff?t=${h}`); return; }
     void mirrorApi<SessionView>("session").then(r => {
       if (!r.ok) { setPhase("login"); say(r.data.error ?? "잠시 후 다시 시도해 주세요."); return; }
-      apply(r.data); enter(phaseFor(r.data), r.data);
+      apply(r.data); setPhase(phaseFor(r.data));
+      if (ask && phaseFor(r.data) === "sky") setOverlay("ask");
     });
     return () => { document.documentElement.style.overflow = ""; document.body.style.overflow = ""; };
-  }, [apply, enter, say, appPath]);
+  }, [apply, say, appPath]);
 
   const member = session && session.account !== "guest" ? session as Member : null;
   const seed = member?.self.seed ?? "guest";
-  const order = useMemo(() => selfQuizOrder(seed), [seed]);
-  const done = selfAnsweredCount(answers);
-  const complete = selfComplete(answers) && !!member?.self.completedAt;
-  const shape = useMemo(() => (complete ? selfConstellation(answers) : null), [complete, answers]);
-  const stars = useMemo(() => member?.home?.stars ?? [], [member?.home]);
-  const firstOpen = useCallback((a: Record<string, Choice>) => { const i = order.findIndex(it => a[it.id] === undefined); return i < 0 ? order.length : i; }, [order]);
+  const hiddenMode = phase === "hidden";
+  const mainOrder = useMemo(() => selfOrder(seed), [seed]), hidOrder = useMemo(() => hiddenOrder(seed), [seed]);
+  const order = hiddenMode ? hidOrder : mainOrder;
+  const done = order.filter(q => answers[q.id] !== undefined).length;
+  const mainDone = mainOrder.filter(q => answers[q.id] !== undefined).length;
+  const hiddenDone = hidOrder.every(q => answers[q.id] !== undefined);
+  const name = useMemo(() => nameOf(selfScores(toSelfAnswers(answers)), seed)?.text ?? "", [answers, seed]);
+  const firstOpen = (list: typeof order, a: Record<string, Level>) => { const i = list.findIndex(q => a[q.id] === undefined); return i < 0 ? list.length : i; };
 
-
-  function beam(from: HTMLElement, onHit: () => void) {
-    const r = from.getBoundingClientRect(), x0 = r.left + r.width * .5, y0 = r.top + r.height * .5, [x1, y1] = sky.current?.orbScreen() ?? [innerWidth / 2, innerHeight * .4];
-    const [cr, cg, cb] = (sky.current?.heatColor() ?? [1, .8, .6]).map(v => Math.round(v * 255));
-    const mx = (x0 + x1) / 2 + (Math.random() - .5) * 140, my = (y0 + y1) / 2 + (Math.random() - .5) * 60, dur = reduce ? 200 : 760 + Math.random() * 120;
-    for (let k = 0; k < 7; k++) {
-      const el = document.createElement("span"); el.className = s.beam; const sz = 1 - k * .12;
-      el.style.background = `radial-gradient(circle, rgba(255,255,255,${(.95 * sz).toFixed(2)}) 0%, rgba(${cr},${cg},${cb},${(.7 * sz).toFixed(2)}) 35%, rgba(${cr},${cg},${cb},0) 70%)`;
-      el.style.width = el.style.height = `${(14 * sz).toFixed(1)}px`; document.body.appendChild(el);
-      const a = el.animate([{ transform: `translate(${x0}px,${y0}px)`, opacity: 0 }, { transform: `translate(${mx}px,${my}px)`, opacity: .95 * sz, offset: .45 }, { transform: `translate(${x1}px,${y1}px)`, opacity: .9 * sz }], { duration: dur, delay: k * 26, easing: "cubic-bezier(.55,0,.75,.35)", fill: "forwards" });
+  /** 빛 한 줄기: 누른 점에서 가운데로 모인다. 확실히(큰 점)는 굵고 밝게, 조금은 가늘게. 0.4초. */
+  function beam(from: HTMLElement, strong: boolean, onHit: () => void) {
+    const r = from.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, [x1, y1] = sky.current?.core() ?? [innerWidth / 2, innerHeight * .3];
+    const count = strong ? 6 : 3, dur = reduce ? 120 : 400;
+    for (let k = 0; k < count; k++) {
+      const el = document.createElement("span"); el.className = s.beam;
+      const sz = (strong ? 3 : 2) * (1 - k * .12);
+      el.style.width = el.style.height = `${sz}px`; el.style.margin = `${-sz / 2}px 0 0 ${-sz / 2}px`; el.style.background = `rgba(255,255,255,${strong ? .95 : .7})`;
+      document.body.appendChild(el);
+      const a = el.animate([{ transform: `translate(${x0}px,${y0}px)`, opacity: 0 }, { transform: `translate(${(x0 + x1) / 2}px,${(y0 + y1) / 2}px)`, opacity: 1, offset: .4 }, { transform: `translate(${x1}px,${y1}px)`, opacity: .9 }],
+        { duration: dur, delay: k * 22, easing: "cubic-bezier(.5,0,.75,.3)", fill: "forwards" });
       a.onfinish = () => { el.remove(); if (k === 0) onHit(); };
     }
   }
 
-  async function pick(choice: Choice, el: HTMLElement) {
+  async function pick(level: Level, el: HTMLElement) {
     if (busy || !member) return;
-    const item = order[qi], before = done, prev = answers[item.id];
-    const next = { ...answers, [item.id]: choice }, after = selfAnsweredCount(next);
+    const q = order[qi], prev = answers[q.id], before = done;
+    const next = { ...answers, [q.id]: level };
+    const after = order.filter(x => next[x.id] !== undefined).length;
     setBusy(true); setAnswers(next);
-    try { navigator.vibrate?.(10); } catch { /* 진동 없는 기기 */ }
-    beam(el, () => {
-      sky.current?.pulse();
-      const m = Math.floor(after / 12) * 12;
-      if (after > before && after % 12 === 0 && MILESTONES[m]) {
-        sky.current?.ring(); setMilestone(MILESTONES[m]); clearTimeout(mileTimer.current); mileTimer.current = window.setTimeout(() => setMilestone(null), 2200);
-      }
+    try { navigator.vibrate?.(8); } catch { /* 진동 없는 기기 */ }
+    const strong = level === 0 || level === 3;
+    beam(el, strong, () => {
+      sky.current?.pulse(strong);
+      if (!hiddenMode && after > before && MILESTONES[after]) { setMilestone(MILESTONES[after]); clearTimeout(mileTimer.current); mileTimer.current = window.setTimeout(() => setMilestone(null), 1800); }
     });
-    const [saved] = await Promise.all([mirrorApi("answer", { method: "POST", body: { itemId: item.id, version: item.version, choice } }), new Promise(r => setTimeout(r, reduce ? 80 : 420))]);
+    const [saved] = await Promise.all([mirrorApi("answer", { method: "POST", body: { questionId: q.id, version: q.version, level } }), new Promise(r => setTimeout(r, reduce ? 60 : 380))]);
     if (!saved.ok) {
-      setAnswers(a => { const b = { ...a }; if (prev === undefined) delete b[item.id]; else b[item.id] = prev; return b; });
+      setAnswers(a => { const b = { ...a }; if (prev === undefined) delete b[q.id]; else b[q.id] = prev; return b; });
       say(saved.data.error ?? "저장하지 못했어요. 다시 눌러 주세요."); setBusy(false); return;
     }
-    const open = firstOpen(next);
-    if (open >= order.length) { await finish(); return; }
+    const open = firstOpen(order, next);
+    if (open >= order.length) { if (hiddenMode) { setBusy(false); setPhase("sky"); } else await finishMain(); return; }
     setQi(open); setBusy(false);
   }
-  async function finish() {
+  function back() {
+    if (busy || qi === 0) return;
+    sky.current?.unpulse(); setQi(i => Math.max(0, i - 1));
+  }
+  async function finishMain() {
     const r = await mirrorApi<SessionView>("complete", { method: "POST", body: {} });
-    if (!r.ok) { say(r.data.error ?? "저장하지 못했어요. 다시 시도해 주세요."); setBusy(false); return; }
-    apply(r.data); setBusy(false);
-    window.setTimeout(() => { setPhase("collapse"); try { navigator.vibrate?.([20, 60, 30]); } catch { /* */ } }, reduce ? 100 : 650);
+    setBusy(false);
+    if (!r.ok) { say(r.data.error ?? "저장하지 못했어요. 다시 시도해 주세요."); return; }
+    apply(r.data); setPhase("words");
   }
-  const onHome = useCallback(() => {
-    if (phaseRef.current !== "collapse") return;
-    say("내 별자리가 생겼어요"); enter("home", latestSession.current);
-  }, [enter, say]);
+  async function submitWords(words: number[]) {
+    if (busy) return; setBusy(true);
+    const r = await mirrorApi<SessionView>("words", { method: "POST", body: { words } });
+    setBusy(false);
+    if (!r.ok) { say(r.data.error ?? "저장하지 못했어요. 다시 시도해 주세요."); return; }
+    apply(r.data);
+    // 은하 탄생(가장 큰 의식 3~4초). 두 번째부터는 짧게, 누르면 건너뛴다.
+    setPhase("birth");
+    sky.current?.birth(local.get(BORN_KEY) === "1", () => setPhase("name"));
+  }
+  const afterName = useCallback(() => {
+    const first = local.get(BORN_KEY) !== "1";
+    local.set(BORN_KEY, "1");
+    if (first && !hiddenDone && local.get(OFFER_KEY) !== "1") { local.set(OFFER_KEY, "1"); setPhase("offer"); return; }
+    setPhase("sky");
+  }, [hiddenDone]);
 
-  function ask(scene: { count: string; text: string } | null = null) {
-    if (!member?.profile) return;
-    setSheet({ scene });
-  }
-  function openPage(p: PageKey | null) {
-    // 내 계정은 따로 된 주소(/me — 명령 3 D7): 아이디가 없는 기존 회원도 같은 화면을 쓴다.
-    if (p === "me") { location.assign("/me"); return; }
-    if (p === "stories" && member?.profile) {
-      try { localStorage.setItem(`${STORIES_SEEN_KEY}:${member.profile.handle}`, String(member.home?.stories ?? 0)); } catch { /* 저장소 없음 */ }
-      setStoriesNew(0);
-    }
-    if (p !== "board") setOpenIssue(null);
-    setPage(p);
-  }
-
-  const skyPhase = phase === "quiz" ? "quiz" : phase === "collapse" ? "collapse" : phase === "home" ? "home" : "idle";
+  const skyPhase: SkyPhase = phase === "boot" || phase === "login" || phase === "profile" ? "dark"
+    : phase === "light" || phase === "intro" ? "light" : phase === "quiz" ? "build" : phase === "words" || phase === "birth" ? "birth" : "home";
+  const handle = member?.profile?.handle ?? "";
   return <div className={s.root} data-mirror-phase={phase}>
-    <Sky ref={sky} phase={skyPhase} heat={phase === "quiz" || phase === "collapse" ? done / 60 : 0} shape={shape} stars={phase === "home" ? stars : []} newFrom={newFrom} onHome={onHome} />
+    <Sky ref={sky} phase={skyPhase} seed={member?.profile?.galaxySeed ?? 0} answered={phase === "quiz" || phase === "intro" ? mainDone : SELF_MAIN_COUNT} halo={hiddenDone} />
     {phase === "login" ? <LoginScreen next={appPath} /> : null}
-    {phase === "profile" && member ? <ProfileScreen session={member} onSaved={view => { apply(view); enter(phaseFor(view), view); }} /> : null}
-    {phase === "intro" ? <IntroScreen answered={done} onStart={() => { setQi(firstOpen(answers) % order.length); setPhase("quiz"); }} /> : null}
-    {phase === "quiz" && order[qi] ? <QuizScreen item={order[qi]} seed={seed} done={done} picked={answers[order[qi].id]} milestone={milestone} busy={busy}
-      onPick={pick} canBack={qi > 0} onBack={() => setQi(i => Math.max(0, i - 1))} /> : null}
-    {phase === "home" && member?.profile && member.home ? <HomeScreen profile={member.profile} home={member.home} storiesNew={storiesNew} covered={!!page} onOpen={openPage} onAsk={() => ask()} /> : null}
-    {page === "stories" ? <StoriesPage onBack={() => openPage(null)} onAsk={() => ask()} say={say} /> : null}
-    {page === "space" ? <SpacePage onBack={() => openPage(null)} say={say} /> : null}
-    {page === "board" ? <BoardPage onBack={() => openPage(null)} onAsk={() => ask()} onShareScene={sc => ask(sc)} say={say} openIssue={openIssue} /> : null}
-    {sheet && member?.profile ? <ShareSheet handle={member.profile.handle} name={member.profile.name} sync={member.home?.sync ?? null} friends={member.home?.friends ?? 0} shape={shape} share={member.share}
-      scene={sheet.scene} say={say} onClose={() => setSheet(null)} onSaved={sh => setSession(x => x && x.account !== "guest" ? { ...x, share: sh } : x)} /> : null}
+    {phase === "profile" && member ? <ProfileScreen session={member} onSaved={view => { apply(view); const p = phaseFor(view); setPhase(p === "intro" ? "light" : p); }} /> : null}
+    {phase === "light" ? <FirstLight handle={handle} onDone={() => setPhase("intro")} /> : null}
+    {phase === "intro" ? <IntroScreen kind="main" answered={mainDone} onStart={() => { setQi(firstOpen(mainOrder, answers) % mainOrder.length); setPhase("quiz"); }} /> : null}
+    {(phase === "quiz" || phase === "hidden") && order[qi] ? <QuizScreen q={order[qi]} seed={seed} done={done} total={order.length} picked={answers[order[qi].id]} milestone={milestone} busy={busy}
+      onPick={pick} canBack={qi > 0} onBack={back} /> : null}
+    {phase === "words" ? <WordsScreen title="나를 떠올리면?" seed={seed} initial={member?.self.words} button="다음" busy={busy} onSubmit={w => void submitWords(w)} /> : null}
+    {phase === "birth" ? <div className={s.skipArea} onClick={() => sky.current?.skip()} data-birth-skip /> : null}
+    {phase === "name" ? <BirthName name={name} short={local.get(BORN_KEY) === "1"} onDone={afterName} /> : null}
+    {phase === "offer" ? <HiddenOffer onYes={() => { setQi(Math.min(firstOpen(hidOrder, answers), hidOrder.length - 1)); setPhase("hidden"); }} onLater={() => setPhase("sky")} /> : null}
+    {phase === "sky" && member?.profile ? <SkyScreen initial={[...member.profile.name][0] ?? "나"} name={name} guide={GUIDE_ZERO} covered={!!overlay}
+      onAccount={() => location.assign("/me")} onRecord={() => setOverlay("record")} onAsk={() => setOverlay("ask")} /> : null}
+    {overlay === "record" ? <Layer label="기록" onClose={() => setOverlay(null)}><p className={s.sub} data-record-soon>{name}</p></Layer> : null}
+    {overlay === "ask" && member?.profile ? <Layer label="물어보기" onClose={() => setOverlay(null)}>
+      <button className={`${s.cta} ${s.press}`} type="button" data-copy-link onClick={async () => say(await copyText(`${location.origin}/@${handle}`) ? "복사했어요" : "복사하지 못했어요")}>링크 복사</button>
+    </Layer> : null}
     <div className={`${s.toast} ${toast ? s.toastOn : ""}`} role="status" aria-live="polite">{toast}</div>
   </div>;
 }

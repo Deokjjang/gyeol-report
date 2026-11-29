@@ -9,10 +9,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ACCOUNT_POLICY_VERSIONS } from "../../../lib/account/policy";
-import type { BoardView } from "../../../lib/mirror/boardView";
-import { birthProblem, handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "../../../lib/mirror/profileRules";
-import type { IssueRow } from "../../../lib/mirror/social";
-import type { ReportSnapshot } from "../../../lib/mirror/report/types";
+import { handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "../../../lib/mirror/profileRules";
 import { SUPPORT_CHAT_URL } from "../../../lib/legal/socialLinks";
 import { legalLinks } from "../../legal/LegalPageLayout";
 import { announceAccountChange, useAccountSession } from "../../account/AccountSession";
@@ -24,16 +21,15 @@ import { EventPopup } from "../../event/EventPopup";
 import { rememberPopup } from "../../../lib/ops/comp/popupSelect";
 import { displayLink, mirrorApi, useHideSiteFooter, type SessionView } from "../client";
 import { LoginScreen } from "../screens";
-import { ReportView } from "../report/ReportView";
 import s from "../mirror.module.css";
 import f from "../social.module.css";
 import m from "./me.module.css";
 
-type View = "main" | "reports" | "settings" | "edit" | `report-${number}`;
+type View = "main" | "reports" | "settings" | "edit";
 type Member = Extract<SessionView, { account: "needs_consent" | "member" }>;
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 const mdLabel = (iso: string) => { const d = new Date(iso); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
-const viewOf = (hash: string): View => { const h = hash.replace(/^#/, ""); return h === "reports" || h === "settings" || h === "edit" || /^report-\d+$/.test(h) ? h as View : "main"; };
+const viewOf = (hash: string): View => { const h = hash.replace(/^#/, ""); return h === "reports" || h === "settings" || h === "edit" ? h as View : "main"; };
 const PROVIDER = { kakao: "카카오", google: "Google" } as const;
 
 export default function MeApp({ appPath, ticketShop }: { appPath: "/" | "/start"; ticketShop: boolean }) {
@@ -79,11 +75,10 @@ export default function MeApp({ appPath, ticketShop }: { appPath: "/" | "/start"
     <p className={s.fine}><a href="/products" data-me-browse>로그인 없이 둘러보기 →</a></p>
   </>} /></div>;
   else if (acct.status === "needs_consent") body = <Consent compWaiting={acct.compWaiting === true} name={acct.displayName ?? ""} onDone={() => { announceAccountChange(); void refresh(); }} />;
-  else if (view === "reports") body = <Reports mirror={mirror} appPath={appPath} ticketShop={ticketShop} onBack={back} onOpen={no => go(`report-${no}`)} say={say} />;
-  else if (view === "settings") body = <Settings mirror={mirror} onBack={back} say={say} onPublic={v => setMirror(x => x && x.profile ? { ...x, profile: { ...x.profile, isPublic: v } } : x)} />;
+  else if (view === "reports") body = <Reports ticketShop={ticketShop} onBack={back} />;
+  else if (view === "settings") body = <Settings onBack={back} say={say} />;
   else if (view === "edit" && mirror?.profile) body = <Edit mirror={mirror} onBack={back} onSaved={v => { setMirror(v); say("저장했어요"); back(); }} />;
-  else if (view.startsWith("report-")) body = <OneReport no={Number(view.slice(7))} appPath={appPath} onBack={back} />;
-  else body = <Page title="내 계정" onBack={null} home={mirror?.profile && mirror.self.completedAt ? appPath : "/products"} homeLabel={mirror?.profile && mirror.self.completedAt ? "내 별" : "결리포트"}>
+  else body = <Page title="내 계정" onBack={null} home={mirror?.profile && mirror.self.everCompleted ? appPath : "/products"} homeLabel={mirror?.profile && mirror.self.everCompleted ? "하늘" : "결리포트"}>
     <Profile mirror={mirror} acctName={acct.displayName ?? ""} appPath={appPath} onEdit={() => go("edit")} />
     {acct.profile === "required" ? <div className={m.paper} data-me-contact-required><ProfileForm onSaved={saved} /></div> : null}
     <div className={f.group}>
@@ -128,41 +123,14 @@ function Profile({ mirror, acctName, appPath, onEdit }: { mirror: Member | null;
       {p ? <button type="button" className={m.edit} onClick={onEdit} data-me-edit>프로필 편집</button> : null}
     </div>
     {mirror && !p ? <a className={m.star} href={appPath} data-me-make-star>
-      <b>내 별 만들기</b><span>질문 60개에 답하면 내 별자리가 생기고, 친구에게 「나는 어떤 사람이야?」를 물어볼 수 있어요.</span><small>무료 · 약 7분 ›</small>
+      <b>내 결 측정하기</b><small>85문항 · 약 11분 ›</small>
     </a> : null}
   </>;
 }
 
-/* ---------- 내 리포트: 결 보고서 호 목록 · 심층 리포트(기존 서재) · 더 깊이 알아보기 ---------- */
-function Reports({ mirror, appPath, ticketShop, onBack, onOpen, say }: { mirror: Member | null; appPath: string; ticketShop: boolean; onBack: () => void; onOpen: (no: number) => void; say: (t: string) => void }) {
-  const ready = !!mirror?.profile && !!mirror.self.completedAt;
-  const [board, setBoard] = useState<{ answers: number; canIssue: boolean; issues: IssueRow[] } | null>(null), [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (!ready) return;
-    let live = true;
-    void mirrorApi<{ board: BoardView; issues: IssueRow[] }>("board").then(r => { if (live) setBoard(r.ok ? { answers: r.data.board.answers, canIssue: r.data.board.issue.canIssue, issues: r.data.issues } : { answers: 0, canIssue: false, issues: [] }); });
-    return () => { live = false; };
-  }, [ready]);
-  async function issue() {
-    if (busy) return; setBusy(true);
-    const r = await mirrorApi<{ snapshot: ReportSnapshot }>("report-issue", { method: "POST", body: {} });
-    setBusy(false);
-    if (!r.ok) { say(r.data.error ?? "보고서를 만들지 못했어요."); return; }
-    onOpen(r.data.snapshot.issueNo);
-  }
+/* ---------- 내 리포트: 기존 서재(책 원본 · 주소 · 권한 그대로) · 더 깊이 알아보기. 결 보고서는 하늘 → 기록에서 본다. ---------- */
+function Reports({ ticketShop, onBack }: { ticketShop: boolean; onBack: () => void }) {
   return <Page title="내 리포트" onBack={onBack}>
-    <h3 className={m.h}>결 보고서 <small>무료</small></h3>
-    <div className={f.group} data-me-mirror-reports>
-      {!mirror?.profile ? <a className={f.item} href={appPath}><span>내 별을 만들면 받아 볼 수 있어요</span><small>내 별 만들기 ›</small></a>
-        : !mirror.self.completedAt ? <a className={f.item} href={appPath}><span>질문 60개를 마치면 시작돼요</span><small>이어서 하기 ›</small></a>
-        : !board ? <div className={f.item}><span>불러오는 중</span></div>
-        : <>
-          {board.issues.map(x => <button key={x.issueNo} type="button" className={f.item} onClick={() => onOpen(x.issueNo)} data-me-issue={x.issueNo}><span>결 보고서 {x.issueNo}호<br /><small>{x.title}</small></span><small>{mdLabel(x.issuedAt)} ›</small></button>)}
-          {board.canIssue ? <button type="button" className={f.item} disabled={busy} onClick={() => void issue()} data-me-issue-ready><span>{board.issues.length ? "새 호가 나왔어요" : "결 보고서(무료)"}<br /><small>친구 답 {board.answers}개 · 받을 수 있어요</small></span><small>결 보고서 받기 ›</small></button>
-            : !board.issues.length ? <a className={f.item} href={`${appPath}?ask=1`} data-me-issue-wait><span>결 보고서(무료)<br /><small>친구 답 60개부터 · 지금 {board.answers}개</small></span><small>친구에게 물어보기 ›</small></a> : null}
-        </>}
-    </div>
-    <h3 className={m.h}>심층 리포트</h3>
     <div className={m.paper} data-me-library>
       <LibraryHome />
       {ticketShop ? <p className={m.paperLink}><a href="/account/tickets">내 이용권 →</a></p> : null}
@@ -171,30 +139,14 @@ function Reports({ mirror, appPath, ticketShop, onBack, onOpen, say }: { mirror:
   </Page>;
 }
 
-function OneReport({ no, appPath, onBack }: { no: number; appPath: string; onBack: () => void }) {
-  const [snap, setSnap] = useState<ReportSnapshot | null>(null), [err, setErr] = useState("");
-  useEffect(() => { let live = true; void mirrorApi<{ snapshot: ReportSnapshot }>("reports", { query: `?no=${no}` }).then(r => { if (live) { if (r.ok) setSnap(r.data.snapshot); else setErr(r.data.error ?? "불러오지 못했어요."); } }); return () => { live = false; }; }, [no]);
-  return <Page title={`결 보고서 ${no}호`} onBack={onBack}>
-    {snap ? <ReportView snapshot={snap} onAsk={() => location.assign(`${appPath}?ask=1`)} /> : <p className={s.sub} role="status">{err || "불러오는 중"}</p>}
-  </Page>;
-}
-
 /* ---------- 설정: 내 페이지 공개 · 혜택 알림 · 고객센터 · 약관 · 개인정보 · 환불 · 사업자정보 · (맨 아래 작게) 로그아웃 · 탈퇴 ---------- */
-function Settings({ mirror, onBack, say, onPublic }: { mirror: Member | null; onBack: () => void; say: (t: string) => void; onPublic: (v: boolean) => void }) {
-  const p = mirror?.profile, [isPublic, setIsPublic] = useState(p?.isPublic ?? true), [withdraw, setWithdraw] = useState(false);
-  async function togglePublic() {
-    const next = !isPublic; setIsPublic(next);
-    const r = await mirrorApi("settings", { method: "POST", body: { isPublic: next } });
-    if (!r.ok) { setIsPublic(!next); say(r.data.error ?? "저장하지 못했어요."); return; }
-    onPublic(next); say(next ? "이제 링크로 답을 받아요" : "이제 링크로 답을 받지 않아요");
-  }
+function Settings({ onBack, say }: { onBack: () => void; say: (t: string) => void }) {
+  const [withdraw, setWithdraw] = useState(false);
   async function logout() {
     const r = await fetch("/auth/logout", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).catch(() => null);
     if (r?.ok) { announceAccountChange(); location.replace("/"); } else say("로그아웃하지 못했어요. 다시 시도해 주세요.");
   }
   return <Page title="설정" onBack={onBack}>
-    {p ? <div className={f.group}><div className={f.item}><span>내 페이지 공개<br /><small>끄면 링크로 답을 받지 않아요 · {displayLink(p.handle)}</small></span>
-      <button type="button" role="switch" aria-checked={isPublic} aria-label="내 페이지 공개" className={cx(f.switch, isPublic && f.switchOn)} onClick={() => void togglePublic()} data-public><i /></button></div></div> : null}
     <h3 className={m.h}>혜택 알림</h3>
     <div className={m.paper} data-me-marketing><MarketingPanel /><p className={m.paperNote}>가입 정보(이름 · 이메일)를 입력한 뒤에 켜고 끌 수 있어요.</p></div>
     <div className={f.group}>
@@ -209,7 +161,7 @@ function Settings({ mirror, onBack, say, onPublic }: { mirror: Member | null; on
 /* ---------- 프로필 편집: 이름 · 아이디(30일에 한 번) · 생년월일 · 출생시간(선택) · 로그인 계정(보기만) ---------- */
 function Edit({ mirror, onBack, onSaved }: { mirror: Member; onBack: () => void; onSaved: (v: Member) => void }) {
   const p = mirror.profile!;
-  const [name, setName] = useState(p.name), [handle, setHandle] = useState(p.handle), [birthDate, setBirthDate] = useState(p.birthDate ?? ""), [birthTime, setBirthTime] = useState(p.birthTime ?? "");
+  const [name, setName] = useState(p.name), [handle, setHandle] = useState(p.handle);
   const [check, setCheck] = useState<{ handle: string; available: boolean; message?: string } | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const [locked] = useState(() => !!p.handleChangeAllowedAt && Date.parse(p.handleChangeAllowedAt) > Date.now());
   const h = normalizeHandle(handle), changed = h !== p.handle, localProblem = changed && h ? handleProblem(h) : null;
@@ -218,12 +170,12 @@ function Edit({ mirror, onBack, onSaved }: { mirror: Member; onBack: () => void;
     const t = window.setTimeout(async () => { const r = await mirrorApi<{ handle: string; available: boolean; message?: string }>("handle", { query: `?value=${encodeURIComponent(h)}` }); if (r.ok) setCheck(r.data); }, 300);
     return () => clearTimeout(t);
   }, [h, changed, localProblem]);
-  const nameErr = name ? nameProblem(normalizeName(name)) : "이름을 써 주세요.", birthErr = birthProblem(birthDate || null, birthTime || null);
+  const nameErr = name ? nameProblem(normalizeName(name)) : "닉네임은 2~10자예요";
   const handleOk = !changed || (!!h && !localProblem && check?.handle === h && check.available);
-  const ready = !nameErr && handleOk && !birthErr && !busy;
+  const ready = !nameErr && handleOk && !busy;
   async function submit() {
     if (!ready) return; setBusy(true); setError("");
-    const r = await mirrorApi<SessionView & { ok: true }>("profile", { method: "POST", body: { name: normalizeName(name), handle: h, birthDate: birthDate || null, birthTime: birthTime || null } });
+    const r = await mirrorApi<SessionView & { ok: true }>("profile", { method: "POST", body: { name: normalizeName(name), handle: h, mbti: p.mbti } });
     setBusy(false);
     if (r.ok && r.data.account !== "guest") { onSaved(r.data as Member); return; }
     setError(r.ok ? "저장하지 못했어요." : r.data.error ?? "저장하지 못했어요. 다시 시도해 주세요.");
@@ -236,14 +188,6 @@ function Edit({ mirror, onBack, onSaved }: { mirror: Member; onBack: () => void;
       <label className={s.field}><span>아이디</span>
         <div className={s.handleBox}><b>@</b><input className={s.input} value={handle} disabled={locked} onChange={e => setHandle(e.target.value.replace(/\s/g, ""))} maxLength={21} autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" name="handle" /></div>
         {note}<small>{locked ? `${mdLabel(p.handleChangeAllowedAt!)}부터 바꿀 수 있어요 · ` : ""}30일에 한 번 바꿀 수 있어요</small></label>
-      <div className={s.optional}>
-        <p>선택 · 사주 리포트를 볼 때 자동으로 채워져요</p>
-        <div className={s.two}>
-          <label className={s.field}><span>생년월일</span><input className={s.input} type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} min="1900-01-01" max={new Date().toISOString().slice(0, 10)} name="birthDate" /></label>
-          <label className={s.field}><span>출생시간</span><input className={s.input} type="time" value={birthTime} onChange={e => setBirthTime(e.target.value)} name="birthTime" /></label>
-        </div>
-        {birthErr ? <small className={s.bad}>{birthErr}</small> : null}
-      </div>
       <div className={s.field}><span>로그인 계정</span><div className={m.readonly} data-me-login-view>{PROVIDER[mirror.provider]}{mirror.who.email ? ` · ${mirror.who.email}` : ""}</div></div>
       {error ? <p className={s.error} role="alert">{error}</p> : null}
       <button className={cx(s.cta, s.press)} type="submit" disabled={!ready}>저장</button>

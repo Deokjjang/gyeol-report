@@ -1,41 +1,44 @@
 /**
- * 「남이 본 나」 서버 라우트 본체(/api/mirror/*). 로그인 · 동의는 기존 계정 포트(createAccountPort)를 그대로 쓰고, 이 기능의 표는 MirrorStore(service_role)로만 읽고 쓴다.
+ * 「남이 본 나」 v2 서버 라우트 본체(/api/mirror/*). 로그인 · 동의는 기존 계정 포트(createAccountPort)를 그대로 쓰고, 이 기능의 표는 MirrorStore(service_role)로만 읽고 쓴다.
  * 공개 관문이 닫혀 있으면 모든 주소가 404다. 브라우저 POST는 같은 출처만 받는다(CSRF).
+ * 내 답은 본인에게만 돌려주고, 점수 · 이름 계산은 같은 순수 함수(measure.ts)를 화면이 쓴다.
  */
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { MIRROR_ITEM_BY_ID } from "../../data/mirror/items";
+import { QUESTION_BY_ID } from "../../data/mirror/questions";
 import type { AccountPort } from "../account/handler";
 import { publicRequestOrigin } from "../account/origin";
 import { ACCOUNT_POLICY_VERSIONS, accountSession, validConsentSubmission } from "../account/policy";
-import { selfComplete, type Choice, type FriendSession, type SelfAnswers } from "./engine";
 import { hash32 } from "./hash";
-import { homeView } from "./home";
-import { birthProblem, handleChangeAllowedAt, handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "./profileRules";
-import { handleSocial, SOCIAL_ROUTES, type SocialStore } from "./social";
+import { buildSnapshot, MBTI_TYPES, selfMainDone, validWords, type Answer, type Level, type Mbti, type MeasureSnapshot } from "./measure";
+import { handleChangeAllowedAt, handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "./profileRules";
 
-export type MirrorProfile = { name: string; handle: string; handleChangedAt: string | null; birthDate: string | null; birthTime: string | null; isPublic: boolean; selfCompletedAt: string | null };
+export type MirrorProfile = {
+  name: string; handle: string; handleChangedAt: string | null; mbti: Mbti | null; receiving: boolean; shareLine: string | null; shareShowCount: boolean;
+  galaxySeed: number; reportCode: string; skySeenAt: string | null; birthDate: string | null; birthTime: string | null;
+};
 export type SaveProfileResult = { ok: true } | { ok: false; code: "HANDLE_TAKEN" | "HANDLE_COOLDOWN" | "AGE_REQUIRED" | "INPUT_INVALID" | "STORAGE_UNAVAILABLE"; until?: string };
+/** 내 측정 상태: 지금 시도 번호(0 = 프로필 없음) · 85 완료 시각 · 내 단어 · 답(85는 지금 시도, 15는 가장 최근). */
+export type SelfState = { attempt: number; mainCompletedAt: string | null; words: number[] | null; answers: Answer[]; everCompleted: boolean };
 export type MirrorStore = {
   profile(userId: string): Promise<MirrorProfile | null>;
-  /** /@아이디 랜딩: 지금 아이디면 current, 예전 아이디면 지금 아이디로 moved, 없으면 null. */
-  resolveHandle(handle: string): Promise<{ status: "current"; name: string; isPublic: boolean } | { status: "moved"; handle: string } | null>;
-  /** 이 아이디가 다른 사람 것(지금 아이디 또는 예전 아이디)인가. */
+  /** /@아이디: 지금 아이디면 current, 예전 아이디면 지금 아이디로 moved, 없으면 null. */
+  resolveHandle(handle: string): Promise<{ status: "current"; userId: string } | { status: "moved"; handle: string } | null>;
   handleTaken(handle: string, userId: string | null): Promise<boolean>;
-  saveProfile(userId: string, input: { name: string; handle: string; birthDate: string | null; birthTime: string | null; age14: boolean }): Promise<SaveProfileResult>;
-  /** 지금 문항 버전의 자가 답만. */
-  selfAnswers(userId: string): Promise<SelfAnswers>;
-  saveSelfAnswer(userId: string, itemId: string, version: number, choice: Choice): Promise<boolean>;
-  completeSelf(userId: string): Promise<boolean>;
+  saveProfile(userId: string, input: { name: string; handle: string; mbti: Mbti | null; age14: boolean }): Promise<SaveProfileResult>;
+  selfState(userId: string): Promise<SelfState>;
+  saveSelfAnswer(userId: string, attemptNo: number, questionId: string, version: number, level: Level): Promise<boolean>;
+  completeMain(userId: string, attemptNo: number): Promise<boolean>;
+  saveWords(userId: string, attemptNo: number, words: number[]): Promise<boolean>;
+  newAttempt(userId: string): Promise<number | null>;
+  saveSnapshot(userId: string, snapshot: MeasureSnapshot): Promise<string | null>;
   touchDevice(deviceHash: string, userId: string): Promise<void>;
-  board(userId: string): Promise<FriendSession[]>;
-  /** 기존 회원이 가입 정보에 넣은 이름(없으면 null). */
   contactName(userId: string): Promise<string | null>;
   mintHandoff(tokenHash: string, deviceToken: string, next: string, expiresAt: string): Promise<boolean>;
   redeemHandoff(tokenHash: string, nowIso: string): Promise<{ deviceToken: string | null; next: string } | null>;
+  withdraw(userId: string): Promise<boolean>;
 };
-/** social: 명령 2(친구 응답 · 공유 · 기록판 · 보고서 · 이야기) 저장소. notify: 운영 알림(처리 봇). ip: 시험용(없으면 배포의 x-vercel-forwarded-for). */
-export type MirrorDeps = { enabled: boolean; account: AccountPort | null; store: MirrorStore | null; social?: SocialStore | null; notify?: (text: string) => Promise<void>; ip?: string | null; now?: () => Date; dev?: boolean };
+export type MirrorDeps = { enabled: boolean; account: AccountPort | null; store: MirrorStore | null; ip?: string | null; now?: () => Date; dev?: boolean };
 /** 요청 IP: Vercel이 덮어쓰는 머리글만 믿는다(호출자가 보낸 forwarded-for는 쓰지 않는다). 로컬은 없음. */
 export const requestIp = (request: NextRequest): string | null => process.env.VERCEL === "1" ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || null : null;
 
@@ -46,9 +49,9 @@ const noStore = { "Cache-Control": "private, no-store, max-age=0", Vary: "Cookie
 export const deviceHash = (token: string): string => createHash("sha256").update(`mirror-device:${token}`).digest("hex");
 export const handoffHash = (token: string): string => createHash("sha256").update(`mirror-handoff:${token}`).digest("hex");
 const newToken = () => randomBytes(32).toString("base64url");
-/** 질문 순서 · 보기 순서 시드(계정 id를 그대로 보내지 않는다). */
+/** 질문 순서 · 보기 순서 · 이름 구절 · 단어 순서 시드(계정 id를 그대로 보내지 않는다). */
 export const personSeed = (userId: string): string => hash32(`mirror-seed:${userId}`).toString(36);
-/** 「min***@kakao.com」: 앞 세 글자(세 글자 이하면 한 글자)만 남기고 가린다. 없거나 꼴이 아니면 null. */
+/** 「min***@kakao.com」: 앞 세 글자(세 글자 이하면 한 글자)만 남기고 가린다. */
 export function maskEmail(email: string | null): string | null {
   const m = typeof email === "string" ? /^([^@\s]+)@([^@\s]+)$/.exec(email.trim()) : null;
   if (!m) return null;
@@ -59,12 +62,17 @@ export function maskEmail(email: string | null): string | null {
 export function safeMirrorNext(value: unknown): string {
   return typeof value === "string" && /^\/(?:@[A-Za-z0-9._]{3,20}|u\/[A-Za-z0-9._]{3,20}|start|me)?$/.test(value) ? value : "/";
 }
+const isMbti = (v: unknown): v is Mbti => typeof v === "string" && (MBTI_TYPES as readonly string[]).includes(v);
+const isLevel = (v: unknown): v is Level => v === 0 || v === 1 || v === 2 || v === 3;
 
-/** 같은 출처: 운영은 정해진 공개 주소, 로컬 개발은 요청 Host 그대로(같은 Wi-Fi 폰 확인용). */
 function expectedOrigin(request: NextRequest, dev: boolean): string | null {
   if (dev) { const host = request.headers.get("host"); return host ? `${new URL(request.url).protocol}//${host}` : null; }
   return publicRequestOrigin(request);
 }
+
+export const CORE_ROUTES: Readonly<Record<string, "GET" | "POST">> = {
+  session: "GET", handle: "GET", prefill: "GET", profile: "POST", answer: "POST", complete: "POST", words: "POST", retake: "POST",
+};
 
 export async function handleMirror(request: NextRequest, action: string, deps: MirrorDeps): Promise<NextResponse> {
   if (!deps.enabled) return new NextResponse(null, { status: 404 });
@@ -73,7 +81,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
   const finish = (response: NextResponse) => { for (const [k, v] of Object.entries(noStore)) response.headers.set(k, v); return account ? account.finish(response) : response; };
   const json = (body: object, status = 200) => finish(NextResponse.json(body, { status }));
   if (!account || !store) return json({ code: "MIRROR_UNAVAILABLE", error: "준비 중이에요. 잠시 후 다시 시도해 주세요." }, 503);
-  const routes: Record<string, "GET" | "POST"> = { session: "GET", handle: "GET", prefill: "GET", profile: "POST", answer: "POST", complete: "POST", handoff: request.method === "GET" ? "GET" : "POST", ...SOCIAL_ROUTES };
+  const routes: Record<string, "GET" | "POST"> = { ...CORE_ROUTES, handoff: request.method === "GET" ? "GET" : "POST" };
   if (!routes[action]) return json({ code: "NOT_FOUND" }, 404);
   if (request.method !== routes[action]) return json({ code: "METHOD_NOT_ALLOWED" }, 405);
   if (request.method === "POST") {
@@ -116,47 +124,42 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       return json({ handle, available: !taken, ...(taken ? { message: HANDLE_MESSAGES.taken } : {}) });
     }
 
-    if (SOCIAL_ROUTES[action]) {
-      if (!deps.social) return json({ code: "MIRROR_UNAVAILABLE", error: "준비 중이에요. 잠시 후 다시 시도해 주세요." }, 503);
-      return await handleSocial({ request, now, account, store, social: deps.social, body, deviceHash: deviceHash(device), json, withDevice, notify: deps.notify,
-        ip: deps.ip !== undefined ? deps.ip : requestIp(request), seedOf: personSeed }, action);
-    }
-
     const user = await account.currentUser();
     if (!user) return withDevice(action === "session" ? json({ account: "guest" }) : json({ code: "LOGIN_REQUIRED", error: "로그인이 만료됐어요. 다시 로그인해 주세요." }, 401));
-    // 유료 대상 정보 입력 화면(명령 3 D7): 프로필의 생년월일 · 출생시간만(없으면 null). 화면은 폼 값만 채운다 — 계산 · 결제 경로는 그대로.
+    // 유료 연결부 2: 책 입력 화면이 프로필의 출생 정보로 미리 채운다(무료 가입에서는 비어 있다).
     if (action === "prefill") { const p = await store.profile(user.id); return json({ birthDate: p?.birthDate ?? null, birthTime: p?.birthTime ?? null }); }
     const snapshot = await account.read(user);
     if (!snapshot) return json({ code: "ACCOUNT_UNAVAILABLE", error: "로그인 상태를 확인하지 못했어요." }, 503);
     let status = accountSession(user, snapshot).status;
 
     const sessionView = async () => {
-      const [profile, self] = await Promise.all([store.profile(user.id), store.selfAnswers(user.id)]);
+      const [profile, self] = await Promise.all([store.profile(user.id), store.selfState(user.id)]);
       const prefill = profile ? null : (await store.contactName(user.id)) ?? snapshot.profile?.displayName ?? user.displayName;
-      const [board, share, stories] = profile?.selfCompletedAt ? await Promise.all([store.board(user.id), deps.social?.shareSettings(user.id) ?? null, deps.social?.storyCount(user.id) ?? 0]) : [null, null, 0];
-      const home = profile?.selfCompletedAt && board ? { ...homeView(self, board), stories } : null;
       return {
         account: status, provider: user.provider, policy: ACCOUNT_POLICY_VERSIONS,
-        ...(prefill ? { prefillName: normalizeName(prefill).slice(0, 10) } : {}),
-        profile: profile ? { name: profile.name, handle: profile.handle, isPublic: profile.isPublic, birthDate: profile.birthDate, birthTime: profile.birthTime, handleChangeAllowedAt: handleChangeAllowedAt(profile.handleChangedAt) } : null,
-        self: { answers: self, completedAt: profile?.selfCompletedAt ?? null, seed: personSeed(user.id) },
-        home, share: share ?? { line: null, showCount: false },
-        // 내 계정(명령 3 D7): 아이디가 없는 기존 회원도 계정 정보(이름 · 가린 이메일)를 본다. 이메일 원문은 보내지 않는다.
+        ...(prefill ? { prefillName: [...normalizeName(prefill)].slice(0, 10).join("") } : {}),
+        profile: profile ? {
+          name: profile.name, handle: profile.handle, mbti: profile.mbti, receiving: profile.receiving, reportCode: profile.reportCode, galaxySeed: profile.galaxySeed,
+          share: { line: profile.shareLine, showCount: profile.shareShowCount }, handleChangeAllowedAt: handleChangeAllowedAt(profile.handleChangedAt),
+        } : null,
+        self: {
+          attempt: self.attempt, mainCompletedAt: self.mainCompletedAt, everCompleted: self.everCompleted, words: self.words, seed: personSeed(user.id),
+          answers: Object.fromEntries(self.answers.filter(a => QUESTION_BY_ID.get(a.questionId)?.version === a.version).map(a => [a.questionId, a.level])),
+        },
         who: { name: snapshot.contact?.name ?? snapshot.profile?.displayName ?? user.displayName, email: maskEmail(snapshot.contact?.email ?? user.email ?? null) },
       };
     };
 
     if (action === "session") {
       await store.touchDevice(deviceHash(device), user.id).catch(() => undefined);
-      // 친구로 답한 세션(이 기기 · 아직 안 이은 것)을 가입한 계정에 잇는다.
-      await deps.social?.linkFriendSessions(deviceHash(device), user.id).catch(() => undefined);
       return withDevice(json(await sessionView()));
     }
 
     if (action === "profile") {
       const name = normalizeName(typeof body.name === "string" ? body.name : ""), handle = normalizeHandle(typeof body.handle === "string" ? body.handle : "");
-      const birthDate = typeof body.birthDate === "string" && body.birthDate ? body.birthDate : null, birthTime = typeof body.birthTime === "string" && body.birthTime ? body.birthTime : null;
-      const problem = nameProblem(name) ?? (handleProblem(handle) ? HANDLE_MESSAGES[handleProblem(handle)!] : null) ?? birthProblem(birthDate, birthTime, now);
+      const mbti = body.mbti === null || body.mbti === undefined ? null : isMbti(body.mbti) ? body.mbti : undefined;
+      if (mbti === undefined) return json({ code: "PROFILE_INVALID", error: "입력을 확인해 주세요." }, 400);
+      const problem = nameProblem(name) ?? (handleProblem(handle) ? HANDLE_MESSAGES[handleProblem(handle)!] : null);
       if (problem) return json({ code: "PROFILE_INVALID", error: problem }, 400);
       const existing = await store.profile(user.id);
       if (!existing && body.age14 !== true) return json({ code: "AGE_REQUIRED", error: "만 14세 이상만 쓸 수 있어요." }, 400);
@@ -166,7 +169,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
         if (!await account.consent(user, body.consent.requestId, snapshot.profile ? "reconsent" : "first_login")) return json({ code: "CONSENT_FAILED", error: "동의를 저장하지 못했어요. 다시 시도해 주세요." }, 503);
         status = "member";
       }
-      const saved = await store.saveProfile(user.id, { name, handle, birthDate, birthTime, age14: body.age14 === true });
+      const saved = await store.saveProfile(user.id, { name, handle, mbti, age14: body.age14 === true });
       if (!saved.ok) {
         if (saved.code === "HANDLE_TAKEN") return json({ code: saved.code, error: HANDLE_MESSAGES.taken }, 409);
         if (saved.code === "HANDLE_COOLDOWN") return json({ code: saved.code, error: HANDLE_MESSAGES.cooldown, until: saved.until }, 409);
@@ -176,21 +179,43 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       return json({ ok: true, ...(await sessionView()) });
     }
 
-    // 자가 질문지: 프로필이 있어야 하고, 완료한 뒤에는 답을 바꾸지 않는다(별자리가 고정된다).
     if (status !== "member") return json({ code: "CONSENT_REQUIRED", error: "약관 동의를 먼저 마쳐 주세요." }, 401);
     const profile = await store.profile(user.id);
     if (!profile) return json({ code: "PROFILE_REQUIRED", error: "프로필을 먼저 만들어 주세요." }, 409);
+    const self = await store.selfState(user.id);
+
     if (action === "answer") {
-      const item = typeof body.itemId === "string" ? MIRROR_ITEM_BY_ID.get(body.itemId) : undefined;
-      if (!item || body.version !== item.version || (body.choice !== 0 && body.choice !== 1)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었어요. 화면을 새로 고쳐 주세요." }, 400);
-      if (profile.selfCompletedAt) return json({ code: "SELF_DONE", error: "이미 질문을 다 답했어요." }, 409);
-      return await store.saveSelfAnswer(user.id, item.id, item.version, body.choice) ? json({ ok: true }) : json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 눌러 주세요." }, 503);
+      const q = typeof body.questionId === "string" ? QUESTION_BY_ID.get(body.questionId) : undefined;
+      if (!q || body.version !== q.version || !isLevel(body.level)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었어요. 화면을 새로 고쳐 주세요." }, 400);
+      // 85문항은 그 시도를 끝내면 고정(이름 · 은하가 그 답으로 선다). 15문항은 85를 끝낸 적이 있어야 하고 언제든 다시 답할 수 있다.
+      if (q.friend && self.mainCompletedAt) return json({ code: "SELF_DONE", error: "이미 질문을 다 답했어요." }, 409);
+      if (!q.friend && !self.everCompleted) return json({ code: "SELF_ORDER", error: "85문항을 먼저 끝내 주세요." }, 409);
+      return await store.saveSelfAnswer(user.id, self.attempt, q.id, q.version, body.level) ? json({ ok: true }) : json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 눌러 주세요." }, 503);
     }
-    // complete
-    if (!profile.selfCompletedAt) {
-      if (!selfComplete(await store.selfAnswers(user.id))) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있어요." }, 409);
-      if (!await store.completeSelf(user.id)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
+    if (action === "complete") {
+      if (!self.mainCompletedAt) {
+        const answers = new Map(self.answers.map(a => [a.questionId, a]));
+        if (!selfMainDone(answers)) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있어요." }, 409);
+        if (!await store.completeMain(user.id, self.attempt)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
+      }
+      return json({ ok: true, ...(await sessionView()) });
     }
+    if (action === "words") {
+      const words = Array.isArray(body.words) ? body.words : [];
+      if (!validWords(words as number[])) return json({ code: "WORDS_INVALID", error: "3개를 골라 주세요." }, 400);
+      if (!self.mainCompletedAt) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있어요." }, 409);
+      if (!await store.saveWords(user.id, self.attempt, words as number[])) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
+      // 측정 스냅샷(유료 연결부 1): 85 + 단어가 다 갖춰진 순간 한 장. 친구 답 합산은 호 발행 때 새 스냅샷으로 남긴다.
+      const fresh = await store.selfState(user.id);
+      await store.saveSnapshot(user.id, buildSnapshot({
+        userId: user.id, attempt: fresh.attempt, measuredAt: now.toISOString(), self: new Map(fresh.answers.map(a => [a.questionId, a])), sessions: [],
+        selfWords: words as number[], friendWords: [], mbti: profile.mbti,
+      }));
+      return json({ ok: true, ...(await sessionView()) });
+    }
+    // retake: 다시 하기 — 새 시도(이전 답은 보관). 은하 모양은 그대로(시드는 사람 고정).
+    if (!self.mainCompletedAt) return json({ ok: true, ...(await sessionView()) });
+    if (await store.newAttempt(user.id) === null) return json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
     return json({ ok: true, ...(await sessionView()) });
   } catch {
     return json({ code: "REQUEST_FAILED", error: "요청을 완료하지 못했어요. 다시 시도해 주세요." }, 503);

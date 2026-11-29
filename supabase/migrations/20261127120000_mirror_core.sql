@@ -14,12 +14,12 @@ begin;
 set local lock_timeout = '5s';
 
 -- 프로필: 기존 계정과 같은 user_id. handle은 영문 소문자 · 숫자 · . · _ 3~20자(소문자로만 저장).
---  member_no: 보고서 머리의 「No. 0042」. receiving: 답 받기 스위치. share_*: 공유 카드 한마디 · 친구 수 스위치.
+--  report_code: 보고서 머리의 「No. 7KQ4P」. 사람마다 고정, 무작위 5자리(0 · O · 1 · I 제외 32글자) — 가입 순서 · 가입자 수가 드러나지 않는다. receiving: 답 받기 스위치. share_*: 공유 카드 한마디 · 친구 수 스위치.
 --  galaxy_seed: 내 은하 고정 랜덤. sky_seen_at: 하늘을 마지막으로 본 시각(그 뒤 온 은하만 도착 연출).
 --  birth_*: 유료 연결부 2. 무료 가입에서는 받지 않아 비어 있고, 유료 구매 때 채운다.
 create table public.mirror_profiles(
   user_id uuid primary key references auth.users(id) on delete cascade,
-  member_no bigint generated always as identity unique,
+  report_code text not null unique check (report_code ~ '^[2-9A-HJ-NP-Z]{5}$'),
   display_name text not null check (char_length(display_name) between 2 and 10),
   handle text not null check (handle ~ '^[a-z0-9._]{3,20}$'),
   handle_changed_at timestamptz,
@@ -194,7 +194,8 @@ grant select, insert, delete on table public.mirror_snapshots, public.mirror_rep
 -- 반환: {"ok":true} 또는 {"ok":false,"code":"HANDLE_TAKEN"|"HANDLE_COOLDOWN"|"AGE_REQUIRED"|"INPUT_INVALID","until":…}.
 create function public.mirror_save_profile(p_user uuid, p_name text, p_handle text, p_mbti text, p_age14 boolean)
 returns jsonb language plpgsql security invoker set search_path = '' as $$
-declare cur public.mirror_profiles%rowtype; h text := lower(p_handle);
+declare cur public.mirror_profiles%rowtype; h text := lower(p_handle); code text; tries integer := 0;
+  abc constant text := '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 begin
   if p_user is null or p_name is null or char_length(p_name) not between 2 and 10 or h is null or h !~ '^[a-z0-9._]{3,20}$'
     or (p_mbti is not null and p_mbti !~ '^[EI][SN][TF][JP]$') then
@@ -210,8 +211,15 @@ begin
   select * into cur from public.mirror_profiles where user_id = p_user for update;
   if not found then
     if p_age14 is distinct from true then return jsonb_build_object('ok', false, 'code', 'AGE_REQUIRED'); end if;
-    insert into public.mirror_profiles(user_id, display_name, handle, mbti, age14_confirmed_at, galaxy_seed)
-      values (p_user, p_name, h, p_mbti, now(), ('x' || substr(md5('mirror-galaxy:' || p_user::text), 1, 8))::bit(32)::bigint);
+    loop
+      code := '';
+      for i in 1..5 loop code := code || substr(abc, 1 + floor(pg_catalog.random() * 32)::integer, 1); end loop;
+      exit when not exists(select 1 from public.mirror_profiles x where x.report_code = code);
+      tries := tries + 1;
+      if tries > 20 then raise exception 'MIRROR_CODE_EXHAUSTED'; end if;
+    end loop;
+    insert into public.mirror_profiles(user_id, display_name, handle, mbti, age14_confirmed_at, galaxy_seed, report_code)
+      values (p_user, p_name, h, p_mbti, now(), ('x' || substr(md5('mirror-galaxy:' || p_user::text), 1, 8))::bit(32)::bigint, code);
     insert into public.mirror_attempts(user_id, attempt_no) values (p_user, 1) on conflict do nothing;
     return jsonb_build_object('ok', true);
   end if;

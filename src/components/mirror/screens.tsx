@@ -1,13 +1,12 @@
 "use client";
-/** 「남이 본 나」 화면들: 로그인 · 프로필 설정 · 자가 질문지 시작 · 질문 · 홈 · 빈 화면 층. 문구는 SPEC 「문구 정리표」 그대로(해요체). */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+/** 「남이 본 나」 화면들(v2): 로그인 · 프로필 · 첫 빛 · 내 측정(85 · 15) · 내 단어 · 은하 탄생 이름 · 15문항 제안 · 하늘. 문구는 SPEC 「문구 정리표」 그대로. */
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { externalBrowserUrl, IN_APP_MENU_HINT, inAppBrowser, type InAppKind } from "../../lib/account/inAppBrowser";
-import type { MirrorItem } from "../../data/mirror/items";
-import type { Choice } from "../../lib/mirror/engine";
-import { optionOrder } from "../../lib/mirror/order";
-import { birthProblem, handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "../../lib/mirror/profileRules";
-import type { HomeView } from "../../lib/mirror/home";
-import { copyText, displayLink, mirrorApi, type ProfileView, type SessionView } from "./client";
+import { WORDS } from "../../data/mirror/names";
+import type { Question } from "../../data/mirror/questions";
+import { levelOf, MBTI_TYPES, optionOrder, pickOf, wordOrder, type Level, type Mbti } from "../../lib/mirror/measure";
+import { handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "../../lib/mirror/profileRules";
+import { copyText, mirrorApi, type Member, type SessionView } from "./client";
 import { MIRROR_TRIAL_ACCOUNTS, onTrialHost } from "../../lib/mirror/trial";
 import { BusinessLine } from "./BusinessLine";
 import s from "./mirror.module.css";
@@ -70,10 +69,12 @@ export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/m
   </div><div className={sf.bizLogin}><BusinessLine /></div></section>;
 }
 
-/* ---------- 프로필 설정 ---------- */
-export function ProfileScreen({ session, onSaved }: { session: Extract<SessionView, { account: "needs_consent" | "member" }>; onSaved: (next: SessionView) => void }) {
-  const [name, setName] = useState(session.prefillName ?? ""), [handle, setHandle] = useState(""), [age14, setAge14] = useState(false);
-  const [terms, setTerms] = useState(false), [privacy, setPrivacy] = useState(false), [birthDate, setBirthDate] = useState(""), [birthTime, setBirthTime] = useState("");
+
+/* ---------- 프로필 「어떻게 불러 드릴까요?」 ---------- */
+/** 칸 세 개(닉네임 · 아이디 · MBTI)와 동의만. 설명 문장 없음, 도움말은 틀렸을 때만(SPEC 화면 규칙 1 · 2). */
+export function ProfileScreen({ session, onSaved }: { session: Member; onSaved: (next: SessionView) => void }) {
+  const [name, setName] = useState(session.prefillName ?? ""), [handle, setHandle] = useState(""), [mbti, setMbti] = useState<Mbti | "unknown" | null>(null);
+  const [age14, setAge14] = useState(false), [agree, setAgree] = useState(false);
   const [check, setCheck] = useState<{ handle: string; available: boolean; message?: string } | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const requestId = useRef("");
   const needsConsent = session.account === "needs_consent";
@@ -83,111 +84,153 @@ export function ProfileScreen({ session, onSaved }: { session: Extract<SessionVi
     const timer = window.setTimeout(async () => {
       const r = await mirrorApi<{ handle: string; available: boolean; message?: string }>("handle", { query: `?value=${encodeURIComponent(h)}` });
       if (r.ok) setCheck(r.data);
-    }, 300);
+    }, 280);
     return () => clearTimeout(timer);
   }, [h, localProblem]);
-  const nameErr = name ? nameProblem(normalizeName(name)) : null, birthErr = birthProblem(birthDate || null, birthTime || null);
+  const nameErr = name ? nameProblem(normalizeName(name)) : null;
   const handleOk = !!h && !localProblem && check?.handle === h && check.available;
-  const ready = !nameErr && !!name && handleOk && age14 && (!needsConsent || (terms && privacy)) && !birthErr && !busy;
+  const ready = !nameErr && !!name && handleOk && age14 && (!needsConsent || agree) && !busy;
   async function submit() {
     if (!ready) return; setBusy(true); setError("");
     if (!requestId.current) requestId.current = crypto.randomUUID();
-    const r = await mirrorApi<SessionView & { ok: true }>("profile", { method: "POST", body: { name: normalizeName(name), handle: h, age14, birthDate: birthDate || null, birthTime: birthTime || null,
+    const r = await mirrorApi<SessionView & { ok: true }>("profile", { method: "POST", body: { name: normalizeName(name), handle: h, mbti: mbti && mbti !== "unknown" ? mbti : null, age14,
       ...(needsConsent ? { consent: { requestId: requestId.current, terms: true, privacy: true, versions: session.policy } } : {}) } });
     setBusy(false);
     if (r.ok) { onSaved(r.data); return; }
     setError(r.data.error ?? "저장하지 못했어요. 다시 시도해 주세요.");
     if (r.data.code === "HANDLE_TAKEN") setCheck({ handle: h, available: false, message: HANDLE_MESSAGES.taken });
   }
-  const handleNote = !h ? null : localProblem ? <small className={s.bad}>{HANDLE_MESSAGES[localProblem]}</small>
-    : check?.handle === h ? <small className={check.available ? s.ok : s.bad}>{check.available ? "쓸 수 있어요" : check.message}</small> : <small>확인 중…</small>;
+  const handleBad = !h ? null : localProblem ? HANDLE_MESSAGES[localProblem] : check?.handle === h && !check.available ? check.message ?? HANDLE_MESSAGES.taken : null;
   return <section className={cx(s.scene, s.scroll)} data-mirror-screen="profile"><div className={s.wrap}>
     <h1 className={s.title}>어떻게 불러 드릴까요?</h1>
     <form className={s.form} onSubmit={e => { e.preventDefault(); void submit(); }}>
-      <label className={s.field}><span>이름</span>
+      <label className={s.field}><span>닉네임</span>
         <input className={s.input} value={name} onChange={e => setName(e.target.value)} maxLength={10} autoComplete="nickname" name="name" />
-        {nameErr ? <small className={s.bad}>{nameErr}</small> : <small>친구들에게 보이는 이름</small>}</label>
-      <label className={s.field}><span>아이디</span>
-        <div className={s.handleBox}><b>@</b><input className={s.input} value={handle} onChange={e => setHandle(e.target.value.replace(/\s/g, ""))} maxLength={21} autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" name="handle" /></div>
-        <small>내 링크가 돼요 · {displayLink(h || "아이디")}</small>{handleNote}</label>
-      <label className={s.check}><input type="checkbox" checked={age14} onChange={e => setAge14(e.target.checked)} name="age14" />[필수] 만 14세 이상이에요</label>
-      {needsConsent ? <>
-        <label className={s.check}><input type="checkbox" checked={terms} onChange={e => setTerms(e.target.checked)} name="terms" />[필수] 이용약관 동의<a href="/terms" target="_blank" rel="noreferrer">보기</a></label>
-        <label className={s.check}><input type="checkbox" checked={privacy} onChange={e => setPrivacy(e.target.checked)} name="privacy" />[필수] 개인정보처리방침 동의<a href="/privacy" target="_blank" rel="noreferrer">보기</a></label>
-      </> : null}
-      <div className={s.optional}>
-        <p>선택 · 사주 리포트를 볼 때 자동으로 채워져요</p>
-        <div className={s.two}>
-          <label className={s.field}><span>생년월일</span><input className={s.input} type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} min="1900-01-01" max={new Date().toISOString().slice(0, 10)} name="birthDate" /></label>
-          <label className={s.field}><span>출생시간</span><input className={s.input} type="time" value={birthTime} onChange={e => setBirthTime(e.target.value)} name="birthTime" /></label>
-        </div>
-        {birthErr ? <small className={s.bad}>{birthErr}</small> : null}
-      </div>
+        {nameErr ? <small className={s.bad}>{nameErr}</small> : null}</label>
+      <label className={s.field}><span className={s.sr}>아이디</span>
+        <div className={s.handleBox}><b>gyeolreport.com/@</b><input className={s.input} value={handle} onChange={e => setHandle(e.target.value.replace(/\s/g, ""))} maxLength={21} autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" name="handle" aria-label="아이디" />
+          {handleOk ? <i className={s.ok} aria-label="쓸 수 있어요" data-handle-ok>✓</i> : null}</div>
+        {handleBad ? <small className={s.bad}>{handleBad}</small> : null}</label>
+      <div className={s.field}><span>MBTI</span>
+        <div className={s.chips} role="radiogroup" aria-label="MBTI">
+          {[...MBTI_TYPES, "unknown" as const].map(t => <button key={t} type="button" role="radio" aria-checked={mbti === t} className={cx(s.chip, mbti === t && s.chipOn)} onClick={() => setMbti(m => m === t ? null : t)} data-mbti={t}>{t === "unknown" ? "모름" : t}</button>)}
+        </div></div>
+      <label className={s.check}><input type="checkbox" checked={age14} onChange={e => setAge14(e.target.checked)} name="age14" />만 14세 이상이에요</label>
+      {needsConsent ? <label className={s.check}><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} name="agree" /><span><a href="/terms" target="_blank" rel="noreferrer">이용약관</a>과 <a href="/privacy" target="_blank" rel="noreferrer">개인정보처리방침</a>에 동의해요</span></label> : null}
       {error ? <p className={s.error} role="alert">{error}</p> : null}
       <button className={cx(s.cta, s.press)} type="submit" disabled={!ready}>다음</button>
     </form>
   </div></section>;
 }
 
-/* ---------- 자가 질문지 ---------- */
-export function IntroScreen({ answered, onStart }: { answered: number; onStart: () => void }) {
+/* ---------- 첫 빛 ---------- */
+/** 어둠 속에 아이디가 주소로 새겨지고 가운데 빛 하나가 켜진다(1.5초). 하늘(Sky)이 빛을 켜고, 여기는 주소 글자만. */
+export function FirstLight({ handle, onDone }: { handle: string; onDone: () => void }) {
+  useEffect(() => { const t = window.setTimeout(onDone, 2100); return () => clearTimeout(t); }, [onDone]);
+  return <section className={s.scene} data-mirror-screen="light" onClick={onDone}><div className={cx(s.wrap, s.center)}>
+    <p className={s.engrave} aria-live="polite">{[..."gyeolreport.com/@" + handle].map((ch, i) => <span key={i} style={{ animationDelay: `${i * 34}ms` }}>{ch}</span>)}</p>
+  </div></section>;
+}
+
+/* ---------- 내 측정 시작 ---------- */
+export function IntroScreen({ kind, answered, onStart }: { kind: "main" | "hidden"; answered: number; onStart: () => void }) {
   return <section className={s.scene} data-mirror-screen="intro"><div className={cx(s.wrap, s.intro)}>
     <div className={s.qspace} />
-    <h1 className={s.qtitle}>나에 대한 질문 60개 · 약 7분</h1>
-    <p className={s.introSub}>둘 다 좋은 답이에요. 더 가까운 쪽을 고르세요.</p>
-    <button className={cx(s.cta, s.press)} type="button" onClick={onStart}>{answered > 0 ? "이어서 하기" : "시작하기"}</button>
+    <h1 className={s.qtitle}>{kind === "main" ? "나에 대한 질문 85개 · 약 11분" : "나만 아는 나 · 15문항 · 약 2분"}</h1>
+    <p className={s.introSub}>둘 다 좋은 답이에요. 끌리는 쪽으로, 끌리는 만큼 누르세요.</p>
+    <button className={cx(s.cta, s.press)} type="button" onClick={onStart} data-start>{answered > 0 ? "이어서 하기" : "시작"}</button>
   </div></section>;
 }
 
-export const MILESTONES: Readonly<Record<number, string>> = { 12: "좋아요, 계속", 24: "절반 가까이 왔어요", 36: "절반 넘었어요", 48: "거의 다 왔어요" };
-export function QuizScreen({ item, seed, done, picked, milestone, onPick, onBack, canBack, busy }: {
-  item: MirrorItem; seed: string; done: number; picked: Choice | undefined; milestone: string | null; busy: boolean;
-  onPick: (choice: Choice, el: HTMLElement) => void; onBack: () => void; canBack: boolean;
+/* ---------- 질문(4단계 점) ---------- */
+/**
+ * 상황 하나 · 둘 다 괜찮은 행동 두 개 · 그 사이 점 4개(끝 큰 점 = 확실히, 안쪽 작은 점 = 조금). 가운데 없음.
+ * 면 이름은 보이지 않고, 두 행동의 위아래는 문항마다 섞는다. 위에 엷은 진행 선, 왼쪽 위 ← 하나. 이정표 글자만 잠깐 뜬다.
+ */
+export const MILESTONES: Readonly<Record<number, string>> = { 17: "좋아요, 계속", 51: "절반 넘었어요", 68: "거의 다 왔어요" };
+export function QuizScreen({ q, seed, done, total, picked, milestone, busy, onPick, onBack, canBack, sentence }: {
+  q: Question; seed: string; done: number; total: number; picked: Level | undefined; milestone: string | null; busy: boolean; canBack: boolean;
+  onPick: (level: Level, el: HTMLElement) => void; onBack: () => void; sentence?: { situation: string; a: string; b: string };
 }) {
-  const order = optionOrder(seed, item.id);
+  const [top, bottom] = optionOrder(seed, q.id), text = sentence ?? q.self;
+  const pick = picked === undefined ? null : pickOf(q, picked);
+  // 점 4개: 위 행동 확실히 · 조금 · 아래 행동 조금 · 확실히
+  const dots: { side: "a" | "b"; strong: boolean }[] = [{ side: top, strong: true }, { side: top, strong: false }, { side: bottom, strong: false }, { side: bottom, strong: true }];
   return <section className={s.scene} data-mirror-screen="quiz"><div className={cx(s.wrap, s.quizWrap)}>
-    <div className={s.qhead}><span data-quiz-count>답 {done} / 60</span><div className={s.qbar} aria-hidden="true"><i style={{ transform: `scaleX(${done / 60})` }} /></div></div>
+    <div className={s.qhead}>
+      <button className={cx(s.backIcon, !canBack && s.hide)} type="button" onClick={onBack} disabled={!canBack || busy} aria-label="뒤로" data-quiz-back><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3L5 9l6 6" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg></button>
+      <div className={s.qline} aria-hidden="true"><i style={{ transform: `scaleX(${done / total})` }} /></div>
+    </div>
     <div className={s.qspace} />
     <p className={cx(s.mile, milestone && s.mileOn)} aria-live="polite">{milestone ?? ""}</p>
-    <div className={s.qin} key={item.id} data-item={item.id}>
-      <h2 className={s.qtitle}>{item.self.situation}</h2>
-      <div className={s.opts}>
-        {order.map((choice, k) => <button key={choice} className={cx(s.opt, s.press, picked === choice && s.picked)} type="button" disabled={busy} data-choice={choice} onClick={e => onPick(choice, e.currentTarget)}>
-          <b>{k === 0 ? "A" : "B"}</b><span>{choice === 0 ? item.self.a : item.self.b}</span></button>)}
+    <div className={s.qin} key={q.id} data-question={q.id}>
+      <h2 className={s.qtitle}>{text.situation}</h2>
+      <div className={s.scale}>
+        <p className={s.end}>{top === "a" ? text.a : text.b}</p>
+        <div className={s.dots} role="radiogroup" aria-label="얼마나 가까운가요">
+          {dots.map((d, i) => <button key={i} type="button" role="radio" disabled={busy} aria-checked={!!pick && pick.side === d.side && pick.strong === d.strong}
+            aria-label={`${d.side === top ? "위" : "아래"} 행동에 ${d.strong ? "확실히" : "조금"}`} className={cx(s.dot, d.strong ? s.dotBig : s.dotSmall, pick && pick.side === d.side && pick.strong === d.strong && s.dotOn)}
+            data-level={levelOf(q, d.side, d.strong)} onClick={e => onPick(levelOf(q, d.side, d.strong), e.currentTarget)}><i /></button>)}
+        </div>
+        <p className={s.end}>{bottom === "a" ? text.a : text.b}</p>
       </div>
     </div>
-    <div className={s.qfoot}><button className={s.link} type="button" onClick={onBack} disabled={!canBack || busy}>이전</button></div>
+    <div className={s.qfoot} />
   </div></section>;
 }
 
-/* ---------- 홈 ---------- */
-export type PageKey = "stories" | "space" | "me" | "board";
-export function HomeScreen({ profile, home, storiesNew = 0, covered = false, onOpen, onAsk }: { profile: ProfileView; home: HomeView; storiesNew?: number; covered?: boolean; onOpen: (p: PageKey) => void; onAsk: () => void }) {
-  // 페이지(기록판 · 이야기 · 내 계정)가 위에 열리면 홈 글자는 숨기고 포커스도 막는다 — 별(Sky)만 뒤에 비친다.
-  return <section className={s.scene} data-mirror-screen="home" data-friends={home.friends} inert={covered} style={covered ? { visibility: "hidden" } : undefined}><div className={s.wrap}>
-    <div className={s.hbar}>
-      <Wordmark size="sm" />
-      <div className={s.hbarR}>
-        <button className={s.icon} type="button" aria-label={storiesNew ? `받은 이야기 · 새 이야기 ${storiesNew}개` : "받은 이야기"} onClick={() => onOpen("stories")} data-stories-new={storiesNew}><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z" fill="none" stroke="#F4F4F7" strokeWidth="1.4" strokeLinejoin="round" /><path d="M4 7l8 6 8-6" fill="none" stroke="#F4F4F7" strokeWidth="1.4" /></svg>{storiesNew ? <span className={s.badge}>{storiesNew > 99 ? "99+" : storiesNew}</span> : null}</button>
-        <button className={s.icon} type="button" aria-label="모두의 이야기" onClick={() => onOpen("space")}><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="#F4F4F7" strokeWidth="1.4" strokeLinejoin="round" /></svg></button>
-        <button className={s.icon} type="button" aria-label="내 계정" onClick={() => onOpen("me")}>{[...profile.name][0] ?? "나"}</button>
-      </div>
-    </div>
-    <button className={s.sync} type="button" aria-label="기록판 열기" onClick={() => onOpen("board")} data-sync={home.sync ?? "none"}>
-      <span className={s.lab}>싱크로율</span>
-      <b>{home.sync === null ? "?" : home.sync}<small>%</small></b>
-      <span className={s.lab}>{home.sync === null ? "친구가 답하면 나와요" : "기록판 보기 ›"}</span>
-    </button>
-    <div className={s.hspace} />
-    <button className={cx(s.cta, s.press)} type="button" onClick={onAsk}>친구에게 물어보기</button>
+/* ---------- 단어 3개 ---------- */
+export function WordsScreen({ title, seed, initial, button, busy, onSubmit }: { title: string; seed: string; initial?: readonly number[] | null; button: string; busy: boolean; onSubmit: (words: number[]) => void }) {
+  const order = useMemo(() => wordOrder(seed), [seed]), [picked, setPicked] = useState<number[]>(() => [...(initial ?? [])]);
+  const toggle = (w: number) => setPicked(p => p.includes(w) ? p.filter(x => x !== w) : p.length >= 3 ? p : [...p, w]);
+  return <section className={cx(s.scene, s.scroll)} data-mirror-screen="words"><div className={s.wrap}>
+    <h1 className={s.title}>{title}</h1>
+    <div className={s.words}>{order.map(w => <button key={w} type="button" aria-pressed={picked.includes(w)} className={cx(s.chip, s.word, picked.includes(w) && s.chipOn)} onClick={() => toggle(w)} data-word={w}>{WORDS[w]}</button>)}</div>
+    <div className={s.qspace} />
+    <button className={cx(s.cta, s.press, s.sticky)} type="button" disabled={picked.length !== 3 || busy} onClick={() => onSubmit(picked)} data-words-submit>{button}</button>
   </div></section>;
 }
 
-const PAGE_TITLES: Readonly<Record<PageKey, string>> = { stories: "받은 이야기", space: "모두의 이야기", me: "내 계정", board: "기록판" };
-/** 아이콘 3개 · 싱크로율 뒤의 화면 틀(내용은 pages.tsx). */
-export function EmptyPage({ page, onBack, children }: { page: PageKey; onBack: () => void; children?: ReactNode }) {
-  return <section className={s.page} aria-label={PAGE_TITLES[page]} data-mirror-page={page}><div className={s.pg}>
-    <div className={s.pghead}><button className={cx(s.back, s.press)} type="button" onClick={onBack}><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2L4 7l5 5" fill="none" stroke="#F4F4F7" strokeWidth="1.4" /></svg>내 별</button><h2>{PAGE_TITLES[page]}</h2></div>
+/* ---------- 은하 탄생 이름 ---------- */
+/** 「내가 본 나」 이름이 한 글자씩. 두 번째부터는 짧게, 누르면 건너뛴다. */
+export function BirthName({ name, short, onDone }: { name: string; short: boolean; onDone: () => void }) {
+  const step = short ? 25 : 70;
+  useEffect(() => { const t = window.setTimeout(onDone, (short ? 900 : 1800) + [...name].length * step); return () => clearTimeout(t); }, [name, short, step, onDone]);
+  return <section className={s.scene} data-mirror-screen="birth-name" onClick={onDone}><div className={cx(s.wrap, s.birth)}>
+    <div className={s.qspace} />
+    <p className={s.lab}>내가 본 나</p>
+    <h1 className={s.gname} data-self-name>{[...name].map((ch, i) => <span key={i} style={{ animationDelay: `${i * step}ms` }}>{ch}</span>)}</h1>
+  </div></section>;
+}
+
+/* ---------- 15문항 제안(한 번) ---------- */
+export function HiddenOffer({ onYes, onLater }: { onYes: () => void; onLater: () => void }) {
+  return <section className={s.scene} data-mirror-screen="offer"><div className={cx(s.wrap, s.intro)}>
+    <div className={s.qspace} />
+    <h1 className={s.qtitle}>나만 아는 나 · 15문항 · 약 2분</h1>
+    <p className={s.introSub}>남은 볼 수 없는 세 가지를 재요</p>
+    <button className={cx(s.cta, s.press)} type="button" onClick={onYes} data-offer-yes>이어서 하기</button>
+    <button className={s.link} type="button" onClick={onLater} data-offer-later>나중에</button>
+  </div></section>;
+}
+
+/* ---------- 하늘(메인) ---------- */
+/** 왼쪽 위 작은 로고, 오른쪽 위 계정 동그라미, 내 은하 아래 내 이름 ›, 맨 아래 안내 한 줄 + 「물어보기」. */
+export function SkyScreen({ initial, name, guide, covered, onAccount, onRecord, onAsk }: {
+  initial: string; name: string; guide: string; covered?: boolean; onAccount: () => void; onRecord: () => void; onAsk: () => void;
+}) {
+  return <section className={s.scene} data-mirror-screen="sky" inert={covered} style={covered ? { visibility: "hidden" } : undefined}><div className={s.wrap}>
+    <div className={s.hbar}><Wordmark size="sm" /><button className={s.icon} type="button" aria-label="계정" onClick={onAccount} data-account>{initial}</button></div>
+    <div className={s.skyMid}><button className={s.myName} type="button" onClick={onRecord} data-my-name>{name} ›</button></div>
+    <p className={s.guide} data-guide>{guide}</p>
+    <button className={cx(s.cta, s.press)} type="button" onClick={onAsk} data-ask>물어보기</button>
+  </div></section>;
+}
+
+/** 아직 만들지 않은 층(다음 단계에서 채움)의 틀: 닫기만 있다. */
+export function Layer({ label, onClose, children }: { label: string; onClose: () => void; children?: ReactNode }) {
+  return <section className={s.page} aria-label={label} data-mirror-layer={label}><div className={s.pg}>
+    <div className={s.pghead}><button className={cx(s.backIcon, s.press)} type="button" onClick={onClose} aria-label="닫기"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3L5 9l6 6" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg></button></div>
     {children}
   </div></section>;
 }

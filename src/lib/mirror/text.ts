@@ -1,5 +1,5 @@
 import { josa } from "../brief/labels";
-import type { MirrorItem, MirrorSentence } from "../../data/mirror/items";
+import type { Question, Sentence } from "../../data/mirror/questions";
 
 const PAIRS = { 은는: "은는", 이가: "이가", 을를: "을를", 과와: "과와" } as const;
 
@@ -12,7 +12,7 @@ export function fillName(template: string, name: string): string {
   });
 }
 
-/** 친구 화면에 보일 문항 문장(주어 = 주인 이름). */
-export function friendSentence(item: MirrorItem, name: string): MirrorSentence {
-  return { situation: fillName(item.friend.situation, name), a: fillName(item.friend.a, name), b: fillName(item.friend.b, name) };
+/** 친구 화면에 보일 문항 문장(주어 = 주인 이름). 나만 아는 15문항은 친구에게 내지 않는다(null). */
+export function friendSentence(q: Question, name: string): Sentence | null {
+  return q.friend ? { situation: fillName(q.friend.situation, name), a: fillName(q.friend.a, name), b: fillName(q.friend.b, name) } : null;
 }

@@ -6,14 +6,13 @@ const RESERVED = new Set(["admin", "administrator", "gyeol", "gyeolreport", "gye
   "api", "auth", "dev", "login", "logout", "account", "products", "report", "reports", "free", "gift", "legal", "privacy", "terms", "refund", "null", "undefined", "me", "mine"]);
 
 export type HandleProblem = "length" | "chars" | "dots" | "letters" | "reserved";
+/** SPEC 「문구 정리표」: 오류는 두 문장뿐(형식 · 이미 있음). 30일은 안내 10. */
+const FORMAT = "영문 소문자·숫자·.·_ 3~20자";
 export const HANDLE_MESSAGES: Readonly<Record<HandleProblem | "taken" | "cooldown", string>> = {
-  length: "아이디는 3~20자로 써 주세요.",
-  chars: "영문 소문자 · 숫자 · 마침표(.) · 밑줄(_)만 쓸 수 있어요.",
-  dots: "마침표는 처음 · 끝에 두거나 두 번 이어 쓸 수 없어요.",
-  letters: "영문이나 숫자를 하나 이상 넣어 주세요.",
-  reserved: "쓸 수 없는 아이디예요.",
-  taken: "이미 쓰고 있는 아이디예요.",
-  cooldown: "아이디는 30일에 한 번 바꿀 수 있어요.",
+  length: FORMAT, chars: FORMAT, dots: FORMAT, letters: FORMAT,
+  reserved: "이미 있는 아이디예요",
+  taken: "이미 있는 아이디예요",
+  cooldown: "30일에 한 번 바꿀 수 있어요.",
 };
 
 /** 입력 그대로 받아 소문자로 맞춘다(대소문자 무시). 앞뒤 공백 · 맨 앞 @는 뺀다. */
@@ -32,7 +31,7 @@ export function handleProblem(handle: string): HandleProblem | null {
 export const normalizeName = (value: string): string => value.replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim();
 export function nameProblem(name: string): string | null {
   const n = [...name].length;
-  return n < 2 || n > 10 ? "이름은 2~10자로 써 주세요." : null;
+  return n < 2 || n > 10 ? "닉네임은 2~10자예요" : null;
 }
 
 /** 생년월일(선택): YYYY-MM-DD, 1900~올해. 출생시간(선택): HH:MM, 생년월일이 있을 때만. */

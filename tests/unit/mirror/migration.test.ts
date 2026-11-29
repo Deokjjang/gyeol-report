@@ -44,9 +44,10 @@ describe("mirror v2 migration", () => {
   it("프로필: 만 14세 필수 · 아이디 소문자 · 중복 금지 · MBTI 형식 · 시도 1번 · 은하 시드 · 출생 칸은 비어 있음", async () => {
     expect(await save(A, "민지", "minji.k", null, false)).toEqual({ ok: false, code: "AGE_REQUIRED" });
     expect(await save(A, "민지", "Minji.K", "INFP")).toEqual({ ok: true });
-    const p = (await db.query<Record<string, unknown>>("select handle, mbti, receiving, share_show_count, galaxy_seed, member_no, birth_date, gender from public.mirror_profiles where user_id=$1", [A])).rows[0];
+    const p = (await db.query<Record<string, unknown>>("select handle, mbti, receiving, share_show_count, galaxy_seed, report_code, birth_date, gender from public.mirror_profiles where user_id=$1", [A])).rows[0];
     expect(p).toMatchObject({ handle: "minji.k", mbti: "INFP", receiving: true, share_show_count: false, birth_date: null, gender: null });
     expect(Number(p.galaxy_seed)).toBeGreaterThanOrEqual(0);
+    expect(p.report_code).toMatch(/^[2-9A-HJ-NP-Z]{5}$/);
     expect((await db.query("select attempt_no from public.mirror_attempts where user_id=$1", [A])).rows).toEqual([{ attempt_no: 1 }]);
     expect(await save(B, "서연", "MINJI.K")).toEqual({ ok: false, code: "HANDLE_TAKEN" });
     expect(await save(B, "서연", "bad handle!")).toEqual({ ok: false, code: "INPUT_INVALID" });

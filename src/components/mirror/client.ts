@@ -1,14 +1,21 @@
 /** 「남이 본 나」 화면 ↔ 서버(/api/mirror/*) 주고받기. 화면은 표를 직접 읽지 않는다. */
 import { useEffect } from "react";
-import type { Choice } from "../../lib/mirror/engine";
-import type { HomeView } from "../../lib/mirror/home";
+import { QUESTION_BY_ID } from "../../data/mirror/questions";
+import type { Answer, Level, Mbti, SelfAnswers } from "../../lib/mirror/measure";
 import { onTrialHost } from "../../lib/mirror/trial";
 
-export type ProfileView = { name: string; handle: string; isPublic: boolean; birthDate: string | null; birthTime: string | null; handleChangeAllowedAt: string | null };
+export type ProfileView = {
+  name: string; handle: string; mbti: Mbti | null; receiving: boolean; reportCode: string; galaxySeed: number;
+  share: { line: string | null; showCount: boolean }; handleChangeAllowedAt: string | null;
+};
+export type SelfView = { attempt: number; mainCompletedAt: string | null; everCompleted: boolean; words: number[] | null; seed: string; answers: Record<string, Level> };
 export type SessionView =
   | { account: "guest" }
-  | { account: "needs_consent" | "member"; provider: "kakao" | "google"; policy: { terms: string; privacy: string }; prefillName?: string; profile: ProfileView | null; self: { answers: Record<string, Choice>; completedAt: string | null; seed: string };
-      home: (HomeView & { stories: number }) | null; share: { line: string | null; showCount: boolean }; who: { name: string; email: string | null } };
+  | { account: "needs_consent" | "member"; provider: "kakao" | "google"; policy: { terms: string; privacy: string }; prefillName?: string; profile: ProfileView | null; self: SelfView; who: { name: string; email: string | null } };
+export type Member = Extract<SessionView, { account: "needs_consent" | "member" }>;
+/** 화면의 답(문항 id → 레벨) → 계산용 답 지도(지금 버전). */
+export const toSelfAnswers = (answers: Readonly<Record<string, Level>>): SelfAnswers =>
+  new Map(Object.entries(answers).flatMap(([id, level]): [string, Answer][] => { const q = QUESTION_BY_ID.get(id); return q ? [[id, { questionId: id, version: q.version, level }]] : []; }));
 export type ApiError = { code?: string; error?: string };
 
 export async function mirrorApi<T>(action: string, init: { method?: "GET" | "POST"; body?: unknown; query?: string } = {}): Promise<{ ok: true; data: T } | { ok: false; status: number; data: ApiError }> {

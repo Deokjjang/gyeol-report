@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { mirrorAppPath, mirrorRoutesEnabled } from "../../../lib/mirror/gate";
+import { josa } from "../../../lib/brief/labels";
 import { handleProblem, normalizeHandle } from "../../../lib/mirror/profileRules";
 
 // 「남이 본 나」 링크 랜딩(gyeolreport.com/@아이디 → src/proxy.ts가 여기로 넘김). 명령 2/3: 친구 응답 흐름(D3) + 링크 미리보기(D4).
@@ -24,11 +25,10 @@ async function lookup(params: Params["params"]) {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!mirrorRoutesEnabled()) return { robots: { index: false, follow: false } };
   const d = await lookup(params);
-  const image = `/api/mirror/og/${d.handle}`, description = "질문 12개 · 1분 · 이름은 남지 않아요";
+  const title = d.line ?? `${josa(d.name, "은는")} 어떤 사람일까?`, description = "질문 17개 · 2분 · 이름은 남지 않아요";
   return {
-    title: `${d.title} · 결리포트`, description, robots: { index: false, follow: false },
-    openGraph: { title: d.title, description, url: `/@${d.handle}`, images: [{ url: image, width: 1200, height: 630, alt: d.title }], type: "website", siteName: "결리포트" },
-    twitter: { card: "summary_large_image", title: d.title, description, images: [image] },
+    title: `${title} · 결리포트`, description, robots: { index: false, follow: false },
+    openGraph: { title, description, url: `/@${d.handle}`, type: "website", siteName: "결리포트" },
   };
 }
 
@@ -37,6 +37,6 @@ export default async function MirrorLanding({ params }: Params) {
   const d = await lookup(params);
   const { FriendEntry } = await import("../../../components/mirror/friend/FriendEntry");
   return <main data-mirror-landing={d.handle} style={{ minHeight: "100dvh", background: "#000" }}>
-    <FriendEntry handle={d.handle} name={d.name} line={d.line} shape={d.shape} appPath={mirrorAppPath()} />
+    <FriendEntry data={d} appPath={mirrorAppPath()} />
   </main>;
 }
