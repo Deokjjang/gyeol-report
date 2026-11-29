@@ -33,8 +33,10 @@ export type PaidCard = {
   readonly scenes: Readonly<Partial<Record<Area, readonly CardScene[]>>>;
   /** 이 카드로 말하지 않을 축(같은 렌즈의 판정 극과 반대인 태그 — 설계안 §1 「축 안 모순」). */
   readonly suppress?: readonly string[];
-  /** 글감이 아직 검수 전(측정 40줄) — 생성에 쓰지 않는다(S2 결정 5). */
+  /** 글감이 아직 검수 전 — 생성에 쓰지 않는다(S2 결정 5). review 키 중 reviewed.json에 없는 것이 있으면 true(review.ts). */
   readonly draft?: boolean;
+  /** 보충 글감의 원천 키(뱅크 칸 경로 · 보충 파일 id) — 검수 단위(S3 답 F). */
+  readonly review?: readonly string[];
   readonly source: { readonly db: string; readonly version: string };
 };
 export type CardDraft = Omit<PaidCard, "id">;

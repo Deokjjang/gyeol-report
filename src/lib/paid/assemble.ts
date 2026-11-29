@@ -23,7 +23,13 @@ import { resolvePaidBirthTime, type PaidBirthTime } from "./time/resolve";
 import { getTenGod } from "@/lib/saju/tenGods";
 import type { HeavenlyStem } from "@/lib/saju/types";
 import { dayunOf } from "./sheet";
+import { HIDDEN_STEMS } from "@/lib/saju/constants";
+import type { EarthlyBranch } from "@/lib/saju/types";
+import { groupElements, type TenGodGroupKey } from "@/lib/saju/groupStrength";
+import { isMidPct } from "./cards/build";
+import { fixText, isDraft } from "./review";
 
+const eunNeun = (syl: string) => { const ch = syl.charCodeAt(0) - 0xac00; return ch >= 0 && ch < 11172 && ch % 28 ? "은" : "는"; };
 const TEN_GOD_KO: Readonly<Record<string, string>> = { 比肩: "비견", 劫財: "겁재", 食神: "식신", 傷官: "상관", 偏財: "편재", 正財: "정재", 偏官: "편관", 正官: "정관", 偏印: "편인", 正印: "정인" };
 /** 지금 대운 카드(명리 장 「지금 대운의 결」): 대운 천간의 십성(일간 기준) · 60간지 그림 + 대운 층 보충(그림자 · 장면, 검수 전). 다음 대운은 basis에 한 줄. */
 function dayunDraft(m: Pick<PersonMaterial, "time" | "saju" | "person">, asOfYear: number, k: ReturnType<typeof loadKnowledge>, pk: ReturnType<typeof loadPaidKnowledge>): CardDraft | null {
@@ -31,13 +37,16 @@ function dayunDraft(m: Pick<PersonMaterial, "time" | "saju" | "person">, asOfYea
   if (!dy.ok || !dy.current) return null;
   const cur = dy.current, idx = dy.cycles.indexOf(cur), next = dy.cycles[idx + 1] ?? null;
   const dm = m.saju.pillars.day.stem as HeavenlyStem;
+  // S3 답 C: 천간 십성 + 지지(본기) 십성을 카드 · 근거에 같이(경오 = 정관 + 식신). 보충 글감(그림자 · 장면)은 천간 십성 것만(검수 통과분).
   const tg = getTenGod(dm, cur.ganji[0] as HeavenlyStem), g = k.ganji.get(cur.ganji), sup = pk.period.get(tg);
+  const branch = cur.ganji[1] as EarthlyBranch, mainStem = HIDDEN_STEMS[branch].find(h => h.kind === "MAIN")!.stem as HeavenlyStem, btg = getTenGod(dm, mainStem);
+  const nm = g?.name ?? cur.ganji;
   const scenes: Partial<Record<Area, { text: string }[]>> = {};
   const AREA: Record<string, Area> = { work: "work", money: "money", love: "love", relationships: "rel", alone: "mind" };
   for (const [d, list] of Object.entries(sup?.major.periodScenes ?? {})) { const a = AREA[d]; if (a) scenes[a] = (list ?? []).filter(x => x.requires.relationship === "any" && x.requires.children === "any" && x.requires.job === "any").map(x => ({ text: x.text })).slice(0, 2); }
-  return { lens: "myeongri", key: `dayun:${cur.ganji}`, name: `지금 대운 ${g?.name ?? cur.ganji}(${TEN_GOD_KO[tg]})`, where: `${cur.startYear}~${cur.endYear}년 대운 ${g?.name ?? cur.ganji} — 일간에게 ${TEN_GOD_KO[tg]}`,
-    basis: { ganji: cur.ganji, tenGod: tg, startYear: cur.startYear, endYear: cur.endYear, ...(next ? { next: { ganji: next.ganji, name: k.ganji.get(next.ganji)?.name ?? next.ganji, tenGod: TEN_GOD_KO[getTenGod(dm, next.ganji[0] as HeavenlyStem)], startYear: next.startYear } } : {}) },
-    tags: {}, strength: "medium", salience: 1.8, meaning: g?.imageLine ?? "", image: g?.image ?? null, good: [], overuse: sup ? [sup.major.periodShadow] : [], scenes, ...(sup ? { draft: true } : {}), source: { db: "knowledge-v5/timeline + paid/knowledge(period)", version: "paid-knowledge-v1" } };
+  return { lens: "myeongri", key: `dayun:${cur.ganji}`, name: `지금 대운 ${nm}(${TEN_GOD_KO[tg]} · ${TEN_GOD_KO[btg]})`, where: `${cur.startYear}~${cur.endYear}년 대운 ${nm} — 일간에게 천간 ${nm[0]}${eunNeun(nm[0])} ${TEN_GOD_KO[tg]}, 지지 ${nm[1]}(본기)는 ${TEN_GOD_KO[btg]}`,
+    basis: { ganji: cur.ganji, tenGod: tg, branchMainStem: mainStem, branchTenGod: btg, startYear: cur.startYear, endYear: cur.endYear, ...(next ? { next: { ganji: next.ganji, name: k.ganji.get(next.ganji)?.name ?? next.ganji, tenGod: TEN_GOD_KO[getTenGod(dm, next.ganji[0] as HeavenlyStem)], startYear: next.startYear } } : {}) },
+    tags: {}, strength: "medium", salience: 1.8, meaning: (g?.imageLine ?? "").replace(/해$/, "시기"), image: g?.image ?? null, good: [], overuse: sup ? [sup.major.periodShadow] : [], scenes, ...(sup ? { review: [`paid:period:${tg}`] } : {}), source: { db: "knowledge-v5/timeline + paid/knowledge(period)", version: "paid-knowledge-v1" } };
 }
 
 export type PersonMaterial = {
@@ -55,24 +64,33 @@ const GROUP_GODS: Readonly<Record<string, readonly TenGod[]>> = { PEER: ["比肩
 const FACET_AREA: Readonly<Record<string, Area>> = { 에너지: "rel", 관계: "rel", 일: "work", 생각: "mind", 마음: "mind", "가까운 관계": "love", 유머: "rel", 맞춤: "rel", "나만 아는 나": "mind" };
 type Line = { facet: FacetId; pole: "low" | "high"; meaning: string; good: string; overuse: string; scene: string; tip?: string };
 const LINES = new Map((MEASURE_LINES as { lines: Line[] }).lines.map(l => [`${l.facet}:${l.pole}`, l]));
-const OTHER_LINES = new Map(((MEASURE_LINES as unknown as { others?: { facet: string; kind: string; text: string }[] }).others ?? []).map(l => [`${l.facet}:${l.kind}`, l.text]));
+const OTHER_LINES = new Map(((MEASURE_LINES as unknown as { others?: { facet: string; kind: string; text: string; from: string }[] }).others ?? []).map(l => [`${l.facet}:${l.kind}`, { text: l.text, from: l.from }]));
+const MIDS = new Map(((MEASURE_LINES as unknown as { mids?: { facet: string; text: string; from: string }[] }).mids ?? []).map(l => [l.facet, l]));
 /** 남 카드 글감: 나와 같은 쪽이면 agree, 20점 넘게 다르면 gap(방향 · 크기), 그 밖에는 없음(같은 문장을 되풀이하지 않는다). */
-function othersLine(f: FacetId, selfPct: number | null, othersPct: number): string | null {
+function othersLine(f: FacetId, selfPct: number | null, othersPct: number): { text: string; from: string } | null {
   const side = (x: number) => (x >= 60 ? "high" : x <= 39 ? "low" : "mid");
   if (selfPct !== null && Math.abs(othersPct - selfPct) >= 20) return OTHER_LINES.get(`${f}:gap-${othersPct > selfPct ? "higher" : "lower"}-${Math.abs(othersPct - selfPct) >= 40 ? "40" : "20"}`) ?? null;
   if (selfPct !== null && side(selfPct) !== "mid" && side(selfPct) === side(othersPct)) return OTHER_LINES.get(`${f}:agree-${side(othersPct)}`) ?? null;
   return null;
 }
 
-/** 「없음」 새 상태(S2 답 보충 ③): 그 그룹 십성이 원국(천간 + 지장간)에 0개일 때만. 엔진은 그대로, 개수는 원국 분포에서 센다. */
+/**
+ * 「없음」 새 상태(S2 답 보충 ③ · S3 답 3): 드러난 글자(천간 + 지지 본기 — 오행 개수 elements.visible과 같은 기준)에 그 묶음 오행이 0개일 때만.
+ * 비겁은 일간 자신을 뺀다(groupStrength.ts 최종판3 1과 같음). 지장간에 그 묶음 십성이 있으면 hidden — 작가는 「겉으로는 없고 속에 숨어 있다」.
+ * 글감의 「원국에 하나도 없는」은 「드러난 여덟 글자에 없는」(시간 모름이면 여섯 글자)으로 바꾼다. 엔진은 그대로.
+ */
 export function groupNoneDrafts(saju: SajuCalcResult): CardDraft[] {
-  const pk = loadPaidKnowledge(), dist = saju.tenGods.distribution;
-  return Object.entries(GROUP_GODS).flatMap(([g, gods]) => {
-    if (gods.reduce((a, t) => a + (dist[t] ?? 0), 0) > 0) return [];
+  const pk = loadPaidKnowledge(), els = groupElements(saju.dayMaster), n = saju.pillars.hour ? "여덟" : "여섯";
+  const fixNone = (s: string) => s.replace(/원국에 하나도 없는/g, `드러난 ${n} 글자에 없는`).replace(/원국에 하나도 없/g, `드러난 ${n} 글자에 없`).replace(/원국에 없/g, `드러난 ${n} 글자에 없`);
+  return (Object.keys(GROUP_GODS) as TenGodGroupKey[]).flatMap(g => {
+    const visible = (saju.elements.visible[els[g]] ?? 0) - (g === "PEER" ? 1 : 0);
+    if (visible > 0) return [];
     const e = pk.groupNone.get(g);
     if (!e) return [];
-    return [{ lens: "myeongri" as const, key: e.id, name: e.name.replace(/\s?\([^)]*\)/, ""), where: `원국에 ${e.name.replace(/\s?\([^)]*\)/, "").replace(/ 없음$/, "")}이 하나도 없음`, basis: { group: g, count: 0 },
-      tags: {}, strength: "medium" as const, salience: 1.7, meaning: e.meaning, image: null, good: [e.none, ...e.strengths].slice(0, 4), overuse: [e.shadow], scenes: { mind: [{ text: e.life }] }, draft: true, source: { db: "paid/knowledge", version: "paid-knowledge-v1" } }];
+    const hidden = saju.tenGods.hiddenStems.some(h => h.tenGod && GROUP_GODS[g].includes(h.tenGod));
+    const label = e.name.replace(/\s?\([^)]*\)/, "").replace(/ 없음$/, "");
+    return [{ lens: "myeongri" as const, key: e.id, name: `${label} 없음${hidden ? "(속에 숨어 있음)" : ""}`, where: `드러난 ${n} 글자에 ${label}이 없음${hidden ? " — 지장간(속)에는 있음" : ""}`, basis: { group: g, visible: 0, hidden },
+      tags: {}, strength: "medium" as const, salience: 1.7, meaning: fixNone(e.meaning), image: null, good: [e.none, ...e.strengths].slice(0, 4).map(fixNone), overuse: [fixNone(e.shadow)], scenes: { mind: [{ text: fixNone(e.life) }] }, review: [`paid:ten-god-group-none:${g}`], source: { db: "paid/knowledge", version: "paid-knowledge-v1" } }];
   });
 }
 
@@ -112,36 +130,45 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
   const cited = new Set(trimmed.flatMap(j => j.lenses.flatMap(l => l.cards)));
   const selfPicked = [...md.self, ...allSelfFacets.filter(c => cited.has(c.key) && !md.self.some(x => x.key === c.key))];
   const othersPicked = [...md.others, ...[...cited].filter(key => key.endsWith(":others") && !md.others.some(c => c.key === key)).map(key => othersCard(key, measure!, person.snapshot!.id))];
-  const drafts: CardDraft[] = [...selfPicked, ...othersPicked, ...pickedM, ...zDrafts, ...bDrafts].map(c => withSupplement(c, pk));
+  const drafts: CardDraft[] = [...selfPicked, ...othersPicked, ...pickedM, ...zDrafts, ...bDrafts].map(c => finalize(withSupplement(c, pk)));
   const cards = assignIds(drafts, trimmed);
   return { person, time, saju, ziwei, measure, cards, judgements: renameCards(trimmed, cards), versions: { knowledge: knowledgeVersion, ziweiDb: zk.files.length ? `ziwei-db:${zk.files.length}files` : "none", measureLines: "paid-measure-lines-v1" } };
 }
 
 function facetSelfCard(f: FacetId, pct: number, snapshotId: string): CardDraft {
-  return { lens: "measureSelf", key: `facet:${f}`, name: `${FACET_TEXT[f].name} ${pct}%`, where: `스스로 답한 ${FACET_TEXT[f].name} ${pct}%(${pct >= 50 ? FACET_TEXT[f].high : FACET_TEXT[f].low} 쪽)`, basis: { facet: f, pct }, tags: { [`facet:${f}`]: (pct - 50) / 50 },
+  return { lens: "measureSelf", key: `facet:${f}`, name: `${FACET_TEXT[f].name} ${pct}%`, where: `스스로 답한 ${FACET_TEXT[f].name} ${pct}%(${isMidPct(pct) ? "가운데" : `${pct >= 60 ? FACET_TEXT[f].high : FACET_TEXT[f].low} 쪽`})`, basis: { facet: f, pct }, tags: { [`facet:${f}`]: (pct - 50) / 50 },
     strength: Math.abs(pct - 50) >= 30 ? "strong" : Math.abs(pct - 50) >= 15 ? "medium" : "weak", salience: Math.abs(pct - 50) / 15, meaning: `${FACET_TEXT[f].low} ↔ ${FACET_TEXT[f].high}`, image: null, good: [], overuse: [], scenes: {}, draft: true, source: { db: "measure-snapshot", version: snapshotId } };
 }
 function othersCard(key: string, m: MeasureReading, snapshotId: string): CardDraft {
   const f = key.split(":")[1] as FacetId, o = m.facets[f].others!;
-  return { lens: "measureOthers", key, name: `${FACET_TEXT[f].name} ${o.pct}%(친구들)`, where: `친구들이 답한 ${FACET_TEXT[f].name} ${o.pct}%`, basis: { facet: f, pct: o.pct, answers: o.answers, selfPct: m.facets[f].self?.pct ?? null }, tags: { [`facet:${f}`]: (o.pct - 50) / 50 },
+  return { lens: "measureOthers", key, name: `${FACET_TEXT[f].name} ${o.pct}%(친구들)`, where: `친구들이 답한 ${FACET_TEXT[f].name} ${o.pct}%(${isMidPct(o.pct) ? "가운데" : `${o.pct >= 60 ? FACET_TEXT[f].high : FACET_TEXT[f].low} 쪽`})`, basis: { facet: f, pct: o.pct, answers: o.answers, selfPct: m.facets[f].self?.pct ?? null }, tags: { [`facet:${f}`]: (o.pct - 50) / 50 },
     strength: "medium", salience: Math.abs(o.pct - 50) / 15, meaning: `${FACET_TEXT[f].low} ↔ ${FACET_TEXT[f].high}`, image: null, good: [], overuse: [], scenes: {}, draft: true, source: { db: "measure-snapshot", version: snapshotId } };
 }
 
-/** 보충 글감(검수 전 → draft): 측정 면 40줄 · MBTI 강점 · 합충 짝. */
+/** 카드 글을 검수 고침(TEXT_FIXES)으로 바꾸고, review 키로 draft를 정한다(S3 답). */
+function finalize(c: CardDraft): CardDraft {
+  const f = fixText;
+  const scenes = Object.fromEntries(Object.entries(c.scenes).map(([a, list]) => [a, (list ?? []).map(s => ({ ...s, text: f(s.text), ...(s.broad ? { broad: f(s.broad) } : {}) }))]));
+  const { draft: _d, ...rest } = c; void _d;
+  return { ...rest, meaning: f(c.meaning), good: c.good.map(f), overuse: c.overuse.map(f), scenes, ...(isDraft(c.review) ? { draft: true } : {}) };
+}
+/** 보충 글감: 측정 면 40줄(가운데는 40-59 결론 한 줄) · 남 카드 문장 · MBTI 강점 · 합충 짝. review 키 = 뱅크 칸 경로 · 보충 파일 id. */
 function withSupplement(c: CardDraft, pk: ReturnType<typeof loadPaidKnowledge>): CardDraft {
   if (c.lens === "measureOthers" && c.key.startsWith("facet:")) {
     const f = String(c.basis.facet) as FacetId, line = othersLine(f, typeof c.basis.selfPct === "number" ? c.basis.selfPct : null, Number(c.basis.pct));
-    return { ...c, meaning: line ?? "", good: [], overuse: [], scenes: {}, draft: true };
+    return { ...c, meaning: line?.text ?? "", good: [], overuse: [], scenes: {}, review: line ? [`bank:${line.from}`] : [] };
   }
   if (c.lens === "measureSelf" && c.key.startsWith("facet:")) {
     const f = String(c.basis.facet) as FacetId, pct = Number(c.basis.pct);
-    const line = LINES.get(`${f}:${pct >= 50 ? "high" : "low"}`);
-    if (!line) return c;
-    return { ...c, meaning: line.meaning, good: [line.good], overuse: [line.overuse], scenes: { [FACET_AREA[FACET_TEXT[f].group] ?? "mind"]: [{ text: line.scene }] }, draft: true };
+    // S3 답 A: 40~59(가운데)는 극 글감을 쓰지 않는다 — 그 면의 40-59 결론 한 줄만.
+    if (isMidPct(pct)) { const mid = MIDS.get(f); return { ...c, meaning: mid?.text ?? "", good: [], overuse: [], scenes: {}, review: mid ? [`bank:${mid.from}`] : [] }; }
+    const pole = pct >= 60 ? "high" : "low", line = LINES.get(`${f}:${pole}`);
+    if (!line) return { ...c, review: [] };
+    return { ...c, meaning: line.meaning, good: [line.good], overuse: [line.overuse], scenes: { [FACET_AREA[FACET_TEXT[f].group] ?? "mind"]: [{ text: line.scene }] }, review: [`measure-lines:${f}:${pole}`] };
   }
   if (c.lens === "mbti" && !c.key.includes(":fn:")) {
     const s = pk.mbtiStrengths.get(c.key);
-    return s ? { ...c, good: s.strengths, draft: true } : c;
+    return s ? { ...c, good: s.strengths, review: [`paid:mbti-strengths:${c.key}`] } : c;
   }
   if (c.lens === "myeongri" && c.basis.variantKey) {
     const s = pk.relationPairs.get(`${c.key}:${String(c.basis.variantKey)}`);
@@ -149,7 +176,7 @@ function withSupplement(c: CardDraft, pk: ReturnType<typeof loadPaidKnowledge>):
     const scenes: Partial<Record<Area, { text: string }[]>> = {};
     const AREA: Record<string, Area> = { work: "work", money: "money", love: "love", relationships: "rel", alone: "mind" };
     for (const [d, list] of Object.entries(s.scenes)) { const a = AREA[d]; if (a) scenes[a] = (list ?? []).filter(x => x.requires.relationship === "any" && x.requires.children === "any" && x.requires.job === "any").map(x => ({ text: x.text })).slice(0, 2); }
-    return { ...c, name: s.name, good: s.strengths, scenes, draft: true };
+    return { ...c, name: s.name, good: s.strengths, scenes, review: [`paid:relation-pairs:${c.key}:${String(c.basis.variantKey)}`] };
   }
   return c;
 }

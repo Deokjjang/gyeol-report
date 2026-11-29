@@ -14,9 +14,10 @@ const v = writerKnowledge().version;
 const seen = new Map<string, { who: Set<string>; lines: string[]; head: string }>();
 for (const p of STANDARD_PEOPLE) {
   const m = assemblePerson(p, "2026-11-30", v);
-  for (const c of m.cards.filter(x => x.draft)) {
+  for (const c of m.cards.filter(x => x.draft)) { // 검수 통과분(reviewed.json)은 draft가 아니라 목록에 안 나온다.
     const kind = c.lens === "measureSelf" || c.lens === "measureOthers" ? (c.key.startsWith("facet:") ? `측정 글감 · ${c.lens === "measureOthers" ? "남 카드" : `${String(c.basis.facet)} ${Number(c.basis.pct) >= 50 ? "높음" : "낮음"}`}` : "측정 지도") : c.key.startsWith("paid:") ? "지식 보충 · 십성 그룹 없음" : c.key.startsWith("dayun:") ? "지식 보충 · 대운 층(그림자 · 장면)" : c.lens === "mbti" ? "지식 보충 · MBTI 강점" : "지식 보충 · 합충 짝";
-    const keyOf = c.lens === "measureOthers" ? `${c.key}:${c.meaning}` : c.key.startsWith("dayun:") ? `dayun:${String(c.basis.tenGod)}` : c.key + (c.basis.variantKey ? `:${String(c.basis.variantKey)}` : "") + (c.lens === "measureSelf" ? `:${Number(c.basis.pct) >= 50 ? "h" : "l"}` : "");
+    // S3 답 F: 키는 문장이 아니라 원천 칸 경로(뱅크 칸 · 보충 파일 id) — 카드의 review 키 그대로.
+    const keyOf = (c.review ?? []).join(" + ") || c.key;
     const lines = [c.meaning && `뜻: ${c.meaning}`, ...c.good.map(g => `좋은 면: ${g}`), ...c.overuse.map(o => `과사용: ${o}`), ...Object.entries(c.scenes).flatMap(([a, list]) => (list ?? []).map(s => `장면(${AREA_NAME[a as keyof typeof AREA_NAME]}): ${s.text}`))].filter(Boolean) as string[];
     if (!lines.length) continue;
     const e = seen.get(keyOf) ?? { who: new Set(), lines, head: `${kind} — ${LENS_NAME[c.lens]} · ${c.name}` };
@@ -24,6 +25,6 @@ for (const p of STANDARD_PEOPLE) {
   }
 }
 const L = ["# S3 검수 목록 — P1~P4가 실제로 쓰는 검수 전 글감만", "", `항목 ${seen.size}개. 검수 뒤 「통과」 받은 것만 P4 생성에 싣는다(run.ts --use-draft). 전체 목록: knowledge-import.md · measure-lines-40.md.`, ""];
-for (const [k, e] of [...seen.entries()].sort((a, b) => a[1].head.localeCompare(b[1].head))) L.push(`## ${e.head}`, "", `- 쓰는 사람: ${[...e.who].join(", ")} · 키 \`${k.slice(0, 60)}\``, ...e.lines.map(x => `- ${x}`), "");
+for (const [k, e] of [...seen.entries()].sort((a, b) => a[1].head.localeCompare(b[1].head))) L.push(`## ${e.head}`, "", `- 쓰는 사람: ${[...e.who].join(", ")} · 키 \`${k}\``, ...e.lines.map(x => `- ${x}`), "");
 writeFileSync(out, L.join("\n") + "\n");
 console.log(`items ${seen.size}`);

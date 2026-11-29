@@ -2,7 +2,7 @@
  * paid v1 생성 뒤 검사(코드, API 0 — 설계안 §6 · S2 결정 4). 실질 결함 「후보」를 찾는다 — 확정은 사람이 원문으로 한다.
  * C1 근거 표시 없는 문단 · C2 없는 id / 다른 장 id · C3 시선 장에서 다른 시선 · C4 판정 방향과 반대 서술 · C5 같은 시선 같은 주제 반대 방향(모순 의심)
  * C6 금지 문장(v5 sentenceViolation · 판정 등급 말 · 유료 내부 말) · C7 시간 모름(시주 · 자미) · C8 엔진 대조(% · 간지 · 별 · MBTI)
- * C9 깨진 문장 · C10 구조(장 · 결론 줄 · 빈 장) · C11 카드 재사용(컨설팅 2곳 · 책 3번 · 같은 장면/근거 문장 되풀이). S1 문체 수치(기록만).
+ * C9 깨진 문장 · C10 구조(장 · 결론 줄 · 빈 장) · C11 카드 재사용(컨설팅 2곳 · 책 3번 · 같은 장면/근거 문장 되풀이) · 판정 재사용(설명 1곳 · 컨설팅 2곳, 1장 한 줄은 세지 않음). S1 문체 수치(기록만).
  */
 import { brokenSentence } from "@/lib/writer/safety/broken";
 import { exposureHits } from "@/lib/writer/safety/exposure";
@@ -80,6 +80,8 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   const starsIn = new Set((m.ziwei?.stars ?? []).map(s => STAR_NAMES[s.id].ko));
   const lensAt = (c: ChapterPlan) => (["measure", "myeongri", "ziwei", "mbti"].includes(c.id) ? c.id : null);
   const consultUse = new Map<string, Set<number>>(), allUse = new Map<string, Set<number>>();
+  /** 판정 재사용(S3 답 D): 설명 장(1장 뺀 비컨설팅) 1곳 · 컨설팅 2곳까지. */
+  const jExplain = new Map<string, Set<number>>(), jConsult = new Map<string, Set<number>>();
   const poleSeen = new Map<string, { "+": Flag[]; "-": Flag[] }>();
   const sentencesSeen = new Map<string, number>();
   chapters.forEach((c, ci) => {
@@ -91,6 +93,7 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
       if (!para.cards.length && !para.judgements.length) where("C1", "근거 표시 없음");
       for (const id of [...para.cards, ...para.judgements]) if (!allowed.has(id)) where("C2", `이 장에 없는 id ${id}`);
       for (const id of para.cards) { const base = id.split(".")[0]; (allUse.get(base) ?? allUse.set(base, new Set()).get(base)!).add(c.n); if (p?.id.startsWith("consult-")) (consultUse.get(base) ?? consultUse.set(base, new Set()).get(base)!).add(c.n); }
+      if (p && p.id !== "summary") for (const id of para.judgements) { const mp = p.id.startsWith("consult-") ? jConsult : jExplain; (mp.get(id) ?? mp.set(id, new Set()).get(id)!).add(c.n); }
       if (lens) {
         const want = lens === "measure" ? ["measureSelf", "measureOthers"] : [lens];
         for (const id of para.cards) { const card = cardById.get(id.split(".")[0]); if (card && !want.includes(card.lens)) where("C3", `${lens} 장에서 ${card.lens} 카드 ${id}`); }
@@ -126,6 +129,8 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   for (const [k, e] of poleSeen) if (e["+"].length && e["-"].length) add("C5", e["+"][0].chapter, e["+"][0].paragraph, e["+"][0].text, `${k} 양쪽 말이 다 나옴(${e["-"][0].chapter}장 ${e["-"][0].paragraph}문단과)`);
   for (const [id, s] of consultUse) if (s.size > 2) add("C11", [...s][0], 0, id, `카드 ${id} 컨설팅 ${s.size}곳`);
   for (const [id, s] of allUse) if (s.size > 3) add("C11", [...s][0], 0, id, `카드 ${id} 책 ${s.size}곳`);
+  for (const [id, s] of jExplain) if (s.size > 1) add("C11", [...s][0], 0, id, `판정 ${id} 설명 ${s.size}곳`);
+  for (const [id, s] of jConsult) if (s.size > 2) add("C11", [...s][0], 0, id, `판정 ${id} 컨설팅 ${s.size}곳`);
   if (!timeKnown && plan.some(p => p.id === "ziwei")) add("C7", 0, 0, "", "시간 모름인데 자미 장이 계획에 있음");
   const byId: Record<string, number> = {};
   for (const f of flags) byId[f.id] = (byId[f.id] ?? 0) + 1;

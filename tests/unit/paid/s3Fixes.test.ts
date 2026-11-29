@@ -1,0 +1,124 @@
+/** paid v1 S3 답(2026-11-30) A~F · 「없음」 · 검수 고침 · 검수 키. */
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { loadKnowledge } from "@/lib/brief/knowledge";
+import { assemblePerson, groupNoneDrafts } from "@/lib/paid/assemble";
+import { checkBook } from "@/lib/paid/check";
+import { JUDGEMENT_CONSULT_MAX, planComprehensive } from "@/lib/paid/edit";
+import { buildWriterInput } from "@/lib/paid/prompt";
+import { STANDARD_PEOPLE } from "@/lib/paid/people";
+import { REVIEWED_KEYS, TEXT_FIXES } from "@/lib/paid/review";
+import { paidSaju } from "@/lib/paid/saju";
+import { resolvePaidBirthTime } from "@/lib/paid/time/resolve";
+import { PLACE_SEOUL } from "@/lib/paid/people";
+import { writerKnowledge } from "@/lib/writer/publish";
+import { mockManuscript } from "../../../tools/paid/run";
+
+const v = writerKnowledge().version, k = loadKnowledge();
+const dims = new Map(k.ontology.dimensions.map(d => [d.id, d.domains as readonly string[]]));
+const mats = STANDARD_PEOPLE.map(p => assemblePerson(p, "2026-11-30", v));
+const plans = mats.map(m => planComprehensive(m, dims));
+const byKey = (i: number, key: string) => mats[i].cards.find(c => c.key === key);
+
+describe("A: 측정-나 40~59는 극 카드를 만들지 않는다", () => {
+  it("P1 감정 53: 「가운데」 · 40-59 결론 한 줄, 극 글감(높음 칸) 없음", () => {
+    const c = byKey(0, "facet:emo")!;
+    expect(c.where).toContain("53%(가운데)");
+    expect(c.meaning).toBe("감정의 볼륨을 상황 따라 직접 조절해요.");
+    expect(c.good).toEqual([]); expect(c.scenes).toEqual({});
+  });
+  it("판정 쪽도 「가운데(53)」", () => {
+    const j = mats[0].judgements.find(x => x.kind === "gap" && x.axis === "emo")!;
+    const w = buildWriterInput(mats[0], plans[0], { useDraft: false }).payload as { chapters: { judgements: { id: string; sides: { side: string }[] }[] }[] };
+    const sides = w.chapters.flatMap(ch => ch.judgements).find(x => x.id === j.id)!.sides.map(s => s.side);
+    expect(sides).toContain("가운데(53)");
+  });
+  it("모든 인물: 가운데 면 카드에 극 쪽 말이 없다", () => {
+    for (const m of mats) for (const c of m.cards.filter(x => x.key.startsWith("facet:"))) {
+      const pct = Number(c.basis.pct);
+      if (pct >= 40 && pct <= 59) expect(c.where, `${m.person.id} ${c.id}`).toContain("가운데");
+    }
+  });
+});
+
+describe("B: 6장 일치 — 묶음 수가 같으면 명리 · 자미가 든 판정 먼저", () => {
+  it("P1: 묶음 2짜리 중 명리 · 자미 판정(챙김 · 의무감)이 상상 · 계획보다 먼저", () => {
+    const cross = plans[0].find(c => c.id === "cross")!.judgements.map(id => mats[0].judgements.find(j => j.id === id)!);
+    const agree = cross.filter(j => j.kind === "agree").map(j => j.axisName);
+    expect(agree).toEqual(expect.arrayContaining(["챙김", "의무감"]));
+    expect(agree).not.toContain("상상");
+  });
+});
+
+describe("C: 대운 카드", () => {
+  it("P1 경오 = 정관 + 식신, 뜻은 「시기」", () => {
+    const c = mats[0].cards.find(x => x.key.startsWith("dayun:"))!;
+    expect(c.name).toBe("지금 대운 경오(정관 · 식신)");
+    expect(c.where).toContain("천간 경은 정관, 지지 오(본기)는 식신");
+    expect(c.meaning).toMatch(/시기$/);
+    expect(c.basis).toMatchObject({ tenGod: "正官", branchTenGod: "食神" });
+  });
+});
+
+describe("D: 판정 배치 — 설명 1곳 · 컨설팅 2곳(1장은 세지 않음)", () => {
+  it("계획이 지킨다", () => plans.forEach(plan => {
+    const ex = new Map<string, number>(), co = new Map<string, number>();
+    for (const ch of plan.filter(c => c.id !== "summary")) for (const id of ch.judgements) { const mp = ch.id.startsWith("consult-") ? co : ex; mp.set(id, (mp.get(id) ?? 0) + 1); }
+    for (const n of ex.values()) expect(n).toBe(1);
+    for (const n of co.values()) expect(n).toBeLessThanOrEqual(JUDGEMENT_CONSULT_MAX);
+  }));
+  it("검사가 잡는다(같은 판정을 설명 2곳에 인용)", () => {
+    const plan = plans[0].map(ch => (ch.id === "myeongri" ? { ...ch, judgements: ["j1"] } : ch));
+    const raw = mockManuscript(plan);
+    expect(checkBook(raw, mats[0], plan).flags.some(f => f.id === "C11" && /판정 j1 설명/.test(f.detail))).toBe(true);
+  });
+});
+
+describe("E: 측정 지도 유형(무료 규칙)", () => {
+  it("사람마다 맞는 유형 · 가운데 규칙", () => {
+    const names = mats.map(m => m.cards.filter(c => c.key.startsWith("map:")).map(c => c.name));
+    expect(names[0]).toEqual(["가까운 관계 지도: 불안형", "나만 아는 나 지도: 공격형에 가까움", "가까운 관계 지도(친구들): 불안형"]);
+    expect(names[1]).toEqual(["가까운 관계 지도: 회피형", "나만 아는 나 지도: 전천후에 가까움", "가까운 관계 지도(친구들): 회피형"]);
+    expect(names[2]).toEqual(["가까운 관계 지도: 가운데", "나만 아는 나 지도: 가운데"]);
+    expect(names[3]).toEqual(["가까운 관계 지도: 가운데", "나만 아는 나 지도: 공격형에 가까움"]);
+  });
+});
+
+describe("F · 검수 키", () => {
+  it("남 카드 키는 뱅크 칸 경로", () => {
+    for (const m of mats) for (const c of m.cards.filter(x => x.lens === "measureOthers" && x.key.startsWith("facet:") && x.meaning)) {
+      expect(c.review?.[0]).toMatch(/^bank:facets\.[a-z]+\.(agree|gap)\.[a-z0-9.+-]+\[\d+\]$/);
+    }
+  });
+  it("P1~P4 카드는 모두 검수 통과분(draft 0) · 쓰는 키는 모두 reviewed.json에", () => {
+    for (const m of mats) for (const c of m.cards) { expect(c.draft, `${m.person.id} ${c.id}`).toBeFalsy(); for (const key of c.review ?? []) expect(REVIEWED_KEYS.has(key), key).toBe(true); }
+  });
+  it("「이 사람」은 2인칭으로(측정 글감 · 남 카드)", () => { for (const m of mats) for (const c of m.cards.filter(x => x.lens === "measureSelf" || x.lens === "measureOthers")) expect(JSON.stringify([c.meaning, c.good, c.overuse, c.scenes])).not.toContain("이 사람"); });
+  it("검수 고침: 고칠 문장은 v5 원천에 있고, 카드에서는 고친 문장", () => {
+    for (const f of TEXT_FIXES) { const type = f.where.match(/mbti\/(\w{4})/)![1]; expect(readFileSync(join(process.cwd(), `src/data/knowledge-v5/mbti/${type}.json`), "utf8"), f.from).toContain(f.from); }
+    const all = JSON.stringify(mats.map(m => m.cards));
+    for (const f of TEXT_FIXES) { expect(all).not.toContain(f.from); }
+    expect(all).toContain("월급날 밤");
+    expect(all).toContain("관계를 끊어 버리기도 합니다.");
+  });
+});
+
+describe("「없음」: 드러난 글자(천간 + 지지 본기) 기준", () => {
+  it("없음 카드는 드러난 오행 0개(비겁은 일간 빼고)일 때만, 지장간에 있으면 hidden", () => {
+    let seen = 0, hidden = 0;
+    for (let i = 0; i < 400 && seen < 5; i++) {
+      const d = new Date(Date.UTC(1950 + (i % 70), (i * 7) % 12, 1 + ((i * 13) % 28)));
+      const t = resolvePaidBirthTime({ date: d.toISOString().slice(0, 10), calendar: "solar", time: `${String((i * 5) % 24).padStart(2, "0")}:30`, place: PLACE_SEOUL });
+      const s = paidSaju(t, "FEMALE");
+      for (const c of groupNoneDrafts(s)) {
+        seen++;
+        expect(c.where).toMatch(/^드러난 여덟 글자에 /);
+        expect(c.meaning).not.toMatch(/원국에 (하나도 )?없/);
+        if (c.basis.hidden) { hidden++; expect(c.name).toContain("속에 숨어 있음"); }
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+    expect(hidden).toBeGreaterThanOrEqual(0);
+  }, 60_000);
+});

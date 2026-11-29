@@ -13,6 +13,7 @@ import { plainGrade } from "@/lib/brief/cards/features";
 import { FACET_TEXT, FACET_IDS, WORDS, type FacetId } from "../measure/snapshot";
 import type { MeasureReading } from "../measure/read";
 import type { Area, CardDraft, CardScene, Strength } from "./types";
+import MEASURE_LINES from "@/data/paid/measure-lines.json";
 
 const AREA_OF: Readonly<Partial<Record<Domain, Area>>> = { work: "work", money: "money", love: "love", relationships: "rel", alone: "mind" };
 const anyScene = (s: { requires: { relationship: string; children: string; job: string } }) => s.requires.relationship === "any" && s.requires.children === "any" && s.requires.job === "any";
@@ -114,25 +115,64 @@ export function mbtiDrafts(type: string, k: Knowledge, version: string): CardDra
 }
 
 // ── 측정 ────────────────────────────────────────────
+/** 40~59는 어느 쪽도 아닌 「가운데」(S3 답 A — 카드 · 판정 모두). */
+export const isMidPct = (pct: number) => pct >= 40 && pct <= 59;
+const sideText = (f: FacetId, pct: number) => (isMidPct(pct) ? "가운데" : `${pct >= 60 ? FACET_TEXT[f].high : FACET_TEXT[f].low} 쪽`);
+
+type MapText = { readonly text: string; readonly from: string } | null;
+const MAPS = (MEASURE_LINES as unknown as { maps: { attach: Record<string, { name: string; self: MapText; others: MapText; differ: MapText }>; focus: Record<string, { name: string; text: MapText }>; middle: { attach: string; focus: string; attachOthers: string } } }).maps;
+const attachKey = (c: number, d: number) => (c >= 50 ? (d >= 50 ? "fearful" : "anxious") : d >= 50 ? "avoidant" : "secure");
+const focusKey = (g: number, k: number) => (g >= 50 ? (k >= 50 ? "allround" : "aggressive") : k >= 50 ? "defensive" : "easygoing");
+const mapState = (a: number, b: number) => (isMidPct(a) && isMidPct(b) ? "mid" : isMidPct(a) || isMidPct(b) ? "near" : "full");
+const ida = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return `${w}${ch >= 0 && ch < 11172 && ch % 28 ? "이에요" : "예요"}`; };
+/**
+ * 측정 지도(S3 답 5 · E): 무료 뱅크 「가까운 관계 4유형」(나 · 남 · 둘이 다름) · 「얻기·지키기 4칸」, 무료 규칙 그대로(mirror/01 report.ts 0555aa19):
+ * 두 값이 다 40~59면 유형 없이 가운데 한 줄, 하나만 40~59면 「~에 가까워요」 머리줄만, 아니면 유형 + 문장. 친구 쪽은 남 렌즈(답 5개 이상)가 확인 · 거리 둘 다 있을 때만.
+ */
+export function mapDrafts(r: MeasureReading, src: { db: string; version: string }): { self: CardDraft[]; others: CardDraft[] } {
+  const S = (f: FacetId) => r.facets[f].self?.pct ?? null;
+  const self: CardDraft[] = [], others: CardDraft[] = [];
+  const base = { tags: {}, strength: "medium" as const, image: null, good: [], overuse: [], scenes: {}, source: src };
+  const c = S("check"), d = S("dist");
+  if (c !== null && d !== null) {
+    const k = attachKey(c, d), st = mapState(c, d), A = MAPS.attach[k];
+    const text = st === "mid" ? { text: MAPS.middle.attach, from: "mirror:MIDDLE_LINE.attach" } : st === "near" ? { text: `${A.name}에 가까워요.`, from: "" } : A.self;
+    self.push({ ...base, lens: "measureSelf", key: "map:attachment", name: `가까운 관계 지도: ${st === "mid" ? "가운데" : st === "near" ? `${A.name}에 가까움` : A.name}`, where: `확인 ${c}% · 거리 ${d}%${st === "mid" ? "(둘 다 가운데)" : st === "near" ? "(하나가 가운데)" : ""}`,
+      basis: { check: c, dist: d, type: st === "mid" ? null : k, state: st }, salience: 1.2, meaning: text?.text ?? `${ida(A.name)}.`, review: text?.from ? [text.from.startsWith("mirror:") ? text.from : `bank:${text.from}`] : [] });
+    const oc = r.facets.check.others?.pct ?? null, od = r.facets.dist.others?.pct ?? null;
+    if (oc !== null && od !== null) {
+      const ok = attachKey(oc, od), ost = mapState(oc, od), O = MAPS.attach[ok];
+      const line: MapText = ost === "mid" ? { text: MAPS.middle.attachOthers, from: "mirror:MIDDLE_LINE.attachOthers" } : ost === "near" ? { text: `친구들 눈에는 ${O.name}에 가까워요.`, from: "" }
+        : ok === k && st === "full" ? O.others : st === "full" ? A.differ : { text: `친구들 눈에는 ${ida(O.name)}.`, from: "" };
+      others.push({ ...base, lens: "measureOthers", key: "map:attachment:others", name: `가까운 관계 지도(친구들): ${ost === "mid" ? "가운데" : ost === "near" ? `${O.name}에 가까움` : O.name}`, where: `친구들이 답한 확인 ${oc}% · 거리 ${od}%`,
+        basis: { check: oc, dist: od, type: ost === "mid" ? null : ok, state: ost, selfType: st === "mid" ? null : k }, salience: 1.1, meaning: line?.text ?? "", review: line?.from ? [line.from.startsWith("mirror:") ? line.from : `bank:${line.from}`] : [] });
+    }
+  }
+  const g = S("gain"), kk = S("guard");
+  if (g !== null && kk !== null) {
+    const k = focusKey(g, kk), st = mapState(g, kk), F = MAPS.focus[k];
+    const text = st === "mid" ? { text: MAPS.middle.focus, from: "mirror:MIDDLE_LINE.focus" } : st === "near" ? { text: `얻기와 지키기로 보면 ${F.name} 쪽에 가까워요.`, from: "" } : F.text ? { text: `속마음은 ${ida(F.name)}. ${F.text.text}`, from: F.text.from } : null;
+    self.push({ ...base, lens: "measureSelf", key: "map:focus", name: `나만 아는 나 지도: ${st === "mid" ? "가운데" : st === "near" ? `${F.name}에 가까움` : F.name}`, where: `얻기 ${g}% · 지키기 ${kk}%${st === "mid" ? "(둘 다 가운데)" : st === "near" ? "(하나가 가운데)" : ""}`,
+      basis: { gain: g, guard: kk, type: st === "mid" ? null : k, state: st }, salience: 1.1, meaning: text?.text ?? `${ida(F.name)}.`, review: text?.from ? [text.from.startsWith("mirror:") ? text.from : `bank:${text.from}`] : [] });
+  }
+  return { self, others };
+}
 export const MEASURE_SELF_MAX = 6;
 export function measureDrafts(r: MeasureReading, selfWords: readonly number[], friendWords: readonly { word: number; count: number }[], snapshotId: string): { self: CardDraft[]; others: CardDraft[] } {
   const src = { db: "measure-snapshot", version: snapshotId };
   const facetCard = (f: FacetId, pct: number, lens: "measureSelf" | "measureOthers", extra: Record<string, unknown> = {}): CardDraft => ({
     lens, key: `facet:${f}${lens === "measureOthers" ? ":others" : ""}`, name: `${FACET_TEXT[f].name} ${pct}%`,
-    where: `${lens === "measureSelf" ? "스스로 답한" : "친구들이 답한"} ${FACET_TEXT[f].name} ${pct}%(${pct >= 50 ? FACET_TEXT[f].high : FACET_TEXT[f].low} 쪽)`,
+    where: `${lens === "measureSelf" ? "스스로 답한" : "친구들이 답한"} ${FACET_TEXT[f].name} ${pct}%(${sideText(f, pct)})`,
     basis: { facet: f, pct, ...extra }, tags: { [`facet:${f}`]: (pct - 50) / 50 }, strength: Math.abs(pct - 50) >= 30 ? "strong" : Math.abs(pct - 50) >= 15 ? "medium" : "weak",
     salience: Math.abs(pct - 50) / 15, meaning: `${FACET_TEXT[f].low} ↔ ${FACET_TEXT[f].high}`, image: null, good: [], overuse: [], scenes: {}, draft: true, source: src,
   });
   const selfFacets = FACET_IDS.filter(f => r.facets[f].self && r.facets[f].self!.pole !== "mid")
     .sort((a, b) => Math.abs(r.facets[b].self!.pct - 50) - Math.abs(r.facets[a].self!.pct - 50)).slice(0, MEASURE_SELF_MAX - 2);
   const self: CardDraft[] = selfFacets.map(f => facetCard(f, r.facets[f].self!.pct, "measureSelf"));
-  const s = (f: FacetId) => r.facets[f].self?.pct ?? 50;
-  const attach = s("check") >= 50 ? (s("dist") >= 50 ? "불안-회피형" : "불안형") : s("dist") >= 50 ? "회피형" : "안정형";
-  self.push({ lens: "measureSelf", key: "map:attachment", name: `가까운 관계 지도: ${attach}`, where: `확인 ${s("check")}% · 거리 ${s("dist")}%`, basis: { check: s("check"), dist: s("dist"), type: attach }, tags: {}, strength: "medium", salience: 1.2, meaning: "확인(애착 불안) × 거리(애착 회피) 두 값으로 찍은 점", image: null, good: [], overuse: [], scenes: {}, draft: true, source: src });
-  const focus = s("gain") >= 50 ? (s("guard") >= 50 ? "전천후" : "공격형") : s("guard") >= 50 ? "수비형" : "유유자적";
-  self.push({ lens: "measureSelf", key: "map:focus", name: `나만 아는 나 지도: ${focus}`, where: `얻기 ${s("gain")}% · 지키기 ${s("guard")}%`, basis: { gain: s("gain"), guard: s("guard"), type: focus }, tags: {}, strength: "medium", salience: 1.1, meaning: "얻기(촉진) × 지키기(예방) 두 값", image: null, good: [], overuse: [], scenes: {}, draft: true, source: src });
+  self.push(...mapDrafts(r, src).self);
   if (selfWords.length) self.push({ lens: "measureSelf", key: "words:self", name: `내가 고른 단어: ${selfWords.map(i => WORDS[i]).join(" · ")}`, where: "스스로 고른 단어 셋", basis: { words: selfWords }, tags: {}, strength: "weak", salience: 0.8, meaning: "", image: null, good: [], overuse: [], scenes: {}, source: src });
   const others: CardDraft[] = FACET_IDS.filter(f => r.facets[f].gap).map(f => facetCard(f, r.facets[f].others!.pct, "measureOthers", { selfPct: r.facets[f].self!.pct, gap: r.facets[f].gap }));
+  others.push(...mapDrafts(r, src).others);
   if (friendWords.length && r.people > 0) others.push({ lens: "measureOthers", key: "words:friends", name: `친구들이 고른 단어: ${friendWords.slice(0, 3).map(w => `${WORDS[w.word]}(${w.count})`).join(" · ")}`, where: `친구 ${r.people}명이 고른 단어`, basis: { words: friendWords }, tags: {}, strength: "weak", salience: 0.9, meaning: "", image: null, good: [], overuse: [], scenes: {}, source: src });
   return { self, others };
 }

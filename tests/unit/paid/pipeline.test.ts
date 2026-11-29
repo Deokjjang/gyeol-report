@@ -38,8 +38,10 @@ describe("상품 편집(종합)", () => {
 
 describe("작가 프롬프트", () => {
   it("검수 전 글감은 useDraft일 때만 싣는다", () => {
-    const off = buildWriterInput(mats[0], plans[0], { useDraft: false }), on = buildWriterInput(mats[0], plans[0], { useDraft: true });
-    const line = mats[0].cards.find(c => c.draft && c.meaning)!.meaning;
+    // S3 검수 뒤 P1~P4 카드는 모두 통과분 — 한 장을 검수 전으로 만들어 본다.
+    const forced = { ...mats[0], cards: mats[0].cards.map(c => (c.id === "s1" ? { ...c, draft: true } : c)) };
+    const off = buildWriterInput(forced, plans[0], { useDraft: false }), on = buildWriterInput(forced, plans[0], { useDraft: true });
+    const line = forced.cards.find(c => c.draft && c.meaning)!.meaning;
     expect(off.user).not.toContain(line);
     expect(on.user).toContain(line);
     expect(off.hash).not.toBe(on.hash);

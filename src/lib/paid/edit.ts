@@ -1,7 +1,7 @@
 /**
  * paid v1 상품 편집 — 종합(SPEC §4 종합의 장 · 설계안 §4 · S2 결정 4). 코드가 질문 목록에 맞는 카드 · 판정만 골라 장에 놓는다.
  * - 카드 핵심(그림 · 뜻 · 근거 설명)은 렌즈 장(2~5장)에서 한 번. 영역 장면 부분(`m3.work`)은 그 영역 컨설팅 장에서, 카드 한 장은 컨설팅 최대 2곳.
- * - 교차 장은 판정만(일치 · 갈림 전부, 단독은 3개까지). 나와 남의 차이(같은 측정 렌즈 안)는 2장.
+ * - 교차 장은 판정만(일치 4 · 갈림 3 · 단독 2). 나와 남의 차이(같은 측정 렌즈 안)는 2장. 판정도 설명 1곳 · 컨설팅 2곳까지(S3 답 D).
  */
 import type { PersonMaterial } from "./assemble";
 import { AREA_NAME, type Area, type PaidCard } from "./cards/types";
@@ -25,6 +25,8 @@ export const SOLO_MAX = 2;
 /** 교차 장 판정 수 상한(대응표 보충 — 상품 편집에서 지킨다): 일치 4 · 갈림 3 · 단독 2. 순위는 출처 묶음 수 → 극 렌즈 수. */
 export const AGREE_MAX = 4;
 export const SPLIT_MAX = 3;
+/** 판정 한 개가 놓이는 컨설팅 장 수 상한(S3 답 D). 설명은 6장(교차) 또는 2장(나와 남 차이) 한 곳, 1장 한 줄은 세지 않는다. */
+export const JUDGEMENT_CONSULT_MAX = 2;
 
 const FACET_AREA: Readonly<Record<string, Area>> = { 에너지: "rel", 관계: "rel", 일: "work", 생각: "mind", 마음: "mind", "가까운 관계": "love", 유머: "rel", 맞춤: "rel", "나만 아는 나": "mind" };
 const DIM_AREA: Readonly<Record<string, Area>> = { work: "work", study: "work", money: "money", love: "love", marriage: "love", relationships: "rel", alone: "mind" };
@@ -42,7 +44,9 @@ export function judgementAreas(j: Judgement, dimDomains: ReadonlyMap<string, rea
 
 export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<string, readonly string[]>): ChapterPlan[] {
   const byLens = (l: PaidCard["lens"]) => m.cards.filter(c => c.lens === l).map(c => ({ ref: c.id, card: c.id, part: "core" as const }));
-  const byRank = (a: Judgement, b: Judgement) => b.groups - a.groups || b.lenses.length - a.lenses.length || a.id.localeCompare(b.id);
+  // 순위: 출처 묶음 수 → (같으면) 명리 · 자미가 든 판정 먼저(S3 답 B) → 극 렌즈 수 → id.
+  const hasChart = (j: Judgement) => (j.lenses.some(l => l.lens === "myeongri" || l.lens === "ziwei") ? 1 : 0);
+  const byRank = (a: Judgement, b: Judgement) => b.groups - a.groups || hasChart(b) - hasChart(a) || b.lenses.length - a.lenses.length || a.id.localeCompare(b.id);
   const cross = [...m.judgements.filter(j => j.kind === "agree").sort(byRank).slice(0, AGREE_MAX), ...m.judgements.filter(j => j.kind === "split").sort(byRank).slice(0, SPLIT_MAX)];
   // 단독은 세기 순: 측정 |%−50|/50 · 태그 |값| · MBTI 글자 0.4(세기 없음).
   const soloStrength = (j: Judgement) => { const l = j.lenses[0]; return l.lens === "mbti" ? 0.4 : l.lens === "measureSelf" || l.lens === "measureOthers" ? Math.abs(l.value - 50) / 50 : Math.abs(l.value); };
@@ -52,14 +56,14 @@ export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<str
   const hasZiwei = Boolean(m.ziwei);
   const ch: ChapterPlan[] = [];
   let n = 1;
-  ch.push({ n: n++, id: "summary", title: "한눈에 보는 나", questions: ["이 사람을 한 줄로 말하면?(`[결론]` 줄 하나만)"], parts: [], judgements: top.map(j => j.id), notes: [] });
+  ch.push({ n: n++, id: "summary", title: "한눈에 보는 나", questions: ["한 줄로 말하면 어떤 사람인가?(`[결론]` 줄 하나만)"], parts: [], judgements: top.map(j => j.id), notes: [] });
   ch.push({ n: n++, id: "measure", title: "측정으로 본 나", questions: ["스스로 답한 결 가운데 가장 뚜렷한 것은?", "친구들이 다르게 본 곳은 어디고, 그 차이는 무슨 뜻인가?", "가까운 관계 · 나만 아는 나 지도는 어디에 찍혔나?"], parts: [...byLens("measureSelf"), ...byLens("measureOthers")], judgements: gaps.map(j => j.id), notes: ["다른 렌즈(명리 · 자미 · MBTI)는 이 장에서 말하지 않는다."] });
   ch.push({ n: n++, id: "myeongri", title: "명리로 본 나", questions: ["타고난 바탕(일주 그림)은?", "넘치는 힘과 모자란 힘은?", "두드러진 별(신살 · 귀인)은?", "지금 대운의 결은?(다음 대운은 한 문장, 시기 단정 없이)"], parts: byLens("myeongri"), judgements: [], notes: m.time.chartLines.length ? [] : [] });
   if (hasZiwei) ch.push({ n: n++, id: "ziwei", title: "자미두수로 본 나", questions: ["명궁 별이 말하는 기본 결은?", "갈수록 드러나는 나(신궁)는?", "잘 풀리는 칸(화록)과 마음 쓰이는 칸(화기)은?"], parts: byLens("ziwei"), judgements: [], notes: [] });
   ch.push({ n: n++, id: "mbti", title: "MBTI로 본 나", questions: ["유형의 기본 결은?", "주기능 · 부기능이 일하는 모습은?", "그림자(과사용)는?"], parts: byLens("mbti"), judgements: [], notes: [] });
   ch.push({ n: n++, id: "cross", title: "결이 겹치는 곳, 갈리는 곳", questions: ["확실한 결: 여러 출처가 같은 쪽을 가리킨 곳은?(출처마다 근거 이름 한 번, 앞 장 설명 되풀이 금지)", "갈리는 지점: 왜 갈리고, 어떻게 읽으면 되나?", "한 렌즈만 말하는 결은?"], parts: [], judgements: [...cross, ...solos].map(j => j.id), notes: [] });
   // 컨설팅: 영역마다 그 영역 장면이 있는 카드(두드러진 순서, 카드당 컨설팅 2곳까지)와 그 영역에 걸린 판정.
-  const used = new Map<string, number>();
+  const used = new Map<string, number>(), usedJ = new Map<string, number>();
   const ranked = [...m.cards].sort((a, b) => b.salience - a.salience);
   for (const area of CONSULT_AREAS) {
     const parts: PartRef[] = [];
@@ -68,7 +72,8 @@ export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<str
       if (!(c.scenes[area]?.length) || (used.get(c.id) ?? 0) >= CARD_CONSULT_MAX) continue;
       parts.push({ ref: `${c.id}.${area}`, card: c.id, part: area }); used.set(c.id, (used.get(c.id) ?? 0) + 1);
     }
-    const js = [...cross, ...gaps].filter(j => judgementAreas(j, dimDomains).includes(area)).map(j => j.id);
+    const js = [...cross, ...gaps].filter(j => judgementAreas(j, dimDomains).includes(area) && (usedJ.get(j.id) ?? 0) < JUDGEMENT_CONSULT_MAX).map(j => j.id);
+    for (const id of js) usedJ.set(id, (usedJ.get(id) ?? 0) + 1);
     ch.push({ n: n++, id: `consult-${area}`, title: `${AREA_NAME[area]}: 강점 쓰는 법 · 보완할 점 · 이번 달 해 볼 것`, questions: ["강점을 쓰는 법은?", "보완할 점은?(팩폭은 따뜻하게 끝냄)", "이번 달 해 볼 것 한 가지는?(날짜 · 결과 약속 없이)"], parts, judgements: js, notes: ["근거 설명은 앞 렌즈 장에서 끝났다. 여기서는 장면과 행동만, 근거는 한 구절 이내로 가리킨다."] });
   }
   return ch;

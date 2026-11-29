@@ -27,7 +27,7 @@ export function planMd(plan: readonly ChapterPlan[]): string[] {
 }
 export function previewMd(m: PersonMaterial, plan?: readonly ChapterPlan[]): string {
   const p = m.person, L: string[] = [];
-  L.push(`# ${p.id} ${p.callName} — 결과지 · 카드 · 판정 미리보기 (API 0)`, "", `${p.note}`, "", "> 측정 글감 40줄 · 지식 보충은 덕짱 검수 전(카드에 「검수 전」 표시) — 생성에 쓰지 않는다.", "");
+  L.push(`# ${p.id} ${p.callName} — 결과지 · 카드 · 판정 미리보기 (API 0)`, "", `${p.note}`, "", "> 보충 글감은 덕짱 S3 검수 통과분(src/data/paid/reviewed.json)만 생성에 싣는다. 「검수 전」 표시 카드는 이름 · 근거 줄만 간다.", "");
   L.push(...resultSheet(m).markdown, "");
   L.push("## 카드", "");
   for (const lens of ["measureSelf", "measureOthers", "myeongri", "ziwei", "mbti"] as const) {
@@ -39,7 +39,7 @@ export function previewMd(m: PersonMaterial, plan?: readonly ChapterPlan[]): str
   L.push("## 교차 판정 (코드)", "", "| id | 종류 | 축 | 극 렌즈(카드) | 중간이라 뺀 렌즈 | 묶음 | 규칙 근거 | 나와 남 |", "| --- | --- | --- | --- | --- | --- | --- | --- |");
   const KIND: Record<string, string> = { agree: "일치", split: "갈림", gap: "나와 남 차이", solo: "단독" };
   for (const j of m.judgements) {
-    const lenses = j.lenses.map(l => `${LENS_NAME[l.lens]} ${l.pole === "+" ? j.poleText["+"] : j.poleText["-"]}(${l.value}; ${l.cards.join(",")})`).join(" · ");
+    const lenses = j.lenses.map(l => `${LENS_NAME[l.lens]} ${l.pole === "mid" ? `가운데(${l.value}; ${l.cards.join(",")})` : `${l.pole === "+" ? j.poleText["+"] : j.poleText["-"]}(${l.value}; ${l.cards.join(",")})`}`).join(" · ");
     L.push(`| ${j.id} | ${KIND[j.kind]}${j.selfReportOnly ? " (자기보고만)" : ""} | ${j.axisName} | ${lenses} | ${j.quiet.map(q => LENS_NAME[q]).join(", ") || "—"} | ${j.groups} | ${j.rules.map(r => `${r.source} ${r.kind}`).join(", ") || "—"} | ${j.gap ? `${j.gap.self}→${j.gap.others}` : "—"} |`);
   }
   if (plan) L.push("", ...planMd(plan));

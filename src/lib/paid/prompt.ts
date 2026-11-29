@@ -17,6 +17,8 @@ export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작�
 - 판정: 시스템이 정한 시선끼리의 관계. 일치(같은 쪽) · 갈림(반대 쪽) · 단독(한 시선만) · 나와 남 차이. 판정에 없는 시선끼리의 관계는 쓰지 않는다. quiet에 든 시선은 그 주제에서 같다고도 다르다고도 쓰지 않는다.
 - selfReportOnly가 true인 판정은 「스스로 매긴 점수도 MBTI도」로만 쓰고 「여러 체계가 같은 말을 한다」고 쓰지 않는다.
 - 카드의 avoid에 든 주제는 그 카드로 말하지 않는다.
+- 판정 sides의 「가운데(53)」는 그 시선이 어느 쪽으로도 기울지 않았다는 뜻이다. 그 시선을 한쪽 극으로 쓰지 않는다(카드 where의 「가운데」도 같다).
+- 카드에 hidden이 있으면(십성 묶음이 드러난 글자에 없음) 「겉으로는 없고 속에 숨어 있다」로 쓰고 「아예 없다」고 쓰지 않는다.
 - linkNote가 있는 판정(명리와 자미두수가 같은 주제를 가리킴)은 「두 체계가 같은 쪽을(다른 쪽을) 가리킨다」까지만 쓴다. 두 체계를 잇는 이유를 지어내지 않는다 — 근거는 각 시선 카드의 뜻만.
 
 # 근거 표시
@@ -59,6 +61,7 @@ function cardFor(c: PaidCard, part: "core" | string, useDraft: boolean, axisName
     if (text && c.good.length) base.good = c.good;
     if (text && c.overuse.length) base.overuse = c.overuse;
     if (c.key.startsWith("dayun:") && c.basis.next) base.next = c.basis.next;
+    if (c.basis.hidden === true) base.hidden = "드러난 글자에는 없고 지장간(속)에 있음";
     return base;
   }
   const scenes = c.scenes[part as keyof PaidCard["scenes"]] ?? [];
@@ -69,7 +72,7 @@ function cardFor(c: PaidCard, part: "core" | string, useDraft: boolean, axisName
 function judgementFor(j: Judgement): WCard {
   return {
     id: j.id, kind: KIND_KO[j.kind], topic: j.axisName,
-    sides: j.lenses.map(l => ({ from: LENS_NAME[l.lens], side: l.pole === "+" ? j.poleText["+"] : j.poleText["-"], cards: l.cards })),
+    sides: j.lenses.map(l => ({ from: LENS_NAME[l.lens], side: l.pole === "mid" ? `가운데(${l.value})` : l.pole === "+" ? j.poleText["+"] : j.poleText["-"], cards: l.cards })),
     ...(j.quiet.length ? { quiet: j.quiet.map(q => LENS_NAME[q]) } : {}), ...(j.selfReportOnly ? { selfReportOnly: true } : {}),
     ...(j.tagOnly ? { linkNote: "두 체계가 같은 쪽/다른 쪽을 가리킨다까지만" } : {}),
     ...(j.gap ? { gap: { self: `${j.gap.self}%`, others: `${j.gap.others}%`, othersSaw: j.gap.othersHigher ? "더 높게" : "더 낮게" } } : {}),

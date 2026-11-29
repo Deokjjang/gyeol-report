@@ -11,8 +11,8 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P1 설계안 | 끝 — S2 답 받음 | b24f8af0 (자미 복원) · (이 커밋) | S2 `~/Desktop/gyeol-review/paid-01/S2-design.md` |
 | B0 기준 책 | 끝 06:26 — $0.7487 · 14,875자 · 499초 · 호출 3(작가 · 검수 · 수리) · 거절 0 | af3b50e5 (도구) | `~/Desktop/gyeol-review/paid-01/B0/P1-C4-v5.md` · `.cache/paid/books/B0-P1-C4.json` |
 | P2 엔진 보완 | 끝 | 7335e82e · dbd0a870 | — |
-| P3 파이프라인 | 끝 — S3 답 기다림 | 6d8ad383 · 4ca04800 · (이 커밋) | S3 `~/Desktop/gyeol-review/paid-01/S3-report.md` |
-| P4 종합 회차 | — | — | S4 |
+| P3 파이프라인 | 끝 — S3 답 받음 | 6d8ad383 · 4ca04800 · 13762f24 · (S3 고침 커밋) | S3 `~/Desktop/gyeol-review/paid-01/S3-report.md` |
+| P4 종합 회차 | r1 진행 | — | S4 `~/Desktop/gyeol-review/paid-01/S4-r1.md` |
 | P5 상품 확장 | — | — | S5 |
 
 ## P0에서 알아낸 것 (P1 출발점)
@@ -71,13 +71,27 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 명리 ↔ 자미 태그 연결 올림(S2 답 3 수정): 측정 면 없는 축에서도 명리 · 자미 둘 다 |값| ≥ 0.5일 때만 판정. 근거는 각 렌즈 카드(명리 특징 뜻 · 자미 주성 뜻)만, 두 체계를 잇는 이유 문장은 만들지 않음 — 작가는 「두 체계가 같은 쪽/다른 쪽을 가리킨다」까지만(judgement.tagOnly → linkNote). 출처 묶음 명리 1 · 자미 1. 교차 장 판정 수 상한은 상품 편집(edit.ts): 일치 4 · 갈림 3 · 단독 2(순위 = 출처 묶음 수 → 극 렌즈 수, P4 독해 뒤 조정 가능).
 - 명리 ↔ MBTI: fusion 규칙이 없는 특징은 그 항목의 mbtiLinks(유형 · 공명/긴장 · why)를 쓴다. 차원 = 그 항목 dimensionTags 중 |값| 최대, 공명/긴장 → 극 규칙은 fusion과 같게. fusion이 있으면 fusion이 먼저. (src/lib/paid/judge.ts myeongriRules · crosswalk-v1.md 표 C)
 
+### 2026-11-30 S3 답
+- 설계와 다르게 한 1~5 모두 승인(해외 대운 서울 시각 · 「없음」 · 교차 상한 4/3/2 · 대운 카드 · 측정 지도 카드 · chart.ts export · runner.test 타입).
+- A 측정-나 40~59 면은 극 카드 · 극 글감을 만들지 않는다. 카드 · 판정 모두 「가운데(53)」, 필요하면 그 면 40-59 결론 한 줄(bank bands.40-59.conclusion)만. (cards/build.ts isMidPct · assemble.ts withSupplement · prompt.ts sides)
+- B 6장 일치 고르기: 출처 묶음 수 → 같으면 명리 · 자미가 든 판정 먼저 → 극 렌즈 수(edit.ts byRank). P1은 j3 · j4 대신 j5 · j6.
+- C 대운 카드: 뜻의 「~해」 → 「시기」, 천간 십성 + 지지 본기 십성을 이름 · 근거에(경오 = 정관 · 식신). 보충 글감은 천간 십성 것만(검수분).
+- D 판정도 설명 1곳(6장 또는 2장) · 컨설팅 2곳까지(edit.ts JUDGEMENT_CONSULT_MAX, 1장 한 줄은 세지 않음). 검사 C11에 판정 재사용을 더함(전에는 없었음).
+- E 측정 지도: 무료 규칙 그대로(mirror/01 report.ts 0555aa19) — 두 값 다 40~59면 유형 없이 MIDDLE_LINE 한 줄, 하나만이면 「~에 가까워요」 머리줄만, 아니면 유형 + 뱅크 문장. 친구 쪽(가까운 관계만, 남 렌즈 답 5개 이상)은 같은 유형 = others · 다르면 differ. 검수 목록이 키 map:attachment로 묶어 P1 것만 보였던 것 — 사람마다 다름(P1 불안형 · 공격형에 가까움 / P2 회피형 · 전천후에 가까움 / P3 가운데 · 가운데 / P4 가운데 · 공격형에 가까움).
+- F 보충 글감 키 = 원천 칸 경로(bank:facets.imag.agree.high[0] · measure-lines:emo:low · paid:period:正官 …, 카드 review). 검수 통과 키는 src/data/paid/reviewed.json(44개) — 키가 모두 거기 있을 때만 생성에 싣고, 아니면 draft(이름 · 근거 줄만). P1~P4는 draft 0.
+- 1 검수: MBTI 강점 통과. ISTJ 장면 3 · INFJ 장면 1은 v5 지식 파일을 고치지 않고 유료 카드 층 TEXT_FIXES(src/lib/paid/review.ts)로 바꿔 끼움. 측정 글감 16(감정 53 높음 칸 뺌) · 남 카드 13 통과, 「이 사람」 → 「당신」(고른 문장에만, tip은 상대를 가리켜 그대로). bank-v2는 다음 회차에 측정 글감 · 남 카드를 다시 고른다(이번은 v1).
+- 3 「없음」: 드러난 글자(천간 + 지지 본기 = elements.visible) 기준, 비겁은 일간 자신을 뺌(groupStrength.ts와 같음). 지장간에 있으면 hidden → 작가 「겉으로는 없고 속에 숨어 있다」. 글감 「원국에 하나도 없는」 → 「드러난 여덟 글자에 없는」(시간 모름이면 여섯). P1~P4에는 여전히 안 나옴.
+- 4 spread: 덕짱이 무료 쪽(B 창)에 요청. 들어오기 전까지 규칙 없이, 칸이 생기면 바로 읽는 코드는 그대로.
+- 5 지도 글감: 무료 뱅크 attach(나 · 남 · 둘이 다름) · focus 4칸 + 무료 MIDDLE_LINE.
+- 시간: 크레딧 09:00 만료, 첫 호출 08:20까지, 상한 $3.00 그대로, 재시도 없음.
+
 ## 남은 것
 
-- S3 답 기다림: ① 검수 목록 40항목(S3-review-list.md) ② P4 r1 생성 승인(P1~P4 A + P1 C4, 상한 $3.00, 검수 전이면 --use-draft 없이) ③ 「없음」 기준(천간 + 지장간 0 / 드러난 글자만) ④ 스냅샷 spread 칸(무료 쪽 요청 여부) ⑤ 측정 지도 카드 글감(뱅크 attach · focus).
-- P4 실행: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round r1 --budget 3 --book P1:A --book P2:A --book P3:A --book P4:A --book P1:C4 [--use-draft]`
+- P4 r1: P1~P4 A + P1 C4(상한 $3.00) — 끝나면 S4(원고 5권 · 검사 · B0 비교표 · 비용).
+- 실행: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round r1 --budget 3 --book P1:A --book P2:A --book P3:A --book P4:A --book P1:C4` (검수 통과분은 --use-draft 없이 실린다)
   (dry: LLM_CACHE_DIR · LLM_COST_LOG 임시 + --dry. 결과 ~/Desktop/gyeol-review/paid-01/r1/ · LOG.md · .cache/paid/books/)
 - 미리보기 다시: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/preview.ts` · 검수 목록: `tools/paid/review-list.ts <md>`
-- 알려진 것: 스냅샷 schema 1에 spread 없음(친구 갈림 규칙 대기) · 측정 지도 카드는 정의 한 줄 · 관계 짝 · 「없음」 카드는 P1~P4에 안 나옴(시험만).
+- 알려진 것: 스냅샷 schema 1에 spread 없음(무료 쪽 요청 중) · 관계 짝 · 「없음」 카드는 P1~P4에 안 나옴(시험만, 글감 검수 전) · bank-v2로 측정 글감 · 남 카드 다시 고르기(다음 회차).
 
 ## 비용
 
