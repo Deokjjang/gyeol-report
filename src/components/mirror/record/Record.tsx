@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import type { ShelfBook } from "../../../lib/library/shelf";
-import { issueHead, type Report, type Section } from "../../../lib/mirror/report";
+import type { Report, Section } from "../../../lib/mirror/report";
 import { startLibraryHome } from "../../account/LibraryHome";
 import { mirrorApi } from "../client";
 import r from "./record.module.css";
@@ -32,9 +32,9 @@ export function Record({ onAsk }: { onAsk: () => void }) {
     </div> : null}
     {rep ? <>
       <header className={r.head}>
-        <p className={r.issue} data-issue-head>{issueHead(rep)}{rep.people ? ` · ${rep.people}명의 눈` : ""}{rep.agreement !== null ? ` · 일치 ${rep.agreement}%` : ""}</p>
+        <p className={r.issue} data-issue-head>결 보고서 {rep.issueNo}호 · No. {rep.code} · {ymd(rep.date)}{rep.people ? ` · ${rep.people}명의 눈` : ""}{rep.agreement !== null ? ` · 일치 ${rep.agreement}%` : ""}</p>
         <div className={r.names}>
-          <p><small>내가 본 나</small><b data-name-self>{rep.names.self}</b>{rep.names.selfNums ? <small>{rep.names.selfNums}</small> : null}</p>
+          <p><small>내가 본 나</small><b data-name-self>{rep.names.self}</b></p>
           <p><small>남이 본 나</small>{rep.names.others ? <b data-name-others>{rep.names.others}</b> : <span>친구 답이 85개 모이면 열려요.</span>}</p>
         </div>
       </header>
@@ -43,7 +43,7 @@ export function Record({ onAsk }: { onAsk: () => void }) {
       <details className={r.evidence} data-evidence>
         <summary>근거 모두 보기</summary>
         <table><thead><tr><th /><th>나</th><th>남</th><th>답</th></tr></thead>
-          <tbody>{rep.evidence.rows.map(x => <tr key={x.name}><th>{x.name}</th><td>{x.self ?? "-"}%</td><td>{x.others === null ? "-" : `${x.others}%`}</td><td>{x.answers}</td></tr>)}</tbody></table>
+          <tbody>{rep.evidence.rows.map(x => <tr key={x.name}><th>{x.name}</th><td>{x.self ?? "-"}%</td><td>{x.others === null ? "–" : `${x.others}%`}</td><td>{x.answers}</td></tr>)}</tbody></table>
         <p className={r.sub}>답한 사람 {rep.evidence.people}명{rep.evidence.byCloseness.length ? ` · ${rep.evidence.byCloseness.map(c => `${c.label} ${c.count}`).join(" · ")}` : ""}</p>
       </details>
     </> : null}

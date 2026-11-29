@@ -8,7 +8,7 @@ export type NameEnd = { noun: string; phrases: readonly [string, string] };
 export const NAME_DICT: Readonly<Partial<Record<FacetId, { high: NameEnd; low: NameEnd }>>> = {
   soc: { high: { noun: "분위기메이커", phrases: ["모르는 사람과도 5분이면 말 트는", "집에 와서도 텐션이 안 꺼지는"] }, low: { noun: "관찰자", phrases: ["약속이 취소되면 몰래 기뻐하는", "단톡방은 읽기만 하는"] } },
   lead: { high: { noun: "대장", phrases: ["메뉴 고민 3초를 못 참는", "조별 과제 역할표를 먼저 만드는"] }, low: { noun: "조력자", phrases: ["\"아무거나\"가 진심인", "회의 끝에 핵심만 한마디 하는"] } },
-  emp: { high: { noun: "위로꾼", phrases: ["남의 이별에 같이 우는", "괜찮냐는 말부터 나오는"] }, low: { noun: "해결사", phrases: ["위로 대신 해결책부터 보내는", "고민 상담을 회의록으로 정리하는"] } },
+  emp: { high: { noun: "위로꾼", phrases: ["남의 이별에 같이 우는", "괜찮냐는 말부터 나오는"] }, low: { noun: "해결사", phrases: ["위로보다 해결책이 먼저 나가는", "고민 상담을 회의록으로 정리하는"] } },
   trust: { high: { noun: "믿음꾼", phrases: ["칭찬을 100% 그대로 믿는", "\"내가 할게\" 한마디에 다 맡기는"] }, low: { noun: "검증가", phrases: ["후기 100개는 읽어야 결제하는", "칭찬에도 진심인지 한 번 재 보는"] } },
   plan: { high: { noun: "설계자", phrases: ["여행 엑셀부터 켜는", "일정이 바뀌면 계획부터 다시 짜는"] }, low: { noun: "즉흥가", phrases: ["계획표는 사흘 가는", "여행지는 가서 정하는"] } },
   drive: { high: { noun: "완주자", phrases: ["이길 때까지 한 판만 더 하는", "쉬는 날에도 할 일 목록이 있는"] }, low: { noun: "산책자", phrases: ["마감 전날 초능력이 생기는", "할 일은 내일의 나에게 맡기는"] } },

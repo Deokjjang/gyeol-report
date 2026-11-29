@@ -273,7 +273,7 @@ export const othersScoreMap = (o: Partial<Record<FacetId, OthersFacet>>): Partia
 export const MBTI_TYPES = ["ISTJ", "ISFJ", "INFJ", "INTJ", "ISTP", "ISFP", "INFP", "INTP", "ESTP", "ESFP", "ENFP", "ENTP", "ESTJ", "ESFJ", "ENFJ", "ENTJ"] as const;
 export type Mbti = typeof MBTI_TYPES[number];
 /** 글자 → [면, 그 글자가 100% 쪽인가]. E-사교 높음, N-상상 높음, F-공감 높음, J-계획 높음. */
-const MBTI_AXIS: Readonly<Record<string, readonly [FacetId, boolean]>> = {
+export const MBTI_AXIS: Readonly<Record<string, readonly [FacetId, boolean]>> = {
   E: ["soc", true], I: ["soc", false], N: ["imag", true], S: ["imag", false], F: ["emp", true], T: ["emp", false], J: ["plan", true], P: ["plan", false],
 };
 export type MbtiFit = "same" | "slightly-opposite" | "opposite";

@@ -1,10 +1,10 @@
 // 결 보고서 v2: 열림 단계별 꼭지 · 문장 원칙 자동 점검 · 호 발행 규칙 · 지난 호 접기 · 친밀도 3명 미만 숨김.
 import { describe, expect, it } from "vitest";
 import { QUESTIONS, type FacetId } from "../../../src/data/mirror/questions";
-import { DOMAIN_SELF, FACET_CMP } from "../../../src/data/mirror/reportBank";
+import { C, C_DROPPED } from "../../../src/data/mirror/reportBank";
 import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
 import { answerCounts, pickRound, type Answer, type Closeness, type FriendSession, type Level } from "../../../src/lib/mirror/measure";
-import { buildReport, issueDue, issueHead, reportLines, reportProblems, reportToText } from "../../../src/lib/mirror/report";
+import { buildReport, fixQuoteJosa, issueDue, issueHead, reportLines, reportProblems, reportToText } from "../../../src/lib/mirror/report";
 
 type P = Partial<Record<FacetId, number>>;
 const lvl = (t: number, r: () => number): Level => Math.max(0, Math.min(3, Math.round((t / 100) * 3 + (r() - 0.5) * 1.1))) as Level;
@@ -75,11 +75,34 @@ describe("문장 원칙 자동 점검", () => {
   it("내부 코드 · 계산식 · 자리표가 본문에 없다", () => {
     for (const r of cases) for (const l of reportLines(r)) expect(l.text).not.toMatch(/\b(soc|lead|emp|imag|selfdp)\b|n\/\(n\+1\)|\{이름|undefined|null|NaN/);
   });
-  it("문장 뱅크: 영역 45개 · 꼭지 팁에는 추측이 없다 · 비교 17면", () => {
-    const all = Object.values(DOMAIN_SELF).flatMap(d => Object.values(d));
-    expect(all).toHaveLength(45);
-    for (const x of all) expect(x.tip).not.toMatch(/수 있어요/);
-    expect(Object.keys(FACET_CMP)).toHaveLength(17);
+  it("C 뱅크: 20면 × 5구간 · 차이 17면 · ⚠ 3칸은 쓰지 않는다", () => {
+    expect(Object.keys(C.facets)).toHaveLength(20);
+    for (const f of Object.values(C.facets)) expect(Object.keys(f.bands)).toEqual(["0-19", "20-39", "40-59", "60-79", "80-100"]);
+    expect(Object.values(C.facets).filter(f => f.gap)).toHaveLength(17);
+    expect(C_DROPPED.size).toBe(3);
+  });
+  it("숫자는 막대 · 근거 표에만(본문 · 이름 옆 없음) · 「이 사람」 없음 · 낫표 겹침 없음", () => {
+    for (const r of cases) {
+      for (const l of reportLines(r)) { if (!l.text.startsWith('"')) expect(l.text).not.toMatch(/\d+%|\d+점|이 사람|「「/); }
+      expect(reportToText(r)).not.toMatch(/내가 본 나 — .*\(/);
+    }
+  });
+  it("가까운 관계: 둘 다 40~59면 유형 이름 없이 한 줄 · 하나만이면 「~에 가까워요」만", () => {
+    const both = make([], { self: selfOf({ ...base, check: 50, dist: 50 }, "mid", true) });
+    const a = both.sections.find(s => s.key === "attach")!;
+    if (a.bars!.every(b => b.self! >= 40 && b.self! <= 59)) { expect(a.head).toMatch(/어느 쪽으로도/); expect(a.body ?? []).toEqual([]); }
+    for (const r of cases) { const x = r.sections.find(s => s.key === "attach")!; const mid = x.bars!.filter(b => b.self! >= 40 && b.self! <= 59).length; if (mid === 1) { expect(x.head).toMatch(/에 가까워요/); expect(x.body ?? []).toEqual([]); } }
+  });
+  it("잠긴 단계의 남 수치는 근거 표에도 없다(17 단계)", () => {
+    const r = make(friends(1, 1, seen, "lock"));
+    expect(r.stage).toBe("words");
+    expect(r.evidence.rows.every(x => x.others === null)).toBe(true);
+  });
+  it("낫표 뒤 조사 · 친구 1명은 「친구」", () => {
+    expect(fixQuoteJosa("「재치 있는」는 좋아요.")).toBe("「재치 있는」은 좋아요."); expect(fixQuoteJosa("「아이」은 좋아요.")).toBe("「아이」는 좋아요.");
+    expect(fixQuoteJosa("「밝은」는 좋아요.")).toBe("「밝은」은 좋아요.");
+    const one = make(friends(1, 1, seen, "one"));
+    expect(reportLines(one).some(l => /친구들/.test(l.text))).toBe(false);
   });
 });
 
