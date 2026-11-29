@@ -1,7 +1,8 @@
 import "server-only";
 import { createSupabaseServerClient } from "../db/supabaseServer";
 import { HIDDEN_FACETS, QUESTION_BY_ID } from "../../data/mirror/questions";
-import type { Answer, Level, MeasureSnapshot } from "./measure";
+import type { Answer, Closeness, Level, MeasureSnapshot } from "./measure";
+import type { BoardSession, FriendRow } from "./friend";
 import type { MirrorProfile, MirrorStore, SaveProfileResult, SelfState } from "./api";
 
 /** 「남이 본 나」 v2 저장소(service_role, 서버 전용). 표는 supabase/migrations/20261127120000_mirror_core.sql. */
@@ -111,6 +112,76 @@ export function createMirrorStore(): MirrorStore | null {
     async withdraw(userId) {
       const { data, error } = await db.rpc("mirror_withdraw", { p_user: userId });
       return !error && (data as { ok?: boolean } | null)?.ok === true;
+    },
+
+    // ---------- 친구 흐름 ----------
+    async ownerByHandle(handle) {
+      const { data, error } = await db.from("mirror_profiles").select("user_id,display_name,handle,receiving,galaxy_seed").eq("handle", handle).maybeSingle();
+      if (error) throw new Error("MIRROR_OWNER_READ");
+      return data ? { userId: String(data.user_id), name: String(data.display_name), handle: String(data.handle), receiving: data.receiving !== false, galaxySeed: Number(data.galaxy_seed) } : null;
+    },
+    async deviceOwnedBy(deviceHash, userId) {
+      const { data } = await db.from("mirror_devices").select("user_id").eq("device_hash", deviceHash).eq("user_id", userId).maybeSingle();
+      return !!data;
+    },
+    async friendSession(ownerId, deviceHash, linkedUserId): Promise<FriendRow | null> {
+      // 이 브라우저(기기 해시)의 세션, 없으면 로그인한 친구의 다른 기기 세션(기기를 바꿔도 이어진다).
+      let q = await db.from("mirror_friend_sessions").select("id,closeness,galaxy_seed,words,ended_at").eq("owner_id", ownerId).eq("device_hash", deviceHash).maybeSingle();
+      if (!q.data && linkedUserId) q = await db.from("mirror_friend_sessions").select("id,closeness,galaxy_seed,words,ended_at").eq("owner_id", ownerId).eq("linked_user_id", linkedUserId).order("started_at", { ascending: false }).limit(1).maybeSingle();
+      if (q.error) throw new Error("MIRROR_FRIEND_READ");
+      if (!q.data) return null;
+      const ans = await db.from("mirror_friend_answers").select("question_id,question_version,level,answered_at").eq("session_id", q.data.id).order("answered_at");
+      if (ans.error) throw new Error("MIRROR_FRIEND_READ");
+      return {
+        id: String(q.data.id), closeness: Number(q.data.closeness) as Closeness, galaxySeed: Number(q.data.galaxy_seed), words: (q.data.words as number[] | null) ?? null, endedAt: (q.data.ended_at as string | null) ?? null,
+        answers: (ans.data ?? []).filter(a => QUESTION_BY_ID.get(a.question_id)?.version === a.question_version)
+          .map(a => ({ questionId: a.question_id, version: Number(a.question_version), level: a.level === null ? null : Number(a.level) as Level, at: Date.parse(a.answered_at) })),
+      };
+    },
+    async createFriendSession(ownerId, closeness, deviceHash, linkedUserId, galaxySeed) {
+      const { data, error } = await db.from("mirror_friend_sessions").insert({ owner_id: ownerId, closeness, device_hash: deviceHash, linked_user_id: linkedUserId, galaxy_seed: galaxySeed }).select("id").single();
+      if (!error && data) return String(data.id);
+      // 같은 브라우저가 동시에 두 번 시작하면 하나만 남는다(owner_id, device_hash 유일).
+      const again = await db.from("mirror_friend_sessions").select("id").eq("owner_id", ownerId).eq("device_hash", deviceHash).maybeSingle();
+      return again.data ? String(again.data.id) : null;
+    },
+    async saveFriendAnswer(sessionId, questionId, version, level) {
+      const now = new Date().toISOString();
+      const { error } = await db.from("mirror_friend_answers").upsert({ session_id: sessionId, question_id: questionId, question_version: version, level, answered_at: now }, { onConflict: "session_id,question_id" });
+      if (!error) await db.from("mirror_friend_sessions").update({ updated_at: now }).eq("id", sessionId);
+      return !error;
+    },
+    async finishFriendSession(sessionId, words, rounds) {
+      const now = new Date().toISOString();
+      const { error } = await db.from("mirror_friend_sessions").update({ words, rounds: Math.min(5, rounds), ended_at: now, updated_at: now }).eq("id", sessionId);
+      return !error;
+    },
+    async resetFriendSession(sessionId, closeness) {
+      const del = await db.from("mirror_friend_answers").delete().eq("session_id", sessionId);
+      if (del.error) return false;
+      await db.from("mirror_session_voids").delete().eq("session_id", sessionId);
+      const { error } = await db.from("mirror_friend_sessions").update({ closeness, words: null, rounds: 0, ended_at: null, updated_at: new Date().toISOString() }).eq("id", sessionId);
+      return !error;
+    },
+    async voidSession(sessionId) {
+      await db.from("mirror_session_voids").upsert({ session_id: sessionId, reason: "too_fast" }, { onConflict: "session_id" });
+    },
+    async board(ownerId): Promise<BoardSession[]> {
+      const { data, error } = await db.rpc("mirror_owner_board", { p_owner: ownerId });
+      if (error || !Array.isArray(data)) throw new Error("MIRROR_BOARD_READ");
+      type Raw = { id: string; closeness: Closeness; galaxySeed: number; words: number[] | null; endedAt: string | null; ownerDevice: boolean; void: boolean; answers: [string, number, number | null][] };
+      return (data as Raw[]).filter(s => !s.void).map(s => ({
+        id: s.id, closeness: s.closeness, ownerDevice: s.ownerDevice === true, galaxySeed: Number(s.galaxySeed), words: s.words ?? null, endedAt: s.endedAt ?? null, asked: s.answers.length,
+        answers: s.answers.filter(([id, v]) => QUESTION_BY_ID.get(id)?.version === v).map(([questionId, version, level]) => ({ questionId, version, level: level as Level | null })),
+      }));
+    },
+    async ownerSelf(ownerId) {
+      const self = await this.selfState(ownerId);
+      return new Map(self.answers.map(a => [a.questionId, a]));
+    },
+    async rateHit(key, windowSeconds) {
+      const { data, error } = await db.rpc("mirror_rate_hit", { p_key: key, p_window_seconds: windowSeconds });
+      return error || typeof data !== "number" ? 0 : data;
     },
   };
 }

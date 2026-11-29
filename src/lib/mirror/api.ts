@@ -9,6 +9,7 @@ import { QUESTION_BY_ID } from "../../data/mirror/questions";
 import type { AccountPort } from "../account/handler";
 import { publicRequestOrigin } from "../account/origin";
 import { ACCOUNT_POLICY_VERSIONS, accountSession, validConsentSubmission } from "../account/policy";
+import { FRIEND_ROUTES, handleFriend, type FriendStore } from "./friend";
 import { hash32 } from "./hash";
 import { buildSnapshot, MBTI_TYPES, selfMainDone, validWords, type Answer, type Level, type Mbti, type MeasureSnapshot } from "./measure";
 import { handleChangeAllowedAt, handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "./profileRules";
@@ -37,7 +38,7 @@ export type MirrorStore = {
   mintHandoff(tokenHash: string, deviceToken: string, next: string, expiresAt: string): Promise<boolean>;
   redeemHandoff(tokenHash: string, nowIso: string): Promise<{ deviceToken: string | null; next: string } | null>;
   withdraw(userId: string): Promise<boolean>;
-};
+} & FriendStore;
 export type MirrorDeps = { enabled: boolean; account: AccountPort | null; store: MirrorStore | null; ip?: string | null; now?: () => Date; dev?: boolean };
 /** 요청 IP: Vercel이 덮어쓰는 머리글만 믿는다(호출자가 보낸 forwarded-for는 쓰지 않는다). 로컬은 없음. */
 export const requestIp = (request: NextRequest): string | null => process.env.VERCEL === "1" ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || null : null;
@@ -81,7 +82,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
   const finish = (response: NextResponse) => { for (const [k, v] of Object.entries(noStore)) response.headers.set(k, v); return account ? account.finish(response) : response; };
   const json = (body: object, status = 200) => finish(NextResponse.json(body, { status }));
   if (!account || !store) return json({ code: "MIRROR_UNAVAILABLE", error: "준비 중이에요. 잠시 후 다시 시도해 주세요." }, 503);
-  const routes: Record<string, "GET" | "POST"> = { ...CORE_ROUTES, handoff: request.method === "GET" ? "GET" : "POST" };
+  const routes: Record<string, "GET" | "POST"> = { ...CORE_ROUTES, ...FRIEND_ROUTES, handoff: request.method === "GET" ? "GET" : "POST" };
   if (!routes[action]) return json({ code: "NOT_FOUND" }, 404);
   if (request.method !== routes[action]) return json({ code: "METHOD_NOT_ALLOWED" }, 405);
   if (request.method === "POST") {
@@ -125,6 +126,10 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     }
 
     const user = await account.currentUser();
+    // 친구 흐름: 로그인 없이(로그인한 친구는 계정으로 이어진다).
+    if (FRIEND_ROUTES[action]) {
+      return await handleFriend({ body, query: request.nextUrl.searchParams, deviceHash: deviceHash(device), ip: deps.ip !== undefined ? deps.ip : requestIp(request), userId: user?.id ?? null, store, json, withDevice }, action);
+    }
     if (!user) return withDevice(action === "session" ? json({ account: "guest" }) : json({ code: "LOGIN_REQUIRED", error: "로그인이 만료됐어요. 다시 로그인해 주세요." }, 401));
     // 유료 연결부 2: 책 입력 화면이 프로필의 출생 정보로 미리 채운다(무료 가입에서는 비어 있다).
     if (action === "prefill") { const p = await store.profile(user.id); return json({ birthDate: p?.birthDate ?? null, birthTime: p?.birthTime ?? null }); }

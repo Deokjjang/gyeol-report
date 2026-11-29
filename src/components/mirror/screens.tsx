@@ -148,9 +148,10 @@ export function IntroScreen({ kind, answered, onStart }: { kind: "main" | "hidde
  * 면 이름은 보이지 않고, 두 행동의 위아래는 문항마다 섞는다. 위에 엷은 진행 선, 왼쪽 위 ← 하나. 이정표 글자만 잠깐 뜬다.
  */
 export const MILESTONES: Readonly<Record<number, string>> = { 17: "좋아요, 계속", 51: "절반 넘었어요", 68: "거의 다 왔어요" };
-export function QuizScreen({ q, seed, done, total, picked, milestone, busy, onPick, onBack, canBack, sentence }: {
+export function QuizScreen({ q, seed, done, total, picked, milestone, busy, onPick, onBack, canBack, sentence, head, foot }: {
   q: Question; seed: string; done: number; total: number; picked: Level | undefined; milestone: string | null; busy: boolean; canBack: boolean;
   onPick: (level: Level, el: HTMLElement) => void; onBack: () => void; sentence?: { situation: string; a: string; b: string };
+  /** 친구 화면: 「민지에 대한 질문 3 / 17」 · 「잘 모르겠어요」. */ head?: string; foot?: ReactNode;
 }) {
   const [top, bottom] = optionOrder(seed, q.id), text = sentence ?? q.self;
   const pick = picked === undefined ? null : pickOf(q, picked);
@@ -159,7 +160,7 @@ export function QuizScreen({ q, seed, done, total, picked, milestone, busy, onPi
   return <section className={s.scene} data-mirror-screen="quiz"><div className={cx(s.wrap, s.quizWrap)}>
     <div className={s.qhead}>
       <button className={cx(s.backIcon, !canBack && s.hide)} type="button" onClick={onBack} disabled={!canBack || busy} aria-label="뒤로" data-quiz-back><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3L5 9l6 6" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg></button>
-      <div className={s.qline} aria-hidden="true"><i style={{ transform: `scaleX(${done / total})` }} /></div>
+      {head ? <span className={s.qcount} data-quiz-count>{head}</span> : <div className={s.qline} aria-hidden="true"><i style={{ transform: `scaleX(${done / total})` }} /></div>}
     </div>
     <div className={s.qspace} />
     <p className={cx(s.mile, milestone && s.mileOn)} aria-live="polite">{milestone ?? ""}</p>
@@ -175,7 +176,7 @@ export function QuizScreen({ q, seed, done, total, picked, milestone, busy, onPi
         <p className={s.end}>{bottom === "a" ? text.a : text.b}</p>
       </div>
     </div>
-    <div className={s.qfoot} />
+    <div className={s.qfoot}>{foot}</div>
   </div></section>;
 }
 
