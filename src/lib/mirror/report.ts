@@ -6,7 +6,7 @@
  */
 import { WORDS } from "../../data/mirror/names";
 import { FACETS, FACET_BY_ID, HUMOR_FACETS, MAIN_FACETS, QUESTION_BY_ID, questionsOf, type FacetId, type Question } from "../../data/mirror/questions";
-import { BANNED, C, C_DROPPED, C_OVERRIDE, C_REPLACE, DOMAINS, HUMOR_QUIET, MIDDLE_LINE, NAME_LINE, SOLO_VERDICT, VERDICT, type Band5, type DomainKey } from "../../data/mirror/reportBank";
+import { BANNED, C, C_DROPPED, C_REPLACE, DOMAINS, HUMOR_QUIET, MIDDLE_LINE, NAME_LINE, SOLO_VERDICT, VERDICT, type Band5, type DomainKey, type Variant } from "../../data/mirror/reportBank";
 import { hash32 } from "./hash";
 import {
   ATTACHMENT_LABEL, attachment, CLOSENESS_LABEL, counted, focusType, FOCUS_LABEL, friendsSplitAmong, humorStyle, MBTI_AXIS, nameOf, openState, othersScoreMap, othersScores,
@@ -23,6 +23,7 @@ export type Section = {
   rows?: { cells: string[] }[]; map?: { x: number; y: number; who: "나" | "남" }[]; lists?: { label: string; text: string }[];
   /** 이번 호에 쓴 장면 문항(다음 호에서 다른 장면을 고르려고 남긴다). */ used?: string[];
   /** 이번 꼭지에 쓴 뱅크 칸(자동 점검: 구간 섞임 · 가운데 단정). */ slots?: string[];
+  /** 고른 변형 「칸#번호(1부터)」(다음 호의 겹침 피하기 · 자동 점검). */ picks?: string[];
 };
 export type Report = {
   /** 이 호를 쓴 내 측정 시도(다시 하기 뒤에는 새 호). */ attempt: number;
@@ -55,24 +56,43 @@ export const SCENE_MIN_PEOPLE = 3;
 /** 친구 답을 말하는 문장(혼자 단계에서는 쓰지 않는다). 「친구는 서운할 수 있어요」 같은 일반 친구는 괜찮다. */
 const FRIEND_REF = /친구들|친구 (한 명의 )?눈|친구 답|친구 \{|친구가 본/;
 
-/** 뱅크 고르기: 사람마다 고정 시드 · 지난 호 문장 피함 · 친구 단계 거름 · 「이 사람」 거름 · 꼭지당 추측 1번 · 자리표 채움. */
+type Cand = { i: number; text: string; flags: Variant["flags"] };
+/**
+ * 뱅크 고르기: 사람마다 고정 시드 · 지난 호 문장 피함 · 혼자 단계에서 친구 답을 전제한 문장(FRIEND_REF) 거름 · 「이 사람」 거름 · 꼭지당 추측 1번 · 자리표 채움.
+ * v2 flags(2026-11-30): opp = 한쪽이 가운데(40~59)인 차이에서는 고르지 않는다 · dup = 같은 칸에서 뜻이 겹치는 변형은 한 사람에게 함께 내지 않는다(이번 호 · 지난 호).
+ *  friends 표시는 일반적인 친구 언급까지 잡아서 거르는 데 쓰지 않는다(덕짱 2-3 보충). 「미정비」 칸(flags null)은 지금 규칙으로만 거른다.
+ */
 class Picker {
-  constructor(private seed: string, private avoid: ReadonlySet<string>, private friendStage: boolean) {}
+  constructor(private seed: string, private avoid: ReadonlySet<string>, private friendStage: boolean, private prevPicks: ReadonlyMap<string, ReadonlySet<number>> = new Map()) {}
   guessed = false;
   slots: string[] = [];
-  reset() { this.guessed = false; const s = this.slots; this.slots = []; return s; }
-  pick(slot: string, list: readonly string[] | undefined, vars: Record<string, string> = {}, reject?: (t: string) => boolean): string | null {
+  picks: string[] = [];
+  private used = new Map<string, Set<number>>();
+  reset() { this.guessed = false; const out = { slots: this.slots, picks: this.picks }; this.slots = []; this.picks = []; return out; }
+  pick(slot: string, list: readonly (string | Variant)[] | undefined, vars: Record<string, string> = {}, reject?: (t: string) => boolean, opts: { noOpp?: boolean } = {}): string | null {
     if (!list?.length || C_DROPPED.has(slot)) return null;
     const fill = (t: string) => Object.entries(vars).reduce((x, [k, v]) => x.split(`{${k}}`).join(v), t).replace(/\s*\{장면\}\s*/g, " ").trim();
-    const start = hash32(`${this.seed}:${slot}`) % list.length;
-    const ordered = list.map((_, i) => fill(C_REPLACE.reduce((x, [a, b]) => x.split(a).join(b), C_OVERRIDE[list[(start + i) % list.length]] ?? list[(start + i) % list.length]))).filter(t => !/\{[^}]+\}/.test(t));
-    const ok = (t: string, strict: number) =>
-      (this.friendStage || !FRIEND_REF.test(t)) && (strict < 1 || !t.includes("이 사람")) && guesses(t) <= (this.guessed ? 0 : 1) && (strict < 2 || !sentencesOf(t).some(s => this.avoid.has(s)));
-    const t = (reject ? ordered.find(x => ok(x, 2) && !reject(x)) ?? ordered.find(x => ok(x, 0) && !reject(x)) : null) ?? ordered.find(x => ok(x, 2)) ?? ordered.find(x => ok(x, 1)) ?? ordered.find(x => ok(x, 0));
-    if (!t) return null;
-    const out = secondPerson(t);
+    const items: Cand[] = list.map((v, i) => (typeof v === "string" ? { i, text: v, flags: null } : { i, text: v.text, flags: v.flags }));
+    const start = hash32(`${this.seed}:${slot}`) % items.length;
+    const ordered = items.map((_, k) => items[(start + k) % items.length]).map(c => ({ ...c, text: fill(C_REPLACE.reduce((x, [a, b]) => x.split(a).join(b), c.text)) })).filter(c => !/\{[^}]+\}/.test(c.text));
+    const pool = opts.noOpp ? ordered.filter(c => !c.flags?.opp) : ordered;
+    const solo = pool.filter(c => this.friendStage || !FRIEND_REF.test(c.text));
+    // 겹침: 이번 호에 이 칸에서 이미 쓴 변형, 이번 호 · 지난 호에 쓴 변형과 dup로 묶인 변형은 뺀다(다 빠지면 그대로).
+    //  지난 호와 똑같은 변형은 dup가 아니다(판정이 바뀐 꼭지는 같은 줄이 다시 나와도 된다, 결정 55). 겹치는 다른 변형보다 그것을 다시 쓴다.
+    const usedNow = this.used.get(slot) ?? new Set<number>(), usedAll = [...usedNow, ...(this.prevPicks.get(slot) ?? [])];
+    const dupOf = (i: number) => (items[i]?.flags?.dup ?? []).map(n => n - 1);
+    const clash = (c: Cand) => usedNow.has(c.i) || usedAll.some(j => j !== c.i && (dupOf(c.i).includes(j) || dupOf(j).includes(c.i)));
+    const fresh = solo.filter(c => !clash(c)), cands = fresh.length ? fresh : solo;
+    const ok = (c: Cand, strict: number) => (strict < 1 || !c.text.includes("이 사람")) && guesses(c.text) <= (this.guessed ? 0 : 1) && (strict < 2 || !sentencesOf(c.text).some(x => this.avoid.has(x)));
+    const find = (f: (c: Cand) => boolean) => cands.find(f);
+    const c = (reject ? find(x => ok(x, 2) && !reject(x.text)) ?? find(x => ok(x, 0) && !reject(x.text)) : undefined) ?? find(x => ok(x, 2)) ?? find(x => ok(x, 1)) ?? find(x => ok(x, 0));
+    if (!c) return null;
+    const out = secondPerson(c.text);
     if (guesses(out)) this.guessed = true;
     this.slots.push(slot);
+    this.picks.push(`${slot}#${c.i + 1}`);
+    if (!this.used.has(slot)) this.used.set(slot, new Set());
+    this.used.get(slot)!.add(c.i);
     return out;
   }
 }
@@ -111,11 +131,10 @@ function compareScene(self: SelfAnswers, sessions: readonly FriendSession[], fac
     if (!best || rank > best.score) best = { q, n: sides.length, k, theirs: major, score: rank };
   }
   if (!best) return null;
-  const { q, n, k, theirs } = best, mine = side(q, self.get(q.id)!.level as Level), pick = act(q, wantSplit ? theirs : mine);
-  const sit = q.self.situation.replace(/"/g, "'"), me = `"${sit}" → 나는 「${act(q, mine)}」`;
-  return n >= 2
-    ? { id: q.id, text: `${me}, 친구 ${n}명 중 ${k}명${wantSplit ? "은" : "도"} 「${pick}」.` }
-    : { id: q.id, text: `${me}. 친구 중에는 「${pick}」를 고른 사람도 있었어요.` };
+  const { q, n, k, theirs } = best, mine = act(q, side(q, self.get(q.id)!.level as Level));
+  const sit = `"${q.self.situation.replace(/"/g, "'")}" →`;
+  if (wantSplit) return { id: q.id, text: n >= 2 ? `${sit} 나는 「${mine}」, 친구 ${n}명 중 ${k}명은 「${act(q, theirs)}」.` : `${sit} 나는 「${mine}」. 친구 중에는 「${act(q, theirs)}」를 고른 사람도 있었어요.` };
+  return { id: q.id, text: n >= 2 ? `${sit} 나와 친구 ${n}명 중 ${k}명이 「${mine}」.` : `${sit} 나는 「${mine}」. 친구 중에도 「${mine}」를 고른 사람이 있었어요.` };
 }
 /** 그 면에 답한 친구 수 · 나와 같은 쪽(50 기준)으로 본 친구 수(일치 칸 {n명} · {m명}). */
 function agreeCount(sessions: readonly FriendSession[], f: FacetId, high: boolean): { n: number; m: number } {
@@ -136,7 +155,9 @@ export function buildReport(input: ReportInput): Report {
   const O: Partial<Record<FacetId, number>> = Object.fromEntries([...openFacets].map(f => [f, Math.round(othersRaw[f]!)]));
   const avoidScenes = new Set((input.prev?.sections ?? []).flatMap(s => s.used ?? []));
   const avoidText = new Set(input.prev ? reportLines(input.prev).flatMap(l => sentencesOf(l.text)) : []);
-  const P = new Picker(input.seed, avoidText, st.words);
+  const prevPicks = new Map<string, Set<number>>();
+  for (const x of (input.prev?.sections ?? []).flatMap(s => s.picks ?? [])) { const m = /^(.*)#(\d+)/.exec(x); if (m) { if (!prevPicks.has(m[1])) prevPicks.set(m[1], new Set()); prevPicks.get(m[1])!.add(Number(m[2]) - 1); } }
+  const P = new Picker(input.seed, avoidText, st.words, prevPicks);
   const wf = st.words ? wordFrequency(input.sessions.filter(s => !s.ownerDevice).map(s => ({ words: s.words ?? [] }))) : [];
   const friendWords = wf.slice(0, 3).map(w => WORDS[w.word]);
   const wordCount = new Map<string, number>(wf.map(w => [WORDS[w.word], w.count]));
@@ -144,7 +165,7 @@ export function buildReport(input: ReportInput): Report {
   const names: Report["names"] = { self: nameOf(selfRaw, input.seed)?.text ?? null, others: st.full ? nameOf(othersRaw, `${input.seed}:others`)?.text ?? null : null };
   const sections: Section[] = [];
   const judges: Record<string, string> = {};
-  const push = (s: Section, judge: string) => { judges[s.key] = judge; sections.push({ ...s, slots: P.reset() }); };
+  const push = (s: Section, judge: string) => { judges[s.key] = judge; const { slots, picks } = P.reset(); sections.push({ ...s, slots, picks }); };
   const delta = (f: FacetId) => (S[f] != null && O[f] != null ? O[f]! - S[f]! : null);
   /** 두 값의 관계(화면 정수): 차이(서로 다른 쪽) · 같은 극(차이 20 이상) · 일치(같은 극, 20 미만) · 가까움(20 미만, 하나라도 40~59). */
   const rel = (f: FacetId): Rel | null => (delta(f) === null ? null : relOf(S[f]!, O[f]!));
@@ -154,7 +175,9 @@ export function buildReport(input: ReportInput): Report {
   /** 차이 칸: 결론 · 해석 · 알아 두면(같은 방향 · 크기). 떨어진 칸은 같은 방향의 다른 크기로. 「이 면에서」 → 면 이름. */
   const gapCell = (f: FacetId, d: number, part: "conclusion" | "interpret" | "tip") => {
     const dir = d > 0 ? "higher" : "lower", cell = C.facets[f].gap?.[dir];
-    const t = P.pick(`facet:${f}:gap.${dir}.${gName(d)}.${part}`, cell?.[gapKey(d)][part]) ?? P.pick(`facet:${f}:gap.${dir}.${gName(d) === "g40" ? "g20" : "g40"}.${part}`, cell?.[gapKey(d) === "40+" ? "20-39" : "40+"][part]);
+    // 한쪽이 가운데(40~59)면 「반대쪽」을 전제한 변형(opp)은 쓰지 않는다.
+    const noOpp = isMid(S[f]!) || isMid(O[f]!);
+    const t = P.pick(`facet:${f}:gap.${dir}.${gName(d)}.${part}`, cell?.[gapKey(d)][part], {}, undefined, { noOpp }) ?? P.pick(`facet:${f}:gap.${dir}.${gName(d) === "g40" ? "g20" : "g40"}.${part}`, cell?.[gapKey(d) === "40+" ? "20-39" : "40+"][part], {}, undefined, { noOpp });
     return t && t.replace(/이 면에서/g, `${fname(f)}에서`);
   };
   const bandCell = (f: FacetId, part: "conclusion" | "strength" | "direct" | "tip", reject?: (t: string) => boolean) => { const b = band5(S[f]!); return P.pick(`facet:${f}:band.${b}.${part}`, C.facets[f].bands[b][part], {}, reject); };
@@ -474,6 +497,16 @@ export function reportProblems(r: Report, prev?: Report | null): string[] {
     for (const b of s.bars ?? []) if (b.others !== null && !r.open.includes(b.name)) out.push(`잠긴 남 수치(${s.key}): ${b.name}`);
   }
   for (const x of r.evidence.rows) if (x.others !== null && !r.open.includes(x.name)) out.push(`잠긴 남 수치(근거): ${x.name}`);
+  // v2 flags 규칙: 가운데가 낀 차이의 반대 전제 · 같은 칸 겹침 변형(이번 호 안, 지난 호와). 혼자 단계의 친구 답 전제는 FRIEND_REF로 본다.
+  if (r.stage === "solo") for (const l of reportLines(r)) if (!l.text.startsWith('"') && FRIEND_REF.test(l.text)) out.push(`혼자 단계 친구 답 전제(${l.section}): ${l.text}`);
+  const picksOf = (x: Report | null | undefined) => (x?.sections ?? []).flatMap(s => (s.picks ?? []).map(p => ({ section: s.key, ...parsePick(p) })));
+  const now = picksOf(r), before = picksOf(prev);
+  for (const p of now) {
+    const v = variantAt(p.slot, p.n);
+    const g = /^facet:(\w+):gap\./.exec(p.slot);
+    if (g && v?.flags?.opp) { const row = r.evidence.rows.find(x => x.name === FACET_BY_ID.get(g[1] as FacetId)?.name); if (row && row.self !== null && row.others !== null && (isMid(row.self) || isMid(row.others))) out.push(`가운데인데 반대 전제(${p.section}): ${p.slot}#${p.n}`); }
+    for (const q of [...now, ...before]) if (q !== p && q.slot === p.slot && dupLinked(p.slot, p.n, q.n)) out.push(`겹침 변형(${p.section}): ${p.slot}#${p.n} · #${q.n}`);
+  }
   for (const s of r.sections) {
     for (const row of s.rows ?? []) for (const c of row.cells) if (/undefined|NaN|null%/.test(c)) out.push(`깨진 값(${s.key} 표): ${c}`);
     for (const b of s.bars ?? []) if (Number.isNaN(b.self) || Number.isNaN(b.others)) out.push(`깨진 값(${s.key} 막대): ${b.name}`);
@@ -482,6 +515,28 @@ export function reportProblems(r: Report, prev?: Report | null): string[] {
   // 지난 호와의 비교는 문장이 아니라 판정 열쇠로 한다(위 「열쇠 같은데 다시 실림」). 열쇠가 바뀐 꼭지는 같은 줄이 다시 나와도 새 판정이다.
   return [...new Set(out)];
 }
+
+/** 「칸#번호」 풀기. */
+function parsePick(p: string) { const m = /^(.*)#(\d+)$/.exec(p)!; return { slot: m[1], n: Number(m[2]) }; }
+/** 고르기 칸 이름 → bank-v2 경로(facet:soc:band.0-19.tip → facets.soc.bands.0-19.tip). 뱅크 밖 칸이면 null. */
+export function slotPath(slot: string): string[] | null {
+  let m: RegExpExecArray | null;
+  if ((m = /^facet:(\w+):band\.([\d-]+)\.(\w+)$/.exec(slot))) return ["facets", m[1], "bands", m[2], m[3]];
+  if ((m = /^facet:(\w+):gap\.(higher|lower)\.(g20|g40)\.(\w+)$/.exec(slot))) return ["facets", m[1], "gap", m[2], m[3] === "g40" ? "40+" : "20-39", m[4]];
+  if ((m = /^facet:(\w+):agree\.(high|low)$/.exec(slot))) return ["facets", m[1], "agree", m[2]];
+  if ((m = /^area:(\w+):(HH|HL|LH|LL)$/.exec(slot))) return ["areas", m[1], "combos", m[2]];
+  if ((m = /^attach:(\w+):(self|others|differ)$/.exec(slot))) return ["attach", m[1], m[2]];
+  if ((m = /^focus:(\w+)$/.exec(slot))) return ["focus", m[1], "variants"];
+  if ((m = /^mbti:(\w+):(same|opposite|slight)\.(self|others)$/.exec(slot))) return ["mbti", m[1], m[2], m[3]];
+  if ((m = /^(humor|adapt|sense|johari):([\w-]+)$/.exec(slot))) return [m[1], m[2]];
+  return slot === "verdict" ? ["verdict"] : null;
+}
+const variantAt = (slot: string, n: number): Variant | null => {
+  const path = slotPath(slot);
+  const list = path ? path.reduce<unknown>((x, k) => (x as Record<string, unknown> | undefined)?.[k], C) : null;
+  return Array.isArray(list) && list[n - 1] && typeof list[n - 1] === "object" ? list[n - 1] as Variant : null;
+};
+const dupLinked = (slot: string, a: number, b: number) => a !== b && (!!variantAt(slot, a)?.flags?.dup.includes(b) || !!variantAt(slot, b)?.flags?.dup.includes(a));
 
 /** 사람이 읽는 원문(검토 · 시험용). 화면은 같은 Report를 그린다. */
 export function reportToText(r: Report): string {

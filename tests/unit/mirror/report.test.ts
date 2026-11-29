@@ -1,10 +1,10 @@
 // 결 보고서 v2: 열림 단계별 꼭지 · 문장 원칙 자동 점검 · 호 발행 규칙 · 지난 호 접기 · 친밀도 3명 미만 숨김.
 import { describe, expect, it } from "vitest";
 import { QUESTIONS, type FacetId } from "../../../src/data/mirror/questions";
-import { C, C_DROPPED } from "../../../src/data/mirror/reportBank";
+import { C, C_DROPPED, C_UNREVIEWED, type Variant } from "../../../src/data/mirror/reportBank";
 import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
 import { answerCounts, pickRound, type Answer, type Closeness, type FriendSession, type Level } from "../../../src/lib/mirror/measure";
-import { buildReport, fixQuoteJosa, overlap, relOf, issueDue, issueHead, reportLines, reportProblems, reportToText, STALE_LINE } from "../../../src/lib/mirror/report";
+import { buildReport, fixQuoteJosa, overlap, relOf, issueDue, issueHead, reportLines, reportProblems, reportToText, slotPath, STALE_LINE, type Report } from "../../../src/lib/mirror/report";
 
 type P = Partial<Record<FacetId, number>>;
 const lvl = (t: number, r: () => number): Level => Math.max(0, Math.min(3, Math.round((t / 100) * 3 + (r() - 0.5) * 1.1))) as Level;
@@ -58,10 +58,10 @@ describe("결 보고서 열림 단계", () => {
     const r = make(friends(5, 1, seen, "d"));
     expect(r.sections.filter(s => s.label === "가장 크게 갈린 곳")).toHaveLength(1);
     const scenes = r.sections.flatMap(s => s.scenes ?? []);
-    expect(scenes.some(x => /친구 중에는 「[^」]+」(을|를) 고른 사람도 있었어요\./.test(x))).toBe(true);
+    expect(scenes.some(x => /친구 중에는 「[^」]+」(을|를) 고른 사람도 있었어요\.|친구 중에도 「[^」]+」(을|를) 고른 사람이 있었어요\./.test(x))).toBe(true);
     expect(scenes.some(x => /친구 1명/.test(x))).toBe(false);
     const two = make(friends(5, 2, seen, "d2")).sections.flatMap(s => s.scenes ?? []);
-    expect(two.some(x => /친구 [2-9]명 중 \d명[은도] 「/.test(x))).toBe(true);
+    expect(two.some(x => /친구 [2-9]명 중 \d명(은|이) 「/.test(x))).toBe(true);
   });
   it("장면의 친구 쪽 선택은 그 영역에 답한 친구가 3명 이상일 때만 · 일치 칸 「n명 중 m명」은 n이 2 이상일 때만(감사 F1)", () => {
     for (const n of [1, 2]) {
@@ -110,6 +110,42 @@ describe("문장 원칙 자동 점검", () => {
     for (const f of Object.values(C.facets)) expect(Object.keys(f.bands)).toEqual(["0-19", "20-39", "40-59", "60-79", "80-100"]);
     expect(Object.values(C.facets).filter(f => f.gap)).toHaveLength(17);
     expect(C_DROPPED.size).toBe(3);
+  });
+  it("뱅크 v2: 변형마다 text · flags(「미정비」 72칸은 null) · 고르기 칸 이름이 뱅크 경로로 풀린다", () => {
+    expect(C_UNREVIEWED).toHaveLength(72);
+    const at = (path: string[]) => path.reduce<unknown>((x, k) => (x as Record<string, unknown>)?.[k], C) as Variant[];
+    for (const u of C_UNREVIEWED) expect(at(u.split(".")).every(v => v.flags === null), u).toBe(true);
+    expect(at(["facets", "soc", "bands", "40-59", "conclusion"])[0].flags).toEqual({ opp: false, friends: false, dup: [3] });
+    expect(slotPath("facet:soc:gap.higher.g40.interpret")).toEqual(["facets", "soc", "gap", "higher", "40+", "interpret"]);
+    expect(slotPath("mbti:EI:slight.self")).toEqual(["mbti", "EI", "slight", "self"]);
+    expect(slotPath("focus-near")).toBeNull();
+    for (const r of cases) for (const p of r.sections.flatMap(s => s.picks ?? [])) {
+      const slot = p.replace(/#.*$/, "");
+      if (slotPath(slot)) expect(Array.isArray(at(slotPath(slot)!)), slot).toBe(true);
+    }
+  });
+  it("뱅크 v2 규칙: 혼자 단계는 친구 답을 전제한 문장(FRIEND_REF)을 거른다(friends 표시는 안 씀) · 한쪽이 가운데인 차이는 반대 전제(opp)를 안 쓴다 · 겹침(dup) 변형은 한 사람에게 함께 안 나온다", () => {
+    const flagOf = (pick: string) => { const m = /^(.*)#(\d+)/.exec(pick)!, path = slotPath(m[1]); const list = path ? path.reduce<unknown>((x, k) => (x as Record<string, unknown>)?.[k], C) as Variant[] : null; return list?.[Number(m[2]) - 1]?.flags ?? null; };
+    for (let k = 0; k < 12; k++) {
+      const solo = make([], { seed: `solo${k}`, self: selfOf(base, `ss${k}`) });
+      for (const l of reportLines(solo)) if (!l.text.startsWith('"')) expect(l.text, l.section).not.toMatch(/친구들|친구 (한 명의 )?눈|친구 답|친구가 본/);
+      expect(reportProblems(solo)).toEqual([]);
+    }
+    // 내가 가운데(사교 50 근처)인데 친구들은 아주 높게 → 차이 칸에서 opp 변형 없음
+    const midSelf = selfOf({ ...base, soc: 50, lead: 50 }, "mid", true, 0.1);
+    const gapMid = make(friends(5, 3, { ...seen, soc: 100, lead: 100 }, "gm"), { self: midSelf });
+    const gapPicks = gapMid.sections.flatMap(s => s.picks ?? []).filter(p => /^facet:(soc|lead):gap\./.test(p));
+    expect(gapPicks.length).toBeGreaterThan(0);
+    for (const p of gapPicks) expect(flagOf(p)?.opp, p).toBe(false);
+    // 1호 → 2호(같은 사람, 판정이 바뀐 꼭지): 같은 칸에서 dup로 묶인 변형이 이어서 나오지 않는다.
+    let dupChecked = 0;
+    for (let k = 0; k < 8; k++) {
+      const self = selfOf(base, `d${k}`), first: Report = make(friends(3, 1, seen, `dd${k}`), { seed: `dp${k}`, self });
+      const second = make(friends(5, 2, seen, `dd${k}`), { seed: `dp${k}`, self, prev: first, issueNo: 2 });
+      dupChecked += second.sections.flatMap(s => s.picks ?? []).length;
+      expect(reportProblems(second, first).filter(x => x.startsWith("겹침 변형"))).toEqual([]);
+    }
+    expect(dupChecked).toBeGreaterThan(0);
   });
   it("숫자는 막대 · 근거 표에만(본문 · 이름 옆 없음) · 「이 사람」 없음 · 낫표 겹침 없음", () => {
     for (const r of cases) {
