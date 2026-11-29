@@ -10,8 +10,8 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P0 점검 | 끝 | 025ee64c | S1 `~/Desktop/gyeol-review/paid-01/S1-report.md` — 답 받음 |
 | P1 설계안 | 끝 — S2 답 받음 | b24f8af0 (자미 복원) · (이 커밋) | S2 `~/Desktop/gyeol-review/paid-01/S2-design.md` |
 | B0 기준 책 | 끝 06:26 — $0.7487 · 14,875자 · 499초 · 호출 3(작가 · 검수 · 수리) · 거절 0 | af3b50e5 (도구) | `~/Desktop/gyeol-review/paid-01/B0/P1-C4-v5.md` · `.cache/paid/books/B0-P1-C4.json` |
-| P2 엔진 보완 | 진행 중 | 7335e82e (1차) | — |
-| P3 파이프라인 | — | — | S3 |
+| P2 엔진 보완 | 끝 | 7335e82e · dbd0a870 | — |
+| P3 파이프라인 | 끝 — S3 답 기다림 | 6d8ad383 · 4ca04800 · (이 커밋) | S3 `~/Desktop/gyeol-review/paid-01/S3-report.md` |
 | P4 종합 회차 | — | — | S4 |
 | P5 상품 확장 | — | — | S5 |
 
@@ -73,9 +73,11 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 
 ## 남은 것
 
-- P2 남은 것: 측정 카드 글감 40줄(bank.json 끝 표시 뒤) · 지식 보충(knowledge-gaps 초안 뒤) · (이어서 P3 결정론 부분)
-- 번들(06:3x, next build 8GB): 클라이언트 static 2,332KB · js 51개 = origin/master와 같음, 서버 +740KB(오픈소스 고지 · 새 코드), 클라이언트에 iztro · 해외 도시표 0파일. 측정용 임시 worktree는 지움.
-- (끝난 것) S2 답 → SPEC 반영 → B0 → P2 엔진 보완(대한 · 유년 사화, 출생지 표 데이터, 측정 카드 글감, DB 보충, 스냅샷 계약 시험, LLM 호출별 설정, 비용 관문)
+- S3 답 기다림: ① 검수 목록 40항목(S3-review-list.md) ② P4 r1 생성 승인(P1~P4 A + P1 C4, 상한 $3.00, 검수 전이면 --use-draft 없이) ③ 「없음」 기준(천간 + 지장간 0 / 드러난 글자만) ④ 스냅샷 spread 칸(무료 쪽 요청 여부) ⑤ 측정 지도 카드 글감(뱅크 attach · focus).
+- P4 실행: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round r1 --budget 3 --book P1:A --book P2:A --book P3:A --book P4:A --book P1:C4 [--use-draft]`
+  (dry: LLM_CACHE_DIR · LLM_COST_LOG 임시 + --dry. 결과 ~/Desktop/gyeol-review/paid-01/r1/ · LOG.md · .cache/paid/books/)
+- 미리보기 다시: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/preview.ts` · 검수 목록: `tools/paid/review-list.ts <md>`
+- 알려진 것: 스냅샷 schema 1에 spread 없음(친구 갈림 규칙 대기) · 측정 지도 카드는 정의 한 줄 · 관계 짝 · 「없음」 카드는 P1~P4에 안 나옴(시험만).
 
 ## 비용
 
@@ -83,4 +85,5 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | --- | --- | --- | --- |
 | P0 | $0 | $0 | — |
 | P1 | $0 | $0 | — |
+| P2 · P3 | $0 | $0.7487 | — |
 | B0 (범위 paid-v1-b0) | $0.7487 (작가 $0.7187 · 검수 $0.0042 · 수리 $0.0258) | $0.7487 | $1.60 · 전체 $25 |

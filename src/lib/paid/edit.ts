@@ -44,7 +44,9 @@ export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<str
   const byLens = (l: PaidCard["lens"]) => m.cards.filter(c => c.lens === l).map(c => ({ ref: c.id, card: c.id, part: "core" as const }));
   const byRank = (a: Judgement, b: Judgement) => b.groups - a.groups || b.lenses.length - a.lenses.length || a.id.localeCompare(b.id);
   const cross = [...m.judgements.filter(j => j.kind === "agree").sort(byRank).slice(0, AGREE_MAX), ...m.judgements.filter(j => j.kind === "split").sort(byRank).slice(0, SPLIT_MAX)];
-  const solos = m.judgements.filter(j => j.kind === "solo").slice(0, SOLO_MAX);
+  // 단독은 세기 순: 측정 |%−50|/50 · 태그 |값| · MBTI 글자 0.4(세기 없음).
+  const soloStrength = (j: Judgement) => { const l = j.lenses[0]; return l.lens === "mbti" ? 0.4 : l.lens === "measureSelf" || l.lens === "measureOthers" ? Math.abs(l.value - 50) / 50 : Math.abs(l.value); };
+  const solos = m.judgements.filter(j => j.kind === "solo").sort((a, b) => soloStrength(b) - soloStrength(a) || a.id.localeCompare(b.id)).slice(0, SOLO_MAX);
   const gaps = m.judgements.filter(j => j.kind === "gap");
   const top = m.judgements.filter(j => j.kind === "agree").sort((a, b) => b.groups - a.groups || b.lenses.length - a.lenses.length).slice(0, 3);
   const hasZiwei = Boolean(m.ziwei);
