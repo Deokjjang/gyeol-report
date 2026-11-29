@@ -124,7 +124,7 @@ export function worstUsd(model: string, inputChars: number, maxOut: number): num
   const p = priceFor("anthropic", model); if (!p) return Infinity;
   return (Math.ceil(inputChars * 1.1) * p.input + maxOut * p.output) / 1e6;
 }
-export type V5BuildDeps = Partial<Pick<WriterOptions, "stream" | "now" | "sleep" | "budgetMs" | "apiKey" | "fetchImpl" | "maxOutputTokens" | "cache" | "costCapUsd" | "cacheSystem" | "startStage" | "exhaustedMaxTokens">> & {
+export type V5BuildDeps = Partial<Pick<WriterOptions, "stream" | "now" | "sleep" | "budgetMs" | "apiKey" | "fetchImpl" | "maxOutputTokens" | "cache" | "costCapUsd" | "cacheSystem" | "startStage" | "exhaustedMaxTokens" | "writerThinking">> & {
   /** 최종판3 5: 검수 모델(없으면 reviewModelOf). testRun: 시험 생성 책(고객 원장에서 뺀다). */
   readonly reviewModel?: string; readonly testRun?: boolean;
   /** W3 P3 6절: 검수 판(기본 review-v4). review-v6-card이면 설계 카드 지침 + reviewDesignSummary(카드 렌더러가 만든 절마다 한 줄 요약)를 쓴다. 리드 재측정 전까지 운영은 넣지 않는다. */

@@ -15,7 +15,7 @@
  * 저장소가 lease를 잃었다고 하면(save=false) 스트림을 끊고 stale로 끝낸다(회수 쪽이 이어받음).
  */
 import { createHash } from "node:crypto";
-import { priceFor, streamCompletion, type LlmObserved, type LlmProvider, type LlmUsage, type StreamCompletionResult } from "@/lib/llm";
+import { priceFor, streamCompletion, type LlmObserved, type LlmProvider, type LlmThinkingSetting, type LlmUsage, type StreamCompletionInput, type StreamCompletionResult } from "@/lib/llm";
 import type { Knowledge } from "@/lib/brief/knowledge";
 import type { Brief } from "@/lib/brief/schema";
 import { completedChapters, renderChapter, type BookChapter } from "./format";
@@ -86,7 +86,9 @@ export type CallLog = { readonly kind: CallKind; readonly provider?: string; rea
 export type RawEntry = { readonly key: string; readonly kind: CallKind; readonly provider: string; readonly model: string; readonly chapters?: readonly number[]; readonly finish: StreamCompletionResult["finishReason"]; readonly text: string; readonly costUsd: number };
 /** 원문 저장소: get이 값을 주면 호출하지 않고 그 원문을 쓴다. put은 새로 받은 원문을 남긴다. */
 export type WriterCache = { get(key: string): RawEntry | null | Promise<RawEntry | null>; put(e: RawEntry, meta: { readonly system: string; readonly user: string }): void | Promise<void> };
-export const rawKey = (model: string, system: string, user: string) => createHash("sha256").update(`${model}\n\u0000${system}\n\u0000${user}`).digest("hex").slice(0, 32);
+export const rawKey = (model: string, system: string, user: string, variant = "") => createHash("sha256").update(`${model}\n\u0000${system}\n\u0000${user}${variant ? `\n\u0000${variant}` : ""}`).digest("hex").slice(0, 32);
+/** paid v1: 호출별 생각 설정을 원문 키에 넣는다. 없거나 옛 "adaptive-low"(세운 · 대운 묶음)면 ""라 기존 키가 그대로다. */
+export const thinkingKey = (t: StreamCompletionInput["thinking"]): string => (typeof t === "object" ? `thinking:${t.type}:${t.effort}` : "");
 export type WriterRun = {
   readonly drafts: Map<number, DraftChapter>;
   readonly calls: readonly CallLog[];
@@ -136,6 +138,8 @@ export type WriterOptions = {
   readonly cacheSystem?: boolean;
   /** HOTFIX-W1: 작가 사다리 시작 단계(감독이 지난 시도 기록에서 정한다 — 같은 단계를 되풀이하지 않게). 기본 1. */
   readonly startStage?: LadderStage;
+  /** paid v1(S1 결정 10): 작가 호출(첫 호출 · 이어 쓰기)만 이 생각 설정으로 부른다. 검수 · 수리 · 표지는 모델 기본. 없으면 운영과 같다. */
+  readonly writerThinking?: LlmThinkingSetting;
   /**
    * HOTFIX-W1: 지난 시도에서 본문 0자로 생각 소진한 작가 호출의 가장 큰 한도. 이번 첫 호출이 같은 장을 다시 쓰는데 한도가 이 값의 1.1배에 못 미치면
    * 같은 호출 반복으로 보고 부르지 않는다(사다리 끝). 장을 쓰다 끊긴 뒤의 이어 쓰기(빠진 장만)는 다른 호출이라 막지 않는다.
@@ -241,11 +245,11 @@ async function call(s: Session, kind: "first" | "continuation" | "repair" | "rew
   const limit = extra.limit;
   const o = s.o, sleep = o.sleep ?? (ms => new Promise(r => setTimeout(r, ms)));
   const wanted = new Set((want ?? []).map(c => c.n));
-  const thinking: "adaptive-low" | undefined = extra.thinking;
+  const thinking: StreamCompletionInput["thinking"] = extra.thinking ?? (kind === "first" || kind === "continuation" ? o.writerThinking : undefined);
   let switched = false, announced = false;
   for (let attempt = 0; ; attempt++) {
     // 원문 저장소(0-2): 같은 입력이면 저장본을 흘려보낸다(호출 0). 상한(0-6): 넘었으면 부르지 않는다.
-    const key = rawKey(s.target.model, system, user);
+    const key = rawKey(s.target.model, system, user, thinkingKey(thinking));
     let hit: RawEntry | null = null;
     try { hit = o.cache ? await o.cache.get(key) : null; } catch { hit = null; }
     // 뒤 호출(검수·수리·표지·재작성)은 쓴 비용이 상한에 이르면 부르지 않는다. 작가 호출의 비용 규칙은 writerLimit(부르기 전에 한도를 깎는다).
@@ -365,7 +369,7 @@ export async function runWriter(o: WriterOptions): Promise<WriterRun> {
     // 최종판3 6: 저장된 장만으로 다시 시작(워커가 발행 전에 끊긴 재시도). 첫 호출 원문이 저장돼 있으면 그 원문으로 표지·작가를 되살린다(호출 0).
     // 원문이 없으면 저장된 장(작가 원고)의 작가 모델로 본다 — 검수·수리가 건너뛰지 않게(작가는 다시 부르지 않는다).
     let hit: RawEntry | null = null;
-    try { hit = o.cache ? await o.cache.get(rawKey(s.target.model, prompt.system, prompt.user)) : null; } catch { hit = null; }
+    try { hit = o.cache ? await o.cache.get(rawKey(s.target.model, prompt.system, prompt.user, thinkingKey(o.writerThinking))) : null; } catch { hit = null; }
     if (hit) await call(s, "first", prompt.system, prompt.user, prompt.chapters);
     else if (!s.wrote) s.wrote = s.target;
   }

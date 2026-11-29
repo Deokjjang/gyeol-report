@@ -66,7 +66,7 @@ export async function streamCompletion(input: StreamCompletionInput): Promise<St
   const finish = (reason: StreamCompletionResult["finishReason"], error?: LlmError): StreamCompletionResult => {
     const usage = { inputTokens: state.usage.inputTokens, cachedInputTokens: state.usage.cachedInputTokens, outputTokens: state.usage.outputTokens, ...(state.usage.cacheWriteTokens ? { cacheWriteTokens: state.usage.cacheWriteTokens } : {}) };
     const failure = error ?? state.error ?? undefined;
-    const observed: LlmObserved = { stop: state.stop, sent: { maxTokens: input.maxOutputTokens, ...driver.sent(input.model) }, blocks: state.blocks, firstTextMs,
+    const observed: LlmObserved = { stop: state.stop, sent: { maxTokens: input.maxOutputTokens, ...driver.sent(input.model), ...(typeof input.thinking === "object" ? { thinking: input.thinking.type, effort: input.thinking.effort } : {}) }, blocks: state.blocks, firstTextMs,
       ...(state.thinkingTokens !== undefined ? { thinkingTokens: state.thinkingTokens } : {}) };
     return { text: state.text, finishReason: reason, usage, costUsd: computeCostUsd(input.provider, input.model, usage), requestId: state.requestId, ...(failure ? { error: failure } : {}), observed };
   };

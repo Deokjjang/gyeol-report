@@ -80,7 +80,9 @@ export const anthropicDriver: ProviderDriver = {
   body: (input) => {
     // AM 7부: 1회 재호출만 짧은 생각(adaptive + effort low). 나머지는 모델 기본 설정(작가 Sonnet 5.5는 between_tools).
     const base = MODEL_OPTIONS[input.model] ?? {};
-    const opts: Record<string, unknown> = input.thinking === "adaptive-low" ? { ...base, thinking: { type: "adaptive" }, output_config: { ...((base.output_config as Record<string, unknown> | undefined) ?? {}), effort: "low" } } : base;
+    // paid v1: 호출별 설정(객체)이면 그 생각 · effort로(운영 기본값은 그대로).
+    const effort = input.thinking === "adaptive-low" ? "low" : typeof input.thinking === "object" ? input.thinking.effort : null;
+    const opts: Record<string, unknown> = effort ? { ...base, thinking: { type: "adaptive" }, output_config: { ...((base.output_config as Record<string, unknown> | undefined) ?? {}), effort } } : base;
     return {
       model: input.model,
       max_tokens: input.maxOutputTokens,

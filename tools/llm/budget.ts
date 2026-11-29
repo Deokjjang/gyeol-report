@@ -10,7 +10,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { computeCostUsd, priceFor, streamCompletion, type StreamCompletionInput, type StreamCompletionResult } from "../../src/lib/llm";
-import { rawKey, type RawEntry, type WriterCache } from "../../src/lib/writer/runner";
+import { rawKey, thinkingKey, type RawEntry, type WriterCache } from "../../src/lib/writer/runner";
 import { ROOT } from "./env";
 
 /** 경로(시험은 LLM_CACHE_DIR·LLM_COST_LOG로 임시 폴더를 쓴다 — 실제 원장을 건드리지 않게). */
@@ -90,7 +90,7 @@ export function budgetGate(o: GateOptions): Gate {
   const wrappedCache: WriterCache = { get: k => cache.get(k), put: (e, m) => cache.put(e, m) };
   const stream: typeof streamCompletion = async input => {
     // AM2: 장 묶음을 병렬로 부르면 runner의 get→stream 순서가 섞여 한 변수(pendingKey)로는 키가 엇갈린다 → 키를 입력에서 다시 셈(runner rawKey와 같은 식).
-    const pendingKey = rawKey(input.model, input.system, input.user);
+    const pendingKey = rawKey(input.model, input.system, input.user, thinkingKey(input.thinking));
     const l = readLedger(), sc = l.scopes[o.scope];
     if (!sc) return refuse(`범위 없음: ${o.scope}`);
     // 같은 입력 해시 재생성 거절: 원고(출력)나 비용이 난 호출만 센다. 출력 0·비용 0인 실패(401 등 요청 거절)는 다시 불러도 재생성이 아니다.

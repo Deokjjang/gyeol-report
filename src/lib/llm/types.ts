@@ -47,10 +47,16 @@ export type StreamCompletionInput = {
    * AM 7부(덕짱님 결정 2026-11-11): "adaptive-low"면 모델 기본 생각 설정 대신 짧은 생각(thinking adaptive, effort low)으로 부른다(Anthropic만).
    * 작가가 between_tools인데도 생각 블록 하나로 출력 상한을 다 쓰고 본문 0자로 끝났을 때의 1회 재호출에만 쓴다.
    */
-  readonly thinking?: "adaptive-low";
+  readonly thinking?: "adaptive-low" | LlmThinkingSetting;
   /** 호출하는 쪽이 스트림을 끊을 때(예: 작업 lease를 잃음). 끊기면 finishReason "error", code "aborted". */
   readonly signal?: AbortSignal;
 };
+
+/**
+ * paid v1(S1 결정 10, 2026-11-30): 호출별 생각 설정. 운영 MODEL_OPTIONS(모델별 기본)는 그대로 두고 이 호출만 바꾼다(Anthropic만).
+ * 예: C4 = { type: "adaptive", effort: "high" }. 원문 키(rawKey)에 들어간다(thinkingKey).
+ */
+export type LlmThinkingSetting = { readonly type: "adaptive"; readonly effort: "low" | "medium" | "high" };
 
 /**
  * HOTFIX-W1 1부: 호출 한 번의 관측 기록(원고·생각 내용 없이 크기만). book_generation_runs.calls·Book meta에 그대로 남는다.
