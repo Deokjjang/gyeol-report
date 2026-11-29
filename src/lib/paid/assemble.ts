@@ -60,6 +60,7 @@ export type PersonMaterial = {
   readonly versions: { readonly knowledge: string; readonly ziweiDb: string; readonly measureLines: string };
 };
 
+const KO_CHAR: Readonly<Record<string, string>> = Object.fromEntries([..."甲乙丙丁戊己庚辛壬癸"].map((c, i) => [c, "갑을병정무기경신임계"[i]]).concat([..."子丑寅卯辰巳午未申酉戌亥"].map((c, i) => [c, "자축인묘진사오미신유술해"[i]])));
 const GROUP_GODS: Readonly<Record<string, readonly TenGod[]>> = { PEER: ["比肩", "劫財"], OUTPUT: ["食神", "傷官"], WEALTH: ["偏財", "正財"], OFFICER: ["偏官", "正官"], RESOURCE: ["偏印", "正印"] };
 const FACET_AREA: Readonly<Record<string, Area>> = { 에너지: "rel", 관계: "rel", 일: "work", 생각: "mind", 마음: "mind", "가까운 관계": "love", 유머: "rel", 맞춤: "rel", "나만 아는 나": "mind" };
 type Line = { facet: FacetId; pole: "low" | "high"; meaning: string; good: string; overuse: string; scene: string; tip?: string };
@@ -87,9 +88,13 @@ export function groupNoneDrafts(saju: SajuCalcResult): CardDraft[] {
     if (visible > 0) return [];
     const e = pk.groupNone.get(g);
     if (!e) return [];
-    const hidden = saju.tenGods.hiddenStems.some(h => h.tenGod && GROUP_GODS[g].includes(h.tenGod));
+    // 지장간은 엔진 표(saju.tenGods.hiddenStems)를 그대로 — 본기는 드러난 글자에 이미 셌으므로 0개인 묶음이면 여기 걸리는 것은 중기 · 여기뿐이다.
+    const hiddenIn = saju.tenGods.hiddenStems.filter(h => h.tenGod && GROUP_GODS[g].includes(h.tenGod)).map(h => `${h.branch}:${h.stem}`);
+    const hidden = hiddenIn.length > 0;
+    const ko = (x: string) => KO_CHAR[x] ?? x;
+    const hiddenKo = hidden ? `${[...new Set(hiddenIn.map(x => ko(x.split(":")[0])))].join(" · ")} 속 ${[...new Set(hiddenIn.map(x => ko(x.split(":")[1])))].join(" · ")}` : "";
     const label = e.name.replace(/\s?\([^)]*\)/, "").replace(/ 없음$/, "");
-    return [{ lens: "myeongri" as const, key: e.id, name: `${label} 없음${hidden ? "(속에 숨어 있음)" : ""}`, where: `드러난 ${n} 글자에 ${label}이 없음${hidden ? " — 지장간(속)에는 있음" : ""}`, basis: { group: g, visible: 0, hidden },
+    return [{ lens: "myeongri" as const, key: e.id, name: `${label} 없음${hidden ? "(속에 숨어 있음)" : ""}`, where: `드러난 ${n} 글자에 ${label}이 없음${hidden ? ` — 지장간(${hiddenKo})에는 있음` : " — 지장간에도 없음"}`, basis: { group: g, visible: 0, hidden, hiddenIn },
       tags: {}, strength: "medium" as const, salience: 1.7, meaning: fixNone(e.meaning), image: null, good: [e.none, ...e.strengths].slice(0, 4).map(fixNone), overuse: [fixNone(e.shadow)], scenes: { mind: [{ text: fixNone(e.life) }] }, review: [`paid:ten-god-group-none:${g}`], source: { db: "paid/knowledge", version: "paid-knowledge-v1" } }];
   });
 }
@@ -118,7 +123,8 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
   const mbtiLinks = new Map([...k.features.values()].map(f => [f.id, f.mbtiLinks]));
   const judgements = judge({ measure, mbti, drafts: [...mDrafts, ...zDrafts, ...bDrafts, ...allSelfFacets, ...md.others], fusion: k.fusionByFeature, mbtiLinks, ziweiMbti, dimPoles });
   // 고르기(명리): 일주 · 일간을 먼저 넣고 두드러진 순서로 6장. 판정 근거는 고른 카드 안에서 찾고, 없으면 받쳐 주는 카드 1장을 더한다(최대 9장).
-  const core = new Set(mDrafts.filter(c => c.basis.family === "dayPillar" || c.basis.family === "dayMaster" || c.key.startsWith("dayun:")).map(c => c.key));
+  // 「없음」 카드도 꼭 넣는다(S4 전 보충 2026-11-30: 전에는 두드러짐 순 6장 고르기에서 밀려 P1~P4 모두 빠졌다).
+  const core = new Set(mDrafts.filter(c => c.basis.family === "dayPillar" || c.basis.family === "dayMaster" || c.key.startsWith("dayun:") || c.key.startsWith("paid:tenGodBalance:")).map(c => c.key));
   const pickedM = pickMyeongri(mDrafts, core, 6);
   for (const j of judgements) for (const l of j.lenses.filter(x => x.lens === "myeongri")) {
     if (l.cards.some(key => pickedM.some(c => c.key === key)) || pickedM.length >= 9) continue;
