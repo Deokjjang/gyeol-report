@@ -9,8 +9,8 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | --- | --- | --- | --- |
 | P0 점검 | 끝 | 025ee64c | S1 `~/Desktop/gyeol-review/paid-01/S1-report.md` — 답 받음 |
 | P1 설계안 | 끝 — S2 답 받음 | b24f8af0 (자미 복원) · (이 커밋) | S2 `~/Desktop/gyeol-review/paid-01/S2-design.md` |
-| B0 기준 책 | 진행 중(06:06 시작, 첫 호출 08:30까지) | — | — |
-| P2 엔진 보완 | — | — | — |
+| B0 기준 책 | 끝 06:26 — $0.7487 · 14,875자 · 499초 · 호출 3(작가 · 검수 · 수리) · 거절 0 | af3b50e5 (도구) | `~/Desktop/gyeol-review/paid-01/B0/P1-C4-v5.md` · `.cache/paid/books/B0-P1-C4.json` |
+| P2 엔진 보완 | 진행 중 | 7335e82e (1차) | — |
 | P3 파이프라인 | — | — | S3 |
 | P4 종합 회차 | — | — | S4 |
 | P5 상품 확장 | — | — | S5 |
@@ -63,7 +63,8 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 
 ## 남은 것
 
-- S2 답 받기 → SPEC 반영 → P2 엔진 보완(대한 · 유년 사화, 출생지 표 데이터, 측정 카드 글감, DB 보충, 스냅샷 계약 시험, LLM 호출별 설정, 비용 관문)
+- P2 남은 것: 측정 카드 글감 40줄(bank.json 끝 표시 뒤) · 지식 보충(knowledge-gaps 초안 뒤) · 번들 크기 보고 · (이어서 P3 결정론 부분)
+- (끝난 것) S2 답 → SPEC 반영 → B0 → P2 엔진 보완(대한 · 유년 사화, 출생지 표 데이터, 측정 카드 글감, DB 보충, 스냅샷 계약 시험, LLM 호출별 설정, 비용 관문)
 
 ## 비용
 
@@ -71,3 +72,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | --- | --- | --- | --- |
 | P0 | $0 | $0 | — |
 | P1 | $0 | $0 | — |
+| B0 (범위 paid-v1-b0) | $0.7487 (작가 $0.7187 · 검수 $0.0042 · 수리 $0.0258) | $0.7487 | $1.60 · 전체 $25 |
