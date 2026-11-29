@@ -3,6 +3,7 @@ import { createSupabaseServerClient } from "../db/supabaseServer";
 import { HIDDEN_FACETS, QUESTION_BY_ID } from "../../data/mirror/questions";
 import type { Answer, Closeness, Level, MeasureSnapshot } from "./measure";
 import type { BoardSession, FriendRow } from "./friend";
+import type { Report, Stage } from "./report";
 import type { MirrorProfile, MirrorStore, SaveProfileResult, SelfState } from "./api";
 
 /** 「남이 본 나」 v2 저장소(service_role, 서버 전용). 표는 supabase/migrations/20261127120000_mirror_core.sql. */
@@ -114,6 +115,15 @@ export function createMirrorStore(): MirrorStore | null {
       return !error && (data as { ok?: boolean } | null)?.ok === true;
     },
 
+    async issues(userId) {
+      const { data, error } = await db.from("mirror_report_issues").select("issue_no,issued_at,stage,report").eq("owner_id", userId).order("issue_no");
+      if (error) throw new Error("MIRROR_ISSUES_READ");
+      return (data ?? []).map(r => ({ issueNo: Number(r.issue_no), issuedAt: String(r.issued_at), stage: r.stage as Stage, report: r.report as Report }));
+    },
+    async publishIssue(userId, issueNo, snapshotId, stage, report) {
+      const { data, error } = await db.rpc("mirror_issue_report", { p_owner: userId, p_issue_no: issueNo, p_snapshot: snapshotId, p_stage: stage, p_report: report });
+      return !error && (data as { ok?: boolean } | null)?.ok === true;
+    },
     async touchSkySeen(userId, at) {
       await db.from("mirror_profiles").update({ sky_seen_at: at }).eq("user_id", userId);
     },

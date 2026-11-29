@@ -10,6 +10,7 @@ import { copyText, mirrorApi, toSelfAnswers, useHideSiteFooter, type Member, typ
 import { BirthName, FirstLight, HiddenOffer, IntroScreen, Layer, LoginScreen, MILESTONES, ProfileScreen, QuizScreen, SkyScreen, WordsScreen } from "./screens";
 import { Sky, type SkyHandle, type SkyPhase } from "./sky/Sky";
 import { SkyField, type FieldGalaxy, type FieldHandle } from "./sky/SkyField";
+import { Record } from "./record/Record";
 import s from "./mirror.module.css";
 
 type Phase = "boot" | "login" | "profile" | "light" | "intro" | "quiz" | "words" | "birth" | "name" | "offer" | "hidden" | "sky";
@@ -177,7 +178,7 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
       {friendCard.agree !== null ? <b>{friendCard.agree}% 일치</b> : null}
       {friendCard.line ? <p>{friendCard.line}</p> : null}
     </div> : null}
-    {overlay === "record" ? <Layer label="기록" onClose={closeOverlay}><p className={s.sub} data-record-soon>{name}</p></Layer> : null}
+    {overlay === "record" ? <Layer label="기록" onClose={closeOverlay}><Record onAsk={() => setOverlay("ask")} /></Layer> : null}
     {overlay === "ask" && member?.profile ? <Layer label="물어보기" onClose={closeOverlay}>
       <button className={`${s.cta} ${s.press}`} type="button" data-copy-link onClick={async () => say(await copyText(`${location.origin}/@${handle}`) ? "복사했어요" : "복사하지 못했어요")}>링크 복사</button>
     </Layer> : null}

@@ -9,7 +9,8 @@ import { QUESTION_BY_ID } from "../../data/mirror/questions";
 import type { AccountPort } from "../account/handler";
 import { publicRequestOrigin } from "../account/origin";
 import { ACCOUNT_POLICY_VERSIONS, accountSession, validConsentSubmission } from "../account/policy";
-import { FRIEND_ROUTES, handleFriend, skyView, type FriendStore } from "./friend";
+import { FRIEND_ROUTES, handleFriend, skyView, type BoardSession, type FriendStore } from "./friend";
+import { buildReport, issueDue, type Report, type Stage } from "./report";
 import { hash32 } from "./hash";
 import { buildSnapshot, MBTI_TYPES, selfMainDone, validWords, type Answer, type Level, type Mbti, type MeasureSnapshot } from "./measure";
 import { handleChangeAllowedAt, handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "./profileRules";
@@ -40,6 +41,9 @@ export type MirrorStore = {
   withdraw(userId: string): Promise<boolean>;
   /** 하늘을 본 시각(그 뒤에 온 은하만 다음에 도착 연출). */
   touchSkySeen(userId: string, at: string): Promise<void>;
+  /** 결 보고서 호(번호 순). */
+  issues(userId: string): Promise<{ issueNo: number; issuedAt: string; stage: Stage; report: Report }[]>;
+  publishIssue(userId: string, issueNo: number, snapshotId: string, stage: Stage, report: Report): Promise<boolean>;
 } & FriendStore;
 export type MirrorDeps = { enabled: boolean; account: AccountPort | null; store: MirrorStore | null; ip?: string | null; now?: () => Date; dev?: boolean };
 /** 요청 IP: Vercel이 덮어쓰는 머리글만 믿는다(호출자가 보낸 forwarded-for는 쓰지 않는다). 로컬은 없음. */
@@ -74,8 +78,28 @@ function expectedOrigin(request: NextRequest, dev: boolean): string | null {
 }
 
 export const CORE_ROUTES: Readonly<Record<string, "GET" | "POST">> = {
-  session: "GET", handle: "GET", prefill: "GET", profile: "POST", answer: "POST", complete: "POST", words: "POST", retake: "POST", "sky-seen": "POST",
+  session: "GET", handle: "GET", prefill: "GET", profile: "POST", answer: "POST", complete: "POST", words: "POST", retake: "POST", "sky-seen": "POST", record: "GET",
 };
+
+/**
+ * 호 발행(SPEC 「호 발행」): 1호는 85 + 단어를 마친 즉시, 그 뒤는 열림 단계를 넘을 때, 아니면 새 답이 있을 때 주 1회.
+ * 발행할 때마다 측정 스냅샷(친구 합산 포함)을 새로 남기고, 호에는 그 스냅샷 id를 적는다. 다시 하기 중(단어 전)에는 내지 않는다.
+ */
+export async function maybeIssue(store: MirrorStore, userId: string, profile: MirrorProfile, self: SelfState, board: readonly BoardSession[], now: Date) {
+  const issues = await store.issues(userId);
+  if (!self.mainCompletedAt || !self.words) return issues;
+  const last = issues.at(-1) ?? null;
+  const answers = new Map(self.answers.map(a => [a.questionId, a]));
+  const draft = buildReport({ seed: personSeed(userId), attempt: self.attempt, issueNo: (last?.issueNo ?? 0) + 1, code: profile.reportCode, date: now.toISOString(), mbti: profile.mbti, self: answers, selfWords: self.words, sessions: board, prev: last && last.report.attempt === self.attempt ? last.report : null });
+  if (!issueDue(last ? { stage: last.stage, answers: last.report.answers, issuedAt: last.issuedAt, attempt: last.report.attempt } : null, { stage: draft.stage, answers: draft.answers, attempt: self.attempt }, now)) return issues;
+  const snapshotId = await store.saveSnapshot(userId, buildSnapshot({
+    userId, attempt: self.attempt, measuredAt: now.toISOString(), self: answers, sessions: board, selfWords: self.words,
+    friendWords: board.filter(s => !s.ownerDevice).map(s => ({ words: s.words ?? [] })), mbti: profile.mbti,
+  }));
+  if (snapshotId && await store.publishIssue(userId, draft.issueNo, snapshotId, draft.stage, draft)) return [...issues, { issueNo: draft.issueNo, issuedAt: now.toISOString(), stage: draft.stage, report: draft }];
+  // 동시에 두 요청이 같은 호를 내려 하면 DB가 하나만 받는다(번호 차례). 진 쪽은 다시 읽어 이긴 쪽의 호를 보인다.
+  return store.issues(userId);
+}
 
 export async function handleMirror(request: NextRequest, action: string, deps: MirrorDeps): Promise<NextResponse> {
   if (!deps.enabled) return new NextResponse(null, { status: 404 });
@@ -195,6 +219,14 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     const self = await store.selfState(user.id);
 
     if (action === "sky-seen") { await store.touchSkySeen(user.id, now.toISOString()); return json({ ok: true }); }
+    // 기록: 호 목록 · 고른 호(기본 최신) · 지금 수치(바로 바뀐다). 친구 답 원본은 보내지 않는다.
+    if (action === "record") {
+      const board = await store.board(user.id);
+      const issues = await maybeIssue(store, user.id, profile, self, board, now);
+      const no = Number(request.nextUrl.searchParams.get("no") ?? 0), pick = issues.find(i => i.issueNo === no) ?? issues.at(-1) ?? null;
+      const live = skyView(new Map(self.answers.map(a => [a.questionId, a])), board, profile.skySeenAt, profile.receiving);
+      return json({ issues: issues.map(i => ({ no: i.issueNo, date: i.issuedAt, stage: i.stage })).reverse(), report: pick?.report ?? null, live: { remaining: live.remaining, full: live.full, answers: live.answers, agreement: live.agreement, people: live.friends.length } });
+    }
     if (action === "answer") {
       const q = typeof body.questionId === "string" ? QUESTION_BY_ID.get(body.questionId) : undefined;
       if (!q || body.version !== q.version || !isLevel(body.level)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었어요. 화면을 새로 고쳐 주세요." }, 400);
@@ -217,11 +249,9 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       if (!self.mainCompletedAt) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있어요." }, 409);
       if (!await store.saveWords(user.id, self.attempt, words as number[])) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
       // 측정 스냅샷(유료 연결부 1): 85 + 단어가 다 갖춰진 순간 한 장. 친구 답 합산은 호 발행 때 새 스냅샷으로 남긴다.
+      // 1호(혼자 끝낸 즉시) · 다시 하기 뒤 새 호: 측정 스냅샷과 함께.
       const fresh = await store.selfState(user.id);
-      await store.saveSnapshot(user.id, buildSnapshot({
-        userId: user.id, attempt: fresh.attempt, measuredAt: now.toISOString(), self: new Map(fresh.answers.map(a => [a.questionId, a])), sessions: [],
-        selfWords: words as number[], friendWords: [], mbti: profile.mbti,
-      }));
+      await maybeIssue(store, user.id, profile, fresh, await store.board(user.id), now);
       return json({ ok: true, ...(await sessionView()) });
     }
     // retake: 다시 하기 — 새 시도(이전 답은 보관). 은하 모양은 그대로(시드는 사람 고정).

@@ -14,6 +14,7 @@ const consented: AccountSnapshot = { profile: { id: "u-1", provider: "kakao", di
 function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot } = {}) {
   let profile: MirrorProfile | null = null;
   const attempts: { no: number; done: string | null; words: number[] | null; answers: Map<string, Answer> }[] = [];
+  const issues: { issueNo: number; issuedAt: string; stage: string; report: unknown }[] = [];
   const devices: string[] = [], snapshots: MeasureSnapshot[] = [], handoffs = new Map<string, { deviceToken: string | null; next: string; used: boolean }>();
   let snapshot = opts.snapshot ?? { profile: null, consents: [], contact: null };
   const account: AccountPort = {
@@ -55,8 +56,10 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
     withdraw: async () => true,
     touchSkySeen: async () => undefined,
     board: async () => [],
+    issues: async () => issues,
+    publishIssue: async (_u: string, issueNo: number, _s: string, stage: string, report: unknown) => { issues.push({ issueNo, issuedAt: "2026-11-30T03:00:00Z", stage, report }); return true; },
   } as unknown as MirrorStore;
-  return { account, store, devices, snapshots, attempts };
+  return { account, store, devices, snapshots, attempts, issues };
 }
 const req = (action: string, init: { method?: string; body?: unknown; origin?: string | null; cookie?: string; query?: string } = {}) => {
   const headers: Record<string, string> = { host: "localhost:3100" };
@@ -146,6 +149,13 @@ describe("내 측정", () => {
     expect(f.snapshots).toHaveLength(1);
     expect(f.snapshots[0]).toMatchObject({ schema: 1, attempt: 1, selfWords: [4, 0, 39], mbti: "INFP", people: 0 });
     expect(f.snapshots[0].self.soc).toBe(67);
+    // 1호가 바로 나온다(스냅샷 id를 적은 호).
+    expect(f.issues).toHaveLength(1);
+    expect(f.issues[0]).toMatchObject({ issueNo: 1, stage: "solo" });
+    const rec = await (await run(f, "record")).json();
+    expect(rec.issues).toHaveLength(1);
+    expect(rec.report.names.self).toBeTruthy();
+    expect(rec.live).toMatchObject({ remaining: 85, full: false });
   });
   it("다시 하기: 새 시도(이전 답 보관) · 85는 비고 15는 남는다 · 끝내기 전 다시 눌러도 하나", async () => {
     const f = fakes({ snapshot: consented });
