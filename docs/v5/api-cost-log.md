@@ -818,7 +818,15 @@
 | 2026-11-30 07:22 | paid v1 r1 종합 P3 · A repair | anthropic/claude-sonnet-5-5 | 17001 | 0 | 10152 | 0.13552200 | complete | req_011ChXztbzRLS1WZnTFYzL8n | 30.06390459 |
 | 2026-11-30 07:23 | paid v1 r1 종합 P4 · A repair | anthropic/claude-sonnet-5-5 | 28330 | 0 | 11620 | 0.17286000 | complete | req_011ChXzxu2hqTS13KEgu5nQL | 30.23676459 |
 | 2026-11-30 07:28 | paid v1 r1 종합 P1 · C4 repair | anthropic/claude-sonnet-5-5 | 28125 | 0 | 41436 | 0.47061000 | complete | req_011ChY14J6fE3a4h6P8afm6J | 30.70737459 |
-누적 합계: **$30.70737459** (P0-2 점검 상한 $0.10, 개발 총 상한 $8)
+| 2026-11-30 07:52 | paid v1 r2 종합 P1 · C4 repair | anthropic/claude-sonnet-5-5 | 30089 | 0 | 34299 | 0.40316800 | complete | req_011ChY2xW45JD4ejnWzjyp61 | 31.11054259 |
+| 2026-11-30 07:59 | paid v1 r2 종합 P2 · C4 repair | anthropic/claude-sonnet-5-5 | 28096 | 0 | 52520 | 0.58139200 | complete | req_011ChY3Ggk1gGK4jVkEWG8J3 | 31.69193459 |
+| 2026-11-30 08:02 | paid v1 r2 종합 P3 · C4 repair | anthropic/claude-sonnet-5-5 | 20187 | 0 | 28042 | 0.32079400 | complete | req_011ChY3mR4FiudDw8XnmcZaG | 32.01272859 |
+| 2026-11-30 08:07 | paid v1 r2 종합 P4 · C4 repair | anthropic/claude-sonnet-5-5 | 31044 | 0 | 39979 | 0.46187800 | complete | req_011ChY429FQ72U6jbbymHNsQ | 32.47460659 |
+| 2026-11-30 08:08 | paid v1 r2 종합 P1 · A repair | anthropic/claude-sonnet-5-5 | 30088 | 0 | 11992 | 0.18009600 | complete | req_011ChY4Q9Zd5oJ5JCDSW1icx | 32.65470259 |
+| 2026-11-30 08:09 | paid v1 r2 종합 P2 · A repair | anthropic/claude-sonnet-5-5 | 28095 | 0 | 13323 | 0.18942000 | complete | req_011ChY4VpDhkw4UG1KmPArY6 | 32.84412259 |
+| 2026-11-30 08:10 | paid v1 r2 종합 P3 · A repair | anthropic/claude-sonnet-5-5 | 20186 | 0 | 8901 | 0.12938200 | complete | req_011ChY4btBF4T7SrozpHxcWr | 32.97350459 |
+| 2026-11-30 08:12 | paid v1 r2 종합 P4 · A repair | anthropic/claude-sonnet-5-5 | 31043 | 0 | 11742 | 0.17950600 | complete | req_011ChY4fuYTRZXY6kV1FoXET | 33.15301059 |
+누적 합계: **$33.15301059** (P0-2 점검 상한 $0.10, 개발 총 상한 $8)
 | 2026-11-11 11:26 | AM 7부 | anthropic/claude-sonnet-5-5 | 42122 | 0 | 19660 | 0.28432700 | complete | req_011CgvM5ZBFdKp5YdoM4NezC | 12.65846340 |
 | 2026-11-11 11:27 | AM 7부 review | anthropic/claude-haiku-5-5 | 25575 | 0 | 8712 | 0.00696285 | complete | req_011CgvMFk95irBJ8oSpmjZ1g | 12.66542625 |
 | 2026-11-11 11:27 | AM 7부 repair | anthropic/claude-sonnet-5-5 | 10886 | 0 | 2557 | 0.04764100 | complete | req_011CgvMJiaeotwQMpXnL8Wk1 | 12.71306725 |
