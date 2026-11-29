@@ -49,5 +49,23 @@ const row = (_k: string, x: { b: BookLite; check: { blocking: number; byId: Reco
   ? `${x.b.check.style.total.toLocaleString()}자 · $${x.b.usage.costUsd.toFixed(4)} · ${Math.round(x.b.usage.totalMs / 1000)}초 · 생각 ${x.b.usage.thinkingTokens ?? "—"} · 카드 ${x.b.cards.length} · 판정 ${x.b.judgements.length} · 검사 ${fmt(x.check)}` : "—";
 const V = [`# ${round} 대 ${prev} — 같은 인물 · 설정`, "", `${prev} 검사는 다시 검사(recheck) 값, ${round}는 생성 때 값(같은 검사 코드면 같다).`, "", `| 책 | ${prev} | ${round} |`, "| --- | --- | --- |",
   ...[...new Set([...Object.keys(old), ...Object.keys(cur)])].sort().map(k => `| ${k} | ${row(k, old[k])} | ${row(k, cur[k])} |`), ""];
+// ③ 재료 바뀜(같은 인물 · C4 책 기준 — 없으면 A): 카드(키) · 판정(주제 · 종류 · 렌즈 극)이 앞 회차와 어떻게 달라졌나.
+type CardLite = { id: string; key: string; lens: string; name: string; where: string; good: string[] };
+type JLite = { id: string; axisName: string; kind: string; lenses: { lens: string; pole: string }[] };
+const pick = (set: typeof cur, pid: string) => set[`${pid}-C4`] ?? set[`${pid}-A`];
+V.push("## 재료 바뀜(카드 · 판정)", "");
+for (const pid of [...new Set(Object.keys(cur).map(k => k.split("-")[0]))].sort()) {
+  const a = pick(old, pid), b = pick(cur, pid); if (!a || !b) continue;
+  const oc = new Map((a.b.cards as unknown as CardLite[]).map(c => [c.key, c])), nc = new Map((b.b.cards as unknown as CardLite[]).map(c => [c.key, c]));
+  const sig = (j: JLite) => `${j.axisName} ${({ agree: "일치", split: "갈림", gap: "나와 남 차이", solo: "단독" } as Record<string, string>)[j.kind] ?? j.kind}(${j.lenses.map(l => `${l.lens}${l.pole}`).join(" · ")})`;
+  const os = new Set((a.b.judgements as unknown as JLite[]).map(sig)), ns = new Set((b.b.judgements as unknown as JLite[]).map(sig));
+  V.push(`### ${pid}`, "");
+  for (const [k, c] of oc) if (!nc.has(k)) V.push(`- 카드 빠짐: ${c.name} (${k})`);
+  for (const [k, c] of nc) if (!oc.has(k)) V.push(`- 카드 새로: ${c.name} — ${c.where} (${k})`);
+  for (const [k, c] of nc) { const o = oc.get(k); if (o && (o.name !== c.name || o.where !== c.where || o.good.length !== c.good.length)) V.push(`- 카드 바뀜: ${o.name} → ${c.name}${o.where !== c.where ? ` · 근거 「${c.where}」` : ""}${o.good.length !== c.good.length ? ` · 좋은 면 ${o.good.length} → ${c.good.length}` : ""}`); }
+  for (const x of os) if (!ns.has(x)) V.push(`- 판정 빠짐: ${x}`);
+  for (const x of ns) if (!os.has(x)) V.push(`- 판정 새로: ${x}`);
+  V.push("");
+}
 writeFileSync(join(OUT, round, `vs-${prev}.md`), V.join("\n"));
 console.log(L.slice(0, 60).join("\n")); console.log(V.join("\n"));
