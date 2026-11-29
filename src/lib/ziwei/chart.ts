@@ -24,7 +24,7 @@ const ZH_NAME_OF: Readonly<Record<StarId, string>> = Object.fromEntries(Object.e
 const ZH_LEVEL_OF: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(ZH_BRIGHTNESS).map(([zh, ko]) => [ko, zh]));
 
 /** 라이브러리에 넘기는 설정(매 호출 전부 고정 — 전역 설정을 쓰지도 바꾸지도 않는다). */
-const LIBRARY_CONFIG = Object.freeze({
+export const LIBRARY_CONFIG = Object.freeze({
   yearDivide: "normal", horoscopeDivide: "normal", ageDivide: "normal", dayDivide: "forward", algorithm: "default",
   mutagens: Object.fromEntries(STEMS.map(s => [s, MUTAGEN_TABLE[s].map(id => ZH_NAME_OF[id])])),
   brightness: Object.fromEntries(Object.entries(BRIGHTNESS_TABLE).filter(([, levels]) => levels!.every(l => l !== null)).map(([id, levels]) => [ZH_NAME_OF[id as StarId], levels!.map(l => ZH_LEVEL_OF[l!])])),
@@ -50,7 +50,7 @@ type LibraryChart = ReturnType<typeof astro.withOptions>;
 /** 운반 해 후보: 같은 간지 해(60년 간격)를 가까운 순으로. 1900~2050년 74일은 모두 ±300년 안에서 찾는다(시험). */
 const VEHICLE_SHIFTS: readonly number[] = [0, ...Array.from({ length: 10 }, (_, i) => [(i + 1) * 60, -(i + 1) * 60]).flat()];
 /** 음력 평달 (해, 달, 날)을 라이브러리에 넣는다. 그 날이 라이브러리 달력에 없으면 같은 간지 해로 옮긴다. */
-function libraryChart(year: number, month: number, day: number, hourIndex: number, gender: ZiweiGender): { chart: LibraryChart; vehicleYear: number } {
+export function libraryChart(year: number, month: number, day: number, hourIndex: number, gender: ZiweiGender): { chart: LibraryChart; vehicleYear: number } {
   for (const shift of VEHICLE_SHIFTS) {
     const vehicleYear = year + shift;
     let chart: LibraryChart;

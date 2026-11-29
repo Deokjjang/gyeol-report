@@ -73,7 +73,7 @@ let oracleMismatch = 0, oracleChecks = 0;
 for (const c of CASES) {
   const input: PaidBirthInput = { date: c.date, calendar: "solar", time: c.time, place: c.place };
   const r = resolvePaidBirthTime(input);
-  const row: Row = { id: c.id, label: c.label, input: `${c.date} ${c.time ?? "시간 모름"} ${c.place.kind === "unknown" ? "출생지 모름" : c.place.name}`, pillars: r.pillars, notes: r.notes, expect: c.expect };
+  const row: Row = { id: c.id, label: c.label, input: `${c.date} ${c.time ?? "시간 모름"} ${c.place.kind === "unknown" ? "출생지 모름" : c.place.name}`, pillars: r.pillars, notes: [...r.chartLines, ...r.notes], expect: c.expect };
   if (r.methods && c.time && c.place.kind !== "unknown") {
     const zone = c.place.kind === "kr" ? "Asia/Seoul" : c.place.zone;
     const o = oracleUtc(c.date, c.time, zone);

@@ -25,8 +25,8 @@ for (const p of STANDARD_PEOPLE) {
     zw = `命 ${c.lifePalace.branch} ${life.majors.length ? life.majors.join("·") : `공궁(${life.borrowFrom})`} · ${c.fiveClass.id}`;
   }
   const place = p.birth.place.kind === "unknown" ? "모름" : p.birth.place.name;
-  L.push(`| ${p.id} | ${p.callName} | ${p.gender === "MALE" ? "남" : "여"} ${p.birth.date} ${p.birth.time ?? "시간 모름"} ${place} | ${pl.year} ${pl.month} ${pl.day} ${pl.hour ?? "—"} | ${zw} | ${t.notes.join(" ") || "—"} | ${p.note} |`);
-  dump.push({ id: p.id, callName: p.callName, time: { pillars: pl, notes: t.notes, methods: t.methods ?? null }, snapshot: p.snapshot });
+  L.push(`| ${p.id} | ${p.callName} | ${p.gender === "MALE" ? "남" : "여"} ${p.birth.date} ${p.birth.time ?? "시간 모름"} ${place} | ${pl.year} ${pl.month} ${pl.day} ${pl.hour ?? "—"} | ${zw} | ${[...t.chartLines, ...t.notes].join(" ") || "—"} | ${p.note} |`);
+  dump.push({ id: p.id, callName: p.callName, time: { pillars: pl, chartLines: t.chartLines, notes: t.notes, methods: t.methods ?? null }, snapshot: p.snapshot });
 }
 L.push("", "## 측정(내가 본 나 / 남이 본 나, %)", "", `| 면 | ${STANDARD_PEOPLE.map(p => p.id).join(" | ")} |`, `| --- | ${STANDARD_PEOPLE.map(() => "---").join(" | ")} |`);
 for (const f of FACET_IDS) {
