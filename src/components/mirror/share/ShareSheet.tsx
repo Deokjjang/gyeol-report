@@ -1,6 +1,7 @@
 "use client";
 /**
- * 공유 시트(SPEC 「공유」, 2026-11-29 왼쪽 시안): 위에서 아래로 「내 은하 | 내 사진」 알약 → 카드(9:16) → 작은 버튼 한 줄(스토리 · 카카오톡 · 링크 복사 · 저장 · ⋯) → 닫기.
+ * 공유 시트(SPEC 「공유」, 2026-11-29 왼쪽 시안): 위에서 아래로 「내 은하 | 내 사진」 알약 → 카드(9:16) → 큰 주 버튼 「스토리에 공유」 + 닫기 →
+ *  작은 줄(카카오톡 · 링크 복사 · 저장 · ⋯). 스토리를 못 쓰는 곳(인앱 브라우저 · 데스크톱)은 주 버튼이 「카카오톡으로 보내기」(덕짱 3 답 B).
  * 카드 위에서 ✎로 한마디(20자)를 바로 고치고, 카드 오른쪽 아래 작은 스위치 「친구 수」(기본 꺼짐). 어디로 보내든 같은 링크(/@아이디).
  * 카드는 2D 캔버스로 직접 그린다(drawCard). 사진은 이 기기 안에서만 쓰고 서버로 보내지 않는다(카카오 · 미리보기는 늘 은하 카드).
  * 버튼을 누른 순간의 복사 · 공유는 await 없이 바로 부른다(아이폰 사파리는 기다린 뒤의 클립보드 · 공유를 막는다) — 카드 PNG는 미리 만들어 둔다.
@@ -8,8 +9,9 @@
  */
 import Script from "next/script";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { askTitle, cardFace, SHARE_DESCRIPTION, type CardState } from "../../../lib/mirror/card";
+import { askTitle, cardFace, previewPath, previewVersion, SHARE_DESCRIPTION, type CardState } from "../../../lib/mirror/card";
 import { charCount, LINE_MAX, lineProblem, normalizeLine } from "../../../lib/mirror/profileRules";
+import { inAppBrowser } from "../../../lib/account/inAppBrowser";
 import { kakaoShareCard, type KakaoSdk } from "../../../lib/sharing/shareBrowser";
 import { copyText, linkHost, mirrorApi, myLink } from "../client";
 import { CARD_H, CARD_W, drawCard, photoRect, type CardBox, type CardPhoto } from "./drawCard";
@@ -23,6 +25,8 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 export type ShareSettings = { line: string | null; showCount: boolean };
 export type ShareSheetProps = {
   handle: string; name: string; seed: number; halo: boolean; state: CardState; share: ShareSettings;
+  /** 답 받기(꺼져 있으면 링크 미리보기는 기본 그림). */ receiving: boolean;
+  /** 링크 미리보기가 그리는 지금 값(보고서 요약을 공유해도 미리보기는 지금 카드). */ live: CardState;
   /** 보고서 장면 카드(근거 줄 + 장면 문장). */ scene?: { count: string; text: string } | null;
   onSaved?: (x: ShareSettings) => void; onClose: () => void; say: (m: string) => void;
 };
@@ -36,6 +40,12 @@ export function ShareSheet(p: ShareSheetProps) {
   const lineErr = normalized ? lineProblem(normalized) ?? (charCount(normalized) > LINE_MAX ? `${LINE_MAX}자까지 쓸 수 있어요.` : "") : "";
   const face = useMemo(() => cardFace({ handle: p.handle, state: p.state, showCount, line: lineErr ? null : normalized || null, host: linkHost(), scene }), [p.handle, p.state, showCount, normalized, lineErr, scene]);
   const usePhoto = mode === "photo" && !!photo;
+  // 스토리: 폰 기본 브라우저에서 공유 창이 그림 파일을 받을 때만(인앱 · 데스크톱은 못 쓴다 → 주 버튼을 카카오톡으로).
+  const [storyOk] = useState(() => {
+    const ua = navigator.userAgent;
+    if (inAppBrowser(ua) || !/iPhone|iPad|Android/i.test(ua)) return false;
+    try { return !!navigator.canShare?.({ files: [new File([new Uint8Array([0])], "card.png", { type: "image/png" })] }); } catch { return false; }
+  });
 
   // 카드 그리기(글꼴이 준비된 뒤) + PNG 미리 만들기.
   const render = useCallback(() => {
@@ -59,7 +69,8 @@ export function ShareSheet(p: ShareSheetProps) {
     const r = await mirrorApi<{ share: ShareSettings }>("share", { method: "POST", body: next });
     if (r.ok) onSaved.current?.(r.data.share);
   }, [normalized, showCount, lineErr, scene]);
-  useEffect(() => { const t = window.setTimeout(() => void persist(), 700); return () => clearTimeout(t); }, [persist]);
+  // 스위치 · 한마디 고치기를 마친 순간 바로(카카오 미리보기 주소가 저장된 값과 맞게), 입력 중에는 0.7초 뒤.
+  useEffect(() => { const t = window.setTimeout(() => void persist(), editing ? 700 : 0); return () => clearTimeout(t); }, [persist, editing]);
   const close = () => { void persist(); p.onClose(); };
 
   function file(): File | null { return blob.current ? new File([blob.current], `gyeol-${p.handle}.png`, { type: "image/png" }) : null; }
@@ -84,7 +95,7 @@ export function ShareSheet(p: ShareSheetProps) {
       if (kakaoSite() && window.Kakao?.isInitialized()) {
         // 카드 이미지 = 서버가 그린 은하 카드(사진은 보내지 않는다) · 제목 「민지는 어떤 사람일까?」 · 버튼 「답하러 가기」.
         window.Kakao.Share.sendDefault(kakaoShareCard({ title: scene ? shareText : askTitle(p.name), description: SHARE_DESCRIPTION, url } as Parameters<typeof kakaoShareCard>[0],
-          { imageUrl: new URL(`/api/mirror/og/${p.handle}`, location.origin).toString(), width: 1200, height: 630, button: "답하러 가기" }));
+          { imageUrl: new URL(previewPath(p.handle, previewVersion({ state: p.live, line: lineErr ? null : normalized || null, showCount, receiving: p.receiving })), location.origin).toString(), width: 1200, height: 630, button: "답하러 가기" }));
         return;
       }
     } catch { /* 아래 다른 앱으로 */ }
@@ -145,14 +156,18 @@ export function ShareSheet(p: ShareSheetProps) {
     </div>
     {lineErr ? <p className={s.shareErr} role="alert">{lineErr}</p> : null}
     {usePhoto ? <p className={s.shareNote} data-photo-note>사진은 이 기기 안에서만 카드에 합쳐져요.</p> : null}
+    {/* 주 버튼 하나 + 닫기(시안), 그 아래 작은 줄. 스토리를 못 쓰는 곳(인앱 · 데스크톱)은 주 버튼이 카카오톡. */}
+    <div className={s.shareMain}>
+      {storyOk ? <button type="button" className={s.sharePrimary} onClick={story} data-share="story" data-share-primary>스토리에 공유</button>
+        : <button type="button" className={s.sharePrimary} onClick={kakao} data-share="kakao" data-share-primary>카카오톡으로 보내기</button>}
+      <button type="button" className={s.shareClose} onClick={close} data-share-close>닫기</button>
+    </div>
     <div className={s.shareRow}>
-      <button type="button" onClick={story} data-share="story"><i><Icon k="story" /></i>스토리</button>
-      <button type="button" onClick={kakao} data-share="kakao"><i><Icon k="kakao" /></i>카카오톡</button>
+      {storyOk ? <button type="button" onClick={kakao} data-share="kakao"><i><Icon k="kakao" /></i>카카오톡</button> : null}
       <button type="button" onClick={() => void copyLink()} data-share="copy"><i><Icon k="link" /></i>링크 복사</button>
       <button type="button" onClick={() => download(file())} data-share="save"><i><Icon k="save" /></i>저장</button>
       <button type="button" onClick={other} data-share="more" aria-label="다른 앱"><i><Icon k="more" /></i><span aria-hidden="true">&nbsp;</span></button>
     </div>
-    <button type="button" className={s.shareClose} onClick={close} data-share-close>닫기</button>
   </section>;
 }
 

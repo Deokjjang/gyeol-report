@@ -25,14 +25,33 @@ export const mirrorOgText = (text: string) => Array.from(text).map(c => covered(
 export const MIRROR_OG_HEADERS = { "Cache-Control": "public, max-age=300, s-maxage=300", "X-Robots-Tag": "noindex, nofollow, noarchive" };
 const INK = "#F4F4F7", MIST = "#A9A9B1";
 
-export async function renderMirrorOg(d: PreviewData): Promise<ImageResponse> {
+/** 기본 미리보기(답 받기 꺼짐 · 탈퇴 · 없는 아이디): 이름 · % · 아이디 없이 은하와 이름표만(덕짱 3 답). */
+const DEFAULT_SEED = 20261130;
+async function renderDefaultOg(): Promise<ImageResponse> {
+  subset ??= readFile(`${process.cwd()}/src/lib/mirror/fonts/NotoSansKR-Mirror.woff`);
+  const svg = galaxySvg(DEFAULT_SEED, 560);
+  return new ImageResponse(<div style={{ display: "flex", width: "100%", height: "100%", background: "radial-gradient(90% 120% at 26% 50%, #0B0B16 0%, #000 72%)", color: INK, fontFamily: "Mirror", padding: "35px 64px 35px 36px", alignItems: "center", gap: 36 }}>
+    <div style={{ display: "flex", width: 560, height: 560, flex: "none" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img width={560} height={560} src={`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`} alt="" />
+    </div>
+    <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 18 }}>
+      <span style={{ fontSize: 64, letterSpacing: -2 }}>결리포트</span>
+      <span style={{ fontSize: 20, letterSpacing: 6, color: MIST }}>GYEOL REPORT</span>
+      <span style={{ fontSize: 30, marginTop: 24 }}>나의 모든 결</span>
+    </div>
+  </div>, { width: 1200, height: 630, fonts: [{ name: "Mirror", data: await subset, weight: 700, style: "normal" }], headers: MIRROR_OG_HEADERS });
+}
+
+export async function renderMirrorOg(d: PreviewData | null): Promise<ImageResponse> {
+  if (!d || !d.receiving) return renderDefaultOg();
   subset ??= readFile(`${process.cwd()}/src/lib/mirror/fonts/NotoSansKR-Mirror.woff`);
   const f = cardFace({ handle: d.handle, state: d.state, showCount: d.showCount, line: d.line, host: trialHost() });
   const T = { handle: mirrorOgText(f.handle), link: mirrorOgText(f.link), big: f.big.map(mirrorOgText), labels: f.labels, small: mirrorOgText(f.small), count: f.count ? mirrorOgText(f.count) : null, line: mirrorOgText(f.line) };
   const all = [T.handle, T.link, ...T.big, T.small, T.count ?? "", T.line, "결리포트 GYEOL REPORT 내가 본 나 남이 본 나"].join("");
   const fonts: { name: string; data: Buffer; weight: 700; style: "normal" }[] = [{ name: "Mirror", data: await subset, weight: 700, style: "normal" }];
   if (needsFullFont(all)) { full ??= readFile(`${process.cwd()}/src/lib/book/fonts/NotoSansKR-Book.woff`); fonts.push({ name: "MirrorFull", data: await full, weight: 700, style: "normal" }); }
-  const svg = galaxySvg(d.galaxySeed, 560, { count: 2600, px: 2 });
+  const svg = galaxySvg(d.galaxySeed, 560);
   const pct = T.big.length === 1 && /%$/.test(T.big[0]);
   return new ImageResponse(<div style={{ display: "flex", width: "100%", height: "100%", background: "radial-gradient(90% 120% at 26% 50%, #0B0B16 0%, #000 72%)", color: INK, fontFamily: "Mirror, MirrorFull", padding: "35px 64px 35px 36px", alignItems: "center", gap: 36 }}>
     <div style={{ display: "flex", width: 560, height: 560, flex: "none" }}>

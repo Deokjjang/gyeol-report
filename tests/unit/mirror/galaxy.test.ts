@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { galaxyDistance, galaxyParams, galaxyStars, GALAXY_KINDS, PALETTE, pickDiverseSeed, skySlot, skyZoom } from "../../../src/lib/mirror/galaxy";
+import { galaxyDistance, galaxyGlow, galaxyParams, galaxyStars, galaxySvg, GALAXY_KINDS, PALETTE, pickDiverseSeed, skySlot, skyZoom } from "../../../src/lib/mirror/galaxy";
 import { hash32 } from "../../../src/lib/mirror/hash";
 
 describe("절차적 은하", () => {
@@ -19,8 +19,26 @@ describe("절차적 은하", () => {
     expect(Math.max(...lum) - Math.min(...lum)).toBeLessThan(0.12);
     expect(PALETTE).toHaveLength(12);
   });
-  it("별은 작다(최대 2px 미만)", () => {
-    expect(Math.max(...galaxyStars(galaxyParams(9)).map(s => s.size))).toBeLessThan(2);
+  it("별은 작고 또렷하다: 대부분 1.2px 이하, 큰 점(밝은 별 · 팔 빛 안개 · 먼지)도 3.5px 미만", () => {
+    const sizes = galaxyStars(galaxyParams(hash32("size"))).map(s => s.size).sort((a, b) => a - b);
+    expect(sizes[Math.floor(sizes.length / 2)]).toBeLessThan(1.2);
+    expect(sizes.at(-1)!).toBeLessThan(3.5);
+  });
+  it("시드마다 다르다(시안 맞추기 A): 12개 시드의 모양 · 팔 · 감김 · 색 · 먼지 색 · 중심이 서로 겹치지 않고, 빛번짐 · 먼지가 있다", () => {
+    const P = Array.from({ length: 12 }, (_, i) => galaxyParams(hash32(`sheet${i}`)));
+    expect(new Set(P.map(p => `${p.kind}:${p.arms}:${p.color}:${p.dust}`)).size).toBe(12);
+    for (const p of P) {
+      expect(p.dust).not.toBe(p.color);
+      expect(galaxyGlow(p).alpha).toBeGreaterThan(0.2);
+      expect(galaxyStars(p).some(s => s.c === p.dust)).toBe(true);
+    }
+    // 가장 가까운 두 은하도 거리가 있다.
+    const near = Math.min(...P.flatMap((a, i) => P.slice(i + 1).map(b => galaxyDistance(a, b))));
+    expect(near).toBeGreaterThan(0.3);
+    // 하늘 · 카드 · 미리보기는 같은 계산: SVG 점 수 = 별 수(빛번짐 하나 더).
+    const svg = galaxySvg(P[0].seed, 300, { count: 500 });
+    expect(svg.match(/<rect /g)!.length).toBe(galaxyStars(P[0], 5, 500).length);
+    expect(svg).toContain("radialGradient");
   });
   it("한 하늘 안 최대 다양성: 고른 시드는 무작위 시드보다 기존 은하와 멀고, 이웃과 같은 색이 없다", () => {
     const sky: number[] = [];

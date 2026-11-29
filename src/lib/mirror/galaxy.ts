@@ -1,33 +1,44 @@
 /**
- * 절차적 은하(docs/mirror/SPEC.md 「하늘」 · 「연출」). 순수 함수: 같은 시드면 늘 같은 은하. 하늘 · 공유 카드 · 링크 미리보기가 같은 계산을 쓴다.
- *  - 모양 종류 5(나선 · 막대나선 · 타원 · 불규칙 · 고리) × 팔 수 × 감김 × 색(밝기 · 진하기를 맞춘 12색) × 기울기.
+ * 절차적 은하(docs/mirror/SPEC.md 「하늘」 · 「연출」 · 「공유」). 순수 함수: 같은 시드면 늘 같은 은하. 하늘 · 공유 카드 · 링크 미리보기가 이 계산 하나를 쓴다.
+ *  - 시드마다 다르게(덕짱 3 답 · 시안 맞추기 A): 모양 5종(나선 · 막대나선 · 고리 · 타원 · 불규칙) × 팔 수(2~4) · 감김 · 팔 폭 · 매듭(별 무리) 수 ×
+ *    별빛 색과 먼지 색(밝기 · 진하기를 맞춘 12색 중 서로 다른 둘) × 중심 크기 · 빛번짐 세기 × 밀도(팔 · 원반 · 먼지 비율) × 기울기.
+ *  - 밝은 중심의 빛번짐은 별 목록과 따로(galaxyGlow) — 캔버스는 paintGlow, 미리보기 SVG는 원형 그라데이션으로 같은 값을 그린다.
  *  - 새 은하는 그 하늘의 은하들과 가장 멀어지는 후보 시드를 고른다(pickDiverseSeed). 고른 시드를 저장해 두면 다시 그려도 같다.
- *  - 별은 작고 또렷하게: 점 크기 0.6~1.8px, 번진 큰 빛 덩어리는 쓰지 않는다(중심도 작은 점들의 밀도로).
  */
 import { hash32, seededRandom } from "./hash";
 
 export const GALAXY_KINDS = ["spiral", "barred", "elliptical", "irregular", "ring"] as const;
 export type GalaxyKind = typeof GALAXY_KINDS[number];
-export type GalaxyParams = { seed: number; kind: GalaxyKind; arms: number; wind: number; color: number; tilt: number; spin: number; spread: number };
+export type GalaxyParams = {
+  seed: number; kind: GalaxyKind; arms: number; wind: number; color: number; dust: number; tilt: number; spin: number;
+  /** 팔 폭. */ spread: number; /** 중심(팽대부) 크기. */ core: number; /** 빛번짐 세기 0~1. */ glow: number; /** 팔 위 별 무리 수. */ knots: number;
+  /** 별 · 먼지 비율(밀도 차): 원반에 흩어진 별, 먼지. */ disk: number; dustiness: number;
+};
 
 /** 팔레트 12색: OKLCH 밝기 0.80 · 진하기 0.09에서 색상만 30도씩(형광색 없음, 서로 튀지 않게). */
 export const PALETTE: readonly (readonly [number, number, number])[] = Array.from({ length: 12 }, (_, i) => oklchToRgb(0.8, 0.09, 15 + i * 30));
 export const paletteCss = (i: number, a = 1): string => { const [r, g, b] = PALETTE[((i % 12) + 12) % 12]; return `rgba(${r},${g},${b},${a})`; };
+/** 중심 별빛(따뜻한 흰색) — 팔레트 45도(살구) 쪽. */
+const WARM = 1;
+const KIND_ROLL: readonly [GalaxyKind, number][] = [["spiral", 0.36], ["barred", 0.58], ["ring", 0.7], ["elliptical", 0.82], ["irregular", 1]];
 
 export function galaxyParams(seed: number): GalaxyParams {
-  const r = seededRandom(seed >>> 0);
-  const kind = GALAXY_KINDS[Math.floor(r() * GALAXY_KINDS.length)];
+  const r = seededRandom(seed >>> 0), roll = r();
+  const kind = KIND_ROLL.find(([, at]) => roll < at)![0], color = Math.floor(r() * 12);
   return {
     seed: seed >>> 0, kind,
     arms: kind === "elliptical" || kind === "irregular" ? 0 : kind === "ring" ? 1 : 2 + Math.floor(r() * 3),
-    wind: 0.35 + r() * 0.9, color: Math.floor(r() * 12), tilt: r() * 1.15, spin: r() * Math.PI * 2, spread: 0.18 + r() * 0.22,
+    wind: 0.25 + r() * 0.75, color, dust: (color + 3 + Math.floor(r() * 7)) % 12, tilt: r() * 1.05, spin: r() * Math.PI * 2,
+    spread: 0.07 + r() * 0.12, core: 0.08 + r() * 0.15, glow: 0.4 + r() * 0.6, knots: 3 + Math.floor(r() * 6),
+    disk: 0.06 + r() * 0.2, dustiness: 0.12 + r() * 0.24,
   };
 }
 
-/** 두 은하가 얼마나 다른가(0~5 근처): 모양 · 팔 · 감김 · 색(원형 거리) · 기울기. */
+/** 두 은하가 얼마나 다른가(0~6 근처): 모양 · 팔 · 감김 · 색 · 먼지 색(원형 거리) · 중심 · 기울기. */
 export function galaxyDistance(a: GalaxyParams, b: GalaxyParams): number {
-  const hue = Math.min(Math.abs(a.color - b.color), 12 - Math.abs(a.color - b.color)) / 6;
-  return (a.kind === b.kind ? 0 : 1.4) + Math.abs(a.arms - b.arms) / 4 + Math.abs(a.wind - b.wind) / 0.9 + hue * 1.6 + Math.abs(a.tilt - b.tilt) / 1.15;
+  const hue = (x: number, y: number) => Math.min(Math.abs(x - y), 12 - Math.abs(x - y)) / 6;
+  return (a.kind === b.kind ? 0 : 1.4) + Math.abs(a.arms - b.arms) / 4 + Math.abs(a.wind - b.wind) / 0.75 + hue(a.color, b.color) * 1.6 + hue(a.dust, b.dust) * 0.6
+    + Math.abs(a.core - b.core) / 0.15 * 0.4 + Math.abs(a.tilt - b.tilt) / 1.1;
 }
 
 /**
@@ -45,61 +56,95 @@ export function pickDiverseSeed(base: string, existing: readonly number[], neigh
   return best;
 }
 
-export type Star = { x: number; y: number; size: number; alpha: number; tint: number; cx: number; cy: number };
+/** 별 하나. c = 이 별만의 팔레트 색(먼지 · 중심), 없으면 은하 색. tint 0 = 흰빛, 1 = 그 색. */
+export type Star = { x: number; y: number; size: number; alpha: number; tint: number; cx: number; cy: number; c?: number };
 /**
- * 은하 별 목록(단위 원 [-1, 1], 기울기 · 회전 반영). stage: 1 별 · 2 성단 · 3 성운 · 4 은하 · 5 완성 은하(또렷한 팔 + 은은한 빛무리).
- * cx · cy = 뭉치기 전 구름 위치(탄생 연출이 구름 → 제자리로 옮긴다). tint 0 = 흰빛, 1 = 은하 색.
+ * 은하 별 목록(단위 원 [-1, 1], 기울기 · 회전 반영). stage: 1 별 · 2 성단 · 3 성운 · 4 은하 · 5 완성 은하(또렷한 팔 · 매듭 · 색 먼지 · 빛무리).
+ * cx · cy = 뭉치기 전 구름 위치(탄생 연출이 구름 → 제자리로 옮긴다). count = 별 수(먼지 · 빛무리는 그 비율만큼 더한다).
  */
 export function galaxyStars(p: GalaxyParams, stage = 5, count = 900): Star[] {
   const r = seededRandom(hash32(`stars:${p.seed}`)), out: Star[] = [];
   const n = stage <= 1 ? Math.round(count * 0.1) : stage === 2 ? Math.round(count * 0.18) : stage === 3 ? Math.round(count * 0.45) : stage === 4 ? Math.round(count * 0.75) : count;
   const gauss = () => { let u = 0; for (let i = 0; i < 4; i++) u += r(); return (u - 2) / 2; };
   const cosT = Math.cos(p.tilt), cs = Math.cos(p.spin), sn = Math.sin(p.spin);
-  const armSharp = stage >= 5 ? 1 : stage === 4 ? 0.6 : 0;
+  const sharp = stage >= 5 ? 1 : stage === 4 ? 0.65 : 0;
+  // 팔 위 매듭(별 무리) 자리: 팔 번호 · 반지름(시드 고정).
+  const knotAt = Array.from({ length: p.knots }, (_, i) => ({ arm: i % Math.max(1, p.arms), rad: 0.25 + (hash32(`${p.seed}:knot:${i}`) / 4294967296) * 0.65 }));
+  const armAngle = (arm: number, rad: number) => arm * (Math.PI * 2 / p.arms) + Math.log(1 + rad * 5) * p.wind * 2.4;
+  const push = (x: number, y: number, o: Omit<Star, "x" | "y" | "cx" | "cy">) => {
+    const ca = r() * Math.PI * 2, cr = Math.sqrt(r()) * 1.1;
+    out.push({ x: x * cs - y * sn, y: (x * sn + y * cs) * cosT, cx: Math.cos(ca) * cr, cy: Math.sin(ca) * cr, ...o });
+  };
+  const starSize = (core: number) => 0.55 + Math.pow(r(), 7) * 1.25 + core * 0.35;
   for (let i = 0; i < n; i++) {
-    let x: number, y: number;
     const roll = r();
+    let x: number, y: number, inCore = false, tint: number;
     if (stage <= 2) {
       // 별 · 성단: 가운데 작은 덩어리
       const rad = Math.abs(gauss()) * (stage === 1 ? 0.2 : 0.34), a = r() * Math.PI * 2;
-      x = Math.cos(a) * rad; y = Math.sin(a) * rad;
-    } else if (p.kind === "elliptical" || (stage === 3 && roll < 0.7)) {
-      const rad = Math.pow(r(), 1.6) * 0.95, a = r() * Math.PI * 2;
-      x = Math.cos(a) * rad * 1.15; y = Math.sin(a) * rad * 0.8;
+      x = Math.cos(a) * rad; y = Math.sin(a) * rad; inCore = true; tint = 0.1;
+    } else if (stage === 3 && roll < 0.6) {
+      const rad = Math.pow(r(), 1.5) * 0.9, a = r() * Math.PI * 2;
+      x = Math.cos(a) * rad * 1.1; y = Math.sin(a) * rad * 0.85; tint = 0.5;
+    } else if (roll < 0.12 + p.core * 0.9) {
+      // 중심(팽대부): 작은 별이 빽빽하게. 막대나선은 막대처럼 길게.
+      const rad = Math.abs(gauss()) * p.core * 1.6, a = r() * Math.PI * 2;
+      x = Math.cos(a) * rad * (p.kind === "barred" ? 2.4 : 1); y = Math.sin(a) * rad * (p.kind === "barred" ? 0.7 : 1); inCore = true; tint = 0.15;
+    } else if (p.kind === "elliptical") {
+      const rad = Math.pow(r(), 2.1) * 1.0, a = r() * Math.PI * 2, e = 0.55 + (p.spread - 0.045) * 3;
+      x = Math.cos(a) * rad; y = Math.sin(a) * rad * e; tint = 0.25 + rad * 0.5;
     } else if (p.kind === "irregular") {
-      // 불규칙: 휘어진 띠를 따라 작은 별 무리 5~7개 + 흩어진 별(두 덩어리로 갈라 보이지 않게)
+      // 불규칙: 휘어진 띠를 따라 별 무리 5~7개 + 흩어진 별
       const lobes = 5 + (p.seed % 3), lobe = Math.floor(r() * lobes), u = lobe / (lobes - 1) - 0.5;
-      const bend = (hash32(`${p.seed}:bend`) / 4294967296 - 0.5) * 1.6, jitterL = hash32(`${p.seed}:lobe:${lobe}`) / 4294967296 - 0.5;
-      const lx = u * 1.3, ly = bend * (u * u - 0.08) + jitterL * 0.25;
-      if (roll < 0.35) { x = gauss() * 0.46; y = gauss() * 0.34; }
-      else { x = lx + gauss() * 0.16; y = ly + gauss() * 0.14; }
+      const bend = (hash32(`${p.seed}:bend`) / 4294967296 - 0.5) * 1.6, jl = hash32(`${p.seed}:lobe:${lobe}`) / 4294967296 - 0.5;
+      if (roll < 0.4) { x = gauss() * 0.5; y = gauss() * 0.42; } else { x = u * 1.2 + gauss() * 0.14; y = bend * (u * u - 0.08) * 1.4 + jl * 0.4 + gauss() * 0.13; }
+      tint = 0.45 + r() * 0.4;
+    } else if (roll < 0.12 + p.core * 0.9 + p.disk) {
+      // 원반에 흩어진 별(밀도 차의 바탕)
+      const rad = Math.pow(r(), 0.7) * 0.95, a = r() * Math.PI * 2;
+      x = Math.cos(a) * rad; y = Math.sin(a) * rad; tint = 0.5 + rad * 0.3;
     } else if (p.kind === "ring") {
-      if (roll < 0.25) { const rad = Math.abs(gauss()) * 0.18, a = r() * Math.PI * 2; x = Math.cos(a) * rad; y = Math.sin(a) * rad; }
-      else { const a = r() * Math.PI * 2, rad = 0.72 + gauss() * 0.07; x = Math.cos(a) * rad; y = Math.sin(a) * rad; }
+      const a = r() * Math.PI * 2, rad = 0.68 + gauss() * p.spread * 0.9;
+      x = Math.cos(a) * rad; y = Math.sin(a) * rad; tint = 0.55 + r() * 0.35;
     } else {
-      // 나선 · 막대나선: 로그 나선 팔 + 중심 팽대부
-      if (roll < 0.22) { const rad = Math.abs(gauss()) * 0.16, a = r() * Math.PI * 2; x = Math.cos(a) * rad * (p.kind === "barred" ? 1.8 : 1); y = Math.sin(a) * rad; }
-      else {
-        const t = Math.pow(r(), 0.85), rad = 0.12 + t * 0.85, arm = Math.floor(r() * p.arms);
-        const barStart = p.kind === "barred" ? 0.22 : 0;
-        const a = arm * (Math.PI * 2 / p.arms) + Math.log(1 + rad * 6) * p.wind * 2.2 + (1 - armSharp) * (r() - 0.5) * 3;
-        const jitter = gauss() * p.spread * (0.4 + rad);
-        x = Math.cos(a) * (rad + barStart) + Math.cos(a + Math.PI / 2) * jitter; y = Math.sin(a) * (rad + barStart) + Math.sin(a + Math.PI / 2) * jitter;
-      }
+      // 나선 · 막대나선: 로그 나선 팔. 일부는 팔 위 매듭에 모인다.
+      const knot = r() < 0.28 ? knotAt[Math.floor(r() * knotAt.length)] : null;
+      const start = p.kind === "barred" ? 0.22 : 0, reach = 0.86 - start;
+      const arm = knot ? knot.arm : Math.floor(r() * p.arms), rad = knot ? knot.rad * reach + gauss() * 0.04 : 0.1 + Math.pow(r(), 0.85) * reach;
+      const a = armAngle(arm, rad) + (1 - sharp) * (r() - 0.5) * 3;
+      const w = gauss() * p.spread * (0.4 + rad) * (knot ? 0.45 : 1) * (sharp ? 1 : 2.5);
+      x = Math.cos(a) * (rad + start) + Math.cos(a + Math.PI / 2) * w; y = Math.sin(a) * (rad + start) + Math.sin(a + Math.PI / 2) * w;
+      tint = 0.3 + rad * 0.5;
+      // 팔의 빛 안개: 조금 큰 흐린 점(팔이 두껍고 밝게 보이게).
+      if (!knot && r() < 0.3) { push(x, y, { size: 1.6 + r() * 1.2, alpha: 0.07 + r() * 0.1, tint }); continue; }
     }
-    // 회전 → 기울기(위아래 눌림)
-    const rx = x * cs - y * sn, ry = (x * sn + y * cs) * cosT;
-    const d = Math.hypot(x, y), core = Math.max(0, 1 - d * 2.2);
-    const ca = r() * Math.PI * 2, cr = Math.sqrt(r()) * 1.1;
-    out.push({ x: rx, y: ry, size: 0.6 + Math.pow(r(), 6) * 1.0 + core * 0.3, alpha: 0.45 + r() * 0.5 + core * 0.2, tint: Math.min(1, d * 1.4 + r() * 0.2), cx: Math.cos(ca) * cr, cy: Math.sin(ca) * cr });
+    const d = Math.hypot(x, y), core = Math.max(0, 1 - d / Math.max(0.1, p.core * 2.2));
+    const bright = r() < 0.012;
+    push(x, y, { size: bright ? 1.9 + r() * 0.9 : starSize(core), alpha: bright ? 1 : Math.min(1, 0.32 + r() * 0.5 + core * 0.35), tint: Math.min(1, tint + r() * 0.15), ...(inCore || core > 0.5 ? { c: WARM, tint: 0.12 + r() * 0.1 } : {}) });
+  }
+  if (stage >= 4) {
+    // 색 먼지: 팔 안쪽(나선) · 고리 · 띠를 따라 큰 흐린 점, 은하 색과 다른 색.
+    const m = Math.round(count * p.dustiness * (stage >= 5 ? 1 : 0.5));
+    for (let i = 0; i < m; i++) {
+      let x: number, y: number;
+      if (p.arms >= 2) { const arm = Math.floor(r() * p.arms), rad = 0.18 + Math.pow(r(), 0.8) * 0.8, a = armAngle(arm, rad) - 0.28 + gauss() * 0.12; x = Math.cos(a) * rad; y = Math.sin(a) * rad; }
+      else if (p.kind === "ring") { const a = r() * Math.PI * 2, rad = 0.6 + gauss() * 0.12; x = Math.cos(a) * rad; y = Math.sin(a) * rad; }
+      else { const a = r() * Math.PI * 2, rad = 0.15 + Math.pow(r(), 0.8) * 0.8; x = Math.cos(a) * rad * 1.1; y = Math.sin(a) * rad * 0.8; }
+      push(x, y, { size: 1.5 + r() * 1.8, alpha: 0.07 + r() * 0.14, tint: 1, c: r() < 0.7 ? p.dust : p.color });
+    }
   }
   // 완성 은하: 은은한 빛무리(아주 작은 흐린 점)
-  if (stage >= 5) for (let i = 0; i < count * 0.25; i++) {
+  if (stage >= 5) for (let i = 0; i < count * 0.18; i++) {
     const a = r() * Math.PI * 2, rad = 0.2 + Math.pow(r(), 0.7) * 1.05;
-    const x = Math.cos(a) * rad, y = Math.sin(a) * rad;
-    out.push({ x: x * cs - y * sn, y: (x * sn + y * cs) * cosT, size: 0.5, alpha: 0.12 + r() * 0.12, tint: 1, cx: Math.cos(a) * 1.1, cy: Math.sin(a) * 1.1 });
+    push(Math.cos(a) * rad, Math.sin(a) * rad, { size: 0.5, alpha: 0.1 + r() * 0.12, tint: 1 });
   }
   return out;
+}
+
+/** 밝은 중심의 빛번짐(단위 원 기준 반지름 · 세기). 타원은 둘레까지 크게, 불규칙은 약하게. */
+export function galaxyGlow(p: GalaxyParams): { radius: number; alpha: number; rgb: readonly [number, number, number] } {
+  const k = p.kind === "elliptical" ? 1.9 : p.kind === "irregular" ? 0.7 : 1;
+  return { radius: Math.min(0.9, p.core * 2.6 * k), alpha: p.glow * (p.kind === "irregular" ? 0.55 : 0.9), rgb: [255, 246, 232] };
 }
 
 /** 나만 아는 나 15문항을 끝내면 생기는 안쪽 빛무리 층(엷은 점 고리). */
@@ -112,20 +157,39 @@ export function innerHalo(p: GalaxyParams, count = 260): Star[] {
   return out;
 }
 
+/** 별 색(css): 흰빛 → 그 별의 색(c) 또는 은하 색. */
+export const starRgb = (s: Pick<Star, "tint" | "c">, color: number): string => {
+  const [cr, cg, cb] = PALETTE[(s.c ?? color) % 12], t = s.tint;
+  return `rgb(${Math.round(255 + (cr - 255) * t)},${Math.round(255 + (cg - 255) * t)},${Math.round(255 + (cb - 255) * t)})`;
+};
+
 type Ctx2D = Pick<CanvasRenderingContext2D, "fillStyle" | "fillRect" | "globalAlpha">;
 /**
- * 별을 그린다(브라우저 캔버스 · 서버 캔버스 공용). 작은 사각 점이라 또렷하고 빠르다. t = 0 구름 → 1 제자리(탄생 연출).
+ * 별을 그린다(브라우저 캔버스 공용). 작은 사각 점이라 또렷하고 빠르다. t = 0 구름 → 1 제자리(탄생 연출).
  */
 export function paintStars(ctx: Ctx2D, stars: readonly Star[], color: number, at: { x: number; y: number; radius: number; t?: number; alpha?: number; dpr?: number }) {
-  const [cr, cg, cb] = PALETTE[color % 12], t = at.t ?? 1, e = t >= 1 ? 1 : 1 - Math.pow(1 - t, 3), A = at.alpha ?? 1, px = at.dpr ?? 1;
+  const t = at.t ?? 1, e = t >= 1 ? 1 : 1 - Math.pow(1 - t, 3), A = at.alpha ?? 1, px = at.dpr ?? 1;
   for (const s of stars) {
     const x = at.x + (s.cx + (s.x - s.cx) * e) * at.radius, y = at.y + (s.cy + (s.y - s.cy) * e) * at.radius;
-    const w = s.size * px, tint = s.tint;
+    const w = s.size * px;
     ctx.globalAlpha = Math.min(1, s.alpha * A);
-    ctx.fillStyle = `rgb(${Math.round(255 + (cr - 255) * tint)},${Math.round(255 + (cg - 255) * tint)},${Math.round(255 + (cb - 255) * tint)})`;
+    ctx.fillStyle = starRgb(s, color);
     ctx.fillRect(x - w / 2, y - w / 2, w, w);
   }
   ctx.globalAlpha = 1;
+}
+/** 중심 빛번짐을 더한다(밝게 겹치기). 같은 값으로 미리보기 SVG도 그린다. */
+export function paintGlow(ctx: CanvasRenderingContext2D, p: GalaxyParams, at: { x: number; y: number; radius: number; alpha?: number }) {
+  const g = galaxyGlow(p), R = g.radius * at.radius, a = g.alpha * (at.alpha ?? 1), [r0, g0, b0] = g.rgb;
+  if (R <= 0 || a <= 0) return;
+  const grad = ctx.createRadialGradient(at.x, at.y, 0, at.x, at.y, R);
+  grad.addColorStop(0, `rgba(${r0},${g0},${b0},${a.toFixed(3)})`); grad.addColorStop(0.18, `rgba(${r0},${g0},${b0},${(a * 0.55).toFixed(3)})`);
+  grad.addColorStop(0.5, `rgba(${r0},${g0},${b0},${(a * 0.14).toFixed(3)})`); grad.addColorStop(1, `rgba(${r0},${g0},${b0},0)`);
+  const prev = ctx.globalCompositeOperation;
+  ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = grad;
+  ctx.save(); ctx.translate(at.x, at.y); ctx.rotate(p.spin); ctx.scale(1, Math.max(0.45, Math.cos(p.tilt))); ctx.translate(-at.x, -at.y);
+  ctx.beginPath(); ctx.arc(at.x, at.y, R, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.globalCompositeOperation = prev;
 }
 
 /** 하늘 배치: 내 은하는 가운데(0, 0), 친구 은하는 도착 순서대로 나선(보겔 나선)을 따라 바깥으로. 반지름 1 단위의 은하가 겹치지 않는 간격. */
@@ -146,15 +210,16 @@ function oklchToRgb(L: number, C: number, hDeg: number): [number, number, number
 }
 
 /**
- * 링크 미리보기용 은하 SVG(서버 next/og가 그린다): paintStars와 같은 별 · 같은 색 계산을 작은 사각형으로. 사진은 쓰지 않는다.
+ * 링크 미리보기 · 모아 보기용 은하 SVG(서버 next/og가 그린다): 같은 별 · 같은 색 · 같은 빛번짐을 작은 사각형과 원형 그라데이션으로. 사진은 쓰지 않는다.
  * px = 별 크기 배율(카드 · 미리보기는 하늘보다 크게 그려 별도 그만큼 키운다).
  */
 export function galaxySvg(seed: number, size: number, opts: { count?: number; px?: number } = {}): string {
-  const p = galaxyParams(seed), [cr, cg, cb] = PALETTE[p.color % 12], half = size / 2, radius = half * 0.9, px = opts.px ?? size / 400;
-  const rects = galaxyStars(p, 5, opts.count ?? 1400).map(s => {
+  const p = galaxyParams(seed), half = size / 2, radius = half * 0.9, px = opts.px ?? size / 300, g = galaxyGlow(p);
+  const rects = galaxyStars(p, 5, opts.count ?? 2800).map(s => {
     const w = +(s.size * px).toFixed(2), x = +(half + s.x * radius - w / 2).toFixed(1), y = +(half + s.y * radius - w / 2).toFixed(1);
-    const c = `rgb(${Math.round(255 + (cr - 255) * s.tint)},${Math.round(255 + (cg - 255) * s.tint)},${Math.round(255 + (cb - 255) * s.tint)})`;
-    return `<rect x="${x}" y="${y}" width="${w}" height="${w}" fill="${c}" fill-opacity="${Math.min(1, s.alpha).toFixed(2)}"/>`;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${w}" fill="${starRgb(s, p.color)}" fill-opacity="${Math.min(1, s.alpha).toFixed(2)}"/>`;
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${rects.join("")}</svg>`;
+  const [r0, g0, b0] = g.rgb, R = +(g.radius * radius).toFixed(1), ry = +(R * Math.max(0.45, Math.cos(p.tilt))).toFixed(1), deg = +(p.spin * 180 / Math.PI).toFixed(1);
+  const glow = `<defs><radialGradient id="g"><stop offset="0" stop-color="rgb(${r0},${g0},${b0})" stop-opacity="${g.alpha.toFixed(2)}"/><stop offset="0.18" stop-color="rgb(${r0},${g0},${b0})" stop-opacity="${(g.alpha * 0.55).toFixed(2)}"/><stop offset="0.5" stop-color="rgb(${r0},${g0},${b0})" stop-opacity="${(g.alpha * 0.14).toFixed(2)}"/><stop offset="1" stop-color="rgb(${r0},${g0},${b0})" stop-opacity="0"/></radialGradient></defs>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${glow}${rects.join("")}<ellipse cx="${half}" cy="${half}" rx="${R}" ry="${ry}" fill="url(#g)" transform="rotate(${deg} ${half} ${half})"/></svg>`;
 }

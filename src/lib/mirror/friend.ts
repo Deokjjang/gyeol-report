@@ -223,13 +223,16 @@ export type SkyFriend = { key: string; seed: number; stage: number; stageName: s
 export function skyView(self: SelfAnswers, board: readonly BoardSession[], seenAt: string | null, receiving: boolean) {
   const counted = board.filter(s => !s.ownerDevice);
   const friends: SkyFriend[] = counted.filter(hasReal).map(s => {
+    // 친구 은하별 일치: 그 친구의 실제 답이 12개 이상일 때만(친구 화면 규칙과 같은 시점, 주인 화면은 정확한 값 — 덕짱 3 답).
     const a = personAgreement(self, s), stage = Math.max(1, friendStage(s.asked));
     return {
-      key: hash32(`sky:${s.id}`).toString(36), seed: s.galaxySeed, stage, stageName: FRIEND_STAGES[stage], agree: a ? Math.round(a.rate) : null,
+      key: hash32(`sky:${s.id}`).toString(36), seed: s.galaxySeed, stage, stageName: FRIEND_STAGES[stage], agree: a && a.n >= AGREEMENT_MIN_ANSWERS ? Math.round(a.rate) : null,
       line: diffLine(self, s), arrived: !!seenAt && !!s.endedAt && Date.parse(s.endedAt) > Date.parse(seenAt),
     };
   });
   const st = openState(counted);
-  return { friends, answers: st.answers, remaining: st.remaining, full: st.full, agreement: (() => { const x = overallAgreement(self, counted); return x === null ? null : Math.round(x); })(), guide: skyGuide(receiving, st.answers, st.remaining) };
+  // 전체 일치: 친구 답 17개부터(공유 카드 · 보고서와 같은 시점).
+  const agreement = st.words ? overallAgreement(self, counted) : null;
+  return { friends, answers: st.answers, remaining: st.remaining, full: st.full, agreement: agreement === null ? null : Math.round(agreement), guide: skyGuide(receiving, st.answers, st.remaining) };
 }
 export type SkyView = ReturnType<typeof skyView>;

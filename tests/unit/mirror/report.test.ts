@@ -4,7 +4,7 @@ import { QUESTIONS, type FacetId } from "../../../src/data/mirror/questions";
 import { C, C_DROPPED, C_FIX, C_UNREVIEWED, type Variant } from "../../../src/data/mirror/reportBank";
 import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
 import { answerCounts, pickRound, type Answer, type Closeness, type FriendSession, type Level } from "../../../src/lib/mirror/measure";
-import { cardFace, sceneText, type CardState } from "../../../src/lib/mirror/card";
+import { cardFace, previewPath, previewVersion, sceneText, type CardState } from "../../../src/lib/mirror/card";
 import { galaxySvg } from "../../../src/lib/mirror/galaxy";
 import { buildReport, cardState, fixQuoteJosa, overlap, relOf, issueDue, issueHead, reportLines, reportProblems, reportToText, slotPath, STALE_LINE, type Report } from "../../../src/lib/mirror/report";
 
@@ -266,6 +266,17 @@ describe("공유 카드(D6)", () => {
     expect(sceneText({ q: "soc-2", side: "a", n: 3, k: 2 }, "민지")!.text).toBe("민지는 모임이 끝나고 나면 아직 텐션이 남아 있다");
     // 그 영역에 답한 친구가 3명 미만이면 장면도 공유도 없다(3명 원칙).
     expect(make(friends(2, 3, seen, "sc2")).sections.filter(s => s.share)).toHaveLength(0);
+  });
+  it("미리보기 주소 꼬리(덕짱 3 답): 이름 · % · 한마디 · 친구 수 스위치가 바뀌면 바뀌고, 답 받기를 끄면 값과 상관없이 하나", () => {
+    const st: CardState = { selfName: "A", othersName: null, agreement: 70, friends: 3 }, base = { state: st, line: null, showCount: false, receiving: true };
+    const v = previewVersion(base);
+    expect(previewVersion({ ...base })).toBe(v);
+    for (const x of [{ state: { ...st, agreement: 71 } }, { state: { ...st, selfName: "B" } }, { state: { ...st, othersName: "C" } }, { line: "나 어때?" }, { showCount: true }, { receiving: false }]) expect(previewVersion({ ...base, ...x }), JSON.stringify(x)).not.toBe(v);
+    // 스위치가 꺼져 있으면 친구 수는 미리보기에 없으니 주소도 그대로 · 한마디는 정리한 값으로.
+    expect(previewVersion({ ...base, state: { ...st, friends: 9 } })).toBe(v);
+    expect(previewVersion({ ...base, line: "  나 어때? " })).toBe(previewVersion({ ...base, line: "나 어때?" }));
+    expect(previewVersion({ ...base, receiving: false })).toBe(previewVersion({ ...base, state: { ...st, agreement: 10 }, line: "x", receiving: false }));
+    expect(previewPath("minji.k", v)).toBe(`/api/mirror/og/minji.k?v=${v}`);
   });
   it("링크 미리보기 은하: 같은 시드면 같은 그림 · 별 수만큼 점", () => {
     const a = galaxySvg(123, 560, { count: 400 }), b = galaxySvg(123, 560, { count: 400 });

@@ -7,6 +7,7 @@
  * 없앤 것: 「?%」 · 「남이 본 나 × 내가 아는 나」 · 「내 별자리에 별 하나 달아 줘」 · 단계 표시 · 「싱크로율」.
  */
 import { QUESTION_BY_ID } from "../../data/mirror/questions";
+import { hash32 } from "./hash";
 import { DEFAULT_LINE, normalizeLine } from "./profileRules";
 import { fillName } from "./text";
 
@@ -48,3 +49,16 @@ export const askTitle = (name: string): string => fillName("{이름:은는} 어�
 /** 랜딩 · 미리보기 제목: 한마디가 있으면 그것. */
 export const shareTitle = (name: string, line: string | null): string => normalizeLine(line ?? "") || askTitle(name);
 export const SHARE_DESCRIPTION = "질문 17개 · 2분 · 이름은 남지 않아요";
+
+/** 미리보기 그림을 바꾸면 올린다(같은 주소를 메신저가 다시 받게). */
+export const PREVIEW_DRAW_VERSION = 2;
+/**
+ * og:image 주소 꼬리(?v=…): 미리보기에 보이는 값(이름 · % · 친구 수 · 한마디 · 친구 수 스위치 · 답 받기)의 해시. 값이 바뀌면 주소가 바뀌어
+ * 카카오 · 인스타 · 문자 앱이 새로 받는다(덕짱 3 답). 서버(랜딩 메타)와 화면(카카오 공유)이 같은 함수로 만든다.
+ */
+export function previewVersion(o: { state: CardState; line: string | null; showCount: boolean; receiving: boolean }): string {
+  const s = o.state, line = normalizeLine(o.line ?? "") || null;
+  const key = o.receiving ? [PREVIEW_DRAW_VERSION, s.selfName, s.othersName, s.agreement, o.showCount ? s.friends : null, line, o.showCount] : [PREVIEW_DRAW_VERSION, "off"];
+  return hash32(JSON.stringify(key)).toString(36);
+}
+export const previewPath = (handle: string, version: string): string => `/api/mirror/og/${handle}?v=${version}`;

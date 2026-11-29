@@ -4,7 +4,7 @@
  * 내 사진은 이 기기 안에서만 합성한다(서버로 보내지 않는다). 아래 45%에 검은 그라데이션, 그 자리가 밝을수록 진하게. 글자는 흰색 + 엷은 그림자.
  */
 import type { CardFace } from "../../../lib/mirror/card";
-import { galaxyParams, galaxyStars, innerHalo, paintStars } from "../../../lib/mirror/galaxy";
+import { galaxyParams, galaxyStars, innerHalo, paintGlow, paintStars } from "../../../lib/mirror/galaxy";
 import { seededRandom } from "../../../lib/mirror/hash";
 
 export const CARD_W = 1080, CARD_H = 1920;
@@ -31,7 +31,7 @@ export const gradientAlpha = (luma: number) => clamp(0.55 + 0.4 * luma, 0.55, 0.
 const starCache = new Map<string, ReturnType<typeof galaxyStars>>();
 function stars(seed: number, halo: boolean) {
   const key = `${seed}:${halo}`;
-  if (!starCache.has(key)) { const p = galaxyParams(seed); starCache.set(key, [...galaxyStars(p, 5, 3400), ...(halo ? innerHalo(p, 420) : [])]); }
+  if (!starCache.has(key)) { const p = galaxyParams(seed); starCache.set(key, [...galaxyStars(p, 5, 3600), ...(halo ? innerHalo(p, 420) : [])]); }
   return starCache.get(key)!;
 }
 
@@ -55,11 +55,13 @@ export function drawCard(ctx: CanvasRenderingContext2D, o: CardInput): { luma: n
     d.addColorStop(0, "rgba(0,0,0,.55)"); d.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = d; ctx.beginPath(); ctx.arc(cx, cy, rad * 1.3, 0, Math.PI * 2); ctx.fill();
     paintStars(ctx, stars(o.seed, o.halo), color, { x: cx, y: cy, radius: rad, dpr: 1.6 });
+    paintGlow(ctx, galaxyParams(o.seed), { x: cx, y: cy, radius: rad });
   } else {
     const bg = ctx.createRadialGradient(W / 2, H * 0.36, 0, W / 2, H * 0.36, H * 0.75);
     bg.addColorStop(0, "#0B0B16"); bg.addColorStop(1, "#000"); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     field(ctx, W, H);
-    paintStars(ctx, stars(o.seed, o.halo), color, { x: W / 2, y: H * 0.36, radius: W * 0.42, dpr: 2.6 });
+    paintStars(ctx, stars(o.seed, o.halo), color, { x: W / 2, y: H * 0.36, radius: W * 0.44, dpr: 2.6 });
+    paintGlow(ctx, galaxyParams(o.seed), { x: W / 2, y: H * 0.36, radius: W * 0.44 });
   }
 
   ctx.textBaseline = "alphabetic";

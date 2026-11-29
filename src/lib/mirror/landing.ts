@@ -18,7 +18,7 @@ export async function landingData(handle: string): Promise<LandingLookup> {
   return p ? { status: "found", data: { name: p.name, handle: p.handle, line: p.shareLine, galaxySeed: p.galaxySeed, receiving: p.receiving } } : null;
 }
 
-/** 링크 미리보기 이미지(/api/mirror/og/아이디): 랜딩 값 + 공유 카드와 같은 숫자 · 이름(세션의 card와 같은 함수). 지금 아이디만. */
+/** 링크 미리보기(/api/mirror/og/아이디 · 랜딩 메타): 랜딩 값 + 공유 카드와 같은 숫자 · 이름(세션의 card와 같은 함수). 지금 아이디만(예전 · 탈퇴 아이디는 null → 기본 그림). */
 export type PreviewData = LandingData & { showCount: boolean; state: CardState };
 export async function previewData(handle: string): Promise<PreviewData | null> {
   const store = createMirrorStore();

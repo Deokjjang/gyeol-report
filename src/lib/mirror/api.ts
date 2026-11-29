@@ -48,6 +48,8 @@ export type MirrorStore = {
   touchSkySeen(userId: string, at: string): Promise<void>;
   /** 공유 카드 한마디(null = 기본 문장) · 친구 수 스위치. */
   saveShare(userId: string, line: string | null, showCount: boolean): Promise<boolean>;
+  /** 답 받기 스위치(끄면 링크로 답을 받지 않는다 — 비상 장치, 감사 R3). */
+  setReceiving(userId: string, on: boolean): Promise<boolean>;
   /** 결 보고서 호(번호 순). */
   issues(userId: string): Promise<{ issueNo: number; issuedAt: string; stage: Stage; report: Report }[]>;
   /** 호와 측정 스냅샷을 한 트랜잭션에서 낸다(번호가 차례가 아니면 false). */
@@ -91,7 +93,7 @@ function expectedOrigin(request: NextRequest, dev: boolean): string | null {
 }
 
 export const CORE_ROUTES: Readonly<Record<string, "GET" | "POST">> = {
-  session: "GET", handle: "GET", prefill: "GET", profile: "POST", answer: "POST", complete: "POST", words: "POST", retake: "POST", "sky-seen": "POST", record: "GET", share: "POST",
+  session: "GET", handle: "GET", prefill: "GET", profile: "POST", answer: "POST", complete: "POST", words: "POST", retake: "POST", "sky-seen": "POST", record: "GET", share: "POST", receiving: "POST",
 };
 
 /** 비교용 내 답 지도(마지막으로 끝낸 시도). 없으면 빈 지도. */
@@ -251,6 +253,12 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     const self = await store.selfState(user.id);
 
     if (action === "sky-seen") { await store.touchSkySeen(user.id, now.toISOString()); return json({ ok: true }); }
+    // 답 받기 스위치(SPEC 「계정과 푸터」 · 감사 R3): 끄면 친구 시작 · 답 · 끝내기가 막히고(NOT_RECEIVING), 링크 미리보기는 이름 · % 없는 기본 그림.
+    if (action === "receiving") {
+      if (typeof body.on !== "boolean") return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 400);
+      if (!await store.setReceiving(user.id, body.on)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
+      return json({ ok: true, ...(await sessionView()) });
+    }
     // 공유 카드 한마디 · 친구 수 스위치(SPEC 「공유」). 한마디는 친구 랜딩 제목 · 링크 미리보기에 보이므로 같은 거르기를 서버가 한 번 더.
     if (action === "share") {
       const line = typeof body.line === "string" ? normalizeLine(body.line) : body.line === null ? "" : null;

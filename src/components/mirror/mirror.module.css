@@ -178,7 +178,7 @@
 .pill { display: inline-flex; flex: none; padding: 3px; border-radius: 999px; border: 1px solid var(--line); }
 .pill button { height: 30px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--mist) !important; font-size: 13px; cursor: pointer; transition: background .25s var(--ease), color .25s var(--ease); }
 .pill .pillOn { background: var(--pearl); color: #000 !important; }
-.cardFrame { position: relative; flex: none; width: min(100%, 340px, calc((100dvh - 236px) * 9 / 16)); aspect-ratio: 9 / 16; border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255, 255, 255, .2), 0 30px 80px rgba(0, 0, 0, .6); animation: cardRise .5s var(--ease) both; }
+.cardFrame { position: relative; flex: none; width: min(100%, 340px, calc((100dvh - 250px) * 9 / 16)); aspect-ratio: 9 / 16; border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255, 255, 255, .2), 0 30px 80px rgba(0, 0, 0, .6); animation: cardRise .5s var(--ease) both; }
 .cardFrame canvas { display: block; width: 100%; height: 100%; }
 .cardPhoto { touch-action: none; cursor: grab; }
 @keyframes cardRise { from { opacity: 0; transform: translateY(28px) scale(.94); } to { opacity: 1; transform: none; } }
@@ -193,9 +193,12 @@
 .countSwitch input:focus-visible + i { outline: 1px solid var(--pearl); outline-offset: 2px; }
 .shareErr { margin: 0; font-size: 12px; color: #FFB4A9; text-align: center; }
 .shareNote { margin: 0; font-size: 11px; color: var(--faint); text-align: center; }
-.shareRow { display: flex; flex: none; justify-content: space-between; width: min(100%, 340px); }
-.shareRow button { display: grid; justify-items: center; gap: 5px; width: 62px; border: 0; background: none; color: var(--mist) !important; font-size: 11px; white-space: nowrap; cursor: pointer; }
-.shareRow i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); color: var(--pearl); transition: background .2s var(--ease); }
+.shareRow { display: flex; flex: none; justify-content: center; gap: 14px; width: min(100%, 340px); }
+.shareRow button { display: grid; justify-items: center; gap: 4px; width: 58px; border: 0; background: none; color: var(--mist) !important; font-size: 11px; white-space: nowrap; cursor: pointer; }
+.shareRow i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); color: var(--pearl); transition: background .2s var(--ease); }
 .shareRow button:active i { background: rgba(255, 255, 255, .08); }
-.shareClose { flex: none; height: 40px; padding: 0 26px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--pearl) !important; font-size: 13px; cursor: pointer; }
+.shareMain { display: flex; flex: none; gap: 10px; width: min(100%, 340px); }
+.sharePrimary { flex: 1; height: 50px; border: 0; border-radius: 999px; background: var(--pearl); background-image: none; color: #000 !important; font-size: 15px; cursor: pointer; transition: transform .2s var(--ease); }
+.sharePrimary:active { transform: scale(.98); }
+.shareClose { flex: none; height: 50px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--pearl) !important; font-size: 14px; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .cardFrame { animation: none; } }

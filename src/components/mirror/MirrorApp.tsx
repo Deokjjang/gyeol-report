@@ -40,6 +40,8 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
   const [answers, setAnswers] = useState<Record<string, Level>>({}), [qi, setQi] = useState(0), [busy, setBusy] = useState(false);
   const [milestone, setMilestone] = useState<string | null>(null), [overlay, setOverlay] = useState<Overlay>(null), [toast, setToast] = useState<string | null>(null);
   const [friendCard, setFriendCard] = useState<Picked | null>(null), seenSent = useRef(false), [fixIds, setFixIds] = useState<string[]>([]), [sheet, setSheet] = useState<SheetFor | null>(null);
+  /** 계정 「나만 아는 나」로 들어와 15개를 다 답해 둔 사람: 빈 문항이 아니라 처음부터 차례로 다시 답한다. */
+  const [walk, setWalk] = useState(false);
   const field = useRef<FieldHandle>(null);
   const sky = useRef<SkyHandle>(null), toastTimer = useRef(0), mileTimer = useRef(0);
   const reduce = typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -47,21 +49,28 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
 
   const say = useCallback((m: string) => { setToast(m); clearTimeout(toastTimer.current); toastTimer.current = window.setTimeout(() => setToast(null), 2600); }, []);
   const apply = useCallback((view: SessionView) => { setSession(view); if (view.account !== "guest") setAnswers(view.self.answers); }, []);
+  // 주소 표시(?h= 넘김 · ?ask=1 물어보기 · ?test=hidden 15문항)는 처음 그릴 때 한 번만 읽는다(개발 모드에서 effect가 두 번 돌아도 잃지 않게).
+  const [boot] = useState(() => { const q = new URLSearchParams(location.search); return { h: q.get("h"), ask: q.get("ask") === "1", test: q.get("test") }; });
 
   useEffect(() => {
     document.documentElement.style.overflow = "hidden"; document.body.style.overflow = "hidden";
     takeRelogin(); // 넘김이 IP 조건에 걸린 표시(?handoff=login)는 먼저 주소에서 걷어 둔다 — 로그인 화면이 안내한다.
-    const q = new URLSearchParams(location.search), h = q.get("h"), ask = q.get("ask") === "1";
-    if (ask) history.replaceState(null, "", appPath);
+    const { h, ask, test } = boot;
+    if (ask || test) history.replaceState(null, "", appPath);
     // 인앱 → 기본 브라우저로 넘어온 경우: 주소의 일회용 토큰으로 이전 기기 상태를 잇는다.
     if (h && /^[A-Za-z0-9_-]{43}$/.test(h) && !inAppBrowser(navigator.userAgent)) { location.replace(`/api/mirror/handoff?t=${h}`); return; }
     void mirrorApi<SessionView>("session").then(r => {
       if (!r.ok) { setPhase("login"); say(r.data.error ?? "잠시 후 다시 시도해 주세요."); return; }
       apply(r.data); setPhase(phaseFor(r.data));
       if (ask && phaseFor(r.data) === "sky") setSheet({ state: null, scene: null });
+      // 계정 「테스트 · 나만 아는 나(15문항)」: 85를 끝낸 사람만. 빈 문항부터, 다 답했으면 처음부터 다시.
+      if (test === "hidden" && phaseFor(r.data) === "sky" && r.data.account !== "guest") {
+        const ho = hiddenOrder(r.data.self.seed), open = ho.findIndex(x => r.data.account !== "guest" && r.data.self.answers[x.id] === undefined);
+        setWalk(open < 0); setQi(open < 0 ? 0 : open); setPhase("hidden");
+      }
     });
     return () => { document.documentElement.style.overflow = ""; document.body.style.overflow = ""; };
-  }, [apply, say, appPath]);
+  }, [apply, say, appPath, boot]);
 
   const member = session && session.account !== "guest" ? session as Member : null;
   const seed = member?.self.seed ?? "guest";
@@ -107,9 +116,9 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
       setAnswers(a => { const b = { ...a }; if (prev === undefined) delete b[q.id]; else b[q.id] = prev; return b; });
       say(saved.data.error ?? "저장하지 못했어요. 다시 눌러 주세요."); setBusy(false); return;
     }
-    const open = firstOpen(order, next);
+    const open = walk && hiddenMode ? qi + 1 : firstOpen(order, next);
     if (open >= order.length) {
-      if (hiddenMode) { setBusy(false); setPhase("sky"); return; }
+      if (hiddenMode) { setBusy(false); setWalk(false); setPhase("sky"); return; }
       // 바뀐 질문을 다 답하면 하늘로(수치 · 일치율을 새로 받아 온다).
       if (fixMode) { const r = await mirrorApi<SessionView>("session"); setBusy(false); if (r.ok) apply(r.data); setPhase("sky"); return; }
       await finishMain(); return;
@@ -172,6 +181,7 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
   const skyPhase: SkyPhase = phase === "boot" || phase === "login" || phase === "profile" ? "dark"
     : phase === "light" || phase === "intro" ? "light" : phase === "quiz" ? "build" : phase === "fix" || phase === "refix" ? "home" : phase === "words" || phase === "birth" ? "birth" : "home";
   const handle = member?.profile?.handle ?? "";
+  const liveCard: CardState = member?.card ?? { selfName: name || null, othersName: null, agreement: null, friends: 0 };
   return <div className={s.root} data-mirror-phase={phase}>
     {phase === "sky" ? <div className={s.fieldIn}><SkyField ref={field} galaxies={galaxies} total={friends.length} onTap={overlay || sheet ? undefined : tapGalaxy} dim={!!overlay || !!sheet} /></div>
       : <Sky ref={sky} phase={skyPhase} seed={member?.profile?.galaxySeed ?? 0} answered={phase === "quiz" || phase === "intro" ? mainDone : SELF_MAIN_COUNT} halo={hiddenDone} />}
@@ -194,8 +204,8 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
       {friendCard.line ? <p>{friendCard.line}</p> : null}
     </div> : null}
     {overlay === "record" ? <Layer label="기록" onClose={closeOverlay}><Record owner={member?.profile?.name ?? ""} onAsk={() => setSheet({ state: null, scene: null })} onShare={(state, scene) => setSheet({ state, scene })} /></Layer> : null}
-    {sheet && member?.profile ? <ShareSheet handle={handle} name={member.profile.name} seed={member.profile.galaxySeed} halo={hiddenDone} share={member.profile.share} scene={sheet.scene}
-      state={sheet.state ?? member.card ?? { selfName: name || null, othersName: null, agreement: null, friends: 0 }}
+    {sheet && member?.profile ? <ShareSheet handle={handle} name={member.profile.name} seed={member.profile.galaxySeed} halo={hiddenDone} share={member.profile.share} scene={sheet.scene} receiving={member.profile.receiving}
+      state={sheet.state ?? liveCard} live={liveCard}
       onSaved={share => setSession(v => v && v.account !== "guest" && v.profile ? { ...v, profile: { ...v.profile, share } } : v)} onClose={() => setSheet(null)} say={say} /> : null}
     <div className={`${s.toast} ${toast ? s.toastOn : ""}`} role="status" aria-live="polite">{toast}</div>
   </div>;

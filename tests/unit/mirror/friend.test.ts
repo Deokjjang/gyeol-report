@@ -225,7 +225,7 @@ describe("친구 흐름", () => {
     expect(MAIN_QUESTIONS).toHaveLength(85);
   });
 
-  it("하늘: 친구 은하(단계 이름 · 일치 · 3문항 넘게 답한 면의 방향) · 마지막 방문 뒤 온 은하 · 익명 키 · 주인 기기 · 빈 세션 제외", () => {
+  it("하늘: 친구 은하(단계 이름 · 일치는 실제 답 12개부터 · 3문항 넘게 답한 면의 방향) · 전체 일치는 친구 답 17개부터 · 마지막 방문 뒤 온 은하 · 익명 키 · 주인 기기 · 빈 세션 제외", () => {
     const self = new Map(QUESTIONS.map(q => [q.id, { questionId: q.id, version: q.version, level: (q.facet === "soc" ? 0 : 3) as Level }]));
     const of = (facet: string, level: Level | null, n = 5) => MAIN_QUESTIONS.filter(q => q.facet === facet).slice(0, n).map(q => ({ questionId: q.id, version: 1, level }));
     const board: BoardSession[] = [
@@ -236,10 +236,16 @@ describe("친구 흐름", () => {
     ];
     const v = skyView(self, board, "2026-11-30T00:00:00Z", true);
     expect(v.friends).toHaveLength(2);
-    expect(v.friends[0]).toMatchObject({ seed: 5, stage: 1, stageName: "별", agree: 50, line: "사교를 나보다 높게 봤어요", arrived: false });
-    expect(v.friends[1]).toMatchObject({ stageName: "성단", agree: 100, line: null, arrived: true });
+    // 실제 답 10개 · 5개 → 친구별 일치 없음, 합 15개 → 전체 일치 없음(덕짱 3 답: 모든 화면이 같은 시점에 연다).
+    expect(v.friends[0]).toMatchObject({ seed: 5, stage: 1, stageName: "별", agree: null, line: "사교를 나보다 높게 봤어요", arrived: false });
+    expect(v.friends[1]).toMatchObject({ stageName: "성단", agree: null, line: null, arrived: true });
+    expect(v.agreement).toBeNull();
     expect(JSON.stringify(v)).not.toMatch(/secret|closeness|2026-|\d+점/);
     expect(v.guide).toBe("비교 분석까지 75개");
+    const more = [...board, { id: "secret-c", closeness: 2 as const, ownerDevice: false, galaxySeed: 9, words: null, endedAt: null, asked: 17, answers: [...of("emp", 3), ...of("trust", 3), ...of("plan", 3, 2)] }];
+    const w = skyView(self, more, "2026-11-30T00:00:00Z", true);
+    expect(w.friends.map(f => f.agree)).toEqual([null, null, 100]);
+    expect(w.agreement).toBeGreaterThan(0);
     expect(diffLine(self, { id: "x", closeness: 2, answers: of("emp", 3) })).toBeNull();
     // 그 면 답이 2개뿐이면 한 줄 없음(한 문항 답이 드러나지 않게, 감사 F1).
     expect(diffLine(self, { id: "y", closeness: 2, answers: of("soc", 3, 2) })).toBeNull();

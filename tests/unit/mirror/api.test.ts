@@ -56,6 +56,7 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
     withdraw: async () => true,
     touchSkySeen: async () => undefined,
     saveShare: async (_u: string, line: string | null, showCount: boolean) => { profile = profile && { ...profile, shareLine: line, shareShowCount: showCount }; return true; },
+    setReceiving: async (_u: string, on: boolean) => { profile = profile && { ...profile, receiving: on }; return true; },
     board: async () => opts.board ?? [],
     issues: async () => issues,
     publishIssue: async (_u: string, issueNo: number, stage: string, report: unknown, snap: MeasureSnapshot) => { issues.push({ issueNo, issuedAt: "2026-11-30T03:00:00Z", stage, report }); snapshots.push(snap); return true; },
@@ -233,6 +234,20 @@ describe("공유(D6)", () => {
     const view = await (await run(f, "session")).json(), rec = await (await run(f, "record")).json();
     expect(view.card).toEqual({ selfName: rec.report.names.self, othersName: null, agreement: rec.report.agreement, friends: 1 });
     expect(view.card.agreement).toBe(100);
+  });
+});
+
+describe("계정(D7)", () => {
+  it("답 받기 스위치(감사 R3): 끄고 켜면 세션 · 하늘 안내가 바로 바뀐다 · 형식이 틀리면 400 · 프로필 없으면 409", async () => {
+    const f = fakes({ snapshot: consented });
+    expect((await post(f, "receiving", { on: false })).status).toBe(409);
+    await post(f, "profile", profileBody());
+    await answerAll(f); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
+    const off = await (await post(f, "receiving", { on: false })).json();
+    expect(off.profile.receiving).toBe(false);
+    expect(off.sky.guide).toBe("지금은 답을 받지 않고 있어요.");
+    for (const bad of [{ on: "no" }, {}, { on: 1 }]) expect((await post(f, "receiving", bad)).status).toBe(400);
+    expect((await (await post(f, "receiving", { on: true })).json()).profile.receiving).toBe(true);
   });
 });
 

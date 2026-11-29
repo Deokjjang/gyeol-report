@@ -43,7 +43,7 @@ describe("공개 관문 두 개(routes · root)", () => {
     const home = read("src/app/page.tsx");
     expect(home.indexOf("mirrorRootEnabled()")).toBeGreaterThan(-1);
     expect(home.indexOf("mirrorRootEnabled()")).toBeLessThan(home.indexOf("bookExperiencePublicEnabled()"));
-    expect(read("src/app/account/page.tsx")).toMatch(/if \(accountMovedToMe\(\)\) redirect\("\/me"\)/);
+    expect(read("src/app/account/page.tsx")).toMatch(/if \(accountMovedToMe\(\)\) redirect\("\/me#library"\)/);
   });
   it("로그인 콜백: 이 서비스 시작 주소로 시작한 로그인만 동의 · 프로필을 그 화면이 받는다(\"/\"는 root, /start는 routes) — 상품 · 결제 · 책 · /me는 지금처럼", () => {
     expect(readFileSync("src/app/auth/[action]/route.ts", "utf8")).toMatch(/const mirrorFlow = \(next: string\) => \(next === "\/" && mirrorRootEnabled\(\)\) \|\| \(next === "\/start" && mirrorRoutesEnabled\(\)\);/);

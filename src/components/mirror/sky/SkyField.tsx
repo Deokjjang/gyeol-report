@@ -5,7 +5,7 @@
  * 같은 배치를 동작 줄이기에서는 정지로 그린다(움직임 없음, 기능 같음).
  */
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
-import { galaxyParams, galaxyStars, innerHalo, paintStars, skySlot, skyZoom, SKY_DRAW_MAX } from "../../../lib/mirror/galaxy";
+import { galaxyParams, galaxyStars, innerHalo, paintGlow, paintStars, skySlot, skyZoom, SKY_DRAW_MAX } from "../../../lib/mirror/galaxy";
 import { hash32, seededRandom } from "../../../lib/mirror/hash";
 import s from "../mirror.module.css";
 
@@ -51,6 +51,8 @@ export const SkyField = forwardRef<FieldHandle, Props>(function SkyField({ galax
       c.width = c.height = size;
       const ctx = c.getContext("2d")!, p = galaxyParams(g.seed);
       paintStars(ctx, galaxyStars(p, g.stage, big > 1 ? 1800 : 900), p.color, { x: size / 2, y: size / 2, radius: SPRITE_R * d * big, dpr: d * (g.stage <= 2 ? 1.5 : 1) });
+      // 중심 빛번짐(은하 계산 하나 — 카드 · 미리보기와 같은 값). 단계가 낮으면 약하게.
+      paintGlow(ctx, p, { x: size / 2, y: size / 2, radius: SPRITE_R * d * big, alpha: g.stage >= 4 ? 1 : g.stage * 0.2 });
       if (g.halo) paintStars(ctx, innerHalo(p, 420), p.color, { x: size / 2, y: size / 2, radius: SPRITE_R * d * big, dpr: d * 0.9 });
       sp = { canvas: c, size }; sprites.current.set(id, sp);
     }

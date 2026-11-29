@@ -86,7 +86,8 @@ export function MarketingPanel({ base = "/auth" }: { base?: string }) {
 }
 
 /** 회원 탈퇴: 먼저 "열람이 불가해진다"를 알리고, '탈퇴'를 입력해야 진행된다. */
-export function WithdrawPanel({ base = "/auth", onDone }: { base?: string; onDone: () => void }) {
+/** extra: 화면마다 더 알릴 줄(새 내 계정은 「남이 본 나」 데이터 처리). 없으면 기존 /account 그대로. */
+export function WithdrawPanel({ base = "/auth", onDone, extra = [] }: { base?: string; onDone: () => void; extra?: readonly string[] }) {
   const [open, setOpen] = useState(false), [books, setBooks] = useState<number | null>(null), [confirm, setConfirm] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
   async function start() { setOpen(true); try { const r = await fetch(`${base}/withdraw`, { cache: "no-store" }); const b = await r.json(); setBooks(r.ok ? Number(b.books ?? 0) : null); } catch { setBooks(null); } }
   async function submit() {
@@ -103,6 +104,7 @@ export function WithdrawPanel({ base = "/auth", onDone }: { base?: string; onDon
         <li>남은 이용권과 이벤트 이용권은 사라집니다.</li>
         <li>계정·연락처·출생 입력은 바로 지웁니다. 주문·결제 기록은 전자상거래법에 따라 5년 동안 따로 보관한 뒤 지웁니다.</li>
         <li>카카오로 가입했다면 결리포트와 카카오 계정 연결도 끊습니다.</li>
+        {extra.map(x => <li key={x}>{x}</li>)}
       </ul>
       <label className={s.form}>확인을 위해 &apos;탈퇴&apos;를 입력해 주세요<input type="text" value={confirm} onChange={e => setConfirm(e.target.value)} /></label>
       <div className={s.actions}><button type="button" className={`${s.button} ${s.dark}`} disabled={confirm !== "탈퇴" || busy} onClick={() => void submit()}>탈퇴하기</button><button type="button" className={s.button} onClick={() => { setOpen(false); setConfirm(""); }}>취소</button></div>

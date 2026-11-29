@@ -5,7 +5,7 @@
  * 별은 작은 사각 점(또렷하게), 번진 큰 빛 덩어리는 없다. 동작 줄이기면 움직임 없이 같은 그림을 정지로 그린다.
  */
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
-import { galaxyParams, galaxyStars, innerHalo, PALETTE, type Star } from "../../../lib/mirror/galaxy";
+import { galaxyParams, galaxyStars, innerHalo, paintGlow, starRgb, type Star } from "../../../lib/mirror/galaxy";
 import { hash32, seededRandom } from "../../../lib/mirror/hash";
 import s from "../mirror.module.css";
 
@@ -20,13 +20,12 @@ export type SkyHandle = {
 type Props = { phase: SkyPhase; seed: number; answered: number; total?: number; halo: boolean };
 type Dot = Star & { css: string };
 
-const css = (tint: number, color: number) => { const [r, g, b] = PALETTE[color % 12]; return `rgb(${Math.round(255 + (r - 255) * tint)},${Math.round(255 + (g - 255) * tint)},${Math.round(255 + (b - 255) * tint)})`; };
 
 export const Sky = forwardRef<SkyHandle, Props>(function Sky({ phase, seed, answered, total = 85, halo }, ref) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const params = useMemo(() => galaxyParams(seed), [seed]);
-  const stars = useMemo<Dot[]>(() => galaxyStars(params, 5, 1100).map(x => ({ ...x, css: css(x.tint, params.color) })), [params]);
-  const haloDots = useMemo<Dot[]>(() => innerHalo(params).map(x => ({ ...x, css: css(x.tint, params.color) })), [params]);
+  const stars = useMemo<Dot[]>(() => galaxyStars(params, 5, 1100).map(x => ({ ...x, css: starRgb(x, params.color) })), [params]);
+  const haloDots = useMemo<Dot[]>(() => innerHalo(params).map(x => ({ ...x, css: starRgb(x, params.color) })), [params]);
   const field = useMemo(() => { const r = seededRandom(hash32("mirror-field")); return Array.from({ length: 260 }, () => ({ x: r(), y: r(), a: 0.15 + r() * 0.5, w: r() < 0.08 ? 1.2 : 0.7, tw: r() * 6.28 })); }, []);
   const st = useRef({ phase, answered, total, halo, pulse: 0, born: phase === "home" ? 1 : 0, birthStart: 0, birthDur: 3600, onBorn: null as null | (() => void), haloA: halo ? 1 : 0, light: phase === "dark" ? 0 : 1, flash: 0, lastStage: Math.floor(answered / 17) });
   const reduce = typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -37,7 +36,8 @@ export const Sky = forwardRef<SkyHandle, Props>(function Sky({ phase, seed, answ
     if (stage === 2 && k.lastStage === 1 && phase === "build") k.flash = 1;
     Object.assign(k, { phase, answered, total, halo, lastStage: stage });
     if (phase === "home") k.born = 1;
-    if (phase === "light" && k.light === 0) k.light = 0.0001;
+    // 어둠(첫 그림)에서 곧바로 은하가 있는 화면으로 오면(계정 → 15문항 · 바뀐 질문) 빛을 켠다 — 없으면 은하가 안 그려진다.
+    if ((phase === "light" || phase === "home") && k.light === 0) k.light = 0.0001;
   }, [phase, answered, total, halo]);
 
   useImperativeHandle(ref, () => ({
@@ -99,6 +99,8 @@ export const Sky = forwardRef<SkyHandle, Props>(function Sky({ phase, seed, answ
         c.globalAlpha = Math.min(1, p.alpha * glow * k.light); c.fillStyle = t < 0.3 ? "#fff" : p.css;
         c.fillRect(x - p.size / 2, y - p.size / 2, p.size, p.size);
       }
+      // 밝은 중심의 빛번짐: 탄생과 함께 켜진다(은하 계산 하나 — 카드 · 미리보기와 같은 값).
+      if (born > 0) paintGlow(c, params, { x: cx, y: cy, radius, alpha: easeInOut(born) * k.light });
       if (k.haloA > 0.01) for (const p of haloDots) { c.globalAlpha = p.alpha * k.haloA; c.fillStyle = p.css; c.fillRect(cx + p.x * radius - 0.3, cy + p.y * radius - 0.3, p.size, p.size); }
       // 첫 빛 · 모이는 곳: 작은 점 몇 개의 밀도로(번진 덩어리 없음)
       if (born < 1) for (let j = 0; j < 14; j++) {
@@ -111,7 +113,7 @@ export const Sky = forwardRef<SkyHandle, Props>(function Sky({ phase, seed, answ
     // 동작 줄이기: 상태가 바뀔 때만 다시 그린다.
     const redraw = reduce ? window.setInterval(() => frame(performance.now()), 500) : 0;
     return () => { alive = false; cancelAnimationFrame(raf); clearInterval(redraw); removeEventListener("resize", resize); };
-  }, [stars, haloDots, field, reduce]);
+  }, [stars, haloDots, field, reduce, params]);
 
   return <canvas ref={canvas} className={s.gl} aria-hidden="true" data-sky-phase={phase} />;
 });
