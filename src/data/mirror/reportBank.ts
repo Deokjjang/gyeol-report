@@ -1,7 +1,8 @@
 /**
- * 결 보고서 문장 뱅크. 주 출처 = C 창 뱅크 v2(reportBankC.json, 원본 ~/Desktop/gyeol-review/credit-1130/report-bank/bank-v2.json 그대로 복사 · 고치지 않음, 2026-11-30 07:28).
+ * 결 보고서 문장 뱅크. 주 출처 = C 창 뱅크 v2(reportBankC.json, 원본 ~/Desktop/gyeol-review/credit-1130/report-bank/bank-v2.json 그대로 복사 · 고치지 않음,
+ *  작업 6 끝 2026-11-30 07:48 — 「미정비」 0칸). 고칠 문장은 아래 C_FIX 표에만 둔다.
  * v2는 변형이 객체({text, flags, changed, new, reason, orig})다. flags: friends(친구 언급 · 전제 — 일반 언급까지 잡아서 거르는 데 쓰지 않는다) · opp(반대쪽 전제) ·
- *  dup(같은 칸에서 뜻이 거의 같은 변형 번호, 1부터). 「미정비」 칸은 flags가 null이고 원문 그대로다.
+ *  dup(같은 칸에서 뜻이 거의 같은 변형 번호, 1부터). 「미정비」 칸이 생기면 flags가 null이고 원문 그대로다.
  * 이 파일에는 C에 없는 칸만 둔다: 영역 표 · 요약 판정(이름이 같을 때 · 혼자) · 이름 한 줄 · 가운데 줄 · 조용한 유머 · 금지 표현. 고르는 규칙은 src/lib/mirror/report.ts.
  */
 import type { FacetId } from "./questions";
@@ -35,14 +36,31 @@ export type BankC = {
   verdict: List;
   johari: Record<"open" | "blind" | "hidden", List>;
 };
-export const C = bankC as unknown as BankC;
+/** 문장 덮어쓰기(덕짱 2-4 답): 칸 경로 · 변형 번호(1부터) · 바꿀 말 → 새 말. 바꿀 말이 없으면 불러올 때 멈춘다(뱅크를 다시 받으면 확인). */
+export const C_FIX: readonly { path: string; n: number; from: string; to: string }[] = [
+  { path: "facets.tease.agree.high", n: 2, from: "박제당했을 수 있는 친구들까지 인정한 셈이에요", to: "콕 찌르는 농담을 들어 본 친구들까지 인정한 셈이에요" },
+];
+function withFixes(raw: unknown): BankC {
+  let root = raw as Record<string, unknown>;
+  for (const fix of C_FIX) {
+    const keys = fix.path.split(".");
+    const copy = (node: Record<string, unknown>, i: number): Record<string, unknown> => {
+      const k = keys[i], child = node[k];
+      if (i < keys.length - 1) return { ...node, [k]: copy(child as Record<string, unknown>, i + 1) };
+      const list = child as Variant[], v = list?.[fix.n - 1];
+      if (!v?.text.includes(fix.from)) throw new Error(`C_FIX: ${fix.path}#${fix.n}에 「${fix.from}」 없음`);
+      return { ...node, [k]: list.map((x, j) => (j === fix.n - 1 ? { ...x, text: x.text.split(fix.from).join(fix.to) } : x)) };
+    };
+    root = copy(root, 0);
+  }
+  return root as unknown as BankC;
+}
+export const C = withFixes(bankC);
 /** C 자체 점검에서 떨어진 칸(⚠ 3칸): 쓰지 않는다. */
 export const C_DROPPED: ReadonlySet<string> = new Set(C.meta.check.failed.map(f => f.slot));
 
-/** 「미정비」 칸(C 창이 정비하지 못해 원문 그대로인 칸, 경로는 bank-v2 꼴 facets.worry.agree.high): 지금 규칙(거르기)으로만 쓴다. */
+/** 「미정비」 칸(C 창이 정비하지 못해 원문 그대로인 칸, 경로는 bank-v2 꼴 facets.worry.agree.high): 지금 규칙(거르기)으로만 쓴다. 작업 6 뒤 0칸. */
 export const C_UNREVIEWED: readonly string[] = C.meta.v2.unreviewed.map(u => u.path);
-/** 낱말 고침(모든 칸): 문법 · 지시어. */
-export const C_REPLACE: readonly (readonly [string, string])[] = [["망가지는 나가", "망가지는 내가"]];
 
 // ── C에 없는 칸(내가 쓴 문장) ───────────────────────────
 /** 가까운 관계 · 얻기·지키기: 두 값이 다 40~59일 때 한 줄(유형 이름 · 단정 문장 없음). */

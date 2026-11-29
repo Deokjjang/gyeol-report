@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { QUESTIONS, type FacetId } from "../../src/data/mirror/questions";
 import { hash32, seededRandom } from "../../src/lib/mirror/hash";
 import { answerCounts, pickRound, type Answer, type Closeness, type FriendSession, type Level, type Mbti } from "../../src/lib/mirror/measure";
-import { C_UNREVIEWED } from "../../src/data/mirror/reportBank";
+import { C_FIX, C_UNREVIEWED } from "../../src/data/mirror/reportBank";
 import { buildReport, reportProblems, reportToText, slotPath, type Report } from "../../src/lib/mirror/report";
 
 const OUT = process.argv[2];
@@ -66,7 +66,7 @@ add({ id: "20-near-attach", what: "가까운 관계가 가운데(「~에 가까�
 
 const summary: string[] = ["# 결 보고서 품질 관문 — 답 패턴 20개", "", "자동 점검: 금지 표현 · 같은 보고서 안 반복 · 꼭지당 추측 2번 이상 · 본문 숫자 · 한 꼭지 안 구간 섞임 · 40~59 단정 문장 · 잠긴 단계의 남 수치 · 단어 목록 조사 · 같은 극인데 차이 칸 · 40~59인데 일치 극 문장 · 열쇠가 같은데 다시 실림 · 강점·직설 핵심어 겹침. 자동 점검 통과는 판매 품질이 아니다(사람이 읽는 관문).", "", "| # | 패턴 | 단계 | 사람 | 답 | 일치 | 문제 |", "| --- | --- | --- | --- | --- | --- | --- |"];
 let totalProblems = 0;
-const unreviewed = new Set(C_UNREVIEWED), usedUnreviewed = new Map<string, string[]>();
+const unreviewed = new Set(C_UNREVIEWED), usedUnreviewed = new Map<string, string[]>(), usedFix = new Map<string, Set<string>>();
 for (const c of cases) {
   const r = buildReport({ seed: `p${c.id}`, issueNo: c.issueNo ?? 1, code: "7KQ4P", date: D, mbti: c.mbti, self: c.self, selfWords: [0, 4, 26], sessions: c.sessions, prev: c.prev ?? null });
   const problems = reportProblems(r, c.prev);
@@ -75,9 +75,14 @@ for (const c of cases) {
   summary.push(`| ${c.id} | ${c.what} | ${r.stage} | ${r.people} | ${r.answers} | ${r.agreement ?? "-"} | ${problems.length} |`);
   // 「미정비」 칸(C 창이 정비하지 못해 원문 그대로 · 지금 규칙으로만 거름)을 쓴 곳
   for (const p of r.sections.flatMap(s => s.picks ?? [])) { const path = slotPath(p.replace(/#\d+$/, ""))?.join("."); if (path && unreviewed.has(path)) usedUnreviewed.set(path, [...(usedUnreviewed.get(path) ?? []), c.id.slice(0, 2)]); }
+  for (const p of r.sections.flatMap(s => s.picks ?? [])) { const path = slotPath(p.replace(/#\d+$/, ""))?.join("."); const key = `${path}#${p.split("#")[1]}`; if (!usedFix.has(key)) usedFix.set(key, new Set()); usedFix.get(key)!.add(c.id); }
 }
 summary.push("", `문제 합계: ${totalProblems}`);
-summary.push("", `## 「미정비」 칸 — 뱅크 전체 ${unreviewed.size}칸 중 이 20개에서 쓴 ${usedUnreviewed.size}칸`, "", "원문 그대로 · 지금 규칙(친구 답 전제 · 「이 사람」 · 자리표 거르기)으로만 썼다.", "",
-  ...[...usedUnreviewed].sort().map(([path, ids]) => `- ${path} — ${[...new Set(ids)].join(" · ")}`));
+summary.push("", `## 「미정비」 칸 — 뱅크 전체 ${unreviewed.size}칸 중 이 20개에서 쓴 ${usedUnreviewed.size}칸`, "",
+  ...(unreviewed.size ? ["원문 그대로 · 지금 규칙(친구 답 전제 · 「이 사람」 · 자리표 거르기)으로만 썼다.", "", ...[...usedUnreviewed].sort().map(([path, ids]) => `- ${path} — ${[...new Set(ids)].join(" · ")}`)] : ["없음(C 창 작업 6에서 모두 정비)."]));
+summary.push("", `## 덮어쓰기 표(C_FIX) — ${C_FIX.length}개`, "", ...C_FIX.map(f => {
+  const ids = cases.filter(c => usedFix.get(`${f.path}#${f.n}`)?.has(c.id)).map(c => c.id.slice(0, 2));
+  return `- ${f.path} ${f.n}번: 「${f.from}」 → 「${f.to}」 — 이 20개에서 ${ids.length ? ids.join(" · ") : "나온 곳 없음"}`;
+}));
 writeFileSync(`${OUT}/_checks.md`, summary.join("\n") + "\n");
 console.log(summary.join("\n"));

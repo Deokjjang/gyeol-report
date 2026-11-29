@@ -81,25 +81,25 @@
     "slots": 713,
     "variantsOrig": 2155,
     "variantsV2": 2172,
-    "reviewedSlots": 641,
-    "unreviewedSlots": 72,
-    "unreviewedVariants": 205,
-    "changed": 355,
+    "reviewedSlots": 713,
+    "unreviewedSlots": 0,
+    "unreviewedVariants": 0,
+    "changed": 396,
     "new": 17,
     "opp": 162,
-    "friends": 729,
-    "dup": 208,
+    "friends": 826,
+    "dup": 224,
     "warnSlots": 0,
     "warnVariants": 0
    },
    "reasonCount": {
-    "guess": 268,
-    "cap": 83,
-    "person": 22,
-    "name": 64,
-    "gram": 4,
+    "person": 24,
+    "guess": 296,
+    "cap": 87,
     "fact": 4,
-    "term": 4,
+    "name": 71,
+    "gram": 6,
+    "term": 8,
     "tone": 1
    },
    "pathOneToOne": true,
@@ -110,302 +110,130 @@
     "kept": 9,
     "unreviewed": 0
    },
-   "unreviewed": [
-    {
-     "path": "facets.worry.agree.high",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "facets.worry.agree.low",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "facets.check.agree.high",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "facets.check.agree.low",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "facets.dist.agree.high",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "facets.dist.agree.low",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "facets.mood.agree.high",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "facets.mood.agree.low",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "facets.cope.agree.high",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "facets.cope.agree.low",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "facets.tease.agree.high",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "facets.tease.agree.low",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "facets.selfdp.agree.high",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "facets.selfdp.agree.low",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "facets.adapt.agree.high",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "facets.adapt.agree.low",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.energy.combos.HH",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.energy.combos.HL",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.energy.combos.LH",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.energy.combos.LL",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.relation.combos.HH",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.relation.combos.HL",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.relation.combos.LH",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.relation.combos.LL",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.work.combos.HH",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.work.combos.HL",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.work.combos.LH",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.work.combos.LL",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.thought.combos.HH",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.thought.combos.HL",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.thought.combos.LH",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.thought.combos.LL",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.mind.combos.HH",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.mind.combos.HL",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.mind.combos.LH",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "areas.mind.combos.LL",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "humor.mood",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "humor.cope",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "humor.tease",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "humor.selfdp",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.EI.same.self",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.EI.same.others",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.EI.opposite.self",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.EI.opposite.others",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.EI.slight.self",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.EI.slight.others",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.SN.same.self",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.SN.same.others",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.SN.opposite.self",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.SN.opposite.others",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.SN.slight.self",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.SN.slight.others",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.TF.same.self",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.TF.same.others",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.TF.opposite.self",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.TF.opposite.others",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.TF.slight.self",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.TF.slight.others",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.JP.same.self",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.JP.same.others",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.JP.opposite.self",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.JP.opposite.others",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.JP.slight.self",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "mbti.JP.slight.others",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "verdict",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "johari.open",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "johari.blind",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "johari.hidden",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "attach.secure.self",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "attach.anxious.self",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "attach.avoidant.self",
-     "why": "호출 안 함"
-    },
-    {
-     "path": "attach.fearful.self",
-     "why": "호출 안 함"
-    }
-   ],
+   "unreviewed": [],
    "checkFailed": [],
    "notes": [],
    "cost": {
     "t5": 7.8919,
-    "cumulative": 14.005,
-    "cap": 8
+    "cumulative": 14.6769,
+    "cap": 8,
+    "t6": 0.6719,
+    "t6cap": 2
+   },
+   "t6": {
+    "generatedAt": "2026-11-30 07:47:41",
+    "model": "claude-opus-5-5 (effort medium)",
+    "scope": "작업 5가 「미정비」로 둔 칸만 정비(나머지 칸은 작업 5 그대로)",
+    "order": [
+     "10. MBTI 비교 24",
+     "4. 영역 요약 20",
+     "3. 나와 남의 일치(뒤 8면) 16",
+     "5. 가까운 관계 — 나 4",
+     "6. 유머 대표 스타일 4",
+     "12. 조하리 단어 문장 틀 3",
+     "11. 요약 한 줄 판정 틀 1"
+    ],
+    "counts": {
+     "slots": 72,
+     "variantsOrig": 205,
+     "variantsV2": 205,
+     "reviewedSlots": 72,
+     "unreviewedSlots": 0,
+     "unreviewedVariants": 0,
+     "changed": 41,
+     "new": 0,
+     "opp": 0,
+     "friends": 97,
+     "dup": 16,
+     "warnSlots": 0,
+     "warnVariants": 0
+    },
+    "reasonCount": {
+     "guess": 28,
+     "term": 4,
+     "name": 7,
+     "gram": 2,
+     "person": 2,
+     "cap": 4
+    },
+    "paths": [
+     "mbti.EI.same.self",
+     "mbti.EI.same.others",
+     "mbti.EI.opposite.self",
+     "mbti.EI.opposite.others",
+     "mbti.EI.slight.self",
+     "mbti.EI.slight.others",
+     "mbti.SN.same.self",
+     "mbti.SN.same.others",
+     "mbti.SN.opposite.self",
+     "mbti.SN.opposite.others",
+     "mbti.SN.slight.self",
+     "mbti.SN.slight.others",
+     "mbti.TF.same.self",
+     "mbti.TF.same.others",
+     "mbti.TF.opposite.self",
+     "mbti.TF.opposite.others",
+     "mbti.TF.slight.self",
+     "mbti.TF.slight.others",
+     "mbti.JP.same.self",
+     "mbti.JP.same.others",
+     "mbti.JP.opposite.self",
+     "mbti.JP.opposite.others",
+     "mbti.JP.slight.self",
+     "mbti.JP.slight.others",
+     "areas.energy.combos.HH",
+     "areas.energy.combos.HL",
+     "areas.energy.combos.LH",
+     "areas.energy.combos.LL",
+     "areas.relation.combos.HH",
+     "areas.relation.combos.HL",
+     "areas.relation.combos.LH",
+     "areas.relation.combos.LL",
+     "areas.work.combos.HH",
+     "areas.work.combos.HL",
+     "areas.work.combos.LH",
+     "areas.work.combos.LL",
+     "areas.thought.combos.HH",
+     "areas.thought.combos.HL",
+     "areas.thought.combos.LH",
+     "areas.thought.combos.LL",
+     "areas.mind.combos.HH",
+     "areas.mind.combos.HL",
+     "areas.mind.combos.LH",
+     "areas.mind.combos.LL",
+     "facets.worry.agree.high",
+     "facets.worry.agree.low",
+     "facets.check.agree.high",
+     "facets.check.agree.low",
+     "facets.dist.agree.high",
+     "facets.dist.agree.low",
+     "facets.mood.agree.high",
+     "facets.mood.agree.low",
+     "facets.cope.agree.high",
+     "facets.cope.agree.low",
+     "facets.tease.agree.high",
+     "facets.tease.agree.low",
+     "facets.selfdp.agree.high",
+     "facets.selfdp.agree.low",
+     "facets.adapt.agree.high",
+     "facets.adapt.agree.low",
+     "attach.secure.self",
+     "attach.anxious.self",
+     "attach.avoidant.self",
+     "attach.fearful.self",
+     "humor.mood",
+     "humor.cope",
+     "humor.tease",
+     "humor.selfdp",
+     "johari.open",
+     "johari.blind",
+     "johari.hidden",
+     "verdict"
+    ],
+    "cost": {
+     "t6": 0.6719,
+     "cap": 2
+    }
    }
   }
  },
@@ -13261,47 +13089,77 @@
     "high": [
      {
       "text": "미리 챙기는 쪽이라는 데 나와 친구들이 똑같이 손을 들었어요. 숨길 수 없는 대비력이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
-      "text": "친구들도 이미 알아요. 뭔가 없으면 일단 내 가방부터 찾는다는 걸요.",
-      "flags": null,
-      "changed": false,
+      "text": "친구들도 이미 알 수 있어요. 뭔가 없으면 일단 내 가방부터 찾는다는 걸요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess",
+      "orig": "친구들도 이미 알아요. 뭔가 없으면 일단 내 가방부터 찾는다는 걸요."
      },
      {
       "text": "나도, 친구들도 같은 그림을 그렸어요. 신중함이 안팎으로 한결같으니 믿고 맡기기 좋은 사람이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "low": [
      {
       "text": "일단 부딪히는 쪽이라는 데 나와 친구들의 답이 딱 맞았어요. 겉과 속이 같은 배짱이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": [
+        3
+       ]
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
-      "text": "친구들도 다 알아요. 고민하는 동안 이미 출발해 있다는 걸요.",
-      "flags": null,
-      "changed": false,
+      "text": "친구들도 이미 알고 있을 수 있어요. 고민하는 동안 이미 출발해 있다는 걸요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess",
+      "orig": "친구들도 다 알아요. 고민하는 동안 이미 출발해 있다는 걸요."
      },
      {
       "text": "나도, 친구들도 같은 쪽을 골랐어요. 걱정 없는 얼굴이 연기가 아니라는 게 확인됐어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": [
+        1
+       ]
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    }
@@ -14505,47 +14363,78 @@
     "high": [
      {
       "text": "나도 친구들도 똑같이 봤어요. 마음을 자주 확인하고 챙기는 사람, 숨길 생각도 없고 숨겨지지도 않아요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
-      "text": "이 면은 안팎이 같아요. 다가가는 마음이 그대로 친구들에게 닿고 있어요.",
-      "flags": null,
-      "changed": false,
+      "text": "이 부분은 안팎이 같아요. 다가가는 마음이 그대로 친구들에게 닿고 있어요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "term",
+      "orig": "이 면은 안팎이 같아요. 다가가는 마음이 그대로 친구들에게 닿고 있어요."
      },
      {
-      "text": "친구들도 이미 다 알아요. 연락이 끊기면 먼저 다시 이을 사람이 누군지요.",
-      "flags": null,
-      "changed": false,
+      "text": "친구들도 이미 다 알고 있을 수 있어요. 연락이 끊기면 먼저 다시 이을 사람이 누군지요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess",
+      "orig": "친구들도 이미 다 알아요. 연락이 끊기면 먼저 다시 이을 사람이 누군지요."
      }
     ],
     "low": [
      {
       "text": "나도 친구들도 같은 쪽에 섰어요. 믿고 기다려 주는 여유는 연기가 아니라 진짜였어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": [
+        2
+       ]
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "재촉 없는 편안함이 속에서도 밖에서도 똑같아요. 친구들이 그걸 정확히 알아봤어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": [
+        1
+       ]
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
-      "text": "속마음과 보이는 모습이 꼭 맞아요. 친구들은 {이름} 옆에서 마음 놓고 바빠도 된다는 걸 알아요.",
-      "flags": null,
-      "changed": false,
+      "text": "속마음과 보이는 모습이 꼭 맞아요. 친구들은 옆에서 마음 놓고 바빠도 된다는 걸 알아요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "name",
+      "orig": "속마음과 보이는 모습이 꼭 맞아요. 친구들은 {이름} 옆에서 마음 놓고 바빠도 된다는 걸 알아요."
      }
     ]
    }
@@ -15760,47 +15649,73 @@
     "high": [
      {
       "text": "혼자 정리하는 사람이라는 데 나도 친구들도 같은 답을 냈어요. 숨길 것도 없이 원래 그런 사람이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
-      "text": "내 시간이 넉넉해야 한다는 걸 친구들도 정확히 알아요. 그래서 연락 텀이 길어도 서운해하지 않는 관계예요.",
-      "flags": null,
-      "changed": false,
+      "text": "내 시간이 넉넉해야 한다는 걸 친구들도 정확히 알아요. 그래서 연락 텀이 길어도 서운해하지 않는 관계일 수 있어요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess",
+      "orig": "내 시간이 넉넉해야 한다는 걸 친구들도 정확히 알아요. 그래서 연락 텀이 길어도 서운해하지 않는 관계예요."
      },
      {
-      "text": "혼자 해결한다는 점에서 양쪽이 같은 그림을 그렸어요. 친구들은 이미 그 방식을 존중하고 있어요.",
-      "flags": null,
-      "changed": false,
+      "text": "혼자 해결한다는 점에서 양쪽이 같은 그림을 그렸어요. 친구들은 이미 그 방식을 존중하고 있을 수 있어요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess",
+      "orig": "혼자 해결한다는 점에서 양쪽이 같은 그림을 그렸어요. 친구들은 이미 그 방식을 존중하고 있어요."
      }
     ],
     "low": [
      {
       "text": "기대는 사람이라는 걸 나도 친구들도 똑같이 알아요. 서로 기대는 데 눈치 볼 일이 없어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "속마음을 금방 꺼낸다는 걸 양쪽이 똑같이 봤어요. 친구들은 그 솔직함을 반기는 쪽이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "하루 일을 나누는 게 좋다는 데 나와 친구들 답이 겹쳤어요. 이미 그런 사이로 지내고 있다는 뜻이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    }
@@ -17019,47 +16934,75 @@
     "high": [
      {
       "text": "웃음을 띄우는 쪽이라는 건 나도 친구도 똑같이 봤어요. 숨길 수 없는 분위기 메이커예요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
-      "text": "내가 기억하는 웃긴 모습과 친구들이 기억하는 모습이 그대로 겹쳐요. 무대 체질이 안팎으로 확인됐어요.",
-      "flags": null,
-      "changed": false,
+      "text": "내가 기억하는 웃긴 모습과 친구들이 기억하는 모습이 그대로 겹칠 수 있어요. 무대 체질이 안팎으로 확인됐어요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess",
+      "orig": "내가 기억하는 웃긴 모습과 친구들이 기억하는 모습이 그대로 겹쳐요. 무대 체질이 안팎으로 확인됐어요."
      },
      {
-      "text": "친구들도 먼저 드립 치는 모습을 기억해요. 이건 자기 평가가 아니라 공인이에요.",
-      "flags": null,
-      "changed": false,
+      "text": "친구들도 먼저 드립 치는 모습을 기억할 수 있어요. 이건 자기 평가가 아니라 공인이에요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess",
+      "orig": "친구들도 먼저 드립 치는 모습을 기억해요. 이건 자기 평가가 아니라 공인이에요."
      }
     ],
     "low": [
      {
       "text": "웃어 주는 쪽이라는 건 나도 친구도 똑같이 봤어요. 다들 인정하는 최고의 관객이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
-      "text": "친구들도 리액션 담당으로 기억해요. 웃기는 사람 곁에 꼭 필요한 짝이에요.",
-      "flags": null,
-      "changed": false,
+      "text": "친구들도 리액션 담당으로 기억할 수 있어요. 웃기는 사람 곁에 꼭 필요한 짝이에요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess",
+      "orig": "친구들도 리액션 담당으로 기억해요. 웃기는 사람 곁에 꼭 필요한 짝이에요."
      },
      {
-      "text": "받아 주는 웃음이라는 걸 양쪽이 같게 봤어요. 그 웃음소리를 친구들이 또렷이 기억한다는 뜻이에요.",
-      "flags": null,
-      "changed": false,
+      "text": "받아 주는 웃음이라는 걸 양쪽이 같게 봤어요. 그 웃음소리를 친구들이 또렷이 기억하고 있을 수 있어요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess",
+      "orig": "받아 주는 웃음이라는 걸 양쪽이 같게 봤어요. 그 웃음소리를 친구들이 또렷이 기억한다는 뜻이에요."
      }
     ]
    }
@@ -18290,47 +18233,73 @@
     "high": [
      {
       "text": "힘들 때 웃을 거리를 찾는다는 건 나도 친구들도 똑같이 봤어요. 숨길 수 없는 웃음 체질이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "꼬인 날을 개그로 바꾸는 모습, 양쪽 답이 거의 겹쳤어요. 이건 소문이 아니라 공인된 사실이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
-      "text": "나도 친구들도 같은 장면을 떠올렸어요. 힘든 날에도 먼저 웃는 그 얼굴이요.",
-      "flags": null,
-      "changed": false,
+      "text": "나도 친구들도 같은 장면을 떠올렸을 수 있어요. 힘든 날에도 먼저 웃는 그 얼굴이요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess",
+      "orig": "나도 친구들도 같은 장면을 떠올렸어요. 힘든 날에도 먼저 웃는 그 얼굴이요."
      }
     ],
     "low": [
      {
       "text": "힘들면 진지하게 마주한다는 건 나도 친구들도 똑같이 봤어요. 겉과 속이 같은 정면 승부형이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "무거운 날엔 정색하고 정리하는 모습, 양쪽 답이 거의 겹쳤어요. 친구들도 그 차분함을 정확히 알고 있어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
-      "text": "나도 친구들도 같은 얼굴을 떠올렸어요. 힘든 날 조용히 할 일부터 붙잡는 모습이요.",
-      "flags": null,
-      "changed": false,
+      "text": "나도 친구들도 같은 얼굴을 떠올렸을 수 있어요. 힘든 날 조용히 할 일부터 붙잡는 모습이요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess",
+      "orig": "나도 친구들도 같은 얼굴을 떠올렸어요. 힘든 날 조용히 할 일부터 붙잡는 모습이요."
      }
     ]
    }
@@ -19581,48 +19550,77 @@
    "agree": {
     "high": [
      {
-      "text": "나도 친구들도 콕 찌르는 웃음을 {이름}의 무기로 꼽았어요. 맵다는 걸 서로 알고 웃는 사이예요.",
-      "flags": null,
-      "changed": false,
+      "text": "나도 친구들도 콕 찌르는 웃음을 내 무기로 꼽았어요. 맵다는 걸 서로 알고 웃는 사이예요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "name",
+      "orig": "나도 친구들도 콕 찌르는 웃음을 {이름}의 무기로 꼽았어요. 맵다는 걸 서로 알고 웃는 사이예요."
      },
      {
-      "text": "놀리는 쪽이라는 걸 본인도 친구들도 똑같이 알아요. 박제당한 친구들까지 인정한 셈이에요.",
-      "flags": null,
-      "changed": false,
+      "text": "놀리는 쪽이라는 걸 본인도 친구들도 똑같이 알아요. 박제당했을 수 있는 친구들까지 인정한 셈이에요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess",
+      "orig": "놀리는 쪽이라는 걸 본인도 친구들도 똑같이 알아요. 박제당한 친구들까지 인정한 셈이에요."
      },
      {
       "text": "날 선 입담은 숨길 수 없었나 봐요. 나와 친구들의 답이 같은 곳을 찔렀어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "low": [
      {
-      "text": "나도 친구들도 아무도 안 걸리는 웃음을 골랐어요. {이름}의 다정한 농담은 안팎이 똑같아요.",
-      "flags": null,
-      "changed": false,
+      "text": "나도 친구들도 아무도 안 걸리는 웃음을 골랐어요. 내 다정한 농담은 안팎이 똑같아요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "name",
+      "orig": "나도 친구들도 아무도 안 걸리는 웃음을 골랐어요. {이름}의 다정한 농담은 안팎이 똑같아요."
      },
      {
-      "text": "덮어 주는 쪽이라는 데 나와 친구들의 의견이 딱 맞았어요. 오타 낸 친구들이 증인이에요.",
-      "flags": null,
-      "changed": false,
+      "text": "덮어 주는 쪽이라는 데 나와 친구들의 의견이 딱 맞았어요. 오타 낸 친구들이 증인일 수 있어요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess",
+      "orig": "덮어 주는 쪽이라는 데 나와 친구들의 의견이 딱 맞았어요. 오타 낸 친구들이 증인이에요."
      },
      {
-      "text": "순한 웃음은 연기가 아니었어요. 내가 본 나와 친구들이 본 나가 같은 장면에 서 있어요.",
-      "flags": null,
-      "changed": false,
+      "text": "순한 웃음은 연기가 아니었어요. 내가 본 나와 친구들이 본 내가 같은 장면에 서 있어요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "gram",
+      "orig": "순한 웃음은 연기가 아니었어요. 내가 본 나와 친구들이 본 나가 같은 장면에 서 있어요."
      }
     ]
    }
@@ -20837,47 +20835,74 @@
     "high": [
      {
       "text": "나를 소재로 웃기는 건 나도 친구들도 단번에 인정했어요. 이 부분은 숨길 수도, 숨길 생각도 없는 쪽이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
-      "text": "셀프 개그만큼은 양쪽 답이 거의 똑같았어요. 친구들도 이미 {이름}의 흑역사를 함께 즐기는 관객이에요.",
-      "flags": null,
-      "changed": false,
+      "text": "셀프 개그만큼은 양쪽 답이 거의 똑같았어요. 친구들도 이미 내 흑역사를 함께 즐기는 관객일 수 있어요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess+name",
+      "orig": "셀프 개그만큼은 양쪽 답이 거의 똑같았어요. 친구들도 이미 {이름}의 흑역사를 함께 즐기는 관객이에요."
      },
      {
-      "text": "내가 아는 망가지는 나와 친구들이 본 망가지는 나가 딱 겹쳐요. 그만큼 대놓고, 자주 웃겨 왔다는 뜻이에요.",
-      "flags": null,
-      "changed": false,
+      "text": "내가 아는 망가지는 나와 친구들이 본 망가지는 내가 딱 겹쳐요. 그만큼 대놓고, 자주 웃겨 왔을 수 있어요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "gram+guess",
+      "orig": "내가 아는 망가지는 나와 친구들이 본 망가지는 나가 딱 겹쳐요. 그만큼 대놓고, 자주 웃겨 왔다는 뜻이에요."
      }
     ],
     "low": [
      {
       "text": "나를 웃음 재료로 잘 안 쓴다는 건 나도 친구들도 똑같이 봤어요. 담백함이 겉과 속 모두 한결같아요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
-      "text": "실수 앞에서 조용히 인정하는 모습을 친구들도 그대로 알고 있어요. 의외성은 없지만, 그래서 믿음직해요.",
-      "flags": null,
-      "changed": false,
+      "text": "실수 앞에서 조용히 인정하는 모습을 친구들도 그대로 알고 있을 수 있어요. 의외성은 없지만, 그래서 믿음직해요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess",
+      "orig": "실수 앞에서 조용히 인정하는 모습을 친구들도 그대로 알고 있어요. 의외성은 없지만, 그래서 믿음직해요."
      },
      {
       "text": "흑역사를 서랍에 넣어 두는 습관은 양쪽이 똑같이 짚었어요. 친구들은 그 서랍이 언제 열릴지 은근히 기다리는 중일 수 있어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    }
@@ -22100,47 +22125,73 @@
     "high": [
      {
       "text": "자리마다 바뀌는 모습, 나도 친구들도 똑같이 알고 있어요. 숨긴 적 없는 재주예요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "카멜레온이라는 걸 본인도 친구들도 인정했어요. 맞추는 솜씨가 안팎으로 다 보였어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
-      "text": "나와 친구들이 같은 답을 냈어요. 분위기 따라 달라지는 게 {이름}의 공식 캐릭터예요.",
-      "flags": null,
-      "changed": false,
+      "text": "나와 친구들이 같은 답을 냈어요. 분위기 따라 달라지는 게 내 공식 캐릭터예요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "name",
+      "orig": "나와 친구들이 같은 답을 냈어요. 분위기 따라 달라지는 게 {이름}의 공식 캐릭터예요."
      }
     ],
     "low": [
      {
       "text": "어디서나 같다는 데는 나도 친구들도 이견이 없어요. 앞뒤가 같다는 게 증명된 셈이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "한결같은 모습을 양쪽이 똑같이 봤어요. 안에서 느끼는 그대로 밖에서도 보여요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
-      "text": "나와 친구들 답이 나란히 같은 쪽을 가리켜요. 어느 자리에서 만나도 그 사람이에요.",
-      "flags": null,
-      "changed": false,
+      "text": "나와 친구들 답이 나란히 같은 쪽을 가리켜요. 어느 자리에서 만나도 똑같은 나예요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "person",
+      "orig": "나와 친구들 답이 나란히 같은 쪽을 가리켜요. 어느 자리에서 만나도 그 사람이에요."
      }
     ]
    }
@@ -24509,93 +24560,142 @@
     "HH": [
      {
       "text": "사람 속에서 힘을 얻고, 그 힘으로 앞장까지 서요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "모임에 가면 충전되고, 가는 김에 판까지 짜요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "북적이는 자리가 연료고, 운전대는 직접 잡아요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "HL": [
      {
       "text": "사람 속에서 신나되, 앞자리는 남에게 양보해요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "분위기는 띄우고, 결정은 기꺼이 맡겨요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "모임의 온도는 올리고, 방향은 다른 사람에게 넘겨요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "LH": [
      {
       "text": "혼자 힘을 모았다가, 필요한 순간엔 앞에 나서요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "충전은 조용히 하고, 이끌 때는 확실하게 이끌어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
-      "text": "말수는 적어도, 방향을 정하는 건 대개 이쪽이에요.",
-      "flags": null,
-      "changed": false,
+      "text": "말수는 적어도, 방향을 정하는 건 대개 내 쪽이에요.",
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "person",
+      "orig": "말수는 적어도, 방향을 정하는 건 대개 이쪽이에요."
      }
     ],
     "LL": [
      {
       "text": "혼자서 채우고, 뒤에서 조용히 판을 받쳐요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "앞에 서기보다 뒤에서 빈틈을 메우는 게 편해요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "조용히 충전하고, 티 안 나게 돕는 데 힘을 써요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    }
@@ -24610,93 +24710,145 @@
     "HH": [
      {
       "text": "마음부터 들어 주고, 사람은 일단 믿고 봐요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "상대 편에 먼저 서고, 의심은 나중으로 미뤄요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "들어 주는 귀도, 믿어 주는 마음도 활짝 열려 있어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "HL": [
      {
       "text": "마음은 깊이 들어 주되, 믿음은 천천히 줘요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": [
+        3
+       ]
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "같이 울어 줄 수는 있어도, 다 맡기기까지는 시간이 걸려요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "공감은 빠르고 신뢰는 신중해요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": [
+        1
+       ]
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "LH": [
      {
       "text": "고민을 들으면 방법부터 꺼내고, 상대의 말은 의심 없이 믿어 줘요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "마음을 달래기보다 문제를 풀어 주고, 한번 맡긴 사람은 끝까지 믿어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "따지는 건 문제뿐이에요. 사람은 재지 않고 먼저 믿어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "LL": [
      {
       "text": "해결부터 보고, 믿음은 확인한 만큼만 줘요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "감정보다 사실을 먼저 보고, 말보다 행동을 믿어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "냉정해 보여도, 한번 믿은 사람은 오래 가요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    }
@@ -24711,93 +24863,145 @@
     "HH": [
      {
       "text": "계획을 세우고, 그 계획을 끝까지 밀고 가요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "지도도 직접 그리고, 목적지까지 직접 걸어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "정리하는 손과 끝내는 힘을 둘 다 갖고 있어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "HL": [
      {
       "text": "계획은 꼼꼼히 세우고, 속도는 여유 있게 가요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": [
+        3
+       ]
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "순서는 정해 두되, 서두르지는 않아요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "일정표는 반듯하고, 진행은 느긋해요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": [
+        1
+       ]
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "LH": [
      {
       "text": "계획 없이 시작해도, 한번 붙으면 끝을 봐요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "길은 가면서 찾고, 끝까지 가는 건 확실해요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "즉흥으로 출발해서 완주로 마무리해요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "LL": [
      {
       "text": "흐름 따라 움직이고, 쉬는 맛도 잘 알아요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "계획도 서두름도 없이, 마지막에 몰아서 해내요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "일정에 얽매이지 않고, 여유가 곧 작업 방식이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    }
@@ -24812,93 +25016,141 @@
     "HH": [
      {
       "text": "상상으로 넓히고, 원리로 끝까지 파고들어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "머릿속 세계에도 설계도가 있어야 직성이 풀려요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "느낌으로 끌리고, 이유를 알 때까지 놓지 않아요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "HL": [
      {
       "text": "느낌으로 이해하고, 원리는 건너뛰어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "상상은 끝없고, 설명서는 짧게 넘겨요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "분위기로 빠져들고, 손으로 먼저 익혀요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "LH": [
      {
       "text": "현실에 발을 붙이고, 작동 원리를 캐물어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "보이는 것을 믿되, 왜 그런지는 꼭 알아야 해요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "쓸모를 따지고, 구조까지 뜯어보는 쪽이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "LL": [
      {
       "text": "현실을 보고, 일단 해 보며 배워요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "머릿속보다 눈앞의 것, 설명보다 실전이 먼저예요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "감각으로 판단하고 손으로 바로 확인해요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    }
@@ -24913,93 +25165,142 @@
     "HH": [
      {
       "text": "감정은 바로 보이고, 대비도 미리미리 해요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "얼굴엔 다 드러나고, 가방엔 대비책이 가득해요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "솔직하게 반응하고, 다음 일까지 앞서 챙겨요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "HL": [
      {
       "text": "감정은 바로 드러내고, 걱정은 길게 끌지 않아요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "표정은 솔직하고, 일단 부딪히는 쪽이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "크게 반응하고 빨리 털어 내요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "LH": [
      {
       "text": "겉은 차분하고, 속으로는 대비책을 세워요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
-      "text": "티는 안 나도, 경우의 수는 이미 세어 두었어요.",
-      "flags": null,
-      "changed": false,
+      "text": "티는 안 나도, 경우의 수는 미리 세어 두는 편이에요.",
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess",
+      "orig": "티는 안 나도, 경우의 수는 이미 세어 두었어요."
      },
      {
       "text": "조용히 다스리고, 미리 준비해서 흔들림을 줄여요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "LL": [
      {
       "text": "감정은 차분히 다루고, 일은 일단 부딪혀요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "웬만해선 흔들리지 않고, 걱정보다 실행이 빨라요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "담담하게 받고, 닥치면 그때 풀어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    }
@@ -25011,25 +25312,38 @@
    "when": "확인·거리 둘 다 낮음",
    "self": [
     {
-     "text": "답장이 늦어도 그냥 바쁜가 보다 하고 넘기는 쪽이에요. 기대고 싶을 땐 망설임 없이 기대요. 그래서 {이름} 옆은 숨 쉬기 편한 자리예요. 다만 상대가 불안해할 때 그 마음을 놓칠 수 있어요.",
-     "flags": null,
-     "changed": false,
+     "text": "답장이 늦어도 그냥 바쁜가 보다 하고 넘기는 쪽이에요. 기대고 싶을 땐 망설임 없이 기대요. 그래서 내 옆은 숨 쉬기 편한 자리예요. 다만 상대가 불안해할 때 그 마음을 놓칠 수 있어요.",
+     "flags": {
+      "opp": false,
+      "friends": false,
+      "dup": []
+     },
+     "changed": true,
      "new": false,
-     "reason": "미정비"
+     "reason": "name",
+     "orig": "답장이 늦어도 그냥 바쁜가 보다 하고 넘기는 쪽이에요. 기대고 싶을 땐 망설임 없이 기대요. 그래서 {이름} 옆은 숨 쉬기 편한 자리예요. 다만 상대가 불안해할 때 그 마음을 놓칠 수 있어요."
     },
     {
      "text": "가까운 사이를 시험하지 않고, 혼자 버티지도 않아요. 필요한 만큼 묻고 필요한 만큼 기다리는 쪽이에요. 너무 태평해 보여서 상대가 서운해할 때가 있어요.",
-     "flags": null,
+     "flags": {
+      "opp": false,
+      "friends": false,
+      "dup": []
+     },
      "changed": false,
      "new": false,
-     "reason": "미정비"
+     "reason": ""
     },
     {
      "text": "관계를 날씨처럼 매일 확인하지 않아도 괜찮아요. 힘든 날엔 먼저 전화를 거는 쪽이에요. 이 편안함은 큰 장점이고, 가끔은 확인을 원하는 사람에게 먼저 한마디 건네 주면 더 좋아요.",
-     "flags": null,
+     "flags": {
+      "opp": false,
+      "friends": false,
+      "dup": []
+     },
      "changed": false,
      "new": false,
-     "reason": "미정비"
+     "reason": ""
     }
    ],
    "others": [
@@ -25111,24 +25425,36 @@
    "self": [
     {
      "text": "읽음 표시가 뜨고 답이 없으면 화면을 한 번 더 보는 쪽이에요. 그만큼 관계에 진심이고 작은 변화도 금방 알아채요. 대신 상대의 바쁜 하루가 내 마음을 오래 붙잡기도 해요.",
-     "flags": null,
+     "flags": {
+      "opp": false,
+      "friends": false,
+      "dup": []
+     },
      "changed": false,
      "new": false,
-     "reason": "미정비"
+     "reason": ""
     },
     {
      "text": "좋아하는 사람일수록 괜찮은지 확인하고 싶어져요. 이 마음 덕에 상대는 자주 챙김받는다고 느껴요. 다만 확인이 길어지면 혼자 지치는 쪽은 나예요.",
-     "flags": null,
+     "flags": {
+      "opp": false,
+      "friends": false,
+      "dup": []
+     },
      "changed": false,
      "new": false,
-     "reason": "미정비"
+     "reason": ""
     },
     {
      "text": "가까운 사이에서는 마음을 숨기지 않고 먼저 다가가요. 거리가 생기면 그게 금방 신경 쓰이는 쪽이에요. 기다리는 시간에 할 일 하나를 정해 두면 마음이 덜 흔들려요.",
-     "flags": null,
+     "flags": {
+      "opp": false,
+      "friends": false,
+      "dup": []
+     },
      "changed": false,
      "new": false,
-     "reason": "미정비"
+     "reason": ""
     }
    ],
    "others": [
@@ -25213,24 +25539,36 @@
    "self": [
     {
      "text": "힘든 일이 생기면 혼자 정리부터 하는 쪽이에요. 덕분에 웬만한 일엔 흔들리지 않는 단단함이 있어요. 다만 다 끝난 뒤에 말해서 친구들이 서운해할 때가 있어요.",
-     "flags": null,
+     "flags": {
+      "opp": false,
+      "friends": true,
+      "dup": []
+     },
      "changed": false,
      "new": false,
-     "reason": "미정비"
+     "reason": ""
     },
     {
      "text": "기대기보다 스스로 해결하는 게 더 편해요. 상대를 귀찮게 하지 않으려는 배려이기도 해요. 그래도 가끔은 기대 주는 게 상대에게 선물이 될 수 있어요.",
-     "flags": null,
+     "flags": {
+      "opp": false,
+      "friends": false,
+      "dup": []
+     },
      "changed": false,
      "new": false,
-     "reason": "미정비"
+     "reason": ""
     },
     {
      "text": "가까워질수록 나만의 공간을 챙기는 쪽이에요. 그 공간이 있어야 관계도 오래 가요. 대신 말없이 물러나면 상대는 이유를 몰라 헤맬 때가 있어요.",
-     "flags": null,
+     "flags": {
+      "opp": false,
+      "friends": false,
+      "dup": []
+     },
      "changed": false,
      "new": false,
-     "reason": "미정비"
+     "reason": ""
     }
    ],
    "others": [
@@ -25315,24 +25653,36 @@
    "self": [
     {
      "text": "가까워지고 싶은 마음과 혼자 있고 싶은 마음이 같이 있어요. 그래서 관계를 누구보다 깊게 생각하는 쪽이에요. 다만 다가갔다 물러나는 박자에 상대가 헷갈릴 때가 있어요.",
-     "flags": null,
+     "flags": {
+      "opp": false,
+      "friends": false,
+      "dup": []
+     },
      "changed": false,
      "new": false,
-     "reason": "미정비"
+     "reason": ""
     },
     {
      "text": "연락을 기다리면서도 막상 오면 한 박자 쉬고 답하는 쪽이에요. 관계를 가볍게 다루지 않는 진지함이 있어요. 지금 어느 쪽 마음인지 한마디 알려 주면 상대가 덜 헤매요.",
-     "flags": null,
+     "flags": {
+      "opp": false,
+      "friends": false,
+      "dup": []
+     },
      "changed": false,
      "new": false,
-     "reason": "미정비"
+     "reason": ""
     },
     {
      "text": "가까운 사람에게 마음이 크게 가는데, 그만큼 조심스러워요. 상처 주지도 받지도 않으려고 거리를 재는 쪽이에요. 그 섬세함이 장점이고, 피곤함은 혼자 다 떠안지 않아도 돼요.",
-     "flags": null,
+     "flags": {
+      "opp": false,
+      "friends": false,
+      "dup": []
+     },
      "changed": false,
      "new": false,
-     "reason": "미정비"
+     "reason": ""
     }
    ],
    "others": [
@@ -25415,93 +25765,144 @@
   "mood": [
    {
     "text": "어색한 침묵이 오면 먼저 농담 하나를 던지는 쪽이에요. 덕분에 처음 만난 자리도 금방 풀려요. 다만 분위기를 책임지느라 정작 본인은 못 쉬는 날도 있어요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": false,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    },
    {
-    "text": "웃음으로 자리를 데우는 사람이에요. 그래서 {이름} 있는 모임은 끝나는 시간이 늦어져요. 가끔은 웃기지 않아도 된다는 걸 잊을 때가 있어요.",
-    "flags": null,
-    "changed": false,
+    "text": "웃음으로 자리를 데우는 사람이에요. 그래서 내가 있는 모임은 끝나는 시간이 늦어져요. 가끔은 웃기지 않아도 된다는 걸 잊을 때가 있어요.",
+    "flags": {
+     "opp": false,
+     "friends": false,
+     "dup": []
+    },
+    "changed": true,
     "new": false,
-    "reason": "미정비"
+    "reason": "name",
+    "orig": "웃음으로 자리를 데우는 사람이에요. 그래서 {이름} 있는 모임은 끝나는 시간이 늦어져요. 가끔은 웃기지 않아도 된다는 걸 잊을 때가 있어요."
    },
    {
     "text": "누가 말을 꺼내기 어려워하면 웃음으로 길을 열어 줘요. 이건 누구나 가진 재주가 아니에요. 진지한 얘기가 필요한 순간엔 농담을 한 박자 늦추면 더 좋아요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": false,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    }
   ],
   "cope": [
    {
     "text": "일이 꼬여도 '이거 나중에 얘깃거리다'부터 떠올리는 쪽이에요. 그 힘으로 힘든 날을 버텨요. 다만 웃음 뒤에 진짜 힘든 마음이 묻힐 때가 있어요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": false,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    },
    {
     "text": "최악의 상황에서도 웃긴 구석 하나는 찾아내요. 같이 있는 사람까지 숨통이 트여요. 그래도 웃을 거리를 못 찾는 날엔 그냥 힘들다고 말해도 돼요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": false,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    },
    {
-    "text": "힘든 순간을 농담으로 소화하는 사람이에요. 그래서 회복이 빠른 편이에요. 친구들은 가끔 그 웃음이 괜찮다는 뜻인지 헷갈려해요.",
-    "flags": null,
-    "changed": false,
+    "text": "힘든 순간을 농담으로 소화하는 사람이에요. 그래서 회복이 빠른 편이에요. 친구들은 가끔 그 웃음이 괜찮다는 뜻인지 헷갈려할 수 있어요.",
+    "flags": {
+     "opp": false,
+     "friends": true,
+     "dup": []
+    },
+    "changed": true,
     "new": false,
-    "reason": "미정비"
+    "reason": "guess",
+    "orig": "힘든 순간을 농담으로 소화하는 사람이에요. 그래서 회복이 빠른 편이에요. 친구들은 가끔 그 웃음이 괜찮다는 뜻인지 헷갈려해요."
    }
   ],
   "tease": [
    {
     "text": "정곡을 콕 찌르는 한마디가 장기예요. 다들 속으로만 생각하던 걸 꺼내 줘서 웃음이 터져요. 다만 받는 사람이 그날 기분이 안 좋으면 같은 말도 아프게 들려요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": false,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    },
    {
     "text": "놀리는 말에 애정이 묻어 있는 쪽이에요. 가까운 사이일수록 농담이 날카로워져요. 처음 보는 자리에서는 칼날을 조금 접어 두면 좋아요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": false,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    },
    {
-    "text": "말 한마디로 판을 뒤집는 재치가 있어요. 친구들은 그 순발력을 좋아해요. 대신 웃음 뒤에 상대 표정을 한 번 살피면 농담이 더 오래 사랑받아요.",
-    "flags": null,
-    "changed": false,
+    "text": "말 한마디로 판을 뒤집는 재치가 있어요. 친구들은 그 순발력을 좋아할 수 있어요. 대신 웃음 뒤에 상대 표정을 한 번 살피면 농담이 더 오래 사랑받아요.",
+    "flags": {
+     "opp": false,
+     "friends": true,
+     "dup": []
+    },
+    "changed": true,
     "new": false,
-    "reason": "미정비"
+    "reason": "guess",
+    "orig": "말 한마디로 판을 뒤집는 재치가 있어요. 친구들은 그 순발력을 좋아해요. 대신 웃음 뒤에 상대 표정을 한 번 살피면 농담이 더 오래 사랑받아요."
    }
   ],
   "selfdp": [
    {
     "text": "웃음의 재료를 남이 아니라 내 실수에서 꺼내요. 그래서 누구도 다치지 않는 웃음이 나와요. 다만 너무 자주 낮추면 친구들이 진짜 장점을 놓칠 수 있어요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": true,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    },
    {
     "text": "흑역사를 숨기기보다 무대에 올리는 쪽이에요. 그 솔직함 덕에 다른 사람도 편하게 자기 얘기를 꺼내요. 속상한 일까지 농담으로 넘기진 않아도 돼요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": false,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    },
    {
     "text": "나를 소재로 삼을 줄 아는 여유가 있어요. 자존심보다 웃음을 먼저 챙기는 쪽이에요. 칭찬을 들었을 땐 농담 말고 고맙다고만 해 봐도 좋아요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": false,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    }
   ]
  },
@@ -25874,33 +26275,49 @@
     "self": [
      {
       "text": "입력한 유형과 내 답이 충전하는 방식에서 같은 쪽을 가리켜요. 기운이 어디서 차오르는지는 스스로 꽤 정확히 알고 있어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "에너지 쪽은 군더더기 없이 맞아떨어졌어요. 적어 둔 유형이 괜히 붙인 이름표가 아니었어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "others": [
      {
       "text": "친구들 눈에 비친 모습도 입력한 유형과 한 방향이에요. 이 결은 밖에서 봐도 숨겨지지 않아요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "스스로 아는 유형을 친구들이 그대로 확인해 줬어요. 모임에서 보이는 모습과 속사정이 어긋나지 않아요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    },
@@ -25908,33 +26325,51 @@
     "self": [
      {
       "text": "재밌는 건 여기예요. 입력한 유형과 내 답이 충전 방식에서 반대로 갈렸어요. 유형을 처음 알았을 때와 지금의 내가 달라졌을 수 있어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
-      "text": "적어 둔 유형은 한쪽인데, 장면마다 고른 답은 반대쪽이에요. 이름표보다 실제로 고른 장면이 더 솔직해요.",
-      "flags": null,
-      "changed": false,
+      "text": "적어 둔 유형은 한쪽인데, 상황마다 고른 답은 반대쪽이에요. 이름표보다 실제로 고른 답이 더 솔직해요.",
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "term",
+      "orig": "적어 둔 유형은 한쪽인데, 장면마다 고른 답은 반대쪽이에요. 이름표보다 실제로 고른 장면이 더 솔직해요."
      }
     ],
     "others": [
      {
-      "text": "입력한 유형을 친구들이 들으면 고개를 갸웃할 수 있어요. 친구들 눈에는 정반대 모습이 훨씬 자주 보였거든요.",
-      "flags": null,
-      "changed": false,
+      "text": "입력한 유형을 친구들이 들으면 고개를 갸웃할 수 있어요. 친구들은 나를 정반대 쪽으로 봤거든요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess+cap",
+      "orig": "입력한 유형을 친구들이 들으면 고개를 갸웃할 수 있어요. 친구들 눈에는 정반대 모습이 훨씬 자주 보였거든요."
      },
      {
       "text": "스스로 아는 유형과 친구들 눈이 이 축에서 엇갈렸어요. 친구들은 문이 닫힌 뒤의 모습까지는 볼 일이 없어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    },
@@ -25942,33 +26377,57 @@
     "self": [
      {
       "text": "내 답은 입력한 유형의 반대쪽으로 살짝 발을 걸쳤어요. 거의 가운데라 날마다 다른 쪽을 꺼내 쓰는 편이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": [
+        2
+       ]
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "에너지 축은 경계선 위에 서 있어요. 글자 하나로 묶기엔 혼자도, 여럿도 편한 날이 섞여 있어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": [
+        1
+       ]
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "others": [
      {
       "text": "친구들은 입력한 유형에서 반대쪽으로 한 발 옮겨 봤어요. 크게 틀린 건 아니고 친구 앞에서만 조금 달라지는 정도예요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": [
+        2
+       ]
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "스스로 아는 유형과 친구들 눈이 미세하게 어긋났어요. 친구들과 있는 날엔 반대쪽 모습이 슬쩍 더 나오는 쪽이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": [
+        1
+       ]
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    }
@@ -25980,33 +26439,49 @@
     "self": [
      {
       "text": "끌리는 쪽은 입력한 유형과 내 답이 똑같이 짚었어요. 무엇에 마음이 가는지는 이미 잘 알고 있어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "생각 축은 군말 없이 일치했어요. 적어 둔 유형이 내 취향을 정확히 겨냥하고 있었어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "others": [
      {
       "text": "친구들 눈에도 입력한 유형이 그대로 비쳤어요. 대화 몇 번이면 금방 들키는 결이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "스스로 아는 유형에 친구들이 도장을 한 번 더 찍어 줬어요. 말하는 방식에서 이미 티가 나고 있어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    },
@@ -26014,33 +26489,49 @@
     "self": [
      {
       "text": "입력한 유형과 내 답이 생각 축에서 반대로 나뉘었어요. 유형 설명에 끄덕인 것과 실제 장면에서 고른 게 다를 수 있어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "적어 둔 유형은 한쪽인데, 장면 앞에선 반대쪽 손을 들었어요. 이번엔 지금의 답을 믿어 볼 만해요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "others": [
      {
       "text": "친구들이 본 생각의 결은 입력한 유형의 맞은편이에요. 머릿속 세계는 밖으로 잘 새어 나가지 않는 편이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "스스로 아는 유형과 친구들 눈이 정반대를 가리켜요. 친구들은 내 생각이 아니라 내 말과 행동만 볼 수 있어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    },
@@ -26048,33 +26539,49 @@
     "self": [
      {
       "text": "내 답은 입력한 유형의 반대편 가장자리에 살짝 걸쳤어요. 현실도 상상도 둘 다 손에 쥐고 있는 쪽이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "생각 축은 거의 한가운데예요. 유형 글자보다 '그때그때 꺼내 쓰는 사람'이 더 맞는 설명이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "others": [
      {
       "text": "친구들은 입력한 유형에서 반걸음 비켜선 모습을 봤어요. 한 끗 차이지만 친구들 앞에선 다른 면이 더 자주 나와요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "스스로 아는 유형과 친구들 눈이 살짝 비껴갔어요. 크게 갈린 게 아니라 웃고 넘길 만한 차이예요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    }
@@ -26086,33 +26593,49 @@
     "self": [
      {
       "text": "누가 힘들다고 할 때 먼저 나오는 반응이 입력한 유형과 겹쳐요. 이건 스스로 잘 아는 부분이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "판단 축은 정확히 맞물렸어요. 적어 둔 유형이 내 첫 반응을 제대로 설명하고 있어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "others": [
      {
       "text": "고민을 털어놓으면 어떤 답이 올지 친구들은 이미 알아요. 친구들이 본 모습도 입력한 유형과 나란하거든요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "스스로 아는 유형과 친구들 눈이 나란히 섰어요. 사람을 대하는 방식이 겉과 속이 같아요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    },
@@ -26120,33 +26643,51 @@
     "self": [
      {
       "text": "입력한 유형과 내 답이 판단 축에서 정반대로 섰어요. 실제 장면에선 머리와 마음 중 다른 쪽이 먼저 움직였어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "적어 둔 유형과 반대 답이 나왔어요. 유형 이름보다 내가 고른 장면이 더 나를 닮았어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "others": [
      {
-      "text": "친구들이 받은 첫 반응은 입력한 유형과 결이 달랐어요. 속으로 따지는 것과 겉으로 건네는 것이 다를 수 있어요.",
-      "flags": null,
-      "changed": false,
+      "text": "친구들이 답한 내 첫 반응은 입력한 유형과 결이 달랐어요. 속으로 따지는 것과 겉으로 건네는 것이 다를 수 있어요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess+cap",
+      "orig": "친구들이 받은 첫 반응은 입력한 유형과 결이 달랐어요. 속으로 따지는 것과 겉으로 건네는 것이 다를 수 있어요."
      },
      {
-      "text": "스스로 아는 유형과 친구들 눈이 엇갈렸어요. 친구들이 기억하는 건 내 판단이 아니라 건넨 말의 온도예요.",
-      "flags": null,
-      "changed": false,
+      "text": "스스로 아는 유형과 친구들 눈이 엇갈렸어요. 친구들이 기억하는 건 내 판단이 아니라 건넨 말의 온도일 거예요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess",
+      "orig": "스스로 아는 유형과 친구들 눈이 엇갈렸어요. 친구들이 기억하는 건 내 판단이 아니라 건넨 말의 온도예요."
      }
     ]
    },
@@ -26154,33 +26695,49 @@
     "self": [
      {
       "text": "내 답은 입력한 유형에서 반대쪽으로 반 뼘 기울었어요. 해결책과 위로를 둘 다 챙기는 편이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "판단 축은 거의 가운데예요. 상대에 따라 머리와 마음 중 맞는 쪽을 먼저 꺼내요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "others": [
      {
       "text": "친구 앞에서는 입력한 유형과 다른 반응이 먼저 나올 때가 많아요. 친구들 눈이 반대쪽으로 조금 기울었거든요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "스스로 아는 유형과 친구들 눈이 한 뼘 어긋났어요. 그 한 뼘이 친구들이 받은 나의 다정함이나 단호함이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    }
@@ -26192,33 +26749,49 @@
     "self": [
      {
       "text": "일하는 방식은 입력한 유형과 내 답이 그대로 포개져요. 일정 앞에서의 나는 스스로 잘 알고 있어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "생활 축은 깔끔하게 일치했어요. 적어 둔 유형이 내 하루의 모양을 정확히 그려요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "others": [
      {
       "text": "약속 잡는 모습만 봐도 친구들은 입력한 유형을 맞혀요. 친구들 눈과 내 유형이 같은 곳을 보고 있어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "스스로 아는 유형에 친구들도 고개를 끄덕였어요. 여행 한 번 같이 가면 바로 보이는 부분이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    },
@@ -26226,33 +26799,51 @@
     "self": [
      {
       "text": "입력한 유형과 내 답이 일하는 방식에서 서로 등을 돌렸어요. 되고 싶은 모습과 실제 습관이 다를 수 있어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
-      "text": "적어 둔 유형은 한쪽인데, 장면마다 반대쪽을 골랐어요. 유형 글자보다 오늘의 습관이 더 정직해요.",
-      "flags": null,
-      "changed": false,
+      "text": "적어 둔 유형은 한쪽인데, 상황마다 반대쪽을 골랐어요. 유형 글자보다 오늘의 습관이 더 정직해요.",
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "term",
+      "orig": "적어 둔 유형은 한쪽인데, 장면마다 반대쪽을 골랐어요. 유형 글자보다 오늘의 습관이 더 정직해요."
      }
     ],
     "others": [
      {
-      "text": "입력한 유형을 보여 주면 친구들이 웃음부터 터뜨릴 수 있어요. 친구들은 정반대 모습을 훨씬 많이 봤거든요.",
-      "flags": null,
-      "changed": false,
+      "text": "입력한 유형을 보여 주면 친구들이 웃음부터 터뜨릴 수 있어요. 친구들은 나를 정반대 쪽으로 봤거든요.",
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
+      "changed": true,
       "new": false,
-      "reason": "미정비"
+      "reason": "guess+cap",
+      "orig": "입력한 유형을 보여 주면 친구들이 웃음부터 터뜨릴 수 있어요. 친구들은 정반대 모습을 훨씬 많이 봤거든요."
      },
      {
       "text": "스스로 아는 유형과 친구들 눈이 크게 엇갈렸어요. 친구들 앞에선 머릿속 일정표가 잘 안 보이는 편이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    },
@@ -26260,33 +26851,53 @@
     "self": [
      {
       "text": "입력한 유형과 비교하면 내 답은 반대쪽 문턱을 막 넘었어요. 계획은 세우되 바뀌어도 크게 흔들리지 않는 쪽이에요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "생활 축은 거의 경계예요. 큰 틀만 잡고 나머지는 그날 기분에 맡길 때가 많아요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": false,
+       "dup": []
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ],
     "others": [
      {
       "text": "친구들과 있을 땐 입력한 유형보다 계획이 살짝 헐거워지는 편이에요. 친구들 눈이 딱 그만큼 반대쪽에 가 있어요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": [
+        2
+       ]
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      },
      {
       "text": "스스로 아는 유형과 친구들 눈이 반걸음 어긋났어요. 같이 놀 때만 다른 모드가 켜질 때가 많아요.",
-      "flags": null,
+      "flags": {
+       "opp": false,
+       "friends": true,
+       "dup": [
+        1
+       ]
+      },
       "changed": false,
       "new": false,
-      "reason": "미정비"
+      "reason": ""
      }
     ]
    }
@@ -26295,185 +26906,295 @@
  "verdict": [
   {
    "text": "스스로는 「{내 이름}」 쪽이라고 여기지만, 친구들 눈에는 「{남 이름}」 모습이 더 선명해요.",
-   "flags": null,
+   "flags": {
+    "opp": false,
+    "friends": true,
+    "dup": []
+   },
    "changed": false,
    "new": false,
-   "reason": "미정비"
+   "reason": ""
   },
   {
    "text": "거울 속에서는 「{내 이름}」 모습이 보여요. 친구들 사진 속에서는 「{남 이름}」 모습이 찍혀요.",
-   "flags": null,
+   "flags": {
+    "opp": false,
+    "friends": true,
+    "dup": []
+   },
    "changed": false,
    "new": false,
-   "reason": "미정비"
+   "reason": ""
   },
   {
    "text": "혼자 있을 땐 「{내 이름}」 모습이 켜져요. 문 밖에 나서면 「{남 이름}」 쪽으로 불이 옮겨 가요.",
-   "flags": null,
+   "flags": {
+    "opp": false,
+    "friends": false,
+    "dup": []
+   },
    "changed": false,
    "new": false,
-   "reason": "미정비"
+   "reason": ""
   },
   {
-   "text": "안에서 본 나는 「{내 이름}」 쪽이에요. 밖에서 본 나는 「{남 이름}」 쪽이고, 그 거리만큼 친구들이 모르는 얘기가 있어요.",
-   "flags": null,
-   "changed": false,
+   "text": "안에서 본 나는 「{내 이름}」 쪽이에요. 밖에서 본 나는 「{남 이름}」 쪽이고, 그 거리만큼 친구들이 모르는 얘기가 있을 수 있어요.",
+   "flags": {
+    "opp": false,
+    "friends": true,
+    "dup": []
+   },
+   "changed": true,
    "new": false,
-   "reason": "미정비"
+   "reason": "guess",
+   "orig": "안에서 본 나는 「{내 이름}」 쪽이에요. 밖에서 본 나는 「{남 이름}」 쪽이고, 그 거리만큼 친구들이 모르는 얘기가 있어요."
   },
   {
    "text": "자기소개란에는 「{내 이름}」, 친구들 추천사에는 「{남 이름}」 모습이 적혀 있는 셈이에요.",
-   "flags": null,
+   "flags": {
+    "opp": false,
+    "friends": true,
+    "dup": []
+   },
    "changed": false,
    "new": false,
-   "reason": "미정비"
+   "reason": ""
   },
   {
    "text": "「{남 이름}」 모습은 친구들이 먼저 알아챘어요. 정작 본인은 아직 「{내 이름}」 쪽에 서 있어요.",
-   "flags": null,
+   "flags": {
+    "opp": false,
+    "friends": true,
+    "dup": []
+   },
    "changed": false,
    "new": false,
-   "reason": "미정비"
+   "reason": ""
   },
   {
    "text": "같은 사람을 두고 이름이 둘로 갈렸어요. 내 쪽 답은 「{내 이름}」, 친구 쪽 답은 「{남 이름}」 쪽을 가리켜요.",
-   "flags": null,
+   "flags": {
+    "opp": false,
+    "friends": true,
+    "dup": []
+   },
    "changed": false,
    "new": false,
-   "reason": "미정비"
+   "reason": ""
   },
   {
    "text": "속마음으로 재면 「{내 이름}」 쪽이 앞서요. 보여 준 장면으로 재면 「{남 이름}」 쪽이 이겼어요.",
-   "flags": null,
+   "flags": {
+    "opp": false,
+    "friends": false,
+    "dup": []
+   },
    "changed": false,
    "new": false,
-   "reason": "미정비"
+   "reason": ""
   },
   {
    "text": "스스로 단 이름표는 「{내 이름}」, 친구들이 몰래 바꿔 단 이름표는 「{남 이름}」 쪽이에요.",
-   "flags": null,
+   "flags": {
+    "opp": false,
+    "friends": true,
+    "dup": []
+   },
    "changed": false,
    "new": false,
-   "reason": "미정비"
+   "reason": ""
   },
   {
    "text": "「{내 이름}」 모습으로 집을 나서서 「{남 이름}」 모습으로 친구들 앞에 도착해요. 그 사이 어딘가에서 재밌는 변신이 일어나요.",
-   "flags": null,
+   "flags": {
+    "opp": false,
+    "friends": true,
+    "dup": []
+   },
    "changed": false,
    "new": false,
-   "reason": "미정비"
+   "reason": ""
   }
  ],
  "johari": {
   "open": [
    {
     "text": "「{단어}」은 나도 친구 {n명} 중 {m명}도 골랐어요. 어디서 봐도 같은 얼굴이라 숨길 필요가 없는 모습이에요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": true,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    },
    {
     "text": "「{단어}」 모습은 안팎이 똑같아요. 처음 만난 사람도 금방 알아보는 결이에요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": false,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    },
    {
     "text": "나와 친구들이 「{단어}」에서 만났어요. 이 단어는 내 소개 첫 줄에 써도 아무도 반박 안 해요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": true,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    },
    {
-    "text": "「{단어}」은 굳이 말 안 해도 전달되는 모습이에요. 친구 {n명} 중 {m명}이 같은 칸을 눌렀어요.",
-    "flags": null,
-    "changed": false,
+    "text": "「{단어}」은 굳이 말 안 해도 전달되는 모습이에요. 친구 {n명} 중 {m명}이 같은 단어를 골랐어요.",
+    "flags": {
+     "opp": false,
+     "friends": true,
+     "dup": []
+    },
+    "changed": true,
     "new": false,
-    "reason": "미정비"
+    "reason": "term",
+    "orig": "「{단어}」은 굳이 말 안 해도 전달되는 모습이에요. 친구 {n명} 중 {m명}이 같은 칸을 눌렀어요."
    },
    {
     "text": "스스로도 알고 친구들도 아는 「{단어}」 모습이에요. 관계가 편한 이유가 이런 일치에서 나와요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": true,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    }
   ],
   "blind": [
    {
-    "text": "「{단어}」은 친구 {n명} 중 {m명}이 골랐는데 나는 안 골랐어요. 본인만 이 모습을 과소평가하고 있어요.",
-    "flags": null,
-    "changed": false,
+    "text": "「{단어}」은 친구 {n명} 중 {m명}이 골랐는데 나는 안 골랐어요. 나만 이 모습을 과소평가하고 있을 수 있어요.",
+    "flags": {
+     "opp": false,
+     "friends": true,
+     "dup": []
+    },
+    "changed": true,
     "new": false,
-    "reason": "미정비"
+    "reason": "guess",
+    "orig": "「{단어}」은 친구 {n명} 중 {m명}이 골랐는데 나는 안 골랐어요. 본인만 이 모습을 과소평가하고 있어요."
    },
    {
     "text": "친구들은 「{단어}」 모습을 봤어요. 정작 본인은 너무 자연스러워서 못 알아챈 쪽이에요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": true,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    },
    {
     "text": "「{단어}」은 친구들이 먼저 찾은 장점이에요. 칭찬받으면 손사래 치지 말고 한 번은 그냥 받아도 돼요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": true,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    },
    {
     "text": "나는 안 고른 「{단어}」을 친구 {m명}이 골랐어요. 등 뒤에 붙은 이름표처럼 남들 눈에만 잘 보여요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": true,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    },
    {
-    "text": "「{단어}」 모습이 나도 모르게 밖으로 새어 나오고 있어요. 친구들은 그걸 꽤 좋아하는 눈치예요.",
-    "flags": null,
-    "changed": false,
+    "text": "「{단어}」 모습이 나도 모르게 밖으로 새어 나오고 있어요. 친구들은 그걸 꽤 좋아했을 수 있어요.",
+    "flags": {
+     "opp": false,
+     "friends": true,
+     "dup": []
+    },
+    "changed": true,
     "new": false,
-    "reason": "미정비"
+    "reason": "guess",
+    "orig": "「{단어}」 모습이 나도 모르게 밖으로 새어 나오고 있어요. 친구들은 그걸 꽤 좋아하는 눈치예요."
    }
   ],
   "hidden": [
    {
     "text": "「{단어}」은 나만 골랐어요. 친구들이 아직 못 본 방 하나가 남아 있어요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": true,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    },
    {
     "text": "스스로는 「{단어}」 모습을 알지만 친구들 답엔 없었어요. 꺼내 보여 줄 기회가 적었을 수 있어요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": true,
+     "dup": [
+      4
+     ]
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    },
    {
-    "text": "「{단어}」은 혼자 있을 때 더 선명한 모습이에요. 아무도 모르니 아껴 둔 카드처럼 쓸 수 있어요.",
-    "flags": null,
-    "changed": false,
+    "text": "「{단어}」은 혼자 있을 때 더 선명한 모습일 수 있어요. 아무도 모르니 아껴 둔 카드처럼 써도 돼요.",
+    "flags": {
+     "opp": false,
+     "friends": true,
+     "dup": []
+    },
+    "changed": true,
     "new": false,
-    "reason": "미정비"
+    "reason": "guess+cap",
+    "orig": "「{단어}」은 혼자 있을 때 더 선명한 모습이에요. 아무도 모르니 아껴 둔 카드처럼 쓸 수 있어요."
    },
    {
-    "text": "나만 고른 「{단어}」 모습이 있어요. 친구들은 다른 장면에서 나를 만나 왔어요.",
-    "flags": null,
-    "changed": false,
+    "text": "나만 고른 「{단어}」 모습이 있어요. 친구들은 다른 장면에서 나를 만나 왔을 수 있어요.",
+    "flags": {
+     "opp": false,
+     "friends": true,
+     "dup": [
+      2
+     ]
+    },
+    "changed": true,
     "new": false,
-    "reason": "미정비"
+    "reason": "guess",
+    "orig": "나만 고른 「{단어}」 모습이 있어요. 친구들은 다른 장면에서 나를 만나 왔어요."
    },
    {
     "text": "「{단어}」 쪽은 안에서만 켜지는 불이에요. 가까운 한 명에게만 보여 줘도 관계가 한 칸 깊어져요.",
-    "flags": null,
+    "flags": {
+     "opp": false,
+     "friends": false,
+     "dup": []
+    },
     "changed": false,
     "new": false,
-    "reason": "미정비"
+    "reason": ""
    }
   ]
  }

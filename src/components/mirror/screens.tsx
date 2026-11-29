@@ -18,10 +18,24 @@ export function Wordmark({ size, sweep = false }: { size: "sm" | "lg"; sweep?: b
 }
 
 /* ---------- 로그인 ---------- */
+let relogin: boolean | null = null;
+/**
+ * 인앱 → 기본 브라우저 넘김이 같은 IP 조건에 걸려 잇지 못했는지(서버가 ?handoff=login을 붙인다, src/lib/mirror/api.ts HANDOFF_RELOGIN).
+ * 처음 부를 때 주소에서 지우고 값은 기억한다(로그인 화면이 세션 확인 뒤에 그려져도 안내가 남게).
+ */
+export function takeRelogin(): boolean {
+  if (relogin === null) {
+    const u = new URL(location.href);
+    relogin = u.searchParams.get("handoff") === "login";
+    if (u.searchParams.has("handoff")) { u.searchParams.delete("handoff"); history.replaceState(null, "", u); }
+  }
+  return relogin;
+}
 /** next: 로그인 뒤 돌아올 곳(이 서비스 시작 주소 또는 /me). */
 export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/me"; extra?: ReactNode }) {
   // 이 화면은 브라우저에서만 그려진다(MirrorEntry ssr:false) — 첫 그림에서 바로 판별한다.
   const [inApp] = useState<{ kind: InAppKind; ua: string } | null>(() => { const ua = navigator.userAgent, kind = inAppBrowser(ua); return kind ? { kind, ua } : null; });
+  const [again] = useState(takeRelogin);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   const [handoff, setHandoff] = useState<string | null>(null), [help, setHelp] = useState(false);
   useEffect(() => {
@@ -55,6 +69,7 @@ export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/m
     <div className={s.logoIn}><Wordmark size="lg" sweep /></div>
     <p className={s.tagline}>나의 모든 결</p>
     <div className={s.auth}>
+      {again ? <div className={s.inApp} role="status" data-handoff-relogin><p><b>로그인해서 이어 하기</b></p><p>이 브라우저로는 바로 이어지지 않았어요. 같은 계정으로 로그인하면 그대로 이어져요.</p></div> : null}
       <button className={cx(s.kakao, s.press)} type="button" disabled={busy} onClick={() => start("kakao")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.5 3 2 6.5 2 10.8c0 2.7 1.8 5 4.5 6.5L5.4 21l4.4-2.5c.7.1 1.4.2 2.2.2 5.5 0 10-3.5 10-7.9S17.5 3 12 3Z" /></svg>카카오로 시작하기</button>
       {inApp ? <div className={s.inApp} data-in-app={inApp.kind}>
         <p>Google은 기본 브라우저에서 열려요</p>

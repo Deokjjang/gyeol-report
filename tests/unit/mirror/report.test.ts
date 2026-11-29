@@ -1,7 +1,7 @@
 // 결 보고서 v2: 열림 단계별 꼭지 · 문장 원칙 자동 점검 · 호 발행 규칙 · 지난 호 접기 · 친밀도 3명 미만 숨김.
 import { describe, expect, it } from "vitest";
 import { QUESTIONS, type FacetId } from "../../../src/data/mirror/questions";
-import { C, C_DROPPED, C_UNREVIEWED, type Variant } from "../../../src/data/mirror/reportBank";
+import { C, C_DROPPED, C_FIX, C_UNREVIEWED, type Variant } from "../../../src/data/mirror/reportBank";
 import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
 import { answerCounts, pickRound, type Answer, type Closeness, type FriendSession, type Level } from "../../../src/lib/mirror/measure";
 import { buildReport, fixQuoteJosa, overlap, relOf, issueDue, issueHead, reportLines, reportProblems, reportToText, slotPath, STALE_LINE, type Report } from "../../../src/lib/mirror/report";
@@ -111,10 +111,21 @@ describe("문장 원칙 자동 점검", () => {
     expect(Object.values(C.facets).filter(f => f.gap)).toHaveLength(17);
     expect(C_DROPPED.size).toBe(3);
   });
-  it("뱅크 v2: 변형마다 text · flags(「미정비」 72칸은 null) · 고르기 칸 이름이 뱅크 경로로 풀린다", () => {
-    expect(C_UNREVIEWED).toHaveLength(72);
+  it("뱅크 v2: 변형마다 text · flags(작업 6 뒤 「미정비」 0칸) · 덮어쓰기 표 · 고르기 칸 이름이 뱅크 경로로 풀린다", () => {
+    expect(C_UNREVIEWED).toHaveLength(0);
     const at = (path: string[]) => path.reduce<unknown>((x, k) => (x as Record<string, unknown>)?.[k], C) as Variant[];
-    for (const u of C_UNREVIEWED) expect(at(u.split(".")).every(v => v.flags === null), u).toBe(true);
+    const all: Variant[] = [];
+    const walk = (x: unknown): void => { if (Array.isArray(x)) x.forEach(v => (v && typeof v === "object" && "text" in v ? all.push(v as Variant) : walk(v))); else if (x && typeof x === "object") Object.entries(x).forEach(([k, v]) => k !== "meta" && walk(v)); };
+    walk(C);
+    expect(all.length).toBeGreaterThan(2000);
+    expect(all.filter(v => v.flags === null)).toHaveLength(0);
+    for (const f of C_FIX) {
+      const v = at(f.path.split("."))[f.n - 1];
+      expect(v.text, f.path).toContain(f.to);
+      expect(v.text, f.path).not.toContain(f.from);
+    }
+    expect(at(["facets", "tease", "agree", "high"])[1].text).toBe("놀리는 쪽이라는 걸 본인도 친구들도 똑같이 알아요. 콕 찌르는 농담을 들어 본 친구들까지 인정한 셈이에요.");
+    expect(JSON.stringify(C)).not.toContain("박제당했을 수 있는");
     expect(at(["facets", "soc", "bands", "40-59", "conclusion"])[0].flags).toEqual({ opp: false, friends: false, dup: [3] });
     expect(slotPath("facet:soc:gap.higher.g40.interpret")).toEqual(["facets", "soc", "gap", "higher", "40+", "interpret"]);
     expect(slotPath("mbti:EI:slight.self")).toEqual(["mbti", "EI", "slight", "self"]);

@@ -206,9 +206,9 @@ describe("내 측정", () => {
 });
 
 describe("다른 브라우저로 넘어가기 · 미리 채움 · 계정 정보", () => {
-  it("일회용 토큰(감사 F5 · R4): 해시만 저장 · 기기 쿠키는 옮기지 않음 · 한 번 · 3분 · 같은 IP에서만", async () => {
+  it("일회용 토큰(감사 F5 · R4): 해시만 저장 · 기기 쿠키는 옮기지 않음 · 한 번 · 3분 · 같은 IP에서만(다르면 「로그인해서 이어 하기」)", async () => {
     const f = fakes({ user: null }), device = "E".repeat(43);
-    const mint = async (ip: string | null) => { const m = await (await run(f, "handoff", { method: "POST", body: { next: "/@minji.k" }, cookie: `${DEVICE_COOKIE}=${device}`, ip })).json(); return (m.path as string).slice(m.path.indexOf("?")); };
+    const mint = async (ip: string | null) => { const m = await (await run(f, "handoff", { method: "POST", body: { next: "/start" }, cookie: `${DEVICE_COOKIE}=${device}`, ip })).json(); return (m.path as string).slice(m.path.indexOf("?")); };
     const query = await mint("1.1.1.1");
     // 저장소에는 토큰 원문 · 기기 쿠키 원문 · IP 원문이 없다.
     const row = JSON.stringify([...f.handoffs]);
@@ -217,14 +217,16 @@ describe("다른 브라우저로 넘어가기 · 미리 채움 · 계정 정보"
     expect(row).not.toContain("1.1.1.1");
     expect([...f.handoffs.values()][0].deviceHash).toBe(deviceHash(device));
     const first = await run(f, "handoff", { query, ip: "1.1.1.1" });
-    expect(first.headers.get("location")).toBe(`${ORIGIN}/@minji.k`);
+    expect(first.headers.get("location")).toBe(`${ORIGIN}/start`);
     const set = first.headers.get("set-cookie") ?? "";
     expect(set).toContain(`${HANDOFF_FROM_COOKIE}=${deviceHash(device)}`);
     expect(set).not.toContain(`${DEVICE_COOKIE}=`);
     expect((await run(f, "handoff", { query, ip: "1.1.1.1" })).headers.get("location")).toBe(`${ORIGIN}/`);
-    // 다른 IP(다른 사람에게 보낸 주소) · 3분 지남 · 이상한 토큰 → 첫 화면, 쿠키 없음.
+    // 다른 IP(와이파이 ↔ 데이터 · 다른 사람에게 보낸 주소) → 잇지 않고 돌아갈 화면에 「로그인해서 이어 하기」 표시, 쿠키 없음.
     const other = await run(f, "handoff", { query: await mint("1.1.1.1"), ip: "2.2.2.2" });
-    expect(other.headers.get("location")).toBe(`${ORIGIN}/`);
+    expect(other.headers.get("location")).toBe(`${ORIGIN}/start?handoff=login`);
+    expect(f.handoffs.size).toBe(0);
+    // 3분 지남 · 이상한 토큰 → 첫 화면, 쿠키 없음.
     expect(other.headers.get("set-cookie") ?? "").not.toContain(HANDOFF_FROM_COOKIE);
     const late = await run(f, "handoff", { query: await mint("1.1.1.1"), ip: "1.1.1.1", at: new Date(Date.parse("2026-11-30T03:00:00Z") + (HANDOFF_SECONDS + 1) * 1000).toISOString() });
     expect(late.headers.get("location")).toBe(`${ORIGIN}/`);
@@ -236,9 +238,10 @@ describe("다른 브라우저로 넘어가기 · 미리 채움 · 계정 정보"
     expect(f.devices).toEqual([deviceHash("D".repeat(43)), from]);
     expect(r.headers.get("set-cookie")).toMatch(new RegExp(`${HANDOFF_FROM_COOKIE}=;.*Max-Age=0`, "i"));
   });
-  it("돌아갈 곳은 이 서비스 화면만", () => {
-    expect(["/", "/@minji.k", "/u/minji.k"].map(safeMirrorNext)).toEqual(["/", "/@minji.k", "/u/minji.k"]);
-    expect(["//evil.example", "https://evil.example", "/account", "/@a", 3].map(safeMirrorNext)).toEqual(["/", "/", "/", "/", "/"]);
+  it("돌아갈 곳은 주인 화면만", () => {
+    expect(["/", "/start", "/me"].map(safeMirrorNext)).toEqual(["/", "/start", "/me"]);
+    // 친구 흐름은 넘기지 않는다(덕짱 2-4 답): /@아이디 · /u/아이디도 첫 화면.
+    expect(["//evil.example", "https://evil.example", "/account", "/@minji.k", "/u/minji.k", 3].map(safeMirrorNext)).toEqual(["/", "/", "/", "/", "/", "/"]);
   });
   it("prefill: 출생 칸은 무료 가입에서 비어 있다 · 로그인 전 401", async () => {
     const f = fakes({ snapshot: consented });

@@ -6,7 +6,7 @@
  */
 import { WORDS } from "../../data/mirror/names";
 import { FACETS, FACET_BY_ID, HUMOR_FACETS, MAIN_FACETS, QUESTION_BY_ID, questionsOf, type FacetId, type Question } from "../../data/mirror/questions";
-import { BANNED, C, C_DROPPED, C_REPLACE, DOMAINS, HUMOR_QUIET, MIDDLE_LINE, NAME_LINE, SOLO_VERDICT, VERDICT, type Band5, type DomainKey, type Variant } from "../../data/mirror/reportBank";
+import { BANNED, C, C_DROPPED, DOMAINS, HUMOR_QUIET, MIDDLE_LINE, NAME_LINE, SOLO_VERDICT, VERDICT, type Band5, type DomainKey, type Variant } from "../../data/mirror/reportBank";
 import { hash32 } from "./hash";
 import {
   ATTACHMENT_LABEL, attachment, CLOSENESS_LABEL, counted, focusType, FOCUS_LABEL, friendsSplitAmong, humorStyle, MBTI_AXIS, nameOf, openState, othersScoreMap, othersScores,
@@ -74,7 +74,7 @@ class Picker {
     const fill = (t: string) => Object.entries(vars).reduce((x, [k, v]) => x.split(`{${k}}`).join(v), t).replace(/\s*\{장면\}\s*/g, " ").trim();
     const items: Cand[] = list.map((v, i) => (typeof v === "string" ? { i, text: v, flags: null } : { i, text: v.text, flags: v.flags }));
     const start = hash32(`${this.seed}:${slot}`) % items.length;
-    const ordered = items.map((_, k) => items[(start + k) % items.length]).map(c => ({ ...c, text: fill(C_REPLACE.reduce((x, [a, b]) => x.split(a).join(b), c.text)) })).filter(c => !/\{[^}]+\}/.test(c.text));
+    const ordered = items.map((_, k) => items[(start + k) % items.length]).map(c => ({ ...c, text: fill(c.text) })).filter(c => !/\{[^}]+\}/.test(c.text));
     const pool = opts.noOpp ? ordered.filter(c => !c.flags?.opp) : ordered;
     const solo = pool.filter(c => this.friendStage || !FRIEND_REF.test(c.text));
     // 겹침: 이번 호에 이 칸에서 이미 쓴 변형, 이번 호 · 지난 호에 쓴 변형과 dup로 묶인 변형은 뺀다(다 빠지면 그대로).
@@ -331,6 +331,19 @@ export function buildReport(input: ReportInput): Report {
     const both = [...sw].filter(w => fw.has(w)), onlyFriends = friendWords.filter(w => !sw.has(w)), onlyMe = st.words ? [...sw].filter(w => !fw.has(w)) : [];
     const wordVars = (ws: string[]) => ({ "단어": ws.join("」 · 「"), ...(ws.length === 1 && wordCount.get(ws[0]) && p.total >= 2 ? { "n명": `${p.total}명`, "m명": `${wordCount.get(ws[0])}명` } : {}) });
     const blind = st.full ? MAIN_FACETS.filter(f => rel(f) === "gap").sort((x, y) => Math.abs(delta(y)!) - Math.abs(delta(x)!)) : [];
+    // 「나만 아는 나」(얻기·지키기 + 감각)를 먼저 고른다: 감각 칸은 추측 없는 변형이 적어서, 앞 줄이 꼭지당 추측 1번을 먼저 쓰면 통째로 빠진다.
+    //  보이는 순서는 그대로(열린 나 → 나만 모르는 나 → … → 나만 아는 나).
+    const hiddenDone = S.gain != null && S.guard != null && S.sense != null;
+    let focusJudge = "-", knownOnly: string | null = null;
+    if (hiddenDone) {
+      const g = S.gain!, k = S.guard!, ft = focusType(g, k);
+      focusJudge = isMid(g) && isMid(k) ? "mid" : isMid(g) || isMid(k) ? `near-${ft}` : ft;
+      const sense = P.pick(`sense:${band5(S.sense!)}`, C.sense[band5(S.sense!)]);
+      const focus = focusJudge === "mid" ? MIDDLE_LINE.focus
+        : focusJudge.startsWith("near") ? P.pick("focus-near", [`속마음은 ${FOCUS_LABEL[ft]}에 가까워요.`, `얻기와 지키기로 보면 ${FOCUS_LABEL[ft]} 쪽에 가까워요.`, `잃을 것과 얻을 것 사이에서는 ${FOCUS_LABEL[ft]}에 가까운 편이에요.`])
+          : [P.pick("focus-head", [`속마음은 ${ida(FOCUS_LABEL[ft])}.`, `얻기와 지키기로 보면 ${ida(FOCUS_LABEL[ft])}.`]), P.pick(`focus:${FOCUS_KEY[ft]}`, C.focus[FOCUS_KEY[ft]].variants)].filter(Boolean).join(" ");
+      knownOnly = [focus, sense].filter(Boolean).join(" ");
+    }
     if (st.full) {
       const open = MAIN_FACETS.filter(f => rel(f) === "agree");
       const unknown = MAIN_FACETS.filter(f => S[f] != null && O[f] != null && isMid(S[f]!) && isMid(O[f]!));
@@ -341,16 +354,8 @@ export function buildReport(input: ReportInput): Report {
       if (both.length) { const x = P.pick("johari:open", C.johari.open, wordVars(both)); if (x) lists.push({ label: "열린 나", text: x }); }
       if (onlyFriends.length) { const x = P.pick("johari:blind", C.johari.blind, wordVars(onlyFriends)); if (x) lists.push({ label: "나만 모르는 나", text: x }); }
     }
-    const hiddenDone = S.gain != null && S.guard != null && S.sense != null;
-    let focusJudge = "-";
-    if (hiddenDone) {
-      const g = S.gain!, k = S.guard!, ft = focusType(g, k);
-      focusJudge = isMid(g) && isMid(k) ? "mid" : isMid(g) || isMid(k) ? `near-${ft}` : ft;
-      const focus = focusJudge === "mid" ? MIDDLE_LINE.focus
-        : focusJudge.startsWith("near") ? P.pick("focus-near", [`속마음은 ${FOCUS_LABEL[ft]}에 가까워요.`, `얻기와 지키기로 보면 ${FOCUS_LABEL[ft]} 쪽에 가까워요.`, `잃을 것과 얻을 것 사이에서는 ${FOCUS_LABEL[ft]}에 가까운 편이에요.`])
-          : [P.pick("focus-head", [`속마음은 ${ida(FOCUS_LABEL[ft])}.`, `얻기와 지키기로 보면 ${ida(FOCUS_LABEL[ft])}.`]), P.pick(`focus:${FOCUS_KEY[ft]}`, C.focus[FOCUS_KEY[ft]].variants)].filter(Boolean).join(" ");
-      const sense = P.pick(`sense:${band5(S.sense!)}`, C.sense[band5(S.sense!)]);
-      lists.push({ label: "나만 아는 나", text: [focus, sense].filter(Boolean).join(" ") });
+    if (knownOnly !== null) {
+      lists.push({ label: "나만 아는 나", text: knownOnly });
       if (onlyMe.length) { const x = P.pick("johari:hidden", C.johari.hidden, wordVars(onlyMe)); if (x) lists.push({ label: "나만 고른 말", text: x }); }
     }
     // 맞춤: 85에서는 나와 남을 비교(관계마다 한 눈). 내 점수가 없으면(문항 버전이 바뀜) 뺀다.

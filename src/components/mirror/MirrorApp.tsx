@@ -8,7 +8,7 @@ import { MAIN_QUESTIONS } from "../../data/mirror/questions";
 import { inAppBrowser } from "../../lib/account/inAppBrowser";
 import { hiddenOrder, nameOf, selfOrder, selfScores, SELF_MAIN_COUNT, type Level } from "../../lib/mirror/measure";
 import { copyText, mirrorApi, toSelfAnswers, useHideSiteFooter, type Member, type SessionView } from "./client";
-import { BirthName, FirstLight, HiddenOffer, IntroScreen, Layer, LoginScreen, MILESTONES, ProfileScreen, QuizScreen, SkyScreen, WordsScreen } from "./screens";
+import { BirthName, FirstLight, HiddenOffer, IntroScreen, Layer, LoginScreen, MILESTONES, ProfileScreen, QuizScreen, SkyScreen, takeRelogin, WordsScreen } from "./screens";
 import { Sky, type SkyHandle, type SkyPhase } from "./sky/Sky";
 import { SkyField, type FieldGalaxy, type FieldHandle } from "./sky/SkyField";
 import { Record } from "./record/Record";
@@ -46,6 +46,7 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
 
   useEffect(() => {
     document.documentElement.style.overflow = "hidden"; document.body.style.overflow = "hidden";
+    takeRelogin(); // 넘김이 IP 조건에 걸린 표시(?handoff=login)는 먼저 주소에서 걷어 둔다 — 로그인 화면이 안내한다.
     const q = new URLSearchParams(location.search), h = q.get("h"), ask = q.get("ask") === "1";
     if (ask) history.replaceState(null, "", appPath);
     // 인앱 → 기본 브라우저로 넘어온 경우: 주소의 일회용 토큰으로 이전 기기 상태를 잇는다.

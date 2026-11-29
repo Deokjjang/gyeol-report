@@ -48,9 +48,9 @@ describe("공개 관문 두 개(routes · root)", () => {
   it("로그인 콜백: 이 서비스 시작 주소로 시작한 로그인만 동의 · 프로필을 그 화면이 받는다(\"/\"는 root, /start는 routes) — 상품 · 결제 · 책 · /me는 지금처럼", () => {
     expect(readFileSync("src/app/auth/[action]/route.ts", "utf8")).toMatch(/const mirrorFlow = \(next: string\) => \(next === "\/" && mirrorRootEnabled\(\)\) \|\| \(next === "\/start" && mirrorRoutesEnabled\(\)\);/);
   });
-  it("돌아갈 곳: /start · /me · /products 허용(관문이 닫히면 그 주소가 404), 이 서비스 넘김은 /start · /me · /@아이디만", () => {
+  it("돌아갈 곳: /start · /me · /products 허용(관문이 닫히면 그 주소가 404), 이 서비스 넘김은 / · /start · /me만(친구 주소는 넘기지 않는다)", () => {
     expect(["/start", "/me", "/products", "/report/new?product=saju-mbti-full", "/reports/report_abcdefghijklm"].map(v => safeAccountNext(v))).toEqual(["/start", "/me", "/products", "/report/new?product=saju-mbti-full", "/reports/report_abcdefghijklm"]);
-    expect(["/start", "/me", "/@minji.k", "/u/minji.k", "/", "/products", "https://x.com", "/me/x"].map(safeMirrorNext)).toEqual(["/start", "/me", "/@minji.k", "/u/minji.k", "/", "/", "/", "/"]);
+    expect(["/start", "/me", "/@minji.k", "/u/minji.k", "/", "/products", "https://x.com", "/me/x"].map(safeMirrorNext)).toEqual(["/start", "/me", "/", "/", "/", "/", "/", "/"]);
   });
   it("가린 이메일: 앞 세 글자(짧으면 한 글자)만", () => {
     expect([maskEmail("minji99@kakao.com"), maskEmail("ab@x.com"), maskEmail(null), maskEmail("not-an-email")]).toEqual(["min***@kakao.com", "a***@x.com", null, null]);

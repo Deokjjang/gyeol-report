@@ -73,10 +73,12 @@ export function maskEmail(email: string | null): string | null {
   const keep = m[1].length > 3 ? 3 : 1;
   return `${m[1].slice(0, keep)}***@${m[2]}`;
 }
-/** 다른 브라우저로 넘어간 뒤 돌아갈 곳: 이 서비스 화면만. */
+/** 다른 브라우저로 넘어간 뒤 돌아갈 곳: 주인 화면(/ · /start · /me)만. 친구 흐름은 넘기지 않는다(인앱에서 끝내고, 다른 브라우저는 새 세션 — 덕짱 2-4 답). */
 export function safeMirrorNext(value: unknown): string {
-  return typeof value === "string" && /^\/(?:@[A-Za-z0-9._]{3,20}|u\/[A-Za-z0-9._]{3,20}|start|me)?$/.test(value) ? value : "/";
+  return typeof value === "string" && /^\/(?:start|me)?$/.test(value) ? value : "/";
 }
+/** 넘김이 같은 IP 조건에 걸렸을 때 돌아간 주소에 붙는 표시(?handoff=login): 로그인 화면이 「로그인해서 이어 하기」를 띄운다(조용히 실패하지 않는다). */
+export const HANDOFF_RELOGIN = ["handoff", "login"] as const;
 const isMbti = (v: unknown): v is Mbti => typeof v === "string" && (MBTI_TYPES as readonly string[]).includes(v);
 const isLevel = (v: unknown): v is Level => v === 0 || v === 1 || v === 2 || v === 3;
 
@@ -137,11 +139,13 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
   try {
     // 인앱 → 기본 브라우저(감사 F5 · R4): 기기 쿠키는 옮기지 않는다. 발급한 기기 해시만 잠깐 남겨, 이 브라우저에서 로그인하면 그 기기를 내 기기로 기록한다.
     //  토큰은 해시로만 · 한 번 쓰면 행을 지움 · 3분 · 발급 때와 같은 IP에서만(같은 폰의 인앱 · 기본 브라우저).
+    //  IP가 다르면 잇지 않고 돌아갈 화면에 ?handoff=login을 붙인다(「로그인해서 이어 하기」). 지난 · 쓴 · 이상한 토큰은 첫 화면.
     if (action === "handoff" && request.method === "GET") {
       const token = request.nextUrl.searchParams.get("t") ?? "";
       const done = DEVICE_RE.test(token) ? await store.redeemHandoff(handoffHash(token), now.toISOString()) : null;
-      const ok = !!done && done.ipKey === ipKey && HEX64.test(done.deviceHash);
-      const target = new URL(ok ? safeMirrorNext(done!.next) : "/", request.url);
+      const real = !!done && HEX64.test(done.deviceHash), ok = real && done!.ipKey === ipKey;
+      const target = new URL(real ? safeMirrorNext(done!.next) : "/", request.url);
+      if (real && !ok) target.searchParams.set(...HANDOFF_RELOGIN);
       if (dev && request.headers.get("host")) target.host = request.headers.get("host")!;
       const response = finish(NextResponse.redirect(target, 303));
       if (ok) response.cookies.set(HANDOFF_FROM_COOKIE, done!.deviceHash, { ...cookieOptions, maxAge: 30 * 60 });
