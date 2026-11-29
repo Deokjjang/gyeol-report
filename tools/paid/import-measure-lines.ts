@@ -57,9 +57,9 @@ writeFileSync(join(process.cwd(), "src/data/paid/measure-lines.json"), JSON.stri
 }, null, 1) + "\n");
 const L = ["# 측정 카드 글감 40줄 (P2, 검수 전)", "", `원천: 무료 문장 뱅크 bank.json(${bank.meta.generatedAt}, ${bank.meta.status}). 양 끝 구간에서 골랐다 — 무료 결 보고서와 같은 문장이라 같은 면은 같은 뜻이다. 줄 ${lines.length}/40.`, "",
   "| 면 | 쪽 | 뜻 | 좋은 면 | 과사용(팩폭) | 장면 | 해 볼 것 |", "| --- | --- | --- | --- | --- | --- | --- |",
-  ...(lines as { facet: string; pole: string; side: string; meaning: string; good: string; overuse: string; scene: string; tip?: string }[]).map(x => `| ${FACET_TEXT[x.facet as never].name} | ${x.pole === "high" ? "높음" : "낮음"}(${x.side}) | ${x.meaning} | ${x.good} | ${x.overuse} | ${x.scene} | ${x.tip ?? "—"} |`),
+  ...(lines as { facet: string; pole: string; side: string; meaning: string; good: string; overuse: string; scene: string; tip?: string }[]).map(x => `| ${(FACET_TEXT as Readonly<Record<string, { name: string }>>)[x.facet].name} | ${x.pole === "high" ? "높음" : "낮음"}(${x.side}) | ${x.meaning} | ${x.good} | ${x.overuse} | ${x.scene} | ${x.tip ?? "—"} |`),
   "", "## 메모", "", ...(notes.length ? notes.map(n => `- ${n}`) : ["- 없음(모든 칸을 첫 통과 변형으로 채움)"])];
 writeFileSync(reportPath, L.join("\n") + "\n");
-L.push("", `## 남이 본 나 카드 글감 (${others.length}줄)`, "", "| 면 | 종류 | 문장 |", "| --- | --- | --- |", ...(others as { facet: string; kind: string; text: string }[]).map(x => `| ${FACET_TEXT[x.facet as never].name} | ${x.kind} | ${x.text} |`));
+L.push("", `## 남이 본 나 카드 글감 (${others.length}줄)`, "", "| 면 | 종류 | 문장 |", "| --- | --- | --- |", ...(others as { facet: string; kind: string; text: string }[]).map(x => `| ${(FACET_TEXT as Readonly<Record<string, { name: string }>>)[x.facet].name} | ${x.kind} | ${x.text} |`));
 writeFileSync(reportPath, L.join("\n") + "\n");
 console.log(`lines ${lines.length} · others ${others.length} · notes ${notes.length}`);

@@ -107,7 +107,7 @@ describe("작가 실행기 — 생각만으로 상한 소진(본문 0자)", () =
   const empty = { text: "", finishReason: "length" as const, usage: { inputTokens: 100, cachedInputTokens: 0, outputTokens: 36_000 }, costUsd: 0.43, requestId: "r-empty", observed: { stop: "max_tokens", sent: { maxTokens: 36_000, thinking: "between_tools", effort: null }, blocks: { thinking: { n: 1, chars: 0 } }, firstTextMs: null } };
   const ok = (text: string) => ({ text, finishReason: "complete" as const, usage: { inputTokens: 100, cachedInputTokens: 0, outputTokens: 20_000 }, costUsd: 0.3, requestId: "r-ok" });
   it("4종 작가는 짧은 생각으로 다시 부르지 않는다 — 같은 시도 안에서는 사다리 2단(더 큰 한도, between_tools 그대로)", async () => {
-    const seen: (string | undefined)[] = [];
+    const seen: unknown[] = [];
     const stream: typeof import("@/lib/llm").streamCompletion = async i => { seen.push(i.thinking); if (seen.length === 1) return empty; i.onText?.(full); return ok(full); };
     const r = await runWriter({ brief, provider: "anthropic", model: "claude-sonnet-5-5", apiKey: "k", sink: memorySink(), stream, sleep: async () => undefined });
     expect(seen.every(t => t === undefined)).toBe(true);
@@ -123,7 +123,7 @@ describe("작가 실행기 — 생각만으로 상한 소진(본문 0자)", () =
     expect(applySafetyNet(brief, plan, r.drafts).chapters.every(c => c.source === "deterministic")).toBe(true);
   });
   it("잘린 원고·OpenAI도 짧은 생각(adaptive-low)으로 다시 부르지 않는다(W3 P1: 4종은 사다리·빠진 장 이어 쓰기만)", async () => {
-    const seen: (string | undefined)[] = [];
+    const seen: unknown[] = [];
     const cut = full.slice(0, half);
     const stream: typeof import("@/lib/llm").streamCompletion = async i => { seen.push(i.thinking); if (seen.length === 1) { i.onText?.(cut); return { ...empty, text: cut }; } i.onText?.(full.slice(half)); return ok(full.slice(half)); };
     await runWriter({ brief, provider: "anthropic", model: "claude-sonnet-5-5", apiKey: "k", sink: memorySink(), stream, sleep: async () => undefined });

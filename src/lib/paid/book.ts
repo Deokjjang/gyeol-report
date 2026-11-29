@@ -1,0 +1,41 @@
+/**
+ * paid v1 새 Book(로컬 파일만 — S1 결정 11, 설계안 §7). 운영 표와 섞이지 않는다: 저장소 .cache/paid/books/<bookId>.json(git 밖) + 검토 사본.
+ * 읽기본(md) = 결과지 표(코드) + 원고(근거 표시 지움). 원본(json) = 입력 · 카드 · 판정 · 계획 · 프롬프트 해시 · 모델 · 설정 · 토큰 · 비용 · 시간 · 검사 · 원문.
+ */
+import type { PersonMaterial } from "./assemble";
+import type { CheckResult } from "./check";
+import { readableText } from "./check";
+import type { ChapterPlan } from "./edit";
+import type { WriterInput } from "./prompt";
+import { PAID_WRITER_PROMPT_VERSION } from "./prompt";
+import { resultSheet } from "./sheet";
+import { CROSSWALK_VERSION } from "./crosswalk";
+
+export const PAID_BOOK_FORMAT = "paid-book-v1";
+export type WriterSetting = { readonly name: "A" | "C4"; readonly model: string; readonly thinking: string; readonly effort: string | null; readonly maxTokens: number };
+export const SETTINGS: Readonly<Record<"A" | "C4", WriterSetting>> = {
+  A: { name: "A", model: "claude-sonnet-5-5", thinking: "between_tools", effort: null, maxTokens: 48_000 },
+  C4: { name: "C4", model: "claude-sonnet-5-5", thinking: "adaptive", effort: "high", maxTokens: 128_000 },
+};
+export type WriterRun = { readonly text: string; readonly finish: string; readonly usage: { readonly inputTokens: number; readonly cachedInputTokens: number; readonly outputTokens: number }; readonly thinkingTokens?: number; readonly costUsd: number; readonly ms: number; readonly firstTextMs: number | null; readonly requestId: string | null; readonly stop?: string | null };
+
+export function buildBook(a: { bookId: string; round: string; m: PersonMaterial; plan: readonly ChapterPlan[]; input: WriterInput; setting: WriterSetting; run: WriterRun; check: CheckResult; codeSha: string; useDraft: boolean }) {
+  const { m } = a;
+  const json = {
+    format: PAID_BOOK_FORMAT, bookId: a.bookId, round: a.round, product: "comprehensive", createdAt: new Date().toISOString(),
+    person: { id: m.person.id, callName: m.person.callName, gender: m.person.gender, birth: m.person.birth, mbti: m.person.snapshot?.data.mbti ?? null },
+    time: { policy: m.time.policy, pillars: m.time.pillars, methods: m.time.methods ?? null, chartLines: m.time.chartLines, notes: m.time.notes },
+    snapshot: m.person.snapshot ? { id: m.person.snapshot.id, schema: m.person.snapshot.data.schema, data: m.person.snapshot.data } : null,
+    engines: { saju: { calendarVersion: m.saju.calculationVersion, pillars: m.saju.pillars }, ziwei: m.ziwei ? { calcVersion: m.ziwei.calcVersion, lifePalace: m.ziwei.lifePalace, fiveClass: m.ziwei.fiveClass } : null },
+    versions: { ...m.versions, crosswalk: CROSSWALK_VERSION, prompt: PAID_WRITER_PROMPT_VERSION, code: a.codeSha, useDraft: a.useDraft },
+    cards: m.cards, judgements: m.judgements, plan: a.plan,
+    writer: a.setting, prompt: { inputHash: a.input.hash, systemChars: a.input.system.length, userChars: a.input.user.length },
+    usage: { inputTokens: a.run.usage.inputTokens, cachedInputTokens: a.run.usage.cachedInputTokens, outputTokens: a.run.usage.outputTokens, thinkingTokens: a.run.thinkingTokens ?? null, costUsd: a.run.costUsd, totalMs: a.run.ms, firstTextMs: a.run.firstTextMs, finish: a.run.finish, stop: a.run.stop ?? null, requestId: a.run.requestId },
+    raw: a.run.text, check: a.check,
+  };
+  const sheet = resultSheet(m).markdown;
+  const md = [`# ${a.bookId} — 종합 · ${m.person.id} ${m.person.callName} · 작가 ${a.setting.name}`, "",
+    `- 본문 ${a.check.style.total as number}자 · 비용 $${a.run.costUsd.toFixed(4)} · ${Math.round(a.run.ms / 1000)}초 · 끝 ${a.run.finish} · 검사 후보 ${a.check.blocking}(${Object.entries(a.check.byId).map(([k, v]) => `${k} ${v}`).join(" · ") || "없음"})`, "", "---", "",
+    ...sheet, "---", "", readableText(a.run.text).trim(), ""].join("\n");
+  return { json, md };
+}

@@ -34,7 +34,8 @@ export const MEASURE_AXES: readonly Axis[] = [
 ];
 
 /** 보류(S2 결정 3 — 판정에 쓰지 않는다). 기록만. */
-export const HELD = ["lead~controlNeed", "dist~independence", "worry~riskTaking(-)", "myeongri~ziwei(tag)"] as const;
+export const HELD = ["lead~controlNeed", "dist~independence", "worry~riskTaking(-)"] as const;
+/** 명리 ↔ 자미 태그 연결은 올림(대응표 보충 2026-11-30): 측정 면 없는 축은 둘 다 |값| ≥ 0.5(judge.ts TAG_LINK_MIN). */
 
 /** 측정 면 없는 행동 차원(명리 · 자미 ↔ MBTI 규칙으로만 판정). */
 export const DIM_ONLY = [

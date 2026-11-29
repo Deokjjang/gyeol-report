@@ -68,6 +68,7 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - S3 검수 목록은 P1~P4가 실제로 쓰는 지식 항목만, 전체 목록은 파일로만.
 
 ### 2026-11-30 대응표 보충
+- 명리 ↔ 자미 태그 연결 올림(S2 답 3 수정): 측정 면 없는 축에서도 명리 · 자미 둘 다 |값| ≥ 0.5일 때만 판정. 근거는 각 렌즈 카드(명리 특징 뜻 · 자미 주성 뜻)만, 두 체계를 잇는 이유 문장은 만들지 않음 — 작가는 「두 체계가 같은 쪽/다른 쪽을 가리킨다」까지만(judgement.tagOnly → linkNote). 출처 묶음 명리 1 · 자미 1. 교차 장 판정 수 상한은 상품 편집(edit.ts): 일치 4 · 갈림 3 · 단독 2(순위 = 출처 묶음 수 → 극 렌즈 수, P4 독해 뒤 조정 가능).
 - 명리 ↔ MBTI: fusion 규칙이 없는 특징은 그 항목의 mbtiLinks(유형 · 공명/긴장 · why)를 쓴다. 차원 = 그 항목 dimensionTags 중 |값| 최대, 공명/긴장 → 극 규칙은 fusion과 같게. fusion이 있으면 fusion이 먼저. (src/lib/paid/judge.ts myeongriRules · crosswalk-v1.md 표 C)
 
 ## 남은 것

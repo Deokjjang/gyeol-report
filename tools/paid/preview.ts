@@ -12,12 +12,20 @@ import { STANDARD_PEOPLE } from "@/lib/paid/people";
 import { STAR_NAMES, PALACE_NAMES } from "@/lib/ziwei/ids";
 import { writerKnowledge } from "@/lib/writer/publish";
 import { resultSheet } from "@/lib/paid/sheet";
+import { planComprehensive, type ChapterPlan } from "@/lib/paid/edit";
+import { buildWriterInput } from "@/lib/paid/prompt";
+import { loadKnowledge } from "@/lib/brief/knowledge";
 
 const OUT = join(homedir(), "Desktop", "gyeol-review", "paid-01", "preview");
 const ids = process.argv.slice(2);
 const AS_OF = "2026-11-30";
 
-export function previewMd(m: PersonMaterial): string {
+export function planMd(plan: readonly ChapterPlan[]): string[] {
+  const L = ["## 장 계획 (상품 편집 — 종합)", "", "| 장 | 질문 | 카드(부분) | 판정 |", "| --- | --- | --- | --- |"];
+  for (const ch of plan) L.push(`| ${ch.n}. ${ch.title} | ${ch.questions.join(" / ")} | ${ch.parts.map(p => p.ref).join(", ") || "—"} | ${ch.judgements.join(", ") || "—"} |`);
+  return L;
+}
+export function previewMd(m: PersonMaterial, plan?: readonly ChapterPlan[]): string {
   const p = m.person, L: string[] = [];
   L.push(`# ${p.id} ${p.callName} — 결과지 · 카드 · 판정 미리보기 (API 0)`, "", `${p.note}`, "", "> 측정 글감 40줄 · 지식 보충은 덕짱 검수 전(카드에 「검수 전」 표시) — 생성에 쓰지 않는다.", "");
   L.push(...resultSheet(m).markdown, "");
@@ -34,6 +42,7 @@ export function previewMd(m: PersonMaterial): string {
     const lenses = j.lenses.map(l => `${LENS_NAME[l.lens]} ${l.pole === "+" ? j.poleText["+"] : j.poleText["-"]}(${l.value}; ${l.cards.join(",")})`).join(" · ");
     L.push(`| ${j.id} | ${KIND[j.kind]}${j.selfReportOnly ? " (자기보고만)" : ""} | ${j.axisName} | ${lenses} | ${j.quiet.map(q => LENS_NAME[q]).join(", ") || "—"} | ${j.groups} | ${j.rules.map(r => `${r.source} ${r.kind}`).join(", ") || "—"} | ${j.gap ? `${j.gap.self}→${j.gap.others}` : "—"} |`);
   }
+  if (plan) L.push("", ...planMd(plan));
   return L.join("\n") + "\n";
 }
 function cardMd(c: PaidCard): string[] {
@@ -50,7 +59,10 @@ const version = writerKnowledge().version;
 mkdirSync(OUT, { recursive: true });
 for (const p of STANDARD_PEOPLE.filter(x => !ids.length || ids.includes(x.id))) {
   const m = assemblePerson(p, AS_OF, version);
-  writeFileSync(join(OUT, `${p.id}.md`), previewMd(m));
+  const plan = planComprehensive(m, new Map(loadKnowledge().ontology.dimensions.map(d => [d.id, d.domains as readonly string[]])));
+  writeFileSync(join(OUT, `${p.id}.md`), previewMd(m, plan));
+  const wi = buildWriterInput(m, plan, { useDraft: false });
+  writeFileSync(join(OUT, `${p.id}.writer-input.json`), JSON.stringify({ note: "P4에 보낼 작가 입력(검수 전 글감 뺀 판, useDraft false). 지침은 src/lib/paid/prompt.ts PAID_WRITER_SYSTEM.", hash: wi.hash, chars: { system: wi.system.length, user: wi.user.length }, payload: wi.payload }, null, 1));
   writeFileSync(join(OUT, `${p.id}.json`), JSON.stringify({ person: p.id, time: { pillars: m.time.pillars, chartLines: m.time.chartLines, notes: m.time.notes }, cards: m.cards, judgements: m.judgements, versions: m.versions }, null, 1));
   const kinds = m.judgements.reduce((a, j) => ({ ...a, [j.kind]: (a[j.kind] ?? 0) + 1 }), {} as Record<string, number>);
   console.log(`${p.id}: 카드 ${m.cards.length}(${["measureSelf", "measureOthers", "myeongri", "ziwei", "mbti"].map(l => m.cards.filter(c => c.lens === l).length).join("/")}) · 판정 ${JSON.stringify(kinds)}`);

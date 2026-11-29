@@ -1,0 +1,134 @@
+/**
+ * paid v1 생성 뒤 검사(코드, API 0 — 설계안 §6 · S2 결정 4). 실질 결함 「후보」를 찾는다 — 확정은 사람이 원문으로 한다.
+ * C1 근거 표시 없는 문단 · C2 없는 id / 다른 장 id · C3 시선 장에서 다른 시선 · C4 판정 방향과 반대 서술 · C5 같은 시선 같은 주제 반대 방향(모순 의심)
+ * C6 금지 문장(v5 sentenceViolation · 판정 등급 말 · 유료 내부 말) · C7 시간 모름(시주 · 자미) · C8 엔진 대조(% · 간지 · 별 · MBTI)
+ * C9 깨진 문장 · C10 구조(장 · 결론 줄 · 빈 장) · C11 카드 재사용(컨설팅 2곳 · 책 3번 · 같은 장면/근거 문장 되풀이). S1 문체 수치(기록만).
+ */
+import { brokenSentence } from "@/lib/writer/safety/broken";
+import { exposureHits } from "@/lib/writer/safety/exposure";
+import { fragmentSentence } from "@/lib/writer/safety/p6d";
+import { splitSentences } from "@/lib/writer/safety/patterns";
+import { sentenceViolation, type SafetyFacts } from "@/lib/writer/safety/sentences";
+import { STAR_NAMES, MAJOR_STARS } from "@/lib/ziwei/ids";
+import type { PersonMaterial } from "./assemble";
+import type { ChapterPlan } from "./edit";
+import { FACET_IDS } from "./measure/snapshot";
+
+export type Paragraph = { readonly text: string; readonly cards: readonly string[]; readonly judgements: readonly string[]; readonly conclusion: boolean };
+export type ParsedChapter = { readonly n: number; readonly title: string; readonly paragraphs: readonly Paragraph[] };
+export type Flag = { readonly id: string; readonly chapter: number; readonly paragraph: number; readonly text: string; readonly detail: string };
+export type CheckResult = { readonly blocking: number; readonly byId: Readonly<Record<string, number>>; readonly flags: readonly Flag[]; readonly style: Readonly<Record<string, unknown>> };
+
+const CITE = /\s*\[(?:c:([^\]\s]+))?\s*(?:j:([^\]\s]+))?\]\s*$/;
+/** 원문 → 장 · 문단(근거 표시를 떼어 따로 둔다). ### 소제목 줄은 문단이 아니다. */
+export function parseManuscript(raw: string): ParsedChapter[] {
+  const out: { n: number; title: string; paragraphs: Paragraph[] }[] = [];
+  let buf: string[] = [];
+  const flush = () => {
+    const t = buf.join(" ").trim(); buf = [];
+    if (!t || !out.length) return;
+    const conclusion = t.startsWith("[결론]");
+    const body = conclusion ? t.replace(/^\[결론\]\s*/, "") : t;
+    const m = CITE.exec(body);
+    out[out.length - 1].paragraphs.push({ text: (m ? body.slice(0, m.index) : body).trim(), cards: m?.[1]?.split(",").filter(Boolean) ?? [], judgements: m?.[2]?.split(",").filter(Boolean) ?? [], conclusion });
+  };
+  for (const line of raw.split("\n")) {
+    const h = /^##\s+(\d+)\.\s*(.+)$/.exec(line.trim());
+    if (h) { flush(); out.push({ n: Number(h[1]), title: h[2].trim(), paragraphs: [] }); continue; }
+    if (/^###\s/.test(line.trim()) || !line.trim()) { flush(); continue; }
+    buf.push(line.trim());
+  }
+  flush();
+  return out;
+}
+/** 읽기본: 근거 표시를 지운 원고. */
+export const readableText = (raw: string) => raw.split("\n").map(l => l.replace(CITE, "").replace(/^\[결론\]\s*/, "")).join("\n");
+
+// 주제 양끝 말(작고 보수적인 사전 — 후보만 잡는다).
+const POLE_WORDS: Readonly<Record<string, { "+": RegExp; "-": RegExp }>> = {
+  soc: { "+": /사람 속에서 (힘|충전)|사람이 (곧 )?충전|모일수록 힘/, "-": /혼자(서)? (충전|쉬어야 힘)|혼자 있는 시간이 (곧 )?(배터리|충전)/ },
+  plan: { "+": /계획대로 (움직|해야)|미리 (짜 두|정해 두)는 편/, "-": /흐름(을)? 따라 (움직|가)|즉흥(적|이)/ },
+  emp: { "+": /마음(을)? 먼저|감정(을)? 먼저 (알아|읽)/, "-": /해결(책)?(부터| 먼저)/ },
+  imag: { "+": /상상(력)?(이|으로) (먼저|크)|이야기로 먼저/, "-": /현실(과 감각|적인 쪽)|사실(부터| 먼저)/ },
+  emo: { "+": /감정이 (바로|곧장|그대로) (얼굴|겉|밖)|표정에 (다|바로) (드러|묻어)/, "-": /감정을 (잘 )?(숨기|누르)|차분히 (다루|삭이)/ },
+  drive: { "+": /끝까지 밀어붙|끝을 보는/, "-": /여유를 즐기|느긋하게 (두|가)/ },
+  inq: { "+": /원리를 (끝까지 )?파고|이유를 (끝까지 )?(묻|캐)/, "-": /(일단|바로) 해 보고/ },
+  trust: { "+": /일단 믿고/, "-": /확인하고 (나서 )?믿|하나하나 따져 (보고|본 뒤) 믿/ },
+};
+const LENS_WORDS: Readonly<Record<string, RegExp>> = {
+  measure: /(명리|사주|원국|일주|자미|명반|명궁|MBTI|[EI][NS][TF][JP])/,
+  myeongri: /(자미|명반|명궁|MBTI|[EI][NS][TF][JP]|측정|친구들이 (답|본))/,
+  ziwei: /(명리|사주|원국|일주|MBTI|[EI][NS][TF][JP]|측정|친구들이 (답|본))/,
+  mbti: /(명리|사주|원국|일주|자미|명반|명궁|측정|친구들이 (답|본))/,
+};
+const PAID_INTERNAL = /(대응표|판정 결과|렌즈|quiet|selfReportOnly|극 렌즈|출처 묶음|\bavoid\b|\[c:|\[j:)/;
+const GANJI_KO = (() => { const s = "갑을병정무기경신임계", b = "자축인묘진사오미신유술해"; return Array.from({ length: 60 }, (_, i) => s[i % 10] + b[i % 12]); })();
+
+export function checkBook(raw: string, m: PersonMaterial, plan: readonly ChapterPlan[]): CheckResult {
+  const chapters = parseManuscript(raw), flags: Flag[] = [];
+  const add = (id: string, ch: number, p: number, text: string, detail: string) => flags.push({ id, chapter: ch, paragraph: p, text: text.slice(0, 160), detail });
+  const cardById = new Map(m.cards.map(c => [c.id, c]));
+  const timeKnown = m.time.precision === "exact";
+  const facts: SafetyFacts = { birthTimeKnown: timeKnown, mbti: m.person.snapshot?.data.mbti ?? null, relationship: "unknown", children: "unknown", job: "none" };
+  // C10 구조
+  if (chapters.length !== plan.length) add("C10", 0, 0, "", `장 수 ${chapters.length} ≠ 계획 ${plan.length}`);
+  plan.forEach((p, i) => { const c = chapters[i]; if (!c) return; if (c.n !== p.n || c.title !== p.title) add("C10", c.n, 0, c.title, `장 제목 · 번호가 계획(${p.n}. ${p.title})과 다름`); if (!c.paragraphs.length) add("C10", c.n, 0, "", "빈 장"); });
+  if (!chapters[0]?.paragraphs.some(x => x.conclusion)) add("C10", 1, 0, "", "1장 [결론] 줄 없음");
+  const pctSet = new Set<number>(m.measure ? FACET_IDS.flatMap(f => [m.measure!.facets[f].self?.pct, m.measure!.facets[f].others?.pct].filter((x): x is number => typeof x === "number")) : []);
+  const ganjiOk = new Set<string>([...m.cards.flatMap(c => [String(c.name), String(c.where)])].join(" ").match(new RegExp(GANJI_KO.join("|"), "g")) ?? []);
+  for (const k of ["year", "month", "day", "hour"] as const) { const p = m.saju.pillars[k]; if (p) ganjiOk.add(GANJI_KO[GANJI_KO.findIndex((_, i) => "甲乙丙丁戊己庚辛壬癸"[i % 10] === p.stem && "子丑寅卯辰巳午未申酉戌亥"[i % 12] === p.branch)]); }
+  const starsIn = new Set((m.ziwei?.stars ?? []).map(s => STAR_NAMES[s.id].ko));
+  const lensAt = (c: ChapterPlan) => (["measure", "myeongri", "ziwei", "mbti"].includes(c.id) ? c.id : null);
+  const consultUse = new Map<string, Set<number>>(), allUse = new Map<string, Set<number>>();
+  const poleSeen = new Map<string, { "+": Flag[]; "-": Flag[] }>();
+  const sentencesSeen = new Map<string, number>();
+  chapters.forEach((c, ci) => {
+    const p = plan[ci];
+    const allowed = new Set([...(p?.parts.map(x => x.ref) ?? []), ...(p?.judgements ?? [])]);
+    const lens = p ? lensAt(p) : null;
+    c.paragraphs.forEach((para, pi) => {
+      const where = (id: string, d: string) => add(id, c.n, pi + 1, para.text, d);
+      if (!para.cards.length && !para.judgements.length) where("C1", "근거 표시 없음");
+      for (const id of [...para.cards, ...para.judgements]) if (!allowed.has(id)) where("C2", `이 장에 없는 id ${id}`);
+      for (const id of para.cards) { const base = id.split(".")[0]; (allUse.get(base) ?? allUse.set(base, new Set()).get(base)!).add(c.n); if (p?.id.startsWith("consult-")) (consultUse.get(base) ?? consultUse.set(base, new Set()).get(base)!).add(c.n); }
+      if (lens) {
+        const want = lens === "measure" ? ["measureSelf", "measureOthers"] : [lens];
+        for (const id of para.cards) { const card = cardById.get(id.split(".")[0]); if (card && !want.includes(card.lens)) where("C3", `${lens} 장에서 ${card.lens} 카드 ${id}`); }
+        const mm = para.text.match(LENS_WORDS[lens]); if (mm) where("C3", `${lens} 장에서 다른 시선 말 「${mm[0]}」`);
+      }
+      // C4 · C5: 인용한 카드 시선의 판정 극과 반대 말(갈림 판정을 인용한 문단은 뺀다).
+      const citesSplit = para.judgements.some(j => m.judgements.find(x => x.id === j)?.kind === "split" || m.judgements.find(x => x.id === j)?.kind === "gap");
+      if (!citesSplit) for (const id of para.cards) {
+        const card = cardById.get(id.split(".")[0]); if (!card) continue;
+        for (const j of m.judgements) {
+          const lr = j.lenses.find(l => l.lens === card.lens); const words = POLE_WORDS[j.axis];
+          if (!lr || !words) continue;
+          const opp = lr.pole === "+" ? "-" : "+";
+          if (words[opp].test(para.text)) where("C4", `${j.axisName}: ${card.lens} 판정은 「${j.poleText[lr.pole === "+" ? "+" : "-"]}」인데 반대 말`);
+          for (const pole of ["+", "-"] as const) if (words[pole].test(para.text)) { const k = `${card.lens}:${j.axis}`; const e = poleSeen.get(k) ?? { "+": [], "-": [] }; e[pole].push({ id: "C5", chapter: c.n, paragraph: pi + 1, text: para.text.slice(0, 160), detail: k }); poleSeen.set(k, e); }
+        }
+      }
+      for (const s of splitSentences(para.text)) {
+        const v = sentenceViolation(s, facts); if (v) where("C6", `${v}: ${s}`);
+        for (const h of exposureHits(s)) where("C6", `등급 말 ${h.text}: ${s}`);
+        const pi2 = s.match(PAID_INTERNAL); if (pi2) where("C6", `내부 말 「${pi2[0]}」: ${s}`);
+        const b = brokenSentence(s); if (b) where("C9", `${b.kind}: ${s}`);
+        if (fragmentSentence(s)) where("C9", `조각 문장: ${s}`);
+        if (s.length >= 20) { const k = s.replace(/\s+/g, ""); sentencesSeen.set(k, (sentencesSeen.get(k) ?? 0) + 1); if (sentencesSeen.get(k) === 2) where("C11", `같은 문장 되풀이: ${s}`); }
+        for (const pct of [...s.matchAll(/(\d{1,3})%/g)].map(x => Number(x[1]))) if (!pctSet.has(pct)) where("C8", `스냅샷에 없는 % ${pct}: ${s}`);
+        for (const g of s.match(new RegExp(`(${GANJI_KO.join("|")})(일주|대운|년|월|일|시)`, "g")) ?? []) if (!ganjiOk.has(g.slice(0, 2))) where("C8", `원국 · 대운에 없는 간지 ${g}: ${s}`);
+        for (const star of MAJOR_STARS.map(x => STAR_NAMES[x].ko)) if (new RegExp(`${star}(성|별|이|가|은|는|의)`).test(s) && !starsIn.has(star)) where("C8", `명반에 없는 별 ${star}: ${s}`);
+        for (const t of s.match(/\b[EI][NS][TF][JP]\b/g) ?? []) if (t !== m.person.snapshot?.data.mbti) where("C8", `다른 MBTI ${t}: ${s}`);
+        if (!timeKnown && /(자미|명반|명궁|주성|시주|태어난 시(각|간)의 기둥)/.test(s)) where("C7", `시간 모름인데: ${s}`);
+      }
+    });
+  });
+  for (const [k, e] of poleSeen) if (e["+"].length && e["-"].length) add("C5", e["+"][0].chapter, e["+"][0].paragraph, e["+"][0].text, `${k} 양쪽 말이 다 나옴(${e["-"][0].chapter}장 ${e["-"][0].paragraph}문단과)`);
+  for (const [id, s] of consultUse) if (s.size > 2) add("C11", [...s][0], 0, id, `카드 ${id} 컨설팅 ${s.size}곳`);
+  for (const [id, s] of allUse) if (s.size > 3) add("C11", [...s][0], 0, id, `카드 ${id} 책 ${s.size}곳`);
+  if (!timeKnown && plan.some(p => p.id === "ziwei")) add("C7", 0, 0, "", "시간 모름인데 자미 장이 계획에 있음");
+  const byId: Record<string, number> = {};
+  for (const f of flags) byId[f.id] = (byId[f.id] ?? 0) + 1;
+  const style = { chars: chapters.map(c => ({ n: c.n, chars: c.paragraphs.reduce((a, x) => a + x.text.length, 0), paragraphs: c.paragraphs.length })), total: chapters.reduce((a, c) => a + c.paragraphs.reduce((b, x) => b + x.text.length, 0), 0) };
+  return { blocking: flags.length, byId, flags, style };
+}

@@ -21,7 +21,10 @@ export type ChapterPlan = {
 export const CONSULT_AREAS: readonly Area[] = ["work", "money", "love", "rel", "mind"];
 export const CARD_CONSULT_MAX = 2;
 export const CONSULT_PARTS_MAX = 5;
-export const SOLO_MAX = 3;
+export const SOLO_MAX = 2;
+/** 교차 장 판정 수 상한(대응표 보충 — 상품 편집에서 지킨다): 일치 4 · 갈림 3 · 단독 2. 순위는 출처 묶음 수 → 극 렌즈 수. */
+export const AGREE_MAX = 4;
+export const SPLIT_MAX = 3;
 
 const FACET_AREA: Readonly<Record<string, Area>> = { 에너지: "rel", 관계: "rel", 일: "work", 생각: "mind", 마음: "mind", "가까운 관계": "love", 유머: "rel", 맞춤: "rel", "나만 아는 나": "mind" };
 const DIM_AREA: Readonly<Record<string, Area>> = { work: "work", study: "work", money: "money", love: "love", marriage: "love", relationships: "rel", alone: "mind" };
@@ -32,14 +35,15 @@ export function judgementAreas(j: Judgement, dimDomains: ReadonlyMap<string, rea
   const out = new Set<Area>();
   if (ax?.facet) out.add(FACET_AREA[FACET_TEXT[ax.facet].group] ?? "mind");
   const dim = ax?.dim ?? (j.axis.startsWith("dim:") ? j.axis.slice(4) : null);
-  if (!ax && j.kind === "gap") out.add(FACET_AREA[FACET_TEXT[j.axis as never]?.group] ?? "mind");
+  if (!ax && j.kind === "gap") out.add(FACET_AREA[(FACET_TEXT as Readonly<Record<string, { group: string }>>)[j.axis]?.group ?? ""] ?? "mind");
   for (const d of dim ? dimDomains.get(dim) ?? [] : []) { const a = DIM_AREA[d]; if (a && out.size < 2) out.add(a); }
   return [...out];
 }
 
 export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<string, readonly string[]>): ChapterPlan[] {
   const byLens = (l: PaidCard["lens"]) => m.cards.filter(c => c.lens === l).map(c => ({ ref: c.id, card: c.id, part: "core" as const }));
-  const cross = m.judgements.filter(j => j.kind === "agree" || j.kind === "split");
+  const byRank = (a: Judgement, b: Judgement) => b.groups - a.groups || b.lenses.length - a.lenses.length || a.id.localeCompare(b.id);
+  const cross = [...m.judgements.filter(j => j.kind === "agree").sort(byRank).slice(0, AGREE_MAX), ...m.judgements.filter(j => j.kind === "split").sort(byRank).slice(0, SPLIT_MAX)];
   const solos = m.judgements.filter(j => j.kind === "solo").slice(0, SOLO_MAX);
   const gaps = m.judgements.filter(j => j.kind === "gap");
   const top = m.judgements.filter(j => j.kind === "agree").sort((a, b) => b.groups - a.groups || b.lenses.length - a.lenses.length).slice(0, 3);

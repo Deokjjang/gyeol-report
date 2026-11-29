@@ -7,7 +7,8 @@
  * 판정: 중간인 렌즈만 빼고 극 렌즈가 2개 이상이면 일치 / 갈림, 하나면 단독. 나와 남의 차이(20점)는 따로(갈림에 남 렌즈가 끼면 그 판정에 붙인다).
  * 「확실한 결」 순위 = 출처 묶음 수(자기보고 = 측정-나 + MBTI · 남 · 명리 · 자미). 자기보고만 같은 쪽이면 selfReportOnly.
  * 규칙(fusion · 자미 MBTI)은 판정과 같은 쪽일 때만 근거로 붙인다. 명리 ↔ MBTI(대응표 보충 2026-11-30): 그 특징에 이 유형의 fusion 규칙이 있으면 fusion만,
- * 없으면 그 항목의 mbtiLinks(대상 = 이 유형, 공명/긴장, why)를 쓴다 — 차원은 그 항목 dimensionTags 중 |값|이 가장 큰 것, 공명/긴장 → 극 규칙은 fusion과 같다. 명리 ↔ 자미 태그만의 연결은 쓰지 않는다(보류) — 행동 차원 축은 MBTI가 규칙으로 낄 때만.
+ * 없으면 그 항목의 mbtiLinks(대상 = 이 유형, 공명/긴장, why)를 쓴다 — 차원은 그 항목 dimensionTags 중 |값|이 가장 큰 것, 공명/긴장 → 극 규칙은 fusion과 같다. 명리 ↔ 자미 태그 연결(대응표 보충 2026-11-30, S2 답 3 수정): 측정 면 없는 축에서는 MBTI가 규칙으로 끼거나, 명리 · 자미 둘 다 |값| ≥ 0.5일 때만 두 렌즈를 쓴다.
+ * 규칙 없이 두 태그만으로 이은 판정은 tagOnly — 작가는 「두 체계가 같은 쪽/다른 쪽을 가리킨다」까지만 쓴다(잇는 이유 문장 없음).
  */
 import type { FusionRule } from "@/data/knowledge-v5/schema";
 import { MEASURE_AXES, DIM_ONLY, axisOfDim, type Axis } from "./crosswalk";
@@ -17,6 +18,8 @@ import { STRENGTH_WEIGHT, type CardDraft, type Lens } from "./cards/types";
 
 export const TAG_MIN = 0.3;
 export const NET_POLE = 0.4;
+/** 측정 면 없는 축에서 명리 ↔ 자미 태그만으로 판정할 때의 문턱(둘 다). */
+export const TAG_LINK_MIN = 0.5;
 export type Pole = "+" | "-" | "mid";
 export type LensReading = { readonly lens: Lens; readonly pole: Pole; readonly value: number; readonly cards: readonly string[] };
 export type RuleRef = { readonly id: string; readonly source: "fusion" | "mbtiLink" | "ziwei-mbti"; readonly kind: "resonance" | "tension"; readonly why: string; readonly scene?: string };
@@ -35,6 +38,8 @@ export type Judgement = {
   readonly selfReportOnly: boolean;
   readonly rules: readonly RuleRef[];
   readonly gap?: { readonly facet: FacetId; readonly self: number; readonly others: number; readonly othersHigher: boolean };
+  /** 명리 ↔ 자미 태그만으로 이은 판정(규칙 · 측정 없음) — 같은/다른 쪽을 가리킨다까지만. */
+  readonly tagOnly?: boolean;
   readonly friendsSplit?: boolean;
 };
 
@@ -72,7 +77,7 @@ export type JudgeInput = {
 export function myeongriRules(inp: Pick<JudgeInput, "fusion" | "mbtiLinks" | "mbti">, c: Pick<CardDraft, "key" | "tags">): (RuleRef & { readonly dimension: string })[] {
   if (!inp.mbti) return [];
   const fusion = (inp.fusion.get(c.key) ?? []).filter(r => r.mbtiTarget === inp.mbti && (r.kind === "resonance" || r.kind === "tension"));
-  if (fusion.length) return fusion.map(r => ({ id: r.id, source: "fusion" as const, kind: r.kind as "resonance" | "tension", why: r.why, ...(r.scene ? { scene: r.scene.broad ?? r.scene.text } : {}), dimension: r.dimension }));
+  if (fusion.length) return fusion.filter(r => r.dimension).map(r => ({ id: r.id, source: "fusion" as const, kind: r.kind as "resonance" | "tension", why: r.why, ...(r.scene ? { scene: r.scene.broad ?? r.scene.text } : {}), dimension: r.dimension as string }));
   const links = (inp.mbtiLinks.get(c.key) ?? []).filter(l => l.target === inp.mbti && (l.kind === "resonance" || l.kind === "tension"));
   const top = Object.entries(c.tags).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]) || a[0].localeCompare(b[0]))[0]?.[0];
   if (!links.length || !top) return [];
@@ -118,10 +123,11 @@ export function judge(inp: JudgeInput): Judgement[] {
     if (ax.mbti && inp.mbti) readings.push({ lens: "mbti", pole: inp.mbti.includes(ax.mbti.plus) ? "+" : "-", value: inp.mbti.includes(ax.mbti.plus) ? 1 : -1, cards: [inp.mbti] });
     else if (ax.dim) { const r = ruleMbti(inp, ax.dim, ax.dimSign ?? 1, my, zw); if (r.reading) readings.push(r.reading); rules = r.rules; }
     const measureLinked = Boolean(ax.facet);
-    // 행동 차원 축(측정 면 없음)은 MBTI가 규칙으로 낄 때만 명리 · 자미를 쓴다(명리 ↔ 자미 태그만의 판정 금지).
+    // 행동 차원 축(측정 면 없음): MBTI가 규칙으로 끼거나, 명리 · 자미 둘 다 |값| ≥ 0.5일 때만 두 렌즈를 쓴다(대응표 보충).
     const mbtiIn = readings.some(r => r.lens === "mbti" && r.pole !== "mid");
-    if (my && (measureLinked || mbtiIn)) readings.push(my);
-    if (zw && (measureLinked || mbtiIn)) readings.push(zw);
+    const tagLink = !measureLinked && !mbtiIn && my !== null && zw !== null && Math.abs(my.value) >= TAG_LINK_MIN && Math.abs(zw.value) >= TAG_LINK_MIN;
+    if (my && (measureLinked || mbtiIn || tagLink)) readings.push(my);
+    if (zw && (measureLinked || mbtiIn || tagLink)) readings.push(zw);
     const P = readings.filter(r => r.pole !== "mid"), quiet = readings.filter(r => r.pole === "mid").map(r => r.lens);
     if (!P.length) continue;
     const poleText = ax.facet ? { "+": FACET_TEXT[ax.facet].high, "-": FACET_TEXT[ax.facet].low } : { "+": inp.dimPoles.get(ax.dim!)?.plus ?? "+", "-": inp.dimPoles.get(ax.dim!)?.minus ?? "-" };
@@ -138,7 +144,7 @@ export function judge(inp: JudgeInput): Judgement[] {
       }
     }
     const groups = new Set(P.map(r => GROUP[r.lens])).size;
-    out.push({ kind, axis: ax.id, axisName: ax.facet ? ax.name : inp.dimPoles.get(ax.dim!)?.name ?? ax.name, poleText, lenses: P, quiet, groups, selfReportOnly: kind === "agree" && groups === 1 && P.every(r => GROUP[r.lens] === "self"), rules: dedupe(rules), ...(friendsSplit ? { friendsSplit } : {}) });
+    out.push({ kind, axis: ax.id, axisName: ax.facet ? ax.name : inp.dimPoles.get(ax.dim!)?.name ?? ax.name, poleText, lenses: P, quiet, groups, selfReportOnly: kind === "agree" && groups === 1 && P.every(r => GROUP[r.lens] === "self"), rules: dedupe(rules), ...(friendsSplit ? { friendsSplit } : {}), ...(tagLink ? { tagOnly: true } : {}) });
   }
   // 나와 남의 차이(20점): 갈림에 남 렌즈가 끼어 있으면 그 판정에 붙이고, 아니면 따로 하나.
   if (inp.measure) for (const f of Object.values(inp.measure.facets)) {

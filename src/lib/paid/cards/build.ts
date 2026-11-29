@@ -76,7 +76,7 @@ export function ziweiDrafts(chart: ZiweiChart, zk: ZiweiKnowledge, version: stri
     const s = zk.stars.get(id);
     if (!s) return null;
     return {
-      lens: "ziwei", key: `zw:star:${id}`, name: `${STAR_NAMES[id as never]?.ko ?? s.name}(${s.easyName})`, where, basis: { star: id, role, ...extra }, tags: s.dimensionTags,
+      lens: "ziwei", key: `zw:star:${id}`, name: `${(STAR_NAMES as Readonly<Record<string, { ko: string }>>)[id]?.ko ?? s.name}(${s.easyName})`, where, basis: { star: id, role, ...extra }, tags: s.dimensionTags,
       strength: weight >= 1 ? "strong" : weight >= 0.6 ? "medium" : "weak", salience: 3 * weight,
       meaning: s.meaning, image: s.image, good: [s.forYou.base, ...s.strengths].slice(0, 4), overuse: [...s.overuse, s.shadow].slice(0, 4),
       scenes: scenesOf(s.scenes as never), source: { db: "knowledge-v5/ziwei", version },

@@ -6,7 +6,7 @@
 import { calculateCustomerDayun } from "@/lib/saju/customerDayun";
 import { FIVE_CLASS_INFO, PALACE_NAMES, STAR_NAMES } from "@/lib/ziwei/ids";
 import type { PersonMaterial } from "./assemble";
-import { FACET_IDS, FACET_TEXT, HIDDEN_FACETS } from "./measure/snapshot";
+import { FACET_IDS, FACET_TEXT, HIDDEN_FACETS, type FacetId } from "./measure/snapshot";
 
 const EL: Readonly<Record<string, string>> = { WOOD: "목", FIRE: "화", EARTH: "토", METAL: "금", WATER: "수" };
 const MUT: Readonly<Record<string, string>> = { rok: "화록", gwon: "화권", gwa: "화과", gi: "화기" };
@@ -72,7 +72,7 @@ export function resultSheet(m: PersonMaterial, asOfYear = 2026) {
   if (mbti && m.measure) {
     const AX: Record<string, [string, boolean]> = { E: ["soc", true], I: ["soc", false], N: ["imag", true], S: ["imag", false], F: ["emp", true], T: ["emp", false], J: ["plan", true], P: ["plan", false] };
     md.push("### MBTI와 측정 (글자 축)", "", "| 글자 | 면 | 나 | 남 |", "| --- | --- | --- | --- |");
-    for (const l of mbti) { const [f, high] = AX[l]; const r = m.measure.facets[f as never]; md.push(`| ${l} | ${FACET_TEXT[f as never].name}(${high ? "높은 쪽" : "낮은 쪽"}) | ${r.self ? `${r.self.pct}%` : "—"} | ${r.others ? `${r.others.pct}%` : "—"} |`); }
+    for (const l of mbti) { const [f0, high] = AX[l]; const f = f0 as FacetId; const r = m.measure.facets[f]; md.push(`| ${l} | ${FACET_TEXT[f].name}(${high ? "높은 쪽" : "낮은 쪽"}) | ${r.self ? `${r.self.pct}%` : "—"} | ${r.others ? `${r.others.pct}%` : "—"} |`); }
     md.push("");
   }
   return { markdown: md, dayun: dy, four, elements };

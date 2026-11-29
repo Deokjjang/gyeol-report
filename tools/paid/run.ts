@@ -1,0 +1,85 @@
+/**
+ * paid v1 생성 회차(P4 · P5) — 책 1권 = 작가 1회, 재시도 없음. 모든 호출은 tools/llm/budget.ts 관문(범위 paid-v1, 회차 상한은 코드로).
+ *   NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round r1 --budget 3 --book P1:A --book P2:A … [--use-draft] [--dry]
+ * --dry: 가짜 작가(호출 0, 장마다 받은 id를 그대로 인용하는 문단)로 편집 · 프롬프트 · 검사 · 저장 흐름만 시험한다(원장은 LLM_CACHE_DIR 임시).
+ * 저장: .cache/paid/books/<round>-<인물>-<설정>.json · ~/Desktop/gyeol-review/paid-01/<round>/<인물>-<설정>.md · .raw.json · LOG.md 한 줄.
+ * 회차 상한(S2 결정 6): r1 $3.00 · 그 뒤 회차 $1.50(종합). 범위 paid-v1 전체 $25(B0 범위와 따로 · 합계는 PROGRESS에).
+ */
+import { execFileSync } from "node:child_process";
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { budgetArg, budgetGate, ensureScope, readLedger, worstCost } from "../llm/budget";
+import { loadDevEnv, ROOT } from "../llm/env";
+import { streamCompletion, type StreamCompletionInput, type StreamCompletionResult } from "../../src/lib/llm";
+import { writerKnowledge } from "../../src/lib/writer/publish";
+import { assemblePerson } from "../../src/lib/paid/assemble";
+import { buildBook, SETTINGS, type WriterRun } from "../../src/lib/paid/book";
+import { checkBook } from "../../src/lib/paid/check";
+import { planComprehensive, type ChapterPlan } from "../../src/lib/paid/edit";
+import { buildWriterInput } from "../../src/lib/paid/prompt";
+import { STANDARD_PEOPLE } from "../../src/lib/paid/people";
+import { loadKnowledge } from "../../src/lib/brief/knowledge";
+
+const SCOPE = "paid-v1", SCOPE_CAP = 25;
+export const ROUND_CAP: Readonly<Record<string, number>> = { r1: 3.0 };
+export const ROUND_CAP_DEFAULT = 1.5;
+const AS_OF = "2026-11-30";
+const OUT = join(homedir(), "Desktop", "gyeol-review", "paid-01");
+
+/** 가짜 작가: 장마다 질문 수만큼 문단, 문단마다 그 장 id를 인용(검사 흐름 시험용). */
+export function mockManuscript(plan: readonly ChapterPlan[]): string {
+  return plan.map(ch => {
+    const ids = [...ch.parts.map(p => p.ref), ...ch.judgements];
+    if (ch.id === "summary") return `## ${ch.n}. ${ch.title}\n\n[결론] 가짜 원고의 한 줄 결론이에요. [j:${ch.judgements.join(",") || "j1"}]`;
+    const paras = (ids.length ? ids : ["x"]).map((id, i) => `가짜 문단 ${i + 1}이에요. 이 문단은 근거 하나를 가리켜요. [${id.startsWith("j") ? "j" : "c"}:${id}]`);
+    return `## ${ch.n}. ${ch.title}\n\n### 가짜 소제목\n${paras.join("\n\n")}`;
+  }).join("\n\n");
+}
+
+async function main() {
+  const argv = process.argv.slice(2), dry = argv.includes("--dry"), useDraft = argv.includes("--use-draft");
+  const round = argv[argv.indexOf("--round") + 1] ?? "";
+  if (!/^r\d+$/.test(round)) { console.error("--round r1 …"); process.exit(2); }
+  const books = argv.flatMap((a, i) => (a === "--book" ? [argv[i + 1]] : [])).map(b => { const [id, s] = b.split(":"); return { id, setting: SETTINGS[s as "A" | "C4"] }; });
+  if (!books.length || books.some(b => !b.setting || !STANDARD_PEOPLE.some(p => p.id === b.id))) { console.error("--book P1:A …"); process.exit(2); }
+  const budget = budgetArg(argv), cap = ROUND_CAP[round] ?? ROUND_CAP_DEFAULT;
+  if (budget > cap) { console.error(`--budget ${budget} > 회차 상한 ${cap}`); process.exit(2); }
+  if (dry && (!process.env.LLM_CACHE_DIR || !process.env.LLM_COST_LOG)) { console.error("--dry는 LLM_CACHE_DIR · LLM_COST_LOG(임시)와 함께"); process.exit(2); }
+  loadDevEnv();
+  if (!dry && !process.env.ANTHROPIC_API_KEY) { console.error("ANTHROPIC_API_KEY 없음"); process.exit(2); }
+  ensureScope(SCOPE, SCOPE_CAP, "paid v1 생성 회차 전체(덕짱님 S2 결정 6, 2026-11-30: 전체 $25, 넘으면 멈추고 묻기)");
+  const codeSha = execFileSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim();
+  const version = writerKnowledge().version, k = loadKnowledge();
+  const dimDomains = new Map(k.ontology.dimensions.map(d => [d.id, d.domains as readonly string[]]));
+  const dir = join(OUT, round); mkdirSync(dir, { recursive: true }); mkdirSync(join(ROOT, ".cache/paid/books"), { recursive: true });
+  const log = join(OUT, "LOG.md");
+  if (!existsSync(log)) writeFileSync(log, "# paid-01 생성 기록 (권마다 한 줄)\n\n| 시각 | 회차 | 인물 | 설정 | 자미 | 글자 | 비용 | 시간 | 검사 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n");
+  for (const b of books) {
+    const person = STANDARD_PEOPLE.find(p => p.id === b.id)!;
+    const m = assemblePerson(person, AS_OF, version);
+    const plan = planComprehensive(m, dimDomains);
+    const input = buildWriterInput(m, plan, { useDraft });
+    const bookId = `${round}-${b.id}-${b.setting.name}`;
+    const req: StreamCompletionInput = { provider: "anthropic", model: b.setting.model, system: input.system, user: input.user, maxOutputTokens: b.setting.maxTokens, timeoutMs: 1_200_000, cacheSystem: false,
+      ...(b.setting.effort ? { thinking: { type: "adaptive", effort: b.setting.effort as "high" } } : {}) };
+    const worst = worstCost(req);
+    const spentRound = readLedger().calls.filter(c => c.scope === SCOPE && c.run.startsWith(`paid-v1-${round}-`)).reduce((a, c) => a + c.costUsd, 0);
+    if (!dry && spentRound + worst > budget) { console.error(`${bookId}: 최악 $${worst.toFixed(3)} + 회차 누적 $${spentRound.toFixed(4)} > 예산 $${budget} — 부르지 않고 멈춘다`); process.exit(3); }
+    const mock = async (i: StreamCompletionInput): Promise<StreamCompletionResult> => { const text = mockManuscript(plan); i.onText?.(text); return { text, finishReason: "complete", usage: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 }, costUsd: 0, requestId: "dry" } as StreamCompletionResult; };
+    const gate = budgetGate({ scope: SCOPE, run: `paid-v1-${round}-${b.id}-${b.setting.name}`, runBudget: budget, stage: `paid v1 ${round} 종합 ${b.id} · ${b.setting.name}`, ...(dry ? { inner: mock } : {}) });
+    const t0 = Date.now(); let first: number | null = null;
+    const r = await (gate.stream ?? streamCompletion)({ ...req, onText: () => { if (first === null) first = Date.now() - t0; } });
+    const run: WriterRun = { text: r.text, finish: r.finishReason, usage: r.usage, ...(r.observed?.thinkingTokens !== undefined ? { thinkingTokens: r.observed.thinkingTokens } : {}), costUsd: r.costUsd ?? 0, ms: Date.now() - t0, firstTextMs: r.observed?.firstTextMs ?? first, requestId: r.requestId ?? null, stop: r.observed?.stop ?? null };
+    const check = checkBook(r.text, m, plan);
+    const { json, md } = buildBook({ bookId, round, m, plan, input, setting: b.setting, run, check, codeSha, useDraft });
+    writeFileSync(join(ROOT, ".cache/paid/books", `${bookId}.json`), JSON.stringify(json));
+    writeFileSync(join(dir, `${b.id}-${b.setting.name}.md`), md);
+    writeFileSync(join(dir, `${b.id}-${b.setting.name}.raw.json`), JSON.stringify(json, null, 1));
+    const kst = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 16).replace("T", " ");
+    if (!dry) appendFileSync(log, `| ${kst} | ${round} | ${b.id} ${person.callName} | ${b.setting.name} | ${m.ziwei ? "포함" : "없음(시간 모름)"} | ${check.style.total as number} | $${run.costUsd.toFixed(4)} | ${Math.round(run.ms / 1000)}초 | 끝 ${run.finish} · 후보 ${check.blocking} ${JSON.stringify(check.byId)} · 거절 ${gate.refusals().length} |\n`);
+    console.log(`${bookId}: ${run.finish} · $${run.costUsd.toFixed(4)} · ${check.style.total as number}자 · ${Math.round(run.ms / 1000)}초 · 후보 ${check.blocking} ${JSON.stringify(check.byId)} · 입력 ${input.system.length + input.user.length}자 · 최악 $${worst.toFixed(3)}`);
+    if (gate.refusals().length) { console.error(`거절: ${gate.refusals().join(" / ")} — 멈춘다`); process.exit(4); }
+  }
+}
+if (process.argv[1]?.endsWith("run.ts")) void main().catch(e => { console.error(e); process.exit(1); });
