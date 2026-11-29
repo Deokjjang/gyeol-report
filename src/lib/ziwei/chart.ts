@@ -15,6 +15,7 @@ import {
   type Branch, type MajorStarId, type PalaceId, type StarId, type Stem,
 } from "./ids";
 import { effectiveLunarMonth, solarToKoreanLunar, ziweiDayAndHour, type ZiweiBirthInput } from "./lunar";
+import { DEFAULT_SAJU_TIME_POLICY, type SajuTimePolicy } from "@/lib/saju/calcPolicy";
 import type { ZiweiChart, ZiweiDecadal, ZiweiGender, ZiweiPalace, ZiweiStarPlacement } from "./types";
 
 export type ZiweiChartInput = ZiweiBirthInput & { readonly gender: ZiweiGender };
@@ -75,9 +76,10 @@ export const lunarYearGanzhi = (year: number): { stem: Stem; branch: Branch } =>
  * 명반 하나. asOf(YYYY-MM-DD, 한국 날짜)는 「지금 대한」 기준일 — 책 발행일을 넣는다.
  * 시각 완전 미상 → ZiweiTimeUnknownError, 범위 밖 날짜 → ZiweiDateRangeError(readiness.ts가 입력 단계에서 먼저 막는다).
  */
-export function computeZiweiChart(input: ZiweiChartInput, asOf: string): ZiweiChart {
+export function computeZiweiChart(input: ZiweiChartInput, asOf: string, policy: SajuTimePolicy = DEFAULT_SAJU_TIME_POLICY): ZiweiChart {
   if (input.gender !== "MALE" && input.gender !== "FEMALE") throw new Error("자미두수 명반에는 성별이 필요합니다.");
-  const dh = ziweiDayAndHour(input);
+  // paid v1: 새 파이프라인은 출생지 태양시 정책(src/lib/paid/time)을 넘긴다. 기본값은 사주 엔진 기본 정책 그대로.
+  const dh = ziweiDayAndHour(input, policy);
   const lunar = solarToKoreanLunar(dh.date);
   const eff = effectiveLunarMonth(lunar);
   const year = lunarYearGanzhi(lunar.year);
