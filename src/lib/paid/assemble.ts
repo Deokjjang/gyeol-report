@@ -3,6 +3,7 @@
  * 보충 글감(측정 40줄 · 지식 보충)은 덕짱 검수 전이라 카드에 draft로 표시한다(S2 결정 5 — 생성에 쓰지 않음).
  */
 import { collectFeatureHits } from "@/lib/brief/featureHits";
+import type { FeatureHit } from "@/lib/brief/featureTypes";
 import { loadKnowledge } from "@/lib/brief/knowledge";
 import { analyzeChartDetections } from "@/lib/saju/detections/analyze";
 import type { SajuCalcResult, TenGod } from "@/lib/saju/types";
@@ -30,7 +31,8 @@ import { isMidPct } from "./cards/build";
 import { fixText, isDraft } from "./review";
 import { splitSentences } from "@/lib/writer/safety/patterns";
 
-const eunNeun = (syl: string) => { const ch = syl.charCodeAt(0) - 0xac00; return ch >= 0 && ch < 11172 && ch % 28 ? "은" : "는"; };
+const eunNeun = (syl: string) => { const ch = syl.charCodeAt(syl.length - 1) - 0xac00; return ch >= 0 && ch < 11172 && ch % 28 ? "은" : "는"; };
+const iGa = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch < 11172 && ch % 28 ? "이" : "가"; };
 const TEN_GOD_KO: Readonly<Record<string, string>> = { 比肩: "비견", 劫財: "겁재", 食神: "식신", 傷官: "상관", 偏財: "편재", 正財: "정재", 偏官: "편관", 正官: "정관", 偏印: "편인", 正印: "정인" };
 /** 지금 대운 카드(명리 장 「지금 대운의 결」): 대운 천간의 십성(일간 기준) · 60간지 그림 + 대운 층 보충(그림자 · 장면, 검수 전). 다음 대운은 basis에 한 줄. */
 function dayunDraft(m: Pick<PersonMaterial, "time" | "saju" | "person">, asOfYear: number, k: ReturnType<typeof loadKnowledge>, pk: ReturnType<typeof loadPaidKnowledge>): CardDraft | null {
@@ -49,6 +51,35 @@ function dayunDraft(m: Pick<PersonMaterial, "time" | "saju" | "person">, asOfYea
     basis: { ganji: cur.ganji, tenGod: tg, branchMainStem: mainStem, branchTenGod: btg, startYear: cur.startYear, endYear: cur.endYear, ...(next ? { next: { ganji: next.ganji, name: k.ganji.get(next.ganji)?.name ?? next.ganji, tenGod: TEN_GOD_KO[getTenGod(dm, next.ganji[0] as HeavenlyStem)], startYear: next.startYear } } : {}) },
     tags: {}, strength: "medium", salience: 1.8, meaning: (g?.imageLine ?? "").replace(/해$/, "시기"), image: g?.image ?? null, good: [], overuse: sup ? [sup.major.periodShadow] : [], scenes, ...(sup ? { review: [`paid:period:${tg}`] } : {}), source: { db: "knowledge-v5/timeline + paid/knowledge(period)", version: "paid-knowledge-v1" } };
 }
+
+/**
+ * R3(S4-r2 답): 일간이 아닌 천간 · 지지 글자 카드(stem:* · branch:*)는 일간 기준 십성 카드로 읽는다(지지는 엔진 지장간 표의 본기).
+ * 같은 십성 카드가 이미 있으면 자리를 합친다. 글자 그림(물상)은 성격 근거 · 판정 재료로 쓰지 않고 basis.glyphs에 비유로만 남긴다.
+ */
+type Glyph = { readonly pos: string; readonly kind: "천간" | "지지"; readonly char: string; readonly name: string; readonly image: string | null };
+function readAsTenGods(hits: readonly FeatureHit[], dm: HeavenlyStem, k: ReturnType<typeof loadKnowledge>): { hits: FeatureHit[]; glyphs: Map<string, Glyph[]> } {
+  const out = new Map<string, FeatureHit>(), glyphs = new Map<string, Glyph[]>(), order: string[] = [];
+  const put = (h: FeatureHit) => { if (!out.has(h.id)) order.push(h.id); out.set(h.id, h); };
+  for (const h of hits) {
+    if (h.family !== "stem" && h.family !== "branch") { put(out.has(h.id) ? { ...h, positions: [...new Set([...out.get(h.id)!.positions, ...h.positions])] } : h); continue; }
+    const char = h.id.split(":")[1], stem = (h.family === "stem" ? char : HIDDEN_STEMS[char as EarthlyBranch]?.find(x => x.kind === "MAIN")?.stem) as HeavenlyStem | undefined;
+    if (!stem) continue;
+    const id = `tenGod:${getTenGod(dm, stem)}`;
+    if (!k.features.get(id)) continue;
+    const prev = out.get(id);
+    put(prev ? { ...prev, positions: [...new Set([...prev.positions, ...h.positions])], count: prev.count + h.count } : { id, family: "tenGod", positions: h.positions, strength: h.strength, count: h.count, basis: `R3: ${h.id} → ${id}` } as FeatureHit);
+    const f = k.features.get(h.id);
+    glyphs.set(id, [...(glyphs.get(id) ?? []), ...h.positions.map(pos => ({ pos: POS_KO[pos] ?? pos, kind: h.family === "stem" ? "천간" as const : "지지" as const, char: KO_CHAR[char] ?? char, name: plainName(f?.name ?? char), image: f?.image ? f.image.metaphor : null }))]);
+  }
+  return { hits: order.map(id => out.get(id)!), glyphs };
+}
+const POS_KO: Readonly<Record<string, string>> = { year: "연주", month: "월주", day: "일주", hour: "시주" };
+const plainName = (s: string) => s.replace(/\s?\([^)]*\)/g, "").trim();
+/** R4: 「없음」이 흔히 함축하는 약점 쪽 차원(확실한 결과 부딪치는지 볼 때만 쓴다 — 판정 재료 아님). */
+export const NONE_IMPLIES: Readonly<Record<string, readonly (readonly [string, 1 | -1])[]>> = {
+  WEALTH: [["spendingControl", -1], ["planning", -1]], OFFICER: [["ruleAdherence", -1], ["planning", -1], ["dutifulness", -1]],
+  RESOURCE: [["learningDrive", -1], ["introspection", -1]], OUTPUT: [["verbalOutput", -1]], PEER: [["independence", -1]],
+};
 
 export type PersonMaterial = {
   readonly person: PaidPerson;
@@ -99,7 +130,9 @@ export function groupNoneDrafts(saju: SajuCalcResult): CardDraft[] {
     const definition = splitSentences(fixNone(e.meaning))[0] ?? fixNone(e.meaning);
     const hiddenText = hidden ? `겉으로 드러난 ${n} 글자에는 없고 지장간(${hiddenKo})에 숨어 있어, 조건이 맞을 때 꺼내 쓰는 힘입니다.` : null;
     return [{ lens: "myeongri" as const, key: e.id, name: `${label} 없음${hidden ? "(속에 숨어 있음)" : ""}`, where: `드러난 ${n} 글자에 ${label}이 없음${hidden ? ` — 지장간(${hiddenKo})에는 있음` : " — 지장간에도 없음"}`, basis: { group: g, visible: 0, hidden, hiddenIn, ...(hiddenText ? { hiddenText } : {}) },
-      tags: {}, strength: "medium" as const, salience: 1.7, meaning: hidden ? `${definition} ${hiddenText}` : fixNone(e.meaning), image: null, good: (hidden ? e.strengths : [e.none, ...e.strengths]).slice(0, 4).map(fixNone), overuse: [], scenes: {}, review: [`paid:ten-god-group-none:${g}`], source: { db: "paid/knowledge", version: "paid-knowledge-v1" } }];
+      // R1(S4-r2 답): 숨어 있음이면 「좋은 면」(없을 때 좋은 점)을 쓰지 않는다 — 숨음 줄과 다리 지침만. R4: implies(약점 쪽 차원)는 반대 거르기에만.
+      tags: {}, strength: "medium" as const, salience: 1.7, meaning: hidden ? `${definition} ${hiddenText}` : fixNone(e.meaning), image: null, good: hidden ? [] : [e.none, ...e.strengths].slice(0, 4).map(fixNone), overuse: [], scenes: {}, review: [`paid:ten-god-group-none:${g}`], source: { db: "paid/knowledge", version: "paid-knowledge-v1" } }]
+      .map(c => ({ ...c, basis: { ...c.basis, implies: NONE_IMPLIES[g] ?? [], ...(hidden ? {} : { noneLine: fixNone(e.none) }) } }));
   });
 }
 
@@ -107,11 +140,24 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
   const k = loadKnowledge(), pk = loadPaidKnowledge();
   const time = resolvePaidBirthTime(person.birth);
   const saju = paidSaju(time, person.gender);
-  const hits = collectFeatureHits(saju, analyzeChartDetections(saju));
+  const rawHits = collectFeatureHits(saju, analyzeChartDetections(saju));
+  const { hits, glyphs } = readAsTenGods(rawHits, saju.dayMaster as HeavenlyStem, k);
   const dayun = dayunDraft({ time, saju, person }, Number(asOf.slice(0, 4)), k, pk);
   // S4 답 4: 같은 묶음이면 「없음」만 쓰고 v5 「부족」(tenGodBalance:<묶음>:*)은 뺀다.
   const none = groupNoneDrafts(saju), noneGroups = new Set(none.map(c => String(c.basis.group)));
-  const mDrafts = [...myeongriDrafts(hits, k, knowledgeVersion).filter(c => !noneGroups.has(c.key.match(/^tenGodBalance:([A-Z]+):/)?.[1] ?? "")), ...none, ...(dayun ? [dayun] : [])];
+  const dmName = k.features.get(`dayMaster:${saju.dayMaster}`)?.name ? plainName(k.features.get(`dayMaster:${saju.dayMaster}`)!.name) : saju.dayMaster;
+  let v5 = myeongriDrafts(hits, k, knowledgeVersion).filter(c => !noneGroups.has(c.key.match(/^tenGodBalance:([A-Z]+):/)?.[1] ?? ""))
+    .map(c => { const gl = glyphs.get(c.key); return gl ? { ...c, where: `${c.where} — ${gl.map(x => `${x.pos} ${x.kind} ${x.char}`).join(" · ")}${eunNeun(gl[gl.length - 1].char)} ${dmName}에게 ${c.name}`, basis: { ...c.basis, glyphs: gl } } : c; });
+  // R2(S4-r2 답): 없는 오행이 없는 십성 묶음과 같은 사실이면(庚의 목 = 재성) 오행 카드를 「없음」 카드에 합친다(오행 카드 태그는 합친 카드로).
+  const els = groupElements(saju.dayMaster);
+  const merged = none.map(c => {
+    const g = String(c.basis.group) as TenGodGroupKey, el = v5.find(x => x.key === `element:${els[g]}:MISSING`);
+    if (!el) return c;
+    v5 = v5.filter(x => x !== el);
+    const elName = el.name.replace(/\s*없음$/, ""), label = c.name.replace(/\s?없음.*$/, "");
+    return { ...c, name: `${c.name.replace(/(없음)/, `$1`)}(${elName} 없음)`, where: `${elName}${iGa(elName)} 없다 = ${dmName}에게 ${label}이 없다 — ${c.where}`, meaning: `${elName}${iGa(elName)} 없다는 건 ${dmName}에게 ${label}이 없다는 뜻입니다. ${c.meaning}`, tags: el.tags, basis: { ...c.basis, mergedElement: el.key } };
+  });
+  const mDrafts = [...v5, ...merged, ...(dayun ? [dayun] : [])];
   let ziwei: ZiweiChart | null = null, zDrafts: CardDraft[] = [];
   const zk = loadZiweiKnowledge();
   if (time.precision === "exact" && time.input.time) {

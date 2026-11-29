@@ -8,7 +8,7 @@ import { AREA_NAME, LENS_NAME, type PaidCard } from "./cards/types";
 import { CONTRA_TAG, carefulTopics, contraCards, firmJudgements, type ChapterPlan } from "./edit";
 import type { Judgement } from "./judge";
 
-export const PAID_WRITER_PROMPT_VERSION = "paid-writer-v2";
+export const PAID_WRITER_PROMPT_VERSION = "paid-writer-v3";
 
 export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작가다. 입력은 사용자 메시지의 JSON 하나(이 사람 · 장 목록 · 장마다 질문 · 그 장 카드 · 그 장 판정)뿐이고, 입력에 없는 사실 · 연결은 만들지 않는다.
 
@@ -17,6 +17,7 @@ export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작�
 - 판정: 시스템이 정한 시선끼리의 관계. 일치(같은 쪽) · 갈림(반대 쪽) · 단독(한 시선만) · 나와 남 차이. 판정에 없는 시선끼리의 관계는 쓰지 않는다. quiet에 든 시선은 그 주제에서 같다고도 다르다고도 쓰지 않는다.
 - selfReportOnly가 true인 판정은 「스스로 매긴 점수도 MBTI도」로만 쓰고 「여러 체계가 같은 말을 한다」고 쓰지 않는다.
 - 카드의 avoid에 든 주제는 그 카드로 말하지 않는다. 카드의 careful은 그 카드가 건드리는 조심할 주제다(아래 「확실한 결 · 조심할 주제」).
+- 카드의 glyph(천간 · 지지 글자 그림)는 비유로만 쓴다. 성격 근거 · 판정 근거로 쓰지 않는다 — 근거는 그 카드의 십성 뜻이다(예: 「시주의 병화는 눈에 띄고 싶은 불씨」처럼 글자 그림으로 성격을 말하지 않는다).
 - 판정의 sides.cards에 든 카드는 그 장에서 이름과 근거로 불러도 된다(근거 표시에 써도 된다). 그 카드의 뜻 · 장면 문장을 다시 쓰지는 않는다.
 - 판정 sides의 「가운데(53)」는 그 시선이 어느 쪽으로도 기울지 않았다는 뜻이다. 그 시선을 한쪽 극으로 쓰지 않는다(카드 where의 「가운데」도 같다).
 - 카드에 hidden이 있으면(십성 묶음이 드러난 글자에 없음) 「겉으로 드러난 글자에는 없고 지장간에 숨어 있어, 조건이 맞을 때 꺼내 쓰는 힘」으로 쓰고 「아예 없다」고 쓰지 않는다.
@@ -50,6 +51,7 @@ export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작�
 - 판정의 쪽 이름(sides · firm에 든 극 말)을 따옴표로 옮기거나 「~쪽이에요」로 붙이지 않는다. 뜻을 풀어 쓴다.
 - 입력에 없는 % · 숫자를 만들지 않는다.
 - 입력에 없는 생활을 전제하지 않는다: 연인 유무, 나이 · 연차(「10년째」), 사는 곳(「아파트 반상회」), 차, 시골 소품(곳간 · 쌀가마 · 대장간).
+- 한 절(### 소제목 아래) 안에서 같은 출처 이름표(「MBTI의 원칙의 기록자」 「명리의 비견」 같은)는 두 번까지만 쓴다. 그다음은 유형 글자(ISTJ)를 쓰거나 생략한다.
 - 글 쓰는 방식을 독자에게 말하지 않는다(「~까지만 말할게요」「이 장은 ~로 써요」「아픈 지적을 하나 드릴게요」).
 - 합을 무조건 좋게, 충을 무조건 나쁘게 쓰지 않는다. 사주가 성격을 「결정한다」고 쓰지 않는다 — 시선은 나란히 놓고 보는 것이다.
 - 한자 대신 한글 이름(을목 · 을축 · 천동). 숫자 · 간지 · 별 이름은 입력에 있는 것만.
@@ -70,7 +72,9 @@ function cardFor(c: PaidCard, p: { part: "core" | string; omit?: readonly string
   if (part === "core") {
     if (text && c.meaning) base.meaning = c.meaning;
     if (text && c.image) base.image = `${c.image.metaphor} / ${c.image.visual}`;
-    if (text && c.good.length) base.good = c.good;
+    const good = p.omit?.includes("noneLine") ? c.good.filter(g => g !== c.basis.noneLine) : c.good;
+    if (text && good.length) base.good = good;
+    if (Array.isArray(c.basis.glyphs) && c.basis.glyphs.length) base.glyph = (c.basis.glyphs as { pos: string; kind: string; char: string; name: string; image: string | null }[]).map(g => `${g.pos} ${g.kind} ${g.name}${g.image ? `: ${g.image}` : ""}`);
     if (text && c.overuse.length && !p.omit?.includes("overuse")) base.overuse = c.overuse;
     if (c.key.startsWith("dayun:") && c.basis.next) base.next = c.basis.next;
     if (c.basis.hidden === true) base.hidden = String(c.basis.hiddenText ?? "드러난 글자에는 없고 지장간에 숨어 있음");

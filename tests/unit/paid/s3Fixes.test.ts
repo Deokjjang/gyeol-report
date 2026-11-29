@@ -43,11 +43,13 @@ describe("A: 측정-나 40~59는 극 카드를 만들지 않는다", () => {
 });
 
 describe("B: 6장 일치 — 묶음 수가 같으면 명리 · 자미가 든 판정 먼저", () => {
-  it("P1: 묶음 2짜리 중 명리 · 자미 판정(챙김 · 의무감)이 상상 · 계획보다 먼저", () => {
-    const cross = plans[0].find(c => c.id === "cross")!.judgements.map(id => mats[0].judgements.find(j => j.id === id)!);
-    const agree = cross.filter(j => j.kind === "agree").map(j => j.axisName);
-    expect(agree).toEqual(expect.arrayContaining(["챙김", "의무감"]));
-    expect(agree).not.toContain("상상");
+  it("모든 인물: 고른 일치보다 묶음 수가 같은데 명리 · 자미가 든 빠진 일치가 없다(R3 뒤 P1 챙김 판정은 다시 계산돼 없어짐)", () => {
+    const chart = (j: { lenses: readonly { lens: string }[] }) => j.lenses.some(l => l.lens === "myeongri" || l.lens === "ziwei");
+    mats.forEach((m, i) => {
+      const picked = new Set(plans[i].find(c => c.id === "cross")!.judgements);
+      const agree = m.judgements.filter(j => j.kind === "agree");
+      for (const out of agree.filter(j => !picked.has(j.id) && chart(j))) for (const inn of agree.filter(j => picked.has(j.id) && !chart(j))) expect(inn.groups, `${m.person.id} ${inn.id} vs ${out.id}`).toBeGreaterThan(out.groups);
+    });
   });
 });
 

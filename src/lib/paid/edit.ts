@@ -9,7 +9,7 @@ import { MEASURE_AXES, axisOfDim } from "./crosswalk";
 import type { Judgement } from "./judge";
 import { FACET_TEXT } from "./measure/snapshot";
 
-export type PartRef = { readonly ref: string; readonly card: string; readonly part: "core" | Area; readonly omit?: readonly "overuse"[] };
+export type PartRef = { readonly ref: string; readonly card: string; readonly part: "core" | Area; readonly omit?: readonly ("overuse" | "noneLine")[] };
 /** E1(S4 답): 확실한 결(일치 · 출처 묶음 2 이상)과 반대 쪽 태그(|값| ≥ 0.4)를 가진 카드 — 컨설팅 장면 · 과사용을 싣지 않는다(뜻은 렌즈 장에 남김). */
 export type Contra = { readonly card: string; readonly judgement: string; readonly topic: string; readonly firm: string; readonly cardSide: string; readonly tag: number };
 export const CONTRA_TAG = 0.4;
@@ -56,7 +56,9 @@ export function contraCards(m: PersonMaterial): Contra[] {
     const ad = axisDim(j.axis); if (!ad) continue;
     const pole = j.lenses[0].pole === "+" ? 1 : -1;
     for (const c of m.cards) {
-      const v = (c.tags[ad.dim] ?? 0) * ad.sign;
+      // R4(S4-r2 답): 「없음」 카드는 그 묶음이 함축하는 약점 쪽 차원(basis.implies)도 본다.
+      const implied = ((c.basis.implies ?? []) as (readonly [string, number])[]).find(([d]) => d === ad.dim);
+      const v = implied ? implied[1] * 0.5 * ad.sign : (c.tags[ad.dim] ?? 0) * ad.sign;
       if (Math.abs(v) >= CONTRA_TAG && Math.sign(v) !== pole) out.push({ card: c.id, judgement: j.id, topic: j.axisName, firm: j.poleText[pole === 1 ? "+" : "-"], cardSide: j.poleText[pole === 1 ? "-" : "+"], tag: Math.round(v * 100) / 100 });
     }
   }
@@ -78,7 +80,13 @@ export function carefulTopics(m: PersonMaterial): Careful[] {
 
 export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<string, readonly string[]>): ChapterPlan[] {
   const contra = new Set(contraCards(m).map(x => x.card));
-  const byLens = (l: PaidCard["lens"]) => m.cards.filter(c => c.lens === l).map(c => ({ ref: c.id, card: c.id, part: "core" as const, ...(contra.has(c.id) && c.overuse.length ? { omit: ["overuse"] as const } : {}) }));
+  const byLens = (l: PaidCard["lens"]) => m.cards.filter(c => c.lens === l).map(c => {
+    const omit = contra.has(c.id) ? [...(c.overuse.length ? ["overuse" as const] : []), ...(c.basis.noneLine ? ["noneLine" as const] : [])] : [];
+    return { ref: c.id, card: c.id, part: "core" as const, ...(omit.length ? { omit } : {}) };
+  });
+  // 질문 답 2(S4-r2): 재료가 없는 질문은 뺀다.
+  const has = (f: (c: PaidCard) => boolean) => m.cards.some(f);
+  const fam = (c: PaidCard) => String(c.basis.family ?? "");
   // 순위: 출처 묶음 수 → (같으면) 명리 · 자미가 든 판정 먼저(S3 답 B) → 극 렌즈 수 → id.
   const hasChart = (j: Judgement) => (j.lenses.some(l => l.lens === "myeongri" || l.lens === "ziwei") ? 1 : 0);
   const byRank = (a: Judgement, b: Judgement) => b.groups - a.groups || hasChart(b) - hasChart(a) || b.lenses.length - a.lenses.length || a.id.localeCompare(b.id);
@@ -92,11 +100,15 @@ export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<str
   const ch: ChapterPlan[] = [];
   let n = 1;
   ch.push({ n: n++, id: "summary", title: "한눈에 보는 나", questions: ["한 줄로 말하면 어떤 사람인가?(`[결론]` 줄 하나만)"], parts: [], judgements: top.map(j => j.id), notes: [] });
-  ch.push({ n: n++, id: "measure", title: "측정으로 본 나", questions: ["스스로 답한 결 가운데 가장 뚜렷한 것은?", "친구들이 다르게 본 곳은 어디고, 그 차이는 무슨 뜻인가?", "가까운 관계 · 나만 아는 나 지도는 어디에 찍혔나?"], parts: [...byLens("measureSelf"), ...byLens("measureOthers")], judgements: gaps.map(j => j.id), notes: ["다른 렌즈(명리 · 자미 · MBTI)는 이 장에서 말하지 않는다."] });
-  ch.push({ n: n++, id: "myeongri", title: "명리로 본 나", questions: ["타고난 바탕(일주 그림)은?", "넘치는 힘과 모자란 힘은?", "두드러진 별(신살 · 귀인)은?", "지금 대운의 결은?(다음 대운은 한 문장, 시기 단정 없이)"], parts: byLens("myeongri"), judgements: [], notes: m.time.chartLines.length ? [] : [] });
-  if (hasZiwei) ch.push({ n: n++, id: "ziwei", title: "자미두수로 본 나", questions: ["명궁 별이 말하는 기본 결은?", "갈수록 드러나는 나(신궁)는?", "잘 풀리는 칸(화록)과 마음 쓰이는 칸(화기)은?"], parts: byLens("ziwei"), judgements: [], notes: [] });
-  ch.push({ n: n++, id: "mbti", title: "MBTI로 본 나", questions: ["유형의 기본 결은?", "주기능 · 부기능이 일하는 모습은?", "그림자(과사용)는?"], parts: byLens("mbti"), judgements: [], notes: [] });
-  ch.push({ n: n++, id: "cross", title: "결이 겹치는 곳, 갈리는 곳", questions: ["확실한 결: 여러 출처가 같은 쪽을 가리킨 곳은?(출처마다 근거 이름 한 번, 앞 장 설명 되풀이 금지)", "갈리는 지점: 왜 갈리고, 어떻게 읽으면 되나?", "한 렌즈만 말하는 결은?"], parts: [], judgements: [...cross, ...solos].map(j => j.id), notes: [] });
+  const q = (xs: readonly (string | false)[]) => xs.filter((x): x is string => Boolean(x));
+  ch.push({ n: n++, id: "measure", title: "측정으로 본 나", questions: q(["스스로 답한 결 가운데 가장 뚜렷한 것은?", (gaps.length > 0 || has(c => c.lens === "measureOthers" && c.key.startsWith("facet:"))) && "친구들이 다르게 본 곳은 어디고, 그 차이는 무슨 뜻인가?", has(c => c.key.startsWith("map:")) && "가까운 관계 · 나만 아는 나 지도는 어디에 찍혔나?"]), parts: [...byLens("measureSelf"), ...byLens("measureOthers")], judgements: gaps.map(j => j.id), notes: ["다른 렌즈(명리 · 자미 · MBTI)는 이 장에서 말하지 않는다."] });
+  ch.push({ n: n++, id: "myeongri", title: "명리로 본 나", questions: q([has(c => fam(c) === "dayPillar") && "타고난 바탕(일주 그림)은?", has(c => ["element", "tenGod", "yinYang", "tenGodBalance"].includes(fam(c)) || c.key.startsWith("paid:tenGodBalance:")) && "넘치는 힘과 모자란 힘은?", has(c => fam(c) === "shinsal" || fam(c) === "guiin") && "두드러진 별(신살 · 귀인)은?", has(c => c.key.startsWith("dayun:")) && "지금 대운의 결은?(다음 대운은 한 문장, 시기 단정 없이)"]), parts: byLens("myeongri"), judgements: [], notes: [] });
+  // 질문 답 1(S4-r2): 신궁이 명궁과 같은 칸(명신동궁)이면 사실 줄을 주고 질문을 바꾼다.
+  const sameBody = Boolean(m.ziwei && (m.ziwei as unknown as { bodyPalace?: { palace?: string } }).bodyPalace?.palace === "myeong");
+  if (hasZiwei) ch.push({ n: n++, id: "ziwei", title: "자미두수로 본 나", questions: q([has(c => c.lens === "ziwei" && String(c.basis.role).startsWith("life")) && "명궁 별이 말하는 기본 결은?", sameBody ? "타고난 결이 갈수록 더 짙어진다는 뜻은?" : has(c => c.basis.role === "body") && "갈수록 드러나는 나(신궁)는?", has(c => c.key.startsWith("zw:mutagen:")) && "잘 풀리는 칸(화록)과 마음 쓰이는 칸(화기)은?"]), parts: byLens("ziwei"), judgements: [], notes: sameBody ? ["사실: 신궁이 명궁과 같은 칸이다(명신동궁) — 명궁의 결이 갈수록 더 짙어진다고 읽는다."] : [] });
+  ch.push({ n: n++, id: "mbti", title: "MBTI로 본 나", questions: q(["유형의 기본 결은?", has(c => c.lens === "mbti" && c.key.includes(":fn:")) && "주기능 · 부기능이 일하는 모습은?", has(c => c.lens === "mbti" && c.overuse.length > 0) && "그림자(과사용)는?"]), parts: byLens("mbti"), judgements: [], notes: [] });
+  const crossJ = [...cross, ...solos];
+  ch.push({ n: n++, id: "cross", title: "결이 겹치는 곳, 갈리는 곳", questions: q([crossJ.some(j => j.kind === "agree") && "확실한 결: 여러 출처가 같은 쪽을 가리킨 곳은?(출처마다 근거 이름 한 번, 앞 장 설명 되풀이 금지)", crossJ.some(j => j.kind === "split") && "갈리는 지점: 왜 갈리고, 어떻게 읽으면 되나?", solos.length > 0 && "한 렌즈만 말하는 결은?"]), parts: [], judgements: crossJ.map(j => j.id), notes: [] });
   // 컨설팅: 영역마다 그 영역 장면이 있는 카드(두드러진 순서, 카드당 컨설팅 2곳까지)와 그 영역에 걸린 판정.
   const used = new Map<string, number>(), usedJ = new Map<string, number>();
   const ranked = [...m.cards].sort((a, b) => b.salience - a.salience);

@@ -2,7 +2,7 @@
  * paid v1 생성 뒤 검사(코드, API 0 — 설계안 §6 · S2 결정 4). 실질 결함 「후보」를 찾는다 — 확정은 사람이 원문으로 한다.
  * C1 근거 표시 없는 문단 · C2 없는 id / 다른 장 id · C3 시선 장에서 다른 시선 · C4 판정 방향과 반대 서술 · C5 같은 시선 같은 주제 반대 방향(모순 의심)
  * C6 금지 문장(v5 sentenceViolation · 판정 등급 말 · 유료 내부 말) · C7 시간 모름(시주 · 자미) · C8 엔진 대조(% · 간지 · 별 · MBTI)
- * C9 깨진 문장 · C10 구조(장 · 결론 줄 · 빈 장) · C11 카드 재사용(컨설팅 2곳 · 책 3번 · 같은 장면/근거 문장 되풀이) · 판정 재사용(설명 1곳 · 컨설팅 2곳, 1장 한 줄은 세지 않음). S1 문체 수치(기록만).
+ * C12 한 절 안 같은 출처 이름표 3번 이상(S4-r2 답 R5). C9 깨진 문장 · C10 구조(장 · 결론 줄 · 빈 장) · C11 카드 재사용(컨설팅 2곳 · 책 3번 · 같은 장면/근거 문장 되풀이) · 판정 재사용(설명 1곳 · 컨설팅 2곳, 1장 한 줄은 세지 않음). S1 문체 수치(기록만).
  */
 import { brokenSentence } from "@/lib/writer/safety/broken";
 import { exposureHits } from "@/lib/writer/safety/exposure";
@@ -72,10 +72,10 @@ const POLE_WORDS: Readonly<Record<string, { "+": RegExp; "-": RegExp }>> = {
   trust: { "+": /일단 믿고/, "-": /확인하고 (나서 )?믿|하나하나 따져 (보고|본 뒤) 믿/ },
 };
 const LENS_WORDS: Readonly<Record<string, RegExp>> = {
-  measure: /(명리|사주|원국|일주|자미|명반|명궁|MBTI|[EI][NS][TF][JP])/,
+  measure: /(명리|사주|원국|일주(?!일)|자미|명반|명궁|MBTI|[EI][NS][TF][JP])/,
   myeongri: /(자미|명반|명궁|MBTI|[EI][NS][TF][JP]|측정|친구들이 (답|본))/,
-  ziwei: /(명리|사주|원국|일주|MBTI|[EI][NS][TF][JP]|측정|친구들이 (답|본))/,
-  mbti: /(명리|사주|원국|일주|자미|명반|명궁|측정|친구들이 (답|본))/,
+  ziwei: /(명리|사주|원국|일주(?!일)|MBTI|[EI][NS][TF][JP]|측정|친구들이 (답|본))/,
+  mbti: /(명리|사주|원국|일주(?!일)|자미|명반|명궁|측정|친구들이 (답|본))/,
 };
 const PAID_INTERNAL = /(대응표|판정 결과|렌즈|quiet|selfReportOnly|극 렌즈|출처 묶음|\bavoid\b|\[c:|\[j:)/;
 /** S4 답 2: 입력에 없는 생활 전제 · 글쓰기 지침 말투(작고 보수적인 사전 — 후보만). */
@@ -102,6 +102,17 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   const jExplain = new Map<string, Set<number>>(), jConsult = new Map<string, Set<number>>();
   const poleSeen = new Map<string, { "+": Flag[]; "-": Flag[] }>();
   const sentencesSeen = new Map<string, number>();
+  // R5(S4-r2 답): 한 절(### 아래) 안에서 같은 출처 이름표(「MBTI의 …」 「명리의 …」 「자미두수의 …」)는 두 번까지 — 원문 절 단위로 센다.
+  {
+    let ch = 0, sec = "", counts = new Map<string, number>();
+    const flushSec = () => { for (const [label, n] of counts) if (n > 2) add("C12", ch, 0, sec.slice(0, 80), `한 절에 「${label}」 ${n}번`); counts = new Map(); };
+    for (const line of readableText(raw).split("\n")) {
+      const h = /^##\s+(\d+)\./.exec(line.trim()); if (h) { flushSec(); ch = Number(h[1]); sec = ""; continue; }
+      if (/^###\s/.test(line.trim())) { flushSec(); sec = line.trim(); continue; }
+      for (const mm of line.matchAll(/(MBTI|명리|자미두수)의 ([가-힣]+(?: [가-힣]+){0,2})/g)) { const label = `${mm[1]}의 ${mm[2].split(" ")[0]}`; counts.set(label, (counts.get(label) ?? 0) + 1); }
+    }
+    flushSec();
+  }
   chapters.forEach((c, ci) => {
     const p = plan[ci];
     // S4 답 1: 그 장 판정에 딸린 카드(sides.cards)는 이름 · 근거로 불러도 된다(C2 허용). 카드 사용 횟수(C11)는 그 장에 준 카드 부분(내용)을 인용할 때만 센다.

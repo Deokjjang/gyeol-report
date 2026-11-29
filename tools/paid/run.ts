@@ -22,7 +22,8 @@ import { STANDARD_PEOPLE } from "../../src/lib/paid/people";
 import { loadKnowledge } from "../../src/lib/brief/knowledge";
 
 const SCOPE = "paid-v1", SCOPE_CAP = 25;
-export const ROUND_CAP: Readonly<Record<string, number>> = { r1: 3.0 };
+/** r3(S4-r2 답, 2026-11-30): C4 4권(P1~P4) 상한 $2.50. */
+export const ROUND_CAP: Readonly<Record<string, number>> = { r1: 3.0, r3: 2.5 };
 export const ROUND_CAP_DEFAULT = 1.5;
 /** r2(덕짱 S4 답 6, 2026-11-30): 첫 호출을 08:25 KST 전에 시작하면 $3.50(A 4권 + C4 P1~P4), 그 뒤면 $1.50(A 4권 + C4 P2만). 상한 · 구성은 시작 시각으로 코드가 정한다. */
 export function roundRule(round: string, now = new Date()): { cap: number; allowed: ((id: string, setting: string) => boolean) | null } {
@@ -47,7 +48,10 @@ async function main() {
   const argv = process.argv.slice(2), dry = argv.includes("--dry"), useDraft = argv.includes("--use-draft");
   const round = argv[argv.indexOf("--round") + 1] ?? "";
   if (!/^r\d+$/.test(round)) { console.error("--round r1 …"); process.exit(2); }
-  const books = argv.flatMap((a, i) => (a === "--book" ? [argv[i + 1]] : [])).map(b => { const [id, s] = b.split(":"); return { id, setting: SETTINGS[s as "A" | "C4"] }; });
+  // --c4-max N: C4 출력 상한만 바꾼다(기록에 남음). 부르기 전 최악 비용(출력 상한 기준)이 회차 상한 안에 들게 할 때만 쓴다.
+  const c4Max = argv.includes("--c4-max") ? Number(argv[argv.indexOf("--c4-max") + 1]) : null;
+  if (c4Max !== null && !(c4Max >= 64_000 && c4Max <= 128_000)) { console.error("--c4-max 64000~128000"); process.exit(2); }
+  const books = argv.flatMap((a, i) => (a === "--book" ? [argv[i + 1]] : [])).map(b => { const [id, s] = b.split(":"); const st = SETTINGS[s as "A" | "C4"]; return { id, setting: st && st.name === "C4" && c4Max ? { ...st, maxTokens: c4Max } : st }; });
   if (!books.length || books.some(b => !b.setting || !STANDARD_PEOPLE.some(p => p.id === b.id))) { console.error("--book P1:A …"); process.exit(2); }
   const budget = budgetArg(argv), rule = roundRule(round), cap = rule.cap;
   if (budget > cap) { console.error(`--budget ${budget} > 회차 상한 ${cap}`); process.exit(2); }
