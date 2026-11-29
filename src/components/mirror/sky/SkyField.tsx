@@ -26,6 +26,7 @@ type Anim = { from: { x: number; y: number; z: number }; start: number; ms: numb
 
 const SPRITE_R = 60; // 스프라이트 반지름(px, 배율 1 · dpr 1 기준)
 const UNIT = 46; // 세계 좌표 1 = 화면 46px(배율 1)
+const CENTER_SCALE = 1.9; // 가운데(주인) 은하는 크게
 
 export const SkyField = forwardRef<FieldHandle, Props>(function SkyField({ galaxies, total, solo = null, onTap, dim = false }, ref) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -38,18 +39,19 @@ export const SkyField = forwardRef<FieldHandle, Props>(function SkyField({ galax
   const reduce = typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // 카메라: 친구 수에 따라 물러난다(이웃 크게 → 은하군 → 은하단 화면 가득).
-  const baseZoom = [1, 0.62, 0.36, 0.3][zoomLevel];
+  const baseZoom = [1.1, 0.72, 0.42, 0.34][zoomLevel];
   useEffect(() => { const k = st.current; k.solo = solo; if (!k.focus) k.target = solo ? { x: 0, y: 0, z: 2.6 } : { x: 0, y: 0, z: baseZoom }; if (reduce) k.cam = { ...k.target }; }, [solo, baseZoom, reduce]);
 
   const spriteOf = (g: FieldGalaxy): Sprite => {
-    const id = `${g.seed}:${g.stage}:${g.halo ? 1 : 0}`;
+    // 가운데 은하는 크게 그려지므로 그 크기로 따로 구워 둔다(별 점이 커지지 않게, 별 수도 늘림).
+    const big = g.slot < 0 ? CENTER_SCALE : 1, id = `${g.seed}:${g.stage}:${g.halo ? 1 : 0}:${big}`;
     let sp = sprites.current.get(id);
     if (!sp) {
-      const d = Math.min(2, devicePixelRatio || 1) * 2, size = Math.ceil(SPRITE_R * 2.4 * d), c = document.createElement("canvas");
+      const d = Math.min(2, devicePixelRatio || 1) * 2, size = Math.ceil(SPRITE_R * 2.4 * d * big), c = document.createElement("canvas");
       c.width = c.height = size;
       const ctx = c.getContext("2d")!, p = galaxyParams(g.seed);
-      paintStars(ctx, galaxyStars(p, g.stage, 700), p.color, { x: size / 2, y: size / 2, radius: SPRITE_R * d, dpr: d * 0.9 });
-      if (g.halo) paintStars(ctx, innerHalo(p), p.color, { x: size / 2, y: size / 2, radius: SPRITE_R * d, dpr: d * 0.9 });
+      paintStars(ctx, galaxyStars(p, g.stage, big > 1 ? 1800 : 900), p.color, { x: size / 2, y: size / 2, radius: SPRITE_R * d * big, dpr: d * (g.stage <= 2 ? 1.5 : 1) });
+      if (g.halo) paintStars(ctx, innerHalo(p, 420), p.color, { x: size / 2, y: size / 2, radius: SPRITE_R * d * big, dpr: d * 0.9 });
       sp = { canvas: c, size }; sprites.current.set(id, sp);
     }
     return sp;
@@ -104,11 +106,11 @@ export const SkyField = forwardRef<FieldHandle, Props>(function SkyField({ galax
       for (const g of drawn) {
         if (k.solo && g.key !== k.solo) continue;
         const sp = spriteOf(g), a = k.anims.get(g.key), w = worldOf(g);
-        let x = w.x, y = w.y, scale = 1, alpha = dim ? 0.55 : 1;
+        let x = w.x, y = w.y, scale = g.slot < 0 ? CENTER_SCALE : 1, alpha = dim ? 0.55 : 1;
         if (a) {
           const t = Math.max(0, Math.min(1, (now - a.start) / a.ms)), q = 1 - Math.pow(1 - t, 3);
           if (now < a.start) alpha = 0;
-          x = a.from.x + (w.x - a.from.x) * q; y = a.from.y + (w.y - a.from.y) * q; scale = a.from.z + (1 - a.from.z) * q;
+          x = a.from.x + (w.x - a.from.x) * q; y = a.from.y + (w.y - a.from.y) * q; scale = a.from.z + (scale - a.from.z) * q;
           if (t >= 1) { k.anims.delete(g.key); a.onDone?.(); }
         }
         const size = (SPRITE_R * 2.4 * z * scale) / 1, [sx, sy] = toScreen(x, y);

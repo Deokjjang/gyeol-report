@@ -9,12 +9,14 @@ import { hiddenOrder, nameOf, selfOrder, selfScores, SELF_MAIN_COUNT, type Level
 import { copyText, mirrorApi, toSelfAnswers, useHideSiteFooter, type Member, type SessionView } from "./client";
 import { BirthName, FirstLight, HiddenOffer, IntroScreen, Layer, LoginScreen, MILESTONES, ProfileScreen, QuizScreen, SkyScreen, WordsScreen } from "./screens";
 import { Sky, type SkyHandle, type SkyPhase } from "./sky/Sky";
+import { SkyField, type FieldGalaxy, type FieldHandle } from "./sky/SkyField";
 import s from "./mirror.module.css";
 
 type Phase = "boot" | "login" | "profile" | "light" | "intro" | "quiz" | "words" | "birth" | "name" | "offer" | "hidden" | "sky";
 type Overlay = "record" | "ask" | null;
 const BORN_KEY = "gyeol-mirror-born-v2", OFFER_KEY = "gyeol-mirror-offer-v2";
 const GUIDE_ZERO = "가까운 사람 2~3명이면 충분해요. 85개가 모이면 비교 분석이 열려요.";
+type Picked = { stageName: string; agree: number | null; line: string | null };
 const local = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* 저장소 없음 */ } } };
 
 function phaseFor(view: SessionView): Phase {
@@ -29,6 +31,8 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
   const [session, setSession] = useState<SessionView | null>(null), [phase, setPhase] = useState<Phase>("boot");
   const [answers, setAnswers] = useState<Record<string, Level>>({}), [qi, setQi] = useState(0), [busy, setBusy] = useState(false);
   const [milestone, setMilestone] = useState<string | null>(null), [overlay, setOverlay] = useState<Overlay>(null), [toast, setToast] = useState<string | null>(null);
+  const [friendCard, setFriendCard] = useState<Picked | null>(null), seenSent = useRef(false);
+  const field = useRef<FieldHandle>(null);
   const sky = useRef<SkyHandle>(null), toastTimer = useRef(0), mileTimer = useRef(0);
   const reduce = typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   useHideSiteFooter();
@@ -124,11 +128,38 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
     setPhase("sky");
   }, [hiddenDone]);
 
+  // 하늘: 내 은하는 가운데, 친구 은하는 도착 순서대로 나선 자리. 마지막 방문 뒤 온 은하는 날아와 앉는다(0.3초 간격 · 최대 5개).
+  const friends = useMemo(() => member?.sky?.friends ?? [], [member?.sky]);
+  const mySeed = member?.profile?.galaxySeed ?? null;
+  const galaxies = useMemo<FieldGalaxy[]>(() => mySeed === null ? [] : [
+    { key: "me", seed: mySeed, stage: 5, slot: -1, halo: hiddenDone },
+    ...friends.map((f, i): FieldGalaxy => ({ key: f.key, seed: f.seed, stage: f.stage, slot: i })),
+  ], [mySeed, friends, hiddenDone]);
+  useEffect(() => {
+    if (phase !== "sky" || seenSent.current) return;
+    seenSent.current = true;
+    const arrived = friends.filter(f => f.arrived).map(f => f.key);
+    window.setTimeout(() => field.current?.arrive(arrived), 300);
+    void mirrorApi("sky-seen", { method: "POST", body: {} });
+  }, [phase, friends]);
+  const openRecord = useCallback(() => {
+    setFriendCard(null);
+    field.current?.focus("me");
+    window.setTimeout(() => setOverlay("record"), reduce ? 0 : 700);
+  }, [reduce]);
+  const closeOverlay = useCallback(() => { setOverlay(null); field.current?.focus(null); }, []);
+  const tapGalaxy = useCallback((key: string) => {
+    if (key === "me") { openRecord(); return; }
+    const f = friends.find(x => x.key === key);
+    setFriendCard(f ? { stageName: f.stageName, agree: f.agree, line: f.line } : null);
+  }, [friends, openRecord]);
+
   const skyPhase: SkyPhase = phase === "boot" || phase === "login" || phase === "profile" ? "dark"
     : phase === "light" || phase === "intro" ? "light" : phase === "quiz" ? "build" : phase === "words" || phase === "birth" ? "birth" : "home";
   const handle = member?.profile?.handle ?? "";
   return <div className={s.root} data-mirror-phase={phase}>
-    <Sky ref={sky} phase={skyPhase} seed={member?.profile?.galaxySeed ?? 0} answered={phase === "quiz" || phase === "intro" ? mainDone : SELF_MAIN_COUNT} halo={hiddenDone} />
+    {phase === "sky" ? <div className={s.fieldIn}><SkyField ref={field} galaxies={galaxies} total={friends.length} onTap={overlay ? undefined : tapGalaxy} dim={!!overlay} /></div>
+      : <Sky ref={sky} phase={skyPhase} seed={member?.profile?.galaxySeed ?? 0} answered={phase === "quiz" || phase === "intro" ? mainDone : SELF_MAIN_COUNT} halo={hiddenDone} />}
     {phase === "login" ? <LoginScreen next={appPath} /> : null}
     {phase === "profile" && member ? <ProfileScreen session={member} onSaved={view => { apply(view); const p = phaseFor(view); setPhase(p === "intro" ? "light" : p); }} /> : null}
     {phase === "light" ? <FirstLight handle={handle} onDone={() => setPhase("intro")} /> : null}
@@ -139,10 +170,15 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
     {phase === "birth" ? <div className={s.skipArea} onClick={() => sky.current?.skip()} data-birth-skip /> : null}
     {phase === "name" ? <BirthName name={name} short={local.get(BORN_KEY) === "1"} onDone={afterName} /> : null}
     {phase === "offer" ? <HiddenOffer onYes={() => { setQi(Math.min(firstOpen(hidOrder, answers), hidOrder.length - 1)); setPhase("hidden"); }} onLater={() => setPhase("sky")} /> : null}
-    {phase === "sky" && member?.profile ? <SkyScreen initial={[...member.profile.name][0] ?? "나"} name={name} guide={GUIDE_ZERO} covered={!!overlay}
-      onAccount={() => location.assign("/me")} onRecord={() => setOverlay("record")} onAsk={() => setOverlay("ask")} /> : null}
-    {overlay === "record" ? <Layer label="기록" onClose={() => setOverlay(null)}><p className={s.sub} data-record-soon>{name}</p></Layer> : null}
-    {overlay === "ask" && member?.profile ? <Layer label="물어보기" onClose={() => setOverlay(null)}>
+    {phase === "sky" && member?.profile ? <SkyScreen initial={[...member.profile.name][0] ?? "나"} name={name} guide={member.sky?.guide ?? GUIDE_ZERO} covered={!!overlay}
+      onAccount={() => location.assign("/me")} onRecord={openRecord} onAsk={() => setOverlay("ask")} /> : null}
+    {phase === "sky" && friendCard && !overlay ? <div className={s.friendCard} role="dialog" aria-label="친구 은하" onClick={() => setFriendCard(null)} data-friend-card>
+      <span className={s.lab}>{friendCard.stageName}</span>
+      {friendCard.agree !== null ? <b>{friendCard.agree}% 일치</b> : null}
+      {friendCard.line ? <p>{friendCard.line}</p> : null}
+    </div> : null}
+    {overlay === "record" ? <Layer label="기록" onClose={closeOverlay}><p className={s.sub} data-record-soon>{name}</p></Layer> : null}
+    {overlay === "ask" && member?.profile ? <Layer label="물어보기" onClose={closeOverlay}>
       <button className={`${s.cta} ${s.press}`} type="button" data-copy-link onClick={async () => say(await copyText(`${location.origin}/@${handle}`) ? "복사했어요" : "복사하지 못했어요")}>링크 복사</button>
     </Layer> : null}
     <div className={`${s.toast} ${toast ? s.toastOn : ""}`} role="status" aria-live="polite">{toast}</div>

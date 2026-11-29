@@ -4,11 +4,12 @@
  * 남용 방지는 남에게 피해 가는 것만: 폭주(기기 · IP 횟수)와 사람이 불가능한 속도(무효 세션). 부풀리기는 막지 않는다.
  */
 import type { NextResponse } from "next/server";
-import { QUESTION_BY_ID } from "../../data/mirror/questions";
+import { FACET_BY_ID, MAIN_FACETS, QUESTION_BY_ID, type FacetId } from "../../data/mirror/questions";
+import { josa } from "../brief/labels";
 import { hash32 } from "./hash";
 import { pickDiverseSeed } from "./galaxy";
 import {
-  answerCounts, canAskMore, friendStage, openState, overallAgreement, personAgreement, pickRound, remainingToFull, ROUND_SIZE, SELF_MAIN_COUNT, validWords,
+  answerCounts, canAskMore, FRIEND_STAGES, personFacets, selfScores, friendStage, openState, overallAgreement, personAgreement, pickRound, remainingToFull, ROUND_SIZE, SELF_MAIN_COUNT, validWords,
   type Answer, type Closeness, type FriendSession, type Level, type SelfAnswers,
 } from "./measure";
 import { friendSentence } from "./text";
@@ -139,3 +140,36 @@ export function skyGuide(receiving: boolean, answers: number, remaining: number)
   if (answers === 0) return "가까운 사람 2~3명이면 충분해요. 85개가 모이면 비교 분석이 열려요.";
   return remaining > 0 ? `비교 분석까지 ${remaining}개` : "많이 받을수록 더 정확해져요.";
 }
+
+/** 친구 은하를 눌렀을 때 한 줄: 가장 다르게 본 면(20점 미만이면 없음). 「사교를 나보다 47점 높게 봤어요」 */
+export function diffLine(self: SelfAnswers, session: FriendSession): string | null {
+  const mine = selfScores(self), theirs = personFacets(session);
+  let best: { facet: FacetId; delta: number } | null = null;
+  for (const f of MAIN_FACETS) {
+    const m = mine[f], o = theirs.get(f)?.score;
+    if (m == null || o == null) continue;
+    const delta = Math.round(o - m);
+    if (!best || Math.abs(delta) > Math.abs(best.delta)) best = { facet: f, delta };
+  }
+  if (!best || Math.abs(best.delta) < 20) return null;
+  return `${josa(FACET_BY_ID.get(best.facet)!.name, "을를")} 나보다 ${Math.abs(best.delta)}점 ${best.delta > 0 ? "높게" : "낮게"} 봤어요`;
+}
+
+export type SkyFriend = { key: string; seed: number; stage: number; stageName: string; agree: number | null; line: string | null; arrived: boolean };
+/**
+ * 주인의 하늘(SPEC 「하늘」): 친구 은하는 도착 순서대로 나선 자리에. 이름 · 시각 · 친밀도는 보내지 않는다.
+ * arrived = 마지막으로 하늘을 본 뒤에 끝낸 은하(다음에 열 때 날아와 앉는다). key는 세션 id를 그대로 보내지 않는 해시.
+ */
+export function skyView(self: SelfAnswers, board: readonly BoardSession[], seenAt: string | null, receiving: boolean) {
+  const counted = board.filter(s => !s.ownerDevice);
+  const friends: SkyFriend[] = counted.filter(s => s.asked > 0).map(s => {
+    const a = personAgreement(self, s), stage = Math.max(1, friendStage(s.asked));
+    return {
+      key: hash32(`sky:${s.id}`).toString(36), seed: s.galaxySeed, stage, stageName: FRIEND_STAGES[stage], agree: a ? Math.round(a.rate) : null,
+      line: diffLine(self, s), arrived: !!seenAt && !!s.endedAt && Date.parse(s.endedAt) > Date.parse(seenAt),
+    };
+  });
+  const st = openState(counted);
+  return { friends, answers: st.answers, remaining: st.remaining, full: st.full, agreement: (() => { const x = overallAgreement(self, counted); return x === null ? null : Math.round(x); })(), guide: skyGuide(receiving, st.answers, st.remaining) };
+}
+export type SkyView = ReturnType<typeof skyView>;

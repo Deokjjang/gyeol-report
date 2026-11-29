@@ -52,7 +52,7 @@ export type Star = { x: number; y: number; size: number; alpha: number; tint: nu
  */
 export function galaxyStars(p: GalaxyParams, stage = 5, count = 900): Star[] {
   const r = seededRandom(hash32(`stars:${p.seed}`)), out: Star[] = [];
-  const n = stage <= 1 ? Math.round(count * 0.06) : stage === 2 ? Math.round(count * 0.18) : stage === 3 ? Math.round(count * 0.45) : stage === 4 ? Math.round(count * 0.75) : count;
+  const n = stage <= 1 ? Math.round(count * 0.1) : stage === 2 ? Math.round(count * 0.18) : stage === 3 ? Math.round(count * 0.45) : stage === 4 ? Math.round(count * 0.75) : count;
   const gauss = () => { let u = 0; for (let i = 0; i < 4; i++) u += r(); return (u - 2) / 2; };
   const cosT = Math.cos(p.tilt), cs = Math.cos(p.spin), sn = Math.sin(p.spin);
   const armSharp = stage >= 5 ? 1 : stage === 4 ? 0.6 : 0;
@@ -61,14 +61,18 @@ export function galaxyStars(p: GalaxyParams, stage = 5, count = 900): Star[] {
     const roll = r();
     if (stage <= 2) {
       // 별 · 성단: 가운데 작은 덩어리
-      const rad = Math.abs(gauss()) * (stage === 1 ? 0.12 : 0.28), a = r() * Math.PI * 2;
+      const rad = Math.abs(gauss()) * (stage === 1 ? 0.2 : 0.34), a = r() * Math.PI * 2;
       x = Math.cos(a) * rad; y = Math.sin(a) * rad;
     } else if (p.kind === "elliptical" || (stage === 3 && roll < 0.7)) {
       const rad = Math.pow(r(), 1.6) * 0.95, a = r() * Math.PI * 2;
       x = Math.cos(a) * rad * 1.15; y = Math.sin(a) * rad * 0.8;
     } else if (p.kind === "irregular") {
-      const lobe = Math.floor(r() * 3), la = hash32(`${p.seed}:lobe:${lobe}`) / 4294967296 * Math.PI * 2, ld = 0.25 + lobe * 0.18;
-      x = Math.cos(la) * ld + gauss() * 0.28; y = Math.sin(la) * ld + gauss() * 0.22;
+      // 불규칙: 휘어진 띠를 따라 작은 별 무리 5~7개 + 흩어진 별(두 덩어리로 갈라 보이지 않게)
+      const lobes = 5 + (p.seed % 3), lobe = Math.floor(r() * lobes), u = lobe / (lobes - 1) - 0.5;
+      const bend = (hash32(`${p.seed}:bend`) / 4294967296 - 0.5) * 1.6, jitterL = hash32(`${p.seed}:lobe:${lobe}`) / 4294967296 - 0.5;
+      const lx = u * 1.3, ly = bend * (u * u - 0.08) + jitterL * 0.25;
+      if (roll < 0.35) { x = gauss() * 0.46; y = gauss() * 0.34; }
+      else { x = lx + gauss() * 0.16; y = ly + gauss() * 0.14; }
     } else if (p.kind === "ring") {
       if (roll < 0.25) { const rad = Math.abs(gauss()) * 0.18, a = r() * Math.PI * 2; x = Math.cos(a) * rad; y = Math.sin(a) * rad; }
       else { const a = r() * Math.PI * 2, rad = 0.72 + gauss() * 0.07; x = Math.cos(a) * rad; y = Math.sin(a) * rad; }
@@ -125,7 +129,7 @@ export function paintStars(ctx: Ctx2D, stars: readonly Star[], color: number, at
 }
 
 /** 하늘 배치: 내 은하는 가운데(0, 0), 친구 은하는 도착 순서대로 나선(보겔 나선)을 따라 바깥으로. 반지름 1 단위의 은하가 겹치지 않는 간격. */
-export function skySlot(index: number, gap = 2.6): { x: number; y: number } {
+export function skySlot(index: number, gap = 2.9): { x: number; y: number } {
   const k = index + 1, a = k * 2.39996323, rad = gap * Math.sqrt(k) + gap * 0.55;
   return { x: Math.cos(a) * rad, y: Math.sin(a) * rad * 0.82 };
 }

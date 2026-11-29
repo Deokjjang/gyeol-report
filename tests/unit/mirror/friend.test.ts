@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { describe, expect, it } from "vitest";
 import { MAIN_QUESTIONS, QUESTION_BY_ID, QUESTIONS } from "../../../src/data/mirror/questions";
-import { handleFriend, RATE, rateKey, skyGuide, type BoardSession, type FriendRow, type FriendStore, type OwnerRow } from "../../../src/lib/mirror/friend";
+import { diffLine, handleFriend, RATE, rateKey, skyView, skyGuide, type BoardSession, type FriendRow, type FriendStore, type OwnerRow } from "../../../src/lib/mirror/friend";
 import type { Answer, Closeness, Level } from "../../../src/lib/mirror/measure";
 
 const OWNER: OwnerRow = { userId: "owner-1", name: "민지", handle: "minji", receiving: true, galaxySeed: 777 };
@@ -146,5 +146,23 @@ describe("친구 흐름", () => {
     expect(skyGuide(true, 90, 0)).toBe("많이 받을수록 더 정확해져요.");
     expect(skyGuide(false, 90, 0)).toBe("지금은 답을 받지 않고 있어요.");
     expect(MAIN_QUESTIONS).toHaveLength(85);
+  });
+
+  it("하늘: 친구 은하(단계 이름 · 일치 · 가장 다르게 본 면) · 마지막 방문 뒤 온 은하 · 익명 키 · 주인 기기 제외", () => {
+    const self = new Map(QUESTIONS.map(q => [q.id, { questionId: q.id, version: q.version, level: (q.facet === "soc" ? 0 : 3) as Level }]));
+    const soc = MAIN_QUESTIONS.filter(q => q.facet === "soc").map(q => ({ questionId: q.id, version: 1, level: 3 as Level }));
+    const emp = MAIN_QUESTIONS.filter(q => q.facet === "emp").map(q => ({ questionId: q.id, version: 1, level: 3 as Level }));
+    const board: BoardSession[] = [
+      { id: "secret-a", closeness: 3, ownerDevice: false, galaxySeed: 5, words: [1, 2, 3], endedAt: "2026-11-29T00:00:00Z", asked: 17, answers: [...soc, ...emp] },
+      { id: "secret-b", closeness: 1, ownerDevice: false, galaxySeed: 6, words: null, endedAt: "2026-12-01T00:00:00Z", asked: 34, answers: emp },
+      { id: "me-dev", closeness: 2, ownerDevice: true, galaxySeed: 7, words: null, endedAt: null, asked: 5, answers: emp },
+    ];
+    const v = skyView(self, board, "2026-11-30T00:00:00Z", true);
+    expect(v.friends).toHaveLength(2);
+    expect(v.friends[0]).toMatchObject({ seed: 5, stage: 1, stageName: "별", agree: 50, line: "사교를 나보다 100점 높게 봤어요", arrived: false });
+    expect(v.friends[1]).toMatchObject({ stageName: "성단", agree: 100, line: null, arrived: true });
+    expect(JSON.stringify(v)).not.toMatch(/secret|closeness|2026-/);
+    expect(v.guide).toBe("비교 분석까지 75개");
+    expect(diffLine(self, { id: "x", closeness: 2, answers: emp })).toBeNull();
   });
 });

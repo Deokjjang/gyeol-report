@@ -25,7 +25,7 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
     finish: (r: NextResponse) => r,
   };
   const hidden = new Set(HIDDEN_QUESTIONS.map(q => q.id));
-  const store: MirrorStore = {
+  const store = {
     profile: async () => profile,
     resolveHandle: async () => null,
     handleTaken: async h => h === "taken.one",
@@ -53,7 +53,9 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
     mintHandoff: async (hash, token, next) => { handoffs.set(hash, { deviceToken: token, next, used: false }); return true; },
     redeemHandoff: async hash => { const h = handoffs.get(hash); if (!h || h.used) return null; h.used = true; const out = { deviceToken: h.deviceToken, next: h.next }; h.deviceToken = null; return out; },
     withdraw: async () => true,
-  };
+    touchSkySeen: async () => undefined,
+    board: async () => [],
+  } as unknown as MirrorStore;
   return { account, store, devices, snapshots, attempts };
 }
 const req = (action: string, init: { method?: string; body?: unknown; origin?: string | null; cookie?: string; query?: string } = {}) => {

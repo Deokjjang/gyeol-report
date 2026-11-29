@@ -114,6 +114,10 @@ export function createMirrorStore(): MirrorStore | null {
       return !error && (data as { ok?: boolean } | null)?.ok === true;
     },
 
+    async touchSkySeen(userId, at) {
+      await db.from("mirror_profiles").update({ sky_seen_at: at }).eq("user_id", userId);
+    },
+
     // ---------- 친구 흐름 ----------
     async ownerByHandle(handle) {
       const { data, error } = await db.from("mirror_profiles").select("user_id,display_name,handle,receiving,galaxy_seed").eq("handle", handle).maybeSingle();

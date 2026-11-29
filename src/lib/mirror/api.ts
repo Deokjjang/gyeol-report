@@ -9,7 +9,7 @@ import { QUESTION_BY_ID } from "../../data/mirror/questions";
 import type { AccountPort } from "../account/handler";
 import { publicRequestOrigin } from "../account/origin";
 import { ACCOUNT_POLICY_VERSIONS, accountSession, validConsentSubmission } from "../account/policy";
-import { FRIEND_ROUTES, handleFriend, type FriendStore } from "./friend";
+import { FRIEND_ROUTES, handleFriend, skyView, type FriendStore } from "./friend";
 import { hash32 } from "./hash";
 import { buildSnapshot, MBTI_TYPES, selfMainDone, validWords, type Answer, type Level, type Mbti, type MeasureSnapshot } from "./measure";
 import { handleChangeAllowedAt, handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "./profileRules";
@@ -38,6 +38,8 @@ export type MirrorStore = {
   mintHandoff(tokenHash: string, deviceToken: string, next: string, expiresAt: string): Promise<boolean>;
   redeemHandoff(tokenHash: string, nowIso: string): Promise<{ deviceToken: string | null; next: string } | null>;
   withdraw(userId: string): Promise<boolean>;
+  /** 하늘을 본 시각(그 뒤에 온 은하만 다음에 도착 연출). */
+  touchSkySeen(userId: string, at: string): Promise<void>;
 } & FriendStore;
 export type MirrorDeps = { enabled: boolean; account: AccountPort | null; store: MirrorStore | null; ip?: string | null; now?: () => Date; dev?: boolean };
 /** 요청 IP: Vercel이 덮어쓰는 머리글만 믿는다(호출자가 보낸 forwarded-for는 쓰지 않는다). 로컬은 없음. */
@@ -72,7 +74,7 @@ function expectedOrigin(request: NextRequest, dev: boolean): string | null {
 }
 
 export const CORE_ROUTES: Readonly<Record<string, "GET" | "POST">> = {
-  session: "GET", handle: "GET", prefill: "GET", profile: "POST", answer: "POST", complete: "POST", words: "POST", retake: "POST",
+  session: "GET", handle: "GET", prefill: "GET", profile: "POST", answer: "POST", complete: "POST", words: "POST", retake: "POST", "sky-seen": "POST",
 };
 
 export async function handleMirror(request: NextRequest, action: string, deps: MirrorDeps): Promise<NextResponse> {
@@ -140,6 +142,8 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     const sessionView = async () => {
       const [profile, self] = await Promise.all([store.profile(user.id), store.selfState(user.id)]);
       const prefill = profile ? null : (await store.contactName(user.id)) ?? snapshot.profile?.displayName ?? user.displayName;
+      // 하늘: 85를 한 번이라도 끝낸 뒤에만(친구 은하 · 일치 · 안내 한 줄). 친구 답 원본 · 세션 id · 시각은 보내지 않는다.
+      const sky = profile && self.everCompleted ? skyView(new Map(self.answers.map(a => [a.questionId, a])), await store.board(user.id), profile.skySeenAt, profile.receiving) : null;
       return {
         account: status, provider: user.provider, policy: ACCOUNT_POLICY_VERSIONS,
         ...(prefill ? { prefillName: [...normalizeName(prefill)].slice(0, 10).join("") } : {}),
@@ -151,6 +155,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
           attempt: self.attempt, mainCompletedAt: self.mainCompletedAt, everCompleted: self.everCompleted, words: self.words, seed: personSeed(user.id),
           answers: Object.fromEntries(self.answers.filter(a => QUESTION_BY_ID.get(a.questionId)?.version === a.version).map(a => [a.questionId, a.level])),
         },
+        sky,
         who: { name: snapshot.contact?.name ?? snapshot.profile?.displayName ?? user.displayName, email: maskEmail(snapshot.contact?.email ?? user.email ?? null) },
       };
     };
@@ -189,6 +194,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     if (!profile) return json({ code: "PROFILE_REQUIRED", error: "프로필을 먼저 만들어 주세요." }, 409);
     const self = await store.selfState(user.id);
 
+    if (action === "sky-seen") { await store.touchSkySeen(user.id, now.toISOString()); return json({ ok: true }); }
     if (action === "answer") {
       const q = typeof body.questionId === "string" ? QUESTION_BY_ID.get(body.questionId) : undefined;
       if (!q || body.version !== q.version || !isLevel(body.level)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었어요. 화면을 새로 고쳐 주세요." }, 400);
