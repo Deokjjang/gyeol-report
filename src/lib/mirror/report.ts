@@ -6,7 +6,7 @@
  */
 import { WORDS } from "../../data/mirror/names";
 import { FACETS, FACET_BY_ID, HIDDEN_QUESTIONS, MAIN_FACETS, questionsOf, type FacetId, type Question } from "../../data/mirror/questions";
-import { BANNED, C, C_DROPPED, DOMAINS, HUMOR_QUIET, MIDDLE_LINE, NAME_LINE, SOLO_VERDICT, VERDICT, type Band5, type DomainKey } from "../../data/mirror/reportBank";
+import { BANNED, C, C_DROPPED, C_OVERRIDE, C_REPLACE, DOMAINS, HUMOR_QUIET, MIDDLE_LINE, NAME_LINE, SOLO_VERDICT, VERDICT, type Band5, type DomainKey } from "../../data/mirror/reportBank";
 import { hash32 } from "./hash";
 import {
   ATTACHMENT_LABEL, attachment, CLOSENESS_LABEL, counted, focusType, FOCUS_LABEL, humorStyle, MBTI_AXIS, nameOf, openState, othersScoreMap, othersScores,
@@ -29,6 +29,7 @@ export type Report = {
   issueNo: number; code: string; date: string; stage: Stage; people: number; answers: number; agreement: number | null;
   names: { self: string | null; others: string | null }; words: { self: string[]; friends: string[] };
   /** 남 수치가 열린 면 이름(근거 표 · 막대의 「남」은 여기 있는 면만). */ open: string[];
+  /** 꼭지별 판정 열쇠(면별 구간 + 차이/일치 칸). 지난 호와 같으면 그 꼭지는 접는다. */ judges?: Record<string, string>;
   sections: Section[]; held: string[]; evidence: { rows: { name: string; self: number | null; others: number | null; answers: number }[]; people: number; byCloseness: { label: string; count: number }[] };
 };
 export type ReportInput = {
@@ -56,14 +57,14 @@ class Picker {
   guessed = false;
   slots: string[] = [];
   reset() { this.guessed = false; const s = this.slots; this.slots = []; return s; }
-  pick(slot: string, list: readonly string[] | undefined, vars: Record<string, string> = {}): string | null {
+  pick(slot: string, list: readonly string[] | undefined, vars: Record<string, string> = {}, reject?: (t: string) => boolean): string | null {
     if (!list?.length || C_DROPPED.has(slot)) return null;
     const fill = (t: string) => Object.entries(vars).reduce((x, [k, v]) => x.split(`{${k}}`).join(v), t).replace(/\s*\{장면\}\s*/g, " ").trim();
     const start = hash32(`${this.seed}:${slot}`) % list.length;
-    const ordered = list.map((_, i) => fill(list[(start + i) % list.length])).filter(t => !/\{[^}]+\}/.test(t));
+    const ordered = list.map((_, i) => fill(C_REPLACE.reduce((x, [a, b]) => x.split(a).join(b), C_OVERRIDE[list[(start + i) % list.length]] ?? list[(start + i) % list.length]))).filter(t => !/\{[^}]+\}/.test(t));
     const ok = (t: string, strict: number) =>
       (this.friendStage || !FRIEND_REF.test(t)) && (strict < 1 || !t.includes("이 사람")) && guesses(t) <= (this.guessed ? 0 : 1) && (strict < 2 || !sentencesOf(t).some(s => this.avoid.has(s)));
-    const t = ordered.find(x => ok(x, 2)) ?? ordered.find(x => ok(x, 1)) ?? ordered.find(x => ok(x, 0));
+    const t = (reject ? ordered.find(x => ok(x, 2) && !reject(x)) ?? ordered.find(x => ok(x, 0) && !reject(x)) : null) ?? ordered.find(x => ok(x, 2)) ?? ordered.find(x => ok(x, 1)) ?? ordered.find(x => ok(x, 0));
     if (!t) return null;
     const out = secondPerson(t);
     if (guesses(out)) this.guessed = true;
@@ -130,32 +131,54 @@ export function buildReport(input: ReportInput): Report {
   const selfWords = (input.selfWords ?? []).map(w => WORDS[w]);
   const names: Report["names"] = { self: nameOf(selfRaw, input.seed)?.text ?? null, others: st.full ? nameOf(othersRaw, `${input.seed}:others`)?.text ?? null : null };
   const sections: Section[] = [];
-  const push = (s: Section) => sections.push({ ...s, slots: P.reset() });
+  const judges: Record<string, string> = {};
+  const push = (s: Section, judge: string) => { judges[s.key] = judge; sections.push({ ...s, slots: P.reset() }); };
   const delta = (f: FacetId) => (S[f] != null && O[f] != null ? O[f]! - S[f]! : null);
+  /** 두 값의 관계(화면 정수): 차이(서로 다른 쪽) · 같은 극(차이 20 이상) · 일치(같은 극, 20 미만) · 가까움(20 미만, 하나라도 40~59). */
+  const rel = (f: FacetId): Rel | null => (delta(f) === null ? null : relOf(S[f]!, O[f]!));
+  const judgeOf = (f: FacetId) => `${f}:${band5(S[f]!)}${O[f] != null ? `/${band5(O[f]!)}:${rel(f)}${rel(f) === "gap" ? (delta(f)! > 0 ? "+" : "-") + (Math.abs(delta(f)!) >= 40 ? "40" : "20") : ""}` : ""}`;
   const gapKey = (d: number) => (Math.abs(d) >= 40 ? "40+" : "20-39") as "40+" | "20-39";
   const gName = (d: number) => (Math.abs(d) >= 40 ? "g40" : "g20");
-  /** 차이 칸: 결론 · 해석 · 알아 두면(같은 방향 · 크기). 떨어진 칸은 같은 방향의 다른 크기로. */
+  /** 차이 칸: 결론 · 해석 · 알아 두면(같은 방향 · 크기). 떨어진 칸은 같은 방향의 다른 크기로. 「이 면에서」 → 면 이름. */
   const gapCell = (f: FacetId, d: number, part: "conclusion" | "interpret" | "tip") => {
     const dir = d > 0 ? "higher" : "lower", cell = C.facets[f].gap?.[dir];
-    return P.pick(`facet:${f}:gap.${dir}.${gName(d)}.${part}`, cell?.[gapKey(d)][part]) ?? P.pick(`facet:${f}:gap.${dir}.${gName(d) === "g40" ? "g20" : "g40"}.${part}`, cell?.[gapKey(d) === "40+" ? "20-39" : "40+"][part]);
+    const t = P.pick(`facet:${f}:gap.${dir}.${gName(d)}.${part}`, cell?.[gapKey(d)][part]) ?? P.pick(`facet:${f}:gap.${dir}.${gName(d) === "g40" ? "g20" : "g40"}.${part}`, cell?.[gapKey(d) === "40+" ? "20-39" : "40+"][part]);
+    return t && t.replace(/이 면에서/g, `${fname(f)}에서`);
   };
-  const bandCell = (f: FacetId, part: "conclusion" | "strength" | "direct" | "tip") => { const b = band5(S[f]!); return P.pick(`facet:${f}:band.${b}.${part}`, C.facets[f].bands[b][part]); };
+  const bandCell = (f: FacetId, part: "conclusion" | "strength" | "direct" | "tip", reject?: (t: string) => boolean) => { const b = band5(S[f]!); return P.pick(`facet:${f}:band.${b}.${part}`, C.facets[f].bands[b][part], {}, reject); };
+  /** 강점 + 직설: 같은 장면 · 핵심어를 쓰는 직설은 피한다. */
+  const strengthDirect = (f: FacetId): string[] => {
+    const s = bandCell(f, "strength"), d = bandCell(f, "direct", t => !!s && overlap(s, t).length > 0);
+    return [s, d].filter((x): x is string => !!x);
+  };
   const agreeCell = (f: FacetId) => {
-    const s = S[f]!, o = O[f]!;
-    if ((s >= 50) !== (o >= 50) || s === 50 || o === 50) return null;
-    const high = s > 50, { n, m } = agreeCount(sessions, f, high);
+    const s = S[f]!, high = s >= 60, { n, m } = agreeCount(sessions, f, high);
     return P.pick(`facet:${f}:agree.${high ? "high" : "low"}`, C.facets[f].agree?.[high ? "high" : "low"], m * 2 > n ? { "n명": `${n}명`, "m명": `${m}명` } : {});
   };
+  /** 같은 극인데 20점 이상 벌어짐: 차이 칸 대신 이 틀. */
+  const samePoleLine = (f: FacetId) => { const s = S[f]!, o = O[f]!, fc = FACET_BY_ID.get(f)!; return `${josa(fc.name, "은는")} 나도 친구들도 「${s >= 60 ? fc.high : fc.low}」 쪽으로 봤어요. 친구들이 나보다 ${Math.abs(o - 50) > Math.abs(s - 50) ? "더" : "덜"} 그렇게 봤어요.`; };
+  const nearLine = (f: FacetId) => `${josa(fname(f), "은는")} 친구들도 크게 다르지 않게 봤어요.`;
+  /** 비교된 면 하나로 꼭지 글: 관계마다 한 눈. */
+  const compareFacet = (f: FacetId) => {
+    const r = rel(f)!, dt = delta(f)!;
+    if (r === "gap") {
+      const scene = compareScene(input.self, sessions, f, avoidScenes, true);
+      return { head: gapCell(f, dt, "conclusion"), scene, body: [gapCell(f, dt, "interpret")].filter((x): x is string => !!x), tip: gapCell(f, dt, "tip") };
+    }
+    const scene = compareScene(input.self, sessions, f, avoidScenes, false);
+    const head = r === "samePole" ? samePoleLine(f) : r === "agree" ? agreeCell(f) ?? bandCell(f, "conclusion") : bandCell(f, "conclusion");
+    return { head, scene, body: [...(r === "near" ? [nearLine(f)] : []), ...strengthDirect(f)], tip: bandCell(f, "tip") };
+  };
 
-  // 가장 크게 갈린 영역(하나만 표시)
+  // 가장 크게 갈린 영역(하나만 표시): 서로 다른 쪽으로 20점 이상.
   let widest: { key: DomainKey; d: number } | null = null;
-  for (const d of DOMAINS) for (const f of d.facets) { const x = delta(f); if (x !== null && Math.abs(x) >= DIFF && (!widest || Math.abs(x) > Math.abs(widest.d))) widest = { key: d.key, d: x }; }
+  for (const d of DOMAINS) for (const f of d.facets) { const x = delta(f); if (x !== null && rel(f) === "gap" && (!widest || Math.abs(x) > Math.abs(widest.d))) widest = { key: d.key, d: x }; }
 
-  // 1. 요약
+  // 1. 요약: 일치 85 이상이면 일치 문장부터. 이름이 갈렸다는 틀은 85 미만일 때만.
   {
     const nm = nameOf(selfRaw, input.seed);
     const nounWord = nm?.text.split(" ").slice(-1)[0] === "균형가" ? "균형가" : nm?.text.match(/(표정 부자|\S+)$/)?.[1] ?? "";
-    const twoNames = names.self && names.others && names.self !== names.others;
+    const twoNames = names.self && names.others && names.self !== names.others && (agreement ?? 0) < 85;
     const verdict = stage === "solo" ? (NAME_LINE[nounWord] ?? SOLO_VERDICT[(input.issueNo - 1) % 2])
       : twoNames ? P.pick("verdict", C.verdict, { "내 이름": names.self!, "남 이름": names.others! })!
         : VERDICT[(agreement ?? 0) >= 85 ? "close" : (agreement ?? 0) >= 70 ? "mixed" : "far"][(input.issueNo - 1) % 2];
@@ -166,7 +189,7 @@ export function buildReport(input: ReportInput): Report {
     push({ key: "summary", title: "요약", ask: "한 줄로 나는?", body, lists: [
       ...(friendWords.length ? [{ label: "친구들이 고른 말", text: quoteList(friendWords) }] : []),
       ...(selfWords.length ? [{ label: "내가 고른 말", text: quoteList(selfWords) }] : []),
-    ] });
+    ] }, "summary");
   }
 
   // 2. MBTI와 비교(입력한 사람만)
@@ -185,7 +208,8 @@ export function buildReport(input: ReportInput): Report {
     };
     const line = pickLine();
     push({ key: "mbti", title: `MBTI와 비교 (${input.mbti})`, ask: "내가 아는 내 유형과 맞나?", body: line ? [line] : [],
-      rows: [{ cells: ["MBTI", "측정(나)", ...(st.full ? ["남이 본 나"] : [])] }, ...rows.map(r => ({ cells: [r.letter, `${fname(r.f)} ${r.s}% · ${FIT_LABEL[r.sf]}`, ...(st.full ? [r.o === null ? "-" : `${fname(r.f)} ${r.o}% · ${FIT_LABEL[r.of!]}`] : [])] }))] });
+      rows: [{ cells: ["MBTI", "측정(나)", ...(st.full ? ["남이 본 나"] : [])] }, ...rows.map(r => ({ cells: [r.letter, `${fname(r.f)} ${r.s}% · ${FIT_LABEL[r.sf]}`, ...(st.full ? [r.o === null ? "-" : `${fname(r.f)} ${r.o}% · ${FIT_LABEL[r.of!]}`] : [])] }))] },
+      `${input.mbti}:${rows.map(r => `${r.sf}/${r.of ?? "-"}`).join(",")}`);
   }
 
   // 3~7. 영역: 면 × 5구간 칸. 머리 → 장면 → 강점·직설 → 알아 두면.
@@ -196,63 +220,65 @@ export function buildReport(input: ReportInput): Report {
     const far = Math.abs(S[fb]! - 50) > Math.abs(S[fa]! - 50) ? fb : fa;
     const compared = d.facets.filter(f => O[f] != null);
     if (!compared.length) {
-      const head = !isMid(S[fa]!) && !isMid(S[fb]!) ? P.pick(`area:${d.area}:${S[fa]! >= 50 ? "H" : "L"}${S[fb]! >= 50 ? "H" : "L"}`, C.areas[d.area].combos[`${S[fa]! >= 50 ? "H" : "L"}${S[fb]! >= 50 ? "H" : "L"}`]) : bandCell(far, "conclusion");
+      const combo = `${S[fa]! >= 50 ? "H" : "L"}${S[fb]! >= 50 ? "H" : "L"}` as "HH" | "HL" | "LH" | "LL", poles = !isMid(S[fa]!) && !isMid(S[fb]!);
+      const head = poles ? P.pick(`area:${d.area}:${combo}`, C.areas[d.area].combos[combo]) : bandCell(far, "conclusion");
       const scene = soloScene(input.self, far, avoidScenes, S[far]!);
-      push({ key: d.key, title: d.title, ask: d.ask, bars, head: head ?? undefined, scenes: scene ? [scene.text] : [], body: [bandCell(far, "strength"), bandCell(far, "direct")].filter((x): x is string => !!x), tip: tipOf(bandCell(far, "tip")), used: scene ? [scene.id] : [] });
+      push({ key: d.key, title: d.title, ask: d.ask, bars, head: head ?? undefined, scenes: scene ? [scene.text] : [], body: strengthDirect(far), tip: tipOf(bandCell(far, "tip")), used: scene ? [scene.id] : [] },
+        `${poles ? combo : "-"}:${judgeOf(fa)}:${judgeOf(fb)}:${far}`);
       continue;
     }
-    const top = [...compared].sort((x, y) => Math.abs(delta(y)!) - Math.abs(delta(x)!))[0], dt = delta(top)!;
-    if (Math.abs(dt) >= DIFF) {
-      const scene = compareScene(input.self, sessions, top, avoidScenes, true);
-      const body = [gapCell(top, dt, "interpret")].filter((x): x is string => !!x);
-      const split = compared.find(f => splitAmong(sessions, f));
-      if (split) body.push(`${josa(fname(split), "은는")} 친구들 사이에서도 갈렸어요.`);
-      push({ key: d.key, title: d.title, ask: d.ask, label, bars, head: gapCell(top, dt, "conclusion") ?? undefined, scenes: scene ? [scene.text] : [], body, tip: tipOf(gapCell(top, dt, "tip")), used: scene ? [scene.id] : [] });
-    } else {
-      const f = compared.includes(far) ? far : compared[0];
-      const head = agreeCell(f) ?? bandCell(f, "conclusion");
-      const scene = compareScene(input.self, sessions, f, avoidScenes, false);
-      const body = [bandCell(f, "strength"), bandCell(f, "direct")].filter((x): x is string => !!x);
-      const split = compared.find(g => splitAmong(sessions, g));
-      if (split) body.push(`${josa(fname(split), "은는")} 친구들 사이에서도 갈렸어요.`);
-      push({ key: d.key, title: d.title, ask: d.ask, label, bars, head: head ?? undefined, scenes: scene ? [scene.text] : [], body, tip: tipOf(bandCell(f, "tip")), used: scene ? [scene.id] : [] });
-    }
+    // 차이(서로 다른 쪽)가 있으면 그중 큰 면, 아니면 50에서 더 먼 면.
+    const gaps = compared.filter(f => rel(f) === "gap").sort((x, y) => Math.abs(delta(y)!) - Math.abs(delta(x)!));
+    const f = gaps[0] ?? (compared.includes(far) ? far : compared[0]);
+    const c = compareFacet(f);
+    const split = compared.find(g => splitAmong(sessions, g));
+    const body = [...c.body, ...(split ? [`${josa(fname(split), "은는")} 친구들 사이에서도 갈렸어요.`] : [])];
+    push({ key: d.key, title: d.title, ask: d.ask, label, bars, head: c.head ?? undefined, scenes: c.scene ? [c.scene.text] : [], body, tip: tipOf(c.tip), used: c.scene ? [c.scene.id] : [] },
+      `${f}:${judgeOf(fa)}:${judgeOf(fb)}:${split ?? "-"}`);
   }
 
-  // 8. 가까운 관계: 둘 다 가운데 = 유형 없이 한 줄 · 하나만 가운데 = 「~에 가까워요」만 · 아니면 유형 + 문장.
+  // 8. 가까운 관계: 둘 다 가운데 = 유형 없이 한 줄 · 하나만 가운데 = 「~에 가까워요」만 · 아니면 유형 + 문장. 85에서는 친구 쪽 한 줄.
   {
     const c = S.check!, ds = S.dist!, a = attachment(c, ds), t = C.attach[a.type];
     const map: Section["map"] = [{ x: c, y: ds, who: "나" }];
-    let head: string, body: string[] = [], note: string | undefined;
-    if (isMid(c) && isMid(ds)) { head = MIDDLE_LINE.attach; note = "10개 질문으로 본 경향이에요."; }
-    else if (isMid(c) || isMid(ds)) { head = `${ATTACHMENT_LABEL[a.type]}에 가까워요.`; note = "10개 질문으로 본 경향이에요."; }
-    else {
-      head = ida(ATTACHMENT_LABEL[a.type]) + ".";
-      const oc = O.check, od = O.dist, gap = (oc != null && Math.abs(oc - c) >= DIFF) || (od != null && Math.abs(od - ds) >= DIFF);
-      const line = st.full && oc != null && od != null
-        ? gap ? P.pick(`attach:${a.type}:differ`, t.differ) : !isMid(oc) && !isMid(od) && attachment(oc, od).type === a.type ? P.pick(`attach:${a.type}:others`, t.others) : P.pick(`attach:${a.type}:self`, t.self)
-        : P.pick(`attach:${a.type}:self`, t.self);
-      if (line) body = [line];
+    const selfState = isMid(c) && isMid(ds) ? "mid" : isMid(c) || isMid(ds) ? `near-${a.type}` : a.type;
+    let head: string, note: string | undefined;
+    const body: string[] = [];
+    if (selfState === "mid") { head = MIDDLE_LINE.attach; note = "10개 질문으로 본 경향이에요."; }
+    else if (selfState.startsWith("near")) { head = `${ATTACHMENT_LABEL[a.type]}에 가까워요.`; note = "10개 질문으로 본 경향이에요."; }
+    else { head = ida(ATTACHMENT_LABEL[a.type]) + "."; const x = P.pick(`attach:${a.type}:self`, t.self); if (x) body.push(x); }
+    let otherState = "-";
+    if (st.full && O.check != null && O.dist != null) {
+      const oc = O.check, od = O.dist, ot = attachment(oc, od).type;
+      map.push({ x: oc, y: od, who: "남" });
+      otherState = isMid(oc) && isMid(od) ? "mid" : isMid(oc) || isMid(od) ? `near-${ot}` : ot;
+      const line = otherState === "mid" ? MIDDLE_LINE.attachOthers
+        : otherState.startsWith("near") ? `친구들 눈에는 ${ATTACHMENT_LABEL[ot]}에 가까워요.`
+          : ot === a.type && !selfState.startsWith("near") && selfState !== "mid" ? P.pick(`attach:${ot}:others`, C.attach[ot].others)
+            : selfState === a.type ? P.pick(`attach:${a.type}:differ`, t.differ) : `친구들 눈에는 ${ida(ATTACHMENT_LABEL[ot])}.`;
+      if (line) body.push(line);
     }
-    if (O.check != null && O.dist != null) map.push({ x: O.check, y: O.dist, who: "남" });
-    push({ key: "attach", title: "가까운 관계", ask: "가까운 사람에게 나는?", bars: [{ name: "확인", self: c, others: O.check ?? null }, { name: "거리", self: ds, others: O.dist ?? null }], head, body, map, note });
+    push({ key: "attach", title: "가까운 관계", ask: "가까운 사람에게 나는?", bars: [{ name: "확인", self: c, others: O.check ?? null }, { name: "거리", self: ds, others: O.dist ?? null }], head, body, map, note }, `${selfState}:${otherState}`);
   }
 
-  // 9. 유머: 비교 단계에서 20점 이상 갈린 면이 있으면 그 차이 칸만.
+  // 9. 유머: 서로 다른 쪽으로 20점 이상 갈린 면이 있으면 그 차이 칸, 아니면 대표 스타일. 85에서 친구 쪽 대표 스타일이 다르면 한 줄.
   {
     const style = humorStyle(S), quiet = style === null || S[style]! < 50;
     const hf = (["mood", "cope", "tease", "selfdp"] as const);
     const bars = hf.map(f => ({ name: fname(f), self: S[f] ?? null, others: O[f] ?? null }));
-    const gapF = hf.filter(f => delta(f) !== null && Math.abs(delta(f)!) >= DIFF).sort((x, y) => Math.abs(delta(y)!) - Math.abs(delta(x)!))[0];
+    const gapF = hf.filter(f => rel(f) === "gap").sort((x, y) => Math.abs(delta(y)!) - Math.abs(delta(x)!))[0];
+    const os = st.full && hf.every(f => O[f] != null) ? humorStyle(O) : null;
+    const osLine = os && os !== style && O[os]! >= 50 ? `친구들은 ${fname(os)} 쪽 웃음을 더 많이 봤어요.` : null;
+    const judge = `${quiet ? "quiet" : style}:${gapF ? judgeOf(gapF) : "-"}:${os ?? "-"}`;
     if (gapF) {
-      const dt = delta(gapF)!, scene = compareScene(input.self, sessions, gapF, avoidScenes, true);
-      push({ key: "humor", title: "유머", ask: "나는 어떻게 웃기나?", bars, head: gapCell(gapF, dt, "conclusion") ?? undefined, scenes: scene ? [scene.text] : [], body: [gapCell(gapF, dt, "interpret")].filter((x): x is string => !!x), tip: tipOf(gapCell(gapF, dt, "tip")), used: scene ? [scene.id] : [] });
+      const c = compareFacet(gapF);
+      push({ key: "humor", title: "유머", ask: "나는 어떻게 웃기나?", bars, head: c.head ?? undefined, scenes: c.scene ? [c.scene.text] : [], body: [...c.body, ...(osLine ? [osLine] : [])], tip: tipOf(c.tip), used: c.scene ? [c.scene.id] : [] }, judge);
     } else if (quiet) {
-      push({ key: "humor", title: "유머", ask: "나는 어떻게 웃기나?", bars, head: HUMOR_QUIET.head, body: [HUMOR_QUIET.strength, HUMOR_QUIET.direct] });
+      push({ key: "humor", title: "유머", ask: "나는 어떻게 웃기나?", bars, head: HUMOR_QUIET.head, body: [HUMOR_QUIET.strength, HUMOR_QUIET.direct, ...(osLine ? [osLine] : [])] }, judge);
     } else {
       const scene = soloScene(input.self, style!, avoidScenes, S[style!]!);
-      const extra = O[style!] != null ? agreeCell(style!) : null;
-      push({ key: "humor", title: "유머", ask: "나는 어떻게 웃기나?", bars, head: `대표 스타일은 ${ida(fname(style!))}.`, scenes: scene ? [scene.text] : [], body: [P.pick(`humor:${style}`, C.humor[style as keyof typeof C.humor]), extra].filter((x): x is string => !!x), used: scene ? [scene.id] : [] });
+      const r = rel(style!), extra = r === "agree" ? agreeCell(style!) : r === "samePole" ? samePoleLine(style!) : r === "near" ? nearLine(style!) : null;
+      push({ key: "humor", title: "유머", ask: "나는 어떻게 웃기나?", bars, head: `대표 스타일은 ${ida(fname(style!))}.`, scenes: scene ? [scene.text] : [], body: [P.pick(`humor:${style}`, C.humor[style as keyof typeof C.humor]), extra, osLine].filter((x): x is string => !!x), used: scene ? [scene.id] : [] }, judge);
     }
   }
 
@@ -262,9 +288,9 @@ export function buildReport(input: ReportInput): Report {
     const fw = new Set(friendWords), sw = new Set(selfWords);
     const both = [...sw].filter(w => fw.has(w)), onlyFriends = friendWords.filter(w => !sw.has(w)), onlyMe = st.words ? [...sw].filter(w => !fw.has(w)) : [];
     const wordVars = (ws: string[]) => ({ "단어": ws.join("」 · 「"), ...(ws.length === 1 && wordCount.get(ws[0]) ? { "n명": `${p.total}명`, "m명": `${wordCount.get(ws[0])}명` } : {}) });
+    const blind = st.full ? MAIN_FACETS.filter(f => rel(f) === "gap").sort((x, y) => Math.abs(delta(y)!) - Math.abs(delta(x)!)) : [];
     if (st.full) {
-      const open = MAIN_FACETS.filter(f => S[f] != null && O[f] != null && Math.abs(O[f]! - S[f]!) < DIFF && !isMid(S[f]!) && band5(S[f]!) === band5(O[f]!));
-      const blind = MAIN_FACETS.filter(f => S[f] != null && O[f] != null && Math.abs(O[f]! - S[f]!) >= DIFF).sort((x, y) => Math.abs(delta(y)!) - Math.abs(delta(x)!));
+      const open = MAIN_FACETS.filter(f => rel(f) === "agree");
       const unknown = MAIN_FACETS.filter(f => S[f] != null && O[f] != null && isMid(S[f]!) && isMid(O[f]!));
       lists.push({ label: "열린 나", text: [both.length ? P.pick("johari:open", C.johari.open, wordVars(both)) : null, open.length ? `${joinTopic(open.slice(0, 4).map(fname))} 양쪽이 같게 봤어요.` : null].filter(Boolean).join(" ") || "양쪽이 똑같이 고른 말은 아직 없어요." });
       lists.push({ label: "나만 모르는 나", text: [onlyFriends.length ? P.pick("johari:blind", C.johari.blind, wordVars(onlyFriends)) : null, blind.length ? `${joinTopic(blind.slice(0, 3).map(fname))} 친구들 눈에 다르게 비쳐요.` : null].filter(Boolean).join(" ") || "친구들만 본 내 모습은 아직 뚜렷하지 않아요." });
@@ -274,54 +300,69 @@ export function buildReport(input: ReportInput): Report {
       if (onlyFriends.length) { const x = P.pick("johari:blind", C.johari.blind, wordVars(onlyFriends)); if (x) lists.push({ label: "나만 모르는 나", text: x }); }
     }
     const hiddenDone = HIDDEN_QUESTIONS.every(q => input.self.get(q.id)?.level != null);
+    let focusJudge = "-";
     if (hiddenDone) {
       const g = S.gain!, k = S.guard!, ft = focusType(g, k);
-      const focus = isMid(g) && isMid(k) ? MIDDLE_LINE.focus
-        : isMid(g) || isMid(k) ? P.pick("focus-near", [`속마음은 ${FOCUS_LABEL[ft]}에 가까워요.`, `얻기와 지키기로 보면 ${FOCUS_LABEL[ft]} 쪽에 가까워요.`, `잃을 것과 얻을 것 사이에서는 ${FOCUS_LABEL[ft]}에 가까운 편이에요.`])
+      focusJudge = isMid(g) && isMid(k) ? "mid" : isMid(g) || isMid(k) ? `near-${ft}` : ft;
+      const focus = focusJudge === "mid" ? MIDDLE_LINE.focus
+        : focusJudge.startsWith("near") ? P.pick("focus-near", [`속마음은 ${FOCUS_LABEL[ft]}에 가까워요.`, `얻기와 지키기로 보면 ${FOCUS_LABEL[ft]} 쪽에 가까워요.`, `잃을 것과 얻을 것 사이에서는 ${FOCUS_LABEL[ft]}에 가까운 편이에요.`])
           : [P.pick("focus-head", [`속마음은 ${ida(FOCUS_LABEL[ft])}.`, `얻기와 지키기로 보면 ${ida(FOCUS_LABEL[ft])}.`]), P.pick(`focus:${FOCUS_KEY[ft]}`, C.focus[FOCUS_KEY[ft]].variants)].filter(Boolean).join(" ");
       const sense = P.pick(`sense:${band5(S.sense!)}`, C.sense[band5(S.sense!)]);
       lists.push({ label: "나만 아는 나", text: [focus, sense].filter(Boolean).join(" ") });
       if (onlyMe.length) { const x = P.pick("johari:hidden", C.johari.hidden, wordVars(onlyMe)); if (x) lists.push({ label: "나만 고른 말", text: x }); }
     }
-    // 맞춤: 85에서는 나와 남을 비교(차이 있으면 차이 칸만).
+    // 맞춤: 85에서는 나와 남을 비교(관계마다 한 눈).
     {
-      const s = S.adapt!, dt = delta("adapt");
-      const text = dt !== null && Math.abs(dt) >= DIFF ? [gapCell("adapt", dt, "conclusion"), gapCell("adapt", dt, "interpret")].filter(Boolean).join(" ")
-        : (dt !== null ? agreeCell("adapt") : null) ?? (isMid(s) ? bandCell("adapt", "conclusion") : P.pick(`adapt:${s >= 50 ? "high" : "low"}`, C.adapt[s >= 50 ? "high" : "low"]));
+      const s = S.adapt!, r = rel("adapt"), dt = delta("adapt");
+      const text = r === "gap" ? [gapCell("adapt", dt!, "conclusion"), gapCell("adapt", dt!, "interpret")].filter(Boolean).join(" ")
+        : r === "samePole" ? [samePoleLine("adapt"), bandCell("adapt", "conclusion")].filter(Boolean).join(" ")
+          : r === "agree" ? agreeCell("adapt")
+            : r === "near" ? [bandCell("adapt", "conclusion"), nearLine("adapt")].filter(Boolean).join(" ")
+              : isMid(s) ? bandCell("adapt", "conclusion") : P.pick(`adapt:${s >= 50 ? "high" : "low"}`, C.adapt[s >= 50 ? "high" : "low"]);
       if (text) lists.push({ label: "맞춤", text });
     }
+    let closerJudge = "-";
     if (st.closer) {
       const by = (c: Closeness) => othersScoreMap(othersScores(sessions.filter(s => s.closeness === c)));
       const acq = by(1), close = by(3);
       const g = MAIN_FACETS.map(f => ({ f, a: r0(acq[f]), c: r0(close[f]) })).filter(x => x.a != null && x.c != null).sort((x, y) => Math.abs(y.c! - y.a!) - Math.abs(x.c! - x.a!))[0];
-      if (g && Math.abs(g.c! - g.a!) >= DIFF) lists.push({ label: "가까울수록 보이는 나", text: `${josa(fname(g.f), "은는")} 가까운 사이일수록 「${g.c! > g.a! ? FACET_BY_ID.get(g.f)!.high : FACET_BY_ID.get(g.f)!.low}」 쪽으로 보여요.` });
+      if (g && Math.abs(g.c! - g.a!) >= DIFF) { closerJudge = `${g.f}:${g.c! > g.a!}`; lists.push({ label: "가까울수록 보이는 나", text: `${josa(fname(g.f), "은는")} 가까운 사이일수록 「${g.c! > g.a! ? FACET_BY_ID.get(g.f)!.high : FACET_BY_ID.get(g.f)!.low}」 쪽으로 보여요.` }); }
     }
-    push({ key: "johari", title: "조하리 창", ask: "남이 아는 나와 나만 아는 나는?", lists });
+    push({ key: "johari", title: "조하리 창", ask: "남이 아는 나와 나만 아는 나는?", lists },
+      [both, onlyFriends, onlyMe].map(x => x.join("+")).join("|") + `:${blind.slice(0, 3).join("+")}:${focusJudge}:${band5(S.sense ?? 0)}:${judgeOf("adapt")}:${closerJudge}`);
   }
 
   // 마무리: 친구 1명이면 「친구들」 → 「친구」 · 낫표 뒤 조사 맞춤.
   const fix = (t: string) => fixQuoteJosa(p.total === 1 ? oneFriend(t) : t);
   const fixed = sections.map(s => ({ ...s, head: s.head && fix(s.head), scenes: s.scenes?.map(fix), body: s.body?.map(fix), tip: s.tip && fix(s.tip), lists: s.lists?.map(l => ({ ...l, label: p.total === 1 ? oneFriend(l.label) : l.label, text: fix(l.text) })) }));
 
-  // 지난 호에 실린 문장은 다시 싣지 않는다. 남는 글이 없는 꼭지는 접는다(요약 · 가장 크게 갈린 곳은 접지 않는다).
+  // 호마다 새 글: 꼭지의 판정 열쇠가 지난 호와 같으면 꼭지 전체를 접는다(요약 · 가장 크게 갈린 곳은 접지 않는다). 열쇠가 바뀐 꼭지만 새로 쓴다.
   const held: string[] = [];
-  const prevText = new Map((input.prev?.sections ?? []).map(s => [s.key, new Set(reportLines({ ...input.prev!, sections: [s] }).map(l => l.text))]));
-  const finalSections = fixed.flatMap(s => {
-    const before = prevText.get(s.key);
-    if (s.key === "summary" || s.label || !before) return [s];
-    const fresh = (x?: string) => (x && !before.has(x) ? x : undefined);
-    const next: Section = { ...s, head: fresh(s.head), body: (s.body ?? []).filter(x => !before.has(x)), tip: fresh(s.tip), lists: (s.lists ?? []).filter(l => !before.has(l.text)), note: fresh(s.note) };
-    if (!(next.head || next.body!.length || next.tip || next.lists!.length)) { held.push(s.title); return []; }
-    return [next];
+  const finalSections = fixed.filter(s => {
+    if (s.key === "summary" || s.label || !input.prev?.judges || input.prev.judges[s.key] !== judges[s.key]) return true;
+    held.push(s.title);
+    return false;
   });
 
   const evidenceRows = FACETS.map(f => ({ name: f.name, self: S[f.id] ?? null, others: O[f.id] ?? null, answers: openFacets.has(f.id) ? oFull[f.id]?.answers ?? 0 : 0 }));
   return {
     attempt: input.attempt ?? 1, issueNo: input.issueNo, code: input.code, date: input.date, stage, people: p.total, answers: st.answers, agreement, names, words: { self: selfWords, friends: friendWords },
-    open: [...openFacets].map(fname), sections: finalSections, held,
+    open: [...openFacets].map(fname), judges, sections: finalSections, held,
     evidence: { rows: evidenceRows, people: p.total, byCloseness: ([1, 2, 3] as const).filter(c => p.byCloseness[c] >= 3).map(c => ({ label: CLOSENESS_LABEL[c], count: p.byCloseness[c] })) },
   };
 }
+
+export type Rel = "gap" | "samePole" | "agree" | "near";
+const poleOf = (x: number) => (x >= 60 ? "high" : x <= 39 ? "low" : null);
+/** 두 값(화면 정수)의 관계. 극 = 60 이상 또는 39 이하. */
+export function relOf(s: number, o: number): Rel {
+  const same = poleOf(s) !== null && poleOf(s) === poleOf(o);
+  return Math.abs(o - s) >= DIFF ? (same ? "samePole" : "gap") : same ? "agree" : "near";
+}
+const STOP = new Set(["친구", "친구들", "사람", "사람이", "그래서", "다만", "그런데", "있어요", "쪽이에요", "편이에요", "많아요", "때가", "때도", "그게", "그걸", "이건", "그냥", "먼저", "정말", "조금", "훨씬", "하는", "있는", "없는", "같은", "다른", "보다", "모습", "마음", "생각", "얘기", "자리", "시간", "한번", "한마디", "하나", "누가", "모두", "다들", "그만큼", "덕분에", "대신", "가끔은", "가끔", "오히려", "속으로", "있을", "보면"]);
+/** 핵심어: 2글자 이상 낱말(끝 조사 떼고), 흔한 말 빼고. */
+const keyWords = (t: string) => new Set(t.split(/[\s.,!?'"「」·]+/).map(w => w.replace(/(에서는|에서|으로|에게|까지|부터|처럼|보다|이라|이랑|은|는|이|가|을|를|에|도|의|로|와|과|만|엔|요)$/, "")).filter(w => w.length >= 2 && !STOP.has(w)));
+export const overlap = (a: string, b: string) => { const A = keyWords(a); return [...keyWords(b)].filter(w => A.has(w)); };
 
 /** 「친구들 사이에서도 갈렸어요」: 그 면에 3문항 이상 답한 친구가 2명 이상이고, 그들 사이가 25점 넘게 벌어졌을 때만. */
 function splitAmong(sessions: readonly FriendSession[], f: FacetId): boolean {
@@ -401,15 +442,25 @@ export function reportProblems(r: Report, prev?: Report | null): string[] {
     const mid = (n: string) => { const v = selfOf(n); return v !== null && isMid(v); };
     if (slots.some(x => x.startsWith("attach:")) && (mid("확인") || mid("거리"))) out.push(`가운데 단정(${s.key}): 가까운 관계`);
     if (slots.some(x => x.startsWith("focus:")) && (mid("얻기") || mid("지키기"))) out.push(`가운데 단정(${s.key}): 얻기·지키기`);
+    // 같은 극인데 차이 칸 · 40~59인데 일치 극 문장
+    const valOf = (id: string) => { const n = FACET_BY_ID.get(id as FacetId)?.name; const row = r.evidence.rows.find(x => x.name === n); return row ? { s: row.self, o: row.others } : null; };
+    for (const x of slots) {
+      const m = x.match(/^facet:(\w+):(gap|agree)\./); if (!m) continue;
+      const v = valOf(m[1]); if (!v || v.s === null || v.o === null) continue;
+      if (m[2] === "gap" && relOf(v.s, v.o) !== "gap") out.push(`같은 극인데 차이 칸(${s.key}): ${m[1]}`);
+      if (m[2] === "agree" && (isMid(v.s) || isMid(v.o))) out.push(`가운데인데 일치 극 문장(${s.key}): ${m[1]}`);
+    }
+    // 한 꼭지 안 강점 · 직설 핵심어 겹침
+    const sd = slots.filter(x => /:band\.[^.]+\.(strength|direct)$/.test(x));
+    if (sd.length === 2 && s.body) { const [a, b] = s.body.filter(x => !/크게 다르지 않게|사이에서도 갈렸어요/.test(x)).slice(0, 2); const w = a && b ? overlap(a, b) : []; if (w.length) out.push(`강점·직설 겹침(${s.key}): ${w.join(" · ")}`); }
+    // 열쇠가 같은데 다시 실림
+    if (prev?.judges && r.judges && s.key !== "summary" && !s.label && prev.judges[s.key] === r.judges[s.key]) out.push(`열쇠 같은데 다시 실림(${s.key})`);
     // 잠긴 단계의 남 수치(막대)
     for (const b of s.bars ?? []) if (b.others !== null && !r.open.includes(b.name)) out.push(`잠긴 남 수치(${s.key}): ${b.name}`);
   }
   for (const x of r.evidence.rows) if (x.others !== null && !r.open.includes(x.name)) out.push(`잠긴 남 수치(근거): ${x.name}`);
   if (STAGE_RANK[r.stage] < STAGE_RANK.domains && r.open.length) out.push(`잠긴 남 수치: ${r.stage} 단계에 열린 면 ${r.open.length}개`);
-  if (prev) {
-    const before = new Set(reportLines(prev).flatMap(l => sentencesOf(l.text)));
-    for (const { section, text } of reportLines(r)) for (const sentence of sentencesOf(text)) if (section !== "summary" && before.has(sentence) && !/^"/.test(sentence)) out.push(`지난 호와 같은 문장(${section}): ${sentence}`);
-  }
+  // 지난 호와의 비교는 문장이 아니라 판정 열쇠로 한다(위 「열쇠 같은데 다시 실림」). 열쇠가 바뀐 꼭지는 같은 줄이 다시 나와도 새 판정이다.
   return [...new Set(out)];
 }
 

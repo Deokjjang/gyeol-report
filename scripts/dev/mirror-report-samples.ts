@@ -63,7 +63,7 @@ add({ id: "18-quiet-humor", what: "유머 4면이 다 낮은 사람", mbti: "IST
 add({ id: "19-friends-split", what: "친구들끼리 갈림(한쪽은 높게 · 한쪽은 낮게)", mbti: "ENFP", self: selfOf(base, "s19"), sessions: [...friends(3, 1, { ...base, soc: 95 }, "f19a"), ...friends(3, 1, { ...base, soc: 5 }, "f19b")] });
 add({ id: "20-near-attach", what: "가까운 관계가 가운데(「~에 가까워요」)", mbti: "INTP", self: selfOf(nearAttach, "s20"), sessions: [] });
 
-const summary: string[] = ["# 결 보고서 품질 관문 — 답 패턴 20개", "", "자동 점검: 금지 표현 · 같은 보고서 안 반복 · 꼭지당 추측 2번 이상 · 지난 호와 같은 문장 · 본문 숫자 · 한 꼭지 안 구간 섞임 · 40~59 단정 문장 · 잠긴 단계의 남 수치 · 단어 목록 조사. 자동 점검 통과는 판매 품질이 아니다(사람이 읽는 관문).", "", "| # | 패턴 | 단계 | 사람 | 답 | 일치 | 문제 |", "| --- | --- | --- | --- | --- | --- | --- |"];
+const summary: string[] = ["# 결 보고서 품질 관문 — 답 패턴 20개", "", "자동 점검: 금지 표현 · 같은 보고서 안 반복 · 꼭지당 추측 2번 이상 · 본문 숫자 · 한 꼭지 안 구간 섞임 · 40~59 단정 문장 · 잠긴 단계의 남 수치 · 단어 목록 조사 · 같은 극인데 차이 칸 · 40~59인데 일치 극 문장 · 열쇠가 같은데 다시 실림 · 강점·직설 핵심어 겹침. 자동 점검 통과는 판매 품질이 아니다(사람이 읽는 관문).", "", "| # | 패턴 | 단계 | 사람 | 답 | 일치 | 문제 |", "| --- | --- | --- | --- | --- | --- | --- |"];
 let totalProblems = 0;
 for (const c of cases) {
   const r = buildReport({ seed: `p${c.id}`, issueNo: c.issueNo ?? 1, code: "7KQ4P", date: D, mbti: c.mbti, self: c.self, selfWords: [0, 4, 26], sessions: c.sessions, prev: c.prev ?? null });

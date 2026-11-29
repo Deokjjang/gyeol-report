@@ -4,7 +4,7 @@ import { QUESTIONS, type FacetId } from "../../../src/data/mirror/questions";
 import { C, C_DROPPED } from "../../../src/data/mirror/reportBank";
 import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
 import { answerCounts, pickRound, type Answer, type Closeness, type FriendSession, type Level } from "../../../src/lib/mirror/measure";
-import { buildReport, fixQuoteJosa, issueDue, issueHead, reportLines, reportProblems, reportToText } from "../../../src/lib/mirror/report";
+import { buildReport, fixQuoteJosa, overlap, relOf, issueDue, issueHead, reportLines, reportProblems, reportToText } from "../../../src/lib/mirror/report";
 
 type P = Partial<Record<FacetId, number>>;
 const lvl = (t: number, r: () => number): Level => Math.max(0, Math.min(3, Math.round((t / 100) * 3 + (r() - 0.5) * 1.1))) as Level;
@@ -90,8 +90,8 @@ describe("문장 원칙 자동 점검", () => {
   it("가까운 관계: 둘 다 40~59면 유형 이름 없이 한 줄 · 하나만이면 「~에 가까워요」만", () => {
     const both = make([], { self: selfOf({ ...base, check: 50, dist: 50 }, "mid", true) });
     const a = both.sections.find(s => s.key === "attach")!;
-    if (a.bars!.every(b => b.self! >= 40 && b.self! <= 59)) { expect(a.head).toMatch(/어느 쪽으로도/); expect(a.body ?? []).toEqual([]); }
-    for (const r of cases) { const x = r.sections.find(s => s.key === "attach")!; const mid = x.bars!.filter(b => b.self! >= 40 && b.self! <= 59).length; if (mid === 1) { expect(x.head).toMatch(/에 가까워요/); expect(x.body ?? []).toEqual([]); } }
+    if (a.bars!.every(b => b.self! >= 40 && b.self! <= 59)) { expect(a.head).toMatch(/어느 쪽으로도/); expect((a.slots ?? []).some(k => k.startsWith("attach:"))).toBe(false); }
+    for (const r of cases) { const x = r.sections.find(s => s.key === "attach")!; const mid = x.bars!.filter(b => b.self! >= 40 && b.self! <= 59).length; if (mid === 1) { expect(x.head).toMatch(/에 가까워요/); expect((x.slots ?? []).some(k => k.endsWith(":self") || k.endsWith(":differ"))).toBe(false); } }
   });
   it("잠긴 단계의 남 수치는 근거 표에도 없다(17 단계)", () => {
     const r = make(friends(1, 1, seen, "lock"));
@@ -119,6 +119,26 @@ describe("호 발행", () => {
   });
   it("호 머리: 「결 보고서 3호 · No. 7KQ4P · 2026.12.07」(한국 날짜)", () => {
     expect(issueHead({ issueNo: 3, code: "7KQ4P", date: "2026-12-06T16:30:00Z" })).toBe("결 보고서 3호 · No. 7KQ4P · 2026.12.07");
+  });
+  it("두 값의 관계: 서로 다른 쪽 차이 · 같은 극 · 일치 · 가까움(화면 정수)", () => {
+    expect(relOf(67, 87)).toBe("samePole");
+    expect(relOf(100, 80)).toBe("samePole");
+    expect(relOf(50, 75)).toBe("gap");
+    expect(relOf(33, 74)).toBe("gap");
+    expect(relOf(70, 62)).toBe("agree");
+    expect(relOf(47, 44)).toBe("near");
+    expect(relOf(62, 55)).toBe("near");
+  });
+  it("강점 · 직설 핵심어 겹침", () => {
+    expect(overlap("들뜬 대화가 길어지면 현실 쪽으로 방향을 잡아 줘요.", "'만약에' 얘기가 길어지면 현실 질문으로 돌아와요.")).toEqual(expect.arrayContaining(["길어지면", "현실"]));
+  });
+  it("판정 열쇠가 같은 꼭지는 통째로 접고, 다시 실으면 점검이 잡는다", () => {
+    const first = make([]);
+    const second = make(friends(1, 1, seen, "m"), { issueNo: 2, prev: first });
+    expect(second.held).toContain("에너지");
+    expect(reportProblems(second, first)).toEqual([]);
+    const forced = { ...second, sections: [...second.sections, first.sections.find(s => s.key === "energy")!] };
+    expect(reportProblems(forced, first).some(x => x.startsWith("열쇠 같은데 다시 실림"))).toBe(true);
   });
   it("2호는 지난 호와 같은 글을 다시 싣지 않고 「지난 호와 같음」으로 접는다", () => {
     const first = make([]);
