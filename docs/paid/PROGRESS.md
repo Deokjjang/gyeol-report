@@ -67,6 +67,9 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 통과 여부는 README 숫자가 아니라 각 json의 checkPassed. 미통과는 넣지 않는다.
 - S3 검수 목록은 P1~P4가 실제로 쓰는 지식 항목만, 전체 목록은 파일로만.
 
+### 2026-11-30 대응표 보충
+- 명리 ↔ MBTI: fusion 규칙이 없는 특징은 그 항목의 mbtiLinks(유형 · 공명/긴장 · why)를 쓴다. 차원 = 그 항목 dimensionTags 중 |값| 최대, 공명/긴장 → 극 규칙은 fusion과 같게. fusion이 있으면 fusion이 먼저. (src/lib/paid/judge.ts myeongriRules · crosswalk-v1.md 표 C)
+
 ## 남은 것
 
 - P2 남은 것: 측정 카드 글감 40줄(bank.json 끝 표시 뒤) · 지식 보충(knowledge-gaps 초안 뒤) · (이어서 P3 결정론 부분)

@@ -729,5 +729,607 @@
     "facets.sense.bands.80-100.tip[0]"
    ]
   }
+ ],
+ "others": [
+  {
+   "facet": "soc",
+   "kind": "agree-high",
+   "text": "사람 속에서 힘이 난다는 건 나도 친구들도 똑같이 알아요. 숨길 생각도, 숨길 필요도 없는 매력이에요.",
+   "from": "facets.soc.agree.high[0]"
+  },
+  {
+   "facet": "soc",
+   "kind": "agree-low",
+   "text": "혼자 충전한다는 걸 친구들도 정확히 알아요. 그래서 조용한 날을 굳이 설명하지 않아도 돼요.",
+   "from": "facets.soc.agree.low[0]"
+  },
+  {
+   "facet": "soc",
+   "kind": "gap-higher-20",
+   "text": "친구들은 생각보다 더 사람 속에서 빛나는 쪽으로 봤어요.",
+   "from": "facets.soc.gap.higher.20-39.conclusion[0]"
+  },
+  {
+   "facet": "soc",
+   "kind": "gap-higher-40",
+   "text": "가장 크게 갈렸어요. 나는 혼자형, 친구들은 사교형으로 봤어요.",
+   "from": "facets.soc.gap.higher.40+.conclusion[0]"
+  },
+  {
+   "facet": "soc",
+   "kind": "gap-lower-20",
+   "text": "친구들은 생각보다 조용한 쪽으로 봤어요.",
+   "from": "facets.soc.gap.lower.20-39.conclusion[0]"
+  },
+  {
+   "facet": "soc",
+   "kind": "gap-lower-40",
+   "text": "크게 갈렸어요. 나는 사람 속 체질, 친구들은 혼자 체질로 봤어요.",
+   "from": "facets.soc.gap.lower.40+.conclusion[0]"
+  },
+  {
+   "facet": "lead",
+   "kind": "agree-high",
+   "text": "앞에 서는 모습은 나도 친구들도 똑같이 봤어요. 숨길 수 없는 리드예요.",
+   "from": "facets.lead.agree.high[0]"
+  },
+  {
+   "facet": "lead",
+   "kind": "agree-low",
+   "text": "받쳐 주는 사람이라는 건 나도 친구들도 똑같이 알아요. 그 든든함이 다 보여요.",
+   "from": "facets.lead.agree.low[0]"
+  },
+  {
+   "facet": "lead",
+   "kind": "gap-higher-20",
+   "text": "스스로 아는 것보다 친구들은 이쪽을 더 앞에 선 사람으로 봤어요.",
+   "from": "facets.lead.gap.higher.20-39.conclusion[0]"
+  },
+  {
+   "facet": "lead",
+   "kind": "gap-higher-40",
+   "text": "나는 뒤에 있다고 여기는데, 친구들은 확실히 앞에 있는 사람으로 봤어요.",
+   "from": "facets.lead.gap.higher.40+.conclusion[0]"
+  },
+  {
+   "facet": "lead",
+   "kind": "gap-lower-20",
+   "text": "나는 이끄는 쪽이라 여기는데, 친구들은 받쳐 주는 모습을 더 봤어요.",
+   "from": "facets.lead.gap.lower.20-39.conclusion[0]"
+  },
+  {
+   "facet": "lead",
+   "kind": "gap-lower-40",
+   "text": "나는 앞장서는 사람이라 보는데, 친구들은 확실히 뒤를 받치는 사람으로 봤어요.",
+   "from": "facets.lead.gap.lower.40+.conclusion[0]"
+  },
+  {
+   "facet": "emp",
+   "kind": "agree-high",
+   "text": "나도 친구들도 똑같이 마음부터 챙기는 사람으로 봤어요. 다정함이 숨김없이 밖까지 흘러나온다는 뜻이에요.",
+   "from": "facets.emp.agree.high[0]"
+  },
+  {
+   "facet": "emp",
+   "kind": "agree-low",
+   "text": "나도 친구들도 해결부터 하는 사람으로 똑같이 봤어요. 일이 꼬이면 다들 먼저 떠올리는 사람이라는 뜻이에요.",
+   "from": "facets.emp.agree.low[0]"
+  },
+  {
+   "facet": "emp",
+   "kind": "gap-higher-20",
+   "text": "스스로 생각하는 것보다 친구들은 더 다정한 사람으로 봤어요.",
+   "from": "facets.emp.gap.higher.20-39.conclusion[0]"
+  },
+  {
+   "facet": "emp",
+   "kind": "gap-higher-40",
+   "text": "가장 크게 갈린 곳이에요. 나는 해결사라 생각하는데, 친구들은 위로하는 사람으로 봤어요.",
+   "from": "facets.emp.gap.higher.40+.conclusion[0]"
+  },
+  {
+   "facet": "emp",
+   "kind": "gap-lower-20",
+   "text": "친구들은 스스로 생각하는 것보다 더 해결 쪽 사람으로 봤어요.",
+   "from": "facets.emp.gap.lower.20-39.conclusion[0]"
+  },
+  {
+   "facet": "emp",
+   "kind": "gap-lower-40",
+   "text": "나와 친구들 답이 정반대로 벌어졌어요. 나는 마음부터인데, 친구들은 든든한 정리 담당으로 봤어요.",
+   "from": "facets.emp.gap.lower.40+.conclusion[0]"
+  },
+  {
+   "facet": "trust",
+   "kind": "agree-high",
+   "text": "믿음이 먼저라는 데엔 나와 친구들이 같은 답을 냈어요. 숨길 생각도, 숨길 수도 없는 다정함이에요.",
+   "from": "facets.trust.agree.high[0]"
+  },
+  {
+   "facet": "trust",
+   "kind": "agree-low",
+   "text": "확인하고 믿는다는 데엔 나와 친구들이 한목소리예요. 깐깐함이 숨김없이 다 보이는 사람이에요.",
+   "from": "facets.trust.agree.low[0]"
+  },
+  {
+   "facet": "trust",
+   "kind": "gap-higher-20",
+   "text": "스스로 생각하는 것보다 친구들은 잘 믿는 사람으로 봐요.",
+   "from": "facets.trust.gap.higher.20-39.conclusion[0]"
+  },
+  {
+   "facet": "trust",
+   "kind": "gap-higher-40",
+   "text": "본인은 검증하는 사람, 친구들은 믿어 주는 사람으로 봤어요. 크게 갈렸어요.",
+   "from": "facets.trust.gap.higher.40+.conclusion[0]"
+  },
+  {
+   "facet": "trust",
+   "kind": "gap-lower-20",
+   "text": "스스로는 잘 믿는다고 여기지만, 친구들은 조금 더 신중하게 봐요.",
+   "from": "facets.trust.gap.lower.20-39.conclusion[0]"
+  },
+  {
+   "facet": "trust",
+   "kind": "gap-lower-40",
+   "text": "본인은 믿는 사람, 친구들은 따지는 사람으로 봤어요. 크게 갈렸어요.",
+   "from": "facets.trust.gap.lower.40+.conclusion[0]"
+  },
+  {
+   "facet": "plan",
+   "kind": "agree-high",
+   "text": "계획에 대해선 나도 친구들도 같은 답이에요. 순서와 자리를 챙기는 모습은 숨길 수 없을 만큼 밖으로 잘 보여요.",
+   "from": "facets.plan.agree.high[0]"
+  },
+  {
+   "facet": "plan",
+   "kind": "agree-low",
+   "text": "흐름을 타는 모습은 나도 친구들도 똑같이 봤어요. 즉흥이 이 사람의 공식 표정이에요.",
+   "from": "facets.plan.agree.low[0]"
+  },
+  {
+   "facet": "plan",
+   "kind": "gap-higher-20",
+   "text": "친구들은 내가 아는 것보다 더 계획적인 사람으로 봤어요.",
+   "from": "facets.plan.gap.higher.20-39.conclusion[0]"
+  },
+  {
+   "facet": "plan",
+   "kind": "gap-higher-40",
+   "text": "계획에 대해선 나와 친구들의 그림이 크게 갈렸어요. 친구들은 확실한 계획파로 봤어요.",
+   "from": "facets.plan.gap.higher.40+.conclusion[0]"
+  },
+  {
+   "facet": "plan",
+   "kind": "gap-lower-20",
+   "text": "친구들은 내가 아는 것보다 더 자유롭게 흘러가는 사람으로 봤어요.",
+   "from": "facets.plan.gap.lower.20-39.conclusion[0]"
+  },
+  {
+   "facet": "plan",
+   "kind": "gap-lower-40",
+   "text": "계획에 대해선 크게 갈렸어요. 나는 계획파라 답했고, 친구들은 확실한 즉흥파로 봤어요.",
+   "from": "facets.plan.gap.lower.40+.conclusion[0]"
+  },
+  {
+   "facet": "drive",
+   "kind": "agree-high",
+   "text": "끝까지 간다는 건 나도 친구들도 똑같이 알아요. 숨길 수 없는 근성이에요.",
+   "from": "facets.drive.agree.high[0]"
+  },
+  {
+   "facet": "drive",
+   "kind": "agree-low",
+   "text": "느긋하게 간다는 건 나도 친구들도 똑같이 봤어요. 겉과 속이 같은 여유예요.",
+   "from": "facets.drive.agree.low[0]"
+  },
+  {
+   "facet": "drive",
+   "kind": "gap-higher-20",
+   "text": "친구들은 생각보다 더 끈질긴 사람으로 봤어요.",
+   "from": "facets.drive.gap.higher.20-39.conclusion[0]"
+  },
+  {
+   "facet": "drive",
+   "kind": "gap-higher-40",
+   "text": "추진력에서 나와 친구들이 크게 갈렸어요. 친구들은 확실한 완주형으로 봐요.",
+   "from": "facets.drive.gap.higher.40+.conclusion[0]"
+  },
+  {
+   "facet": "drive",
+   "kind": "gap-lower-20",
+   "text": "친구들은 생각보다 여유로운 사람으로 봤어요.",
+   "from": "facets.drive.gap.lower.20-39.conclusion[0]"
+  },
+  {
+   "facet": "drive",
+   "kind": "gap-lower-40",
+   "text": "이번엔 크게 갈렸어요. 나는 끝까지 붙잡는 쪽이라 봤는데, 친구들은 확실히 느긋한 쪽으로 봤어요.",
+   "from": "facets.drive.gap.lower.40+.conclusion[0]"
+  },
+  {
+   "facet": "imag",
+   "kind": "agree-high",
+   "text": "나도 친구들도 이야기꾼으로 봤어요. 상상력은 숨길 생각도, 숨겨지지도 않아요.",
+   "from": "facets.imag.agree.high[0]"
+  },
+  {
+   "facet": "imag",
+   "kind": "agree-low",
+   "text": "나도 친구들도 현실 감각을 꼽았어요. 믿고 길을 물어볼 사람이라는 데 다들 동의해요.",
+   "from": "facets.imag.agree.low[0]"
+  },
+  {
+   "facet": "imag",
+   "kind": "gap-higher-20",
+   "text": "친구들은 생각보다 더 감성적인 사람으로 봤어요.",
+   "from": "facets.imag.gap.higher.20-39.conclusion[0]"
+  },
+  {
+   "facet": "imag",
+   "kind": "gap-higher-40",
+   "text": "여기서 크게 갈렸어요. 친구들은 몽글한 사람, 나는 현실적인 사람으로 봤어요.",
+   "from": "facets.imag.gap.higher.40+.conclusion[0]"
+  },
+  {
+   "facet": "imag",
+   "kind": "gap-lower-20",
+   "text": "친구들은 생각보다 더 현실적인 사람으로 봤어요.",
+   "from": "facets.imag.gap.lower.20-39.conclusion[0]"
+  },
+  {
+   "facet": "inq",
+   "kind": "agree-high",
+   "text": "원리를 파고드는 모습은 나도 친구들도 똑같이 봤어요. 숨길 생각도 없었고, 숨겨지지도 않았어요.",
+   "from": "facets.inq.agree.high[0]"
+  },
+  {
+   "facet": "inq",
+   "kind": "agree-low",
+   "text": "일단 해 보는 사람이라는 건 나도 친구들도 똑같이 알아요. 설명보다 손이 먼저인 건 모두가 본 장면이에요.",
+   "from": "facets.inq.agree.low[0]"
+  },
+  {
+   "facet": "inq",
+   "kind": "gap-higher-20",
+   "text": "스스로 아는 것보다, 친구들 눈에는 더 깊이 파는 사람이에요.",
+   "from": "facets.inq.gap.higher.20-39.conclusion[0]"
+  },
+  {
+   "facet": "inq",
+   "kind": "gap-higher-40",
+   "text": "여기가 크게 갈린 곳이에요. 나는 손이 먼저라고 보는데, 친구들은 끝까지 파는 사람으로 봤어요.",
+   "from": "facets.inq.gap.higher.40+.conclusion[0]"
+  },
+  {
+   "facet": "inq",
+   "kind": "gap-lower-20",
+   "text": "나는 깊이 판다고 여기지만, 친구들은 조금 더 바로 해 보는 쪽으로 봤어요.",
+   "from": "facets.inq.gap.lower.20-39.conclusion[0]"
+  },
+  {
+   "facet": "inq",
+   "kind": "gap-lower-40",
+   "text": "크게 갈렸어요. 나는 원리를 판다고 여기는데, 친구들은 확실히 일단 해 보는 쪽으로 봤어요.",
+   "from": "facets.inq.gap.lower.40+.conclusion[0]"
+  },
+  {
+   "facet": "emo",
+   "kind": "agree-high",
+   "text": "감정이 잘 보인다는 건 나도 친구들도 똑같이 봤어요. 스스로 아는 솔직함이라 더 믿음이 가요.",
+   "from": "facets.emo.agree.high[0]"
+  },
+  {
+   "facet": "emo",
+   "kind": "agree-low",
+   "text": "차분하게 감정을 다룬다는 건 나와 친구들이 똑같이 봤어요. 꾸민 침착함이 아니라 원래 모습이에요.",
+   "from": "facets.emo.agree.low[0]"
+  },
+  {
+   "facet": "emo",
+   "kind": "gap-higher-20",
+   "text": "스스로 생각하는 것보다 감정이 조금 더 밖으로 보여요.",
+   "from": "facets.emo.gap.higher.20-39.conclusion[0]"
+  },
+  {
+   "facet": "emo",
+   "kind": "gap-higher-40",
+   "text": "나는 잔잔하다고 보는데, 친구들은 감정이 훤히 보인다고 봤어요. 크게 갈렸어요.",
+   "from": "facets.emo.gap.higher.40+.conclusion[0]"
+  },
+  {
+   "facet": "emo",
+   "kind": "gap-lower-20",
+   "text": "스스로는 감정이 잘 드러난다고 여기지만, 친구들은 조금 더 차분하게 봤어요.",
+   "from": "facets.emo.gap.lower.20-39.conclusion[0]"
+  },
+  {
+   "facet": "emo",
+   "kind": "gap-lower-40",
+   "text": "나는 감정이 다 보인다고 여기는데, 친구들은 차분한 사람으로 봤어요. 크게 갈렸어요.",
+   "from": "facets.emo.gap.lower.40+.conclusion[0]"
+  },
+  {
+   "facet": "worry",
+   "kind": "agree-high",
+   "text": "미리 챙기는 쪽이라는 데 나와 친구들이 똑같이 손을 들었어요. 숨길 수 없는 대비력이에요.",
+   "from": "facets.worry.agree.high[0]"
+  },
+  {
+   "facet": "worry",
+   "kind": "agree-low",
+   "text": "일단 부딪히는 쪽이라는 데 나와 친구들의 답이 딱 맞았어요. 겉과 속이 같은 배짱이에요.",
+   "from": "facets.worry.agree.low[0]"
+  },
+  {
+   "facet": "worry",
+   "kind": "gap-higher-20",
+   "text": "스스로 생각하는 것보다 친구들은 더 조심스러운 사람으로 봤어요.",
+   "from": "facets.worry.gap.higher.20-39.conclusion[0]"
+  },
+  {
+   "facet": "worry",
+   "kind": "gap-higher-40",
+   "text": "나와 친구들의 그림이 크게 갈렸어요. 나는 부딪히는 사람, 친구들은 대비하는 사람으로 봤어요.",
+   "from": "facets.worry.gap.higher.40+.conclusion[0]"
+  },
+  {
+   "facet": "worry",
+   "kind": "gap-lower-20",
+   "text": "스스로 생각하는 것보다 친구들은 더 대담한 사람으로 봤어요.",
+   "from": "facets.worry.gap.lower.20-39.conclusion[0]"
+  },
+  {
+   "facet": "worry",
+   "kind": "gap-lower-40",
+   "text": "크게 갈렸어요. 나는 대비하는 사람인데, 친구들은 거침없는 사람으로 봤어요.",
+   "from": "facets.worry.gap.lower.40+.conclusion[0]"
+  },
+  {
+   "facet": "check",
+   "kind": "agree-high",
+   "text": "나도 친구들도 똑같이 봤어요. 마음을 자주 확인하고 챙기는 사람, 숨길 생각도 없고 숨겨지지도 않아요.",
+   "from": "facets.check.agree.high[0]"
+  },
+  {
+   "facet": "check",
+   "kind": "agree-low",
+   "text": "나도 친구들도 같은 쪽에 섰어요. 믿고 기다려 주는 여유는 연기가 아니라 진짜였어요.",
+   "from": "facets.check.agree.low[0]"
+  },
+  {
+   "facet": "check",
+   "kind": "gap-higher-20",
+   "text": "스스로 생각하는 것보다 친구들은 더 챙기고 확인하는 사람으로 봤어요.",
+   "from": "facets.check.gap.higher.20-39.conclusion[0]"
+  },
+  {
+   "facet": "check",
+   "kind": "gap-higher-40",
+   "text": "크게 갈렸어요. 나는 느긋하다고 봤지만 친구들은 확실히 챙기는 사람으로 봤어요.",
+   "from": "facets.check.gap.higher.40+.conclusion[0]"
+  },
+  {
+   "facet": "check",
+   "kind": "gap-lower-20",
+   "text": "나는 자주 확인하는 편이라 여겼지만, 친구들은 더 느긋한 사람으로 봤어요.",
+   "from": "facets.check.gap.lower.20-39.conclusion[0]"
+  },
+  {
+   "facet": "check",
+   "kind": "gap-lower-40",
+   "text": "크게 갈렸어요. 나는 마음을 자주 확인하고 싶은데, 친구들은 확실히 기다려 주는 사람으로 봤어요.",
+   "from": "facets.check.gap.lower.40+.conclusion[0]"
+  },
+  {
+   "facet": "dist",
+   "kind": "agree-high",
+   "text": "혼자 정리하는 사람이라는 데 나도 친구들도 같은 답을 냈어요. 숨길 것도 없이 원래 그런 사람이에요.",
+   "from": "facets.dist.agree.high[0]"
+  },
+  {
+   "facet": "dist",
+   "kind": "agree-low",
+   "text": "기대는 사람이라는 걸 나도 친구들도 똑같이 알아요. 서로 기대는 데 눈치 볼 일이 없어요.",
+   "from": "facets.dist.agree.low[0]"
+  },
+  {
+   "facet": "dist",
+   "kind": "gap-higher-20",
+   "text": "스스로 생각하는 것보다, 친구들은 더 혼자 해결하는 사람으로 봤어요.",
+   "from": "facets.dist.gap.higher.20-39.conclusion[0]"
+  },
+  {
+   "facet": "dist",
+   "kind": "gap-lower-20",
+   "text": "스스로는 혼자 해결한다고 여기지만, 친구들은 더 기대는 사람으로 봤어요.",
+   "from": "facets.dist.gap.lower.20-39.conclusion[0]"
+  },
+  {
+   "facet": "dist",
+   "kind": "gap-lower-40",
+   "text": "크게 갈렸어요. 나는 혼자 해결한다고 봤고, 친구들은 기대는 사람으로 봤어요.",
+   "from": "facets.dist.gap.lower.40+.conclusion[0]"
+  },
+  {
+   "facet": "mood",
+   "kind": "agree-high",
+   "text": "웃음을 띄우는 쪽이라는 건 나도 친구도 똑같이 봤어요. 숨길 수 없는 분위기 메이커예요.",
+   "from": "facets.mood.agree.high[0]"
+  },
+  {
+   "facet": "mood",
+   "kind": "agree-low",
+   "text": "웃어 주는 쪽이라는 건 나도 친구도 똑같이 봤어요. 다들 인정하는 최고의 관객이에요.",
+   "from": "facets.mood.agree.low[0]"
+  },
+  {
+   "facet": "mood",
+   "kind": "gap-higher-20",
+   "text": "친구들은 내 생각보다 웃음을 띄우는 쪽으로 봤어요.",
+   "from": "facets.mood.gap.higher.20-39.conclusion[0]"
+  },
+  {
+   "facet": "mood",
+   "kind": "gap-higher-40",
+   "text": "나는 객석에 앉아 있다고 여겼는데, 친구들 기억 속 자리는 무대 한가운데예요.",
+   "from": "facets.mood.gap.higher.40+.conclusion[0]"
+  },
+  {
+   "facet": "mood",
+   "kind": "gap-lower-20",
+   "text": "나는 웃기는 쪽이라 봤지만, 친구들은 웃어 주는 쪽으로 더 봤어요.",
+   "from": "facets.mood.gap.lower.20-39.conclusion[0]"
+  },
+  {
+   "facet": "mood",
+   "kind": "gap-lower-40",
+   "text": "친구들 눈에는 웃겨 주는 사람보다 웃어 주는 사람이에요. 내 생각과 크게 엇갈렸어요.",
+   "from": "facets.mood.gap.lower.40+.conclusion[0]"
+  },
+  {
+   "facet": "cope",
+   "kind": "agree-high",
+   "text": "힘들 때 웃을 거리를 찾는다는 건 나도 친구들도 똑같이 봤어요. 숨길 수 없는 웃음 체질이에요.",
+   "from": "facets.cope.agree.high[0]"
+  },
+  {
+   "facet": "cope",
+   "kind": "agree-low",
+   "text": "힘들면 진지하게 마주한다는 건 나도 친구들도 똑같이 봤어요. 겉과 속이 같은 정면 승부형이에요.",
+   "from": "facets.cope.agree.low[0]"
+  },
+  {
+   "facet": "cope",
+   "kind": "gap-higher-20",
+   "text": "친구들은 내가 생각하는 것보다 더 잘 웃어넘기는 사람으로 봤어요.",
+   "from": "facets.cope.gap.higher.20-39.conclusion[0]"
+  },
+  {
+   "facet": "cope",
+   "kind": "gap-higher-40",
+   "text": "힘든 날의 나를 두고 나와 친구들이 정반대에 가깝게 봤어요.",
+   "from": "facets.cope.gap.higher.40+.conclusion[0]"
+  },
+  {
+   "facet": "cope",
+   "kind": "gap-lower-20",
+   "text": "친구들은 내가 생각하는 것보다 더 진지하게 버티는 사람으로 봤어요.",
+   "from": "facets.cope.gap.lower.20-39.conclusion[0]"
+  },
+  {
+   "facet": "cope",
+   "kind": "gap-lower-40",
+   "text": "힘든 날의 나를 두고 친구들과 거의 정반대로 봤어요.",
+   "from": "facets.cope.gap.lower.40+.conclusion[0]"
+  },
+  {
+   "facet": "tease",
+   "kind": "agree-high",
+   "text": "놀리는 쪽이라는 걸 본인도 친구들도 똑같이 알아요. 박제당한 친구들까지 인정한 셈이에요.",
+   "from": "facets.tease.agree.high[1]"
+  },
+  {
+   "facet": "tease",
+   "kind": "agree-low",
+   "text": "덮어 주는 쪽이라는 데 나와 친구들의 의견이 딱 맞았어요. 오타 낸 친구들이 증인이에요.",
+   "from": "facets.tease.agree.low[1]"
+  },
+  {
+   "facet": "tease",
+   "kind": "gap-higher-20",
+   "text": "순하게 놀린다고 여기지만, 친구들 귀엔 한 단계 더 날카롭게 들려요.",
+   "from": "facets.tease.gap.higher.20-39.conclusion[1]"
+  },
+  {
+   "facet": "tease",
+   "kind": "gap-higher-40",
+   "text": "나는 순한 농담꾼으로, 친구들은 날카로운 입담꾼으로 봤어요. 크게 갈렸어요.",
+   "from": "facets.tease.gap.higher.40+.conclusion[0]"
+  },
+  {
+   "facet": "tease",
+   "kind": "gap-lower-20",
+   "text": "스스로는 찌르는 편이라 여기지만, 친구들은 생각보다 순하게 봤어요.",
+   "from": "facets.tease.gap.lower.20-39.conclusion[0]"
+  },
+  {
+   "facet": "tease",
+   "kind": "gap-lower-40",
+   "text": "나는 날 선 입담꾼으로, 친구들은 다 덮어 주는 사람으로 봤어요. 크게 갈렸어요.",
+   "from": "facets.tease.gap.lower.40+.conclusion[0]"
+  },
+  {
+   "facet": "selfdp",
+   "kind": "agree-high",
+   "text": "나를 소재로 웃기는 건 나도 친구들도 단번에 인정했어요. 이 부분은 숨길 수도, 숨길 생각도 없는 쪽이에요.",
+   "from": "facets.selfdp.agree.high[0]"
+  },
+  {
+   "facet": "selfdp",
+   "kind": "agree-low",
+   "text": "나를 웃음 재료로 잘 안 쓴다는 건 나도 친구들도 똑같이 봤어요. 담백함이 겉과 속 모두 한결같아요.",
+   "from": "facets.selfdp.agree.low[0]"
+  },
+  {
+   "facet": "selfdp",
+   "kind": "gap-higher-20",
+   "text": "스스로 생각하는 것보다 나를 웃음 소재로 꽤 자주 쓴다고 친구들은 봤어요.",
+   "from": "facets.selfdp.gap.higher.20-39.conclusion[0]"
+  },
+  {
+   "facet": "selfdp",
+   "kind": "gap-higher-40",
+   "text": "나를 소재로 쓰는 정도를 두고, 나와 친구들의 기억이 크게 갈렸어요.",
+   "from": "facets.selfdp.gap.higher.40+.conclusion[0]"
+  },
+  {
+   "facet": "selfdp",
+   "kind": "gap-lower-20",
+   "text": "나는 자주 망가진다고 여기는데, 친구들은 그보다 덜 봤어요.",
+   "from": "facets.selfdp.gap.lower.20-39.conclusion[0]"
+  },
+  {
+   "facet": "selfdp",
+   "kind": "gap-lower-40",
+   "text": "나를 웃음 소재로 쓰는지를 두고 나와 친구들이 크게 갈렸어요.",
+   "from": "facets.selfdp.gap.lower.40+.conclusion[0]"
+  },
+  {
+   "facet": "adapt",
+   "kind": "agree-high",
+   "text": "자리마다 바뀌는 모습, 나도 친구들도 똑같이 알고 있어요. 숨긴 적 없는 재주예요.",
+   "from": "facets.adapt.agree.high[0]"
+  },
+  {
+   "facet": "adapt",
+   "kind": "agree-low",
+   "text": "어디서나 같다는 데는 나도 친구들도 이견이 없어요. 앞뒤가 같다는 게 증명된 셈이에요.",
+   "from": "facets.adapt.agree.low[0]"
+  },
+  {
+   "facet": "adapt",
+   "kind": "gap-higher-20",
+   "text": "스스로 생각하는 것보다 친구들은 더 잘 바뀌는 사람으로 봤어요.",
+   "from": "facets.adapt.gap.higher.20-39.conclusion[0]"
+  },
+  {
+   "facet": "adapt",
+   "kind": "gap-higher-40",
+   "text": "나는 한결같다고 보는데, 친구들은 카멜레온으로 봤어요.",
+   "from": "facets.adapt.gap.higher.40+.conclusion[0]"
+  },
+  {
+   "facet": "adapt",
+   "kind": "gap-lower-20",
+   "text": "나는 꽤 맞춘다고 여기지만, 친구들 눈엔 한결같아요.",
+   "from": "facets.adapt.gap.lower.20-39.conclusion[0]"
+  },
+  {
+   "facet": "adapt",
+   "kind": "gap-lower-40",
+   "text": "나는 자리마다 바뀐다고 보는데, 친구들은 늘 같은 사람으로 봤어요.",
+   "from": "facets.adapt.gap.lower.40+.conclusion[0]"
+  }
  ]
 }

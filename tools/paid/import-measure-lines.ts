@@ -35,14 +35,31 @@ for (const f of FACET_IDS) {
     lines.push({ facet: f, pole, band, side: pole === "high" ? FACET_TEXT[f].high : FACET_TEXT[f].low, meaning: meaning.text, good: good.text, overuse: overuse.text, scene: scene.text, ...(tip ? { tip: tip.text } : {}), from: [meaning.from, good.from, scene.from, overuse.from, ...(tip ? [tip.from] : [])] });
   }
 }
+// 남이 본 나 카드 글감: 같은 쪽(agree.high · low) · 차이(gap.higher · lower × 20-39 · 40+) 결론 문장. 뱅크 점검에서 미통과한 슬롯은 쓰지 않는다.
+type Gap = Record<"higher" | "lower", Record<string, { conclusion: string[] }>>;
+const failed = new Set(((bank.meta as { check?: { failed?: { slot: string }[] } }).check?.failed ?? []).map(x => x.slot));
+const others: unknown[] = [];
+for (const f of FACET_IDS) {
+  const e = bank.facets[f] as unknown as { friend?: boolean; agree?: Record<"high" | "low", string[]>; gap?: Gap };
+  if (!e?.agree || !e.gap) continue;
+  for (const pole of ["high", "low"] as const) { const x = pick(e.agree[pole], 0, `facets.${f}.agree.${pole}`, notes); if (x) others.push({ facet: f, kind: `agree-${pole}`, text: x.text, from: x.from }); }
+  for (const dir of ["higher", "lower"] as const) for (const [band, tag] of [["20-39", "20"], ["40+", "40"]] as const) {
+    const slot = `facet:${f}:gap.${dir}.g${tag}.conclusion`;
+    if (failed.has(slot)) { notes.push(`${slot}: 뱅크 점검 미통과 — 건너뜀`); continue; }
+    const x = pick(e.gap[dir]?.[band]?.conclusion ?? [], 0, `facets.${f}.gap.${dir}.${band}.conclusion`, notes);
+    if (x) others.push({ facet: f, kind: `gap-${dir}-${tag}`, text: x.text, from: x.from });
+  }
+}
 writeFileSync(join(process.cwd(), "src/data/paid/measure-lines.json"), JSON.stringify({
   version: "paid-measure-lines-v1", status: "검수 전(덕짱 S3 검수 뒤 생성에 씀)",
   source: { bank: "credit-1130/report-bank/bank.json", bankGeneratedAt: bank.meta.generatedAt, bankModel: bank.meta.model, bankStatus: bank.meta.status, rule: "양 끝 구간(낮음 0-19 · 높음 80-100) 문장에서 고름, 자리표 · 문장 검사 걸린 변형 건너뜀" },
-  lines,
+  lines, others,
 }, null, 1) + "\n");
 const L = ["# 측정 카드 글감 40줄 (P2, 검수 전)", "", `원천: 무료 문장 뱅크 bank.json(${bank.meta.generatedAt}, ${bank.meta.status}). 양 끝 구간에서 골랐다 — 무료 결 보고서와 같은 문장이라 같은 면은 같은 뜻이다. 줄 ${lines.length}/40.`, "",
   "| 면 | 쪽 | 뜻 | 좋은 면 | 과사용(팩폭) | 장면 | 해 볼 것 |", "| --- | --- | --- | --- | --- | --- | --- |",
   ...(lines as { facet: string; pole: string; side: string; meaning: string; good: string; overuse: string; scene: string; tip?: string }[]).map(x => `| ${FACET_TEXT[x.facet as never].name} | ${x.pole === "high" ? "높음" : "낮음"}(${x.side}) | ${x.meaning} | ${x.good} | ${x.overuse} | ${x.scene} | ${x.tip ?? "—"} |`),
   "", "## 메모", "", ...(notes.length ? notes.map(n => `- ${n}`) : ["- 없음(모든 칸을 첫 통과 변형으로 채움)"])];
 writeFileSync(reportPath, L.join("\n") + "\n");
-console.log(`lines ${lines.length} · notes ${notes.length}`);
+L.push("", `## 남이 본 나 카드 글감 (${others.length}줄)`, "", "| 면 | 종류 | 문장 |", "| --- | --- | --- |", ...(others as { facet: string; kind: string; text: string }[]).map(x => `| ${FACET_TEXT[x.facet as never].name} | ${x.kind} | ${x.text} |`));
+writeFileSync(reportPath, L.join("\n") + "\n");
+console.log(`lines ${lines.length} · others ${others.length} · notes ${notes.length}`);
