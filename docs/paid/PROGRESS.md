@@ -61,9 +61,16 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 7. 이름 유나 · 민재 · 서윤 · 태오 그대로.
 8. GeoNames(CC BY 4.0) 승인. /legal/open-source는 paid/01에만(배포 없음): 출처 · 라이선스 링크 · 「가공함」 표시 + 배포되는 다른 라이브러리(iztro · lunar-javascript 등) 라이선스. 해외 도시표 6,030개는 출생지 입력에서 필요할 때만 불러오고 첫 화면 번들에 넣지 않음.
 
+### 2026-11-30 S2 답 보충
+- API 키: paid-01 · 메인 .env.local에는 없다 → ~/Developer/gyeol-worktrees/v5-annual-major/.env.development.local에서 읽는다(C 창과 같은 키). 값 출력 · 커밋 금지. (06:1x 그 한 줄만 paid-01/.env.development.local로 복사함 — git 밖, 덕짱 허용)
+- knowledge-gaps 넣기: ① v5 스키마 · knowledge-v5 파일은 고치지 않는다 — 기존 id에 붙는 유료 전용 보충 파일 + 그 스키마를 따로(src/data/paid/knowledge/), v5 지식 해시에 들어가지 않게. ② 대운 · 세운 그림자 · 장면은 보충 파일 안 새 필드 이름(year.scenes와 겹치지 않게). ③ 십성 그룹 「없음」은 새 상태 — WEAK의 forYou.none에 섞지 않고, 그 그룹이 원국에 0개일 때만(0개 판단은 카드 층에서 원국 개수로, 엔진 그대로).
+- 통과 여부는 README 숫자가 아니라 각 json의 checkPassed. 미통과는 넣지 않는다.
+- S3 검수 목록은 P1~P4가 실제로 쓰는 지식 항목만, 전체 목록은 파일로만.
+
 ## 남은 것
 
-- P2 남은 것: 측정 카드 글감 40줄(bank.json 끝 표시 뒤) · 지식 보충(knowledge-gaps 초안 뒤) · 번들 크기 보고 · (이어서 P3 결정론 부분)
+- P2 남은 것: 측정 카드 글감 40줄(bank.json 끝 표시 뒤) · 지식 보충(knowledge-gaps 초안 뒤) · (이어서 P3 결정론 부분)
+- 번들(06:3x, next build 8GB): 클라이언트 static 2,332KB · js 51개 = origin/master와 같음, 서버 +740KB(오픈소스 고지 · 새 코드), 클라이언트에 iztro · 해외 도시표 0파일. 측정용 임시 worktree는 지움.
 - (끝난 것) S2 답 → SPEC 반영 → B0 → P2 엔진 보완(대한 · 유년 사화, 출생지 표 데이터, 측정 카드 글감, DB 보충, 스냅샷 계약 시험, LLM 호출별 설정, 비용 관문)
 
 ## 비용

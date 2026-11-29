@@ -1,0 +1,48 @@
+/**
+ * paid v1 측정 카드 글감 40줄(20면 × 높음 · 낮음, S2 결정 5). 무료 문장 뱅크(credit-1130/report-bank/bank.json)의 양 끝 구간
+ * (낮음 = 0-19 · 높음 = 80-100) 문장에서 고른다 → 무료와 같은 면은 같은 뜻. 같은 폴더 위 LOG.md에 「t1 끝」이 있을 때만 읽는다.
+ * 칸: 뜻(conclusion) · 좋은 면(strength) · 과사용(direct) · 장면(strength 다른 변형) · 해 볼 것(tip). 자리표({…})가 있는 변형과
+ * 문장 검사(sentenceViolation)에 걸린 변형은 건너뛴다. 덕짱 검수 전(status)이라 생성에 쓰지 않는다.
+ *   NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/import-measure-lines.ts <bank.json> <LOG.md> <보고 md>
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { sentenceViolation } from "@/lib/writer/safety/sentences";
+import { splitSentences } from "@/lib/writer/safety/patterns";
+import { FACET_IDS, FACET_TEXT } from "@/lib/paid/measure/snapshot";
+
+const [bankPath, logPath, reportPath] = process.argv.slice(2);
+if (!bankPath || !logPath || !reportPath) throw new Error("usage: import-measure-lines.ts <bank.json> <LOG.md> <report.md>");
+if (!/t1 끝/.test(readFileSync(logPath, "utf8"))) { console.error("bank 끝 표시(t1 끝)가 LOG.md에 없다 — 읽지 않는다"); process.exit(3); }
+type Band = { conclusion: string[]; strength: string[]; direct: string[]; tip: string[] };
+const bank = JSON.parse(readFileSync(bankPath, "utf8")) as { meta: { generatedAt: string; model: string; status: string }; facets: Record<string, { name: string; low: string; high: string; bands: Record<string, Band> }> };
+const FACTS = { birthTimeKnown: true, mbti: null, relationship: "unknown", children: "unknown", job: "none" } as const;
+const ok = (t: string) => !/[{}]/.test(t) && splitSentences(t).every(s => sentenceViolation(s, FACTS) === null);
+const pick = (xs: readonly string[], skip: number, path: string, note: string[]) => {
+  const good = xs.filter(ok);
+  if (good.length <= skip) { note.push(`${path}: 쓸 변형 없음(${xs.length}개 중 통과 ${good.length})`); return null; }
+  return { text: good[skip], from: `${path}[${xs.indexOf(good[skip])}]` };
+};
+const lines: unknown[] = [], notes: string[] = [];
+for (const f of FACET_IDS) {
+  const e = bank.facets[f];
+  if (!e || e.name !== FACET_TEXT[f].name || e.low !== FACET_TEXT[f].low || e.high !== FACET_TEXT[f].high) { notes.push(`${f}: 뱅크 면 이름 · 양끝이 무료 문항과 다름 — 건너뜀`); continue; }
+  for (const [pole, band] of [["low", "0-19"], ["high", "80-100"]] as const) {
+    const b = e.bands[band], base = `facets.${f}.bands.${band}`;
+    const meaning = pick(b.conclusion, 0, `${base}.conclusion`, notes), good = pick(b.strength, 0, `${base}.strength`, notes), scene = pick(b.strength, 1, `${base}.strength`, notes);
+    const overuse = pick(b.direct, 0, `${base}.direct`, notes), tip = pick(b.tip, 0, `${base}.tip`, notes);
+    if (!meaning || !good || !overuse || !scene) { notes.push(`${f}.${pole}: 칸이 모자라 뺌`); continue; }
+    lines.push({ facet: f, pole, band, side: pole === "high" ? FACET_TEXT[f].high : FACET_TEXT[f].low, meaning: meaning.text, good: good.text, overuse: overuse.text, scene: scene.text, ...(tip ? { tip: tip.text } : {}), from: [meaning.from, good.from, scene.from, overuse.from, ...(tip ? [tip.from] : [])] });
+  }
+}
+writeFileSync(join(process.cwd(), "src/data/paid/measure-lines.json"), JSON.stringify({
+  version: "paid-measure-lines-v1", status: "검수 전(덕짱 S3 검수 뒤 생성에 씀)",
+  source: { bank: "credit-1130/report-bank/bank.json", bankGeneratedAt: bank.meta.generatedAt, bankModel: bank.meta.model, bankStatus: bank.meta.status, rule: "양 끝 구간(낮음 0-19 · 높음 80-100) 문장에서 고름, 자리표 · 문장 검사 걸린 변형 건너뜀" },
+  lines,
+}, null, 1) + "\n");
+const L = ["# 측정 카드 글감 40줄 (P2, 검수 전)", "", `원천: 무료 문장 뱅크 bank.json(${bank.meta.generatedAt}, ${bank.meta.status}). 양 끝 구간에서 골랐다 — 무료 결 보고서와 같은 문장이라 같은 면은 같은 뜻이다. 줄 ${lines.length}/40.`, "",
+  "| 면 | 쪽 | 뜻 | 좋은 면 | 과사용(팩폭) | 장면 | 해 볼 것 |", "| --- | --- | --- | --- | --- | --- | --- |",
+  ...(lines as { facet: string; pole: string; side: string; meaning: string; good: string; overuse: string; scene: string; tip?: string }[]).map(x => `| ${FACET_TEXT[x.facet as never].name} | ${x.pole === "high" ? "높음" : "낮음"}(${x.side}) | ${x.meaning} | ${x.good} | ${x.overuse} | ${x.scene} | ${x.tip ?? "—"} |`),
+  "", "## 메모", "", ...(notes.length ? notes.map(n => `- ${n}`) : ["- 없음(모든 칸을 첫 통과 변형으로 채움)"])];
+writeFileSync(reportPath, L.join("\n") + "\n");
+console.log(`lines ${lines.length} · notes ${notes.length}`);
