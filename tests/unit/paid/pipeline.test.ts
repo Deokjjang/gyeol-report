@@ -58,6 +58,13 @@ describe("검사", () => {
     expect(p[1].paragraphs[0]).toEqual({ text: "첫 문단이에요.", cards: ["s1", "s2"], judgements: ["j7"], conclusion: false });
     expect(readableText(raw)).not.toMatch(/\[(c|j):/);
   });
+  it("근거 표시: 순서 · 구분자 · 자리와 관계없이 읽고, 읽기본에서 모두 지운다(1회차 꼴)", () => {
+    const raw = "## 1. 한눈에 보는 나\n\n[결론] 한 줄이에요. [j:j1]\n\n## 2. 측정\n\n가 문단이에요. [j:j1 c:s5,o5]\n\n나 문단이에요. [c:s5, j:j6]\n\n- 첫 줄 [c:m2.work]\n- 둘째 줄 [c:z1.work]\n\n라 문단 [c:s1,s2,j:j3]";
+    const p = parseManuscript(raw)[1].paragraphs;
+    expect(p.map(x => [x.cards, x.judgements])).toEqual([[["s5", "o5"], ["j1"]], [["s5"], ["j6"]], [["m2.work", "z1.work"], []], [["s1", "s2"], ["j3"]]]);
+    expect(p.every(x => !/\[[cj]:/.test(x.text))).toBe(true);
+    expect(readableText(raw)).not.toMatch(/\[[cj]:/);
+  });
   it("후보를 잡는다: C1 · C2 · C3 · C6 · C8 · C10 · C11", () => {
     const m = mats[0], plan = plans[0];
     const good = mockManuscript(plan).split("\n\n## ");

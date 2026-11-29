@@ -19,7 +19,22 @@ export type ParsedChapter = { readonly n: number; readonly title: string; readon
 export type Flag = { readonly id: string; readonly chapter: number; readonly paragraph: number; readonly text: string; readonly detail: string };
 export type CheckResult = { readonly blocking: number; readonly byId: Readonly<Record<string, number>>; readonly flags: readonly Flag[]; readonly style: Readonly<Record<string, unknown>> };
 
-const CITE = /\s*\[(?:c:([^\]\s]+))?\s*(?:j:([^\]\s]+))?\]\s*$/;
+/**
+ * 근거 표시: 문단 안 어디에 있든, 순서(c · j) · 구분자(쉼표 · 띄어쓰기)와 관계없이 모두 읽는다(1회차 원고에 [j:… c:…] · [c:s5,j:j6] · 목록 줄마다 붙은 표시가 나왔다).
+ * 접두 없는 id는 앞 접두를 따른다. 읽기본에서는 모두 지운다.
+ */
+const CITE_ANY = /\s*\[(?:[cj]:[^\]\n]*)\]/g;
+function citeIds(marker: string): { cards: string[]; judgements: string[] } {
+  const cards: string[] = [], judgements: string[] = [];
+  let mode: "c" | "j" = "c";
+  for (const tok of marker.replace(/^\s*\[|\]$/g, "").split(/[\s,]+/).filter(Boolean)) {
+    const m = /^([cj]):(.*)$/.exec(tok);
+    if (m) mode = m[1] as "c" | "j";
+    const id = (m ? m[2] : tok).replace(/[.。]$/, "");
+    if (id) (mode === "c" ? cards : judgements).push(id);
+  }
+  return { cards, judgements };
+}
 /** 원문 → 장 · 문단(근거 표시를 떼어 따로 둔다). ### 소제목 줄은 문단이 아니다. */
 export function parseManuscript(raw: string): ParsedChapter[] {
   const out: { n: number; title: string; paragraphs: Paragraph[] }[] = [];
@@ -29,8 +44,9 @@ export function parseManuscript(raw: string): ParsedChapter[] {
     if (!t || !out.length) return;
     const conclusion = t.startsWith("[결론]");
     const body = conclusion ? t.replace(/^\[결론\]\s*/, "") : t;
-    const m = CITE.exec(body);
-    out[out.length - 1].paragraphs.push({ text: (m ? body.slice(0, m.index) : body).trim(), cards: m?.[1]?.split(",").filter(Boolean) ?? [], judgements: m?.[2]?.split(",").filter(Boolean) ?? [], conclusion });
+    const cards: string[] = [], judgements: string[] = [];
+    for (const mk of body.match(CITE_ANY) ?? []) { const x = citeIds(mk); cards.push(...x.cards); judgements.push(...x.judgements); }
+    out[out.length - 1].paragraphs.push({ text: body.replace(CITE_ANY, "").replace(/\s{2,}/g, " ").trim(), cards: [...new Set(cards)], judgements: [...new Set(judgements)], conclusion });
   };
   for (const line of raw.split("\n")) {
     const h = /^##\s+(\d+)\.\s*(.+)$/.exec(line.trim());
@@ -42,7 +58,7 @@ export function parseManuscript(raw: string): ParsedChapter[] {
   return out;
 }
 /** 읽기본: 근거 표시를 지운 원고. */
-export const readableText = (raw: string) => raw.split("\n").map(l => l.replace(CITE, "").replace(/^\[결론\]\s*/, "")).join("\n");
+export const readableText = (raw: string) => raw.split("\n").map(l => l.replace(CITE_ANY, "").replace(/^\[결론\]\s*/, "")).join("\n");
 
 // 주제 양끝 말(작고 보수적인 사전 — 후보만 잡는다).
 const POLE_WORDS: Readonly<Record<string, { "+": RegExp; "-": RegExp }>> = {

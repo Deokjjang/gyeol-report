@@ -814,7 +814,11 @@
 | 2026-11-30 06:25 | paid v1 B0 기준 책(v5 종합 P1 · C4) review | anthropic/claude-haiku-5-5 | 26515 | 0 | 3042 | 0.00417250 | complete | req_011ChXve2YQchRiyCuttTVLm | 29.19025459 |
 | 2026-11-30 06:26 | paid v1 B0 기준 책(v5 종합 P1 · C4) repair | anthropic/claude-sonnet-5-5 | 6657 | 0 | 1251 | 0.02582400 | complete | req_011ChXvfFyZUSMJmpExpnENX | 29.21607859 |
 | 2026-11-30 07:15 | paid v1 r1 종합 P1 · A repair | anthropic/claude-sonnet-5-5 | 28124 | 0 | 12882 | 0.18506800 | complete | req_011ChXzNmhUknmEkfeZn5fZX | 29.40114659 |
-누적 합계: **$29.40114659** (P0-2 점검 상한 $0.10, 개발 총 상한 $8)
+| 2026-11-30 07:21 | paid v1 r1 종합 P2 · A repair | anthropic/claude-sonnet-5-5 | 27228 | 0 | 47278 | 0.52723600 | complete | req_011ChXzUgtvXEn6T3CRKLACd | 29.92838259 |
+| 2026-11-30 07:22 | paid v1 r1 종합 P3 · A repair | anthropic/claude-sonnet-5-5 | 17001 | 0 | 10152 | 0.13552200 | complete | req_011ChXztbzRLS1WZnTFYzL8n | 30.06390459 |
+| 2026-11-30 07:23 | paid v1 r1 종합 P4 · A repair | anthropic/claude-sonnet-5-5 | 28330 | 0 | 11620 | 0.17286000 | complete | req_011ChXzxu2hqTS13KEgu5nQL | 30.23676459 |
+| 2026-11-30 07:28 | paid v1 r1 종합 P1 · C4 repair | anthropic/claude-sonnet-5-5 | 28125 | 0 | 41436 | 0.47061000 | complete | req_011ChY14J6fE3a4h6P8afm6J | 30.70737459 |
+누적 합계: **$30.70737459** (P0-2 점검 상한 $0.10, 개발 총 상한 $8)
 | 2026-11-11 11:26 | AM 7부 | anthropic/claude-sonnet-5-5 | 42122 | 0 | 19660 | 0.28432700 | complete | req_011CgvM5ZBFdKp5YdoM4NezC | 12.65846340 |
 | 2026-11-11 11:27 | AM 7부 review | anthropic/claude-haiku-5-5 | 25575 | 0 | 8712 | 0.00696285 | complete | req_011CgvMFk95irBJ8oSpmjZ1g | 12.66542625 |
 | 2026-11-11 11:27 | AM 7부 repair | anthropic/claude-sonnet-5-5 | 10886 | 0 | 2557 | 0.04764100 | complete | req_011CgvMJiaeotwQMpXnL8Wk1 | 12.71306725 |

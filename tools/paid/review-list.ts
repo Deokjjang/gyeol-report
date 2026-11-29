@@ -24,7 +24,7 @@ for (const p of STANDARD_PEOPLE) {
     e.who.add(p.id); seen.set(keyOf, e);
   }
 }
-const L = ["# S3 검수 목록 — P1~P4가 실제로 쓰는 검수 전 글감만", "", `항목 ${seen.size}개. 검수 뒤 「통과」 받은 것만 P4 생성에 싣는다(run.ts --use-draft). 전체 목록: knowledge-import.md · measure-lines-40.md.`, ""];
+const L = ["# 검수 목록 — P1~P4가 실제로 쓰는 검수 전 글감만", "", `항목 ${seen.size}개. 검수 뒤 「통과」 받은 키만 reviewed.json에 넣어 생성에 싣는다. 전체 목록: knowledge-import.md · measure-lines-40.md.`, ""];
 for (const [k, e] of [...seen.entries()].sort((a, b) => a[1].head.localeCompare(b[1].head))) L.push(`## ${e.head}`, "", `- 쓰는 사람: ${[...e.who].join(", ")} · 키 \`${k}\``, ...e.lines.map(x => `- ${x}`), "");
 writeFileSync(out, L.join("\n") + "\n");
 console.log(`items ${seen.size}`);

@@ -12,7 +12,7 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | B0 기준 책 | 끝 06:26 — $0.7487 · 14,875자 · 499초 · 호출 3(작가 · 검수 · 수리) · 거절 0 | af3b50e5 (도구) | `~/Desktop/gyeol-review/paid-01/B0/P1-C4-v5.md` · `.cache/paid/books/B0-P1-C4.json` |
 | P2 엔진 보완 | 끝 | 7335e82e · dbd0a870 | — |
 | P3 파이프라인 | 끝 — S3 답 받음 | 6d8ad383 · 4ca04800 · 13762f24 · (S3 고침 커밋) | S3 `~/Desktop/gyeol-review/paid-01/S3-report.md` |
-| P4 종합 회차 | r1 진행 | — | S4 `~/Desktop/gyeol-review/paid-01/S4-r1.md` |
+| P4 종합 회차 | r1 끝 — S4 답 기다림 | 25cd5555(r1 생성) · d233f5df(「없음」) · (이 커밋: 다시 검사) | S4 `~/Desktop/gyeol-review/paid-01/S4-r1.md` |
 | P5 상품 확장 | — | — | S5 |
 
 ## P0에서 알아낸 것 (P1 출발점)
@@ -92,7 +92,8 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 
 ## 남은 것
 
-- P4 r1: P1~P4 A + P1 C4(상한 $3.00) — 끝나면 S4(원고 5권 · 검사 · B0 비교표 · 비용).
+- S4 답 기다림: ① 판정에 딸린 카드 id 인용 허용 · 셈 ② 2회차 전 작가 지침 고침(극 이름표 · 지침 낱말 · 연인 전제 · 없는 %) ③ 「없음」 글감 검수(S4-review-list.md 3항목) ④ P2 「재성 부족」 + 「재성 없음」 ⑤ 작가 A 생각 끄기 ⑥ 2회차 진행 · 구성.
+- 1회차(r1) 끝: 07:14~07:28, $1.4913, 5권 end_turn, 재시도 · 거절 0. 다시 검사(호출 0): `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/recheck.ts r1` · 비교표 `tools/paid/compare.ts r1`.
 - 실행: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round r1 --budget 3 --book P1:A --book P2:A --book P3:A --book P4:A --book P1:C4` (검수 통과분은 --use-draft 없이 실린다)
   (dry: LLM_CACHE_DIR · LLM_COST_LOG 임시 + --dry. 결과 ~/Desktop/gyeol-review/paid-01/r1/ · LOG.md · .cache/paid/books/)
 - 미리보기 다시: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/preview.ts` · 검수 목록: `tools/paid/review-list.ts <md>`
@@ -106,3 +107,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P1 | $0 | $0 | — |
 | P2 · P3 | $0 | $0.7487 | — |
 | B0 (범위 paid-v1-b0) | $0.7487 (작가 $0.7187 · 검수 $0.0042 · 수리 $0.0258) | $0.7487 | $1.60 · 전체 $25 |
+| P4 r1 (범위 paid-v1) | $1.4913 (A 4권 $1.0207 · C4 $0.4706) | $2.2400 | 회차 $3.00 · 전체 $25 |

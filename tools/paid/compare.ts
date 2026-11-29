@@ -3,7 +3,7 @@
  * 공통 문장 검사는 두 형식에 같은 함수를 쓴다: 문장 규칙(sentenceViolation) · 등급 말(exposureHits) · 깨진 · 조각 문장 · 20자 이상 같은 문장 되풀이.
  *   NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/compare.ts r1
  */
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { brokenSentence } from "@/lib/writer/safety/broken";
@@ -45,15 +45,19 @@ function common(chs: readonly string[], facts: SafetyFacts) {
 }
 const count = (chs: readonly string[], re: RegExp) => chs.reduce((a, c) => a + (c.match(re)?.length ?? 0), 0);
 
+type Check = { blocking: number; byId: Record<string, number> };
+const fmtCheck = (c: Check) => `${c.blocking}${Object.keys(c.byId).length ? ` (${Object.entries(c.byId).map(([k, v]) => `${k} ${v}`).join(" · ")})` : ""}`;
+/** 생성 때 검사 → 다시 검사(recheck.ts, 있으면). */
+const checkText = (gen: Check, recheckPath: string) => (existsSync(recheckPath) ? `생성 때 ${fmtCheck(gen)} → 다시 ${fmtCheck(JSON.parse(readFileSync(recheckPath, "utf8")).check)}` : fmtCheck(gen));
 const rows: Row[] = [];
-for (const f of readdirSync(BOOKS).filter(x => x.startsWith(`${round}-`) && x.endsWith(".json")).sort()) {
+for (const f of readdirSync(BOOKS).filter(x => x.startsWith(`${round}-`) && x.endsWith(".json") && !x.endsWith(".recheck.json")).sort()) {
   const b = JSON.parse(readFileSync(join(BOOKS, f), "utf8"));
   const chs = chaptersOf(readableText(b.raw));
   const facts: SafetyFacts = { birthTimeKnown: b.engines.ziwei !== null, mbti: b.person.mbti, relationship: "unknown", children: "unknown", job: "none" };
   const c = common(chs, facts), lens = chs.map(x => x.length);
   rows.push({ book: b.bookId, person: `${b.person.id} ${b.person.callName}`, setting: b.writer.name, chapters: chs.length, chars: b.check.style.total, chMin: Math.min(...lens), chMax: Math.max(...lens), sentences: c.sentences, avgLen: c.avgLen,
     you: count(chs, /당신/g), name: count(chs, new RegExp(b.person.callName, "g")), input: b.usage.inputTokens, output: b.usage.outputTokens, thinking: b.usage.thinkingTokens, cost: b.usage.costUsd, secs: Math.round(b.usage.totalMs / 1000),
-    firstSecs: b.usage.firstTextMs === null ? null : Math.round(b.usage.firstTextMs / 1000), calls: 1, check: `${b.check.blocking}${Object.keys(b.check.byId).length ? ` (${Object.entries(b.check.byId).map(([k, v]) => `${k} ${v}`).join(" · ")})` : ""}`, common: c, finish: b.usage.finish });
+    firstSecs: b.usage.firstTextMs === null ? null : Math.round(b.usage.firstTextMs / 1000), calls: 1, check: checkText(b.check, join(BOOKS, f.replace(/\.json$/, ".recheck.json"))), common: c, finish: b.usage.finish });
 }
 // B0: 기존 v5 종합(작가 + 검수 + 수리 3호출). 본문은 검토 사본 md의 「## 1.」부터.
 {
