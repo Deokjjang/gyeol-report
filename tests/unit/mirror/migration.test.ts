@@ -34,7 +34,7 @@ describe("mirror v2 migration", () => {
     for (const role of ["anon", "authenticated"]) {
       await db.exec(`set role ${role};`);
       await expect(db.query("select * from public.mirror_profiles")).rejects.toThrow(/permission denied/);
-      await expect(db.query("select public.mirror_owner_board($1)", [A])).rejects.toThrow(/permission denied/);
+      await expect(db.query("select public.mirror_owner_board($1,8000)", [A])).rejects.toThrow(/permission denied/);
       await expect(db.query("select public.mirror_withdraw($1)", [A])).rejects.toThrow(/permission denied/);
       await db.exec("reset role;");
     }
@@ -85,22 +85,42 @@ describe("mirror v2 migration", () => {
     await expect(db.query("insert into public.mirror_friend_answers(session_id,question_id,question_version,level) values ($1,'soc-1',1,1)", [s1])).rejects.toThrow(/duplicate key/);
     await db.query("insert into public.mirror_devices(device_hash,user_id) values ($1,$2)", [dev("2"), A]);
     await db.query("insert into public.mirror_session_voids(session_id,reason) values ($1,'too_fast')", [s4]);
-    expect(await one("select public.mirror_item_counts($1) r", [A])).toEqual([["soc-1", 1, 1]]);
-    const board = await one<Array<{ id: string; ownerDevice: boolean; void: boolean; answers: unknown[] }>>("select public.mirror_owner_board($1) r", [A]);
-    expect(board).toHaveLength(4);
-    expect(board.map(s => [s.id, s.ownerDevice, s.void, s.answers.length])).toEqual(expect.arrayContaining([[s1, false, false, 2], [s2, true, false, 1], [s3, true, false, 1], [s4, false, true, 1]]));
+    // 끝내기를 안 불러도: 실제 답 17개가 8초 안에 몰린 세션은 집계에서 무효(감사 B2). 잘 모르겠어요는 세지 않는다.
+    const fast = await session(A, 2, "5"), skips = await session(A, 2, "6");
+    const ids = ["soc", "lead", "emp", "trust", "plan", "drive", "imag", "inq", "emo", "worry", "check", "dist", "mood", "cope", "tease", "selfdp", "adapt"].map(f => `${f}-2`);
+    for (const [i, q] of ids.entries()) {
+      await db.query("insert into public.mirror_friend_answers(session_id,question_id,question_version,level,answered_at) values ($1,$2,1,3, now() + $3 * interval '100 milliseconds')", [fast, q, i]);
+      await db.query("insert into public.mirror_friend_answers(session_id,question_id,question_version,level,answered_at) values ($1,$2,1,null, now() + $3 * interval '100 milliseconds')", [skips, q, i]);
+    }
+    const board = await one<Array<{ id: string; ownerDevice: boolean; void: boolean; answers: unknown[] }>>("select public.mirror_owner_board($1,8000) r", [A]);
+    expect(board).toHaveLength(6);
+    expect(board.map(s => [s.id, s.ownerDevice, s.void, s.answers.length])).toEqual(expect.arrayContaining([[s1, false, false, 2], [s2, true, false, 1], [s3, true, false, 1], [s4, false, true, 1], [fast, false, true, 17], [skips, false, false, 17]]));
     expect(board.find(s => s.id === s1)!.answers).toEqual(expect.arrayContaining([["soc-1", 1, 3], ["lead-1", 1, null]]));
+    expect((await one<Array<{ void: boolean }>>("select public.mirror_owner_board($1,1000) r", [A])).filter(s => s.void)).toHaveLength(1); // 창을 1초로 줄이면 1.6초에 걸친 세션은 무효가 아니다(창은 서버 상수를 받는다)
+    // 서버가 낸 한 번(최대 17문항)을 세션에 남긴다.
+    await db.query("update public.mirror_friend_sessions set round_ids=$2 where id=$1", [s1, ids]);
+    await expect(db.query("update public.mirror_friend_sessions set round_ids=$2 where id=$1", [s1, [...ids, "soc-3"]])).rejects.toThrow(/check/);
   });
 
-  it("스냅샷 · 호: 번호는 차례로, 남의 스냅샷은 못 쓴다", async () => {
-    const snap = await one<string>("insert into public.mirror_snapshots(user_id,attempt_no,schema_version,data) values ($1,1,1,'{}') returning id r", [A]);
-    const other = await one<string>("insert into public.mirror_snapshots(user_id,attempt_no,schema_version,data) values ($1,1,1,'{}') returning id r", [B]);
-    const issue = (no: number, s: string) => one("select public.mirror_issue_report($1,$2,$3,'solo','{}') r", [A, no, s]);
-    expect(await issue(2, snap)).toEqual({ ok: false, code: "CONFLICT" });
-    expect(await issue(1, other)).toEqual({ ok: false, code: "INPUT_INVALID" });
-    expect(await issue(1, snap)).toEqual({ ok: true, issueNo: 1 });
-    expect(await issue(1, snap)).toEqual({ ok: false, code: "CONFLICT" });
-    expect(await issue(2, snap)).toEqual({ ok: true, issueNo: 2 });
+  it("스냅샷 · 호: 번호는 차례로, 스냅샷은 호와 한 트랜잭션(번호 경쟁에서 지면 스냅샷도 안 남는다, 감사 F4)", async () => {
+    const issue = (no: number) => one<Record<string, unknown>>("select public.mirror_issue_report($1,$2,'solo',1,2::smallint,'{\"schema\":2}','{}') r", [A, no]);
+    const snaps = () => one<number>("select count(*)::int r from public.mirror_snapshots where user_id=$1", [A]);
+    expect(await issue(2)).toEqual({ ok: false, code: "CONFLICT" });
+    expect(await snaps()).toBe(0);
+    const first = await issue(1);
+    expect(first).toMatchObject({ ok: true, issueNo: 1 });
+    expect(await one("select snapshot_id::text r from public.mirror_report_issues where owner_id=$1 and issue_no=1", [A])).toBe(first.snapshotId);
+    expect(await issue(1)).toEqual({ ok: false, code: "CONFLICT" });
+    expect(await issue(2)).toMatchObject({ ok: true, issueNo: 2 });
+    expect(await snaps()).toBe(2);
+    expect(await one("select schema_version r from public.mirror_snapshots where id=$1", [first.snapshotId])).toBe(2);
+  });
+
+  it("넘김 토큰: 해시 · 발급한 기기 해시 · IP 열쇠만(기기 쿠키 원문 칸 없음, 감사 R4)", async () => {
+    const cols = (await db.query<{ column_name: string }>("select column_name from information_schema.columns where table_name='mirror_handoffs' order by ordinal_position")).rows.map(r => r.column_name);
+    expect(cols).toEqual(["token_hash", "device_hash", "ip_key", "next_path", "created_at", "expires_at"]);
+    await expect(db.query("insert into public.mirror_handoffs(token_hash,device_hash,next_path,expires_at) values ($1,'nothex','/',now())", [dev("a")])).rejects.toThrow(/check/);
+    await db.query("insert into public.mirror_handoffs(token_hash,device_hash,ip_key,next_path,expires_at) values ($1,$2,$3,'/start',now() + interval '3 minutes')", [dev("a"), dev("b"), "c".repeat(32)]);
   });
 
   it("폭주 제한: 같은 칸이면 수가 오른다", async () => {

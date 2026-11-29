@@ -4,6 +4,7 @@
  * → 내 단어 → 은하 탄생과 이름 → 15문항 제안(한 번) → 하늘. 하늘 캔버스(Sky) 하나가 모든 화면 뒤에 있고, 화면 전환은 그 캔버스 상태로 만든다.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MAIN_QUESTIONS } from "../../data/mirror/questions";
 import { inAppBrowser } from "../../lib/account/inAppBrowser";
 import { hiddenOrder, nameOf, selfOrder, selfScores, SELF_MAIN_COUNT, type Level } from "../../lib/mirror/measure";
 import { copyText, mirrorApi, toSelfAnswers, useHideSiteFooter, type Member, type SessionView } from "./client";
@@ -13,7 +14,7 @@ import { SkyField, type FieldGalaxy, type FieldHandle } from "./sky/SkyField";
 import { Record } from "./record/Record";
 import s from "./mirror.module.css";
 
-type Phase = "boot" | "login" | "profile" | "light" | "intro" | "quiz" | "words" | "birth" | "name" | "offer" | "hidden" | "sky";
+type Phase = "boot" | "login" | "profile" | "light" | "intro" | "quiz" | "words" | "birth" | "name" | "offer" | "hidden" | "fix" | "refix" | "sky";
 type Overlay = "record" | "ask" | null;
 const BORN_KEY = "gyeol-mirror-born-v2", OFFER_KEY = "gyeol-mirror-offer-v2";
 const GUIDE_ZERO = "가까운 사람 2~3명이면 충분해요. 85개가 모이면 비교 분석이 열려요.";
@@ -25,14 +26,16 @@ function phaseFor(view: SessionView): Phase {
   if (!view.profile || view.account === "needs_consent") return "profile";
   if (!view.self.mainCompletedAt) return "intro";
   if (!view.self.words) return "words";
-  return "sky";
+  // 문항 버전이 바뀌어 지금 버전 답이 없는 85문항이 있으면 그것만 다시 묻는다(감사 F3).
+  return staleIds(view).length ? "fix" : "sky";
 }
+const staleIds = (view: SessionView): string[] => view.account === "guest" || !view.self.mainCompletedAt ? [] : MAIN_QUESTIONS.filter(q => view.self.answers[q.id] === undefined).map(q => q.id);
 
 export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" }) {
   const [session, setSession] = useState<SessionView | null>(null), [phase, setPhase] = useState<Phase>("boot");
   const [answers, setAnswers] = useState<Record<string, Level>>({}), [qi, setQi] = useState(0), [busy, setBusy] = useState(false);
   const [milestone, setMilestone] = useState<string | null>(null), [overlay, setOverlay] = useState<Overlay>(null), [toast, setToast] = useState<string | null>(null);
-  const [friendCard, setFriendCard] = useState<Picked | null>(null), seenSent = useRef(false);
+  const [friendCard, setFriendCard] = useState<Picked | null>(null), seenSent = useRef(false), [fixIds, setFixIds] = useState<string[]>([]);
   const field = useRef<FieldHandle>(null);
   const sky = useRef<SkyHandle>(null), toastTimer = useRef(0), mileTimer = useRef(0);
   const reduce = typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -57,9 +60,10 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
 
   const member = session && session.account !== "guest" ? session as Member : null;
   const seed = member?.self.seed ?? "guest";
-  const hiddenMode = phase === "hidden";
+  const hiddenMode = phase === "hidden", fixMode = phase === "refix";
   const mainOrder = useMemo(() => selfOrder(seed), [seed]), hidOrder = useMemo(() => hiddenOrder(seed), [seed]);
-  const order = hiddenMode ? hidOrder : mainOrder;
+  const fixOrder = useMemo(() => mainOrder.filter(q => fixIds.includes(q.id)), [mainOrder, fixIds]);
+  const order = hiddenMode ? hidOrder : fixMode ? fixOrder : mainOrder;
   const done = order.filter(q => answers[q.id] !== undefined).length;
   const mainDone = mainOrder.filter(q => answers[q.id] !== undefined).length;
   const hiddenDone = hidOrder.every(q => answers[q.id] !== undefined);
@@ -91,7 +95,7 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
     const strong = level === 0 || level === 3;
     beam(el, strong, () => {
       sky.current?.pulse(strong);
-      if (!hiddenMode && after > before && MILESTONES[after]) { setMilestone(MILESTONES[after]); clearTimeout(mileTimer.current); mileTimer.current = window.setTimeout(() => setMilestone(null), 1800); }
+      if (!hiddenMode && !fixMode && after > before && MILESTONES[after]) { setMilestone(MILESTONES[after]); clearTimeout(mileTimer.current); mileTimer.current = window.setTimeout(() => setMilestone(null), 1800); }
     });
     const [saved] = await Promise.all([mirrorApi("answer", { method: "POST", body: { questionId: q.id, version: q.version, level } }), new Promise(r => setTimeout(r, reduce ? 60 : 380))]);
     if (!saved.ok) {
@@ -99,7 +103,12 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
       say(saved.data.error ?? "저장하지 못했어요. 다시 눌러 주세요."); setBusy(false); return;
     }
     const open = firstOpen(order, next);
-    if (open >= order.length) { if (hiddenMode) { setBusy(false); setPhase("sky"); } else await finishMain(); return; }
+    if (open >= order.length) {
+      if (hiddenMode) { setBusy(false); setPhase("sky"); return; }
+      // 바뀐 질문을 다 답하면 하늘로(수치 · 일치율을 새로 받아 온다).
+      if (fixMode) { const r = await mirrorApi<SessionView>("session"); setBusy(false); if (r.ok) apply(r.data); setPhase("sky"); return; }
+      await finishMain(); return;
+    }
     setQi(open); setBusy(false);
   }
   function back() {
@@ -156,7 +165,7 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
   }, [friends, openRecord]);
 
   const skyPhase: SkyPhase = phase === "boot" || phase === "login" || phase === "profile" ? "dark"
-    : phase === "light" || phase === "intro" ? "light" : phase === "quiz" ? "build" : phase === "words" || phase === "birth" ? "birth" : "home";
+    : phase === "light" || phase === "intro" ? "light" : phase === "quiz" ? "build" : phase === "fix" || phase === "refix" ? "home" : phase === "words" || phase === "birth" ? "birth" : "home";
   const handle = member?.profile?.handle ?? "";
   return <div className={s.root} data-mirror-phase={phase}>
     {phase === "sky" ? <div className={s.fieldIn}><SkyField ref={field} galaxies={galaxies} total={friends.length} onTap={overlay ? undefined : tapGalaxy} dim={!!overlay} /></div>
@@ -165,7 +174,8 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
     {phase === "profile" && member ? <ProfileScreen session={member} onSaved={view => { apply(view); const p = phaseFor(view); setPhase(p === "intro" ? "light" : p); }} /> : null}
     {phase === "light" ? <FirstLight handle={handle} onDone={() => setPhase("intro")} /> : null}
     {phase === "intro" ? <IntroScreen kind="main" answered={mainDone} onStart={() => { setQi(firstOpen(mainOrder, answers) % mainOrder.length); setPhase("quiz"); }} /> : null}
-    {(phase === "quiz" || phase === "hidden") && order[qi] ? <QuizScreen q={order[qi]} seed={seed} done={done} total={order.length} picked={answers[order[qi].id]} milestone={milestone} busy={busy}
+    {phase === "fix" && member ? <IntroScreen kind="fix" count={staleIds(member).length} answered={0} onStart={() => { const ids = staleIds(member); setFixIds(ids); setQi(0); setPhase("refix"); }} /> : null}
+    {(phase === "quiz" || phase === "hidden" || phase === "refix") && order[qi] ? <QuizScreen q={order[qi]} seed={seed} done={done} total={order.length} picked={answers[order[qi].id]} milestone={milestone} busy={busy}
       onPick={pick} canBack={qi > 0} onBack={back} /> : null}
     {phase === "words" ? <WordsScreen title="나를 떠올리면?" seed={seed} initial={member?.self.words} button="다음" busy={busy} onSubmit={w => void submitWords(w)} /> : null}
     {phase === "birth" ? <div className={s.skipArea} onClick={() => sky.current?.skip()} data-birth-skip /> : null}

@@ -9,7 +9,7 @@ import { QUESTION_BY_ID } from "../../data/mirror/questions";
 import type { AccountPort } from "../account/handler";
 import { publicRequestOrigin } from "../account/origin";
 import { ACCOUNT_POLICY_VERSIONS, accountSession, validConsentSubmission } from "../account/policy";
-import { FRIEND_ROUTES, handleFriend, skyView, type BoardSession, type FriendStore } from "./friend";
+import { FRIEND_ROUTES, handleFriend, keyedHex, skyView, type BoardSession, type FriendStore } from "./friend";
 import { buildReport, issueDue, type Report, type Stage } from "./report";
 import { hash32 } from "./hash";
 import { buildSnapshot, MBTI_TYPES, selfMainDone, validWords, type Answer, type Level, type Mbti, type MeasureSnapshot } from "./measure";
@@ -20,8 +20,11 @@ export type MirrorProfile = {
   galaxySeed: number; reportCode: string; skySeenAt: string | null; birthDate: string | null; birthTime: string | null;
 };
 export type SaveProfileResult = { ok: true } | { ok: false; code: "HANDLE_TAKEN" | "HANDLE_COOLDOWN" | "AGE_REQUIRED" | "INPUT_INVALID" | "STORAGE_UNAVAILABLE"; until?: string };
-/** 내 측정 상태: 지금 시도 번호(0 = 프로필 없음) · 85 완료 시각 · 내 단어 · 답(85는 지금 시도, 15는 가장 최근). */
-export type SelfState = { attempt: number; mainCompletedAt: string | null; words: number[] | null; answers: Answer[]; everCompleted: boolean };
+/**
+ * 내 측정 상태: 지금 시도 번호(0 = 프로필 없음) · 85 완료 시각 · 내 단어 · 답(85는 지금 시도, 15는 가장 최근).
+ * done = 비교용(85 + 단어까지 끝낸 가장 최근 시도). 하늘 · 친구 결과 · 기록 수치 · 호 · 스냅샷은 이것을 쓴다(다시 하기 중에도 그대로, 감사 F2).
+ */
+export type SelfState = { attempt: number; mainCompletedAt: string | null; words: number[] | null; answers: Answer[]; everCompleted: boolean; done: { attempt: number; words: number[]; answers: Answer[] } | null };
 export type MirrorStore = {
   profile(userId: string): Promise<MirrorProfile | null>;
   /** /@아이디: 지금 아이디면 current, 예전 아이디면 지금 아이디로 moved, 없으면 null. */
@@ -33,25 +36,30 @@ export type MirrorStore = {
   completeMain(userId: string, attemptNo: number): Promise<boolean>;
   saveWords(userId: string, attemptNo: number, words: number[]): Promise<boolean>;
   newAttempt(userId: string): Promise<number | null>;
-  saveSnapshot(userId: string, snapshot: MeasureSnapshot): Promise<string | null>;
   touchDevice(deviceHash: string, userId: string): Promise<void>;
   contactName(userId: string): Promise<string | null>;
-  mintHandoff(tokenHash: string, deviceToken: string, next: string, expiresAt: string): Promise<boolean>;
-  redeemHandoff(tokenHash: string, nowIso: string): Promise<{ deviceToken: string | null; next: string } | null>;
+  /** 일회용 넘김 토큰: 해시 · 발급한 기기 해시 · 발급 IP 열쇠만 둔다. */
+  mintHandoff(tokenHash: string, deviceHash: string, ipKey: string | null, next: string, expiresAt: string): Promise<boolean>;
+  /** 한 번만(행을 지우며 읽는다) · 안 지난 것만. */
+  redeemHandoff(tokenHash: string, nowIso: string): Promise<{ deviceHash: string; ipKey: string | null; next: string } | null>;
   withdraw(userId: string): Promise<boolean>;
   /** 하늘을 본 시각(그 뒤에 온 은하만 다음에 도착 연출). */
   touchSkySeen(userId: string, at: string): Promise<void>;
   /** 결 보고서 호(번호 순). */
   issues(userId: string): Promise<{ issueNo: number; issuedAt: string; stage: Stage; report: Report }[]>;
-  publishIssue(userId: string, issueNo: number, snapshotId: string, stage: Stage, report: Report): Promise<boolean>;
+  /** 호와 측정 스냅샷을 한 트랜잭션에서 낸다(번호가 차례가 아니면 false). */
+  publishIssue(userId: string, issueNo: number, stage: Stage, report: Report, snapshot: MeasureSnapshot): Promise<boolean>;
 } & FriendStore;
 export type MirrorDeps = { enabled: boolean; account: AccountPort | null; store: MirrorStore | null; ip?: string | null; now?: () => Date; dev?: boolean };
 /** 요청 IP: Vercel이 덮어쓰는 머리글만 믿는다(호출자가 보낸 forwarded-for는 쓰지 않는다). 로컬은 없음. */
 export const requestIp = (request: NextRequest): string | null => process.env.VERCEL === "1" ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || null : null;
 
 export const DEVICE_COOKIE = "gyeol-mirror-device";
-const DEVICE_RE = /^[A-Za-z0-9_-]{43}$/;
-const HANDOFF_MINUTES = 10;
+/** 넘김을 받은 브라우저에 잠깐 두는 「발급한 기기 해시」: 이 브라우저에서 로그인하면 그 기기를 내 기기로 남기고 지운다. */
+export const HANDOFF_FROM_COOKIE = "gyeol-mirror-from";
+const DEVICE_RE = /^[A-Za-z0-9_-]{43}$/, HEX64 = /^[0-9a-f]{64}$/;
+/** 넘김 토큰 만료(감사 F5 — 짧게). 인앱 메뉴의 「외부 브라우저로 열기」를 찾는 시간까지만. */
+export const HANDOFF_SECONDS = 180;
 const noStore = { "Cache-Control": "private, no-store, max-age=0", Vary: "Cookie" };
 export const deviceHash = (token: string): string => createHash("sha256").update(`mirror-device:${token}`).digest("hex");
 export const handoffHash = (token: string): string => createHash("sha256").update(`mirror-handoff:${token}`).digest("hex");
@@ -81,23 +89,27 @@ export const CORE_ROUTES: Readonly<Record<string, "GET" | "POST">> = {
   session: "GET", handle: "GET", prefill: "GET", profile: "POST", answer: "POST", complete: "POST", words: "POST", retake: "POST", "sky-seen": "POST", record: "GET",
 };
 
+/** 비교용 내 답 지도(마지막으로 끝낸 시도). 없으면 빈 지도. */
+export const compareSelf = (self: SelfState): Map<string, Answer> => new Map((self.done?.answers ?? []).map(a => [a.questionId, a]));
+
 /**
- * 호 발행(SPEC 「호 발행」): 1호는 85 + 단어를 마친 즉시, 그 뒤는 열림 단계를 넘을 때, 아니면 새 답이 있을 때 주 1회.
- * 발행할 때마다 측정 스냅샷(친구 합산 포함)을 새로 남기고, 호에는 그 스냅샷 id를 적는다. 다시 하기 중(단어 전)에는 내지 않는다.
+ * 호 발행(SPEC 「호 발행」): 1호는 85 + 단어를 마친 즉시, 그 뒤는 열림 단계를 넘을 때 · 다시 하기를 끝냈을 때, 아니면 새 답이 있을 때 주 1회.
+ * 글과 스냅샷은 비교용 시도(85 + 단어를 끝낸 가장 최근 시도)로 만든다. 발행할 때마다 측정 스냅샷(친구 합산 포함)을 호와 한 트랜잭션에서 남긴다.
  */
 export async function maybeIssue(store: MirrorStore, userId: string, profile: MirrorProfile, self: SelfState, board: readonly BoardSession[], now: Date) {
   const issues = await store.issues(userId);
-  if (!self.mainCompletedAt || !self.words) return issues;
+  const done = self.done;
+  if (!done) return issues;
   const last = issues.at(-1) ?? null;
-  const answers = new Map(self.answers.map(a => [a.questionId, a]));
-  const draft = buildReport({ seed: personSeed(userId), attempt: self.attempt, issueNo: (last?.issueNo ?? 0) + 1, code: profile.reportCode, date: now.toISOString(), mbti: profile.mbti, self: answers, selfWords: self.words, sessions: board, prev: last && last.report.attempt === self.attempt ? last.report : null });
-  if (!issueDue(last ? { stage: last.stage, answers: last.report.answers, issuedAt: last.issuedAt, attempt: last.report.attempt } : null, { stage: draft.stage, answers: draft.answers, attempt: self.attempt }, now)) return issues;
-  const snapshotId = await store.saveSnapshot(userId, buildSnapshot({
-    userId, attempt: self.attempt, measuredAt: now.toISOString(), self: answers, sessions: board, selfWords: self.words,
+  const answers = compareSelf(self);
+  const draft = buildReport({ seed: personSeed(userId), attempt: done.attempt, issueNo: (last?.issueNo ?? 0) + 1, code: profile.reportCode, date: now.toISOString(), mbti: profile.mbti, self: answers, selfWords: done.words, sessions: board, prev: last && last.report.attempt === done.attempt ? last.report : null });
+  if (!issueDue(last ? { stage: last.stage, answers: last.report.answers, issuedAt: last.issuedAt, attempt: last.report.attempt } : null, { stage: draft.stage, answers: draft.answers, attempt: done.attempt }, now)) return issues;
+  const snapshot = buildSnapshot({
+    userId, attempt: done.attempt, measuredAt: now.toISOString(), self: answers, sessions: board, selfWords: done.words,
     friendWords: board.filter(s => !s.ownerDevice).map(s => ({ words: s.words ?? [] })), mbti: profile.mbti,
-  }));
-  if (snapshotId && await store.publishIssue(userId, draft.issueNo, snapshotId, draft.stage, draft)) return [...issues, { issueNo: draft.issueNo, issuedAt: now.toISOString(), stage: draft.stage, report: draft }];
-  // 동시에 두 요청이 같은 호를 내려 하면 DB가 하나만 받는다(번호 차례). 진 쪽은 다시 읽어 이긴 쪽의 호를 보인다.
+  });
+  if (await store.publishIssue(userId, draft.issueNo, draft.stage, draft, snapshot)) return [...issues, { issueNo: draft.issueNo, issuedAt: now.toISOString(), stage: draft.stage, report: draft }];
+  // 동시에 두 요청이 같은 호를 내려 하면 DB가 하나만 받는다(번호 차례, 진 쪽은 스냅샷도 남지 않는다). 진 쪽은 다시 읽어 이긴 쪽의 호를 보인다.
   return store.issues(userId);
 }
 
@@ -120,14 +132,19 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
   const device = existingDevice && DEVICE_RE.test(existingDevice) ? existingDevice : newToken();
   const withDevice = (response: NextResponse) => { if (device !== existingDevice) response.cookies.set(DEVICE_COOKIE, device, cookieOptions); return response; };
 
+  const ip = deps.ip !== undefined ? deps.ip : requestIp(request);
+  const ipKey = ip ? keyedHex("handoff-ip", ip) : null;
   try {
+    // 인앱 → 기본 브라우저(감사 F5 · R4): 기기 쿠키는 옮기지 않는다. 발급한 기기 해시만 잠깐 남겨, 이 브라우저에서 로그인하면 그 기기를 내 기기로 기록한다.
+    //  토큰은 해시로만 · 한 번 쓰면 행을 지움 · 3분 · 발급 때와 같은 IP에서만(같은 폰의 인앱 · 기본 브라우저).
     if (action === "handoff" && request.method === "GET") {
       const token = request.nextUrl.searchParams.get("t") ?? "";
       const done = DEVICE_RE.test(token) ? await store.redeemHandoff(handoffHash(token), now.toISOString()) : null;
-      const target = new URL(done ? safeMirrorNext(done.next) : "/", request.url);
+      const ok = !!done && done.ipKey === ipKey && HEX64.test(done.deviceHash);
+      const target = new URL(ok ? safeMirrorNext(done!.next) : "/", request.url);
       if (dev && request.headers.get("host")) target.host = request.headers.get("host")!;
       const response = finish(NextResponse.redirect(target, 303));
-      if (done?.deviceToken && DEVICE_RE.test(done.deviceToken)) response.cookies.set(DEVICE_COOKIE, done.deviceToken, cookieOptions);
+      if (ok) response.cookies.set(HANDOFF_FROM_COOKIE, done!.deviceHash, { ...cookieOptions, maxAge: 30 * 60 });
       return response;
     }
     let body: Record<string, unknown> = {};
@@ -139,7 +156,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     }
     if (action === "handoff") {
       const token = newToken(), next = safeMirrorNext(body.next);
-      const ok = await store.mintHandoff(handoffHash(token), device, next, new Date(now.getTime() + HANDOFF_MINUTES * 60_000).toISOString());
+      const ok = await store.mintHandoff(handoffHash(token), deviceHash(device), ipKey, next, new Date(now.getTime() + HANDOFF_SECONDS * 1000).toISOString());
       return withDevice(ok ? json({ path: `/api/mirror/handoff?t=${token}` }) : json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503));
     }
     if (action === "handle") {
@@ -154,7 +171,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     const user = await account.currentUser();
     // 친구 흐름: 로그인 없이(로그인한 친구는 계정으로 이어진다).
     if (FRIEND_ROUTES[action]) {
-      return await handleFriend({ body, query: request.nextUrl.searchParams, deviceHash: deviceHash(device), ip: deps.ip !== undefined ? deps.ip : requestIp(request), userId: user?.id ?? null, store, json, withDevice }, action);
+      return await handleFriend({ body, query: request.nextUrl.searchParams, deviceHash: deviceHash(device), ip, userId: user?.id ?? null, store, json, withDevice }, action);
     }
     if (!user) return withDevice(action === "session" ? json({ account: "guest" }) : json({ code: "LOGIN_REQUIRED", error: "로그인이 만료됐어요. 다시 로그인해 주세요." }, 401));
     // 유료 연결부 2: 책 입력 화면이 프로필의 출생 정보로 미리 채운다(무료 가입에서는 비어 있다).
@@ -167,7 +184,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       const [profile, self] = await Promise.all([store.profile(user.id), store.selfState(user.id)]);
       const prefill = profile ? null : (await store.contactName(user.id)) ?? snapshot.profile?.displayName ?? user.displayName;
       // 하늘: 85를 한 번이라도 끝낸 뒤에만(친구 은하 · 일치 · 안내 한 줄). 친구 답 원본 · 세션 id · 시각은 보내지 않는다.
-      const sky = profile && self.everCompleted ? skyView(new Map(self.answers.map(a => [a.questionId, a])), await store.board(user.id), profile.skySeenAt, profile.receiving) : null;
+      const sky = profile && self.everCompleted ? skyView(compareSelf(self), await store.board(user.id), profile.skySeenAt, profile.receiving) : null;
       return {
         account: status, provider: user.provider, policy: ACCOUNT_POLICY_VERSIONS,
         ...(prefill ? { prefillName: [...normalizeName(prefill)].slice(0, 10).join("") } : {}),
@@ -186,7 +203,12 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
 
     if (action === "session") {
       await store.touchDevice(deviceHash(device), user.id).catch(() => undefined);
-      return withDevice(json(await sessionView()));
+      // 인앱에서 넘어와 로그인했으면 그 인앱 기기도 내 기기로(주인 기기 답 제외). 쿠키는 한 번 쓰고 지운다.
+      const from = request.cookies.get(HANDOFF_FROM_COOKIE)?.value;
+      if (from && HEX64.test(from)) await store.touchDevice(from, user.id).catch(() => undefined);
+      const response = withDevice(json(await sessionView()));
+      if (from !== undefined) response.cookies.set(HANDOFF_FROM_COOKIE, "", { ...cookieOptions, maxAge: 0 });
+      return response;
     }
 
     if (action === "profile") {
@@ -224,14 +246,15 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       const board = await store.board(user.id);
       const issues = await maybeIssue(store, user.id, profile, self, board, now);
       const no = Number(request.nextUrl.searchParams.get("no") ?? 0), pick = issues.find(i => i.issueNo === no) ?? issues.at(-1) ?? null;
-      const live = skyView(new Map(self.answers.map(a => [a.questionId, a])), board, profile.skySeenAt, profile.receiving);
+      const live = skyView(compareSelf(self), board, profile.skySeenAt, profile.receiving);
       return json({ issues: issues.map(i => ({ no: i.issueNo, date: i.issuedAt, stage: i.stage })).reverse(), report: pick?.report ?? null, live: { remaining: live.remaining, full: live.full, answers: live.answers, agreement: live.agreement, people: live.friends.length } });
     }
     if (action === "answer") {
       const q = typeof body.questionId === "string" ? QUESTION_BY_ID.get(body.questionId) : undefined;
       if (!q || body.version !== q.version || !isLevel(body.level)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었어요. 화면을 새로 고쳐 주세요." }, 400);
-      // 85문항은 그 시도를 끝내면 고정(이름 · 은하가 그 답으로 선다). 15문항은 85를 끝낸 적이 있어야 하고 언제든 다시 답할 수 있다.
-      if (q.friend && self.mainCompletedAt) return json({ code: "SELF_DONE", error: "이미 질문을 다 답했어요." }, 409);
+      // 85문항은 그 시도를 끝내면 고정(이름 · 은하가 그 답으로 선다). 단 문항 버전이 바뀌어 지금 버전 답이 없는 문항은 다시 받는다(감사 F3).
+      // 15문항은 85를 끝낸 적이 있어야 하고 언제든 다시 답할 수 있다.
+      if (q.friend && self.mainCompletedAt && self.answers.some(a => a.questionId === q.id && a.version === q.version)) return json({ code: "SELF_DONE", error: "이미 질문을 다 답했어요." }, 409);
       if (!q.friend && !self.everCompleted) return json({ code: "SELF_ORDER", error: "85문항을 먼저 끝내 주세요." }, 409);
       return await store.saveSelfAnswer(user.id, self.attempt, q.id, q.version, body.level) ? json({ ok: true }) : json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 눌러 주세요." }, 503);
     }

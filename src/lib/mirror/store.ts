@@ -2,7 +2,7 @@ import "server-only";
 import { createSupabaseServerClient } from "../db/supabaseServer";
 import { HIDDEN_FACETS, QUESTION_BY_ID } from "../../data/mirror/questions";
 import type { Answer, Closeness, Level, MeasureSnapshot } from "./measure";
-import type { BoardSession, FriendRow } from "./friend";
+import { TOO_FAST_ROUND_MS, type BoardSession, type FriendRow } from "./friend";
 import type { Report, Stage } from "./report";
 import type { MirrorProfile, MirrorStore, SaveProfileResult, SelfState } from "./api";
 
@@ -55,20 +55,26 @@ export function createMirrorStore(): MirrorStore | null {
       ]);
       if (att.error || ans.error) throw new Error("MIRROR_SELF_READ");
       const rows = att.data ?? [];
-      if (!rows.length) return { attempt: 0, mainCompletedAt: null, words: null, answers: [], everCompleted: false };
+      if (!rows.length) return { attempt: 0, mainCompletedAt: null, words: null, answers: [], everCompleted: false, done: null };
       const cur = rows[0], attempt = Number(cur.attempt_no);
-      // 본 측정 85: 지금 시도의 답만. 나만 아는 15: 시도와 상관없이 가장 최근 답.
-      const answers = new Map<string, Answer & { at: number }>();
-      for (const r of ans.data ?? []) {
-        const no = Number(r.attempt_no), hidden = hiddenIds.has(r.question_id);
-        if (!hidden && no !== attempt) continue;
-        const prev = answers.get(r.question_id);
-        if (prev && prev.at >= no) continue;
-        answers.set(r.question_id, { questionId: r.question_id, version: Number(r.question_version), level: Number(r.level) as Level, at: no });
-      }
+      // 비교용 = 85 + 단어까지 끝낸 가장 최근 시도(다시 하기 중에도 일치율 · 하늘 · 호는 이것으로, 감사 F2).
+      const fin = rows.find(r => !!r.main_completed_at && Array.isArray(r.words) && r.words.length === 3) ?? null, finNo = fin ? Number(fin.attempt_no) : null;
+      // 본 측정 85: 그 시도의 답만. 나만 아는 15: 시도와 상관없이 가장 최근 답.
+      const pick = (main: number | null) => {
+        const out = new Map<string, Answer & { at: number }>();
+        for (const r of ans.data ?? []) {
+          const no = Number(r.attempt_no), hidden = hiddenIds.has(r.question_id);
+          if (!hidden && no !== main) continue;
+          const prev = out.get(r.question_id);
+          if (prev && prev.at >= no) continue;
+          out.set(r.question_id, { questionId: r.question_id, version: Number(r.question_version), level: Number(r.level) as Level, at: no });
+        }
+        return [...out.values()].map(a => ({ questionId: a.questionId, version: a.version, level: a.level }));
+      };
       return {
         attempt, mainCompletedAt: (cur.main_completed_at as string | null) ?? null, words: (cur.words as number[] | null) ?? null,
-        answers: [...answers.values()].map(a => ({ questionId: a.questionId, version: a.version, level: a.level })), everCompleted: rows.some(r => !!r.main_completed_at),
+        answers: pick(attempt), everCompleted: rows.some(r => !!r.main_completed_at),
+        done: fin && finNo !== null ? { attempt: finNo, words: fin.words as number[], answers: pick(finNo) } : null,
       };
     },
     async saveSelfAnswer(userId, attemptNo, questionId, version, level) {
@@ -87,10 +93,6 @@ export function createMirrorStore(): MirrorStore | null {
       const { data, error } = await db.rpc("mirror_new_attempt", { p_user: userId });
       return error || typeof data !== "number" ? null : data;
     },
-    async saveSnapshot(userId, snapshot: MeasureSnapshot) {
-      const { data, error } = await db.from("mirror_snapshots").insert({ user_id: userId, attempt_no: snapshot.attempt, schema_version: snapshot.schema, data: snapshot }).select("id").single();
-      return error || !data ? null : String(data.id);
-    },
     async touchDevice(deviceHash, userId) {
       await db.from("mirror_devices").upsert({ device_hash: deviceHash, user_id: userId, last_seen_at: new Date().toISOString() }, { onConflict: "device_hash,user_id" });
     },
@@ -98,17 +100,17 @@ export function createMirrorStore(): MirrorStore | null {
       const { data, error } = await db.from("account_contacts").select("full_name").eq("user_id", userId).maybeSingle();
       return error || !data?.full_name ? null : String(data.full_name);
     },
-    async mintHandoff(tokenHash, deviceToken, next, expiresAt) {
+    async mintHandoff(tokenHash, deviceHash, ipKey, next, expiresAt) {
       await db.from("mirror_handoffs").delete().lt("expires_at", new Date().toISOString());
-      const { error } = await db.from("mirror_handoffs").insert({ token_hash: tokenHash, device_token: deviceToken, next_path: next, expires_at: expiresAt });
+      const { error } = await db.from("mirror_handoffs").insert({ token_hash: tokenHash, device_hash: deviceHash, ip_key: ipKey, next_path: next, expires_at: expiresAt });
       return !error;
     },
     async redeemHandoff(tokenHash, nowIso) {
-      // 한 번만: 아직 안 쓴 · 안 지난 행만 used_at을 채우며 기기 토큰을 지운다(같은 토큰으로 두 번 오면 두 번째는 null).
-      const { data: row, error } = await db.from("mirror_handoffs").select("device_token,next_path").eq("token_hash", tokenHash).is("used_at", null).gt("expires_at", nowIso).maybeSingle();
-      if (error || !row) return null;
-      const { data: claimed } = await db.from("mirror_handoffs").update({ used_at: nowIso, device_token: null }).eq("token_hash", tokenHash).is("used_at", null).select("token_hash");
-      return claimed?.length ? { deviceToken: row.device_token ?? null, next: row.next_path } : null;
+      // 한 번만: 행을 지우면서 읽는다(같은 토큰으로 두 번 오면 두 번째는 null). 지난 행은 그 자리에서 함께 지운다.
+      await db.from("mirror_handoffs").delete().lt("expires_at", nowIso);
+      const { data, error } = await db.from("mirror_handoffs").delete().eq("token_hash", tokenHash).gt("expires_at", nowIso).select("device_hash,ip_key,next_path");
+      const row = !error && Array.isArray(data) ? data[0] : null;
+      return row ? { deviceHash: String(row.device_hash), ipKey: (row.ip_key as string | null) ?? null, next: String(row.next_path) } : null;
     },
     async withdraw(userId) {
       const { data, error } = await db.rpc("mirror_withdraw", { p_user: userId });
@@ -120,8 +122,9 @@ export function createMirrorStore(): MirrorStore | null {
       if (error) throw new Error("MIRROR_ISSUES_READ");
       return (data ?? []).map(r => ({ issueNo: Number(r.issue_no), issuedAt: String(r.issued_at), stage: r.stage as Stage, report: r.report as Report }));
     },
-    async publishIssue(userId, issueNo, snapshotId, stage, report) {
-      const { data, error } = await db.rpc("mirror_issue_report", { p_owner: userId, p_issue_no: issueNo, p_snapshot: snapshotId, p_stage: stage, p_report: report });
+    async publishIssue(userId, issueNo, stage, report, snapshot: MeasureSnapshot) {
+      // 스냅샷은 호와 같은 트랜잭션에서 만든다(번호 경쟁에서 진 요청은 스냅샷을 남기지 않는다).
+      const { data, error } = await db.rpc("mirror_issue_report", { p_owner: userId, p_issue_no: issueNo, p_stage: stage, p_attempt: snapshot.attempt, p_schema: snapshot.schema, p_snapshot: snapshot, p_report: report });
       return !error && (data as { ok?: boolean } | null)?.ok === true;
     },
     async touchSkySeen(userId, at) {
@@ -140,14 +143,16 @@ export function createMirrorStore(): MirrorStore | null {
     },
     async friendSession(ownerId, deviceHash, linkedUserId): Promise<FriendRow | null> {
       // 이 브라우저(기기 해시)의 세션, 없으면 로그인한 친구의 다른 기기 세션(기기를 바꿔도 이어진다).
-      let q = await db.from("mirror_friend_sessions").select("id,closeness,galaxy_seed,words,ended_at").eq("owner_id", ownerId).eq("device_hash", deviceHash).maybeSingle();
-      if (!q.data && linkedUserId) q = await db.from("mirror_friend_sessions").select("id,closeness,galaxy_seed,words,ended_at").eq("owner_id", ownerId).eq("linked_user_id", linkedUserId).order("started_at", { ascending: false }).limit(1).maybeSingle();
+      const cols = "id,closeness,galaxy_seed,words,ended_at,round_ids";
+      let q = await db.from("mirror_friend_sessions").select(cols).eq("owner_id", ownerId).eq("device_hash", deviceHash).maybeSingle();
+      if (!q.data && linkedUserId) q = await db.from("mirror_friend_sessions").select(cols).eq("owner_id", ownerId).eq("linked_user_id", linkedUserId).order("started_at", { ascending: false }).limit(1).maybeSingle();
       if (q.error) throw new Error("MIRROR_FRIEND_READ");
       if (!q.data) return null;
       const ans = await db.from("mirror_friend_answers").select("question_id,question_version,level,answered_at").eq("session_id", q.data.id).order("answered_at");
       if (ans.error) throw new Error("MIRROR_FRIEND_READ");
       return {
         id: String(q.data.id), closeness: Number(q.data.closeness) as Closeness, galaxySeed: Number(q.data.galaxy_seed), words: (q.data.words as number[] | null) ?? null, endedAt: (q.data.ended_at as string | null) ?? null,
+        round: (q.data.round_ids as string[] | null) ?? null,
         answers: (ans.data ?? []).filter(a => QUESTION_BY_ID.get(a.question_id)?.version === a.question_version)
           .map(a => ({ questionId: a.question_id, version: Number(a.question_version), level: a.level === null ? null : Number(a.level) as Level, at: Date.parse(a.answered_at) })),
       };
@@ -159,11 +164,19 @@ export function createMirrorStore(): MirrorStore | null {
       const again = await db.from("mirror_friend_sessions").select("id").eq("owner_id", ownerId).eq("device_hash", deviceHash).maybeSingle();
       return again.data ? String(again.data.id) : null;
     },
+    async setRound(sessionId, questionIds) {
+      const { error } = await db.from("mirror_friend_sessions").update({ round_ids: questionIds, updated_at: new Date().toISOString() }).eq("id", sessionId);
+      return !error;
+    },
     async saveFriendAnswer(sessionId, questionId, version, level) {
-      const now = new Date().toISOString();
+      const at = new Date(), now = at.toISOString();
       const { error } = await db.from("mirror_friend_answers").upsert({ session_id: sessionId, question_id: questionId, question_version: version, level, answered_at: now }, { onConflict: "session_id,question_id" });
       if (!error) await db.from("mirror_friend_sessions").update({ updated_at: now }).eq("id", sessionId);
-      return !error;
+      return error ? null : at.getTime();
+    },
+    async recentAnswerTimes(sessionId, n) {
+      const { data, error } = await db.from("mirror_friend_answers").select("answered_at").eq("session_id", sessionId).not("level", "is", null).order("answered_at", { ascending: false }).limit(n);
+      return error ? [] : (data ?? []).map(r => Date.parse(String(r.answered_at)));
     },
     async finishFriendSession(sessionId, words, rounds) {
       const now = new Date().toISOString();
@@ -171,17 +184,17 @@ export function createMirrorStore(): MirrorStore | null {
       return !error;
     },
     async resetFriendSession(sessionId, closeness) {
+      // 무효 표시(mirror_session_voids)는 지우지 않는다(감사 B2).
       const del = await db.from("mirror_friend_answers").delete().eq("session_id", sessionId);
       if (del.error) return false;
-      await db.from("mirror_session_voids").delete().eq("session_id", sessionId);
-      const { error } = await db.from("mirror_friend_sessions").update({ closeness, words: null, rounds: 0, ended_at: null, updated_at: new Date().toISOString() }).eq("id", sessionId);
+      const { error } = await db.from("mirror_friend_sessions").update({ closeness, words: null, rounds: 0, ended_at: null, round_ids: null, updated_at: new Date().toISOString() }).eq("id", sessionId);
       return !error;
     },
     async voidSession(sessionId) {
       await db.from("mirror_session_voids").upsert({ session_id: sessionId, reason: "too_fast" }, { onConflict: "session_id" });
     },
     async board(ownerId): Promise<BoardSession[]> {
-      const { data, error } = await db.rpc("mirror_owner_board", { p_owner: ownerId });
+      const { data, error } = await db.rpc("mirror_owner_board", { p_owner: ownerId, p_fast_ms: TOO_FAST_ROUND_MS });
       if (error || !Array.isArray(data)) throw new Error("MIRROR_BOARD_READ");
       type Raw = { id: string; closeness: Closeness; galaxySeed: number; words: number[] | null; endedAt: string | null; ownerDevice: boolean; void: boolean; answers: [string, number, number | null][] };
       return (data as Raw[]).filter(s => !s.void).map(s => ({
@@ -191,11 +204,12 @@ export function createMirrorStore(): MirrorStore | null {
     },
     async ownerSelf(ownerId) {
       const self = await this.selfState(ownerId);
-      return new Map(self.answers.map(a => [a.questionId, a]));
+      return new Map((self.done?.answers ?? []).map(a => [a.questionId, a]));
     },
     async rateHit(key, windowSeconds) {
+      // 저장소 오류면 제한을 넘은 것으로 본다(감사 R5 — 오류 때 제한이 풀리지 않게).
       const { data, error } = await db.rpc("mirror_rate_hit", { p_key: key, p_window_seconds: windowSeconds });
-      return error || typeof data !== "number" ? 0 : data;
+      return error || typeof data !== "number" ? Number.MAX_SAFE_INTEGER : data;
     },
   };
 }

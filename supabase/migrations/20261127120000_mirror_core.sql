@@ -5,8 +5,8 @@
 --  문항 id = src/data/mirror/questions.ts의 「면-번호」(soc-1 … sense-5). 답마다 문항 버전을 저장한다.
 --  이야기 · 공개 피드 · 마음 · 신고 테이블은 v2에 없다.
 -- 되돌리기(출시 전, 데이터 없음):
---   drop function if exists public.mirror_save_profile(uuid,text,text,text,boolean), public.mirror_owner_board(uuid), public.mirror_item_counts(uuid),
---     public.mirror_new_attempt(uuid), public.mirror_issue_report(uuid,integer,uuid,text,jsonb), public.mirror_rate_hit(text,integer), public.mirror_withdraw(uuid);
+--   drop function if exists public.mirror_save_profile(uuid,text,text,text,boolean), public.mirror_owner_board(uuid,integer),
+--     public.mirror_new_attempt(uuid), public.mirror_issue_report(uuid,integer,text,integer,smallint,jsonb,jsonb), public.mirror_rate_hit(text,integer), public.mirror_withdraw(uuid);
 --   drop table if exists public.mirror_report_issues, public.mirror_snapshots, public.mirror_friend_answers, public.mirror_session_voids, public.mirror_friend_sessions,
 --     public.mirror_self_answers, public.mirror_attempts, public.mirror_devices, public.mirror_handoffs, public.mirror_rate_hits, public.mirror_retired_handles,
 --     public.mirror_handle_history, public.mirror_profiles;
@@ -82,6 +82,7 @@ create table public.mirror_self_answers(
 
 -- 친구 세션: 로그인 없이 링크로 답하는 한 사람(한 브라우저). 기기 토큰은 해시만 둔다. 로그인한 친구는 linked_user_id로 기기를 바꿔도 이어진다.
 --  rounds: 끝낸 「한 번」 수(최대 5). ended_at: 「끝내기」 시각(하늘 도착 연출 기준). words: 친구가 고른 단어 3개. galaxy_seed: 이 친구 은하의 고정 랜덤.
+--  round_ids: 서버가 지금 낸 한 번(17문항)의 문항 id. 친구 답은 이 문항 · 이미 받은 문항(← 고치기)만 받는다(감사 B1).
 create table public.mirror_friend_sessions(
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
@@ -91,6 +92,7 @@ create table public.mirror_friend_sessions(
   galaxy_seed bigint not null check (galaxy_seed between 0 and 4294967295),
   rounds smallint not null default 0 check (rounds between 0 and 5),
   words smallint[] check (words is null or (cardinality(words) = 3 and 0 <= all(words) and 39 >= all(words))),
+  round_ids text[] check (round_ids is null or cardinality(round_ids) <= 17),
   started_at timestamptz not null default now(),
   ended_at timestamptz,
   updated_at timestamptz not null default now()
@@ -109,7 +111,7 @@ create table public.mirror_friend_answers(
   primary key (session_id, question_id)
 );
 
--- 남용 방지(남에게 피해 가는 것만): 자동 응답처럼 너무 빠른 세션은 무효로 두고 계산에서 뺀다.
+-- 남용 방지(남에게 피해 가는 것만): 자동 응답처럼 너무 빠른 세션은 무효로 두고 계산에서 뺀다. 답을 저장할 때 표시하고, 다시 하기로 지우지 않는다(감사 B2).
 create table public.mirror_session_voids(
   session_id uuid primary key references public.mirror_friend_sessions(id) on delete cascade,
   reason text not null check (reason in ('too_fast')),
@@ -126,14 +128,16 @@ create table public.mirror_devices(
 );
 create index mirror_devices_user_idx on public.mirror_devices(user_id);
 
--- 인앱 → 기본 브라우저로 넘어갈 때 쓰는 일회용 토큰(10분, 한 번).
+-- 인앱 → 기본 브라우저로 넘어갈 때 쓰는 일회용 토큰(감사 F5 · R4): 해시만 둔다 · 한 번 쓰면 행을 지운다 · 짧은 만료 · 발급한 기기(해시)에 묶인다.
+--  기기 쿠키를 다른 브라우저로 옮기지 않는다. 받는 브라우저가 다음에 로그인하면 발급한 기기(device_hash)를 그 계정의 기기로 남긴다(주인 기기 답 제외).
+--  ip_key: 발급 요청 IP의 HMAC(서버 비밀값). 받는 요청 IP가 다르면 쓰지 못한다(같은 폰의 인앱 · 기본 브라우저는 같은 IP).
 create table public.mirror_handoffs(
   token_hash text primary key check (token_hash ~ '^[0-9a-f]{64}$'),
-  device_token text check (device_token ~ '^[A-Za-z0-9_-]{43}$'),
+  device_hash text not null check (device_hash ~ '^[0-9a-f]{64}$'),
+  ip_key text check (ip_key ~ '^[0-9a-f]{32}$'),
   next_path text not null check (char_length(next_path) between 1 and 200 and (next_path = '/' or next_path ~ '^/[^/]')),
   created_at timestamptz not null default now(),
-  expires_at timestamptz not null,
-  used_at timestamptz
+  expires_at timestamptz not null
 );
 create index mirror_handoffs_expires_idx on public.mirror_handoffs(expires_at);
 
@@ -256,47 +260,35 @@ end;
 $$;
 
 -- 주인 기록 한 번에 읽기: 친구 세션(주인 기기 · 무효 여부) · 답 · 단어. 서버만 부르고, 화면에는 계산한 값만 보낸다(익명).
-create function public.mirror_owner_board(p_owner uuid) returns jsonb
+--  무효 = 표시된 세션 또는 실제 답(잘 모르겠어요 제외) 17개가 p_fast_ms 안에 몰린 세션(끝내기를 안 불러도 집계에서 빠진다, 감사 B2).
+create function public.mirror_owner_board(p_owner uuid, p_fast_ms integer) returns jsonb
 language sql stable security invoker set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object(
       'id', s.id, 'closeness', s.closeness, 'galaxySeed', s.galaxy_seed, 'rounds', s.rounds, 'words', s.words,
       'startedAt', s.started_at, 'endedAt', s.ended_at,
       'ownerDevice', s.linked_user_id is not distinct from p_owner
         or exists(select 1 from public.mirror_devices d where d.device_hash = s.device_hash and d.user_id = p_owner),
-      'void', exists(select 1 from public.mirror_session_voids v where v.session_id = s.id),
+      'void', exists(select 1 from public.mirror_session_voids v where v.session_id = s.id)
+        or exists(select 1 from (select a.answered_at - lag(a.answered_at, 16) over (order by a.answered_at) as span
+          from public.mirror_friend_answers a where a.session_id = s.id and a.level is not null) w where w.span < p_fast_ms * interval '1 millisecond'),
       'answers', coalesce((select jsonb_agg(jsonb_build_array(a.question_id, a.question_version, a.level) order by a.answered_at, a.question_id)
         from public.mirror_friend_answers a where a.session_id = s.id), '[]'::jsonb))
     order by s.started_at, s.id), '[]'::jsonb)
   from public.mirror_friend_sessions s where s.owner_id = p_owner;
 $$;
 
--- 문항별로 모인 친구 답 수(친구 한 번 배정용): 잘 모르겠어요 · 주인 기기 · 무효 세션 제외. 버전은 서버가 거른다.
-create function public.mirror_item_counts(p_owner uuid) returns jsonb
-language sql stable security invoker set search_path = '' as $$
-  select coalesce(jsonb_agg(jsonb_build_array(x.question_id, x.question_version, x.n)), '[]'::jsonb) from (
-    select a.question_id, a.question_version, count(*)::integer as n
-    from public.mirror_friend_answers a join public.mirror_friend_sessions s on s.id = a.session_id
-    where s.owner_id = p_owner and a.level is not null
-      and s.linked_user_id is distinct from p_owner
-      and not exists(select 1 from public.mirror_devices d where d.device_hash = s.device_hash and d.user_id = p_owner)
-      and not exists(select 1 from public.mirror_session_voids v where v.session_id = s.id)
-    group by a.question_id, a.question_version
-  ) x;
-$$;
-
--- 호 발행: 번호는 1부터 차례로(동시 발행 막음). 언제 낼지(1호 즉시 · 단계를 넘을 때 · 새 답이 있을 때 주 1회)는 서버의 순수 함수가 정한다.
-create function public.mirror_issue_report(p_owner uuid, p_issue_no integer, p_snapshot uuid, p_stage text, p_report jsonb)
+-- 호 발행: 번호는 1부터 차례로(동시 발행 막음). 측정 스냅샷도 같은 트랜잭션에서 만든다(번호 경쟁에서 진 요청은 스냅샷을 남기지 않는다, 감사 F4).
+--  언제 낼지(1호 즉시 · 단계를 넘을 때 · 새 답이 있을 때 주 1회)는 서버의 순수 함수가 정한다.
+create function public.mirror_issue_report(p_owner uuid, p_issue_no integer, p_stage text, p_attempt integer, p_schema smallint, p_snapshot jsonb, p_report jsonb)
 returns jsonb language plpgsql security invoker set search_path = '' as $$
-declare last_no integer;
+declare last_no integer; snap uuid;
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('mirror_issue:' || p_owner::text, 0));
   select max(issue_no) into last_no from public.mirror_report_issues where owner_id = p_owner;
   if p_issue_no <> coalesce(last_no, 0) + 1 then return jsonb_build_object('ok', false, 'code', 'CONFLICT'); end if;
-  if not exists(select 1 from public.mirror_snapshots x where x.id = p_snapshot and x.user_id = p_owner) then
-    return jsonb_build_object('ok', false, 'code', 'INPUT_INVALID');
-  end if;
-  insert into public.mirror_report_issues(owner_id, issue_no, snapshot_id, stage, report) values (p_owner, p_issue_no, p_snapshot, p_stage, p_report);
-  return jsonb_build_object('ok', true, 'issueNo', p_issue_no);
+  insert into public.mirror_snapshots(user_id, attempt_no, schema_version, data) values (p_owner, p_attempt, p_schema, p_snapshot) returning id into snap;
+  insert into public.mirror_report_issues(owner_id, issue_no, snapshot_id, stage, report) values (p_owner, p_issue_no, snap, p_stage, p_report);
+  return jsonb_build_object('ok', true, 'issueNo', p_issue_no, 'snapshotId', snap);
 end;
 $$;
 
@@ -336,11 +328,11 @@ begin
 end;
 $$;
 
-revoke all on function public.mirror_save_profile(uuid,text,text,text,boolean), public.mirror_new_attempt(uuid), public.mirror_owner_board(uuid),
-  public.mirror_item_counts(uuid), public.mirror_issue_report(uuid,integer,uuid,text,jsonb), public.mirror_rate_hit(text,integer), public.mirror_withdraw(uuid)
+revoke all on function public.mirror_save_profile(uuid,text,text,text,boolean), public.mirror_new_attempt(uuid), public.mirror_owner_board(uuid,integer),
+  public.mirror_issue_report(uuid,integer,text,integer,smallint,jsonb,jsonb), public.mirror_rate_hit(text,integer), public.mirror_withdraw(uuid)
   from public, anon, authenticated;
-grant execute on function public.mirror_save_profile(uuid,text,text,text,boolean), public.mirror_new_attempt(uuid), public.mirror_owner_board(uuid),
-  public.mirror_item_counts(uuid), public.mirror_issue_report(uuid,integer,uuid,text,jsonb), public.mirror_rate_hit(text,integer), public.mirror_withdraw(uuid)
+grant execute on function public.mirror_save_profile(uuid,text,text,text,boolean), public.mirror_new_attempt(uuid), public.mirror_owner_board(uuid,integer),
+  public.mirror_issue_report(uuid,integer,text,integer,smallint,jsonb,jsonb), public.mirror_rate_hit(text,integer), public.mirror_withdraw(uuid)
   to service_role;
 
 commit;

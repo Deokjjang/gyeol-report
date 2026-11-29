@@ -4,18 +4,19 @@ import { describe, expect, it, vi } from "vitest";
 import { HIDDEN_QUESTIONS, MAIN_QUESTIONS } from "../../../src/data/mirror/questions";
 import type { AccountPort } from "../../../src/lib/account/handler";
 import { ACCOUNT_POLICY_VERSIONS, type AccountIdentity, type AccountSnapshot } from "../../../src/lib/account/policy";
-import { DEVICE_COOKIE, deviceHash, handleMirror, safeMirrorNext, type MirrorProfile, type MirrorStore, type SelfState } from "../../../src/lib/mirror/api";
+import { DEVICE_COOKIE, deviceHash, handleMirror, HANDOFF_FROM_COOKIE, HANDOFF_SECONDS, safeMirrorNext, type MirrorProfile, type MirrorStore, type SelfState } from "../../../src/lib/mirror/api";
+import type { BoardSession } from "../../../src/lib/mirror/friend";
 import type { Answer, MeasureSnapshot } from "../../../src/lib/mirror/measure";
 
 const ORIGIN = "http://localhost:3100";
 const USER: AccountIdentity = { id: "u-1", provider: "kakao", displayName: "카카오 민지" };
 const consented: AccountSnapshot = { profile: { id: "u-1", provider: "kakao", displayName: "민지" }, consents: Object.entries(ACCOUNT_POLICY_VERSIONS).map(([t, v]) => ({ consent_type: t as "terms", document_version: v, is_agreed: true, required: true, recorded_at: "2026-11-01" })), contact: null };
 
-function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot } = {}) {
+function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot; board?: BoardSession[] } = {}) {
   let profile: MirrorProfile | null = null;
   const attempts: { no: number; done: string | null; words: number[] | null; answers: Map<string, Answer> }[] = [];
   const issues: { issueNo: number; issuedAt: string; stage: string; report: unknown }[] = [];
-  const devices: string[] = [], snapshots: MeasureSnapshot[] = [], handoffs = new Map<string, { deviceToken: string | null; next: string; used: boolean }>();
+  const devices: string[] = [], snapshots: MeasureSnapshot[] = [], handoffs = new Map<string, { deviceHash: string; ipKey: string | null; next: string; expiresAt: string }>();
   let snapshot = opts.snapshot ?? { profile: null, consents: [], contact: null };
   const account: AccountPort = {
     authorizationOrigin: "http://127.0.0.1:54321",
@@ -39,27 +40,26 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
     },
     selfState: async (): Promise<SelfState> => {
       const cur = attempts.at(-1);
-      if (!cur) return { attempt: 0, mainCompletedAt: null, words: null, answers: [], everCompleted: false };
-      const answers = new Map<string, Answer>();
-      for (const a of attempts) for (const [id, v] of a.answers) if (hidden.has(id) || a === cur) answers.set(id, v);
-      return { attempt: cur.no, mainCompletedAt: cur.done, words: cur.words, answers: [...answers.values()], everCompleted: attempts.some(a => !!a.done) };
+      if (!cur) return { attempt: 0, mainCompletedAt: null, words: null, answers: [], everCompleted: false, done: null };
+      const pick = (main: typeof cur) => { const answers = new Map<string, Answer>(); for (const a of attempts) for (const [id, v] of a.answers) if (hidden.has(id) || a === main) answers.set(id, v); return [...answers.values()]; };
+      const fin = [...attempts].reverse().find(a => a.done && a.words) ?? null;
+      return { attempt: cur.no, mainCompletedAt: cur.done, words: cur.words, answers: pick(cur), everCompleted: attempts.some(a => !!a.done), done: fin ? { attempt: fin.no, words: fin.words!, answers: pick(fin) } : null };
     },
     saveSelfAnswer: async (_u, no, id, version, level) => { attempts.find(a => a.no === no)!.answers.set(id, { questionId: id, version, level }); return true; },
     completeMain: async (_u, no) => { attempts.find(a => a.no === no)!.done = "2026-11-30T00:00:00.000Z"; return true; },
     saveWords: async (_u, no, w) => { attempts.find(a => a.no === no)!.words = w; return true; },
     newAttempt: async () => { const no = attempts.length + 1; attempts.push({ no, done: null, words: null, answers: new Map() }); return no; },
-    saveSnapshot: async (_u, s) => { snapshots.push(s); return `snap-${snapshots.length}`; },
     touchDevice: async h => { devices.push(h); },
     contactName: async () => "장민지",
-    mintHandoff: async (hash, token, next) => { handoffs.set(hash, { deviceToken: token, next, used: false }); return true; },
-    redeemHandoff: async hash => { const h = handoffs.get(hash); if (!h || h.used) return null; h.used = true; const out = { deviceToken: h.deviceToken, next: h.next }; h.deviceToken = null; return out; },
+    mintHandoff: async (hash, deviceHash, ipKey, next, expiresAt) => { handoffs.set(hash, { deviceHash, ipKey, next, expiresAt }); return true; },
+    redeemHandoff: async (hash, nowIso) => { const h = handoffs.get(hash); handoffs.delete(hash); return h && h.expiresAt > nowIso ? { deviceHash: h.deviceHash, ipKey: h.ipKey, next: h.next } : null; },
     withdraw: async () => true,
     touchSkySeen: async () => undefined,
-    board: async () => [],
+    board: async () => opts.board ?? [],
     issues: async () => issues,
-    publishIssue: async (_u: string, issueNo: number, _s: string, stage: string, report: unknown) => { issues.push({ issueNo, issuedAt: "2026-11-30T03:00:00Z", stage, report }); return true; },
+    publishIssue: async (_u: string, issueNo: number, stage: string, report: unknown, snap: MeasureSnapshot) => { issues.push({ issueNo, issuedAt: "2026-11-30T03:00:00Z", stage, report }); snapshots.push(snap); return true; },
   } as unknown as MirrorStore;
-  return { account, store, devices, snapshots, attempts, issues };
+  return { account, store, devices, snapshots, attempts, issues, handoffs };
 }
 const req = (action: string, init: { method?: string; body?: unknown; origin?: string | null; cookie?: string; query?: string } = {}) => {
   const headers: Record<string, string> = { host: "localhost:3100" };
@@ -67,7 +67,8 @@ const req = (action: string, init: { method?: string; body?: unknown; origin?: s
   if (init.cookie) headers.cookie = init.cookie;
   return new NextRequest(`${ORIGIN}/api/mirror/${action}${init.query ?? ""}`, { method: init.method ?? "GET", headers, ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}) });
 };
-const run = (f: ReturnType<typeof fakes>, action: string, init?: Parameters<typeof req>[1], enabled = true) => handleMirror(req(action, init), action, { enabled, account: f.account, store: f.store, dev: true, now: () => new Date("2026-11-30T03:00:00Z") });
+const run = (f: ReturnType<typeof fakes>, action: string, init?: Parameters<typeof req>[1] & { ip?: string | null; at?: string }, enabled = true) =>
+  handleMirror(req(action, init), action, { enabled, account: f.account, store: f.store, dev: true, ip: init?.ip ?? null, now: () => new Date(init?.at ?? "2026-11-30T03:00:00Z") });
 const post = (f: ReturnType<typeof fakes>, action: string, body: object = {}) => run(f, action, { method: "POST", body });
 const profileBody = (extra: object = {}) => ({ name: "민지", handle: "Minji.K", mbti: "INFP", age14: true, ...extra });
 const consentBody = { requestId: "0b8f8c8e-1d2a-4c3b-9a8b-7c6d5e4f3a2b", terms: true, privacy: true, versions: ACCOUNT_POLICY_VERSIONS };
@@ -147,7 +148,7 @@ describe("내 측정", () => {
     const ok = await (await post(f, "words", { words: [4, 0, 39] })).json();
     expect(ok.self.words).toEqual([4, 0, 39]);
     expect(f.snapshots).toHaveLength(1);
-    expect(f.snapshots[0]).toMatchObject({ schema: 1, attempt: 1, selfWords: [4, 0, 39], mbti: "INFP", people: 0 });
+    expect(f.snapshots[0]).toMatchObject({ schema: 2, attempt: 1, selfWords: [4, 0, 39], mbti: "INFP", people: 0, spread: {}, split: {} });
     expect(f.snapshots[0].self.soc).toBe(67);
     // 1호가 바로 나온다(스냅샷 id를 적은 호).
     expect(f.issues).toHaveLength(1);
@@ -167,6 +168,35 @@ describe("내 측정", () => {
     expect((await (await post(f, "retake")).json()).self.attempt).toBe(2);
     expect(f.attempts[0].answers.size).toBe(100);
   });
+  it("다시 하기 중에도 비교는 마지막으로 끝낸 시도로(감사 F2): 하늘 일치 · 기록 수치가 그대로, 새 시도를 끝내면 바뀐다", async () => {
+    const friend = MAIN_QUESTIONS.slice(0, 17).map(q => ({ questionId: q.id, version: q.version, level: 2 as const }));
+    const f = fakes({ snapshot: consented, board: [{ id: "s1", closeness: 2, ownerDevice: false, galaxySeed: 9, words: [1, 2, 3], endedAt: null, asked: 17, answers: friend }] });
+    await post(f, "profile", profileBody());
+    await answerAll(f, MAIN_QUESTIONS, 2); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
+    const before = await (await run(f, "session")).json();
+    expect(before.sky.agreement).toBe(100);
+    const during = await (await post(f, "retake")).json();
+    expect(during.self).toMatchObject({ attempt: 2, mainCompletedAt: null });
+    expect(during.sky.agreement).toBe(100);
+    expect(during.sky.friends[0].agree).toBe(100);
+    expect((await (await run(f, "record")).json()).live.agreement).toBe(100);
+    await answerAll(f, MAIN_QUESTIONS, 0); await post(f, "complete"); await post(f, "words", { words: [4, 5, 6] });
+    const after = await (await run(f, "session")).json();
+    expect(after.sky.agreement).toBe(33);
+    expect(f.issues.map(i => i.issueNo)).toEqual([1, 2]);
+  });
+  it("문항 버전이 바뀌면 85를 끝낸 뒤에도 그 문항만 다시 받는다(감사 F3)", async () => {
+    const f = fakes({ snapshot: consented });
+    await post(f, "profile", profileBody());
+    await answerAll(f); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
+    // soc-1의 저장된 답이 옛 버전(0)이라고 친다.
+    f.attempts[0].answers.set("soc-1", { questionId: "soc-1", version: 0, level: 2 });
+    const view = await (await run(f, "session")).json();
+    expect(view.self.answers["soc-1"]).toBeUndefined();
+    expect((await post(f, "answer", { questionId: "soc-1", version: 1, level: 3 })).status).toBe(200);
+    expect((await post(f, "answer", { questionId: "soc-1", version: 1, level: 0 })).status).toBe(409);
+    expect((await post(f, "answer", { questionId: "soc-2", version: 1, level: 0 })).status).toBe(409);
+  });
   it("세션은 로그인한 기기를 기록한다(주인 기기 답 제외용)", async () => {
     const f = fakes({ snapshot: consented });
     const r = await run(f, "session", { cookie: `${DEVICE_COOKIE}=${"D".repeat(43)}` });
@@ -176,14 +206,35 @@ describe("내 측정", () => {
 });
 
 describe("다른 브라우저로 넘어가기 · 미리 채움 · 계정 정보", () => {
-  it("일회용 토큰: 한 번 쓰면 같은 기기 쿠키로 이어지고, 두 번째는 첫 화면", async () => {
+  it("일회용 토큰(감사 F5 · R4): 해시만 저장 · 기기 쿠키는 옮기지 않음 · 한 번 · 3분 · 같은 IP에서만", async () => {
     const f = fakes({ user: null }), device = "E".repeat(43);
-    const minted = await (await run(f, "handoff", { method: "POST", body: { next: "/@minji.k" }, cookie: `${DEVICE_COOKIE}=${device}` })).json();
-    const query = minted.path.slice(minted.path.indexOf("?"));
-    const first = await run(f, "handoff", { query });
+    const mint = async (ip: string | null) => { const m = await (await run(f, "handoff", { method: "POST", body: { next: "/@minji.k" }, cookie: `${DEVICE_COOKIE}=${device}`, ip })).json(); return (m.path as string).slice(m.path.indexOf("?")); };
+    const query = await mint("1.1.1.1");
+    // 저장소에는 토큰 원문 · 기기 쿠키 원문 · IP 원문이 없다.
+    const row = JSON.stringify([...f.handoffs]);
+    expect(row).not.toContain(query.slice(3));
+    expect(row).not.toContain(device);
+    expect(row).not.toContain("1.1.1.1");
+    expect([...f.handoffs.values()][0].deviceHash).toBe(deviceHash(device));
+    const first = await run(f, "handoff", { query, ip: "1.1.1.1" });
     expect(first.headers.get("location")).toBe(`${ORIGIN}/@minji.k`);
-    expect(first.headers.get("set-cookie")).toContain(`${DEVICE_COOKIE}=${device}`);
-    expect((await run(f, "handoff", { query })).headers.get("location")).toBe(`${ORIGIN}/`);
+    const set = first.headers.get("set-cookie") ?? "";
+    expect(set).toContain(`${HANDOFF_FROM_COOKIE}=${deviceHash(device)}`);
+    expect(set).not.toContain(`${DEVICE_COOKIE}=`);
+    expect((await run(f, "handoff", { query, ip: "1.1.1.1" })).headers.get("location")).toBe(`${ORIGIN}/`);
+    // 다른 IP(다른 사람에게 보낸 주소) · 3분 지남 · 이상한 토큰 → 첫 화면, 쿠키 없음.
+    const other = await run(f, "handoff", { query: await mint("1.1.1.1"), ip: "2.2.2.2" });
+    expect(other.headers.get("location")).toBe(`${ORIGIN}/`);
+    expect(other.headers.get("set-cookie") ?? "").not.toContain(HANDOFF_FROM_COOKIE);
+    const late = await run(f, "handoff", { query: await mint("1.1.1.1"), ip: "1.1.1.1", at: new Date(Date.parse("2026-11-30T03:00:00Z") + (HANDOFF_SECONDS + 1) * 1000).toISOString() });
+    expect(late.headers.get("location")).toBe(`${ORIGIN}/`);
+    expect((await run(f, "handoff", { query: "?t=bad" })).headers.get("location")).toBe(`${ORIGIN}/`);
+  });
+  it("넘김을 받은 브라우저에서 로그인하면 발급한 기기를 내 기기로 남기고 쿠키를 지운다", async () => {
+    const f = fakes({ snapshot: consented }), from = deviceHash("F".repeat(43));
+    const r = await run(f, "session", { cookie: `${DEVICE_COOKIE}=${"D".repeat(43)}; ${HANDOFF_FROM_COOKIE}=${from}` });
+    expect(f.devices).toEqual([deviceHash("D".repeat(43)), from]);
+    expect(r.headers.get("set-cookie")).toMatch(new RegExp(`${HANDOFF_FROM_COOKIE}=;.*Max-Age=0`, "i"));
   });
   it("돌아갈 곳은 이 서비스 화면만", () => {
     expect(["/", "/@minji.k", "/u/minji.k"].map(safeMirrorNext)).toEqual(["/", "/@minji.k", "/u/minji.k"]);

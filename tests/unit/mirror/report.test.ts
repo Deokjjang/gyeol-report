@@ -4,7 +4,7 @@ import { QUESTIONS, type FacetId } from "../../../src/data/mirror/questions";
 import { C, C_DROPPED } from "../../../src/data/mirror/reportBank";
 import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
 import { answerCounts, pickRound, type Answer, type Closeness, type FriendSession, type Level } from "../../../src/lib/mirror/measure";
-import { buildReport, fixQuoteJosa, overlap, relOf, issueDue, issueHead, reportLines, reportProblems, reportToText } from "../../../src/lib/mirror/report";
+import { buildReport, fixQuoteJosa, overlap, relOf, issueDue, issueHead, reportLines, reportProblems, reportToText, STALE_LINE } from "../../../src/lib/mirror/report";
 
 type P = Partial<Record<FacetId, number>>;
 const lvl = (t: number, r: () => number): Level => Math.max(0, Math.min(3, Math.round((t / 100) * 3 + (r() - 0.5) * 1.1))) as Level;
@@ -54,10 +54,40 @@ describe("결 보고서 열림 단계", () => {
     expect(r85.sections.find(s => s.key === "mbti")!.rows![0].cells).toContain("남이 본 나");
     expect(r85.sections.find(s => s.key === "attach")!.map).toHaveLength(2);
   });
-  it("가장 크게 갈린 영역 하나에만 표시 · 장면은 「친구 n명 중 k명」", () => {
+  it("가장 크게 갈린 영역 하나에만 표시 · 장면은 「친구 n명 중 m명」(답 2개 이상) · 1개면 「친구 중에는 …」 · 「친구 1명」은 없다(감사 F1)", () => {
     const r = make(friends(5, 1, seen, "d"));
     expect(r.sections.filter(s => s.label === "가장 크게 갈린 곳")).toHaveLength(1);
-    expect(r.sections.flatMap(s => s.scenes ?? []).some(x => /친구 \d명 중 \d명|친구 1명/.test(x))).toBe(true);
+    const scenes = r.sections.flatMap(s => s.scenes ?? []);
+    expect(scenes.some(x => /친구 중에는 「[^」]+」(을|를) 고른 사람도 있었어요\./.test(x))).toBe(true);
+    expect(scenes.some(x => /친구 1명/.test(x))).toBe(false);
+    const two = make(friends(5, 2, seen, "d2")).sections.flatMap(s => s.scenes ?? []);
+    expect(two.some(x => /친구 [2-9]명 중 \d명[은도] 「/.test(x))).toBe(true);
+  });
+  it("장면의 친구 쪽 선택은 그 영역에 답한 친구가 3명 이상일 때만 · 일치 칸 「n명 중 m명」은 n이 2 이상일 때만(감사 F1)", () => {
+    for (const n of [1, 2]) {
+      const r = make(friends(n, 3, seen, `few${n}`));
+      for (const s of r.sections) for (const x of s.scenes ?? []) expect(x, `${n}명 ${s.key}`).not.toMatch(/→ 나는 「|친구 \d명|친구 중에는/);
+      expect(reportLines(r).map(l => l.text).join("\n")).not.toMatch(/1명 중|친구 1명/);
+    }
+    const three = make(friends(3, 3, seen, "few3"));
+    expect(three.sections.flatMap(s => s.scenes ?? []).some(x => /친구 \d명|친구 중에는/.test(x))).toBe(true);
+  });
+  it("문항 버전이 바뀌어 내 점수가 없는 면: 꼭지는 「바뀐 질문에 다시 답하면 열려요」 한 줄 · 깨진 값 없음(감사 F3)", () => {
+    const self = selfOf(base, "s");
+    for (const id of ["soc-1", "check-2", "mood-3", "adapt-4", "gain-5"]) self.set(id, { ...self.get(id)!, version: 0 });
+    for (const sessions of [[], friends(5, 5, seen, "v")]) {
+      const r = make(sessions, { self });
+      const by = (k: string) => r.sections.find(s => s.key === k)!;
+      expect(by("energy").head).toBe(STALE_LINE);
+      expect(by("attach").head).toBe(STALE_LINE);
+      expect(by("humor").head).toBe(STALE_LINE);
+      expect(by("relation").head).not.toBe(STALE_LINE);
+      expect(by("mbti").rows!.find(row => row.cells[0] === "I")!.cells[1]).toBe("사교 -");
+      expect(by("johari").lists!.map(l => l.label)).not.toContain("나만 아는 나");
+      expect(by("johari").lists!.map(l => l.label)).not.toContain("맞춤");
+      expect(reportToText(r)).not.toMatch(/undefined|NaN/);
+      expect(reportProblems(r), JSON.stringify(reportProblems(r))).toEqual([]);
+    }
   });
   it("친밀도 묶음은 3명 이상일 때만 숫자가 나온다 · 「가까울수록 보이는 나」는 아는 사이 · 가까운 사이 둘 다 3명일 때", () => {
     expect(make(friends(2, 1, seen, "e", 1)).evidence.byCloseness).toEqual([]);

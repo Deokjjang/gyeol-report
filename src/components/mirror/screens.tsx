@@ -133,10 +133,11 @@ export function FirstLight({ handle, onDone }: { handle: string; onDone: () => v
 }
 
 /* ---------- 내 측정 시작 ---------- */
-export function IntroScreen({ kind, answered, onStart }: { kind: "main" | "hidden"; answered: number; onStart: () => void }) {
-  return <section className={s.scene} data-mirror-screen="intro"><div className={cx(s.wrap, s.intro)}>
+/** kind "fix": 문항 버전이 바뀌어 지금 버전 답이 없는 질문만 다시(감사 F3). */
+export function IntroScreen({ kind, answered, onStart, count = 0 }: { kind: "main" | "hidden" | "fix"; answered: number; onStart: () => void; count?: number }) {
+  return <section className={s.scene} data-mirror-screen={kind === "fix" ? "fix" : "intro"}><div className={cx(s.wrap, s.intro)}>
     <div className={s.qspace} />
-    <h1 className={s.qtitle}>{kind === "main" ? "나에 대한 질문 85개 · 약 11분" : "나만 아는 나 · 15문항 · 약 2분"}</h1>
+    <h1 className={s.qtitle}>{kind === "main" ? "나에 대한 질문 85개 · 약 11분" : kind === "fix" ? `바뀐 질문 ${count}개` : "나만 아는 나 · 15문항 · 약 2분"}</h1>
     <p className={s.introSub}>둘 다 좋은 답이에요. 끌리는 쪽으로, 끌리는 만큼 누르세요.</p>
     <button className={cx(s.cta, s.press)} type="button" onClick={onStart} data-start>{answered > 0 ? "이어서 하기" : "시작"}</button>
   </div></section>;

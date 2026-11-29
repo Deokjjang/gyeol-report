@@ -3,7 +3,7 @@ import { NAME_DICT, WORDS } from "../../../src/data/mirror/names";
 import { BASE_FACETS, FACETS, HIDDEN_QUESTIONS, MAIN_FACETS, QUESTIONS, QUESTION_BY_ID, questionsOf, type FacetId } from "../../../src/data/mirror/questions";
 import { seededRandom, hash32 } from "../../../src/lib/mirror/hash";
 import {
-  attachment, buildSnapshot, canAskMore, focusType, friendStage, humorStyle, itemAgreement, levelOf, mbtiCompare, nameOf, openState, optionOrder,
+  attachment, buildSnapshot, canAskMore, friendsSplitAmong, readSnapshot, focusType, friendStage, humorStyle, itemAgreement, levelOf, mbtiCompare, nameOf, openState, optionOrder,
   othersScores, overallAgreement, personAgreement, pickOf, pickRound, remainingToFull, selfOrder, hiddenOrder, selfScores, selfStage, answerCounts,
   validWords, wordFrequency, wordOrder, band,
   type Answer, type Closeness, type FriendSession, type Level, type SelfAnswers,
@@ -118,6 +118,9 @@ describe("17문항 배정 · 남은 개수 · 열림 단계", () => {
     const s51 = [...one("soc-1", 3), ...one("lead-1", 3), ...one("emp-1", 45)];
     expect(openState(s51).domains).toEqual(["에너지", "관계"]);
     expect(openState(s51).full).toBe(false);
+    // 가까운 관계는 51에서 열리지 않는다(85와 함께, 감사 R9).
+    const attach = [...one("check-1", 3), ...one("dist-1", 3), ...one("emp-1", 45)];
+    expect(openState(attach).domains).toEqual(["관계"]);
     expect(openState(one("soc-1", 2, 1)).closenessGroups).toEqual([]);
     expect(openState(one("soc-1", 3, 1)).closenessGroups).toEqual([1]);
   });
@@ -181,9 +184,29 @@ describe("단계 · 지도 · 이름 · MBTI · 단어", () => {
       selfWords: [1, 2, 3], friendWords: [{ words: [4, 5, 6] }], mbti: "INFP",
     });
     expect(Object.keys(snap.self)).toHaveLength(20);
-    expect(snap).toMatchObject({ schema: 1, attempt: 2, people: 1, peopleByCloseness: { 1: 0, 2: 0, 3: 1 }, others: { soc: 100 }, mbti: "INFP" });
+    expect(snap).toMatchObject({ schema: 2, attempt: 2, people: 1, peopleByCloseness: { 1: 0, 2: 0, 3: 1 }, others: { soc: 100 }, mbti: "INFP", spread: { soc: 0 }, split: { soc: false } });
     expect(snap.answersByFacet.soc).toBe(1);
     expect(Object.keys(snap.itemVersions)).toHaveLength(100);
+    expect(Object.keys(snap).sort()).toEqual(["answersByFacet", "attempt", "friendWords", "itemVersions", "mbti", "measuredAt", "others", "people", "peopleByCloseness", "schema", "self", "selfWords", "split", "spread", "userId"]);
+  });
+  it("스냅샷 2(유료 연결부 1번 변경): 면마다 친구 점수 폭 · 「친구들 사이에서도 갈림」(결정 37) — 1은 그대로 읽힌다", () => {
+    const three = (id: string, l: Level) => session(id, questionsOf("soc").slice(0, 3).map(q => ans(q.id, l)));
+    const two = (id: string, l: Level) => session(id, questionsOf("soc").slice(0, 2).map(q => ans(q.id, l)));
+    const mk = (sessions: FriendSession[]) => buildSnapshot({ userId: "u", attempt: 1, measuredAt: "2026-11-30T00:00:00Z", self: selfAll(() => 2), sessions, selfWords: [1, 2, 3], friendWords: [], mbti: null });
+    // 3문항 이상 답한 친구 2명이 0 · 100 → 갈림. 2문항씩이면 폭은 커도 갈림 아님.
+    expect(mk([three("a", 0), three("b", 3)])).toMatchObject({ spread: { soc: 100 }, split: { soc: true } });
+    expect(mk([two("a", 0), two("b", 3)])).toMatchObject({ spread: { soc: 100 }, split: { soc: false } });
+    expect(mk([three("a", 2), three("b", 3)]).split.soc).toBe(true);
+    expect(friendsSplitAmong([three("a", 2), three("b", 2)], "soc")).toBe(false);
+    const v2 = mk([three("a", 0), three("b", 3)]);
+    expect(readSnapshot(JSON.parse(JSON.stringify(v2)))).toMatchObject({ schema: 2, spread: { soc: 100 }, split: { soc: true } });
+    const rest: Record<string, unknown> = { ...v2, schema: 1 };
+    delete rest.spread; delete rest.split;
+    const v1 = readSnapshot(rest);
+    expect(v1).toMatchObject({ schema: 1, spread: null, split: null, attempt: 1, userId: "u" });
+    expect(v1!.self.soc).toBe(67);
+    expect(readSnapshot({ schema: 3 })).toBeNull();
+    expect(readSnapshot(null)).toBeNull();
   });
 });
 

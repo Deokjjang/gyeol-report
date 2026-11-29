@@ -146,9 +146,10 @@ export type OpenState = {
 };
 export function openState(sessions: readonly FriendSession[]): OpenState {
   const answers = friendAnswerTotal(sessions), remaining = remainingToFull(sessions), fc = facetAnswerCounts(sessions);
-  const groups = [...new Set(FACETS.filter(f => f.friend).map(f => f.group))];
+  // 51 영역은 기본 5영역(에너지 · 관계 · 일 · 생각 · 마음)만. 가까운 관계는 85와 함께 열린다(감사 R9).
+  const groups = [...new Set(BASE_FACETS.map(f => FACET_BY_ID.get(f)!.group))];
   const domains = answers >= OPEN_STEPS.domains
-    ? groups.filter(g => { const fs = FACETS.filter(f => f.group === g); return fs.length === 2 && fs.reduce((s, f) => s + fc[f.id], 0) >= DOMAIN_MIN_ANSWERS; })
+    ? groups.filter(g => { const fs = FACETS.filter(f => f.group === g); return fs.reduce((s, f) => s + fc[f.id], 0) >= DOMAIN_MIN_ANSWERS; })
     : [];
   const by = people(sessions).byCloseness;
   const closenessGroups = ([1, 2, 3] as const).filter(c => by[c] >= GROUP_MIN_PEOPLE);
@@ -223,7 +224,12 @@ export const friendStage = (asked: number): number => Math.min(5, Math.floor(ask
 /** 5구간: 0 = 0~19 … 4 = 80~100. */
 export const band = (score: number): 0 | 1 | 2 | 3 | 4 => (score >= 80 ? 4 : score >= 60 ? 3 : score >= 40 ? 2 : score >= 20 ? 1 : 0);
 export const differs = (self: number, others: number): boolean => Math.abs(self - others) >= DIFF_POINTS;
-export const friendsSplit = (o: Pick<OthersFacet, "spread" | "people">): boolean => o.people >= 2 && o.spread > SPLIT_POINTS;
+/** 「친구들 사이에서도 갈렸어요」(결정 37): 그 면에 3문항 이상 답한 친구가 2명 이상이고, 그들 점수(반올림) 사이가 25점 넘게 벌어졌을 때만. */
+export const SPLIT_MIN_ANSWERS = 3;
+export function friendsSplitAmong(sessions: readonly FriendSession[], f: FacetId): boolean {
+  const scores = counted(sessions).map(s => personFacets(s).get(f)).filter((x): x is { score: number; n: number } => !!x && x.n >= SPLIT_MIN_ANSWERS).map(x => Math.round(x.score));
+  return scores.length >= 2 && Math.max(...scores) - Math.min(...scores) > SPLIT_POINTS;
+}
 
 export type AttachmentType = "secure" | "anxious" | "avoidant" | "fearful";
 export const ATTACHMENT_LABEL: Readonly<Record<AttachmentType, string>> = { secure: "안정형", anxious: "불안형", avoidant: "회피형", fearful: "불안-회피형" };
@@ -305,10 +311,9 @@ export function wordFrequency(picks: readonly { ownerDevice?: boolean; words: re
 
 // ── 측정 스냅샷(유료 연결부 1) ─────────────────────────────
 
-export const SNAPSHOT_SCHEMA = 1;
-/** 유료가 읽는 측정 스냅샷. 다시 하기마다 새로 만들고 이전 것은 보관한다. 유료 리포트는 발행 때 쓴 스냅샷 id를 기록한다. */
-export type MeasureSnapshot = {
-  schema: typeof SNAPSHOT_SCHEMA;
+/** 2(2026-11-30, 유료 연결부 1번 변경): 면마다 친구 점수 폭(spread)과 「친구들 사이에서도 갈림」(split, 결정 37)을 더했다. 1은 readSnapshot이 그대로 읽는다. */
+export const SNAPSHOT_SCHEMA = 2;
+type SnapshotBody = {
   userId: string;
   attempt: number;
   measuredAt: string;
@@ -322,16 +327,35 @@ export type MeasureSnapshot = {
   friendWords: { word: number; count: number }[];
   mbti: Mbti | null;
 };
+/** schema 1(2026-11-30 이전 행). */
+export type MeasureSnapshotV1 = SnapshotBody & { schema: 1 };
+/**
+ * 유료가 읽는 측정 스냅샷. 다시 하기 · 호 발행마다 새로 만들고 이전 것은 보관한다. 유료 리포트는 발행 때 쓴 스냅샷 id를 기록한다.
+ * spread: 그 면에 답한 친구들 점수의 최대 − 최소(한 명이면 0). split: 결정 37 판정. 친구 답이 없는 면은 둘 다 없다.
+ */
+export type MeasureSnapshot = SnapshotBody & { schema: 2; spread: Partial<Record<FacetId, number>>; split: Partial<Record<FacetId, boolean>> };
+/** 저장된 스냅샷 읽기: 1 · 2 모두 받는다. 1에는 spread · split이 없어서 null로 준다. 모르는 꼴이면 null. */
+export function readSnapshot(data: unknown): (SnapshotBody & { schema: 1 | 2; spread: MeasureSnapshot["spread"] | null; split: MeasureSnapshot["split"] | null }) | null {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const d = data as Record<string, unknown>;
+  if ((d.schema !== 1 && d.schema !== 2) || typeof d.userId !== "string" || typeof d.attempt !== "number" || !d.self || typeof d.self !== "object") return null;
+  const body = d as unknown as SnapshotBody & { schema: 1 | 2 };
+  if (d.schema === 1) return { ...body, spread: null, split: null };
+  const v2 = d as unknown as Partial<MeasureSnapshot>;
+  return { ...body, spread: v2.spread ?? {}, split: v2.split ?? {} };
+}
 export function buildSnapshot(input: {
   userId: string; attempt: number; measuredAt: string; self: SelfAnswers; sessions: readonly FriendSession[];
   selfWords: readonly number[]; friendWords: readonly { ownerDevice?: boolean; words: readonly number[] }[]; mbti: Mbti | null;
 }): MeasureSnapshot {
   const others = othersScores(input.sessions), p = people(input.sessions);
+  const spread: MeasureSnapshot["spread"] = {}, split: MeasureSnapshot["split"] = {};
+  for (const [f, o] of Object.entries(others) as [FacetId, OthersFacet][]) { spread[f] = o.spread; split[f] = friendsSplitAmong(input.sessions, f); }
   return {
     schema: SNAPSHOT_SCHEMA, userId: input.userId, attempt: input.attempt, measuredAt: input.measuredAt,
     itemVersions: Object.fromEntries(QUESTIONS.map(q => [q.id, q.version])),
     self: selfScores(input.self), others: othersScoreMap(others), answersByFacet: facetAnswerCounts(input.sessions),
-    people: p.total, peopleByCloseness: p.byCloseness, selfWords: [...input.selfWords], friendWords: wordFrequency(input.friendWords), mbti: input.mbti,
+    people: p.total, peopleByCloseness: p.byCloseness, selfWords: [...input.selfWords], friendWords: wordFrequency(input.friendWords), mbti: input.mbti, spread, split,
   };
 }
 
