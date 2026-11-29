@@ -1,12 +1,12 @@
-// 명령 3 D8-5: 운영에 올릴 「남이 본 나」 migration 2개가 CREATE만인지(기존 표 · 함수를 바꾸거나 지우지 않는지) 자동 확인.
+// 명령 3 D8-5: 운영에 올릴 「남이 본 나」 migration(v2, 한 파일)이 CREATE만인지(기존 표 · 함수를 바꾸거나 지우지 않는지) 자동 확인.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const FILES = ["supabase/migrations/20261127120000_mirror_core.sql", "supabase/migrations/20261128090000_mirror_social.sql"];
+const FILES = ["supabase/migrations/20261127120000_mirror_core.sql"];
 const strip = (sql: string) => sql.replace(/--.*$/gm, "").replace(/\$\$[\s\S]*?\$\$/g, "$$ body $$");
 
 describe("「남이 본 나」 migration — CREATE만", () => {
-  it("이 기능의 migration은 이 두 개뿐이다", () => {
+  it("이 기능의 migration은 이 하나뿐이다", () => {
     expect(readdirSync("supabase/migrations").filter(f => /mirror/.test(f)).sort()).toEqual(FILES.map(f => f.split("/").pop()).sort());
   });
   for (const file of FILES) it(`${file.split("/").pop()}: 새로 만드는 문장(create · RLS · 권한 · 주석)만`, () => {
