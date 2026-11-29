@@ -5,11 +5,16 @@
  */
 import type { PersonMaterial } from "./assemble";
 import { AREA_NAME, type Area, type PaidCard } from "./cards/types";
-import { MEASURE_AXES } from "./crosswalk";
+import { MEASURE_AXES, axisOfDim } from "./crosswalk";
 import type { Judgement } from "./judge";
 import { FACET_TEXT } from "./measure/snapshot";
 
-export type PartRef = { readonly ref: string; readonly card: string; readonly part: "core" | Area };
+export type PartRef = { readonly ref: string; readonly card: string; readonly part: "core" | Area; readonly omit?: readonly "overuse"[] };
+/** E1(S4 답): 확실한 결(일치 · 출처 묶음 2 이상)과 반대 쪽 태그(|값| ≥ 0.4)를 가진 카드 — 컨설팅 장면 · 과사용을 싣지 않는다(뜻은 렌즈 장에 남김). */
+export type Contra = { readonly card: string; readonly judgement: string; readonly topic: string; readonly firm: string; readonly cardSide: string; readonly tag: number };
+export const CONTRA_TAG = 0.4;
+/** 측정 가운데(40~59) 면 ↔ 행동 차원(대응표 보류 셋 포함 — 가운데 축 표시에만 쓴다, 판정에는 안 씀). */
+const MID_DIMS: Readonly<Record<string, readonly [string, 1 | -1]>> = { lead: ["controlNeed", 1], dist: ["independence", 1], worry: ["riskTaking", -1] };
 export type ChapterPlan = {
   readonly n: number; readonly id: string; readonly title: string;
   readonly questions: readonly string[];
@@ -42,8 +47,38 @@ export function judgementAreas(j: Judgement, dimDomains: ReadonlyMap<string, rea
   return [...out];
 }
 
+const axisDim = (axis: string) => { const ax = MEASURE_AXES.find(a => a.id === axis) ?? (axis.startsWith("dim:") ? axisOfDim(axis.slice(4)) : null); return ax?.dim ? { dim: ax.dim, sign: ax.dimSign ?? 1 } : null; };
+/** 확실한 결 = 일치 판정 중 출처 묶음 2 이상. */
+export const firmJudgements = (m: PersonMaterial) => m.judgements.filter(j => j.kind === "agree" && j.groups >= 2);
+export function contraCards(m: PersonMaterial): Contra[] {
+  const out: Contra[] = [];
+  for (const j of firmJudgements(m)) {
+    const ad = axisDim(j.axis); if (!ad) continue;
+    const pole = j.lenses[0].pole === "+" ? 1 : -1;
+    for (const c of m.cards) {
+      const v = (c.tags[ad.dim] ?? 0) * ad.sign;
+      if (Math.abs(v) >= CONTRA_TAG && Math.sign(v) !== pole) out.push({ card: c.id, judgement: j.id, topic: j.axisName, firm: j.poleText[pole === 1 ? "+" : "-"], cardSide: j.poleText[pole === 1 ? "-" : "+"], tag: Math.round(v * 100) / 100 });
+    }
+  }
+  return out;
+}
+/** E2(S4 답): 조심할 주제 — 갈림 · 단독 판정 축, 측정-나가 가운데인 면(보류 셋은 그 차원으로도). 작가는 출처 단서 · 극단 표현 금지 · 컨설팅에서 단정 금지. */
+export type Careful = { readonly topic: string; readonly why: "갈림" | "한 시선만" | "측정 가운데"; readonly dims: readonly string[] };
+export function carefulTopics(m: PersonMaterial): Careful[] {
+  const out: Careful[] = [];
+  for (const j of m.judgements.filter(x => x.kind === "split" || x.kind === "solo")) out.push({ topic: j.axisName, why: j.kind === "split" ? "갈림" : "한 시선만", dims: [axisDim(j.axis)?.dim].filter((x): x is string => Boolean(x)) });
+  if (m.measure) for (const f of Object.values(m.measure.facets)) {
+    if (!f.self || f.self.pole !== "mid") continue;
+    const ax = MEASURE_AXES.find(a => a.facet === f.facet), held = MID_DIMS[f.facet];
+    const dims = [ax?.dim, held?.[0]].filter((x): x is string => Boolean(x));
+    if (!out.some(c => c.topic === FACET_TEXT[f.facet].name)) out.push({ topic: `${FACET_TEXT[f.facet].name}(스스로 ${f.self.pct}%, 가운데)`, why: "측정 가운데", dims });
+  }
+  return out;
+}
+
 export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<string, readonly string[]>): ChapterPlan[] {
-  const byLens = (l: PaidCard["lens"]) => m.cards.filter(c => c.lens === l).map(c => ({ ref: c.id, card: c.id, part: "core" as const }));
+  const contra = new Set(contraCards(m).map(x => x.card));
+  const byLens = (l: PaidCard["lens"]) => m.cards.filter(c => c.lens === l).map(c => ({ ref: c.id, card: c.id, part: "core" as const, ...(contra.has(c.id) && c.overuse.length ? { omit: ["overuse"] as const } : {}) }));
   // 순위: 출처 묶음 수 → (같으면) 명리 · 자미가 든 판정 먼저(S3 답 B) → 극 렌즈 수 → id.
   const hasChart = (j: Judgement) => (j.lenses.some(l => l.lens === "myeongri" || l.lens === "ziwei") ? 1 : 0);
   const byRank = (a: Judgement, b: Judgement) => b.groups - a.groups || hasChart(b) - hasChart(a) || b.lenses.length - a.lenses.length || a.id.localeCompare(b.id);
@@ -69,12 +104,12 @@ export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<str
     const parts: PartRef[] = [];
     for (const c of ranked) {
       if (parts.length >= CONSULT_PARTS_MAX) break;
-      if (!(c.scenes[area]?.length) || (used.get(c.id) ?? 0) >= CARD_CONSULT_MAX) continue;
+      if (!(c.scenes[area]?.length) || (used.get(c.id) ?? 0) >= CARD_CONSULT_MAX || contra.has(c.id)) continue;
       parts.push({ ref: `${c.id}.${area}`, card: c.id, part: area }); used.set(c.id, (used.get(c.id) ?? 0) + 1);
     }
     const js = [...cross, ...gaps].filter(j => judgementAreas(j, dimDomains).includes(area) && (usedJ.get(j.id) ?? 0) < JUDGEMENT_CONSULT_MAX).map(j => j.id);
     for (const id of js) usedJ.set(id, (usedJ.get(id) ?? 0) + 1);
-    ch.push({ n: n++, id: `consult-${area}`, title: `${AREA_NAME[area]}: 강점 쓰는 법 · 보완할 점 · 이번 달 해 볼 것`, questions: ["강점을 쓰는 법은?", "보완할 점은?(팩폭은 따뜻하게 끝냄)", "이번 달 해 볼 것 한 가지는?(날짜 · 결과 약속 없이)"], parts, judgements: js, notes: ["근거 설명은 앞 렌즈 장에서 끝났다. 여기서는 장면과 행동만, 근거는 한 구절 이내로 가리킨다."] });
+    ch.push({ n: n++, id: `consult-${area}`, title: `${AREA_NAME[area]}: 강점 쓰는 법 · 보완할 점 · 이번 달 해 볼 것`, questions: ["강점을 쓰는 법은?", "보완할 점은?(아픈 지적은 근거와 함께 하고 따뜻하게 끝냄)", "이번 달 해 볼 것 한 가지는?(날짜 · 결과 약속 없이)"], parts, judgements: js, notes: ["근거 설명은 앞 렌즈 장에서 끝났다. 여기서는 장면과 행동만, 근거는 한 구절 이내로 가리킨다."] });
   }
   return ch;
 }

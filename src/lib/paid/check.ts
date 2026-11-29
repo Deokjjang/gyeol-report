@@ -78,6 +78,8 @@ const LENS_WORDS: Readonly<Record<string, RegExp>> = {
   mbti: /(명리|사주|원국|일주|자미|명반|명궁|측정|친구들이 (답|본))/,
 };
 const PAID_INTERNAL = /(대응표|판정 결과|렌즈|quiet|selfReportOnly|극 렌즈|출처 묶음|\bavoid\b|\[c:|\[j:)/;
+/** S4 답 2: 입력에 없는 생활 전제 · 글쓰기 지침 말투(작고 보수적인 사전 — 후보만). */
+const PAID_LIFE = /(\d+\s?년째|반상회|까지만 (말|얘기|이야기)할게요|이 장(은|에서는) [^.]{0,30}(써요|씁니다)|팩폭)/;
 const GANJI_KO = (() => { const s = "갑을병정무기경신임계", b = "자축인묘진사오미신유술해"; return Array.from({ length: 60 }, (_, i) => s[i % 10] + b[i % 12]); })();
 
 export function checkBook(raw: string, m: PersonMaterial, plan: readonly ChapterPlan[]): CheckResult {
@@ -102,13 +104,16 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   const sentencesSeen = new Map<string, number>();
   chapters.forEach((c, ci) => {
     const p = plan[ci];
-    const allowed = new Set([...(p?.parts.map(x => x.ref) ?? []), ...(p?.judgements ?? [])]);
+    // S4 답 1: 그 장 판정에 딸린 카드(sides.cards)는 이름 · 근거로 불러도 된다(C2 허용). 카드 사용 횟수(C11)는 그 장에 준 카드 부분(내용)을 인용할 때만 센다.
+    const parts = new Set(p?.parts.map(x => x.ref) ?? []);
+    const jCards = new Set((p?.judgements ?? []).flatMap(id => m.judgements.find(j => j.id === id)?.lenses.flatMap(l => l.cards) ?? []));
+    const allowed = new Set([...parts, ...jCards, ...(p?.judgements ?? [])]);
     const lens = p ? lensAt(p) : null;
     c.paragraphs.forEach((para, pi) => {
       const where = (id: string, d: string) => add(id, c.n, pi + 1, para.text, d);
       if (!para.cards.length && !para.judgements.length) where("C1", "근거 표시 없음");
       for (const id of [...para.cards, ...para.judgements]) if (!allowed.has(id)) where("C2", `이 장에 없는 id ${id}`);
-      for (const id of para.cards) { const base = id.split(".")[0]; (allUse.get(base) ?? allUse.set(base, new Set()).get(base)!).add(c.n); if (p?.id.startsWith("consult-")) (consultUse.get(base) ?? consultUse.set(base, new Set()).get(base)!).add(c.n); }
+      for (const id of para.cards.filter(x => parts.has(x))) { const base = id.split(".")[0]; (allUse.get(base) ?? allUse.set(base, new Set()).get(base)!).add(c.n); if (p?.id.startsWith("consult-")) (consultUse.get(base) ?? consultUse.set(base, new Set()).get(base)!).add(c.n); }
       if (p && p.id !== "summary") for (const id of para.judgements) { const mp = p.id.startsWith("consult-") ? jConsult : jExplain; (mp.get(id) ?? mp.set(id, new Set()).get(id)!).add(c.n); }
       if (lens) {
         const want = lens === "measure" ? ["measureSelf", "measureOthers"] : [lens];
@@ -131,6 +136,7 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
         const v = sentenceViolation(s, facts); if (v) where("C6", `${v}: ${s}`);
         for (const h of exposureHits(s)) where("C6", `등급 말 ${h.text}: ${s}`);
         const pi2 = s.match(PAID_INTERNAL); if (pi2) where("C6", `내부 말 「${pi2[0]}」: ${s}`);
+        const life = s.match(PAID_LIFE); if (life) where("C6", `입력에 없는 생활 · 지침 말투 「${life[0]}」: ${s}`);
         const b = brokenSentence(s); if (b) where("C9", `${b.kind}: ${s}`);
         if (fragmentSentence(s)) where("C9", `조각 문장: ${s}`);
         if (s.length >= 20) { const k = s.replace(/\s+/g, ""); sentencesSeen.set(k, (sentencesSeen.get(k) ?? 0) + 1); if (sentencesSeen.get(k) === 2) where("C11", `같은 문장 되풀이: ${s}`); }

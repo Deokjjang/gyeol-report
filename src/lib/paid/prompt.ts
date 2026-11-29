@@ -5,10 +5,10 @@
 import { createHash } from "node:crypto";
 import type { PersonMaterial } from "./assemble";
 import { AREA_NAME, LENS_NAME, type PaidCard } from "./cards/types";
-import type { ChapterPlan } from "./edit";
+import { CONTRA_TAG, carefulTopics, contraCards, firmJudgements, type ChapterPlan } from "./edit";
 import type { Judgement } from "./judge";
 
-export const PAID_WRITER_PROMPT_VERSION = "paid-writer-v1";
+export const PAID_WRITER_PROMPT_VERSION = "paid-writer-v2";
 
 export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작가다. 입력은 사용자 메시지의 JSON 하나(이 사람 · 장 목록 · 장마다 질문 · 그 장 카드 · 그 장 판정)뿐이고, 입력에 없는 사실 · 연결은 만들지 않는다.
 
@@ -16,9 +16,15 @@ export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작�
 - 카드: 시선(내가 본 나 · 남이 본 나 · 명리 · 자미두수 · MBTI) 하나가 내놓은 특징 하나. name · where(근거) · meaning · image · good · overuse · scenes. 카드 글은 재료다 — 15자 넘게 이어 옮기지 말고 새로 쓴다.
 - 판정: 시스템이 정한 시선끼리의 관계. 일치(같은 쪽) · 갈림(반대 쪽) · 단독(한 시선만) · 나와 남 차이. 판정에 없는 시선끼리의 관계는 쓰지 않는다. quiet에 든 시선은 그 주제에서 같다고도 다르다고도 쓰지 않는다.
 - selfReportOnly가 true인 판정은 「스스로 매긴 점수도 MBTI도」로만 쓰고 「여러 체계가 같은 말을 한다」고 쓰지 않는다.
-- 카드의 avoid에 든 주제는 그 카드로 말하지 않는다.
+- 카드의 avoid에 든 주제는 그 카드로 말하지 않는다. 카드의 careful은 그 카드가 건드리는 조심할 주제다(아래 「확실한 결 · 조심할 주제」).
+- 판정의 sides.cards에 든 카드는 그 장에서 이름과 근거로 불러도 된다(근거 표시에 써도 된다). 그 카드의 뜻 · 장면 문장을 다시 쓰지는 않는다.
 - 판정 sides의 「가운데(53)」는 그 시선이 어느 쪽으로도 기울지 않았다는 뜻이다. 그 시선을 한쪽 극으로 쓰지 않는다(카드 where의 「가운데」도 같다).
-- 카드에 hidden이 있으면(십성 묶음이 드러난 글자에 없음) 「겉으로는 없고 속에 숨어 있다」로 쓰고 「아예 없다」고 쓰지 않는다.
+- 카드에 hidden이 있으면(십성 묶음이 드러난 글자에 없음) 「겉으로 드러난 글자에는 없고 지장간에 숨어 있어, 조건이 맞을 때 꺼내 쓰는 힘」으로 쓰고 「아예 없다」고 쓰지 않는다.
+- 「없음」 카드: 그 묶음에서 흔히 말하는 약점을 다른 시선이 반대로 말하면(예: 계획 · 기록이 뚜렷함) 약점으로 쓰지 않는다. 「타고난 몫은 없지만 ○○로 그 자리를 채워 왔다」로 잇는다.
+
+# 확실한 결 · 조심할 주제
+- 입력 firm은 확실한 결(여러 출처가 같은 쪽을 가리킨 주제와 그 쪽의 뜻)이다. 이와 반대되는 장면이나 주장은 카드에 있어도 쓰지 않는다.
+- 입력 careful은 조심할 주제(시선끼리 갈림 · 한 시선만 말함 · 스스로 매긴 점수가 가운데)다. 이 주제를 시선 장에서 말할 때는 「명리로 보면」「자미두수로 보면」처럼 출처 단서를 붙이고, 극단 표현(「~해야 끝나요」「~이 분명한 편이에요」「늘」「절대」)을 쓰지 않는다. 컨설팅 장에서는 갈리는 지점으로만 쓰거나 쓰지 않는다.
 - linkNote가 있는 판정(명리와 자미두수가 같은 주제를 가리킴)은 「두 체계가 같은 쪽을(다른 쪽을) 가리킨다」까지만 쓴다. 두 체계를 잇는 이유를 지어내지 않는다 — 근거는 각 시선 카드의 뜻만.
 
 # 근거 표시
@@ -33,14 +39,18 @@ export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작�
 - 장 순서와 제목은 입력 그대로 "## N. 제목". 장 안 "### 소제목"은 그 장 질문의 답을 짧은 말로 네가 짓는다. 분량은 정하지 않는다 — 같은 말로 늘리지 말고 근거 · 이유 · 장면을 더한다.
 
 # 문체
-- 존댓말이되 가볍게, 직설 · 직관, 초 · 중등도 아는 쉬운 말, 짧은 문장. 장마다 비유 1개 이상(현대 생활) · 장면 1개 이상. 팩폭은 근거와 함께 장마다 한 번까지, 따뜻하게 끝낸다.
+- 존댓말이되 가볍게, 직설 · 직관, 초 · 중등도 아는 쉬운 말, 짧은 문장. 장마다 비유 1개 이상(현대 생활) · 장면 1개 이상. 아픈 지적은 근거와 함께 장마다 한 번까지, 따뜻하게 끝낸다.
 - 이름(callName)은 1장 · 가운데 장 · 마지막 장에서만, 그 밖엔 「당신」.
 - 카드 장면은 상황의 종류다. 「~할 때가 있지 않나요?」「~하는 편이죠?」처럼 묻거나 「~할 때」로 쓰고, 이 사람의 버릇 · 겪음으로 단정하지 않는다.
-- 이 사람의 직업 · 연애 상태 · 가족은 입력에 없다. 일 · 사랑 장면은 조건형(「~하는 일이라면」「만나는 사람이 생기면」)으로 쓴다.
+- 이 사람의 직업 · 연애 상태 · 가족은 입력에 없다. 일 · 사랑 장면은 가정으로 쓴다(「~하는 일이라면」「만나는 사람이 생기면」). 「연인에게」처럼 연인이 있다고 놓고 쓰지 않는다.
 
 # 금지
 - 날짜 · 사건 확정 예언(결혼 · 이별 · 합격 · 승진 · 사고 · 질병), 입력 외 사실 단정, 건강 진단, 비하.
 - 내부 말(카드 · 판정 · 렌즈 · 시선 이름표 · 축 · 대응표 · DB · id · quiet · 점수 규칙 · 극), 판정 등급 말(신강 · 신약 · 중화 · 과다).
+- 판정의 쪽 이름(sides · firm에 든 극 말)을 따옴표로 옮기거나 「~쪽이에요」로 붙이지 않는다. 뜻을 풀어 쓴다.
+- 입력에 없는 % · 숫자를 만들지 않는다.
+- 입력에 없는 생활을 전제하지 않는다: 연인 유무, 나이 · 연차(「10년째」), 사는 곳(「아파트 반상회」), 차, 시골 소품(곳간 · 쌀가마 · 대장간).
+- 글 쓰는 방식을 독자에게 말하지 않는다(「~까지만 말할게요」「이 장은 ~로 써요」「아픈 지적을 하나 드릴게요」).
 - 합을 무조건 좋게, 충을 무조건 나쁘게 쓰지 않는다. 사주가 성격을 「결정한다」고 쓰지 않는다 — 시선은 나란히 놓고 보는 것이다.
 - 한자 대신 한글 이름(을목 · 을축 · 천동). 숫자 · 간지 · 별 이름은 입력에 있는 것만.
 - person.timeKnown이 false면 시주 · 태어난 시 · 자미두수 · 명반을 말하지 않는다.
@@ -51,17 +61,19 @@ export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작�
 type WCard = Record<string, unknown>;
 const KIND_KO: Readonly<Record<Judgement["kind"], string>> = { agree: "일치", split: "갈림", gap: "나와 남 차이", solo: "단독" };
 
-function cardFor(c: PaidCard, part: "core" | string, useDraft: boolean, axisName: (axis: string) => string): WCard {
-  const text = !c.draft || useDraft;
+function cardFor(c: PaidCard, p: { part: "core" | string; omit?: readonly string[] }, useDraft: boolean, axisName: (axis: string) => string, notFor: readonly string[], careful: readonly string[]): WCard {
+  const part = p.part, text = !c.draft || useDraft;
   const base: WCard = { id: part === "core" ? c.id : `${c.id}.${part}`, from: LENS_NAME[c.lens], name: c.name, where: c.where };
-  if (c.suppress?.length) base.avoid = c.suppress.map(axisName);
+  const avoid = [...new Set([...(c.suppress ?? []).map(axisName), ...notFor])];
+  if (avoid.length) base.avoid = avoid;
+  if (careful.length) base.careful = careful;
   if (part === "core") {
     if (text && c.meaning) base.meaning = c.meaning;
     if (text && c.image) base.image = `${c.image.metaphor} / ${c.image.visual}`;
     if (text && c.good.length) base.good = c.good;
-    if (text && c.overuse.length) base.overuse = c.overuse;
+    if (text && c.overuse.length && !p.omit?.includes("overuse")) base.overuse = c.overuse;
     if (c.key.startsWith("dayun:") && c.basis.next) base.next = c.basis.next;
-    if (c.basis.hidden === true) base.hidden = "드러난 글자에는 없고 지장간(속)에 있음";
+    if (c.basis.hidden === true) base.hidden = String(c.basis.hiddenText ?? "드러난 글자에는 없고 지장간에 숨어 있음");
     return base;
   }
   const scenes = c.scenes[part as keyof PaidCard["scenes"]] ?? [];
@@ -85,11 +97,17 @@ export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[]
   const cardById = new Map(m.cards.map(c => [c.id, c]));
   const jById = new Map(m.judgements.map(j => [j.id, j]));
   const axisName = (axis: string) => m.judgements.find(j => j.axis === axis)?.axisName ?? axis;
+  // E1 · E2(S4 답): 확실한 결 목록 · 반대 카드(avoid) · 조심할 주제(카드 태그가 그 차원에 |값| ≥ 0.4면 그 카드에 careful).
+  const firm = firmJudgements(m), contra = contraCards(m), careful = carefulTopics(m);
+  const notFor = (id: string) => contra.filter(x => x.card === id).map(x => x.topic);
+  const carefulFor = (c: PaidCard) => careful.filter(t => t.dims.some(d => Math.abs(c.tags[d] ?? 0) >= CONTRA_TAG)).map(t => t.topic);
   const payload = {
     person: { callName: m.person.callName, gender: m.person.gender === "MALE" ? "남성" : "여성", mbti: m.person.snapshot?.data.mbti ?? null, timeKnown: m.time.precision === "exact" },
+    firm: firm.map(j => ({ id: j.id, topic: j.axisName, side: j.poleText[j.lenses[0].pole === "+" ? "+" : "-"] })),
+    careful: careful.map(t => ({ topic: t.topic, why: t.why })),
     chapters: plan.map(ch => ({
       n: ch.n, title: ch.title, questions: ch.questions, ...(ch.notes.length ? { notes: ch.notes } : {}),
-      cards: ch.parts.map(p => cardFor(cardById.get(p.card)!, p.part, opts.useDraft, axisName)),
+      cards: ch.parts.map(p => { const c = cardById.get(p.card)!; return cardFor(c, p, opts.useDraft, axisName, notFor(c.id), carefulFor(c)); }),
       judgements: ch.judgements.map(id => judgementFor(jById.get(id)!)),
     })),
   };

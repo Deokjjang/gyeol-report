@@ -47,7 +47,7 @@ describe("작가 프롬프트", () => {
     expect(off.hash).not.toBe(on.hash);
   });
   it("같은 입력이면 같은 해시", () => expect(buildWriterInput(mats[1], plans[1], { useDraft: false }).hash).toBe(buildWriterInput(assemblePerson(STANDARD_PEOPLE[1], "2026-11-30", v), plans[1], { useDraft: false }).hash));
-  it("지침에 핵심 규칙이 있다", () => { for (const w of ["[결론]", "selfReportOnly", "quiet", "linkNote", "timeKnown", "조건형"]) expect(PAID_WRITER_SYSTEM).toContain(w); });
+  it("지침에 핵심 규칙이 있다", () => { for (const w of ["[결론]", "selfReportOnly", "quiet", "linkNote", "timeKnown", "가정으로", "firm", "careful"]) expect(PAID_WRITER_SYSTEM).toContain(w); });
 });
 
 describe("검사", () => {

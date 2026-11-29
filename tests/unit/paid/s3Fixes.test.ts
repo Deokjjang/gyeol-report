@@ -91,11 +91,8 @@ describe("F · 검수 키", () => {
       expect(c.review?.[0]).toMatch(/^bank:facets\.[a-z]+\.(agree|gap)\.[a-z0-9.+-]+\[\d+\]$/);
     }
   });
-  it("P1~P4 카드는 「없음」(글감 검수 전)만 빼고 모두 검수 통과분 · 쓰는 키는 모두 reviewed.json에", () => {
-    for (const m of mats) for (const c of m.cards) {
-      if (c.key.startsWith("paid:tenGodBalance:")) { expect(c.draft, `${m.person.id} ${c.id}`).toBe(true); continue; }
-      expect(c.draft, `${m.person.id} ${c.id}`).toBeFalsy(); for (const key of c.review ?? []) expect(REVIEWED_KEYS.has(key), key).toBe(true);
-    }
+  it("P1~P4 카드는 모두 검수 통과분(「없음」은 S4 답 E3로 통과) · 쓰는 키는 모두 reviewed.json에", () => {
+    for (const m of mats) for (const c of m.cards) { expect(c.draft, `${m.person.id} ${c.id}`).toBeFalsy(); for (const key of c.review ?? []) expect(REVIEWED_KEYS.has(key), key).toBe(true); }
   });
   it("「이 사람」은 2인칭으로(측정 글감 · 남 카드)", () => { for (const m of mats) for (const c of m.cards.filter(x => x.lens === "measureSelf" || x.lens === "measureOthers")) expect(JSON.stringify([c.meaning, c.good, c.overuse, c.scenes])).not.toContain("이 사람"); });
   it("검수 고침: 고칠 문장은 v5 원천에 있고, 카드에서는 고친 문장", () => {

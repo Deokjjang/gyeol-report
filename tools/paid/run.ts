@@ -24,6 +24,12 @@ import { loadKnowledge } from "../../src/lib/brief/knowledge";
 const SCOPE = "paid-v1", SCOPE_CAP = 25;
 export const ROUND_CAP: Readonly<Record<string, number>> = { r1: 3.0 };
 export const ROUND_CAP_DEFAULT = 1.5;
+/** r2(덕짱 S4 답 6, 2026-11-30): 첫 호출을 08:25 KST 전에 시작하면 $3.50(A 4권 + C4 P1~P4), 그 뒤면 $1.50(A 4권 + C4 P2만). 상한 · 구성은 시작 시각으로 코드가 정한다. */
+export function roundRule(round: string, now = new Date()): { cap: number; allowed: ((id: string, setting: string) => boolean) | null } {
+  if (round !== "r2") return { cap: ROUND_CAP[round] ?? ROUND_CAP_DEFAULT, allowed: null };
+  const kst = new Date(now.getTime() + 9 * 3_600_000), early = kst.toISOString().slice(0, 10) === "2026-11-30" && kst.getUTCHours() * 60 + kst.getUTCMinutes() < 8 * 60 + 25;
+  return early ? { cap: 3.5, allowed: null } : { cap: 1.5, allowed: (id, s) => s === "A" || (s === "C4" && id === "P2") };
+}
 const AS_OF = "2026-11-30";
 const OUT = join(homedir(), "Desktop", "gyeol-review", "paid-01");
 
@@ -43,8 +49,9 @@ async function main() {
   if (!/^r\d+$/.test(round)) { console.error("--round r1 …"); process.exit(2); }
   const books = argv.flatMap((a, i) => (a === "--book" ? [argv[i + 1]] : [])).map(b => { const [id, s] = b.split(":"); return { id, setting: SETTINGS[s as "A" | "C4"] }; });
   if (!books.length || books.some(b => !b.setting || !STANDARD_PEOPLE.some(p => p.id === b.id))) { console.error("--book P1:A …"); process.exit(2); }
-  const budget = budgetArg(argv), cap = ROUND_CAP[round] ?? ROUND_CAP_DEFAULT;
+  const budget = budgetArg(argv), rule = roundRule(round), cap = rule.cap;
   if (budget > cap) { console.error(`--budget ${budget} > 회차 상한 ${cap}`); process.exit(2); }
+  if (rule.allowed && books.some(b => !rule.allowed!(b.id, b.setting.name))) { console.error(`${round}: 08:25 뒤 시작 — A 4권 + C4 P2만(S4 답 6)`); process.exit(2); }
   if (dry && (!process.env.LLM_CACHE_DIR || !process.env.LLM_COST_LOG)) { console.error("--dry는 LLM_CACHE_DIR · LLM_COST_LOG(임시)와 함께"); process.exit(2); }
   loadDevEnv();
   if (!dry && !process.env.ANTHROPIC_API_KEY) { console.error("ANTHROPIC_API_KEY 없음"); process.exit(2); }
@@ -70,7 +77,7 @@ async function main() {
     const gate = budgetGate({ scope: SCOPE, run: `paid-v1-${round}-${b.id}-${b.setting.name}`, runBudget: budget, stage: `paid v1 ${round} 종합 ${b.id} · ${b.setting.name}`, ...(dry ? { inner: mock } : {}) });
     const t0 = Date.now(); let first: number | null = null;
     const r = await (gate.stream ?? streamCompletion)({ ...req, onText: () => { if (first === null) first = Date.now() - t0; } });
-    const run: WriterRun = { text: r.text, finish: r.finishReason, usage: r.usage, ...(r.observed?.thinkingTokens !== undefined ? { thinkingTokens: r.observed.thinkingTokens } : {}), costUsd: r.costUsd ?? 0, ms: Date.now() - t0, firstTextMs: r.observed?.firstTextMs ?? first, requestId: r.requestId ?? null, stop: r.observed?.stop ?? null };
+    const run: WriterRun = { text: r.text, finish: r.finishReason, usage: r.usage, ...(r.observed?.thinkingTokens !== undefined ? { thinkingTokens: r.observed.thinkingTokens } : {}), ...(r.observed?.sent ? { sent: r.observed.sent } : {}), costUsd: r.costUsd ?? 0, ms: Date.now() - t0, firstTextMs: r.observed?.firstTextMs ?? first, requestId: r.requestId ?? null, stop: r.observed?.stop ?? null };
     const check = checkBook(r.text, m, plan);
     const { json, md } = buildBook({ bookId, round, m, plan, input, setting: b.setting, run, check, codeSha, useDraft });
     writeFileSync(join(ROOT, ".cache/paid/books", `${bookId}.json`), JSON.stringify(json));

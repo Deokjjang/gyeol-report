@@ -28,6 +28,7 @@ import type { EarthlyBranch } from "@/lib/saju/types";
 import { groupElements, type TenGodGroupKey } from "@/lib/saju/groupStrength";
 import { isMidPct } from "./cards/build";
 import { fixText, isDraft } from "./review";
+import { splitSentences } from "@/lib/writer/safety/patterns";
 
 const eunNeun = (syl: string) => { const ch = syl.charCodeAt(0) - 0xac00; return ch >= 0 && ch < 11172 && ch % 28 ? "은" : "는"; };
 const TEN_GOD_KO: Readonly<Record<string, string>> = { 比肩: "비견", 劫財: "겁재", 食神: "식신", 傷官: "상관", 偏財: "편재", 正財: "정재", 偏官: "편관", 正官: "정관", 偏印: "편인", 正印: "정인" };
@@ -94,8 +95,11 @@ export function groupNoneDrafts(saju: SajuCalcResult): CardDraft[] {
     const ko = (x: string) => KO_CHAR[x] ?? x;
     const hiddenKo = hidden ? `${[...new Set(hiddenIn.map(x => ko(x.split(":")[0])))].join(" · ")} 속 ${[...new Set(hiddenIn.map(x => ko(x.split(":")[1])))].join(" · ")}` : "";
     const label = e.name.replace(/\s?\([^)]*\)/, "").replace(/ 없음$/, "");
-    return [{ lens: "myeongri" as const, key: e.id, name: `${label} 없음${hidden ? "(속에 숨어 있음)" : ""}`, where: `드러난 ${n} 글자에 ${label}이 없음${hidden ? ` — 지장간(${hiddenKo})에는 있음` : " — 지장간에도 없음"}`, basis: { group: g, visible: 0, hidden, hiddenIn },
-      tags: {}, strength: "medium" as const, salience: 1.7, meaning: fixNone(e.meaning), image: null, good: [e.none, ...e.strengths].slice(0, 4).map(fixNone), overuse: [fixNone(e.shadow)], scenes: { mind: [{ text: fixNone(e.life) }] }, review: [`paid:ten-god-group-none:${g}`], source: { db: "paid/knowledge", version: "paid-knowledge-v1" } }];
+    // S4 답 E3: 숨어 있음 / 완전 없음 문장을 나눈다. 이번에는 뜻 · 좋은 면 · 숨음 줄만(과사용 · 장면은 다른 시선과 부딪쳐 싣지 않음).
+    const definition = splitSentences(fixNone(e.meaning))[0] ?? fixNone(e.meaning);
+    const hiddenText = hidden ? `겉으로 드러난 ${n} 글자에는 없고 지장간(${hiddenKo})에 숨어 있어, 조건이 맞을 때 꺼내 쓰는 힘입니다.` : null;
+    return [{ lens: "myeongri" as const, key: e.id, name: `${label} 없음${hidden ? "(속에 숨어 있음)" : ""}`, where: `드러난 ${n} 글자에 ${label}이 없음${hidden ? ` — 지장간(${hiddenKo})에는 있음` : " — 지장간에도 없음"}`, basis: { group: g, visible: 0, hidden, hiddenIn, ...(hiddenText ? { hiddenText } : {}) },
+      tags: {}, strength: "medium" as const, salience: 1.7, meaning: hidden ? `${definition} ${hiddenText}` : fixNone(e.meaning), image: null, good: (hidden ? e.strengths : [e.none, ...e.strengths]).slice(0, 4).map(fixNone), overuse: [], scenes: {}, review: [`paid:ten-god-group-none:${g}`], source: { db: "paid/knowledge", version: "paid-knowledge-v1" } }];
   });
 }
 
@@ -105,7 +109,9 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
   const saju = paidSaju(time, person.gender);
   const hits = collectFeatureHits(saju, analyzeChartDetections(saju));
   const dayun = dayunDraft({ time, saju, person }, Number(asOf.slice(0, 4)), k, pk);
-  const mDrafts = [...myeongriDrafts(hits, k, knowledgeVersion), ...groupNoneDrafts(saju), ...(dayun ? [dayun] : [])];
+  // S4 답 4: 같은 묶음이면 「없음」만 쓰고 v5 「부족」(tenGodBalance:<묶음>:*)은 뺀다.
+  const none = groupNoneDrafts(saju), noneGroups = new Set(none.map(c => String(c.basis.group)));
+  const mDrafts = [...myeongriDrafts(hits, k, knowledgeVersion).filter(c => !noneGroups.has(c.key.match(/^tenGodBalance:([A-Z]+):/)?.[1] ?? "")), ...none, ...(dayun ? [dayun] : [])];
   let ziwei: ZiweiChart | null = null, zDrafts: CardDraft[] = [];
   const zk = loadZiweiKnowledge();
   if (time.precision === "exact" && time.input.time) {

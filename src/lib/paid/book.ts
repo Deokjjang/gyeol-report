@@ -14,10 +14,11 @@ import { CROSSWALK_VERSION } from "./crosswalk";
 export const PAID_BOOK_FORMAT = "paid-book-v1";
 export type WriterSetting = { readonly name: "A" | "C4"; readonly model: string; readonly thinking: string; readonly effort: string | null; readonly maxTokens: number };
 export const SETTINGS: Readonly<Record<"A" | "C4", WriterSetting>> = {
+  // A: 생각 끄기 = between_tools(Sonnet 5.5의 유일한 끄기 값 — disabled는 400). 운영 MODEL_OPTIONS가 보낸다(book usage.sent에 기록).
   A: { name: "A", model: "claude-sonnet-5-5", thinking: "between_tools", effort: null, maxTokens: 48_000 },
   C4: { name: "C4", model: "claude-sonnet-5-5", thinking: "adaptive", effort: "high", maxTokens: 128_000 },
 };
-export type WriterRun = { readonly text: string; readonly finish: string; readonly usage: { readonly inputTokens: number; readonly cachedInputTokens: number; readonly outputTokens: number }; readonly thinkingTokens?: number; readonly costUsd: number; readonly ms: number; readonly firstTextMs: number | null; readonly requestId: string | null; readonly stop?: string | null };
+export type WriterRun = { readonly text: string; readonly finish: string; readonly usage: { readonly inputTokens: number; readonly cachedInputTokens: number; readonly outputTokens: number }; readonly thinkingTokens?: number; readonly costUsd: number; readonly ms: number; readonly firstTextMs: number | null; readonly requestId: string | null; readonly stop?: string | null; readonly sent?: unknown };
 
 export function buildBook(a: { bookId: string; round: string; m: PersonMaterial; plan: readonly ChapterPlan[]; input: WriterInput; setting: WriterSetting; run: WriterRun; check: CheckResult; codeSha: string; useDraft: boolean }) {
   const { m } = a;
@@ -30,7 +31,7 @@ export function buildBook(a: { bookId: string; round: string; m: PersonMaterial;
     versions: { ...m.versions, crosswalk: CROSSWALK_VERSION, prompt: PAID_WRITER_PROMPT_VERSION, code: a.codeSha, useDraft: a.useDraft },
     cards: m.cards, judgements: m.judgements, plan: a.plan,
     writer: a.setting, prompt: { inputHash: a.input.hash, systemChars: a.input.system.length, userChars: a.input.user.length },
-    usage: { inputTokens: a.run.usage.inputTokens, cachedInputTokens: a.run.usage.cachedInputTokens, outputTokens: a.run.usage.outputTokens, thinkingTokens: a.run.thinkingTokens ?? null, costUsd: a.run.costUsd, totalMs: a.run.ms, firstTextMs: a.run.firstTextMs, finish: a.run.finish, stop: a.run.stop ?? null, requestId: a.run.requestId },
+    usage: { inputTokens: a.run.usage.inputTokens, cachedInputTokens: a.run.usage.cachedInputTokens, outputTokens: a.run.usage.outputTokens, thinkingTokens: a.run.thinkingTokens ?? null, costUsd: a.run.costUsd, totalMs: a.run.ms, firstTextMs: a.run.firstTextMs, finish: a.run.finish, stop: a.run.stop ?? null, requestId: a.run.requestId, sent: a.run.sent ?? null },
     raw: a.run.text, check: a.check,
   };
   const sheet = resultSheet(m).markdown;
