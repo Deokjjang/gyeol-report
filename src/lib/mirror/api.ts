@@ -194,7 +194,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       const prefill = profile ? null : (await store.contactName(user.id)) ?? snapshot.profile?.displayName ?? user.displayName;
       // 하늘: 85를 한 번이라도 끝낸 뒤에만(친구 은하 · 일치 · 안내 한 줄). 친구 답 원본 · 세션 id · 시각은 보내지 않는다.
       const board = profile && self.everCompleted ? await store.board(user.id) : null;
-      const sky = profile && board ? skyView(compareSelf(self), board, profile.skySeenAt, profile.receiving) : null;
+      const sky = profile && board ? skyView(compareSelf(self), board, profile.skySeenAt, profile.receiving, profile.galaxySeed) : null;
       // 공유 카드 숫자 · 이름: 보고서와 같은 계산(비교용 시도 기준). 링크 미리보기도 같은 함수(landing.ts).
       const card: CardState | null = board && self.done ? cardState(compareSelf(self), board, personSeed(user.id)) : null;
       return {
@@ -274,7 +274,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       const board = await store.board(user.id);
       const issues = await maybeIssue(store, user.id, profile, self, board, now);
       const no = Number(request.nextUrl.searchParams.get("no") ?? 0), pick = issues.find(i => i.issueNo === no) ?? issues.at(-1) ?? null;
-      const live = skyView(compareSelf(self), board, profile.skySeenAt, profile.receiving);
+      const live = skyView(compareSelf(self), board, profile.skySeenAt, profile.receiving, profile.galaxySeed);
       return json({ issues: issues.map(i => ({ no: i.issueNo, date: i.issuedAt, stage: i.stage })).reverse(), report: pick?.report ?? null, live: { remaining: live.remaining, full: live.full, answers: live.answers, agreement: live.agreement, people: live.friends.length } });
     }
     if (action === "answer") {

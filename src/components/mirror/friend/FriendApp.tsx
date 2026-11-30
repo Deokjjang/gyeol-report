@@ -10,7 +10,8 @@ import { friendStage, MAX_ROUNDS, ROUND_SIZE, type Closeness, type Level } from 
 import { fillName } from "../../../lib/mirror/text";
 import { mirrorApi, useHideSiteFooter } from "../client";
 import { QuizScreen, WordsScreen } from "../screens";
-import { SkyField, type FieldGalaxy, type FieldHandle } from "../sky/SkyField";
+import { SkyCanvas, type SkyCanvasHandle } from "../sky/SkyCanvas";
+import type { SkyGalaxy } from "../../../lib/mirror/render/scene";
 import s from "../mirror.module.css";
 
 type Mine = { closeness: Closeness; galaxySeed: number; asked: number; stage: number; words: number[] | null; ended: boolean; canMore: boolean };
@@ -28,7 +29,7 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
   const [st, setSt] = useState<State | null>(null), [phase, setPhase] = useState<Phase>("boot");
   const [round, setRound] = useState<RoundQ[]>([]), [qi, setQi] = useState(0), [picked, setPicked] = useState<Record<string, Level | null>>({});
   const [busy, setBusy] = useState(false), [toast, setToast] = useState<string | null>(null), [agree, setAgree] = useState<number | null>(null), [mode, setMode] = useState<"new" | "reset">("new");
-  const field = useRef<FieldHandle>(null), timer = useRef(0);
+  const field = useRef<SkyCanvasHandle>(null), timer = useRef(0);
   useHideSiteFooter();
   const say = useCallback((m: string) => { setToast(m); clearTimeout(timer.current); timer.current = window.setTimeout(() => setToast(null), 2600); }, []);
   const api = useCallback(<T,>(action: string, body?: object) => mirrorApi<T>(action, body ? { method: "POST", body: { handle: data.handle, ...body } } : { query: `?handle=${encodeURIComponent(data.handle)}` }), [data.handle]);
@@ -47,17 +48,17 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
   const building = phase === "quiz" || phase === "roundEnd" || phase === "words";
   // 답하는 동안 친구 화면 가운데에 빛이 모인다: 이번 한 번이 끝나면 될 단계로 자라는 중.
   const asked = (mine?.asked ?? 0) + (phase === "quiz" ? qi : 0);
-  const galaxies = useMemo<FieldGalaxy[]>(() => {
+  // 주인 하늘(친구 쪽): 다른 친구 은하는 시드 · 단계만 받으므로(이름 · 친밀도 · 일치 없음) 모두 한 무리 바깥 가장자리로 놓인다(layout.ts, 결정론).
+  const friendsSky = useMemo<SkyGalaxy[]>(() => {
     if (!st?.sky) return [];
-    const others = st.sky.others.map((g, i): FieldGalaxy => ({ key: `o${i}`, seed: g.seed, stage: g.stage, slot: i }));
-    const list: FieldGalaxy[] = [{ key: "owner", seed: st.sky.owner, stage: 5, slot: -1 }, ...others];
+    const list: SkyGalaxy[] = st.sky.others.map((g, i) => ({ key: `o${i}`, seed: g.seed, stage: g.stage }));
     if (mine && (building || phase === "settle" || phase === "result" || phase === "again")) {
       const stage = building ? Math.min(5, Math.max(1, friendStage(asked) + (phase === "quiz" ? 1 : 0))) : Math.max(1, friendStage(mine.asked));
-      list.push({ key: MY, seed: mine.galaxySeed, stage, slot: others.length });
+      list.push({ key: MY, seed: mine.galaxySeed, stage });
     }
     return list;
   }, [st, mine, phase, asked, building]);
-  const solo = building ? MY : phase === "landing" || phase === "close" || phase === "owner" || phase === "off" ? "owner" : null;
+  const solo = building ? MY : phase === "landing" || phase === "close" || phase === "owner" || phase === "off" ? "center" : null;
 
   async function nextRound() {
     setBusy(true);
@@ -105,7 +106,7 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
   const q = round[qi], question = q ? QUESTION_BY_ID.get(q.id) : undefined;
   const roundEndLine = st && !st.full && st.remaining > 0 ? t(`{이름}의 비교 분석까지 ${st.remaining}개 남았어요. 더 답할수록 정확해져요.`) : t("더 답할수록 {이름}의 분석이 정확해져요.");
   return <div className={s.root} data-mirror-friend={data.handle} data-friend-phase={phase}>
-    <SkyField ref={field} galaxies={galaxies} solo={solo} dim={phase === "close"} />
+    <SkyCanvas ref={field} mode="sky" phase="home" center={st?.sky ? { seed: st.sky.owner, halo: false } : null} answered={85} friends={friendsSky} solo={solo} dim={phase === "close"} />
     {phase === "landing" ? <Scene name="landing">
       <h1 className={s.qtitle}>{data.line ?? t("{이름:은는} 어떤 사람일까?")}</h1>
       <p className={s.introSub}>질문 17개 · 2분 · 이름은 남지 않아요</p>

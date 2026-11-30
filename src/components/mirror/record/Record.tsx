@@ -3,7 +3,7 @@
  * 기록(SPEC 「기록과 결 보고서」): 위에서 아래로 내려 읽는 결과지. 맨 위 진행 고리(비교 분석이 열리면 사라짐) → 호 머리 · 이름 두 개 → 10꼭지 → 근거 모두 보기 → 선반.
  * 수치(진행 고리 · 일치)는 지금 값, 글은 고른 호에 고정된 값. 선반 = 결 보고서 묶음 + 기존 서재 책(원본 · 주소 · 권한 그대로, 표지는 임시 단색 카드).
  */
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import type { ShelfBook } from "../../../lib/library/shelf";
 import { sceneText, type CardState } from "../../../lib/mirror/card";
 import type { Report, Section } from "../../../lib/mirror/report";
@@ -21,10 +21,11 @@ export function Record({ owner, onAsk, onShare }: { owner: string; onAsk: () => 
   const [data, setData] = useState<RecordData | null>(null), [no, setNo] = useState<number | null>(null), [error, setError] = useState(""), [books, setBooks] = useState<ShelfBook[] | null>(null);
   useEffect(() => {
     let live = true;
-    void mirrorApi<RecordData>("record", { query: no ? `?no=${no}` : "" }).then(x => { if (!live) return; if (x.ok) setData(x.data); else setError(x.data.error ?? "불러오지 못했어요."); });
+    // 보고서 그리기는 끊어 가며(startTransition) — 기록을 여는 카메라 연출 중에 긴 프레임이 생기지 않게(REDESIGN-01 1.9).
+    void mirrorApi<RecordData>("record", { query: no ? `?no=${no}` : "" }).then(x => { if (!live) return; if (x.ok) startTransition(() => setData(x.data)); else setError(x.data.error ?? "불러오지 못했어요."); });
     return () => { live = false; };
   }, [no]);
-  useEffect(() => { let live = true; void startLibraryHome().then(x => { if (live) setBooks(x.data?.books ?? []); }); return () => { live = false; }; }, []);
+  useEffect(() => { let live = true; void startLibraryHome().then(x => { if (live) startTransition(() => setBooks(x.data?.books ?? [])); }); return () => { live = false; }; }, []);
   if (error) return <p className={r.sub} role="alert">{error}</p>;
   if (!data) return <p className={r.sub} role="status" data-record-loading>…</p>;
   const rep = data.report, L = data.live, done = Math.max(0, 85 - L.remaining);

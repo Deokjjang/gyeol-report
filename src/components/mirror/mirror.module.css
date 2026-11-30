@@ -179,7 +179,9 @@
 .skipArea { position: fixed; inset: 0; z-index: 3; }
 .fieldIn { position: fixed; inset: 0; animation: fadeIn .8s var(--ease) both; }
 .fieldIn canvas { pointer-events: auto; }
-.friendCard { position: fixed; left: 0; right: 0; margin: 0 auto; top: calc(96px + env(safe-area-inset-top, 0px)); z-index: 6; width: min(86vw, 320px); box-sizing: border-box; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: rgba(10, 10, 14, .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); display: grid; gap: 4px; text-align: center; animation: up .4s var(--ease) both; }
+/* 은하 탭(REDESIGN-01 1.8): 카메라가 그 은하로 이동하고 정보 카드가 아래에서 올라온다(이름 · 물어보기 위). */
+.friendCard { position: fixed; left: 0; right: 0; margin: 0 auto; bottom: calc(120px + env(safe-area-inset-bottom, 0px)); z-index: 6; width: min(86vw, 320px); box-sizing: border-box; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: rgba(10, 10, 14, .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); display: grid; gap: 4px; text-align: center; animation: cardUp .45s var(--ease) both; }
+@keyframes cardUp { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: none; } }
 .friendCard b { font-weight: 400; font-size: 22px; letter-spacing: -.02em; }
 .friendCard p { margin: 0; font-size: 13px; color: var(--mist); line-height: 1.5; }
 

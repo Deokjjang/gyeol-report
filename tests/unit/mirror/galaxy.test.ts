@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { galaxyDistance, galaxyGlow, galaxyParams, galaxyStars, galaxySvg, GALAXY_KINDS, PALETTE, pickDiverseSeed, skySlot, skyZoom } from "../../../src/lib/mirror/galaxy";
+import { dustCount, fillParticles, galaxyDistance, galaxyGlow, galaxyParams, galaxyStars, galaxySvg, GALAXY_KINDS, lightCount, makeParticles, paintStars, PALETTE, PK, pickDiverseSeed } from "../../../src/lib/mirror/galaxy";
 import { hash32 } from "../../../src/lib/mirror/hash";
 
 describe("절차적 은하", () => {
@@ -19,10 +19,36 @@ describe("절차적 은하", () => {
     expect(Math.max(...lum) - Math.min(...lum)).toBeLessThan(0.12);
     expect(PALETTE).toHaveLength(12);
   });
-  it("별은 작고 또렷하다: 대부분 1.2px 이하, 큰 점(밝은 별 · 팔 빛 안개 · 먼지)도 3.5px 미만", () => {
-    const sizes = galaxyStars(galaxyParams(hash32("size"))).map(s => s.size).sort((a, b) => a - b);
-    expect(sizes[Math.floor(sizes.length / 2)]).toBeLessThan(1.2);
-    expect(sizes.at(-1)!).toBeLessThan(3.5);
+  it("별은 작고 또렷하다: 별 · 별무리 크기 중앙값 1.3 이하 · 밝은 별도 2.5 미만, 큰 점은 팔 빛 안개 · 먼지 · 타원 헤일로뿐", () => {
+    for (const seed of [hash32("size"), hash32("size2"), hash32("size3")]) {
+      const p = galaxyParams(seed), n = 3000, L = makeParticles(n);
+      fillParticles(p, L, 0, n);
+      const small: number[] = [];
+      for (let i = 0; i < n; i++) { const k = L.meta[i * 3]; if (k === PK.star || k === PK.knot) small.push(L.size[i]); }
+      small.sort((a, b) => a - b);
+      expect(small[Math.floor(small.length / 2)]).toBeLessThan(1.3);
+      expect(small.at(-1)!).toBeLessThan(2.5);
+    }
+  });
+  it("입자 i는 (시드, i)로만 정해진다: 나눠 채워도 한 번에 채운 것과 같고, 앞 n개 = 같은 은하를 n개로(품질 단계 · impostor)", () => {
+    const p = galaxyParams(hash32("chunk")), n = 5000, A = makeParticles(n), B = makeParticles(n), C = makeParticles(1200);
+    fillParticles(p, A, 0, n);
+    for (let a = 0; a < n; a += 777) fillParticles(p, B, a, Math.min(n, a + 777));
+    fillParticles(p, C, 0, 1200);
+    expect(B.pos).toEqual(A.pos); expect(B.col).toEqual(A.col); expect(B.meta).toEqual(A.meta);
+    expect(C.pos).toEqual(A.pos.slice(0, 1200 * 3));
+    // 3D: 원반 두께(z)가 있고 NaN이 없다.
+    expect(A.pos.some((v, i) => i % 3 === 2 && Math.abs(v) > 0.005)).toBe(true);
+    expect([...A.pos, ...A.col, ...A.size].every(Number.isFinite)).toBe(true);
+    expect(lightCount(1000, 1)).toBeLessThan(lightCount(1000, 5));
+    expect(dustCount(p, 1000, 3)).toBe(0);
+  });
+  it("2D 대체도 둥근 점(arc)으로 그린다 — fillRect(네모 점)를 쓰지 않는다", () => {
+    const calls: string[] = [];
+    const ctx = { globalAlpha: 1, fillStyle: "", beginPath: () => calls.push("beginPath"), arc: () => calls.push("arc"), fill: () => calls.push("fill"), fillRect: () => calls.push("fillRect") };
+    paintStars(ctx as unknown as CanvasRenderingContext2D, galaxyStars(galaxyParams(7), 5, 300), { x: 50, y: 50, radius: 40 });
+    expect(calls.filter(c => c === "arc").length).toBeGreaterThan(300);
+    expect(calls).not.toContain("fillRect");
   });
   it("시드마다 다르다(시안 맞추기 A): 12개 시드의 모양 · 팔 · 감김 · 색 · 먼지 색 · 중심이 서로 겹치지 않고, 빛번짐 · 먼지가 있다", () => {
     const P = Array.from({ length: 12 }, (_, i) => galaxyParams(hash32(`sheet${i}`)));
@@ -30,7 +56,7 @@ describe("절차적 은하", () => {
     for (const p of P) {
       expect(p.dust).not.toBe(p.color);
       expect(galaxyGlow(p).alpha).toBeGreaterThan(0.2);
-      expect(galaxyStars(p).some(s => s.c === p.dust)).toBe(true);
+      if (p.kind !== "elliptical") expect(galaxyStars(p).some(s => s.dust)).toBe(true);
     }
     // 가장 가까운 두 은하도 거리가 있다.
     const near = Math.min(...P.flatMap((a, i) => P.slice(i + 1).map(b => galaxyDistance(a, b))));
@@ -101,10 +127,5 @@ describe("절차적 은하", () => {
     const svg = galaxySvg(E[0].seed, 300, { count: 300 });
     expect(svg.match(/<ellipse /g)).toHaveLength(2);
     expect(svg).toContain(`rotate(${+(E[0].pa * 180 / Math.PI).toFixed(1)} `);
-  });
-  it("배치: 나선 자리끼리 겹치지 않는다(지름 2 이상 떨어짐) · 카메라 단계", () => {
-    const slots = [{ x: 0, y: 0 }, ...Array.from({ length: 100 }, (_, i) => skySlot(i))];
-    for (let i = 0; i < slots.length; i++) for (let j = 0; j < i; j++) expect(Math.hypot(slots[i].x - slots[j].x, slots[i].y - slots[j].y)).toBeGreaterThan(2);
-    expect([1, 9, 10, 29, 30, 99, 100].map(skyZoom)).toEqual([0, 0, 1, 1, 2, 2, 3]);
   });
 });

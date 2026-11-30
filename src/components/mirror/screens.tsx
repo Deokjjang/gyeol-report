@@ -238,13 +238,13 @@ export function HiddenOffer({ onYes, onLater }: { onYes: () => void; onLater: ()
 
 /* ---------- 하늘(메인) ---------- */
 /** 왼쪽 위 작은 로고, 오른쪽 위 계정 동그라미, 내 은하 아래 내 이름 ›, 맨 아래 안내 한 줄 + 「물어보기」. */
-export function SkyScreen({ initial, name, guide, covered, onAccount, onRecord, onAsk }: {
-  initial: string; name: string; guide: string; covered?: boolean; onAccount: () => void; onRecord: () => void; onAsk: () => void;
+export function SkyScreen({ initial, name, guide, covered, quiet, onAccount, onRecord, onAsk }: {
+  initial: string; name: string; guide: string; covered?: boolean; /** 친구 은하 카드가 떠 있을 때: 이름 · 안내 줄을 감춘다(카드가 그 자리로 올라온다). */ quiet?: boolean; onAccount: () => void; onRecord: () => void; onAsk: () => void;
 }) {
   return <section className={s.scene} data-mirror-screen="sky" inert={covered} style={covered ? { visibility: "hidden" } : undefined}><div className={s.wrap}>
     <div className={s.hbar}><Wordmark size="sm" /><button className={s.icon} type="button" aria-label="계정" onClick={onAccount} data-account>{initial}</button></div>
-    <div className={s.skyMid}><button className={s.myName} type="button" onClick={onRecord} data-my-name>{name} ›</button></div>
-    <p className={s.guide} data-guide>{guide}</p>
+    <div className={s.skyMid} style={quiet ? { visibility: "hidden" } : undefined}><button className={s.myName} type="button" onClick={onRecord} data-my-name>{name} ›</button></div>
+    <p className={s.guide} data-guide style={quiet ? { visibility: "hidden" } : undefined}>{guide}</p>
     <button className={cx(s.cta, s.press)} type="button" onClick={onAsk} data-ask>물어보기</button>
   </div></section>;
 }

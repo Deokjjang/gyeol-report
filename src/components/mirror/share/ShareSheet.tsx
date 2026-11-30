@@ -3,13 +3,14 @@
  * 공유 시트(SPEC 「공유」, 2026-11-29 왼쪽 시안): 위에서 아래로 「내 은하 | 내 사진」 알약 → 카드(9:16) → 큰 주 버튼 「스토리에 공유」 + 닫기 →
  *  작은 줄(카카오톡 · 링크 복사 · 저장 · ⋯). 스토리를 못 쓰는 곳(인앱 브라우저 · 데스크톱)은 주 버튼이 「카카오톡으로 보내기」(덕짱 3 답 B).
  * 카드 위에서 ✎로 한마디(20자)를 바로 고치고, 카드 오른쪽 아래 작은 스위치 「친구 수」(기본 꺼짐). 어디로 보내든 같은 링크(/@아이디).
- * 카드는 2D 캔버스로 직접 그린다(drawCard). 사진은 이 기기 안에서만 쓰고 서버로 보내지 않는다(카카오 · 미리보기는 늘 은하 카드).
+ * 카드 = 「내 하늘」 사진(REDESIGN-01 2장): 하늘 장면을 카메라만 바꿔 렌더한 그림(shot) 위에 글자 블록(cardText)을 2D로 합성한다(drawCard).
+ * 사진은 이 기기 안에서만 쓰고 서버로 보내지 않는다(카카오 · 미리보기는 늘 은하 카드). 버튼 정리는 3장(R2).
  * 버튼을 누른 순간의 복사 · 공유는 await 없이 바로 부른다(아이폰 사파리는 기다린 뒤의 클립보드 · 공유를 막는다) — 카드 PNG는 미리 만들어 둔다.
  * 보고서 요약(이름 두 개) · 장면 하나도 같은 시트로(state · scene을 넘긴다. 장면 카드에는 한마디 · 친구 수가 없다).
  */
 import Script from "next/script";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { askTitle, cardFace, previewPath, previewVersion, SHARE_DESCRIPTION, type CardState } from "../../../lib/mirror/card";
+import { askTitle, cardFace, cardText, previewPath, previewVersion, SHARE_DESCRIPTION, type CardState } from "../../../lib/mirror/card";
 import { charCount, LINE_MAX, lineProblem, normalizeLine } from "../../../lib/mirror/profileRules";
 import { inAppBrowser } from "../../../lib/account/inAppBrowser";
 import { kakaoShareCard, type KakaoSdk } from "../../../lib/sharing/shareBrowser";
@@ -29,6 +30,8 @@ export type ShareSheetProps = {
   /** 링크 미리보기가 그리는 지금 값(보고서 요약을 공유해도 미리보기는 지금 카드). */ live: CardState;
   /** 보고서 장면 카드(근거 줄 + 장면 문장). */ scene?: { count: string; text: string } | null;
   onSaved?: (x: ShareSettings) => void; onClose: () => void; say: (m: string) => void;
+  /** 하늘 장면 렌더(카드 배경 1080×1920 · 사진 카드의 내 은하). WebGL이 없으면 null → 2D 대체. */
+  shot?: (frame: "card" | "galaxy", width: number, height: number) => HTMLCanvasElement | null;
 };
 
 export function ShareSheet(p: ShareSheetProps) {
@@ -39,7 +42,19 @@ export function ShareSheet(p: ShareSheetProps) {
   const normalized = normalizeLine(line), scene = p.scene ?? null;
   const lineErr = normalized ? lineProblem(normalized) ?? (charCount(normalized) > LINE_MAX ? `${LINE_MAX}자까지 쓸 수 있어요.` : "") : "";
   const face = useMemo(() => cardFace({ handle: p.handle, state: p.state, showCount, line: lineErr ? null : normalized || null, host: linkHost(), scene }), [p.handle, p.state, showCount, normalized, lineErr, scene]);
+  const text = useMemo(() => cardText({ handle: p.handle, state: p.state, showCount, line: lineErr ? null : normalized || null, host: linkHost(), scene }), [p.handle, p.state, showCount, normalized, lineErr, scene]);
   const usePhoto = mode === "photo" && !!photo;
+  // 하늘 렌더는 시트가 열린 다음 프레임에 한 번(카드 배경 · 사진 카드 은하). 그 전에는 카드를 그리지 않는다(2D 대체가 번쩍이지 않게).
+  const [shots, setShots] = useState<{ sky: HTMLCanvasElement | null; galaxy: HTMLCanvasElement | null } | null>(null);
+  const shotFn = useRef(p.shot);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      let sky: HTMLCanvasElement | null = null, galaxy: HTMLCanvasElement | null = null;
+      try { sky = shotFn.current?.("card", CARD_W, CARD_H) ?? null; galaxy = shotFn.current?.("galaxy", 512, 512) ?? null; } catch (err) { console.error("[mirror card] 하늘 렌더 실패 — 2D로 그려요.", err); }
+      setShots({ sky, galaxy });
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
   // 스토리: 폰 기본 브라우저에서 공유 창이 그림 파일을 받을 때만(인앱 · 데스크톱은 못 쓴다 → 주 버튼을 카카오톡으로).
   const [storyOk] = useState(() => {
     const ua = navigator.userAgent;
@@ -50,12 +65,12 @@ export function ShareSheet(p: ShareSheetProps) {
   // 카드 그리기(글꼴이 준비된 뒤) + PNG 미리 만들기.
   const render = useCallback(() => {
     const ctx = canvas.current?.getContext("2d");
-    if (!ctx) return;
-    const out = drawCard(ctx, { face, seed: p.seed, halo: p.halo, photo: usePhoto ? photo : null });
+    if (!ctx || !shots) return;
+    const out = drawCard(ctx, { text, seed: p.seed, halo: p.halo, photo: usePhoto ? photo : null, sky: shots.sky, galaxy: shots.galaxy });
     setLineBox(out.line);
     blob.current = null;
     canvas.current!.toBlob(b => { blob.current = b; }, "image/png");
-  }, [face, p.seed, p.halo, photo, usePhoto]);
+  }, [text, shots, p.seed, p.halo, photo, usePhoto]);
   useEffect(() => { let live = true; void document.fonts.ready.then(() => { if (live) render(); }); return () => { live = false; }; }, [render]);
 
   // 설정 저장(한마디 · 스위치): 바뀐 뒤 잠깐 있다가, 시트를 닫을 때도 한 번. 거르기에 걸린 한마디는 저장하지 않는다.

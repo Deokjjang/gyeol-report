@@ -14,6 +14,8 @@
 .names b { font-weight: 400; font-size: 21px; letter-spacing: -.03em; line-height: 1.35; }
 .names span { font-size: 14px; color: var(--mist); }
 .section { display: grid; gap: 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+/* 화면 밖 꼭지는 배치를 미룬다(기록을 열 때 보고서 전체 레이아웃이 한 프레임에 몰려 감속 폰에서 46ms — REDESIGN-01 1.9). */
+.section { content-visibility: auto; contain-intrinsic-size: auto 420px; }
 .section h3 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
 .section h3 em { font-style: normal; font-size: 11px; font-weight: 400; color: #000; background: var(--pearl); border-radius: 999px; padding: 2px 8px; }
 .bars { display: grid; gap: 10px; }

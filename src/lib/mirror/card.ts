@@ -62,3 +62,50 @@ export function previewVersion(o: { state: CardState; line: string | null; showC
   return hash32(JSON.stringify(key)).toString(36);
 }
 export const previewPath = (handle: string, version: string): string => `/api/mirror/og/${handle}?v=${version}`;
+
+/**
+ * 공유 카드 글자 블록(REDESIGN-01 2장, 1080 폭 기준 px — 좌우 여백 72 · 아래 여백 96, 큰 글자는 단계마다 하나만). 카드는 「내 하늘」 사진(scene.ts shot) 위에 이것을 그린다.
+ *  - 친구 답 17개 전(self): 「내가 본 나」(26, 흐림) · 이름(56, 최대 2줄) · 한마디(34) · 주소(26)
+ *  - 17~85개 전(sync): 「싱크로율」(26, 흐림) · 71%(168) · 「내가 본 나」 이름 한 줄(38) · (친구 수 켜면) 「친구 100명이 그린 내 하늘」(30) · 한마디 · 주소
+ *  - 85개(compare, 비교 열림): 「내가 본 나」 이름(44) · 「남이 본 나」 이름(44) · 71% 싱크로율(80) · 친구 수 · 한마디 · 주소
+ *  - 위: 왼쪽 @아이디(30), 오른쪽 결리포트 로고. 장면 카드(보고서 장면)는 근거 줄 · 장면 문장 · 주소.
+ * 링크 미리보기(og) · 카카오 문구는 3장(R2)에서 이 값으로 옮긴다 — 지금은 cardFace를 그대로 쓴다.
+ */
+export type CardTone = "main" | "sub" | "dim";
+export type CardBlock = {
+  role: "label" | "name" | "sync" | "self" | "count" | "line" | "link" | "scene";
+  text: string; size: number; tone: CardTone; weight: number; /** 최대 줄 수(넘치면 말줄임). */ lines: number;
+  /** 같은 줄 앞에 작은 이름표(「내가 본 나」 이름 한 줄). */ prefix?: { text: string; size: number; tone: CardTone };
+  /** 같은 줄 뒤 작은 말(「71% 싱크로율」). */ suffix?: { text: string; size: number; tone: CardTone };
+  /** 이 블록 아래 간격(8의 배수). */ gap: number;
+};
+export type CardText = { handle: string; stage: "self" | "sync" | "compare" | "scene"; blocks: CardBlock[] };
+export const CARD_MARGIN = { side: 72, bottom: 96, top: 88 } as const;
+export const friendsLine = (n: number): string => `친구 ${n}명이 그린 내 하늘`;
+
+export function cardText(o: { handle: string; state: CardState; showCount: boolean; line: string | null; host?: string; scene?: { count: string; text: string } | null }): CardText {
+  const s = o.state, pct = s.agreement === null ? null : `${s.agreement}%`, line = normalizeLine(o.line ?? "") || DEFAULT_LINE;
+  const link: CardBlock = { role: "link", text: `${o.host ?? "gyeolreport.com"}/@${o.handle}`, size: 26, tone: "sub", weight: 400, lines: 1, gap: 0 };
+  const said: CardBlock = { role: "line", text: line, size: 34, tone: "main", weight: 500, lines: 2, gap: 16 };
+  const count: CardBlock[] = o.showCount && s.friends > 0 ? [{ role: "count", text: friendsLine(s.friends), size: 30, tone: "sub", weight: 400, lines: 1, gap: 24 }] : [];
+  const handle = `@${o.handle}`;
+  if (o.scene) return { handle, stage: "scene", blocks: [
+    { role: "count", text: o.scene.count, size: 30, tone: "sub", weight: 500, lines: 1, gap: 16 },
+    { role: "scene", text: o.scene.text, size: 52, tone: "main", weight: 500, lines: 5, gap: 32 }, link] };
+  if (s.selfName && s.othersName && pct) return { handle, stage: "compare", blocks: [
+    { role: "label", text: "내가 본 나", size: 26, tone: "dim", weight: 400, lines: 1, gap: 8 },
+    { role: "name", text: s.selfName, size: 44, tone: "main", weight: 500, lines: 2, gap: 24 },
+    { role: "label", text: "남이 본 나", size: 26, tone: "dim", weight: 400, lines: 1, gap: 8 },
+    { role: "name", text: s.othersName, size: 44, tone: "main", weight: 500, lines: 2, gap: 24 },
+    { role: "sync", text: pct, size: 80, tone: "main", weight: 300, lines: 1, suffix: { text: "싱크로율", size: 30, tone: "sub" }, gap: 24 },
+    ...count, said, link] };
+  if (pct) return { handle, stage: "sync", blocks: [
+    { role: "label", text: "싱크로율", size: 26, tone: "dim", weight: 400, lines: 1, gap: 0 },
+    { role: "sync", text: pct, size: 168, tone: "main", weight: 300, lines: 1, gap: 16 },
+    ...(s.selfName ? [{ role: "self" as const, text: s.selfName, size: 38, tone: "main" as const, weight: 500, lines: 1, prefix: { text: "내가 본 나", size: 26, tone: "dim" as const }, gap: 24 }] : []),
+    ...count, said, link] };
+  return { handle, stage: "self", blocks: [
+    { role: "label", text: "내가 본 나", size: 26, tone: "dim", weight: 400, lines: 1, gap: 8 },
+    { role: "name", text: s.selfName ?? "나의 모든 결", size: 56, tone: "main", weight: 500, lines: 2, gap: 24 },
+    said, link] };
+}

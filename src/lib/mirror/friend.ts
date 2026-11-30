@@ -8,8 +8,9 @@ import { createHmac } from "node:crypto";
 import type { NextResponse } from "next/server";
 import { FACET_BY_ID, MAIN_FACETS, QUESTION_BY_ID, type FacetId } from "../../data/mirror/questions";
 import { josa } from "../brief/labels";
-import { hash32 } from "./hash";
+import { hash32, seededShuffle } from "./hash";
 import { pickDiverseSeed } from "./galaxy";
+import { mergeGroups } from "./render/layout";
 import {
   answerCounts, canAskMore, FRIEND_STAGES, personFacets, selfScores, friendStage, openState, overallAgreement, personAgreement, pickRound, remainingToFull, ROUND_SIZE, SELF_MAIN_COUNT, validWords,
   type Answer, type Closeness, type FriendSession, type Level, type SelfAnswers,
@@ -228,19 +229,22 @@ export function diffLine(self: SelfAnswers, session: FriendSession): string | nu
   return `${josa(FACET_BY_ID.get(best.facet)!.name, "을를")} 나보다 ${best.delta > 0 ? "높게" : "낮게"} 봤어요`;
 }
 
-export type SkyFriend = { key: string; seed: number; stage: number; stageName: string; agree: number | null; line: string | null; arrived: boolean };
+export type SkyFriend = { key: string; seed: number; stage: number; stageName: string; agree: number | null; line: string | null; arrived: boolean; /** 무리(0~2, 하늘 배치용 — 3명 미만 친밀도 묶음은 합친 값). */ group: number };
 /**
- * 주인의 하늘(SPEC 「하늘」): 친구 은하는 도착 순서대로 나선 자리에. 이름 · 시각 · 친밀도는 보내지 않는다.
+ * 주인의 하늘(SPEC 「하늘」 · REDESIGN-01 1.7): 친구 은하는 도착 순서대로, 무리(group)로 모여 놓인다(render/layout.ts). 이름 · 시각은 보내지 않는다.
+ * group은 친밀도 묶음 번호지만 3명 미만인 묶음은 가장 가까운 무리에 합친 값이라(mergeGroups), 한 사람의 친밀도가 드러나지 않는다(3명 원칙).
  * arrived = 마지막으로 하늘을 본 뒤에 끝낸 은하(다음에 열 때 날아와 앉는다). key는 세션 id를 그대로 보내지 않는 해시. 실제 답이 없는 세션은 뺀다.
  */
-export function skyView(self: SelfAnswers, board: readonly BoardSession[], seenAt: string | null, receiving: boolean) {
+export function skyView(self: SelfAnswers, board: readonly BoardSession[], seenAt: string | null, receiving: boolean, salt = 0) {
   const counted = board.filter(s => !s.ownerDevice);
-  const friends: SkyFriend[] = counted.filter(hasReal).map(s => {
+  // 무리 번호는 주인마다 섞어 보낸다(번호만 보고 어느 친밀도인지 알 수 없게).
+  const real = counted.filter(hasReal), perm = seededShuffle([0, 1, 2], `sky-group:${salt}`), groups = mergeGroups(real.map(s => s.closeness)).map(g => perm[g]);
+  const friends: SkyFriend[] = real.map((s, i) => {
     // 친구 은하별 일치: 그 친구의 실제 답이 12개 이상일 때만(친구 화면 규칙과 같은 시점, 주인 화면은 정확한 값 — 덕짱 3 답).
     const a = personAgreement(self, s), stage = Math.max(1, friendStage(s.asked));
     return {
       key: hash32(`sky:${s.id}`).toString(36), seed: s.galaxySeed, stage, stageName: FRIEND_STAGES[stage], agree: a && a.n >= AGREEMENT_MIN_ANSWERS ? Math.round(a.rate) : null,
-      line: diffLine(self, s), arrived: !!seenAt && !!s.endedAt && Date.parse(s.endedAt) > Date.parse(seenAt),
+      line: diffLine(self, s), arrived: !!seenAt && !!s.endedAt && Date.parse(s.endedAt) > Date.parse(seenAt), group: groups[i],
     };
   });
   const st = openState(counted);
