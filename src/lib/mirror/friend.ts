@@ -229,7 +229,10 @@ export function diffLine(self: SelfAnswers, session: FriendSession): string | nu
   return `${josa(FACET_BY_ID.get(best.facet)!.name, "을를")} 나보다 ${best.delta > 0 ? "높게" : "낮게"} 봤어요`;
 }
 
-export type SkyFriend = { key: string; seed: number; stage: number; stageName: string; agree: number | null; line: string | null; arrived: boolean; /** 무리(0~2, 하늘 배치용 — 3명 미만 친밀도 묶음은 합친 값). */ group: number };
+export type SkyFriend = {
+  key: string; seed: number; stage: number; stageName: string; agree: number | null; line: string | null; arrived: boolean; /** 무리(0~2, 하늘 배치용 — 3명 미만 친밀도 묶음은 합친 값). */ group: number;
+  /** 답한 개수(하늘 크기 등급의 순위 — REDESIGN-01 7.1). 단계(17개마다)보다 조금 더 자세할 뿐 이름 · 시각은 없다. */ answered: number;
+};
 /**
  * 주인의 하늘(SPEC 「하늘」 · REDESIGN-01 1.7): 친구 은하는 도착 순서대로, 무리(group)로 모여 놓인다(render/layout.ts). 이름 · 시각은 보내지 않는다.
  * group은 친밀도 묶음 번호지만 3명 미만인 묶음은 가장 가까운 무리에 합친 값이라(mergeGroups), 한 사람의 친밀도가 드러나지 않는다(3명 원칙).
@@ -244,7 +247,7 @@ export function skyView(self: SelfAnswers, board: readonly BoardSession[], seenA
     const a = personAgreement(self, s), stage = Math.max(1, friendStage(s.asked));
     return {
       key: hash32(`sky:${s.id}`).toString(36), seed: s.galaxySeed, stage, stageName: FRIEND_STAGES[stage], agree: a && a.n >= AGREEMENT_MIN_ANSWERS ? Math.round(a.rate) : null,
-      line: diffLine(self, s), arrived: !!seenAt && !!s.endedAt && Date.parse(s.endedAt) > Date.parse(seenAt), group: groups[i],
+      line: diffLine(self, s), arrived: !!seenAt && !!s.endedAt && Date.parse(s.endedAt) > Date.parse(seenAt), group: groups[i], answered: s.asked,
     };
   });
   const st = openState(counted);

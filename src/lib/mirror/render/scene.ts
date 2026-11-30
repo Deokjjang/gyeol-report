@@ -1,24 +1,29 @@
 /**
- * 하늘 장면(REDESIGN-01 1.1 · 1.8 · 1.9 · 2장) — 레이아웃에 상주하는 WebGLRenderer 하나. 「캔버스 하나, 화면 전환은 카메라 이동」.
+ * 하늘 장면(REDESIGN-01 1.1 · 1.8 · 1.9 · 2장 · 7장) — 레이아웃에 상주하는 WebGLRenderer 하나. 「캔버스 하나, 화면 전환은 카메라 이동」.
  *  - 내 측정(self): 어둠 → 첫 빛 → 답마다 빛이 모임(구름 → 제자리) → 17문항마다 단계 · 빅뱅 섬광 → 은하 탄생 → 집(home).
- *  - 하늘(sky): 내 은하 가운데(화면 짧은 변의 42%), 친구 은하는 layout.ts 무리 배치. 가까운 친구는 진짜 입자, 그 밖은 impostor.
- *  - 카메라: 임계 감쇠 스프링. 하늘 열기 = 먼 곳에서 1.6초 dolly-in + 친구 은하는 거리 순으로 0.6초씩 나타남, 은하 탭 = 0.8초 이동,
- *    새 친구 = 화면 밖에서 혜성 꼬리로 날아와 빛이 한 번 터지고 0.9초 동안 자람. 동작 줄이기 · low = 카메라 이동 대신 0.3초 페이드, 회전 · 반짝임 끔.
+ *  - 하늘(sky): 내 은하 가운데(화면 짧은 변의 38~45%), 친구 은하는 layout.ts 무리 배치 · 크기 등급(7.1). 가까운 친구는 진짜 입자, 그 밖은 impostor,
+ *    1 · 2단계의 회절 십자는 하늘에서 바로(CrossSprites).
+ *  - 자리(7.1): 배치는 내 은하 면(z = 0)의 화면 자리 · 화면 반지름을 준다. 은하를 하늘 기본 카메라에서 그 점을 지나는 시선 위 등급 깊이로 옮기고
+ *    크기를 원근만큼 거꾸로 키우므로, 기본 틀에서 화면 자리 · 지름이 배치 값 그대로다. 순위가 바뀌면 크기 · 깊이만 0.6초 동안 바뀌고
+ *    화면 자리는 그대로(이 화면 안에서는 처음 본 자리를 고정).
+ *  - 카메라: 임계 감쇠 스프링. 하늘 열기 = 먼 곳에서 1.6초 dolly-in + 친구 은하는 거리 순으로 0.6초씩 나타남, 은하 탭 = 0.8초 동안 짧은 변의 50%
+ *    (1단계는 십자 포함 45%)까지 다가가고 나머지 은하는 알파 0.45(닫으면 0.4초 동안 돌아옴), 새 친구 = 화면 밖에서 혜성 꼬리로 날아와 빛이 한 번 터지고
+ *    0.9초 동안 자람. 동작 줄이기 · low = 카메라 이동 대신 0.3초 페이드, 회전 · 반짝임 끔.
  *  - 예전 three 하늘(mirror/01 scene3d.ts, a0393008에서 지움)에서 가져온 것: three 동적 import · 컨텍스트 손실 때 2D로 덮기(SkyCanvas) ·
  *    지수 감쇠로 천천히 멈추는 값 · 프레임 평균으로 해상도 내리기(→ quality.ts 단계로) · 더하기 섞기 + depthWrite false 점 셰이더 틀.
- *  - 카드 렌더(2장): 같은 장면에서 카메라만 바꿔 오프스크린 타깃 → readPixels → 2D 캔버스(글자는 drawCard가 그 위에).
+ *  - 카드 렌더(2장 · 7.7): 같은 장면에서 카메라만 바꿔 오프스크린 타깃 → readPixels → 2D 캔버스(글자는 drawCard가 그 위에).
  */
 import type * as T from "three";
-import { galaxyGlow, galaxyParams, SKY_DRAW_MAX } from "../galaxy";
-import { FRIEND_RADIUS, ME_RADIUS, skyCoreY, skyLayout, type Placed } from "./layout";
-import { GalaxyMesh, type Shared, type Three } from "./galaxyMesh";
+import { galaxyGlow, galaxyParams, preGalaxyCrosses, SKY_DRAW_MAX, type GalaxyParams } from "../galaxy";
+import { C_MIN_PX, GALAXY_FILL, ME_RADIUS, SMALL_SKY, skyLayout, TIER_SIZE, type Placed } from "./layout";
+import { CrossSprites, GalaxyMesh, type Cross, type Shared, type Three } from "./galaxyMesh";
 import { BAKE_MS, Impostors, IMPOSTOR_MARGIN } from "./impostor";
-import { Starfield } from "./starfield";
+import { Starfield, type AvoidRect } from "./starfield";
 import { Post, type PostLib } from "./post";
 import { FrameMonitor, guessTier, lower, settleTier, StartProbe, TIERS, type Tier } from "./quality";
 
 export type SelfPhase = "dark" | "light" | "build" | "birth" | "home";
-export type SkyGalaxy = { key: string; seed: number; stage: number; group?: number | null; agree?: number | null };
+export type SkyGalaxy = { key: string; seed: number; stage: number; group?: number | null; agree?: number | null; /** 답한 개수(크기 등급 순위). */ answered?: number | null };
 export type SceneInput = {
   mode: "self" | "sky";
   phase: SelfPhase;
@@ -30,11 +35,15 @@ export type SceneInput = {
 };
 export type ShotFrame = "card" | "preview" | "galaxy";
 export type SceneStats = { tier: Tier; fps: number; friends: number; baked: number; real: number; frame: number };
+/** 카드 틀 결과(검사 · 보고용): 내 은하 지름 / 폭, 영역 밖 친구 수, 친구 화면 지름(px). */
+export type ShotInfo = { frame: ShotFrame; me: number; outside: number; friends: { key: string; tier: string; stage: number; px: number }[] };
 
 /** 화면 지름이 이 CSS px를 넘으면 진짜 입자로(0.3초 크로스페이드). 100 아래로 내려오면 다시 그림. */
 const REAL_AT = 120, REAL_OFF = 100, CROSS_S = 0.3, REAL_MAX = 4;
-/** 카드 · 미리보기에서 친구 은하 크기 배율(자리는 배치 그대로 — 모두 담으려 물러난 카메라에서도 은하로 보이게). */
-export const SHOT_FRIEND_SCALE = 1.6;
+/** 카드(7.7): 친구 크기 = 등급 × 1.6, 최소 22px(1080 폭 기준) · 하늘 영역 위 8% ~ 66%, 여백 6% · 내 은하 지름 ≥ 폭 28%. 1200×630은 여백 8%. */
+export const CARD_FRIEND = 1.6, CARD_MIN_PX = 22, CARD_SKY = { top: 0.08, bottom: 0.66, margin: 0.06, me: 0.28 } as const, PREVIEW_MARGIN = 0.08;
+/** 은하 탭(7.6): 짧은 변의 50%(1단계는 십자 포함 45%)까지 · 나머지 알파 0.45 · 돌아오기 0.4초. 순위 변화 크기 전환 0.6초(7.1). */
+const FOCUS = 0.5, FOCUS_STAR = 0.45, DIM = 0.45, DIM_S = 0.4, TIER_S = 0.6;
 /** 별 하나의 크기(은하 반지름 1 기준) — 세계 크기는 은하 반지름을 곱한다(가까이 가면 별도 같이 커진다). */
 const STAR = 0.012;
 const FOV = 40, TAN = Math.tan((FOV * Math.PI) / 360);
@@ -58,7 +67,24 @@ class Spring {
   }
 }
 
-type Friend = SkyGalaxy & { place: Placed; appearAt: number; shown: number; real: GalaxyMesh | null; realK: number; arrive: { start: number; from: T.Vector3 } | null; grow: number };
+/** 1 · 2단계 십자: 은하 좌표 자리를 원반 안 회전 · 기울기 · 화면 회전각으로 돌린 값(은하 반지름 1 기준) · 전체 길이 · 색. */
+type CrossOf = { ox: number; oy: number; oz: number; size: number; col: readonly [number, number, number]; gain: number; period: number };
+function crossesOf(p: GalaxyParams, stage: number): CrossOf[] {
+  const cs = Math.cos(p.spin), sn = Math.sin(p.spin), ct = Math.cos(p.tilt), st = Math.sin(p.tilt), cp = Math.cos(p.pa), sp = Math.sin(p.pa);
+  return preGalaxyCrosses(p, stage).map(c => {
+    const u = c.x * cs - c.y * sn, v0 = c.x * sn + c.y * cs, v = v0 * ct - c.z * st, w = v0 * st + c.z * ct;
+    return { ox: u * cp - v * sp, oy: u * sp + v * cp, oz: w, size: c.size, col: c.col, gain: c.gain, period: c.period };
+  });
+}
+
+type Friend = SkyGalaxy & {
+  /** 배치(지금 등급 크기 · 깊이). */ lay: Placed;
+  /** 화면 자리(내 은하 면) — 이 화면 안에서는 처음 본 자리 그대로. */ p0: { x: number; y: number };
+  /** 크기 · 깊이(순위가 바뀌면 0.6초 전환). */ size: { r: number; z: number; fr: number; fz: number; tr: number; tz: number; at: number };
+  /** 세계 자리 · 반지름(시선 위 깊이, 원근 거꾸로). */ place: { x: number; y: number; z: number; r: number; group: number };
+  crosses: CrossOf[]; crossKey: string;
+  appearAt: number; shown: number; real: GalaxyMesh | null; realK: number; arrive: { start: number; from: T.Vector3 } | null; grow: number; dim: number; alpha: number;
+};
 
 export class SkyScene {
   onTap: ((key: string) => void) | null = null;
@@ -72,9 +98,11 @@ export class SkyScene {
   private fieldReady = false;
   private post: Post;
   private impostors: Impostors;
+  private crosses: CrossSprites;
   private me: GalaxyMesh | null = null;
   private meSeed: number | null = null;
   private meHalo = false;
+  private meDim = 1;
   private friends = new Map<string, Friend>();
   private order: string[] = [];
   private input: SceneInput = { mode: "self", phase: "dark", center: null, answered: 0, total: 85, friends: [], solo: null, dim: false };
@@ -94,6 +122,7 @@ export class SkyScene {
   private comets!: T.Points;
   private cometGeo: T.BufferGeometry;
   private down: { x: number; y: number } | null = null;
+  private avoid: AvoidRect[] = [];
 
   constructor(THREE: Three, private readonly postLib: PostLib, private readonly canvas: HTMLCanvasElement, o: { reduce: boolean }) {
     this.THREE = THREE; this.reduce = o.reduce;
@@ -113,6 +142,8 @@ export class SkyScene {
     this.shared = { uTime: { value: 0 }, uPx: { value: 1000 }, uDpr: { value: 1 }, uTwinkle: { value: 1 }, uMotion: { value: this.reduce || !TIERS[this.tier].motion ? 0 : 1 } };
     this.impostors = new Impostors(THREE, this.renderer, TIERS[this.tier].tile, TIERS[this.tier].bake);
     this.scene.add(this.impostors.group);
+    this.crosses = new CrossSprites(THREE, this.shared);
+    this.scene.add(this.crosses.mesh);
     // 혜성 꼬리(새 친구 도착, 최대 5개 × 28점) + 도착 섬광(회절 십자).
     this.cometGeo = new THREE.BufferGeometry();
     const N = 5 * 29;
@@ -121,6 +152,7 @@ export class SkyScene {
     this.cometGeo.setAttribute("aSize", new THREE.BufferAttribute(new Float32Array(N), 1));
     this.cometGeo.setAttribute("aTw", new THREE.BufferAttribute(new Float32Array(N * 2), 2));
     this.cometGeo.setAttribute("aShape", new THREE.BufferAttribute(new Float32Array(N * 2), 2));
+    this.cometGeo.setAttribute("aFlag", new THREE.BufferAttribute(new Float32Array(N), 1));
     this.cometGeo.setDrawRange(0, 0);
     this.post = new Post(THREE, postLib, this.renderer, this.scene, this.camera, { width: 1, height: 1, dpr: 1, bloom: TIERS[this.tier].bloom });
     this.resize();
@@ -141,8 +173,9 @@ export class SkyScene {
     this.field = new Starfield(THREE, this.renderer, this.shared);
     this.scene.add(this.field.back, this.field.front);
     const spikeMat = (this.field.front.children.find(c => (c as T.Points).isPoints && ((c as T.Points).material as T.ShaderMaterial).uniforms.uMode.value === 2) as T.Points).material as T.ShaderMaterial;
-    const cometMat = spikeMat.clone(); cometMat.uniforms = { ...spikeMat.uniforms, uAlpha: { value: 1 }, uWorld: { value: 1 }, uMode: { value: 0 }, uSpike: spikeMat.uniforms.uSpike };
+    const cometMat = spikeMat.clone(); cometMat.uniforms = { ...spikeMat.uniforms, uAlpha: { value: 1 }, uWorld: { value: 1 }, uMode: { value: 0 }, uSpike: spikeMat.uniforms.uSpike, uMaxPx: { value: 1e4 } };
     this.comets = new THREE.Points(this.cometGeo, cometMat); this.comets.frustumCulled = false; this.comets.renderOrder = 6; this.scene.add(this.comets);
+    this.field.setAvoid(this.avoid, this.W, this.H);
     this.fieldReady = true;
   }
   private warmed = false;
@@ -186,13 +219,18 @@ export class SkyScene {
     if ((input.phase === "light" || input.phase === "home") && this.self.light === 0) this.self.light = 0.0001;
     if (input.phase === "light" && prev.phase === "dark") this.self.light = 0.0001;
     this.syncFriends(input);
-    if (prev.solo !== input.solo || prev.mode !== input.mode) this.reframe(prev.mode !== input.mode ? 0.8 : 0.8);
+    if (prev.solo !== input.solo || prev.mode !== input.mode) this.reframe(0.8);
     else if (prev.phase !== input.phase) this.reframe(0.8);
+  }
+  /** 글자 · 버튼 금지 구역(7.4, 캔버스 기준 CSS px). 밝기 상위 5% 별과 장식 십자를 24px 넓힌 범위에서 지운다. */
+  setAvoid(rects: readonly AvoidRect[]) {
+    this.avoid = rects.slice(0, 4);
+    if (this.fieldReady) this.field.setAvoid(this.avoid, this.W, this.H);
   }
   private buildMe() {
     if (this.meSeed === null) return;
     const p = galaxyParams(this.meSeed);
-    this.me = new GalaxyMesh(this.THREE, this.shared, p, { count: TIERS[this.tier].me, stage: 5, halo: this.input.center?.halo });
+    this.me = new GalaxyMesh(this.THREE, this.shared, p, { count: TIERS[this.tier].me, stage: 5, halo: this.input.center?.halo, rich: true });
     this.meHalo = !!this.input.center?.halo;
     this.me.root.scale.setScalar(ME_RADIUS); this.me.u.uStar.value = STAR * ME_RADIUS;
     this.scene.add(this.me.root);
@@ -201,20 +239,18 @@ export class SkyScene {
   private fit = { size: 0.42, coreY: 0.42 };
   /**
    * 하늘 틀 고르기: 내 은하 지름(짧은 변의 38~45%)과 세로 자리(0.32~0.46) 중 친구 은하가 화면 위 6% ~ 66%(이름 · 안내 · 물어보기 줄 위) 안에 가장 많이 들어오는 것.
-   * 같으면 크게, 그다음 0.42에 가깝게. 배치나 화면 크기가 바뀔 때만 다시 고른다.
+   * 같으면 크게, 그다음 0.42에 가깝게. 배치나 화면 크기가 바뀔 때만 다시 고른다. 친구 자리 · 크기는 내 은하 면 값이라 원근 없이 바로 잰다.
    */
   private skyFit() {
-    const L = this.layout, key = `${this.layoutKey}|${this.W}x${this.H}`;
-    if (!L || !L.friends.length) return { size: 0.42, coreY: skyCoreY([]) };
+    const key = `${this.layoutKey}|${this.W}x${this.H}`;
+    if (!this.friends.size) return { size: 0.42, coreY: 0.42 };
     if (key === this.fitKey) return this.fit;
-    const px = this.H / (2 * TAN);
     let best = { size: 0.42, coreY: 0.42, n: -1 };
     for (let size = 0.45; size >= 0.3799; size -= 0.01) for (let coreY = 0.32; coreY <= 0.4601; coreY += 0.01) {
-      const sc = (this.unit * size) / 2 / ME_RADIUS, D = px / sc, camY = -((0.5 - coreY) * this.H) / sc;
+      const s = (this.unit * size) / 2 / ME_RADIUS;
       let n = 0;
-      for (const f of L.friends) {
-        const d = D - f.z; if (d <= 0) continue;
-        const k = px / d, x = this.W / 2 + f.x * k, y = this.H / 2 - (f.y - camY) * k, r = f.r * k;
+      for (const f of this.friends.values()) {
+        const x = this.W / 2 + f.p0.x * s, y = this.H * coreY - f.p0.y * s, r = Math.max(f.size.tr * s, C_MIN_PX / 2);
         if (x - r > 0 && x + r < this.W && y - r > this.H * 0.06 && y + r < this.H * 0.66) n++;
       }
       const better = n > best.n || (n === best.n && (size > best.size + 1e-9 || (Math.abs(size - best.size) < 1e-9 && Math.abs(coreY - 0.42) < Math.abs(best.coreY - 0.42))));
@@ -223,25 +259,50 @@ export class SkyScene {
     this.fitKey = key; this.fit = { size: best.size, coreY: best.coreY };
     return this.fit;
   }
+  /** 하늘 기본 카메라: 내 은하 면 1단위 = s0 CSS px, 카메라 거리 Dc, 카메라 높이 camY. */
+  private skyCam() {
+    const fit = this.skyFit(), s0 = (this.unit * fit.size) / 2 / ME_RADIUS, Dc = this.H / (2 * TAN) / s0;
+    return { s0, Dc, camY: -((0.5 - fit.coreY) * this.H) / s0 };
+  }
+  /** 친구 은하 세계 자리: 기본 카메라에서 화면 자리(p0)를 지나는 시선 위 깊이 z, 반지름은 원근만큼 키운다(기본 틀 화면 지름 = 배치 값, 최소 14px). */
+  private placeAll() {
+    const { s0, Dc, camY } = this.skyCam();
+    for (const f of this.friends.values()) {
+      const z = f.size.z, k = (Dc - z) / Dc;
+      f.place.x = f.p0.x * k; f.place.y = camY + (f.p0.y - camY) * k; f.place.z = z; f.place.r = Math.max(f.size.r, C_MIN_PX / 2 / s0) * k; f.place.group = f.lay.group;
+    }
+  }
   private layoutKey = "";
   private layout: ReturnType<typeof skyLayout> | null = null;
   private syncFriends(input: SceneInput) {
     const list = input.friends.slice(0, SKY_DRAW_MAX), owner = input.center?.seed ?? 0;
-    // 배치는 자리에 영향을 주는 값(주인 · 순서 · 시드 · 무리 · 싱크로율)이 바뀔 때만 다시 계산한다(100개면 감속 폰에서 수십 ms — 화면 값이 바뀔 때마다 하지 않는다).
-    const key = `${owner}|${list.map(g => `${g.key}:${g.seed}:${g.group ?? ""}:${g.agree ?? ""}`).join(",")}`;
+    // 배치는 자리 · 크기에 영향을 주는 값(주인 · 순서 · 시드 · 무리 · 싱크로율 · 답한 개수)이 바뀔 때만 다시 계산한다(100개면 감속 폰에서 수십 ms).
+    const key = `${owner}|${list.map(g => `${g.key}:${g.seed}:${g.group ?? ""}:${g.agree ?? ""}:${g.answered ?? ""}`).join(",")}`;
     if (key !== this.layoutKey || !this.layout) { this.layout = skyLayout(owner, list); this.layoutKey = key; }
     const layout = this.layout, seen = new Set<string>();
     list.forEach((g, i) => {
-      const place = layout.friends[i]; seen.add(g.key);
+      const lay = layout.friends[i]; seen.add(g.key);
       let f = this.friends.get(g.key);
-      if (!f) { f = { ...g, place, appearAt: -1, shown: 0, real: null, realK: 0, arrive: null, grow: 1 }; this.friends.set(g.key, f); }
-      else if (f.stage !== g.stage && f.real) { f.real.dispose(); f.real = null; f.realK = 0; }
-      Object.assign(f, g, { place });
-      this.impostors.set(g.key, g.seed, g.stage, place, place.r);
+      if (!f) {
+        f = { ...g, lay, p0: { x: lay.x, y: lay.y }, size: { r: lay.r, z: lay.z, fr: lay.r, fz: lay.z, tr: lay.r, tz: lay.z, at: -1 }, place: { x: 0, y: 0, z: lay.z, r: lay.r, group: lay.group },
+          crosses: [], crossKey: "", appearAt: -1, shown: 0, real: null, realK: 0, arrive: null, grow: 1, dim: 1, alpha: 0 };
+        this.friends.set(g.key, f);
+      } else {
+        if (f.stage !== g.stage && f.real) { f.real.dispose(); f.real = null; f.realK = 0; }
+        // 순위(등급)가 바뀌면 크기 · 깊이만 0.6초 동안 — 화면 자리(p0)는 그대로.
+        if (Math.abs(lay.r - f.size.tr) > 1e-6 || Math.abs(lay.z - f.size.tz) > 1e-6) Object.assign(f.size, { fr: f.size.r, fz: f.size.z, tr: lay.r, tz: lay.z, at: this.t });
+        f.lay = lay;
+      }
+      Object.assign(f, g);
+      const ck = `${g.seed}:${g.stage}`;
+      if (f.crossKey !== ck) { f.crosses = crossesOf(galaxyParams(g.seed), g.stage); f.crossKey = ck; }
+      this.impostors.set(g.key, g.seed, g.stage, f.place, f.place.r);
     });
     for (const [k, f] of this.friends) if (!seen.has(k)) { f.real?.dispose(); this.impostors.remove(k); this.friends.delete(k); }
+    this.fitKey = "";
+    this.placeAll();
     // 굽는 순서: 내 은하에서 가까운 것부터(나타나는 순서와 같다).
-    this.order = [...this.friends.values()].sort((a, b) => Math.hypot(a.place.x, a.place.y) - Math.hypot(b.place.x, b.place.y)).map(f => f.key);
+    this.order = [...this.friends.values()].sort((a, b) => Math.hypot(a.p0.x, a.p0.y) - Math.hypot(b.p0.x, b.p0.y)).map(f => f.key);
   }
 
   // ---------- 카메라 ----------
@@ -259,7 +320,8 @@ export class SkyScene {
     if (solo === "center") return { x: 0, y: 0, z: 0, s: (this.unit * 0.27) / ME_RADIUS, coreY: 0.42 };
     const focus = this.focusKey ? (this.focusKey === "me" ? null : this.friends.get(this.focusKey)) : null;
     if (this.focusKey === "me") return { x: 0, y: 0, z: 0, s: (this.unit * 0.21 * 2.2) / ME_RADIUS, coreY: 0.44 };
-    if (focus) return { x: focus.place.x, y: focus.place.y, z: focus.place.z, s: (this.W * 0.3) / focus.place.r, coreY: 0.4 };
+    // 은하 탭(7.6): 그 은하 지름(1단계는 십자 끝에서 끝)이 짧은 변의 50%(1단계 45%)가 되게.
+    if (focus) return { x: focus.place.x, y: focus.place.y, z: focus.place.z, s: (this.unit * (focus.stage <= 1 ? FOCUS_STAR : FOCUS)) / (2 * focus.place.r), coreY: 0.4 };
     // 하늘 기본: 내 은하 지름 = 화면 짧은 변의 38~45%, 세로 자리 0.32~0.46 — 친구 은하가 가장 많이 화면 안(아래 이름 줄 위)에 들어오는 틀.
     const fit = this.skyFit();
     return { x: 0, y: 0, z: 0, s: (this.unit * fit.size) / 2 / ME_RADIUS, coreY: fit.coreY };
@@ -328,6 +390,7 @@ export class SkyScene {
     this.renderer.setPixelRatio(dpr); this.renderer.setSize(W, H, false);
     this.post.setSize(W, H, dpr);
     this.shared.uPx.value = H / (2 * TAN); this.shared.uDpr.value = dpr;
+    if (this.fieldReady) this.field.setAvoid(this.avoid, W, H);
     this.retarget(0.01); for (const s of Object.values(this.cam)) s.jump(s.target);
   };
   private applyTier(t: Tier) {
@@ -341,11 +404,14 @@ export class SkyScene {
     this.shared.uMotion.value = this.reduce || !spec.motion ? 0 : 1;
     this.onTier?.(t);
   }
+  /** 실기기 측정(7.8, ?fps=1): 최근 1초 프레임 시각. */
+  private times: number[] = [];
   private readonly frame = (now: number) => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.frame);
     const dtMs = now - this.last, dt = Math.min(0.05, dtMs / 1000); this.last = now; this.t += dt; this.frames++;
     this.fps = this.fps * 0.95 + (1000 / Math.max(1, dtMs)) * 0.05;
+    this.times.push(now); while (this.times.length > 2 && now - this.times[0] > 1000) this.times.shift();
     const settled = this.probe.push(dtMs);
     if (settled !== null) this.applyTier(settleTier(this.tier, settled));
     else if (this.frames > 150 && this.monitor.push(dtMs) && this.tier !== "low") this.applyTier(lower(this.tier));
@@ -358,6 +424,11 @@ export class SkyScene {
     const t2 = performance.now();
     if (t2 - t0 > 12 && this.slow.length < 40) this.slow.push({ at: Math.round(now), gap: Math.round(dtMs), update: Math.round(t1 - t0), render: Math.round(t2 - t1) });
   };
+  /** 친구 1단계 별 가장 작은 화면 지름(px, 내 은하 지름 D 기준) — 장식 십자 상한(7.4)의 기준. */
+  private minStarPx(D: number, minPx = C_MIN_PX, k = 1) {
+    const n = this.friends.size;
+    return n <= SMALL_SKY ? TIER_SIZE.S[0] * D * k : Math.max(TIER_SIZE.C[0] * D * k, minPx);
+  }
   private update(dt: number, until: number) {
     const I = this.input, k = this.self, c = this.cam;
     // 페이드(동작 줄이기 · low의 카메라 이동 대신).
@@ -384,8 +455,11 @@ export class SkyScene {
     this.tilt.x += (this.tilt.tx - this.tilt.x) * Math.min(1, dt / 0.25); this.tilt.y += (this.tilt.ty - this.tilt.y) * Math.min(1, dt / 0.25);
     if (TIERS[this.tier].motion && (this.tilt.x || this.tilt.y)) { const k = 18 / Math.exp(c.s.x); this.camera.position.x += this.tilt.x * k; this.camera.position.y += this.tilt.y * k; }
     if (this.fieldReady) { this.field.follow(this.camera, this.W / this.H); this.field.setAlpha(k.field); }
+    const sky = I.mode === "sky", dimStep = (dt * (1 - DIM)) / DIM_S, dimTo = (v: number, to: number) => v + Math.max(-dimStep, Math.min(dimStep, to - v));
+    // 나머지 은하 흐리게(은하 탭) — 내 은하도.
+    this.meDim = dimTo(this.meDim, sky && this.focusKey && this.focusKey !== "me" ? DIM : 1);
     // 내 은하.
-    const me = this.me, sky = I.mode === "sky";
+    const me = this.me;
     if (me) {
       if (!me.ready) me.fill(until);
       const stage = Math.floor(I.answered / 17), born = I.phase === "home" || sky ? 1 : k.born;
@@ -399,20 +473,29 @@ export class SkyScene {
       const soloOther = sky && I.solo && I.solo !== "center";
       // 카메라가 지금 보는 거리보다 훨씬 가까운 은하는 흐리게(친구 은하로 다가가거나 돌아오는 중에 내 은하가 화면 한쪽에 거대하게 번지지 않게 — 친구 은하와 같은 규칙).
       const meNear = nearFade(this.camera.position.z, 0, this.shared.uPx.value / Math.exp(c.s.x));
-      me.u.uAlpha.value = (hidden || soloOther ? 0 : 1) * meNear * (I.mode === "self" ? k.light : 1) * (sky && this.openedAt >= 0 ? clamp01((this.t - this.openedAt) / 0.4) : 1) * (I.mode === "self" && I.phase === "build" ? 0.75 + Math.max(-0.3, k.pulse) * 0.35 : 1) * me.progress;
+      me.u.uAlpha.value = (hidden || soloOther ? 0 : 1) * meNear * this.meDim * (I.mode === "self" ? k.light : 1) * (sky && this.openedAt >= 0 ? clamp01((this.t - this.openedAt) / 0.4) : 1) * (I.mode === "self" && I.phase === "build" ? 0.75 + Math.max(-0.3, k.pulse) * 0.35 : 1) * me.progress;
       me.setGlow((gather >= 1 ? 1 : easeInOut(Math.max(0, (gather - 0.4) / 0.6))) * me.u.uAlpha.value);
       me.setHaloAlpha(k.halo * me.u.uAlpha.value);
     }
-    // 친구 은하.
+    // 친구 은하: 크기 · 깊이 전환(0.6초) → 세계 자리.
+    for (const f of this.friends.values()) {
+      const z = f.size;
+      if (z.at >= 0) { const u = clamp01((this.t - z.at) / TIER_S), e = easeInOut(u); z.r = z.fr + (z.tr - z.fr) * e; z.z = z.fz + (z.tz - z.fz) * e; if (u >= 1) z.at = -1; }
+    }
+    if (sky) this.placeAll();
     const camPos = this.camera.position, pxAtDepth = (z: number) => this.shared.uPx.value / Math.max(0.05, camPos.z - z), viewD = this.shared.uPx.value / Math.exp(c.s.x);
+    // 장식 십자 크기 상한(7.4): 친구 1단계 별 가장 작은 것의 70%(지금 카메라의 내 은하 지름 기준).
+    if (this.fieldReady) this.field.setSpikeMax(0.7 * this.minStarPx(2 * ME_RADIUS * pxAtDepth(0)));
     const bakeVisible = (key: string) => { const f = this.friends.get(key); if (!f) return false; const [x, y] = this.project(new this.THREE.Vector3(f.place.x, f.place.y, f.place.z)), m = f.place.r * pxAtDepth(f.place.z) * IMPOSTOR_MARGIN; return x > -m && x < this.W + m && y > -m && y < this.H + m && camPos.z > f.place.z; };
     if (sky && this.warmed) for (const key of this.impostors.bake(until, this.order, bakeVisible)) { const f = this.friends.get(key); if (f && f.appearAt < this.t) f.appearAt = Math.max(f.appearAt, this.t); }
     let comet = 0;
     const cp = this.cometGeo.getAttribute("position") as T.BufferAttribute, cc = this.cometGeo.getAttribute("aColor") as T.BufferAttribute, cs = this.cometGeo.getAttribute("aSize") as T.BufferAttribute;
     let realCount = 0, live = 0;
+    const crossList: Cross[] = [];
     for (const f of this.friends.values()) if (f.real) live++;
     for (const f of this.friends.values()) {
-      if (!sky) { this.impostors.setAlpha(f.key, 0); if (f.real) f.real.u.uAlpha.value = 0; continue; }
+      f.dim = dimTo(f.dim, this.focusKey && this.focusKey !== f.key && this.focusKey !== "me" ? DIM : 1);
+      if (!sky) { this.impostors.setAlpha(f.key, 0); if (f.real) f.real.u.uAlpha.value = 0; f.alpha = 0; continue; }
       const baked = this.impostors.has(f.key);
       // 나타나기(거리 순 0.6초) · 숨기기(다른 은하만 크게 볼 때) · 카메라보다 가까운 은하는 흐리게(초점 이동 중 화면 가득 번지지 않게).
       if (f.appearAt < 0) f.appearAt = this.t;
@@ -437,7 +520,8 @@ export class SkyScene {
         const u = clamp01((this.t - this.settleAnim.start) / (this.settleAnim.ms / 1000));
         if (u >= 1) { const done = this.settleAnim.onDone; this.settleAnim = null; done?.(); }
       }
-      const alpha = appear * soloHide * near * (this.focusKey && this.focusKey !== f.key && this.focusKey !== "me" ? 0.55 : 1);
+      const alpha = appear * soloHide * near * f.dim;
+      f.alpha = alpha;
       // 화면 지름 → 진짜 입자로 바꾸기(0.3초 크로스페이드).
       const diam = 2 * f.place.r * pxAtDepth(f.place.z) * scale;
       const wantReal = alpha > 0 && (diam > REAL_AT || (f.real !== null && diam > REAL_OFF)) && (f.real !== null || live < REAL_MAX) && (f.key === this.focusKey || f.key === I.solo || !this.focusKey || diam > REAL_AT * 1.5);
@@ -445,14 +529,18 @@ export class SkyScene {
       if (f.real) {
         f.real.fill(until);
         f.realK = clamp01(f.realK + ((wantReal && f.real.ready ? 1 : -1) * dt) / CROSS_S);
-        f.real.root.position.set(pos.x, pos.y, pos.z); f.real.root.scale.setScalar(f.place.r * Math.max(0.001, scale));
+        f.real.root.position.set(pos.x, pos.y, pos.z); f.real.root.scale.setScalar(f.place.r * Math.max(0.001, scale)); f.real.u.uStar.value = STAR * f.place.r;
         f.real.u.uAlpha.value = alpha * f.realK * f.real.progress; f.real.setGlow(alpha * f.realK);
         if (!wantReal && f.realK <= 0) { f.real.dispose(); f.real = null; }
         else realCount++;
       }
       this.impostors.setPos(f.key, pos, f.place.r * Math.max(0.001, scale));
       this.impostors.setAlpha(f.key, alpha * (1 - f.realK) * (scale > 0 ? 1 : 0));
+      // 1 · 2단계 십자: 그림(impostor)이 구워진 뒤부터, 은하와 같은 알파 · 크기(자라는 중이면 함께).
+      const ca = baked || f.real ? alpha * (scale > 0 ? 1 : 0) : 0, R = f.place.r * scale;
+      if (ca > 0.002) for (const x of f.crosses) crossList.push({ x: pos.x + x.ox * R, y: pos.y + x.oy * R, z: pos.z + x.oz * R, size: x.size * R, r: x.col[0] * x.gain, g: x.col[1] * x.gain, b: x.col[2] * x.gain, period: x.period, alpha: ca });
     }
+    this.crosses.update(crossList);
     if (comet) { cp.needsUpdate = true; cc.needsUpdate = true; cs.needsUpdate = true; }
     this.cometGeo.setDrawRange(0, comet);
     this.realCount = realCount;
@@ -499,43 +587,81 @@ export class SkyScene {
     if (best) this.onTap(best);
   };
 
-  // ---------- 카드 렌더(2장) ----------
+  // ---------- 카드 렌더(2장 · 7.7) ----------
   /**
-   * 같은 장면에서 카메라만 바꿔 그린다. card = 세로 1080×1920(내 은하 가운데, 친구 은하 전부 · 배경 별 · 먼 은하, 아래 글자 자리 비움) ·
-   * preview = 1200×630 · galaxy = 내 은하만(사진 카드 오른쪽 위, 검은 바탕 — 밝게 겹치기로 합성).
+   * 같은 장면에서 카메라만 바꿔 그린다.
+   *  - card = 세로 1080×1920: 하늘 영역(위 8% ~ 66%)에 내 은하 + 친구 전부를 감싸는 상자를 여백 6%로 맞춘다(내 은하 지름 ≥ 폭 28%).
+   *    친구 크기 = 등급 × 1.6, 최소 22px(1080 폭 기준). 배경 별 · 먼 은하도. avoid = 위 줄 · 글자 블록(출력 px) — 밝은 별 · 십자를 지운다.
+   *  - preview = 1200×630: 같은 상자를 화면 전체에 여백 8%로(글자 없음).
+   *  - galaxy = 내 은하만, 투명 바탕(알파 = 가장 밝은 채널, 색은 그 알파로 나눈 값 — 사진 위에 screen으로 합성해도 어두워지지 않는다). 은하 지름 = 폭 × GALAXY_FILL.
    */
-  shot(frame: ShotFrame, width: number, height: number): HTMLCanvasElement {
+  shot(frame: ShotFrame, width: number, height: number, o: { avoid?: readonly AvoidRect[] } = {}): HTMLCanvasElement {
     // 별 크기 기준 화면 폭: 카드 = 폰(390), 미리보기 = 메신저 큰 미리보기(600), 내 은하만 = 그림 그대로.
     const THREE = this.THREE, r = this.renderer, cssW = frame === "galaxy" ? width : frame === "preview" ? 600 : 390, dpr = width / cssW, cssH = height / dpr;
     // 굽기 · 채우기를 끝낸다(한 번 긴 프레임 — 공유 시트를 열 때만).
     this.me?.fill(Infinity);
     this.impostors.bake(Infinity, this.order, () => true, true);
-    const cam = new THREE.PerspectiveCamera(FOV, width / height, 0.05, 800);
     this.addField();
-    const keepPx = this.shared.uPx.value, keepDpr = this.shared.uDpr.value, keepField = this.field.back.visible, keepFront = this.field.front.visible, keepComets = this.comets.visible;
+    if (this.input.mode === "sky") this.placeAll();
+    const cam = new THREE.PerspectiveCamera(FOV, width / height, 0.05, 800);
+    const keepPx = this.shared.uPx.value, keepDpr = this.shared.uDpr.value, keepField = this.field.back.visible, keepFront = this.field.front.visible, keepComets = this.comets.visible, keepCross = this.crosses.mesh.visible;
     this.shared.uPx.value = cssH / (2 * TAN); this.shared.uDpr.value = dpr;
-    const all = [...this.friends.values()];
+    const all = [...this.friends.values()], F = height / (2 * TAN);
     const hidden = new Map<string, number>();
-    if (frame === "galaxy") { this.field.back.visible = false; this.field.front.visible = false; for (const f of all) this.impostors.setAlpha(f.key, 0); }
-    else for (const f of all) { this.impostors.setPos(f.key, f.place, f.place.r * SHOT_FRIEND_SCALE); this.impostors.setAlpha(f.key, 1); if (f.real) { hidden.set(f.key, f.real.u.uAlpha.value); f.real.u.uAlpha.value = 0; } }
-    this.field.setFront(frame === "galaxy" ? 0 : 0.55);
-    this.comets.visible = false;
+    for (const f of all) if (f.real) { hidden.set(f.key, f.real.u.uAlpha.value); f.real.u.uAlpha.value = 0; }
     const me = this.me, keep = me ? { a: me.u.uAlpha.value, g: me.u.uGather.value } : null;
     if (me) { me.u.uAlpha.value = 1; me.u.uGather.value = 1; me.setFraction(1); me.setGlow(1); }
-    // 틀 맞추기: 내 은하는 가로 가운데, 모든 은하(반지름 원)가 상자 안에 들어오는 가장 가까운 거리.
-    const box = frame === "card" ? { l: 0.04, r: 0.96, t: 0.1, b: 0.72 } : frame === "preview" ? { l: 0.05, r: 0.95, t: 0.08, b: 0.92 } : { l: 0.04, r: 0.96, t: 0.04, b: 0.96 };
-    const items = [{ x: 0, y: 0, z: 0, r: ME_RADIUS * 1.05 }, ...(frame === "galaxy" ? [] : all.map(f => ({ x: f.place.x, y: f.place.y, z: f.place.z, r: f.place.r * SHOT_FRIEND_SCALE * 1.1 })))];
-    const coreY = (box.t + box.b) / 2, fits = (s: number) => {
-      this.placeCamera(cam, width, height, { x: 0, y: 0, z: 0, s, coreY });
-      return items.every(it => {
-        const v = new THREE.Vector3(it.x, it.y, it.z).project(cam), d = cam.position.z - it.z; if (d <= 0) return false;
-        const rad = (it.r * (cssH / (2 * TAN))) / d / cssH, x = v.x * 0.5 + 0.5, y = -v.y * 0.5 + 0.5;
-        return x - rad * (height / width) >= box.l && x + rad * (height / width) <= box.r && y - rad >= box.t && y + rad <= box.b;
-      });
-    };
-    let lo = 1, hi = (cssW * 0.5) / ME_RADIUS;
-    for (let i = 0; i < 30; i++) { const mid = Math.sqrt(lo * hi); if (fits(mid)) lo = mid; else hi = mid; }
-    this.placeCamera(cam, width, height, { x: 0, y: 0, z: 0, s: lo, coreY });
+    const info: ShotInfo = { frame, me: 0, outside: 0, friends: [] };
+    if (frame === "galaxy") {
+      this.field.back.visible = false; this.field.front.visible = false; this.crosses.mesh.visible = false;
+      for (const f of all) this.impostors.setAlpha(f.key, 0);
+      this.placeCamera(cam, width, height, { x: 0, y: 0, z: 0, s: (GALAXY_FILL * width) / (2 * ME_RADIUS), coreY: 0.5 });
+      info.me = GALAXY_FILL;
+    } else {
+      // 틀 맞추기: 배율 s(출력 px / 세계 단위, 내 은하 면)마다 카메라를 상자 가운데로 옮겨 가며 상자가 영역에 들어가는 가장 큰 s.
+      const region = frame === "card" ? { x0: 0, x1: width, y0: CARD_SKY.top * height, y1: CARD_SKY.bottom * height } : { x0: 0, x1: width, y0: 0, y1: height };
+      const m = frame === "card" ? CARD_SKY.margin : PREVIEW_MARGIN, rw = region.x1 - region.x0, rh = region.y1 - region.y0, inW = rw * (1 - 2 * m), inH = rh * (1 - 2 * m);
+      const coreY = (region.y0 + region.y1) / 2 / height, minPx = (CARD_MIN_PX * width) / 1080;
+      const sizeOf = (f: Friend, s: number) => Math.max((f.lay.ratio * 2 * ME_RADIUS * s * CARD_FRIEND) / 2, minPx / 2);
+      const frameAt = (s: number) => {
+        let bx = 0, by = 0, fits = false;
+        for (let it = 0; it < 3; it++) {
+          // 카메라(bx, camY, D): 내 은하 면의 점은 화면 (W/2 + (x − bx)·s, H/2 − (y − camY)·s), 깊이 z는 원근 F/(D − z).
+          const D = F / s, camY = by - ((0.5 - coreY) * height) / s, mx = width / 2 - bx * s, my = height / 2 + camY * s, mr = ME_RADIUS * 1.05 * s;
+          let x0 = mx - mr, x1 = mx + mr, y0 = my - mr, y1 = my + mr;
+          for (const f of all) {
+            const k = F / Math.max(0.05, D - f.place.z), x = width / 2 + (f.place.x - bx) * k, y = height / 2 - (f.place.y - camY) * k, rr = sizeOf(f, s);
+            x0 = Math.min(x0, x - rr); x1 = Math.max(x1, x + rr); y0 = Math.min(y0, y - rr); y1 = Math.max(y1, y + rr);
+          }
+          fits = x1 - x0 <= inW && y1 - y0 <= inH;
+          bx += ((x0 + x1) / 2 - (region.x0 + region.x1) / 2) / s; by -= ((y0 + y1) / 2 - (region.y0 + region.y1) / 2) / s;
+        }
+        return { bx, by, fits };
+      };
+      let lo = 1, hi = width;
+      for (let i = 0; i < 32; i++) { const mid = Math.sqrt(lo * hi); if (frameAt(mid).fits) lo = mid; else hi = mid; }
+      // 카드는 내 은하 지름 ≥ 폭 28%(상자가 더 크면 영역 밖 친구 수를 남긴다 — 배치 경계가 이 경우를 막는다).
+      const s = frame === "card" ? Math.max(lo, (CARD_SKY.me * width) / (2 * ME_RADIUS)) : lo, at = frameAt(s);
+      this.placeCamera(cam, width, height, { x: at.bx, y: at.by, z: 0, s, coreY });
+      const Dcam = F / s;
+      // 친구 크기: 카드 카메라에서 화면 반지름이 등급 × 1.6(최소 22px)이 되도록 세계 반지름을 다시 잡는다.
+      const crossList: Cross[] = [];
+      for (const f of all) {
+        const k = F / Math.max(0.05, Dcam - f.place.z), rr = sizeOf(f, s), R = rr / k;
+        this.impostors.setPos(f.key, f.place, R); this.impostors.setAlpha(f.key, 1);
+        for (const x of f.crosses) crossList.push({ x: f.place.x + x.ox * R, y: f.place.y + x.oy * R, z: f.place.z + x.oz * R, size: x.size * R, r: x.col[0] * x.gain, g: x.col[1] * x.gain, b: x.col[2] * x.gain, period: x.period, alpha: 1 });
+        const [sx, sy] = this.project(new THREE.Vector3(f.place.x, f.place.y, f.place.z), cam, width, height);
+        const out = sx - rr < region.x0 || sx + rr > region.x1 || sy - rr < region.y0 || sy + rr > region.y1;
+        info.friends.push({ key: f.key, tier: f.lay.tier, stage: f.stage, px: Math.round(2 * rr) }); if (out) info.outside++;
+      }
+      this.crosses.update(crossList);
+      info.me = (2 * ME_RADIUS * s) / width;
+      // 장식 십자 상한 · 금지 구역(출력 px → CSS px).
+      this.field.setSpikeMax((0.7 * this.minStarPx(2 * ME_RADIUS * s, minPx, CARD_FRIEND)) / dpr);
+      this.field.setAvoid((o.avoid ?? []).map(q => [q[0] / dpr, q[1] / dpr, q[2] / dpr, q[3] / dpr] as const), cssW, cssH);
+    }
+    this.field.setFront(frame === "galaxy" ? 0 : 0.55);
+    this.comets.visible = false;
     this.field.follow(cam, width / height);
     const rt = new THREE.WebGLRenderTarget(width, height, { type: THREE.UnsignedByteType, depthBuffer: false });
     const post = new Post(THREE, this.postLib, r, this.scene, cam, { width, height, dpr: 1, bloom: frame === "galaxy" ? 0.5 : 1 });
@@ -546,32 +672,91 @@ export class SkyScene {
     r.readRenderTargetPixels(rt, 0, 0, width, height, px);
     r.setRenderTarget(keepRT);
     post.dispose(); rt.dispose();
-    // 되돌리기.
-    this.shared.uPx.value = keepPx; this.shared.uDpr.value = keepDpr; this.field.back.visible = keepField; this.field.front.visible = keepFront; this.comets.visible = keepComets; this.field.setFront(1);
+    // 되돌리기(친구 자리 · 크기 · 십자는 다음 프레임 update가 다시 쓴다).
+    this.shared.uPx.value = keepPx; this.shared.uDpr.value = keepDpr; this.field.back.visible = keepField; this.field.front.visible = keepFront; this.comets.visible = keepComets; this.crosses.mesh.visible = keepCross; this.field.setFront(1);
+    this.field.setAvoid(this.avoid, this.W, this.H);
     if (me && keep) { me.u.uAlpha.value = keep.a; me.u.uGather.value = keep.g; }
     for (const [key, a] of hidden) { const f = this.friends.get(key); if (f?.real) f.real.u.uAlpha.value = a; }
     this.field.follow(this.camera, this.W / this.H);
-    // 아래위 뒤집어 2D 캔버스로.
+    this.lastShot = info;
+    // 아래위 뒤집어 2D 캔버스로. 내 은하만은 투명 바탕(알파 = 가장 밝은 채널).
     const out = document.createElement("canvas"); out.width = width; out.height = height;
     const ctx = out.getContext("2d")!, img = ctx.createImageData(width, height), row = width * 4;
     for (let y = 0; y < height; y++) img.data.set(px.subarray((height - 1 - y) * row, (height - y) * row), y * row);
+    if (frame === "galaxy") {
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) { const a = Math.max(d[i], d[i + 1], d[i + 2]); if (a) { d[i] = Math.round((d[i] * 255) / a); d[i + 1] = Math.round((d[i + 1] * 255) / a); d[i + 2] = Math.round((d[i + 2] * 255) / a); } d[i + 3] = a; }
+    }
     ctx.putImageData(img, 0, 0);
     return out;
   }
+  lastShot: ShotInfo | null = null;
 
   readonly slow: { at: number; gap: number; update: number; render: number }[] = [];
   stats(): SceneStats { return { tier: this.tier, fps: Math.round(this.fps), friends: this.friends.size, baked: [...this.friends.keys()].filter(k => this.impostors.has(k)).length, real: this.realCount, frame: this.frames }; }
+  /** 실기기 측정(7.8): 최근 1초 fps · 가장 긴 프레임(ms) · 품질 단계 · 그리는 DPR / 기기 DPR. */
+  meter() {
+    const t = this.times, n = t.length;
+    let max = 0; for (let i = 1; i < n; i++) max = Math.max(max, t[i] - t[i - 1]);
+    const span = n > 1 ? t[n - 1] - t[0] : 0;
+    return { fps: span > 0 ? Math.round(((n - 1) * 1000) / span) : 0, max: Math.round(max), tier: this.tier, dpr: this.renderer.getPixelRatio(), device: devicePixelRatio || 1 };
+  }
+  /** 검사(?probe): 친구 은하 화면 지름(CSS px, 지금 카메라) · 등급 · 단계와 내 은하 지름. */
+  sizes() {
+    const camZ = this.camera.position.z, px = (z: number) => this.shared.uPx.value / Math.max(0.05, camZ - z);
+    return { me: 2 * ME_RADIUS * px(0), friends: [...this.friends.values()].map(f => ({ key: f.key, tier: f.lay.tier, stage: f.stage, answered: f.answered ?? 0, agree: f.agree ?? null, z: +f.place.z.toFixed(2), px: 2 * f.place.r * px(f.place.z), xy: this.project(new this.THREE.Vector3(f.place.x, f.place.y, f.place.z)) })) };
+  }
+  /** 검사(?probe): 금지 구역 안에 보이는 밝은 별 · 십자 수(셰이더와 같은 판정 — 24px 넓힌 사각형 안의 점). */
+  avoidCheck() {
+    if (!this.fieldReady) return null;
+    const rects = this.field.avoidRects(), v = new this.THREE.Vector3();
+    let inside = 0, total = 0;
+    for (const p of this.field.flagged()) {
+      v.fromBufferAttribute(p.layer.geometry.getAttribute("position") as T.BufferAttribute, p.index); p.layer.localToWorld(v);
+      const [x, y] = this.project(v);
+      if (x < 0 || y < 0 || x > this.W || y > this.H) continue;
+      total++;
+      if (rects.some(q => x >= q[0] && x <= q[2] && y >= q[1] && y <= q[3])) inside++;
+    }
+    return { rects, visibleFlagged: total, insideZones: inside };
+  }
+
+  /**
+   * 검사(?probe, 7.4 픽셀 증명): 지금 카메라로 장면을 두 번 그린다(블룸 없이) — ① 지금 금지 구역, ② 화면 전체를 금지 구역으로(표시된 별 · 십자를 모두 끔).
+   * 금지 구역(24px 넓힌 사각형) 안에서 ①과 ②가 같으면 그 안에 밝기 상위 5% 별 · 십자의 빛이 하나도 없다는 뜻. 다른 픽셀 수 · 가장 큰 차이(0~255)를 돌려준다.
+   */
+  zoneTest(control = false) {
+    if (!this.fieldReady) return null;
+    const THREE = this.THREE, r = this.renderer, dpr = r.getPixelRatio(), w = Math.round(this.W * dpr), h = Math.round(this.H * dpr);
+    const rects = this.field.avoidRects(), grab = () => {
+      const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.UnsignedByteType, depthBuffer: false }), px = new Uint8Array(w * h * 4), prev = r.getRenderTarget();
+      r.setRenderTarget(rt); r.setClearColor(0x000000, 1); r.clear(); r.render(this.scene, this.camera); r.readRenderTargetPixels(rt, 0, 0, w, h, px); r.setRenderTarget(prev); rt.dispose();
+      return px;
+    };
+    // control = 대조군: ①을 금지 구역 없이 그린다(검사가 실제로 차이를 잡는지).
+    if (control) this.field.setAvoid([], this.W, this.H);
+    const a = grab();
+    this.field.setAvoid([[-1e4, -1e4, 1e4, 1e4]], this.W, this.H);
+    const b = grab();
+    this.field.setAvoid(this.avoid, this.W, this.H);
+    let diff = 0, max = 0, area = 0;
+    for (const q of rects) {
+      const x0 = Math.max(0, Math.floor(q[0] * dpr)), x1 = Math.min(w, Math.ceil(q[2] * dpr)), y0 = Math.max(0, Math.floor(q[1] * dpr)), y1 = Math.min(h, Math.ceil(q[3] * dpr));
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+        const i = ((h - 1 - y) * w + x) * 4, d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]));
+        area++; if (d > 0) { diff++; max = Math.max(max, d); }
+      }
+    }
+    return { rects, area, diffPixels: diff, maxDiff: max };
+  }
 
   dispose() {
     this.disposed = true; cancelAnimationFrame(this.raf);
     removeEventListener("resize", this.resize); removeEventListener("deviceorientation", this.onTilt);
     this.canvas.removeEventListener("pointerdown", this.onDown); this.canvas.removeEventListener("pointerup", this.onUp);
     this.me?.dispose(); for (const f of this.friends.values()) f.real?.dispose();
-    this.impostors.dispose(); this.post.dispose(); this.cometGeo.dispose();
+    this.impostors.dispose(); this.crosses.dispose(); this.post.dispose(); this.cometGeo.dispose();
     if (this.fieldReady) { this.field.dispose(); (this.comets.material as T.Material).dispose(); }
     this.renderer.dispose();
   }
 }
-
-/** 친구 은하 기본 반지름(2D 대체가 같은 크기로 그리게). */
-export const FRIEND_R = FRIEND_RADIUS;

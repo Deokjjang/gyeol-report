@@ -243,9 +243,9 @@ export function SkyScreen({ initial, name, guide, covered, quiet, onAccount, onR
 }) {
   return <section className={s.scene} data-mirror-screen="sky" inert={covered} style={covered ? { visibility: "hidden" } : undefined}><div className={s.wrap}>
     <div className={s.hbar}><Wordmark size="sm" /><button className={s.icon} type="button" aria-label="계정" onClick={onAccount} data-account>{initial}</button></div>
-    <div className={s.skyMid} style={quiet ? { visibility: "hidden" } : undefined}><button className={s.myName} type="button" onClick={onRecord} data-my-name>{name} ›</button></div>
-    <p className={s.guide} data-guide style={quiet ? { visibility: "hidden" } : undefined}>{guide}</p>
-    <button className={cx(s.cta, s.press)} type="button" onClick={onAsk} data-ask>물어보기</button>
+    <div className={s.skyMid} style={quiet ? { visibility: "hidden" } : undefined}><button className={s.myName} type="button" onClick={onRecord} data-my-name data-sky-avoid>{name} ›</button></div>
+    <p className={s.guide} data-guide data-sky-avoid style={quiet ? { visibility: "hidden" } : undefined}>{guide}</p>
+    <button className={cx(s.cta, s.press)} type="button" onClick={onAsk} data-ask data-sky-avoid>물어보기</button>
   </div></section>;
 }
 

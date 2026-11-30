@@ -12,7 +12,7 @@ import { ME_RADIUS, skyCoreY, skyLayout } from "../../../lib/mirror/render/layou
 import s from "../mirror.module.css";
 
 /** 은하 하나. center = 가운데(주인), 그 밖은 도착 순서. stage 1~5. group · agree = 무리 배치(layout.ts). */
-export type FieldGalaxy = { key: string; seed: number; stage: number; center?: boolean; halo?: boolean; group?: number | null; agree?: number | null };
+export type FieldGalaxy = { key: string; seed: number; stage: number; center?: boolean; halo?: boolean; group?: number | null; agree?: number | null; answered?: number | null };
 export type FieldHandle = {
   /** 이 은하가 화면 가운데 크게에서 제자리로 날아가 앉는다(ms). */ settle(key: string, ms: number, onDone?: () => void): void;
   /** 마지막 방문 뒤 온 은하들: 0.3초 간격 · 최대 5개만 날아온다. */ arrive(keys: readonly string[]): void;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dustCount, fillParticles, galaxyDistance, galaxyGlow, galaxyParams, galaxyStars, galaxySvg, GALAXY_KINDS, lightCount, makeParticles, paintStars, PALETTE, PK, pickDiverseSeed } from "../../../src/lib/mirror/galaxy";
+import { dustCount, fillParticles, galaxyDistance, galaxyGlow, galaxyParams, galaxyStars, galaxySvg, GALAXY_KINDS, lightCount, makeParticles, paintStars, PALETTE, PK, pickDiverseSeed, preGalaxy, preGalaxyCrosses } from "../../../src/lib/mirror/galaxy";
+import { DISTANT_COLORS, SPIKE_BRIGHT, SPIKE_COUNT } from "../../../src/lib/mirror/render/starfield";
 import { hash32 } from "../../../src/lib/mirror/hash";
 
 describe("절차적 은하", () => {
@@ -127,5 +128,57 @@ describe("절차적 은하", () => {
     const svg = galaxySvg(E[0].seed, 300, { count: 300 });
     expect(svg.match(/<ellipse /g)).toHaveLength(2);
     expect(svg).toContain(`rotate(${+(E[0].pa * 180 / Math.PI).toFixed(1)} `);
+  });
+});
+
+describe("1 · 2단계 그림 · 타원 금색 · 배경 색(REDESIGN-01 7.3 · 7.4 · 7.5)", () => {
+  const seeds = Array.from({ length: 40 }, (_, i) => hash32(`pre${i}`));
+  it("1단계 「별」: 가운데 흰 심(입자 0) + 흰빛 + 팔레트 주색 후광, 반짝임 4~7초, 십자 하나(전체 길이 = 은하 지름 2)", () => {
+    for (const seed of seeds) {
+      const p = galaxyParams(seed), n = lightCount(3500, 1), b = makeParticles(n), pre = preGalaxy(p);
+      fillParticles(p, b, 0, n, { stage: 1 });
+      expect([b.pos[0], b.pos[1], b.pos[2]]).toEqual([0, 0, 0]);
+      expect([b.col[0], b.col[1], b.col[2]].every(c => c === b.col[0])).toBe(true); // 흰 심
+      expect(pre.period).toBeGreaterThanOrEqual(4); expect(pre.period).toBeLessThanOrEqual(7);
+      let r = 0; for (let i = 0; i < n; i++) r = Math.max(r, Math.hypot(b.pos[i * 3], b.pos[i * 3 + 1], b.pos[i * 3 + 2]));
+      expect(r).toBeLessThan(0.8); // 빛은 가운데, 끝까지 닿는 것은 십자
+      const c = preGalaxyCrosses(p, 1);
+      expect(c).toHaveLength(1); expect(c[0]).toMatchObject({ x: 0, y: 0, z: 0, size: 2, period: pre.period });
+    }
+  });
+  it("2단계 「성단」: 별 40~80개(반지름 고르게 = 밀도 r⁻²) + 밝은 심 + 빛무리, 작은 십자 2~4개는 그 별 입자 자리", () => {
+    for (const seed of seeds) {
+      const p = galaxyParams(seed), pre = preGalaxy(p), n = lightCount(3500, 2), b = makeParticles(n);
+      fillParticles(p, b, 0, n, { stage: 2 });
+      expect(pre.stars).toBeGreaterThanOrEqual(40); expect(pre.stars).toBeLessThanOrEqual(80);
+      const rad = Array.from({ length: pre.stars }, (_, k) => { const j = (k + 1) * 3; return Math.hypot(b.pos[j], b.pos[j + 1], b.pos[j + 2]); });
+      expect(Math.max(...rad)).toBeLessThanOrEqual(0.85 + 1e-6);
+      for (let k = 1; k <= pre.stars; k++) expect(b.meta[k * 3 + 2]).toBe(1); // 밝은 별(개수 보정 없이 또렷하게)
+      const c = preGalaxyCrosses(p, 2);
+      expect(c.length).toBeGreaterThanOrEqual(2); expect(c.length).toBeLessThanOrEqual(4);
+      c.forEach((x, k) => { const j = (k + 1) * 3; expect([x.x, x.y, x.z]).toEqual([b.pos[j], b.pos[j + 1], b.pos[j + 2]]); expect(x.size).toBeLessThan(0.5); });
+    }
+    // 반지름이 고르게(r⁻² 밀도): 별 반지름 평균이 0.85의 절반 안팎.
+    const all = seeds.flatMap(seed => { const p = galaxyParams(seed), pre = preGalaxy(p), b = makeParticles(pre.stars + 1); fillParticles(p, b, 0, pre.stars + 1, { stage: 2 }); return Array.from({ length: pre.stars }, (_, k) => Math.hypot(b.pos[(k + 1) * 3], b.pos[(k + 1) * 3 + 1], b.pos[(k + 1) * 3 + 2])); });
+    expect(all.reduce((s, x) => s + x, 0) / all.length).toBeGreaterThan(0.38); expect(all.reduce((s, x) => s + x, 0) / all.length).toBeLessThan(0.5);
+    expect(preGalaxyCrosses(galaxyParams(seeds[0]), 3)).toEqual([]);
+  });
+  it("타원은 금색(3,800~4,500K, 가운데만 흰 쪽): 몸통 입자 색이 빨강 ≥ 초록 ≥ 파랑, 분홍(파랑 > 초록) 없음, 빛번짐도 금색", () => {
+    const E = Array.from({ length: 400 }, (_, i) => galaxyParams(hash32(`ell${i}`))).filter(p => p.kind === "elliptical").slice(0, 8);
+    expect(E.length).toBeGreaterThan(3);
+    for (const p of E) {
+      const b = makeParticles(2000); fillParticles(p, b, 0, 2000);
+      for (let i = 0; i < 2000; i++) { const [r, g, bl] = [b.col[i * 3], b.col[i * 3 + 1], b.col[i * 3 + 2]]; if (b.meta[i * 3 + 2] > 0) continue; expect(r).toBeGreaterThanOrEqual(g * 0.97); expect(g).toBeGreaterThanOrEqual(bl * 0.97); }
+      const glow = galaxyGlow(p).rgb; expect(glow[0]).toBeGreaterThan(glow[2] + 40);
+    }
+  });
+  it("배경(7.4): 먼 은하 색은 채도 0.35 이하 · 빨강~노랑 색상만(청록 · 초록 · 분홍 · 보라 없음), 장식 십자 4개 · 밝기 상한 0.85(친구 별 1.5의 60% 아래)", () => {
+    for (const [r, g, b] of DISTANT_COLORS) {
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
+      expect(sat).toBeLessThanOrEqual(0.35);
+      if (sat > 0.02) { expect(r).toBe(mx); expect(b).toBe(mn); } // 색상 0~60도(빨강 → 노랑)
+    }
+    expect(SPIKE_COUNT).toBe(4); expect(SPIKE_BRIGHT).toBeLessThan(0.6 * 1.5);
+    expect(preGalaxyCrosses(galaxyParams(seeds[0]), 1)[0].gain).toBe(1.5);
   });
 });

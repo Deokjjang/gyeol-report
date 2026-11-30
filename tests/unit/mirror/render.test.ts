@@ -1,25 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
-import { clusterCenters, CLUSTER_GAP, GAP, ME_RADIUS, mergeGroups, nnCV, RING_MAX, RING_MIN, RING_X, skyLayout, type LayoutFriend } from "../../../src/lib/mirror/render/layout";
+import {
+  BOUND_X, BOUND_Y, C_MIN_PX, cardFit, clusterCenters, CLUSTER_GAP, friendRanks, GAP, inBound, ME_GLOW, ME_RADIUS, mergeGroups, minGap, nnCV, REF_PX, RING_MAX, RING_MIN, RING_X,
+  skyLayout, TIER_SIZE, TIER_Z, tierDepth, type LayoutFriend,
+} from "../../../src/lib/mirror/render/layout";
 import { FrameMonitor, guessTier, settleTier, StartProbe, TIERS } from "../../../src/lib/mirror/render/quality";
 import { cardText, friendsLine } from "../../../src/lib/mirror/card";
 
-/** 시험 하늘: 친밀도 · 싱크로율을 섞은 친구 n명(도착 순서). */
+/** 시험 하늘: 친밀도 · 싱크로율 · 답한 개수(17개씩)를 섞은 친구 n명(도착 순서). */
 function sky(owner: number, n: number): LayoutFriend[] {
   const r = seededRandom(hash32(`sky:${owner}:${n}`));
   const close = Array.from({ length: n }, () => (r() < 0.3 ? 1 : r() < 0.6 ? 2 : 3) as 1 | 2 | 3), groups = mergeGroups(close);
-  return Array.from({ length: n }, (_, i) => ({ key: `f${i}`, seed: hash32(`${owner}:${i}`), group: groups[i], agree: r() < 0.2 ? null : Math.round(40 + r() * 55) }));
+  return Array.from({ length: n }, (_, i) => ({ key: `f${i}`, seed: hash32(`${owner}:${i}`), group: groups[i], agree: r() < 0.2 ? null : Math.round(40 + r() * 55), answered: 17 * (1 + Math.floor(Math.pow(r(), 3) * 5)) }));
 }
+const CARD_ASPECT = (0.58 * 1920) / 1080;
 
-describe("하늘 배치(REDESIGN-01 1.7 — 보겔 나선 폐기)", () => {
-  it("무리 중심: 원환(가로 RING_X배) 반지름 3~7 위, 서로 2.5 이상, z −4~+2, 주인 시드로 고정", () => {
+describe("하늘 배치(REDESIGN-01 1.7 · 7.1 · 7.2)", () => {
+  it("무리 중심: 원환(가로 RING_X배) 반지름 RING_MIN~RING_MAX 위, 서로 CLUSTER_GAP 이상, 깊이 쏠림 0~1, 주인 시드로 고정", () => {
     for (let o = 0; o < 40; o++) {
       const c = clusterCenters(hash32(`o${o}`));
       expect(c).toHaveLength(3);
       for (const p of c) {
         const rad = Math.hypot(p.x / RING_X, p.y);
         expect(rad).toBeGreaterThanOrEqual(RING_MIN - 1e-9); expect(rad).toBeLessThanOrEqual(RING_MAX + 1e-9);
-        expect(p.z).toBeGreaterThanOrEqual(-4); expect(p.z).toBeLessThanOrEqual(2);
+        expect(p.depth).toBeGreaterThanOrEqual(0); expect(p.depth).toBeLessThanOrEqual(1);
       }
       for (let i = 0; i < 3; i++) for (let j = 0; j < i; j++) expect(Math.hypot(c[i].x - c[j].x, c[i].y - c[j].y)).toBeGreaterThanOrEqual(CLUSTER_GAP);
       expect(clusterCenters(hash32(`o${o}`))).toEqual(c);
@@ -36,41 +40,83 @@ describe("하늘 배치(REDESIGN-01 1.7 — 보겔 나선 폐기)", () => {
       else expect(sizes).toHaveLength(1);
     }
   });
-  it("결정론 · 겹침 없음: 은하끼리 1.1 × (두 반지름 합) 이상, 내 은하와도", () => {
-    for (const n of [5, 40, 100]) {
-      const f = sky(11, n), L = skyLayout(11, f);
-      expect(skyLayout(11, f)).toEqual(L);
-      const all = [L.me, ...L.friends];
-      for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) expect(Math.hypot(all[i].x - all[j].x, all[i].y - all[j].y)).toBeGreaterThanOrEqual(GAP * (all[i].r + all[j].r) - 1e-9);
-      expect(L.me).toMatchObject({ x: 0, y: 0, z: 0, r: ME_RADIUS });
-      for (const p of L.friends) { expect(p.r).toBeGreaterThan(0); expect([p.x, p.y, p.z].every(Number.isFinite)).toBe(true); }
+  it("순위(7.1): 답한 개수 → 싱크로율(없으면 맨 뒤) → 도착 순서", () => {
+    const f = (answered: number, agree: number | null) => ({ key: "", seed: 1, answered, agree });
+    expect(friendRanks([f(34, 50), f(51, null), f(34, 80), f(34, 50), f(17, 99)])).toEqual([2, 0, 1, 3, 4]);
+  });
+  it("크기 등급(7.1): 5명 이하 전원 0.28~0.36·D, 아니면 상위 3명 A 0.32~0.40 · 4~15위 B 0.15~0.22 · 나머지 C 0.07~0.11(14px 이상), A는 앞 · C는 뒤", () => {
+    for (const n of [3, 5]) for (const p of skyLayout(7, sky(7, n)).friends) { expect(p.tier).toBe("S"); expect(p.ratio).toBeGreaterThanOrEqual(0.28); expect(p.ratio).toBeLessThanOrEqual(0.36); }
+    for (let o = 0; o < 10; o++) {
+      const f = sky(o, 40), L = skyLayout(hash32(`t${o}`), f), rank = friendRanks(f);
+      expect(L.friends.filter(p => p.tier === "A")).toHaveLength(3);
+      expect(L.friends.filter(p => p.tier === "B")).toHaveLength(12);
+      L.friends.forEach((p, i) => {
+        expect(p.tier).toBe(rank[i] < 3 ? "A" : rank[i] < 15 ? "B" : "C");
+        const [lo, hi] = TIER_SIZE[p.tier], [zl, zh] = TIER_Z[p.tier];
+        expect(p.ratio).toBeGreaterThanOrEqual(lo); expect(p.ratio).toBeLessThanOrEqual(hi);
+        expect(p.r).toBeCloseTo(Math.max(p.ratio * ME_RADIUS, p.tier === "C" ? C_MIN_PX / 2 / REF_PX : 0), 9);
+        expect(p.z).toBeGreaterThanOrEqual(zl - 1e-9); expect(p.z).toBeLessThanOrEqual(zh + 1e-9);
+      });
+      expect(Math.min(...L.friends.filter(p => p.tier === "A").map(p => p.z))).toBeGreaterThan(Math.max(...L.friends.filter(p => p.tier === "C").map(p => p.z)));
+    }
+    // 같은 등급 안에서는 큰 은하가 앞(작은 쪽이 뒤), 싱크로율이 높을수록 앞.
+    expect(tierDepth("B", 0.9, 50, 0.5)).toBeGreaterThan(tierDepth("B", 0.2, 50, 0.5));
+    expect(tierDepth("B", 0.5, 90, 0.5)).toBeGreaterThan(tierDepth("B", 0.5, 40, 0.5));
+  });
+  it("간격(7.2, 3D): 깊이 차 1.0 이상이면 작은 쪽 지름의 30%까지 겹침, 아니면 1.1 × 반지름 합 — 자리 잡을 때(slot) 늘 지키고, 내 은하와는 빛 둘레까지", () => {
+    expect(minGap(0.5, 1, 0.2, -0.5)).toBeCloseTo(0.5 + 0.2 - 0.6 * 0.2, 9);
+    expect(minGap(0.5, 1, 0.2, 0.2)).toBeCloseTo(1.1 * 0.7, 9);
+    let glowMiss = 0, pairs = 0;
+    for (let o = 0; o < 12; o++) for (const n of [5, 40, 100]) {
+      const f = sky(o, n), L = skyLayout(hash32(`g${o}`), f);
+      expect(skyLayout(hash32(`g${o}`), f)).toEqual(L);
+      L.friends.forEach((a, i) => {
+        const d0 = Math.hypot(a.x, a.y);
+        expect(d0).toBeGreaterThanOrEqual(GAP * (a.slot.r + ME_RADIUS) - 1e-9);
+        if (d0 < GAP * (a.slot.r + ME_GLOW * ME_RADIUS) - 1e-9) glowMiss++;
+        for (let j = 0; j < i; j++) { const b = L.friends[j]; pairs++; expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(minGap(a.slot.r, a.slot.z, b.slot.r, b.slot.z) - 1e-9); }
+        // 자리 크기 ≥ 지금 크기(순위가 떨어져 작아져도 겹치지 않게). 처음 5명은 S 크기로 자리를 잡아, 나중에 A가 되면 지름 비율이 최대 0.04 커질 수 있다.
+        expect(a.slot.r).toBeGreaterThanOrEqual(a.r - (i < 5 ? (TIER_SIZE.A[0] - TIER_SIZE.S[0]) * ME_RADIUS : 0) - 1e-9);
+      });
+    }
+    expect(pairs).toBeGreaterThan(0);
+    expect(glowMiss).toBeLessThanOrEqual(3); // 하늘이 꽉 찼을 때만 내 은하 반지름까지로 푼다
+  });
+  it("카드(7.7): 친구 전부가 경계 안 — 카드 하늘 영역(위 8%~66%, 여백 6%)에 내 은하 지름 28% 이상으로 다 들어간다(5 · 40 · 120명)", () => {
+    for (const n of [5, 40, 120]) for (let o = 0; o < 30; o++) {
+      const L = skyLayout(hash32(`b${o}`), sky(o, n).slice(0, 100));
+      for (const p of L.friends) expect(inBound(p.x, p.y, p.slot.r)).toBe(true);
+      expect(cardFit(L, { aspect: CARD_ASPECT, margin: 0.06 }).me).toBeGreaterThanOrEqual(0.28);
+      for (const p of L.friends) { expect(Math.abs(p.x)).toBeLessThan(BOUND_X); expect(Math.abs(p.y)).toBeLessThan(BOUND_Y); }
     }
   });
-  it("새 친구가 와도 기존 은하는 움직이지 않는다(새 은하만 빈 자리를 찾는다)", () => {
+  it("새 친구가 와도 기존 은하 자리 · 자리 크기는 그대로(새 은하만 빈 자리를 찾는다) — 지금 크기 · 깊이(등급)만 바뀔 수 있다", () => {
     const f = sky(22, 60), a = skyLayout(22, f.slice(0, 40)), b = skyLayout(22, f);
-    expect(b.friends.slice(0, 40)).toEqual(a.friends);
+    b.friends.slice(0, 40).forEach((p, i) => { const q = a.friends[i]; expect([p.x, p.y, p.slot]).toEqual([q.x, q.y, q.slot]); });
+    // 뒤에 온 친구의 답 수가 바뀌어도 앞 친구 자리는 그대로.
+    const g = f.map((x, i) => (i === 55 ? { ...x, answered: 85 } : x)), c = skyLayout(22, g);
+    c.friends.slice(0, 55).forEach((p, i) => expect([p.x, p.y]).toEqual([b.friends[i].x, b.friends[i].y]));
   });
-  it("최근접 이웃 거리 변동계수(CV) ≥ 0.5 — 5 · 40 · 120명(그리는 건 100), 보겔 나선은 약 0.1", () => {
+  it("최근접 이웃 거리 변동계수(CV, 내 은하 면 = 기본 틀 화면 자리) ≥ 0.45 — 5 · 40 · 120명(그리는 건 100), 보겔 나선은 약 0.1", () => {
     const vogel = Array.from({ length: 101 }, (_, i) => { const k = i, a = k * 2.39996323, rad = 2.9 * Math.sqrt(k) + (k ? 2.9 * 0.55 : 0); return { x: Math.cos(a) * rad, y: Math.sin(a) * rad * 0.82 }; });
     expect(nnCV(vogel)).toBeLessThan(0.25);
-    for (const n of [5, 40, 120]) {
+    for (const [n, miss] of [[5, 4], [40, 1], [120, 1]] as const) {
       const cvs = Array.from({ length: 60 }, (_, o) => { const L = skyLayout(hash32(`cv${o}`), sky(o, n).slice(0, 100)); return nnCV([L.me, ...L.friends]); }).sort((x, y) => x - y);
-      expect(cvs[30]).toBeGreaterThanOrEqual(0.6);
-      expect(cvs.filter(x => x < 0.5).length).toBeLessThanOrEqual(5);
+      expect(cvs[30]).toBeGreaterThanOrEqual(0.5);
+      expect(cvs.filter(x => x < 0.45).length).toBeLessThanOrEqual(miss);
     }
   });
-  it("싱크로율이 높을수록 무리 안에서 내 은하 쪽 · 앞(z+), 없으면 바깥 가장자리", () => {
-    let hi = 0, lo = 0, none = 0, nh = 0, nl = 0, nn = 0, zh = 0, zl = 0;
+  it("싱크로율이 높을수록 무리 안에서 내 은하 쪽, 없으면 바깥 가장자리", () => {
+    let hi = 0, lo = 0, none = 0, nh = 0, nl = 0, nn = 0;
     for (let o = 0; o < 40; o++) {
       const f = sky(o, 60), L = skyLayout(hash32(`ag${o}`), f);
       L.friends.forEach((p, i) => {
         const c = L.clusters[p.group], d = Math.hypot(p.x, p.y) - Math.hypot(c.x, c.y), a = f[i].agree;
-        if (a == null) { none += d; nn++; } else if (a >= 80) { hi += d; nh++; zh += p.z - c.z; } else if (a <= 55) { lo += d; nl++; zl += p.z - c.z; }
+        if (a == null) { none += d; nn++; } else if (a >= 80) { hi += d; nh++; } else if (a <= 55) { lo += d; nl++; }
       });
     }
     expect(hi / nh).toBeLessThan(lo / nl);
     expect(lo / nl).toBeLessThan(none / nn);
-    expect(zh / nh).toBeGreaterThan(zl / nl);
   });
 });
 

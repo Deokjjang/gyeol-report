@@ -1,33 +1,64 @@
 /**
- * 하늘 배치(REDESIGN-01 1.7 — 보겔 나선 폐기). 순수 함수라 하늘(WebGL) · 2D 대체 · 공유 카드 · 링크 미리보기가 같은 배치를 쓴다.
- *  - 내 은하는 가운데(0, 0, 0), 가장 크게(ME_RADIUS).
- *  - 친구 은하는 무리(은하군)로 모인다. 무리 = 친구가 고른 친밀도 묶음, 3명 미만인 묶음은 가장 가까운 무리에 합친다(mergeGroups — 친밀도 3명 미만 숨김과 같은 원칙).
- *    무리 이름 · 수는 화면에 쓰지 않는다. 공간으로만 모인다.
- *  - 무리 중심: 내 은하 둘레 원환(반지름 3~7) 위 Poisson-disc(서로 2.5 이상), 무리마다 z −4 ~ +2. 원환은 가로를 RING_X배로 눌러 세로로 긴 타원 —
- *    세로 폰 화면(내 은하 지름 = 짧은 변 42%)에서 가로쪽 무리가 화면 밖으로 나가지 않게(PROGRESS 결정). 카드 · 미리보기는 카메라가 물러나 전부 담는다.
- *  - 무리 안: 중심에서 가우시안(σ = 0.6 + 0.12·√n), 은하끼리 최소 간격 1.1 × (두 반지름 합). 크기는 시드로 0.6~1.4배.
- *  - 싱크로율이 높을수록 무리 안에서 내 은하 쪽 · 앞쪽(z+). 아직 없으면(답 12개 미만) 무리 바깥 가장자리.
- *  - 결정론 · 안정: 주인 시드 + 친구 시드가 같으면 같은 자리. 도착 순서대로 놓고(n = 그 무리에서 몇 번째인지) 앞에 놓인 은하만 피하므로,
- *    새 친구가 와도 기존 은하는 움직이지 않는다. 어떤 친구의 싱크로율 · 무리가 바뀌면 그 은하(와 그 자리를 피해 놓였던 뒤 은하)만 옮겨진다.
+ * 하늘 배치(REDESIGN-01 1.7 · 7.1 · 7.2 — 보겔 나선 폐기). 순수 함수라 하늘(WebGL) · 2D 대체 · 공유 카드가 같은 배치를 쓴다.
+ *  - 좌표: x · y = 내 은하 면(z = 0)에 놓은 자리, r = 그 면에서의 반지름. 장면은 은하를 하늘 기본 카메라에서 그 점을 지나는 시선 위 깊이 z로 옮기고
+ *    크기를 원근만큼 거꾸로 키우므로(scene.ts), 기본 틀에서 화면 자리 · 화면 지름이 이 값 그대로다. 깊이가 바뀌어도(순위 변화) 화면 자리는 그대로.
+ *  - 내 은하는 가운데(0, 0), 반지름 ME_RADIUS. 화면 지름 D = 2 · ME_RADIUS.
+ *  - 친구 은하 크기 등급(7.1): 순위 = 답한 개수(많을수록) → 싱크로율(높을수록) → 도착 순서(빠를수록).
+ *    A 상위 3명 0.32~0.40·D · B 4~15위 0.15~0.22·D · C 나머지 0.07~0.11·D(화면 최소 14px) · 친구 5명 이하면 전원 0.28~0.36·D. 범위 안 값은 시드로.
+ *    깊이: A는 앞(z +0.5~+2), B는 가운데, C는 뒤.
+ *  - 무리(1.7): 무리 = 친구가 고른 친밀도 묶음, 3명 미만 묶음은 가장 가까운 무리에 합친다(mergeGroups). 무리 중심은 내 은하 둘레 원환 위 Poisson-disc,
+ *    무리 안은 무리 중심에서 가우시안(σ ∝ 0.6 + 0.12·√n) + 짝(COMPANION) + 꼬리. 싱크로율이 높을수록 내 은하 쪽, 없으면 바깥 가장자리.
+ *    공유 카드(7.7: 내 은하 지름 ≥ 영역 폭 28%로 친구 전부를 거의 정사각 영역에)에 들어가게 원환 · σ를 1.7 값보다 줄였다(PROGRESS 결정).
+ *  - 간격(7.2, 3D로 판정): 깊이 차가 1.0 이상이면 화면에서 작은 쪽 지름의 30%까지 겹쳐도 된다(작은 쪽이 뒤 — 등급 깊이가 그렇게 정해진다).
+ *    1.0 미만이면 1.1 × (두 반지름 합). 내 은하와는 늘 1.1 × 합.
+ *  - 결정론 · 안정: 도착 순서대로 놓고 앞에 놓인 은하만 피한다. 자리 잡을 때의 크기 · 깊이(slot)는 「그 친구까지 온 친구들 사이의 순위」로 정하므로
+ *    뒤에 친구가 와도 앞 은하는 움직이지 않는다. 그 순위는 지금 순위보다 늘 같거나 높아서(뒤에 온 친구만큼 밀릴 뿐) 자리 크기 ≥ 지금 크기 — 순위가
+ *    떨어져 작아져도 겹치지 않는다. 화면 안에서 순위가 바뀌면 크기 · 깊이만 0.6초 동안 바뀌고 자리는 그대로다(scene.ts).
  */
 import { hash32, seededRandom } from "../hash";
 
-export type LayoutFriend = { key: string; seed: number; /** 무리(0~2, mergeGroups 결과). 없으면 0. */ group?: number | null; /** 싱크로율 0~100, 없으면 null. */ agree?: number | null };
-export type Placed = { key: string; x: number; y: number; z: number; r: number; group: number };
-export type Cluster = { x: number; y: number; z: number };
-export type SkyLayout = { me: Placed; friends: Placed[]; clusters: Cluster[] };
+export type Tier = "A" | "B" | "C" | "S";
+export type LayoutFriend = {
+  key: string; seed: number; /** 무리(0~2, mergeGroups 결과). 없으면 0. */ group?: number | null; /** 싱크로율 0~100, 없으면 null. */ agree?: number | null;
+  /** 답한 개수(순위의 첫 기준). 없으면 0. */ answered?: number | null;
+};
+/** x · y · r = 내 은하 면 좌표(기본 틀의 화면 자리 · 반지름), z = 등급 깊이, ratio = 화면 지름 / 내 은하 지름. slot = 자리 잡을 때 쓴 크기 · 깊이. */
+export type Placed = { key: string; x: number; y: number; z: number; r: number; group: number; tier: Tier; ratio: number; slot: { r: number; z: number } };
+export type Cluster = { x: number; y: number; depth: number };
+export type SkyLayout = { me: { key: "me"; x: 0; y: 0; z: 0; r: number }; friends: Placed[]; clusters: Cluster[] };
 
 /** 내 은하 반지름(세계 단위). */ export const ME_RADIUS = 1.5;
-/** 친구 은하 기본 반지름(크기 0.6~1.4배를 곱한다). */ export const FRIEND_RADIUS = 0.18;
-export const RING_MIN = 3, RING_MAX = 7, RING_X = 0.6, CLUSTER_GAP = 2.5, Z_MIN = -4, Z_MAX = 2, GROUPS = 3;
-/** 은하끼리 최소 간격 = GAP × (두 반지름 합). */ export const GAP = 1.1;
+/** 사진 카드용 내 은하 그림(scene.ts shot("galaxy")): 은하 지름 = 그림 폭의 이 비율(타원 헤일로 2.5배까지 담는다). */
+export const GALAXY_FILL = 0.4;
+/** 등급별 화면 지름(내 은하 지름 대비). */
+export const TIER_SIZE: Record<Tier, readonly [number, number]> = { A: [0.32, 0.4], B: [0.15, 0.22], C: [0.07, 0.11], S: [0.28, 0.36] };
+/** 등급별 깊이(z, 세계 단위 — 내 은하 0). */
+export const TIER_Z: Record<Tier, readonly [number, number]> = { A: [0.5, 2], B: [-1.4, 0.2], C: [-4, -1.6], S: [-1.6, 1.4] };
+/** 등급 경계: 친구 이 수 이하면 전원 S, 아니면 상위 TOP명 A · MID위까지 B · 나머지 C. */
+export const SMALL_SKY = 5, TOP = 3, MID = 15;
+/** C 화면 최소 지름(CSS px)과, 배치가 그 크기를 잴 때 쓰는 기준 배율(390 폭 폰, 내 은하 지름 = 짧은 변 42% → 1단위 54.6px). */
+export const C_MIN_PX = 14, REF_PX = (0.42 * 390) / (2 * ME_RADIUS);
+export const RING_MIN = 3.2, RING_MAX = 3.8, RING_X = 0.82, CLUSTER_GAP = 2.2, GROUPS = 3;
+/** 은하끼리 최소 간격 = GAP × (두 반지름 합) · 깊이 차 DEPTH_SEP 이상이면 작은 쪽 지름의 OVERLAP까지 겹침 허용. */
+export const GAP = 1.1, DEPTH_SEP = 1, OVERLAP = 0.3;
+/** 내 은하와의 간격은 빛번짐 둘레(반지름 × ME_GLOW)까지 잰다 — 친구 은하가 내 은하 빛 속에 묻히지 않게. */ export const ME_GLOW = 1.5;
+/** 무리 안 퍼짐 σ = SIGMA × (0.6 + 0.12·√n) × (1 + SIZE_SIG × 자리 반지름) — 큰 은하일수록 넓게(작은 하늘의 큰 은하가 한 간격으로 붙지 않게). */ export const SIGMA = 0.8, SIZE_SIG = 5;
+/** 앞 은하 옆에 짝으로 붙을 확률. */ export const COMPANION = 0.65;
+const TAIL = 0.6, CAP = 2.6, PAIR = 0.08, RETRY = 30;
+/**
+ * 경계(7.7 카드): 카드 하늘 영역(1080 × 위 8%~66%, 여백 6%)에 내 은하 지름 28%(1단위 = 100.8px)로 담기는 반폭 ±4.71 · 반높이 ±4.86에서 조금 안쪽.
+ * 은하 가장자리(카드 크기 = 자리 반지름 × CARD_K)가 이 둥근 사각형(초타원 지수 BOUND_P) 안에 있어야 한다. 폰은 가로가 좁아 양옆 일부가 화면 밖이다.
+ */
+export const BOUND_X = 4.5, BOUND_Y = 4.75, BOUND_P = 4, CARD_K = 1.6;
+export const inBound = (x: number, y: number, r: number): boolean =>
+  (Math.max(0, Math.abs(x) + CARD_K * r) / BOUND_X) ** BOUND_P + (Math.max(0, Math.abs(y) + CARD_K * r) / BOUND_Y) ** BOUND_P <= 1;
 
-/** 무리 중심 3개(주인 시드로 고정): 원환 반지름 3~7 위에서 면적 고르게 뽑고 서로 2.5 이상(던지기 Poisson-disc), z는 무리마다 −4~+2. */
+/** 무리 중심 3개(주인 시드로 고정): 원환 반지름 RING_MIN~RING_MAX(가로 RING_X배) 위에서 면적 고르게 뽑고 서로 CLUSTER_GAP 이상(던지기 Poisson-disc). depth 0~1 = 무리 깊이 쏠림. */
 export function clusterCenters(ownerSeed: number): Cluster[] {
   const r = seededRandom(hash32(`clusters:${ownerSeed}`)), out: Cluster[] = [];
   for (let tries = 0; out.length < GROUPS && tries < 500; tries++) {
     const rad = Math.sqrt(RING_MIN ** 2 + r() * (RING_MAX ** 2 - RING_MIN ** 2)), a = r() * Math.PI * 2;
-    const c = { x: Math.cos(a) * rad * RING_X, y: Math.sin(a) * rad, z: Z_MIN + r() * (Z_MAX - Z_MIN) };
+    const c = { x: Math.cos(a) * rad * RING_X, y: Math.sin(a) * rad, depth: r() };
     if (out.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= CLUSTER_GAP)) out.push(c);
   }
   return out;
@@ -50,55 +81,99 @@ export function mergeGroups(closeness: readonly (1 | 2 | 3)[]): number[] {
   return closeness.map(c => into(c) - 1);
 }
 
-/** 앞 은하 옆에 짝으로 붙을 확률. */ export const COMPANION = 0.45;
-const TAIL = 0.6, CAP = 4, PAIR = 0.06, RETRY = 30;
+/** a가 b보다 순위가 높은가(답한 개수 → 싱크로율 → 도착 순서; i · j = 도착 순서). */
+const ahead = (a: LayoutFriend, i: number, b: LayoutFriend, j: number) => {
+  const na = a.answered ?? 0, nb = b.answered ?? 0;
+  if (na !== nb) return na > nb;
+  const ga = a.agree ?? -1, gb = b.agree ?? -1;
+  if (ga !== gb) return ga > gb;
+  return i < j;
+};
+/** 순위(0부터): 답한 개수가 많을수록 → 싱크로율이 높을수록 → 먼저 온 친구일수록 앞. */
+export function friendRanks(friends: readonly LayoutFriend[]): number[] {
+  const idx = friends.map((_, i) => i).sort((i, j) => (ahead(friends[i], i, friends[j], j) ? -1 : ahead(friends[j], j, friends[i], i) ? 1 : 0));
+  const rank = new Array<number>(friends.length);
+  idx.forEach((i, r) => { rank[i] = r; });
+  return rank;
+}
+export const tierOf = (rank: number, count: number): Tier => (count <= SMALL_SKY ? "S" : rank < TOP ? "A" : rank < MID ? "B" : "C");
+/** 등급 크기(화면 지름 / 내 은하 지름) — 범위 안 값은 시드로. */
+export const tierRatio = (tier: Tier, u: number): number => { const [lo, hi] = TIER_SIZE[tier]; return lo + (hi - lo) * u; };
+/** 내 은하 면 반지름(C는 기준 배율에서 14px 이상). */
+export const tierRadius = (tier: Tier, ratio: number): number => Math.max(ratio * ME_RADIUS, tier === "C" ? C_MIN_PX / 2 / REF_PX : 0);
+const unit = (tag: string, ownerSeed: number, seed: number) => seededRandom(hash32(`${tag}:${ownerSeed}:${seed}`))();
+/**
+ * 등급 깊이: 등급 범위 안에서 크기(uSize — 같은 등급에서도 큰 은하가 앞, 「작은 쪽이 뒤로」) · 싱크로율(높을수록 앞) · 무리 깊이로.
+ */
+export function tierDepth(tier: Tier, uSize: number, agree: number | null | undefined, clusterDepth: number): number {
+  const [lo, hi] = TIER_Z[tier], a = agree == null ? 0.15 : Math.max(0, Math.min(1, agree / 100));
+  return lo + (hi - lo) * Math.max(0, Math.min(1, 0.8 * uSize + 0.12 * a + 0.08 * clusterDepth));
+}
+/** 두 은하 사이 최소 중심 거리(7.2): 깊이 차 1.0 이상이면 작은 쪽 지름의 30%까지 겹침, 아니면 1.1 × 반지름 합. */
+export const minGap = (r1: number, z1: number, r2: number, z2: number): number =>
+  Math.abs(z1 - z2) >= DEPTH_SEP ? r1 + r2 - 2 * OVERLAP * Math.min(r1, r2) : GAP * (r1 + r2);
+
 const agreeGap = (a: number | null, b: number | null | undefined) => (a === null || b == null ? (a === null && b == null ? 0 : 200) : Math.abs(a - b));
-/** 친구 은하 크기 배율(시드로 0.6~1.4). */
-export const friendScale = (ownerSeed: number, seed: number): number => 0.6 + 0.8 * seededRandom(hash32(`size:${ownerSeed}:${seed}`))();
 
 export function skyLayout(ownerSeed: number, friends: readonly LayoutFriend[]): SkyLayout {
-  const clusters = clusterCenters(ownerSeed), me: Placed = { key: "me", x: 0, y: 0, z: 0, r: ME_RADIUS, group: -1 };
+  const clusters = clusterCenters(ownerSeed), rank = friendRanks(friends), n = friends.length;
   const placed: Placed[] = [], inGroup = [0, 0, 0], agreeOf = new Map<string, number | null>();
-  const free = (x: number, y: number, rad: number) => {
-    if (Math.hypot(x, y) < GAP * (rad + ME_RADIUS)) return false;
-    for (const q of placed) if (Math.hypot(x - q.x, y - q.y) < GAP * (rad + q.r)) return false;
+  // 막힐 때 단계(relax): 0 = 경계 안 + 내 은하 빛 둘레까지 · 1 = 경계 안 + 내 은하 반지름까지 · 2 = 경계 밖도(은하끼리 간격만은 늘 지킨다).
+  const free = (x: number, y: number, rad: number, z: number, relax = 0) => {
+    if (Math.hypot(x, y) < GAP * (rad + (relax ? 1 : ME_GLOW) * ME_RADIUS) || (relax < 2 && !inBound(x, y, rad))) return false;
+    for (const q of placed) if (Math.hypot(x - q.x, y - q.y) < minGap(rad, z, q.slot.r, q.slot.z)) return false;
     return true;
   };
-  for (const f of friends) {
+  friends.forEach((f, k) => {
     const group = Math.min(GROUPS - 1, Math.max(0, Math.round(f.group ?? 0))), c = clusters[group] ?? clusters[0];
-    const k = ++inGroup[group], sigma = 0.6 + 0.12 * Math.sqrt(k);
+    const kg = ++inGroup[group];
     const rnd = seededRandom(hash32(`place:${ownerSeed}:${f.seed}`)), g = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.7320508;
-    const rad = FRIEND_RADIUS * friendScale(ownerSeed, f.seed);
-    // 무리 중심 → 내 은하 쪽 단위 벡터. 싱크로율이 높을수록 그쪽(안쪽) · 앞쪽, 없으면 바깥 가장자리 · 조금 뒤.
+    const uSize = unit("size", ownerSeed, f.seed);
+    // 자리 잡을 때의 크기 · 깊이: 이 친구까지 온 친구들 사이의 순위(5명까지는 A 크기 — 지금 등급이 무엇이 되어도 그보다 작지 않게).
+    let pre = 0;
+    for (let j = 0; j < k; j++) if (ahead(friends[j], j, f, k)) pre++;
+    const slotTier: Tier = k + 1 <= SMALL_SKY ? "S" : tierOf(pre, k + 1), slotR = tierRadius(slotTier, tierRatio(slotTier, uSize));
+    const slotZ = tierDepth(slotTier, uSize, f.agree, c.depth);
+    const sigma = SIGMA * (0.6 + 0.12 * Math.sqrt(kg)) * (1 + SIZE_SIG * slotR);
+    // 무리 중심 → 내 은하 쪽 단위 벡터. 싱크로율이 높을수록 그쪽(안쪽), 없으면 바깥 가장자리.
     const len = Math.hypot(c.x, c.y) || 1, ux = -c.x / len, uy = -c.y / len;
     const a = f.agree == null ? null : Math.max(-1, Math.min(1, (f.agree - 50) / 40));
-    const pull = a === null ? -1.6 * sigma : 1.1 * sigma * a, zb = a === null ? -0.6 : 0.9 * a;
-    // 짝(COMPANION): 같은 무리에서 싱크로율이 가장 비슷한 앞 은하 바로 옆에 붙는다 — 은하 쌍 · 작은 무리가 생겨 간격이 고르지 않다(CV).
-    // 나머지는 꼬리가 긴 분포(가우시안 반지름 × 로그정규, 4σ에서 자름)로 흩어 빈 곳과 외톨이가 생긴다.
-    // 자리가 막히면 같은 분포에서 다시 뽑는다(최대 RETRY번, 밀어 붙이지 않아 간격이 한 값으로 몰리지 않는다). 그래도 막히면 마지막 자리에서 나선으로.
+    const pull = a === null ? -1.4 * sigma : 0.9 * sigma * a;
+    // 짝(COMPANION): 같은 무리에서 싱크로율이 가장 비슷한 앞 은하 바로 옆 — 은하 쌍 · 작은 무리가 생겨 간격이 고르지 않다(CV).
+    // 나머지는 꼬리가 긴 분포(가우시안 반지름 × 로그정규, CAP·σ에서 자름). 자리가 막히면 같은 분포에서 다시 뽑고(RETRY번), 그래도 막히면 마지막 자리에서 나선으로.
     const mates = placed.filter(q => q.group === group), agreeAt = (q: Placed) => agreeOf.get(q.key) ?? null;
     const pair = mates.length > 0 && rnd() < COMPANION;
     const ranked = pair ? [...mates].sort((p, q) => agreeGap(agreeAt(p), f.agree) - agreeGap(agreeAt(q), f.agree)) : [];
-    const propose = (): [number, number, number] => {
+    const propose = (): [number, number] => {
       if (pair) {
-        const near = ranked[Math.floor(rnd() * Math.min(2, ranked.length))], ang = rnd() * Math.PI * 2, d = GAP * (rad + near.r) * (1 + rnd() * PAIR);
-        return [near.x + Math.cos(ang) * d, near.y + Math.sin(ang) * d, near.z + g() * 0.25];
+        const near = ranked[Math.floor(rnd() * Math.min(2, ranked.length))], ang = rnd() * Math.PI * 2, d = minGap(slotR, slotZ, near.slot.r, near.slot.z) * (1 + rnd() * PAIR);
+        return [near.x + Math.cos(ang) * d, near.y + Math.sin(ang) * d];
       }
       const ang = rnd() * Math.PI * 2, rho = Math.min(CAP * sigma, sigma * Math.sqrt(-2 * Math.log(1 - rnd() * 0.999)) * Math.exp(TAIL * g()));
-      return [c.x + ux * pull + Math.cos(ang) * rho, c.y + uy * pull + Math.sin(ang) * rho, c.z + zb + g() * 0.3];
+      return [c.x + ux * pull + Math.cos(ang) * rho, c.y + uy * pull + Math.sin(ang) * rho];
     };
-    let [x, y, pz] = propose();
-    for (let t = 0; !free(x, y, rad) && t < RETRY; t++) [x, y, pz] = propose();
-    const [px, py] = [x, y];
-    for (let t = 1; !free(x, y, rad) && t < 400; t++) { const ang = t * 2.39996323 + rnd() * 0.3, d = 0.16 * Math.sqrt(t); x = px + Math.cos(ang) * d; y = py + Math.sin(ang) * d; }
+    let [x, y] = propose();
+    for (let t = 0; !free(x, y, slotR, slotZ) && t < RETRY; t++) [x, y] = propose();
+    // 그래도 막히면 격자(0.08 간격)에서 마지막 자리에 가장 가까운 빈 자리 — 경계 안(카드 밖으로 나가지 않게)부터, 하늘이 꽉 찼으면 단계를 풀어 가며.
+    for (let relax = 0; relax < 3 && !free(x, y, slotR, slotZ); relax++) {
+      const ex = relax < 2 ? BOUND_X : BOUND_X + 3, ey = relax < 2 ? BOUND_Y : BOUND_Y + 3;
+      let best: [number, number] | null = null, bestD = Infinity;
+      for (let gx = -ex; gx <= ex; gx += 0.08) for (let gy = -ey; gy <= ey; gy += 0.08) {
+        const d = (gx - x) ** 2 + (gy - y) ** 2;
+        if (d < bestD && free(gx, gy, slotR, slotZ, relax)) { best = [gx, gy]; bestD = d; }
+      }
+      if (best) { [x, y] = best; break; }
+    }
     agreeOf.set(f.key, f.agree ?? null);
-    placed.push({ key: f.key, x, y, z: pz, r: rad, group });
-  }
-  return { me, friends: placed, clusters };
+    // 지금 등급(전체 순위): 크기 · 깊이.
+    const tier = tierOf(rank[k], n), ratio = tierRatio(tier, uSize);
+    placed.push({ key: f.key, x, y, z: tierDepth(tier, uSize, f.agree, c.depth), r: tierRadius(tier, ratio), group, tier, ratio, slot: { r: slotR, z: slotZ } });
+  });
+  return { me: { key: "me", x: 0, y: 0, z: 0, r: ME_RADIUS }, friends: placed, clusters };
 }
 
 /**
- * 하늘 화면에서 내 은하의 세로 자리(화면 높이 비율): 친구 은하가 아래에 많으면 내 은하를 위로 올린다(아래쪽 이름 · 물어보기 줄 뒤에 은하가 숨지 않게).
+ * 2D 대체 하늘에서 내 은하의 세로 자리(화면 높이 비율): 친구 은하가 아래에 많으면 내 은하를 위로 올린다(아래쪽 이름 · 물어보기 줄 뒤에 은하가 숨지 않게).
  * 평균 y(세계 단위)에 따라 0.34 ~ 0.46, 친구가 없으면 0.42.
  */
 export function skyCoreY(friends: readonly { y: number }[]): number {
@@ -113,4 +188,20 @@ export function nnCV(points: readonly { x: number; y: number }[]): number {
   const d = points.map((p, i) => Math.min(...points.map((q, j) => (i === j ? Infinity : Math.hypot(p.x - q.x, p.y - q.y)))));
   const mean = d.reduce((s, x) => s + x, 0) / d.length, sd = Math.sqrt(d.reduce((s, x) => s + (x - mean) ** 2, 0) / d.length);
   return mean ? sd / mean : 0;
+}
+
+/**
+ * 카드 틀 검사(7.7): 내 은하 + 친구 전부(카드 크기 = 등급 × 1.6, 최소 22px/1080)를 감싸는 상자가 영역(폭 1 × 높이 aspect)에 여백 margin으로 들어가는
+ * 가장 큰 배율(영역 폭 기준 px / 단위)과 그때 내 은하 지름 / 영역 폭. 내 면 좌표로 잰다(깊이 원근은 몇 % 안쪽 — 장면이 실제 카메라로 다시 맞춘다).
+ */
+export function cardFit(L: SkyLayout, o: { aspect: number; margin: number; scale?: number; minPx?: number; width?: number }) {
+  const W = o.width ?? 1080, H = W * o.aspect, mx = W * o.margin, my = H * o.margin, k = o.scale ?? 1.6, minPx = o.minPx ?? 22;
+  const fits = (s: number) => {
+    let x0 = -ME_RADIUS * 1.05 * s, x1 = -x0, y0 = x0, y1 = x1;
+    for (const f of L.friends) { const r = Math.max(f.ratio * ME_RADIUS * k * s, minPx / 2); x0 = Math.min(x0, f.x * s - r); x1 = Math.max(x1, f.x * s + r); y0 = Math.min(y0, f.y * s - r); y1 = Math.max(y1, f.y * s + r); }
+    return x1 - x0 <= W - 2 * mx && y1 - y0 <= H - 2 * my;
+  };
+  let lo = 1, hi = W;
+  for (let i = 0; i < 40; i++) { const mid = Math.sqrt(lo * hi); if (fits(mid)) lo = mid; else hi = mid; }
+  return { scale: lo, me: (2 * ME_RADIUS * lo) / W };
 }

@@ -26,7 +26,7 @@ export const PALETTE: readonly (readonly [number, number, number])[] = Array.fro
 export const paletteCss = (i: number, a = 1): string => { const [r, g, b] = PALETTE[((i % 12) + 12) % 12]; return `rgba(${r},${g},${b},${a})`; };
 /** 모양 비율(누적): 나선 38% · 막대나선 25% · 고리 13% · 타원 8.3%(12개 중 1개) · 불규칙 15.7%. */
 const KIND_ROLL: readonly [GalaxyKind, number][] = [["spiral", 0.38], ["barred", 0.63], ["ring", 0.76], ["elliptical", 0.843], ["irregular", 1]];
-const WARM_RGB = [255, 246, 232] as const;
+const WARM_RGB = [255, 246, 232] as const, GOLD_RGB = [255, 216, 160] as const, AMBER_RGB = [255, 196, 130] as const;
 
 export function galaxyParams(seed: number): GalaxyParams {
   const r = seededRandom(seed >>> 0), roll = r();
@@ -79,7 +79,7 @@ export function pickDiverseSeed(base: string, existing: readonly number[], neigh
  *    고리 = 토러스(반지름 0.6~0.8, 두께 0.08) + 중심 핵 + 고리 위 별무리 · 타원 = 3D 가우시안(축비 flat), 금색, 넓고 흐린 바깥 헤일로 · 불규칙 = 덩어리 3~6개, 덩어리마다 다른 색조.
  *  - 색(1.2): 별은 온도 띠(파랑 7,000K ↔ 노랑 4,500K)에서 고르고 은하 팔레트 색조를 20~35% 섞는다. 팽대부는 따뜻한 흰색 → 금색, 별무리는 분홍.
  */
-type V3 = readonly [number, number, number];
+export type V3 = readonly [number, number, number];
 /** 입자 종류(WebGL · 2D 공용). */
 export const PK = { star: 0, dust: 1, haze: 2, knot: 3, bulge: 4, halo: 5 } as const;
 /**
@@ -98,6 +98,8 @@ export const dustCount = (p: GalaxyParams, count: number, stage = 5): number =>
 const lin = (c: number) => Math.pow(c / 255, 2.2);
 const LIN_PALETTE: readonly V3[] = PALETTE.map(([r, g, b]) => [lin(r), lin(g), lin(b)] as const);
 const BLUE: V3 = [0.42, 0.56, 1], YELLOW: V3 = [1, 0.64, 0.32], WARM_WHITE: V3 = [1, 0.86, 0.68], GOLD: V3 = [1, 0.58, 0.2], PINK: V3 = [1, 0.3, 0.5], WHITE: V3 = [1, 1, 1];
+/** 타원 금색(7.5): 흑체 색 3,800K · 4,500K · 가운데 5,500K(선형 RGB). */
+const K3800: V3 = [1, 0.585, 0.343], K4500: V3 = [1, 0.693, 0.498], K5500: V3 = [1, 0.86, 0.73];
 const DUST_BROWN: V3 = [0.03, 0.017, 0.01];
 const mix3 = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 /** 온도 띠: 0 = 파랑(7,000K) → 1 = 노랑(4,500K). */
@@ -144,7 +146,7 @@ function shapeOf(p: GalaxyParams): Shape {
  */
 export function fillParticles(p: GalaxyParams, out: Particles, from: number, to: number, o: { stage?: number; dust?: boolean } = {}) {
   const sh = SHAPES.get(p.seed) ?? cacheShape(p), stage = o.stage ?? 5, ell = p.kind === "elliptical";
-  const sharp = stage <= 1 ? 0.22 : stage === 2 ? 0.36 : stage === 3 ? 0.45 : stage === 4 ? 0.82 : 1;
+  const sharp = stage === 3 ? 0.45 : stage === 4 ? 0.82 : 1, preInfo = stage <= 2 && !o.dust ? preGalaxy(p) : null;
   const armAt = (arm: number, rho: number) => arm * ((Math.PI * 2) / sh.arms) + Math.log(Math.max(rho, sh.a0) / sh.a0) / sh.b;
   // 난수: 입자 i마다 (시드 · i · 용도)로 시작하는 mulberry32(hash.ts seededRandom과 같은 식)를, 입자마다 함수를 새로 만들지 않고(감속 폰에서 채우기가 프레임 예산 안에 들게).
   let st = 0;
@@ -167,6 +169,22 @@ export function fillParticles(p: GalaxyParams, out: Particles, from: number, to:
         x = (c.x + g() * c.s * 1.3) * k; y = (c.y + g() * c.s * 1.3) * k * (ell ? p.flat : 1); z = g() * 0.02;
       }
       size = 4 + r() * 3; flag = 0.16 + r() * 0.22;
+    } else if (stage <= 2) {
+      // 1단계 「별」 · 2단계 「성단」(7.3): 은하 모양과 상관없이 그리는 모양만 — 단계 규칙은 그대로. 회절 십자는 장면이 따로(preGalaxyCrosses).
+      const pre = preInfo!;
+      if (stage <= 1) {
+        // 밝은 별: 흰 심 + 그 둘레 흰빛 + 팔레트 주색 후광(가우시안). 심과 흰빛은 4~7초(시드)로 함께 반짝인다.
+        const roll = r();
+        if (i === 0) { kind = PK.star; col = WHITE; bright = 1.4; size = 2.4; flag = 1; twinkle = pre.period; }
+        else if (roll < 0.25) { const q = g() * 0.03, u = r() * 2 - 1, a = r() * Math.PI * 2, s0 = Math.sqrt(1 - u * u); x = q * s0 * Math.cos(a); y = q * s0 * Math.sin(a); z = q * u; kind = PK.star; col = mix3(WHITE, pre.vivid, 0.3); bright = 0.12 + r() * 0.1; size = 1.4 + r() * 0.6; flag = 1; twinkle = pre.period; }
+        else { x = g() * 0.11; y = g() * 0.11; z = g() * 0.11; kind = PK.haze; col = pre.vivid; bright = (0.012 + r() * 0.013) * (300 / out.n); size = 3 + r() * 2; }
+      } else {
+        // 구상성단: 별 40~80개(밀도 ∝ r⁻² — 3D에서 반지름이 고르게) + 가운데 밝은 심 + 흐린 빛무리(가운데로 몰림).
+        const u = r() * 2 - 1, a = r() * Math.PI * 2, s0 = Math.sqrt(1 - u * u);
+        if (i === 0) { kind = PK.star; col = mix3(WHITE, WARM_WHITE, 0.3); bright = 2.2; size = 2.6; flag = 1; }
+        else if (i <= pre.stars) { const q = 0.85 * (0.04 + 0.96 * r()); x = q * s0 * Math.cos(a); y = q * s0 * Math.sin(a); z = q * u; kind = PK.star; col = mix3(temp(0.45 + r() * 0.45), pre.hue, 0.15); bright = 0.9 + r() * 0.6; size = 1.3 + r() * 0.7; flag = 1; }
+        else { const q = 0.55 * r() * r(); x = q * s0 * Math.cos(a); y = q * s0 * Math.sin(a); z = q * u; kind = PK.haze; col = mix3(WARM_WHITE, pre.vivid, 0.3); bright = (0.05 + r() * 0.04) * (400 / out.n); size = 2.5 + r() * 1.5; }
+      }
     } else {
       const roll = r();
       let part: Part = sh.parts[0][0];
@@ -223,11 +241,13 @@ export function fillParticles(p: GalaxyParams, out: Particles, from: number, to:
         }
         case "ebody": case "ehalo": {
           // 타원: 3D 가우시안(축비 flat), 섞은 폭으로 가운데가 더 빽빽하게. 금색, 색조(tone)만큼 은하 색. 바깥 헤일로는 넓고 흐리게.
-          const halo = part === "ehalo", s = halo ? 0.32 + p.halo * 0.2 : 0.26 * (0.3 + 0.7 * r());
+          const halo = part === "ehalo", s = halo ? 0.32 + p.halo * 0.2 : 0.26 * (0.45 + 0.55 * r());
           x = g() * s; y = g() * s * p.flat; z = g() * s * p.flat * 0.85;
-          const d = Math.min(1, Math.hypot(x, y) / 0.6);
-          col = mix3(mix3(WARM_WHITE, GOLD, 0.25 + d * 0.6), halo ? sh.dustHue : sh.hue, p.tone * (halo ? 0.4 : 0.5));
-          kind = halo ? PK.halo : PK.bulge; bright = halo ? 0.02 + r() * 0.02 : 0.06 + r() * 0.04; size = halo ? 2.4 + r() * 1.8 : 1.8 + r() * 1.4;
+          // 색(7.5): 금색 3,800~4,500K, 가운데만 흰 쪽(5,500K). 은하 색조(tone)는 아주 조금만(예전 흰분홍 대신).
+          const d = Math.min(1, Math.hypot(x, y) / 0.6), gold = halo ? mix3(K4500, K3800, 0.7) : d < 0.3 ? mix3(K5500, K4500, d / 0.3) : mix3(K4500, K3800, (d - 0.3) / 0.7);
+          col = mix3(gold, halo ? sh.dustHue : sh.hue, p.tone * 0.12);
+          // 크고 흐린 입자로 매끈하게(목표의 금빛 타원은 알갱이가 보이지 않는다).
+          kind = halo ? PK.halo : PK.bulge; bright = halo ? 0.016 + r() * 0.016 : 0.04 + r() * 0.03; size = halo ? 2.8 + r() * 2 : 2.6 + r() * 1.8;
           break;
         }
         case "clump": {
@@ -248,8 +268,7 @@ export function fillParticles(p: GalaxyParams, out: Particles, from: number, to:
     }
     // 모이기 전 구름 자리(탄생 연출: 구름 → 제자리).
     const ca = r() * Math.PI * 2, cr = Math.sqrt(r()) * 1.1, cx = Math.cos(ca) * cr, cy = Math.sin(ca) * cr, cz = g() * 0.12;
-    if (stage <= 2) { x *= sharp; y *= sharp; z *= sharp; }
-    else if (stage < 5) { x = cx + (x - cx) * sharp; y = cy + (y - cy) * sharp; z = cz + (z - cz) * sharp; }
+    if (stage >= 3 && stage < 5) { x = cx + (x - cx) * sharp; y = cy + (y - cy) * sharp; z = cz + (z - cz) * sharp; }
     const j = i * 3;
     out.pos[j] = x; out.pos[j + 1] = y; out.pos[j + 2] = z;
     out.cloud[j] = cx; out.cloud[j + 1] = cy; out.cloud[j + 2] = cz;
@@ -259,6 +278,27 @@ export function fillParticles(p: GalaxyParams, out: Particles, from: number, to:
 }
 const SHAPES = new Map<number, Shape>();
 function cacheShape(p: GalaxyParams): Shape { if (SHAPES.size > 400) SHAPES.clear(); const s = shapeOf(p); SHAPES.set(p.seed, s); return s; }
+
+/** 1 · 2단계 값(시드): 반짝임 주기 4~7초 · 성단 별 수 40~80 · 작은 십자 수 2~4 · 주색(팔레트, 선형). */
+export function preGalaxy(p: GalaxyParams): { period: number; stars: number; crosses: number; hue: V3; vivid: V3 } {
+  const r = seededRandom(hash32(`pre:${p.seed}`)), hue = LIN_PALETTE[p.color], m = Math.max(...hue);
+  // 후광 색: 팔레트 주색(파스텔)을 진하게 — 밝기 1로 맞춘 뒤 거듭제곱(흰빛에 묻히지 않게).
+  const vivid = hue.map(c => Math.pow(c / m, 1.8)) as unknown as V3;
+  return { period: 4 + r() * 3, stars: 40 + Math.floor(r() * 41), crosses: 2 + Math.floor(r() * 3), hue, vivid };
+}
+/**
+ * 1 · 2단계의 회절 십자(7.3, 긴 4갈래 + 짧은 4갈래 · 45도 엇갈림): 은하 좌표의 자리 · 전체 길이(은하 반지름 1 기준) · 선형 색 · 세기 · 반짝임 주기.
+ * 1단계 = 가운데 하나, 전체 길이 2(= 은하 지름 — 등급 지름이 십자 끝에서 끝까지). 2단계 = 성단의 별 2~4개에 작은 십자(그 별 입자와 같은 자리).
+ */
+export function preGalaxyCrosses(p: GalaxyParams, stage: number): { x: number; y: number; z: number; size: number; col: V3; gain: number; period: number }[] {
+  if (stage > 2) return [];
+  const pre = preGalaxy(p);
+  if (stage <= 1) return [{ x: 0, y: 0, z: 0, size: 2, col: mix3(WHITE, pre.vivid, 0.3), gain: 1.5, period: pre.period }];
+  const n = pre.crosses + 1, buf = makeParticles(n);
+  fillParticles(p, buf, 0, n, { stage: 2 });
+  const r = seededRandom(hash32(`cross:${p.seed}`));
+  return Array.from({ length: pre.crosses }, (_, k) => { const j = (k + 1) * 3; return { x: buf.pos[j], y: buf.pos[j + 1], z: buf.pos[j + 2], size: 0.3 + r() * 0.15, col: mix3(WHITE, pre.hue, 0.2), gain: 1, period: 0 }; });
+}
 
 /** 별 하나(2D 대체 · SVG용, 기울기 · 회전을 건 화면 좌표). css = 표시 색, cx · cy = 구름 자리. */
 export type Star = { x: number; y: number; z: number; size: number; alpha: number; cx: number; cy: number; css: string; dust: boolean };
@@ -295,11 +335,12 @@ export type GlowLayer = { radius: number; alpha: number; rgb: Rgb };
  * axis = 빛번짐 짧은 축 비율(기울기 × 납작함) — 방향은 p.pa.
  */
 export function galaxyGlow(p: GalaxyParams): GlowLayer & { axis: number; outer: GlowLayer | null } {
-  const ell = p.kind === "elliptical", k = ell ? 1.9 : p.kind === "irregular" ? 0.7 : 1;
+  const ell = p.kind === "elliptical", k = ell ? 1.3 : p.kind === "irregular" ? 0.7 : 1;
   return {
-    radius: Math.min(0.9, p.core * 2.6 * k), alpha: p.glow * (p.kind === "irregular" ? 0.55 : 0.9), rgb: mixRgb(WARM_RGB, PALETTE[p.color], p.tone),
+    // 타원(7.5)은 금색(4,500K 쪽, 바깥 헤일로 3,800K) — 은하 색조는 조금만.
+    radius: Math.min(0.9, p.core * 2.6 * k), alpha: p.glow * (p.kind === "irregular" ? 0.55 : 0.9), rgb: ell ? mixRgb(GOLD_RGB, PALETTE[p.color], p.tone * 0.12) : mixRgb(WARM_RGB, PALETTE[p.color], p.tone),
     axis: Math.max(0.3, Math.cos(p.tilt) * p.flat),
-    outer: ell ? { radius: 0.72 + p.halo * 0.3, alpha: 0.05 + p.halo * 0.13, rgb: mixRgb(WARM_RGB, PALETTE[p.dust], 0.6) } : null,
+    outer: ell ? { radius: 0.72 + p.halo * 0.3, alpha: 0.05 + p.halo * 0.13, rgb: mixRgb(AMBER_RGB, PALETTE[p.dust], 0.1) } : null,
   };
 }
 

@@ -10,6 +10,8 @@
 .root button { font: inherit; color: inherit; }
 .root button:focus-visible, .root input:focus-visible { outline: 2px solid var(--star); outline-offset: 3px; }
 .gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+/* 실기기 측정(?fps=1, REDESIGN-01 7.8): 오른쪽 위 작은 글자. */
+.fpsMeter { position: fixed; top: calc(4px + env(safe-area-inset-top)); right: 6px; z-index: 1000; pointer-events: none; font: 500 10px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: rgba(255, 255, 255, 0.72); background: rgba(0, 0, 0, 0.45); padding: 2px 5px; border-radius: 4px; }
 .graph { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible; }
 .flash { position: fixed; inset: 0; background: #FFFFFF; opacity: 0; pointer-events: none; z-index: 5; }
 .scene { position: fixed; inset: 0; display: flex; flex-direction: column; box-sizing: border-box; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: calc(14px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)); pointer-events: none; z-index: 2; animation: fadeIn .9s var(--ease) both; }

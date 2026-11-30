@@ -6,13 +6,15 @@
  */
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { SceneInput, ShotFrame, SkyGalaxy, SkyScene } from "../../../lib/mirror/render/scene";
+import type { AvoidRect } from "../../../lib/mirror/render/starfield";
 import { Sky, type SkyHandle, type SkyPhase } from "./Sky";
 import { SkyField, type FieldGalaxy, type FieldHandle } from "./SkyField";
 import s from "../mirror.module.css";
 
 export type SkyCanvasHandle = SkyHandle & FieldHandle & {
   /** 하늘 열기(먼 곳에서 1.6초 dolly-in, 친구 은하는 거리 순으로). */ open(): void;
-  /** 같은 장면을 카메라만 바꿔 그린 그림(공유 카드 · 미리보기 · 내 은하만). WebGL이 없으면 null. */ shot(frame: ShotFrame, width: number, height: number): HTMLCanvasElement | null;
+  /** 같은 장면을 카메라만 바꿔 그린 그림(공유 카드 · 미리보기 · 내 은하만). avoid = 금지 구역(출력 px). WebGL이 없으면 null. */
+  shot(frame: ShotFrame, width: number, height: number, o?: { avoid?: readonly AvoidRect[] }): HTMLCanvasElement | null;
 };
 type Props = {
   mode: "self" | "sky"; phase: SkyPhase; center: { seed: number; halo: boolean } | null; answered: number; total?: number;
@@ -68,6 +70,32 @@ export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p
 
   useEffect(() => { scene.current?.set(input(p)); }, [p.mode, p.phase, p.center?.seed, p.center?.halo, p.answered, p.total, p.friends, p.solo, p.dim, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 금지 구역(7.4): 하늘 위 글자 · 버튼([data-sky-avoid], 보이는 것만)의 사각형을 장면에 준다 — 크기가 바뀔 때와 1초마다(글자가 바뀌어도 따라가게).
+  useEffect(() => {
+    if (mode !== "3d" || p.mode !== "sky") { scene.current?.setAvoid([]); return; }
+    let last = "";
+    const measure = () => {
+      const c = canvas.current?.getBoundingClientRect(); if (!c || !scene.current) return;
+      const rects = [...document.querySelectorAll<HTMLElement>("[data-sky-avoid]")].filter(el => el.offsetParent !== null && getComputedStyle(el).visibility !== "hidden")
+        .map(el => { const r = el.getBoundingClientRect(); return [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top].map(Math.round) as unknown as AvoidRect; }).filter(r => r[2] > r[0] && r[3] > r[1]);
+      const key = JSON.stringify(rects); if (key !== last) { last = key; scene.current.setAvoid(rects); }
+    };
+    const id = setInterval(measure, 1000), raf = requestAnimationFrame(measure);
+    addEventListener("resize", measure);
+    return () => { clearInterval(id); cancelAnimationFrame(raf); removeEventListener("resize", measure); };
+  }, [mode, p.mode]);
+
+  // 실기기 측정(7.8): 주소에 ?fps=1 — 오른쪽 위 작은 글자(1초 평균 fps · 가장 긴 프레임 · 품질 단계 · DPR). 저장하지 않는다. 운영에서도 동작.
+  const [meter, setMeter] = useState<string | null>(null);
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("fps") !== "1") return;
+    const id = setInterval(() => {
+      const m = scene.current?.meter();
+      setMeter(m ? `${m.fps} fps · 최장 ${m.max}ms · ${m.tier} · DPR ${+m.dpr.toFixed(2)}/${+m.device.toFixed(2)}` : `2D · DPR ${devicePixelRatio || 1}`);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [mode]);
+
   const flat = mode === "2d" || lost;
   useImperativeHandle(ref, () => ({
     pulse: strong => { scene.current?.pulse(strong); flatSky.current?.pulse(strong); },
@@ -79,7 +107,7 @@ export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p
     arrive: keys => { scene.current?.arrive(keys); flatField.current?.arrive(keys); },
     focus: (key, ms) => { scene.current?.focus(key, ms); flatField.current?.focus(key, ms); },
     open: () => { scene.current?.open(); },
-    shot: (frame, w, h) => (!flat && scene.current ? scene.current.shot(frame, w, h) : null),
+    shot: (frame, w, h, o) => (!flat && scene.current ? scene.current.shot(frame, w, h, o) : null),
   }), [flat]);
 
   const galaxies: FieldGalaxy[] = p.center ? [{ key: "center", seed: p.center.seed, stage: 5, center: true, halo: p.center.halo }, ...(p.friends ?? []).map(f => ({ ...f }))] : [];
@@ -89,5 +117,6 @@ export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p
     {flat ? (p.mode === "sky"
       ? <div className={s.fieldIn}><SkyField ref={flatField} galaxies={galaxies} solo={p.solo ?? null} onTap={p.onTap} dim={p.dim} /></div>
       : <Sky ref={flatSky} phase={p.phase} seed={p.center?.seed ?? 0} answered={p.answered} total={p.total} halo={!!p.center?.halo} />) : null}
+    {meter ? <div className={s.fpsMeter} aria-hidden="true" data-fps-meter>{meter}</div> : null}
   </>;
 });

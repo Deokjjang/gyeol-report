@@ -1,30 +1,46 @@
 /**
  * 배경(REDESIGN-01 1.6) — 시드 고정.
- *  - 별 3층: 먼 별 4,000(0.6~1.2px, 흐림) · 중간 별 600 · 가까운 밝은 별 60(그중 회절 십자 12개 안팎 — 1.2 「하늘 앞쪽 밝은 별 상위 2%」).
- *  - 아주 먼 작은 은하 300: 희미한 작은 타원 점, 색 여러 가지.
+ *  - 별 3층: 먼 별 4,000(0.6~1.2px, 흐림) · 중간 별 600 · 가까운 밝은 별 56 + 장식 회절 십자 4(7.4: 화면에 최대 4개, 밝기는 친구 1단계 별의 60% 아래,
+ *    크기는 친구 1단계 별 가장 작은 것의 70% 아래 — setSpikeMax. 회절 십자가 곧 친구 별이다).
+ *  - 아주 먼 작은 은하 300: 희미한 작은 타원 점. 색은 흰색 · 연노랑 · 주황 · 적갈(채도 0.35 이하), 알파 0.35~0.7, 크기는 R1의 80%(7.4 — 색종이 점 없앰).
+ *  - 금지 구역(7.4): 글자 · 버튼 사각형을 24px 넓힌 범위 안에서는 밝기 상위 5% 별과 십자를 지운다(setAvoid — 하늘 화면 · 카드가 각자 사각형을 준다).
  *  - 성운 안개: 화면 전체에 3D 노이즈(시작할 때 한 번 구운 노이즈 텍스처를 두 크기 · 시간 축으로 흘림)를 알파 0.03~0.06으로, 가까운 은하 색으로 물들인다.
  *  - 시차: 먼 층은 카메라를 거의 따라가고(먼 하늘), 중간은 조금, 가까운 별은 세계에 고정 — 카메라 이동 · 기기 기울기에 따라 층마다 다르게 움직인다.
  *  - 회절 십자 스프라이트(긴 4갈래 + 짧은 4갈래, 45도 엇갈림)는 시작할 때 셰이더로 한 번 텍스처에 그린다.
  */
 import type * as T from "three";
 import { hash32, seededRandom } from "../hash";
-import { PALETTE } from "../galaxy";
 import type { Shared, Three } from "./galaxyMesh";
 
 const lin = (c: number) => Math.pow(c / 255, 2.2);
 /** 층별 시차(카메라 이동 중 이 비율만큼 세계에 남는다: 1 = 세계 고정, 0 = 화면 고정). */
 export const PARALLAX = { far: 0.025, galaxies: 0.05, mid: 0.12 } as const;
+/** 먼 작은 은하 색(7.4, sRGB): 흰색 · 연노랑 · 주황 · 적갈 — 채도(HSV) 0.35 이하, 청록 · 초록 · 분홍 · 보라 없음. */
+export const DISTANT_COLORS: readonly (readonly [number, number, number])[] = [[255, 255, 255], [255, 243, 205], [255, 214, 170], [214, 160, 140]];
+/** 장식 십자 수(7.4: 화면에 최대 4개 — 전부 4개라 어느 틀에서도 4개를 넘지 않는다)와 밝기 상한(같은 십자 무늬에서 친구 1단계 별 세기 1.5의 57% — 60% 아래). */
+export const SPIKE_COUNT = 4, SPIKE_BRIGHT = 0.85;
+/** 금지 구역 사각형(CSS px, 왼쪽 위 기준 x0 · y0 · x1 · y1). */
+export type AvoidRect = readonly [number, number, number, number];
+/** 금지 구역을 넓히는 값(7.4). */
+export const AVOID_PAD = 24;
 
 const FIELD_VS = /* glsl */ `
-attribute vec3 aColor; attribute float aSize; attribute vec2 aTw; attribute vec2 aShape;
-uniform float uTime, uDpr, uTwinkle, uMotion, uAlpha, uPx, uWorld;
+attribute vec3 aColor; attribute float aSize; attribute vec2 aTw; attribute vec2 aShape; attribute float aFlag;
+uniform float uTime, uDpr, uTwinkle, uMotion, uAlpha, uPx, uWorld, uMaxPx;
+uniform vec4 uAvoid[4]; uniform vec2 uView;
 varying vec3 vColor; varying float vAlpha; varying vec2 vShape;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
-  // 먼 층은 화면 크기 고정(CSS px), 가까운 별(uWorld = 1)은 거리 감쇠.
-  float px = aSize * uDpr * mix(1.0, uPx / max(0.5, -mv.z) * 0.02, uWorld);
+  // 먼 층은 화면 크기 고정(CSS px), 가까운 별(uWorld = 1)은 거리 감쇠. 장식 십자는 uMaxPx(CSS px)를 넘지 않는다(친구 별이 주인공).
+  float px = min(aSize * mix(1.0, uPx / max(0.5, -mv.z) * 0.02, uWorld), uMaxPx) * uDpr;
   float a = uAlpha;
+  // 금지 구역(7.4): 밝기 상위 5% 별(aFlag 1) · 십자(aFlag 2)는 글자 · 버튼 사각형(24px 넓힌 값, CSS px) 안에서 0, 바깥 16px에 걸쳐 나타난다.
+  if (aFlag > 0.5) {
+    vec2 ndc = gl_Position.xy / gl_Position.w, css = vec2((ndc.x * 0.5 + 0.5) * uView.x, (0.5 - ndc.y * 0.5) * uView.y);
+    float rad = aFlag > 1.5 ? px * 0.5 / uDpr : 0.0;
+    for (int k = 0; k < 4; k++) { vec4 r = uAvoid[k]; if (r.z > r.x) { vec2 d = max(r.xy - css, css - r.zw); a *= smoothstep(0.0, 16.0, max(d.x, d.y) - rad); } }
+  }
   if (px < 1.5) { a *= px * px / 2.25; px = 1.5; }
   float tw = aTw.x > 0.0 ? 1.0 + uTwinkle * uMotion * 0.4 * sin(6.2831853 * uTime / aTw.x + aTw.y) : 1.0;
   gl_PointSize = min(px, 160.0);
@@ -110,38 +126,53 @@ export class Starfield {
   readonly fogU: { uNoise: T.IUniform; uTime: T.IUniform<number>; uAlpha: T.IUniform<number>; uAspect: T.IUniform<number>; uMotion: T.IUniform<number>; uShift: T.IUniform<T.Vector2>; uTint: T.IUniform<T.Vector3[]>; uTintAt: T.IUniform<T.Vector3[]> };
   private readonly mats: T.Material[] = [];
   private readonly geos: T.BufferGeometry[] = [];
+  /** 금지 구역(모든 층이 같은 값을 본다). */ private readonly avoid: T.IUniform<T.Vector4[]>;
+  private readonly view: T.IUniform<T.Vector2>;
+  private spikeMat!: T.ShaderMaterial;
 
   constructor(private readonly THREE: Three, renderer: T.WebGLRenderer, shared: Shared, seed = hash32("mirror-field-v2")) {
     const r = seededRandom(seed);
     this.back = new THREE.Group(); this.front = new THREE.Group();
+    this.avoid = { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) }; this.view = { value: new THREE.Vector2(1, 1) };
     // 시작할 때 한 번: 회절 십자 · 노이즈 텍스처를 셰이더로 굽는다.
     this.spike = this.bakeTexture(renderer, 128, SPIKE_FS);
     this.noise = this.bakeTexture(renderer, 256, NOISE_FS, true);
     const temp = (t: number) => [0.62 + 0.38 * t, 0.72 + 0.2 * t, 1 - 0.42 * t];
-    const make = (n: number, place: (i: number) => [number, number, number], style: (i: number) => { col: number[]; size: number; tw: number; shape?: [number, number] }, mode: number, world: number, alpha: number, order: number, k: number, group: T.Group) => {
-      const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n), tw = new Float32Array(n * 2), shape = new Float32Array(n * 2);
-      for (let i = 0; i < n; i++) { pos.set(place(i), i * 3); const s = style(i); col.set(s.col, i * 3); size[i] = s.size; tw.set([s.tw, r() * 6.28], i * 2); shape.set(s.shape ?? [1, 0], i * 2); }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("aColor", new THREE.BufferAttribute(col, 3)); geo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
-      geo.setAttribute("aTw", new THREE.BufferAttribute(tw, 2)); geo.setAttribute("aShape", new THREE.BufferAttribute(shape, 2));
-      const mat = new THREE.ShaderMaterial({ uniforms: { ...shared, uAlpha: { value: alpha }, uWorld: { value: world }, uMode: { value: mode }, uSpike: { value: this.spike.texture } }, vertexShader: FIELD_VS, fragmentShader: FIELD_FS, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
-      const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = order;
-      const holder = k < 1 ? new THREE.Group() : group; if (k < 1) { holder.add(pts); group.add(holder); } else group.add(pts);
-      this.layers.push({ pts, mat, k }); this.mats.push(mat); this.geos.push(geo);
-      return mat;
-    };
+    type Pt = { pos: [number, number, number]; col: number[]; size: number; tw: number; shape?: [number, number]; flag: number; flux: number };
     // 먼 하늘 방향(카메라 앞 ±38° × ±26°, 거리 d) — 가로 미리보기 · 세로 카드 · 폰 화면을 다 덮는다.
     const dome = (d: number) => (): [number, number, number] => [Math.tan((r() * 2 - 1) * 0.663) * d, Math.tan((r() * 2 - 1) * 0.454) * d, -d];
-    const far = dome(100), mid = dome(60), gal = dome(85);
-    make(4000, far, () => { const t = r(); return { col: temp(t).map(c => c * (0.22 + 0.5 * Math.pow(r(), 2.2))), size: 0.6 + r() * 0.6, tw: 0 }; }, 0, 0, 1, -5, PARALLAX.far, this.back);
-    make(300, gal, () => { const c = PALETTE[Math.floor(r() * 12)], b = 0.12 + r() * 0.22; return { col: [lin(c[0]) * b, lin(c[1]) * b, lin(c[2]) * b], size: 2.5 + r() * 4.5, tw: 0, shape: [0.3 + r() * 0.7, r() * Math.PI] }; }, 1, 0, 1, -4, PARALLAX.galaxies, this.back);
-    make(600, mid, () => { const t = r(); return { col: temp(t).map(c => c * (0.35 + 0.6 * Math.pow(r(), 2))), size: 0.9 + r() * 0.9, tw: r() < 0.25 ? 3 + r() * 4 : 0 }; }, 0, 0, 1, -3, PARALLAX.mid, this.back);
-    // 가까운 밝은 별 60: 세계에 고정(시차 최대), 은하들 사이 · 앞. 그중 12개 안팎 = 회절 십자.
-    const nearAt = (): [number, number, number] => [(r() * 2 - 1) * 9, (r() * 2 - 1) * 13, -5 + r() * 9];
-    const nearPos = Array.from({ length: 60 }, nearAt), spikeIdx = new Set(Array.from({ length: 60 }, (_, i) => i).filter(i => hash32(`spike:${seed}:${i}`) % 5 === 0));
-    const plain = nearPos.filter((_, i) => !spikeIdx.has(i)), spiky = nearPos.filter((_, i) => spikeIdx.has(i));
-    make(plain.length, i => plain[i], () => { const t = r(); return { col: temp(t).map(c => c * (0.8 + r() * 0.8)), size: 2.2 + r() * 1.8, tw: 3 + r() * 4 }; }, 0, 1, 1, 4, 1, this.front);
-    make(spiky.length, i => spiky[i], () => { const t = r(); return { col: temp(t).map(c => c * (0.7 + r() * 0.5)), size: 34 + r() * 30, tw: 3 + r() * 4 }; }, 2, 1, 1, 5, 1, this.front);
+    const far = dome(100), mid = dome(60), gal = dome(85), lum = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    const star = (pos: [number, number, number], col: number[], size: number, tw: number, px = size): Pt => ({ pos, col, size, tw, flag: 0, flux: lum(col) * px * px });
+    const farPts = Array.from({ length: 4000 }, () => { const p = far(), t = r(); return star(p, temp(t).map(c => c * (0.22 + 0.5 * Math.pow(r(), 2.2))), 0.6 + r() * 0.6, 0); });
+    // 먼 작은 은하(7.4): 정해진 4색, 알파 0.35~0.7(더하기 섞기라 색에 곱한다), 크기는 예전의 80%.
+    const galPts = Array.from({ length: 300 }, (): Pt => { const p = gal(), c = DISTANT_COLORS[Math.floor(r() * DISTANT_COLORS.length)], a = 0.35 + r() * 0.35, b = 0.3 * a; return { pos: p, col: [lin(c[0]) * b, lin(c[1]) * b, lin(c[2]) * b], size: (2.5 + r() * 4.5) * 0.8, tw: 0, shape: [0.3 + r() * 0.7, r() * Math.PI], flag: 0, flux: 0 }; });
+    const midPts = Array.from({ length: 600 }, () => { const p = mid(), t = r(); return star(p, temp(t).map(c => c * (0.35 + 0.6 * Math.pow(r(), 2))), 0.9 + r() * 0.9, r() < 0.25 ? 3 + r() * 4 : 0); });
+    // 가까운 밝은 별 56(세계에 고정, 시차 최대, 은하들 사이 · 앞) + 장식 십자 4(하늘 기본 틀 안쪽 고리, 내 은하 둘레를 피해).
+    const nearPts = Array.from({ length: 56 }, () => { const p: [number, number, number] = [(r() * 2 - 1) * 9, (r() * 2 - 1) * 13, -5 + r() * 9], t = r(), size = 2.2 + r() * 1.8; return star(p, temp(t).map(c => c * (0.8 + r() * 0.8)), size, 3 + r() * 4, size * 1.1); });
+    const spikePts = Array.from({ length: SPIKE_COUNT }, (_, i): Pt => {
+      const a = ((i + r() * 0.8) / SPIKE_COUNT) * Math.PI * 2, rad = 3 + r() * 2.2, t = r();
+      return { pos: [Math.cos(a) * rad * 0.75, Math.sin(a) * rad * 1.3, -2.5 + r() * 4], col: temp(t).map(c => c * SPIKE_BRIGHT * (0.7 + r() * 0.3)), size: 34 + r() * 30, tw: 3 + r() * 4, flag: 2, flux: 0 };
+    });
+    // 밝기 상위 5%(빛 세기 = 밝기 × 화면 지름²): 금지 구역에서 지운다.
+    const stars = [...farPts, ...midPts, ...nearPts], cut = stars.map(p => p.flux).sort((a, b) => b - a)[Math.floor(stars.length * 0.05)];
+    for (const p of stars) if (p.flux >= cut) p.flag = 1;
+    const make = (pts: Pt[], mode: number, world: number, alpha: number, order: number, k: number, group: T.Group) => {
+      const n = pts.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n), tw = new Float32Array(n * 2), shape = new Float32Array(n * 2), flag = new Float32Array(n);
+      pts.forEach((s, i) => { pos.set(s.pos, i * 3); col.set(s.col, i * 3); size[i] = s.size; tw.set([s.tw, r() * 6.28], i * 2); shape.set(s.shape ?? [1, 0], i * 2); flag[i] = s.flag; });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("aColor", new THREE.BufferAttribute(col, 3)); geo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
+      geo.setAttribute("aTw", new THREE.BufferAttribute(tw, 2)); geo.setAttribute("aShape", new THREE.BufferAttribute(shape, 2)); geo.setAttribute("aFlag", new THREE.BufferAttribute(flag, 1));
+      const mat = new THREE.ShaderMaterial({ uniforms: { ...shared, uAlpha: { value: alpha }, uWorld: { value: world }, uMode: { value: mode }, uSpike: { value: this.spike.texture }, uMaxPx: { value: 1e4 }, uAvoid: this.avoid, uView: this.view }, vertexShader: FIELD_VS, fragmentShader: FIELD_FS, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
+      const pts3 = new THREE.Points(geo, mat); pts3.frustumCulled = false; pts3.renderOrder = order;
+      const holder = k < 1 ? new THREE.Group() : group; if (k < 1) { holder.add(pts3); group.add(holder); } else group.add(pts3);
+      this.layers.push({ pts: pts3, mat, k }); this.mats.push(mat); this.geos.push(geo);
+      return mat;
+    };
+    make(farPts, 0, 0, 1, -5, PARALLAX.far, this.back);
+    make(galPts, 1, 0, 1, -4, PARALLAX.galaxies, this.back);
+    make(midPts, 0, 0, 1, -3, PARALLAX.mid, this.back);
+    make(nearPts, 0, 1, 1, 4, 1, this.front);
+    this.spikeMat = make(spikePts, 2, 1, 1, 5, 1, this.front);
     // 성운 안개(화면 전체, 맨 뒤).
     this.fogU = { uNoise: { value: this.noise.texture }, uTime: shared.uTime, uAlpha: { value: 0.04 }, uAspect: { value: 0.5 }, uMotion: shared.uMotion, uShift: { value: new THREE.Vector2() },
       uTint: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0.5, 0.55, 0.8)) }, uTintAt: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, 0)) } };
@@ -171,6 +202,21 @@ export class Starfield {
       if (t) { this.fogU.uTint.value[k].set(lin(t.rgb[0]), lin(t.rgb[1]), lin(t.rgb[2])); this.fogU.uTintAt.value[k].set(t.x, t.y, t.w); }
       else this.fogU.uTintAt.value[k].set(0, 0, 0);
     }
+  }
+  /** 금지 구역(CSS px 사각형, 최대 4개 — 24px 넓혀 건다)과 그 화면 크기(CSS px). */
+  setAvoid(rects: readonly AvoidRect[], width: number, height: number) {
+    this.view.value.set(width, height);
+    for (let k = 0; k < 4; k++) { const q = rects[k]; if (q) this.avoid.value[k].set(q[0] - AVOID_PAD, q[1] - AVOID_PAD, q[2] + AVOID_PAD, q[3] + AVOID_PAD); else this.avoid.value[k].set(0, 0, 0, 0); }
+  }
+  /** 지금 금지 구역(넓힌 값). */
+  avoidRects(): AvoidRect[] { return this.avoid.value.filter(v => v.z > v.x).map(v => [v.x, v.y, v.z, v.w] as const); }
+  /** 장식 십자 화면 크기 상한(CSS px) — 친구 1단계 별의 70%. */
+  setSpikeMax(px: number) { this.spikeMat.uniforms.uMaxPx.value = Math.max(4, px); }
+  /** 금지 구역 검사용: 표시가 붙은 점(1 = 밝기 상위 5%, 2 = 십자)의 세계 자리. */
+  flagged(): { layer: T.Points; index: number; flag: number }[] {
+    const out: { layer: T.Points; index: number; flag: number }[] = [];
+    for (const l of this.layers) { const f = l.pts.geometry.getAttribute("aFlag") as T.BufferAttribute; for (let i = 0; i < f.count; i++) if (f.getX(i) > 0.5) out.push({ layer: l.pts, index: i, flag: f.getX(i) }); }
+    return out;
   }
   /** 가까운 밝은 별 층만 밝기(카드 렌더에서 은하보다 튀지 않게). */
   setFront(k: number) { for (const l of this.layers) if (l.k >= 1) l.mat.uniforms.uAlpha.value = k; }

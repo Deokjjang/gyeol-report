@@ -51,10 +51,11 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
   // 주인 하늘(친구 쪽): 다른 친구 은하는 시드 · 단계만 받으므로(이름 · 친밀도 · 일치 없음) 모두 한 무리 바깥 가장자리로 놓인다(layout.ts, 결정론).
   const friendsSky = useMemo<SkyGalaxy[]>(() => {
     if (!st?.sky) return [];
-    const list: SkyGalaxy[] = st.sky.others.map((g, i) => ({ key: `o${i}`, seed: g.seed, stage: g.stage }));
+    // 크기 등급 순위(7.1): 다른 친구는 단계만 받으므로 답한 개수 = 단계 × 17로 본다(싱크로율 없음 → 답 수 · 도착 순서).
+    const list: SkyGalaxy[] = st.sky.others.map((g, i) => ({ key: `o${i}`, seed: g.seed, stage: g.stage, answered: g.stage * 17 }));
     if (mine && (building || phase === "settle" || phase === "result" || phase === "again")) {
       const stage = building ? Math.min(5, Math.max(1, friendStage(asked) + (phase === "quiz" ? 1 : 0))) : Math.max(1, friendStage(mine.asked));
-      list.push({ key: MY, seed: mine.galaxySeed, stage });
+      list.push({ key: MY, seed: mine.galaxySeed, stage, answered: mine.asked });
     }
     return list;
   }, [st, mine, phase, asked, building]);

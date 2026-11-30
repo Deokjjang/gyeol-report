@@ -22,7 +22,8 @@ export async function loadPost(): Promise<PostLib> {
   return { EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass, ShaderPass: d.ShaderPass, OutputPass: e.OutputPass };
 }
 
-export const BLOOM = { threshold: 0.62, strength: 0.85, radius: 0.55 };
+/** 시작값(1.4) 0.62 · 0.85 · 0.55에서 R1.5 캡처로 반경만 줄임: 친구 1단계 별(밝은 심 + 십자)이 많은 하늘에서 반경 0.55 블룸이 쌓여 별 사이가 회색이 됐다(측정: 둘레 밝기 +27). */
+export const BLOOM = { threshold: 0.62, strength: 0.85, radius: 0.3 };
 const FINISH = {
   uniforms: { tDiffuse: { value: null }, uVignette: { value: 0.08 }, uDim: { value: 1 }, uFlash: { value: 0 } },
   vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,

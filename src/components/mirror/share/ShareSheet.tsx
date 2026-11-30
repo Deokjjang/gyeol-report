@@ -15,7 +15,7 @@ import { charCount, LINE_MAX, lineProblem, normalizeLine } from "../../../lib/mi
 import { inAppBrowser } from "../../../lib/account/inAppBrowser";
 import { kakaoShareCard, type KakaoSdk } from "../../../lib/sharing/shareBrowser";
 import { copyText, linkHost, mirrorApi, myLink } from "../client";
-import { CARD_H, CARD_W, drawCard, photoRect, type CardBox, type CardPhoto } from "./drawCard";
+import { CARD_AVOID, CARD_H, CARD_W, drawCard, photoRect, type CardBox, type CardPhoto } from "./drawCard";
 import s from "../mirror.module.css";
 
 declare global { interface Window { Kakao?: KakaoSdk } }
@@ -31,7 +31,7 @@ export type ShareSheetProps = {
   /** 보고서 장면 카드(근거 줄 + 장면 문장). */ scene?: { count: string; text: string } | null;
   onSaved?: (x: ShareSettings) => void; onClose: () => void; say: (m: string) => void;
   /** 하늘 장면 렌더(카드 배경 1080×1920 · 사진 카드의 내 은하). WebGL이 없으면 null → 2D 대체. */
-  shot?: (frame: "card" | "galaxy", width: number, height: number) => HTMLCanvasElement | null;
+  shot?: (frame: "card" | "galaxy", width: number, height: number, o?: { avoid?: readonly (readonly [number, number, number, number])[] }) => HTMLCanvasElement | null;
 };
 
 export function ShareSheet(p: ShareSheetProps) {
@@ -50,7 +50,7 @@ export function ShareSheet(p: ShareSheetProps) {
   useEffect(() => {
     const id = requestAnimationFrame(() => {
       let sky: HTMLCanvasElement | null = null, galaxy: HTMLCanvasElement | null = null;
-      try { sky = shotFn.current?.("card", CARD_W, CARD_H) ?? null; galaxy = shotFn.current?.("galaxy", 512, 512) ?? null; } catch (err) { console.error("[mirror card] 하늘 렌더 실패 — 2D로 그려요.", err); }
+      try { sky = shotFn.current?.("card", CARD_W, CARD_H, { avoid: CARD_AVOID }) ?? null; galaxy = shotFn.current?.("galaxy", 768, 768) ?? null; } catch (err) { console.error("[mirror card] 하늘 렌더 실패 — 2D로 그려요.", err); }
       setShots({ sky, galaxy });
     });
     return () => cancelAnimationFrame(id);

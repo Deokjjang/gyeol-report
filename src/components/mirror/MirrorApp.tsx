@@ -155,7 +155,7 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
   // 하늘: 내 은하는 가운데, 친구 은하는 무리로(render/layout.ts). 하늘을 열면 먼 곳에서 다가가고(1.6초), 마지막 방문 뒤 온 은하는 혜성처럼 날아온다(0.3초 간격 · 최대 5개).
   const friends = useMemo(() => member?.sky?.friends ?? [], [member?.sky]);
   const mySeed = member?.profile?.galaxySeed ?? null;
-  const skyFriends = useMemo<SkyGalaxy[]>(() => friends.map(f => ({ key: f.key, seed: f.seed, stage: f.stage, group: f.group, agree: f.agree })), [friends]);
+  const skyFriends = useMemo<SkyGalaxy[]>(() => friends.map(f => ({ key: f.key, seed: f.seed, stage: f.stage, group: f.group, agree: f.agree, answered: f.answered })), [friends]);
   useEffect(() => {
     if (phase !== "sky" || seenSent.current) return;
     seenSent.current = true;
@@ -208,7 +208,7 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
     {sheet && member?.profile ? <ShareSheet handle={handle} name={member.profile.name} seed={member.profile.galaxySeed} halo={hiddenDone} share={member.profile.share} scene={sheet.scene} receiving={member.profile.receiving}
       state={sheet.state ?? liveCard} live={liveCard}
       onSaved={share => setSession(v => v && v.account !== "guest" && v.profile ? { ...v, profile: { ...v.profile, share } } : v)} onClose={() => setSheet(null)} say={say}
-      shot={(frame, w, h) => sky.current?.shot(frame, w, h) ?? null} /> : null}
+      shot={(frame, w, h, o) => sky.current?.shot(frame, w, h, o) ?? null} /> : null}
     <div className={`${s.toast} ${toast ? s.toastOn : ""}`} role="status" aria-live="polite">{toast}</div>
   </div>;
 }

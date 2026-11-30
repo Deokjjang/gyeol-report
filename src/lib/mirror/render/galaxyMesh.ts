@@ -8,6 +8,7 @@
  */
 import type * as T from "three";
 import { dustCount, fillParticles, galaxyGlow, lightCount, makeParticles, type GalaxyParams, type Particles } from "../galaxy";
+import { hash32, seededRandom } from "../hash";
 
 export type Three = typeof T;
 /** 모든 은하가 같이 쓰는 값(한 객체를 넘겨 공유). */
@@ -62,6 +63,28 @@ const GLOW_VS = /* glsl */ `varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0
 const GLOW_FS = /* glsl */ `
 uniform vec3 uColor; uniform float uAlpha, uK; varying vec2 vUv;
 void main() { float r2 = dot(vUv, vUv); if (r2 > 1.0) discard; float a = exp(-r2 * uK) * (1.0 - r2) * uAlpha; gl_FragColor = vec4(uColor, a); }`;
+/** 타원 내 은하의 바깥(7.5): 판 반지름(은하 반지름 1 기준). */
+const OUTER_R = 2.8;
+/**
+ * 타원 내 은하의 헤일로 + 껍질(7.5): 헤일로는 반지름 2.5배까지 r⁻²(2.5에서 알파 0.02, 안쪽은 0.3에서 멈춤), 껍질은 한쪽으로 치우친 얇은 호
+ * (uShell = 반지름 · 가운데 각 · 반쪽 폭(라디안) · 알파). 알파는 화면에 보이는 불투명도(sRGB)라 선형으로 바꿔 더한다(≈ a^2.2 / 0.6 — ACES 어두운 쪽 보정).
+ * 판은 원반 면에 놓여 납작함 · 기울기만큼 눌린다.
+ */
+const OUTER_FS = /* glsl */ `
+uniform vec3 uColor; uniform float uAlpha; uniform vec4 uShell[3]; uniform vec2 uShift; varying vec2 vUv;
+void main() {
+  vec2 p = vUv * ${OUTER_R.toFixed(1)}; float rho = length(p);
+  float a = min(0.3, 0.125 / max(rho * rho, 0.01)) * (1.0 - smoothstep(2.5, 2.8, rho));
+  // 껍질: 가운데가 반대쪽으로 조금 밀린 호(한쪽으로 치우침) — 끝으로 갈수록 흐려지는 부드러운 띠.
+  for (int k = 0; k < 3; k++) {
+    vec4 sh = uShell[k];
+    vec2 q = p + uShift * (0.25 + 0.12 * float(k));
+    float d = (length(q) - sh.x) / 0.045, da = abs(mod(atan(q.y, q.x) - sh.y + 3.14159265, 6.2831853) - 3.14159265);
+    float win = da < sh.z ? 0.5 + 0.5 * cos(3.14159265 * da / sh.z) : 0.0;
+    a += sh.w * exp(-d * d) * win;
+  }
+  gl_FragColor = vec4(uColor, pow(a, 2.2) / 0.6 * uAlpha);
+}`;
 
 export function pointMaterial(THREE: Three, shared: Shared, u: GalaxyUniforms, dust: boolean): T.ShaderMaterial {
   return new THREE.ShaderMaterial({
@@ -89,11 +112,15 @@ export class GalaxyMesh {
   private fraction = 1;
   readonly stage: number;
 
-  constructor(private readonly THREE: Three, shared: Shared, p: GalaxyParams, o: { count: number; stage?: number; halo?: boolean }) {
+  /**
+   * rich = 가운데 내 은하(타원이면 7.5의 헤일로 · 구상성단 · 껍질을 더한다). 1 · 2단계(별 · 성단)는 돌지 않고(성단 별에 십자가 붙어 있다),
+   * 밝기는 입자 수 보정 없이 입자 값 그대로(입자 값이 이미 수로 나눠져 있다), 은하 빛번짐 판도 없다.
+   */
+  constructor(private readonly THREE: Three, shared: Shared, p: GalaxyParams, o: { count: number; stage?: number; halo?: boolean; rich?: boolean }) {
     this.params = p; this.stage = o.stage ?? 5;
-    const nl = lightCount(o.count, this.stage), nd = dustCount(p, o.count, this.stage);
+    const nl = lightCount(o.count, this.stage), nd = dustCount(p, o.count, this.stage), pre = this.stage <= 2;
     this.L = makeParticles(nl); this.D = makeParticles(nd); this.draw = nl;
-    this.u = { uGather: { value: 1 }, uSpin: { value: p.spin }, uOmega: { value: OMEGA * (p.kind === "elliptical" ? 0.3 : p.kind === "irregular" ? 0.5 : 1) }, uGain: { value: Math.min(6, GAIN_REF / nl) }, uAlpha: { value: 1 }, uPulse: { value: 0 }, uStar: { value: 0.018 } };
+    this.u = { uGather: { value: 1 }, uSpin: { value: p.spin }, uOmega: { value: pre ? 0 : OMEGA * (p.kind === "elliptical" ? 0.3 : p.kind === "irregular" ? 0.5 : 1) }, uGain: { value: this.gainFor(nl) }, uAlpha: { value: 1 }, uPulse: { value: 0 }, uStar: { value: 0.018 } };
     this.root = new THREE.Group(); this.orient = new THREE.Group(); this.root.add(this.orient);
     // 은하 좌표 → 세계: 기울기(x축) 다음 화면 회전각(z축). 원반 안 회전(spin)은 셰이더가 시간과 함께 건다.
     this.orient.rotation.set(0, 0, 0); this.orient.rotateZ(p.pa); this.orient.rotateX(p.tilt);
@@ -101,7 +128,7 @@ export class GalaxyMesh {
     this.dust = this.points(this.D, pointMaterial(THREE, shared, this.u, true), 3);
     // 중심 빛번짐(galaxyGlow, 2D · SVG와 같은 값): 원반 면에 놓아 기울기만큼 눌린다. 타원은 바깥 헤일로 한 겹 더.
     const g = galaxyGlow(p);
-    for (const layer of [g.outer, g]) {
+    for (const layer of pre ? [] : [g.outer, g]) {
       if (!layer) continue;
       const m = new THREE.ShaderMaterial({ uniforms: { uColor: { value: new THREE.Color(lin(layer.rgb[0]), lin(layer.rgb[1]), lin(layer.rgb[2])) }, uAlpha: { value: layer.alpha * (p.kind === "elliptical" ? 0.18 : 0.3) }, uK: { value: layer === g ? 6 : 3 }, uBase: { value: layer.alpha * (p.kind === "elliptical" ? 0.18 : 0.3) } },
         vertexShader: GLOW_VS, fragmentShader: GLOW_FS, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
@@ -110,7 +137,35 @@ export class GalaxyMesh {
       this.orient.add(mesh); this.glows.push(mesh); this.glowMats.push(m);
     }
     if (o.halo) this.setHalo(shared);
+    if (o.rich && p.kind === "elliptical" && !pre) this.setOuter(shared);
   }
+  /** 입자 수 보정(이 수일 때 밝기 1). 타원은 0.4배 — 빽빽한 가운데가 블룸으로 하늘 전체를 회색으로 덮지 않게(측정: 블룸이 둘레 밝기를 17 → 68로). */
+  private gainFor(n: number) { return this.stage <= 2 ? 1 : Math.min(6, GAIN_REF / n) * (this.params.kind === "elliptical" ? 0.4 : 1); }
+  /**
+   * 타원 내 은하(7.5): 헤일로(반지름 2.5배, r⁻²) · 껍질 2~3겹(한쪽으로 치우친 얇은 호, 각도 90~160°, 알파 0.06~0.10) 판 하나 +
+   * 구상성단 8~14개(헤일로 안, 시드): 하나마다 밝은 점(하늘 기본 틀에서 2~4px) + 작은 후광.
+   */
+  private setOuter(shared: Shared) {
+    const THREE = this.THREE, p = this.params, r = seededRandom(hash32(`outer:${p.seed}`));
+    const side = r() * Math.PI * 2, shells = 2 + Math.floor(r() * 2);
+    const shell = [0, 1, 2].map(k => k < shells ? new THREE.Vector4(1.15 + k * 0.38 + r() * 0.12, side + (r() - 0.5) * 0.5, ((90 + r() * 70) * Math.PI) / 360, 0.06 + r() * 0.04) : new THREE.Vector4(0, 0, 0, 0));
+    const m = new THREE.ShaderMaterial({ uniforms: { uColor: { value: new THREE.Color(1, 0.62, 0.26) }, uAlpha: { value: 1 }, uBase: { value: 1 }, uShell: { value: shell }, uShift: { value: new THREE.Vector2(Math.cos(side), Math.sin(side)) } },
+      vertexShader: GLOW_VS, fragmentShader: OUTER_FS, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m);
+    mesh.scale.set(OUTER_R, OUTER_R * p.flat, 1); mesh.renderOrder = 1; mesh.frustumCulled = false;
+    this.orient.add(mesh); this.glows.push(mesh); this.glowMats.push(m);
+    const n = 8 + Math.floor(r() * 7), buf = makeParticles(n * 2);
+    for (let i = 0; i < n; i++) {
+      const rho = 0.75 + r() * 1.55, a = r() * Math.PI * 2, z = (r() - 0.5) * rho, x = Math.cos(a) * rho, y = Math.sin(a) * rho * p.flat, b = 1.2 + r() * 0.6;
+      for (const [j, size, bright, kind] of [[2 * i, 1.5 + r() * 1.5, b, 0], [2 * i + 1, 6, 0.1, 2]] as const) {
+        buf.pos.set([x, y, z], j * 3); buf.cloud.set([x, y, z], j * 3); buf.col.set([1, 0.69 * bright, 0.5 * bright].map((c, k) => (k ? c : bright)), j * 3);
+        buf.size[j] = size; buf.meta.set([kind, 0, kind ? 0 : 1], j * 3);
+      }
+    }
+    const gc = this.points(buf, pointMaterial(THREE, shared, this.u, false), 2);
+    gc.geometry.setDrawRange(0, n * 2); this.outer = gc;
+  }
+  private outer: T.Points | null = null;
   private points(buf: Particles, mat: T.ShaderMaterial, order: number): T.Points {
     const THREE = this.THREE, geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(buf.pos, 3)); geo.setAttribute("aCloud", new THREE.BufferAttribute(buf.cloud, 3));
@@ -164,14 +219,69 @@ export class GalaxyMesh {
     this.dust.geometry.setDrawRange(0, Math.max(0, this.filled - this.L.n) * (this.fraction >= 1 ? 1 : 0));
   }
   /** 품질 단계를 내릴 때: 앞 n개만 그리고 밝기를 그만큼 올린다. */
-  limit(count: number) { this.draw = Math.min(this.L.n, lightCount(count, this.stage)); this.u.uGain.value = Math.min(6, GAIN_REF / this.draw); this.applyRange(); }
+  limit(count: number) { this.draw = Math.min(this.L.n, lightCount(count, this.stage)); this.u.uGain.value = this.gainFor(this.draw); this.applyRange(); }
   /** 설문 중: 답한 만큼만 빛이 모여 있다(0~1). */
   setFraction(f: number) { this.fraction = Math.max(0, Math.min(1, f)); this.applyRange(); }
   setGlow(k: number) { this.glowMats.forEach(m => { m.uniforms.uAlpha.value = m.uniforms.uBase.value * k; }); }
   dispose() {
-    for (const p of [this.light, this.dust, this.halo]) if (p) { p.geometry.dispose(); (p.material as T.Material).dispose(); }
+    for (const p of [this.light, this.dust, this.halo, this.outer]) if (p) { p.geometry.dispose(); (p.material as T.Material).dispose(); }
     for (const g of this.glows) g.geometry.dispose();
     for (const m of this.glowMats) m.dispose();
     this.root.removeFromParent();
   }
+}
+
+/**
+ * 친구 1 · 2단계의 회절 십자(7.3 — 긴 4갈래 + 짧은 4갈래, 45도 엇갈림): impostor에 굽지 않고 하늘에서 바로 그린다(작게 보여도 선이 기기 1px 아래로 뭉개지지 않게).
+ * 화면을 향한 판(인스턴스 하나 = 십자 하나), 크기 = 끝에서 끝까지 전체 길이(세계 단위). 반짝임은 그 별 입자와 같은 주기 · 위상(POINT_VS와 같은 식).
+ */
+const CROSS_VS = /* glsl */ `
+attribute vec3 iPos; attribute float iSize; attribute vec3 iColor; attribute float iTw; attribute float iAlpha;
+uniform float uTime, uMotion, uTwinkle, uPx, uDpr;
+varying vec2 vQ; varying vec3 vC; varying float vA; varying float vHalf;
+void main() {
+  vec4 mv = viewMatrix * vec4(iPos, 1.0);
+  float hp = iSize * 0.5 * uPx / max(0.05, -mv.z) * uDpr, grow = max(1.0, 3.0 / max(hp, 0.001));
+  mv.xy += position.xy * iSize * grow;
+  gl_Position = projectionMatrix * mv;
+  float tw = iTw > 0.0 ? 1.0 + uTwinkle * uMotion * 0.45 * sin(6.2831853 * uTime / iTw + iTw * 17.0) : 1.0;
+  vQ = position.xy * 2.0; vC = iColor * tw; vA = iAlpha / (grow * grow); vHalf = hp * grow;
+}`;
+const CROSS_FS = /* glsl */ `
+varying vec2 vQ; varying vec3 vC; varying float vA; varying float vHalf;
+float ray(vec2 p, float ang, float len, float w) {
+  float c = cos(ang), s = sin(ang); vec2 d = vec2(c * p.x + s * p.y, -s * p.x + c * p.y);
+  float along = abs(d.x) / len; if (along > 1.0) return 0.0;
+  return exp(-d.y * d.y / (w * w)) * pow(1.0 - along, 1.5);
+}
+void main() {
+  float r = length(vQ); if (vA <= 0.0 || r > 1.42) discard;
+  float w = max(0.012 + 0.01 * (1.0 - min(r, 1.0)), 0.9 / max(vHalf, 1.0));
+  float sp = ray(vQ, 0.0, 1.0, w) + ray(vQ, 1.5707963, 1.0, w) + 0.55 * (ray(vQ, 0.7853982, 0.42, w) + ray(vQ, 2.3561945, 0.42, w));
+  float core = exp(-r * r * 140.0) * 1.6 + exp(-r * r * 22.0) * 0.35;
+  gl_FragColor = vec4(vC * (core + sp * 0.9), vA);
+}`;
+export type Cross = { x: number; y: number; z: number; size: number; r: number; g: number; b: number; period: number; alpha: number };
+export class CrossSprites {
+  readonly mesh: T.Mesh;
+  private readonly geo: T.InstancedBufferGeometry;
+  private readonly attrs: Record<"iPos" | "iSize" | "iColor" | "iTw" | "iAlpha", T.InstancedBufferAttribute>;
+  constructor(THREE: Three, shared: Shared, private readonly max = 512) {
+    const base = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry();
+    geo.index = base.index; geo.setAttribute("position", base.getAttribute("position"));
+    const mk = (n: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * n), n); a.setUsage(THREE.DynamicDrawUsage); return a; };
+    this.attrs = { iPos: mk(3), iSize: mk(1), iColor: mk(3), iTw: mk(1), iAlpha: mk(1) };
+    for (const [k, a] of Object.entries(this.attrs)) geo.setAttribute(k, a);
+    geo.instanceCount = 0; this.geo = geo;
+    const mat = new THREE.ShaderMaterial({ uniforms: { uTime: shared.uTime, uMotion: shared.uMotion, uTwinkle: shared.uTwinkle, uPx: shared.uPx, uDpr: shared.uDpr }, vertexShader: CROSS_VS, fragmentShader: CROSS_FS, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
+    this.mesh = new THREE.Mesh(geo, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3;
+  }
+  /** 이번 프레임의 십자 전부(알파 0은 빼고 넘겨도 된다). */
+  update(list: readonly Cross[]) {
+    const n = Math.min(this.max, list.length), a = this.attrs;
+    for (let i = 0; i < n; i++) { const c = list[i]; a.iPos.setXYZ(i, c.x, c.y, c.z); a.iSize.setX(i, c.size); a.iColor.setXYZ(i, c.r, c.g, c.b); a.iTw.setX(i, c.period); a.iAlpha.setX(i, c.alpha); }
+    for (const x of Object.values(a)) { x.addUpdateRange(0, n * x.itemSize); x.needsUpdate = true; }
+    this.geo.instanceCount = n;
+  }
+  dispose() { this.geo.dispose(); (this.mesh.material as T.Material).dispose(); this.mesh.removeFromParent(); }
 }
