@@ -37,3 +37,35 @@ export const MIRROR_TRIAL_ACCOUNTS: readonly { as: string; label: string; next?:
 ];
 /** 브라우저: 시험 모드 터널 주소에서 열렸는가(고르기 화면을 보일지). 실제 허용은 서버(/dev/v5-login)가 정한다. */
 export const onTrialHost = (hostname: string): boolean => hostname.endsWith(".trycloudflare.com");
+
+/**
+ * 시험 서버 비밀번호(Caddy 기본 인증)를 건너뛰는 친구 쪽 경로(덕짱 5 답 2): 친구 화면(/@아이디 · 다시 쓴 /u/아이디), 친구 답 API, 링크 미리보기 그림,
+ * 화면에 필요한 빌드 정적 파일 · 공용 그림. 인앱 브라우저에서 비밀번호 창이 안 뜨거나 친구가 포기하면 시험 데이터가 모이지 않는다.
+ * 로그인 · 하늘 · 기록 · 계정 · 관리자 · /dev 검수 로그인은 그대로 비밀번호를 거친다. 남용 제한(B2)은 앱이 그대로 건다.
+ * Caddy path 매처 꼴(끝 *만). 친구 API 이름은 src/lib/mirror/friend.ts FRIEND_ROUTES(friend · friend-*)와 같아야 한다(tests/unit/mirror/trial.test.ts).
+ */
+export const MIRROR_TRIAL_OPEN_PATHS: readonly string[] = [
+  "/@*", "/u/*", "/api/mirror/friend", "/api/mirror/friend-*", "/api/mirror/og/*", "/_next/static/*",
+  // 친구 화면이 같이 부르는 것(배포 빌드에서 기록, 11-30): 공용 그림 · 아이콘 · 방문 퍼널 기록 · Vercel 분석 스크립트(Vercel 밖은 404). 401이면 브라우저가 비밀번호 창을 띄울 수 있다.
+  "/brand/*", "/favicon.ico", "/icon.svg", "/apple-icon.png", "/api/funnel", "/_vercel/insights/*",
+];
+/** 시험 서버 프록시 설정(scripts/dev/mirror-trial.ts가 임시 파일로 쓴다). hash = caddy hash-password 결과(bcrypt). */
+export function mirrorTrialCaddyfile(o: { port: number; appPort: number; user: string; hash: string; origin: string }): string {
+  return `{
+\tadmin off
+\tauto_https off
+\tpersist_config off
+}
+http://:${o.port} {
+\tbind 127.0.0.1
+\t@owner not path ${MIRROR_TRIAL_OPEN_PATHS.join(" ")}
+\tbasic_auth @owner {
+\t\t${o.user} ${o.hash}
+\t}
+\treverse_proxy 127.0.0.1:${o.appPort} {
+\t\theader_up X-Forwarded-Proto http
+\t\theader_down Location "^https?://(localhost|127\\.0\\.0\\.1):${o.appPort}" "${o.origin}"
+\t}
+}
+`;
+}

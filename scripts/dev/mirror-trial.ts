@@ -1,6 +1,6 @@
 /**
  * 「남이 본 나」 로컬 시험 서버: pnpm mirror:trial  (다시 빌드만 강제: pnpm mirror:trial --build)
- * 맥의 로컬 배포 빌드(next start)를 Cloudflare 빠른 터널(https) + 앱 밖 기본 인증(Caddy, 비밀번호 1개)으로 열어 맥 · 폰(Wi-Fi · LTE)에서 써 본다.
+ * 맥의 로컬 배포 빌드(next start)를 Cloudflare 빠른 터널(https) + 앱 밖 기본 인증(Caddy, 비밀번호 1개 — 주인 쪽만, 친구 쪽 경로는 없이)으로 열어 맥 · 폰(Wi-Fi · LTE)에서 써 본다.
  * 순서: 로컬 DB 확인 · 실행 → 시험 계정 준비 → (필요하면) 빌드 → 터널(주소 받기) → 서버 → 프록시 → 터널로 열리는지 확인 → 주소 · 비밀번호를 한 번 출력.
  *   터널 주소를 서버가 출처로 알아야 해서 cloudflared를 서버보다 먼저 띄운다(서버 · 프록시가 뜨기 전에는 아무도 주소를 모른다).
  * Ctrl+C 한 번에 터널 · 프록시 · 서버를 모두 끈다(로컬 Supabase는 그대로 둔다). 다시 켜면 새 주소 · 새 비밀번호가 나온다.
@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { assertEnvFileLocal, assertLocal, localSupabase, psql, readEnvFile, ROOT } from "./local";
 import { prepareLocalDb } from "./v5-db";
+import { mirrorTrialCaddyfile } from "../../src/lib/mirror/trial";
 
 const APP_PORT = 3460, PROXY_PORT = 3461, USER = "gyeol";
 const EXCLUDE = "realtime,storage-api,imgproxy,mailpit,studio,edge-runtime,logflare,vector,supavisor,postgres-meta";
@@ -58,8 +59,12 @@ async function main() {
 
   // 2) 시험 계정: 친구 0 · 5 · 40 · 100명(매번 친구 다시 채움), 기존 회원 cust(이 기능 데이터만 지움 — 책 · 동의는 그대로).
   // ops: 문항 통계(/admin/mirror-items)를 보는 운영자 계정 — 로그인 화면 목록에 없고, 이 시험 서버에서만 관리자(ADMIN_USER_IDS).
+  //   비밀번호는 켤 때마다 새로 정해 터미널에만 보인다(공용 검수 비밀번호로는 못 들어간다, 덕짱 5 답 3). 로그인은 /dev/v5-login?as=ops의 비밀번호 칸.
   tsx(["tools/p6e/accounts.ts", ...OWNERS.map(([n]) => n), "ops"]);
-  const opsId = psql(`select id from auth.users where email='p6e-ops@gyeol.local';`).trim();
+  const opsId = psql(`select id from auth.users where email='p6e-ops@gyeol.local';`).trim(), opsPassword = randomBytes(12).toString("base64url");
+  const opsSet = opsId && (await fetch(`${local.API_URL.replace(/\/$/, "")}/auth/v1/admin/users/${opsId}`, { method: "PUT",
+    headers: { apikey: local.SERVICE_ROLE_KEY, authorization: `Bearer ${local.SERVICE_ROLE_KEY}`, "content-type": "application/json" }, body: JSON.stringify({ password: opsPassword }) })).ok;
+  if (!opsSet) { console.error("중단: 운영자(ops) 계정 비밀번호를 정하지 못했어요."); stopAll(1); }
   for (const [name, friends] of OWNERS) {
     tsx(["scripts/dev/mirror-seed.ts", "--as", name, "--owner-ready", `trial.f${friends}`, "--friends", "0", "--reset"]);
     if (friends) tsx(["scripts/dev/mirror-seed.ts", "--as", name, "--friends", String(friends), "--seed", String(7000 + friends)]);
@@ -104,38 +109,26 @@ async function main() {
   for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://127.0.0.1:${APP_PORT}/start`, { redirect: "manual" })).status < 500) break; } catch { /* 아직 */ } await sleep(500); }
   console.log(`5/6 서버: 127.0.0.1:${APP_PORT}`);
 
-  // 6) 프록시: 기본 인증(비밀번호 1개, bcrypt 해시만 임시 파일에) + 서버가 낸 localhost 이동 주소를 터널 주소로.
+  // 6) 프록시: 주인 쪽만 기본 인증(비밀번호 1개, bcrypt 해시만 임시 파일에) — 친구 쪽 경로(MIRROR_TRIAL_OPEN_PATHS)는 비밀번호 없이(덕짱 5 답 2).
+  //    서버가 낸 localhost 이동 주소는 터널 주소로 바꾼다.
   //    X-Forwarded-Proto는 http로 고정한다 — 터널이 넣은 https가 넘어가면 next start가 /@아이디 → /u/아이디 다시 쓰기를 https://localhost:포트로 보내 TLS 오류(500)가 난다.
   const password = randomBytes(9).toString("base64url");
   const hash = execFileSync("caddy", ["hash-password", "--plaintext", password], { encoding: "utf8" }).trim();
-  writeFileSync(join(tmp, "Caddyfile"), `{
-\tadmin off
-\tauto_https off
-\tpersist_config off
-}
-http://:${PROXY_PORT} {
-\tbind 127.0.0.1
-\tbasic_auth {
-\t\t${USER} ${hash}
-\t}
-\treverse_proxy 127.0.0.1:${APP_PORT} {
-\t\theader_up X-Forwarded-Proto http
-\t\theader_down Location "^https?://(localhost|127\\.0\\.0\\.1):${APP_PORT}" "${origin}"
-\t}
-}
-`, { mode: 0o600 });
+  writeFileSync(join(tmp, "Caddyfile"), mirrorTrialCaddyfile({ port: PROXY_PORT, appPort: APP_PORT, user: USER, hash, origin }), { mode: 0o600 });
   run("caddy", ["run", "--config", join(tmp, "Caddyfile"), "--adapter", "caddyfile"], { ...process.env, HOME: tmp, XDG_DATA_HOME: tmp, XDG_CONFIG_HOME: tmp }, "프록시");
   const auth = `Basic ${Buffer.from(`${USER}:${password}`).toString("base64")}`;
   let ok = false;
   for (let i = 0; i < 90 && !ok; i++) { try { ok = (await fetch(`${origin}/`, { headers: { authorization: auth }, redirect: "manual" })).status === 200; } catch { /* DNS 전파 중 */ } if (!ok) await sleep(1000); }
   const locked = await fetch(`${origin}/`, { redirect: "manual" }).then(r => r.status).catch(() => 0);
-  console.log(`6/6 프록시: 비밀번호 없이 ${locked}, 비밀번호로 ${ok ? 200 : "확인 못 함"}`);
+  const friendOpen = await fetch(`${origin}/api/mirror/friend?handle=trial.f5`, { redirect: "manual" }).then(r => r.status).catch(() => 0);
+  console.log(`6/6 프록시: 주인 쪽 비밀번호 없이 ${locked} · 비밀번호로 ${ok ? 200 : "확인 못 함"} · 친구 쪽 비밀번호 없이 ${friendOpen}`);
 
   console.log(`\n────────────────────────────────────────
  주소      ${origin}
  아이디    ${USER}
- 비밀번호  ${password}
+ 비밀번호  ${password}   (주인 쪽만 — 친구 링크 ${origin}/@아이디 는 비밀번호 없이 열려요)
  문항 통계(운영자만 — 시험하는 분께 알리지 마세요)  ${origin}/dev/v5-login?as=ops&next=%2Fadmin%2Fmirror-items
+   운영자 비밀번호  ${opsPassword}
  로그인 화면 위 「시험 서버예요」 칸에서 시험 계정을 고르세요(시험하는 분은 「새 계정으로 처음부터」).
  끄기: 이 창에서 Ctrl+C (맥이 잠자기에 들어가면 연결이 끊겨요)
 ────────────────────────────────────────`);

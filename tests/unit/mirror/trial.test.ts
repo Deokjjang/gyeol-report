@@ -2,7 +2,8 @@
 // 켜졌을 때 더 받는 것은 터널 주소 한 개뿐이고, 꺼져 있으면 기존 출처 검사 결과가 그대로다.
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mirrorTrialMode, mirrorTrialOrigin, onTrialHost } from "../../../src/lib/mirror/trial";
+import { MIRROR_TRIAL_OPEN_PATHS, mirrorTrialCaddyfile, mirrorTrialMode, mirrorTrialOrigin, onTrialHost } from "../../../src/lib/mirror/trial";
+import { FRIEND_ROUTES } from "../../../src/lib/mirror/friend";
 import { mirrorRootEnabled, mirrorRoutesEnabled } from "../../../src/lib/mirror/gate";
 import { isPublicSameOrigin, publicRequestOrigin } from "../../../src/lib/account/origin";
 import { opsOriginAllowed, opsSameOrigin } from "../../../src/lib/ops/origin";
@@ -73,5 +74,27 @@ describe("꺼져 있으면 기존 출처 검사 결과 그대로", () => {
     for (const r of [req("http://localhost:3460"), req("https://gyeolreport.com", "https://evil.example"), tunnelReq()]) expect(isPublicSameOrigin(r)).toBe(false);
     expect(publicRequestOrigin(tunnelReq())).toBeNull();
     expect(proxy(new NextRequest("http://localhost:3460/dev/v5-login")).status).toBe(404);
+  });
+});
+
+describe("시험 서버 비밀번호는 주인 쪽에만(덕짱 5 답 2)", () => {
+  // Caddy path 매처와 같은 규칙: 끝이 *면 앞부분으로 시작, 아니면 똑같을 때.
+  const open = (path: string) => MIRROR_TRIAL_OPEN_PATHS.some(p => (p.endsWith("*") ? path.startsWith(p.slice(0, -1)) : path === p));
+  it("친구 쪽(친구 화면 · 친구 답 API 전부 · 미리보기 그림 · 빌드 정적 파일)은 비밀번호 없이", () => {
+    for (const action of Object.keys(FRIEND_ROUTES)) expect(open(`/api/mirror/${action}`)).toBe(true);
+    for (const p of ["/@trial.f5", "/u/trial.f5", "/api/mirror/og/trial.f5", "/_next/static/chunks/a.js", "/_next/static/media/f.woff2",
+      "/brand/kakao-talk-share.svg", "/favicon.ico", "/icon.svg", "/apple-icon.png", "/api/funnel", "/_vercel/insights/script.js"]) expect(open(p)).toBe(true);
+  });
+  it("주인 쪽(로그인 · 하늘 · 기록 · 계정 · 관리자 · 검수 로그인 · 주인 API)은 비밀번호를 거친다", () => {
+    for (const p of ["/", "/start", "/me", "/account", "/login", "/products", "/admin/mirror-items", "/admin/orders", "/dev/v5-login", "/api/mirror/session", "/api/mirror/record",
+      "/api/mirror/answer", "/api/mirror/share", "/api/mirror/handoff", "/api/mirror/friendx", "/api/account/x", "/auth/start", "/_next/image", "/u", "/api/funnelx", "/api/analytics/meta", "/favicon.ico.bak"]) expect(open(p)).toBe(false);
+  });
+  it("프록시 설정: 주인 쪽 매처에만 기본 인증, 이동 주소는 터널 주소로", () => {
+    const c = mirrorTrialCaddyfile({ port: 3461, appPort: 3460, user: "gyeol", hash: "$2a$14$x", origin: TUNNEL });
+    expect(c).toContain(`@owner not path ${MIRROR_TRIAL_OPEN_PATHS.join(" ")}`);
+    expect(c).toMatch(/basic_auth @owner \{\n\t\tgyeol \$2a\$14\$x\n\t\}/);
+    expect(c.match(/basic_auth/g)).toHaveLength(1);
+    expect(c).toContain(`header_down Location "^https?://(localhost|127\\.0\\.0\\.1):3460" "${TUNNEL}"`);
+    expect(c).toContain("bind 127.0.0.1");
   });
 });
