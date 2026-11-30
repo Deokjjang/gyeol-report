@@ -51,6 +51,57 @@ describe("절차적 은하", () => {
     expect(minPicked).toBeGreaterThan(minRandom);
     expect(pickDiverseSeed("x", sky)).toBe(pickDiverseSeed("x", sky));
   });
+  it("타원은 하늘에서 12개 중 1개 꼴(덕짱 4 답 6): 고르기가 모양을 바꾸지 않는다", () => {
+    let ell = 0, n = 0;
+    for (let s = 0; s < 60; s++) {
+      const sky = [hash32(`owner${s}`)];
+      for (let f = 0; f < 19; f++) {
+        const base = `o${s}:d${f}`, seed = pickDiverseSeed(base, sky);
+        expect(galaxyParams(seed).kind).toBe(galaxyParams(hash32(`${base}:0`)).kind);
+        sky.push(seed);
+      }
+      for (const x of sky) { n++; if (galaxyParams(x).kind === "elliptical") ell++; }
+    }
+    expect(ell / n).toBeGreaterThan(0.055);
+    expect(ell / n).toBeLessThan(0.115);
+  });
+  it("모든 모양에 기울기(정면 ~ 비스듬)와 회전각: 별 구름의 긴 축이 회전각(pa) 쪽이고, 짧은 축 비율이 빛번짐 axis와 맞는다", () => {
+    const P = Array.from({ length: 400 }, (_, i) => galaxyParams(hash32(`t${i}`)));
+    for (const kind of GALAXY_KINDS) {
+      const k = P.filter(p => p.kind === kind);
+      expect(Math.min(...k.map(p => p.tilt))).toBeLessThan(0.45);
+      expect(Math.max(...k.map(p => p.tilt))).toBeGreaterThan(0.95);
+      expect(Math.max(...k.map(p => p.pa)) - Math.min(...k.map(p => p.pa))).toBeGreaterThan(2);
+    }
+    expect(Math.max(...P.map(p => p.tilt))).toBeLessThanOrEqual(Math.acos(0.4) + 1e-9);
+    // 많이 기운 고리 · 타원: 별 분포의 주축 각도 ≈ pa(15도 안).
+    for (const p of P.filter(p => (p.kind === "ring" || p.kind === "elliptical") && Math.cos(p.tilt) * p.flat < 0.6).slice(0, 6)) {
+      const s = galaxyStars(p, 5, 1500);
+      let xx = 0, yy = 0, xy = 0;
+      for (const q of s) { xx += q.x * q.x; yy += q.y * q.y; xy += q.x * q.y; }
+      const axis = 0.5 * Math.atan2(2 * xy, xx - yy), diff = Math.abs(((axis - p.pa) % Math.PI + Math.PI * 1.5) % Math.PI - Math.PI / 2);
+      expect(diff).toBeLessThan(Math.PI / 12);
+      expect(galaxyGlow(p).axis).toBeCloseTo(Math.max(0.3, Math.cos(p.tilt) * p.flat), 6);
+    }
+  });
+  it("타원끼리도 다르다: 납작함 · 색조 · 바깥 헤일로가 시드마다, 빛번짐 색과 바깥 빛무리가 따라 바뀐다", () => {
+    const E = Array.from({ length: 2000 }, (_, i) => galaxyParams(hash32(`e${i}`))).filter(p => p.kind === "elliptical").slice(0, 40);
+    expect(E.length).toBe(40);
+    for (const [key, lo, hi] of [["flat", 0.5, 0.9], ["tone", 0.3, 0.65], ["halo", 0.2, 0.8]] as const) {
+      expect(Math.min(...E.map(p => p[key]))).toBeLessThan(lo);
+      expect(Math.max(...E.map(p => p[key]))).toBeGreaterThan(hi);
+    }
+    expect(new Set(E.map(p => galaxyGlow(p).rgb.join())).size).toBeGreaterThan(8);
+    for (const p of E) expect(galaxyGlow(p).outer).not.toBeNull();
+    const S = galaxyParams(hash32("e-spiral-probe"));
+    if (S.kind !== "elliptical") expect(galaxyGlow(S).outer).toBeNull();
+    const near = Math.min(...E.slice(0, 4).flatMap((a, i) => E.slice(i + 1, 4).map(b => galaxyDistance(a, b))));
+    expect(near).toBeGreaterThan(0.5);
+    // 미리보기 SVG: 타원은 빛 두 겹(바깥 헤일로 · 중심), 회전각으로 돌린다.
+    const svg = galaxySvg(E[0].seed, 300, { count: 300 });
+    expect(svg.match(/<ellipse /g)).toHaveLength(2);
+    expect(svg).toContain(`rotate(${+(E[0].pa * 180 / Math.PI).toFixed(1)} `);
+  });
   it("배치: 나선 자리끼리 겹치지 않는다(지름 2 이상 떨어짐) · 카메라 단계", () => {
     const slots = [{ x: 0, y: 0 }, ...Array.from({ length: 100 }, (_, i) => skySlot(i))];
     for (let i = 0; i < slots.length; i++) for (let j = 0; j < i; j++) expect(Math.hypot(slots[i].x - slots[j].x, slots[i].y - slots[j].y)).toBeGreaterThan(2);

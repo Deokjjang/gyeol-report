@@ -36,6 +36,8 @@ export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/m
   // 이 화면은 브라우저에서만 그려진다(MirrorEntry ssr:false) — 첫 그림에서 바로 판별한다.
   const [inApp] = useState<{ kind: InAppKind; ua: string } | null>(() => { const ua = navigator.userAgent, kind = inAppBrowser(ua); return kind ? { kind, ua } : null; });
   const [again] = useState(takeRelogin);
+  // 시험 서버(터널 주소): 카카오 · Google 로그인은 등록된 주소가 아니라 쓰지 않는다 — 버튼을 흐리게 두고 시험 계정으로 안내한다(SPEC D8).
+  const [trial] = useState(() => onTrialHost(location.hostname));
   const [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   const [handoff, setHandoff] = useState<string | null>(null), [help, setHelp] = useState(false);
   useEffect(() => {
@@ -68,18 +70,21 @@ export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/m
   return <section className={s.scene} data-mirror-screen="login"><div className={cx(s.wrap, s.center)}>
     <div className={s.logoIn}><Wordmark size="lg" sweep /></div>
     <p className={s.tagline}>나의 모든 결</p>
-    <div className={s.auth}>
+    <div className={cx(s.auth, trial && s.trialAuth)}>
       {again ? <div className={s.inApp} role="status" data-handoff-relogin><p><b>로그인해서 이어 하기</b></p><p>이 브라우저로는 바로 이어지지 않았어요. 같은 계정으로 로그인하면 그대로 이어져요.</p></div> : null}
-      <button className={cx(s.kakao, s.press)} type="button" disabled={busy} onClick={() => start("kakao")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.5 3 2 6.5 2 10.8c0 2.7 1.8 5 4.5 6.5L5.4 21l4.4-2.5c.7.1 1.4.2 2.2.2 5.5 0 10-3.5 10-7.9S17.5 3 12 3Z" /></svg>카카오로 시작하기</button>
-      {inApp ? <div className={s.inApp} data-in-app={inApp.kind}>
+      {trial ? <div className={s.trialBox} data-trial-login><p><b>시험 서버예요</b></p><p>카카오 · Google 로그인은 여기서 쓰지 않아요.</p>
+        {MIRROR_TRIAL_ACCOUNTS.filter(a => a.as === "new").map(a => <a key={a.as} className={cx(s.trialMain, s.press)} href={`/dev/v5-login?as=${a.as}&next=${encodeURIComponent(a.next ?? next)}`} data-trial-as={a.as}>{a.label}</a>)}
+        <p className={s.trialMore}>{MIRROR_TRIAL_ACCOUNTS.filter(a => a.as !== "new").map((a, i) => <span key={a.as}>{i ? " · " : ""}<a href={`/dev/v5-login?as=${a.as}&next=${encodeURIComponent(a.next ?? next)}`} data-trial-as={a.as}>{a.label}</a></span>)}</p>
+      </div> : null}
+      <button className={cx(s.kakao, s.press, trial && s.dimmed)} type="button" disabled={busy || trial} aria-disabled={trial || undefined} onClick={() => start("kakao")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.5 3 2 6.5 2 10.8c0 2.7 1.8 5 4.5 6.5L5.4 21l4.4-2.5c.7.1 1.4.2 2.2.2 5.5 0 10-3.5 10-7.9S17.5 3 12 3Z" /></svg>카카오로 시작하기</button>
+      {inApp && !trial ? <div className={s.inApp} data-in-app={inApp.kind}>
         <p>Google은 기본 브라우저에서 열려요</p>
         <button className={cx(s.inAppBtn, s.press)} type="button" onClick={openBrowser}>브라우저로 열기</button>
         {help ? <><p>{IN_APP_MENU_HINT[inApp.kind]}</p><button className={cx(s.inAppBtn, s.press)} type="button" onClick={async () => setMessage(await copyText(handoff ?? location.href) ? "복사했어요" : "주소를 복사하지 못했어요")}>링크 복사</button></> : null}
-      </div> : <button className={cx(s.google, s.press)} type="button" disabled={busy} onClick={() => start("google")}><span className={s.gmark} aria-hidden="true">G</span>Google로 시작하기</button>}
+      </div> : <button className={cx(s.google, s.press, trial && s.dimmed)} type="button" disabled={busy || trial} aria-disabled={trial || undefined} onClick={() => start("google")}><span className={s.gmark} aria-hidden="true">G</span>Google로 시작하기</button>}
       {message ? <p className={s.error} role="status">{message}</p> : null}
       {extra}
       {process.env.NODE_ENV === "development" ? <p className={s.fine}><a href={`/dev/v5-login?next=${encodeURIComponent(next)}`} data-dev-login>로컬 검수 계정으로 들어가기</a></p> : null}
-      {onTrialHost(location.hostname) ? <p className={s.fine} data-trial-login>시험 계정 · {MIRROR_TRIAL_ACCOUNTS.map((a, i) => <span key={a.as}>{i ? " · " : ""}<a href={`/dev/v5-login?as=${a.as}&next=${encodeURIComponent(a.next ?? next)}`} data-trial-as={a.as}>{a.label}</a></span>)}</p> : null}
     </div>
   </div><div className={sf.bizLogin}><BusinessLine /></div></section>;
 }

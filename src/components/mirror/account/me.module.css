@@ -30,6 +30,8 @@
 .switchRow input:checked + i::after { transform: translateX(18px); background: #000; }
 .switchRow input:focus-visible + i { outline: 1px solid var(--pearl); outline-offset: 2px; }
 .switchRow input:disabled + i { opacity: .5; }
-.confirm { cursor: default; }
+.confirm { cursor: default; flex-wrap: wrap; row-gap: 10px; padding-top: 14px; padding-bottom: 12px; }
+.confirm > span:first-child { flex: 1 1 100%; line-height: 1.6; }
+.confirm > span:last-child { margin-left: auto; }
 .confirm button { height: 30px; margin-left: 6px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--pearl) !important; font-size: 12px; cursor: pointer; }
 .confirm button:first-child { background: var(--pearl); color: #000 !important; border-color: var(--pearl); }

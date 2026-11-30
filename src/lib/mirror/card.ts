@@ -51,7 +51,7 @@ export const shareTitle = (name: string, line: string | null): string => normali
 export const SHARE_DESCRIPTION = "질문 17개 · 2분 · 이름은 남지 않아요";
 
 /** 미리보기 그림을 바꾸면 올린다(같은 주소를 메신저가 다시 받게). */
-export const PREVIEW_DRAW_VERSION = 2;
+export const PREVIEW_DRAW_VERSION = 3;
 /**
  * og:image 주소 꼬리(?v=…): 미리보기에 보이는 값(이름 · % · 친구 수 · 한마디 · 친구 수 스위치 · 답 받기)의 해시. 값이 바뀌면 주소가 바뀌어
  * 카카오 · 인스타 · 문자 앱이 새로 받는다(덕짱 3 답). 서버(랜딩 메타)와 화면(카카오 공유)이 같은 함수로 만든다.

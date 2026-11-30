@@ -115,6 +115,8 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
   const owner = /^[a-z0-9._]{3,20}$/.test(handle) ? await store.ownerByHandle(handle) : null;
   if (!owner) return json({ code: "NOT_FOUND", error: "없는 주소예요." }, 404);
   const ownerDevice = (ctx.userId !== null && ctx.userId === owner.userId) || await store.deviceOwnedBy(ctx.deviceHash, owner.userId);
+  // 감사 R6: 답 하나 저장은 주인에게 온 세션 전체(board)를 읽지 않는다 — 이 기기의 세션 하나만 읽고 쓴다.
+  if (action === "friend-answer") return answerOne(ctx, owner, ownerDevice);
   const [board, row] = await Promise.all([store.board(owner.userId), store.friendSession(owner.userId, ctx.deviceHash, ctx.userId)]);
   const counted = board.filter(s => !s.ownerDevice);
   const remaining = remainingToFull(counted), full = openState(counted).full;
@@ -153,19 +155,6 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
     const round = await issueRound(ctx, owner, row.id, asked, counted);
     return round ? json({ ...base, session: mine(row), round }) : json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
   }
-  if (action === "friend-answer") {
-    const q = typeof ctx.body.questionId === "string" ? QUESTION_BY_ID.get(ctx.body.questionId) : undefined;
-    if (!q || !q.friend || ctx.body.version !== q.version || !isLevelOrSkip(ctx.body.level)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었어요. 화면을 새로 고쳐 주세요." }, 400);
-    // 서버가 낸 한 번의 문항 · 이미 받은 문항(← 고치기)만. 한 사람 85개까지.
-    if (!asked.has(q.id) && !(row.round ?? []).includes(q.id)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었어요. 화면을 새로 고쳐 주세요." }, 400);
-    if (!asked.has(q.id) && asked.size >= SELF_MAIN_COUNT) return json({ code: "ROUND_DONE", error: "85개를 다 답했어요." }, 409);
-    if (await limited(ctx, "answer")) return busy();
-    const at = await store.saveFriendAnswer(row.id, q.id, q.version, ctx.body.level);
-    if (at === null) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 눌러 주세요." }, 503);
-    // 무효는 답을 저장할 때 판정한다(끝내기를 안 불러도). 동시에 보낸 답도 잡히게 저장한 뒤 최근 17개 시각을 다시 읽는다. 화면은 그대로 이어진다.
-    if (ctx.body.level !== null && tooFast(await store.recentAnswerTimes(row.id, ROUND_SIZE))) await store.voidSession(row.id);
-    return json({ ok: true });
-  }
   if (action === "friend-finish") {
     const words = ctx.body.words;
     if (!Array.isArray(words) || !validWords(words as number[])) return json({ code: "WORDS_INVALID", error: "3개를 골라 주세요." }, 400);
@@ -187,6 +176,30 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
   const round = await issueRound(ctx, owner, row.id, new Set(), counted.filter(s => s.id !== row.id));
   const fresh = await store.friendSession(owner.userId, ctx.deviceHash, ctx.userId);
   return round ? json({ ...base, session: mine(fresh), round }) : json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
+}
+
+/**
+ * 답 하나 저장(friend-answer). 읽는 것: 주인 행(이미 읽음) · 이 기기의 세션 하나 · 제한 칸 · 저장 뒤 이 세션의 최근 답 시각 17개. 주인 하늘 전체는 읽지 않는다(감사 R6).
+ * 응답은 { ok } 하나 — 남은 개수 · 하늘은 한 번(17문항)이 끝날 때 화면이 「friend」로 새로 받는다.
+ */
+async function answerOne(ctx: FriendCtx, owner: OwnerRow, ownerDevice: boolean): Promise<NextResponse> {
+  const { store, json } = ctx;
+  if (ownerDevice) return json({ code: "OWNER_DEVICE", error: "내 페이지라 답할 수 없어요." }, 409);
+  if (!owner.receiving) return json({ code: "NOT_RECEIVING", error: "지금은 답을 받지 않고 있어요." }, 409);
+  const q = typeof ctx.body.questionId === "string" ? QUESTION_BY_ID.get(ctx.body.questionId) : undefined;
+  if (!q || !q.friend || ctx.body.version !== q.version || !isLevelOrSkip(ctx.body.level)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었어요. 화면을 새로 고쳐 주세요." }, 400);
+  const row = await store.friendSession(owner.userId, ctx.deviceHash, ctx.userId);
+  if (!row) return json({ code: "NO_SESSION", error: "처음부터 다시 시작해 주세요." }, 409);
+  const asked = new Set(row.answers.map(a => a.questionId));
+  // 서버가 낸 한 번의 문항 · 이미 받은 문항(← 고치기)만. 한 사람 85개까지.
+  if (!asked.has(q.id) && !(row.round ?? []).includes(q.id)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었어요. 화면을 새로 고쳐 주세요." }, 400);
+  if (!asked.has(q.id) && asked.size >= SELF_MAIN_COUNT) return json({ code: "ROUND_DONE", error: "85개를 다 답했어요." }, 409);
+  if (await limited(ctx, "answer")) return json({ code: "RATE_LIMITED", error: LIMITED_MESSAGE }, 429);
+  const at = await store.saveFriendAnswer(row.id, q.id, q.version, ctx.body.level);
+  if (at === null) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 눌러 주세요." }, 503);
+  // 무효는 답을 저장할 때 판정한다(끝내기를 안 불러도). 동시에 보낸 답도 잡히게 저장한 뒤 최근 17개 시각을 다시 읽는다. 화면은 그대로 이어진다.
+  if (ctx.body.level !== null && tooFast(await store.recentAnswerTimes(row.id, ROUND_SIZE))) await store.voidSession(row.id);
+  return json({ ok: true });
 }
 
 /** 주인 쪽 전체 일치율(하늘 · 기록 · 카드에서 쓴다): 주인 기기 · 무효 제외. */

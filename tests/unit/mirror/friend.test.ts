@@ -100,6 +100,24 @@ describe("친구 흐름", () => {
     expect(f.sessions[0].answers).toHaveLength(17);
     expect((await call(f, "friend")).body.remaining).toBe(85 - 12);
   });
+  it("답 하나 저장은 주인 하늘 전체(board)를 읽지 않는다(감사 R6) · 답 받기가 꺼지면 안내 문구와 함께 409", async () => {
+    const f = fakeStore();
+    const { body } = await call(f, "friend-start", { closeness: 2 });
+    let boards = 0, sessions = 0;
+    const board = f.store.board, friendSession = f.store.friendSession;
+    f.store.board = async o => { boards++; return board(o); };
+    f.store.friendSession = async (...a) => { sessions++; return friendSession(...a); };
+    await answerRound(f, body.round.slice(0, 16));
+    expect(boards).toBe(0);
+    expect(sessions).toBe(16);
+    expect(f.sessions[0].answers).toHaveLength(16);
+    const off = fakeStore();
+    const started = await call(off, "friend-start", { closeness: 2 });
+    (await off.store.ownerByHandle("minji"))!.receiving = false;
+    const r = await call(off, "friend-answer", { questionId: started.body.round[0].id, version: 1, level: 2 });
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: "NOT_RECEIVING", error: "지금은 답을 받지 않고 있어요." });
+  });
   it("서버가 낸 한 번의 문항만 받는다(감사 B1) · 이어서 하기는 같은 한 번의 남은 문항부터", async () => {
     const f = fakeStore();
     const { body } = await call(f, "friend-start", { closeness: 2 });

@@ -86,8 +86,8 @@ export default function MeApp({ appPath, ticketShop }: { appPath: "/" | "/start"
     <Profile mirror={mirror} acctName={acct.displayName ?? ""} appPath={appPath} onEdit={() => go("edit")} />
     {mirror?.profile ? <MirrorRows mirror={mirror} appPath={appPath} onView={setMirror} say={say} /> : null}
     {hasBooks || ticketShop ? <div className={f.group}><button type="button" className={f.item} onClick={() => go("library")} data-me-row="library"><span>서재</span><small>구매한 리포트 ›</small></button></div> : null}
-    {/* 가입 정보(주문 확인 · 환불 안내용, 기존 /account 부품 그대로): 계정 항목 아래에 둔다. */}
-    {acct.profile === "required" ? <div className={m.paper} data-me-contact-required><ProfileForm onSaved={saved} /></div> : null}
+    {/* 가입 정보(주문 확인 · 환불 안내용, 기존 /account 부품): 계정 항목 아래, 계정 줄과 같은 검은 칸(덕짱 4 답 2). */}
+    {acct.profile === "required" ? <div data-me-contact-required><ProfileForm tone="ink" onSaved={saved} /></div> : null}
     <h3 className={m.h}>혜택 알림</h3>
     <div className={m.paper} data-me-marketing><MarketingPanel /><p className={m.paperNote}>가입 정보(이름 · 이메일)를 입력한 뒤에 켜고 끌 수 있어요.</p></div>
     <Leave hasMirror={!!mirror?.profile} say={say} />
@@ -136,6 +136,8 @@ function Profile({ mirror, acctName, appPath, onEdit }: { mirror: Member | null;
 }
 
 /* ---------- 답 받기 · 테스트(「남이 본 나」 프로필이 있을 때) ---------- */
+/** 다시 하기 확인(덕짱 4 답 4). 지난 시도 · 호 · 친구 답은 지우지 않는다(SPEC 「다시 하기」). */
+const RETAKE_CONFIRM = "85개를 처음부터 다시 답해요. 지난 결과와 친구들 답은 그대로 남아요.";
 function MirrorRows({ mirror, appPath, onView, say }: { mirror: Member; appPath: string; onView: (v: Member) => void; say: (t: string) => void }) {
   const p = mirror.profile!, self = mirror.self, [busy, setBusy] = useState(false), [retake, setRetake] = useState(false);
   async function receiving(on: boolean) {
@@ -162,7 +164,7 @@ function MirrorRows({ mirror, appPath, onView, say }: { mirror: Member; appPath:
       <div className={f.group} data-me-tests>
         {/* 다시 하기는 85문항을 새로 답하는 동안 하늘이 닫혀 한 번 더 묻는다. 진행 중이면 이어서. */}
         {!self.mainCompletedAt ? <a className={f.item} href={appPath} data-me-row="retake"><span>다시 하기</span><small>이어서 하기 ›</small></a>
-          : retake ? <div className={cx(f.item, m.confirm)} data-me-retake-confirm><span>85개를 처음부터 다시 답해요</span>
+          : retake ? <div className={cx(f.item, m.confirm)} data-me-retake-confirm><span>{RETAKE_CONFIRM}</span>
             <span><button type="button" disabled={busy} onClick={() => void startRetake()} data-me-retake-start>시작</button><button type="button" onClick={() => setRetake(false)}>취소</button></span></div>
           : <button type="button" className={f.item} onClick={() => setRetake(true)} data-me-row="retake"><span>다시 하기</span><small>85문항 ›</small></button>}
         {self.mainCompletedAt ? <a className={f.item} href={`${appPath}?test=hidden`} data-me-row="hidden"><span>나만 아는 나</span><small>15문항 ›</small></a> : null}

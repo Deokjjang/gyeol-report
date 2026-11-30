@@ -10,7 +10,8 @@ type Prefill = { name: string; email: string; emailLocked: boolean; emailFrom?: 
 /** 가입 정보 화면(P6d-ops 2). 로그인 직후 서재 위에 보인다. 마치기 전에도 서재·책 열람은 된다(결제·이용권 사용만 막힘). */
 /** onSaved(next, joined): joined(F) = 이번 저장이 가입 완료였는지 + 가입 이용권(signupGift: 기한·1+1 공개 정보)을 받았는지. */
 export type ProfileSaved = { joined: boolean; signupGift: { expiresAt: string; event: PopupEvent | null } | null };
-export function ProfileForm({ base = "/auth", onSaved }: { base?: string; onSaved: (next?: string, joined?: ProfileSaved) => void }) {
+/** tone="ink": 어두운 화면(/me 「남이 본 나」 계정)에서 계정 줄과 같은 검은 칸으로(기본은 기존 흰 화면 모양 그대로). */
+export function ProfileForm({ base = "/auth", onSaved, tone = "paper" }: { base?: string; onSaved: (next?: string, joined?: ProfileSaved) => void; tone?: "paper" | "ink" }) {
   const [prefill, setPrefill] = useState<Prefill | null>(null), [error, setError] = useState("");
   const [v, setV] = useState({ name: "", email: "", emailConfirm: "", phone: "", marketing: false }), [useProvider, setUseProvider] = useState(false), [busy, setBusy] = useState(false);
   const requestId = useRef("");
@@ -36,7 +37,7 @@ export function ProfileForm({ base = "/auth", onSaved }: { base?: string; onSave
     } catch { setError("저장하지 못했어요. 다시 시도해 주세요."); }
     finally { setBusy(false); }
   }
-  return <section className={s.section} aria-labelledby="profile-title" data-profile-form>
+  return <section className={tone === "ink" ? `${s.section} ${s.ink}` : s.section} aria-labelledby="profile-title" data-profile-form>
     <h2 id="profile-title">가입 정보</h2>
     <p>주문 확인과 환불 안내를 위해 한 번만 입력해 주세요. 입력 전에도 서재와 책은 그대로 볼 수 있어요.</p>
     {!prefill && !error ? <p role="status">불러오는 중</p> : null}

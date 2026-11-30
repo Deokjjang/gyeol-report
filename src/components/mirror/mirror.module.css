@@ -43,6 +43,16 @@
 .inApp p { margin: 0; font-size: 12px; color: var(--mist); line-height: 1.6; }
 .inAppBtn { height: 44px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .3); background: none; cursor: pointer; font-size: 14px; }
 .fine { margin: 8px 0 0; font-size: 11px; color: var(--faint); text-align: center; line-height: 1.55; }
+/* 시험 서버 로그인(SPEC D8): 카카오 · Google은 흐리게(누를 수 없음), 시험 계정 안내를 위에. */
+.dimmed { opacity: .28; cursor: not-allowed; height: 44px; }
+/* 시험 안내가 더해져도 아래 고정 사업자 정보와 겹치지 않게 위 여백을 줄인다. */
+.trialAuth { margin-top: 24px; }
+.trialBox { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(202, 215, 255, .35); background: var(--glass); text-align: center; margin-bottom: 6px; }
+.trialBox p { margin: 0; font-size: 12px; color: var(--mist); line-height: 1.6; }
+.trialBox b { color: var(--pearl); font-size: 14px; font-weight: 600; }
+.trialMain { display: flex; align-items: center; justify-content: center; height: 48px; margin-top: 4px; border-radius: 10px; background: var(--pearl); color: #000 !important; font-size: 15px; font-weight: 500; text-decoration: none; }
+.trialMore { font-size: 11px !important; }
+.trialMore a { color: var(--mist); }
 .fine a { color: var(--mist); }
 .error { margin: 6px 0 0; font-size: 12px; color: #FFB3C4; text-align: center; line-height: 1.5; }
 

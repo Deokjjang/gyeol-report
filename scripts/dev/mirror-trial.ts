@@ -57,7 +57,9 @@ async function main() {
   console.log(`1/6 로컬 DB: ${new URL(local.DB_URL).host} (migration 이번에 ${db.appliedNow}개)`);
 
   // 2) 시험 계정: 친구 0 · 5 · 40 · 100명(매번 친구 다시 채움), 기존 회원 cust(이 기능 데이터만 지움 — 책 · 동의는 그대로).
-  tsx(["tools/p6e/accounts.ts", ...OWNERS.map(([n]) => n)]);
+  // ops: 문항 통계(/admin/mirror-items)를 보는 운영자 계정 — 로그인 화면 목록에 없고, 이 시험 서버에서만 관리자(ADMIN_USER_IDS).
+  tsx(["tools/p6e/accounts.ts", ...OWNERS.map(([n]) => n), "ops"]);
+  const opsId = psql(`select id from auth.users where email='p6e-ops@gyeol.local';`).trim();
   for (const [name, friends] of OWNERS) {
     tsx(["scripts/dev/mirror-seed.ts", "--as", name, "--owner-ready", `trial.f${friends}`, "--friends", "0", "--reset"]);
     if (friends) tsx(["scripts/dev/mirror-seed.ts", "--as", name, "--friends", String(friends), "--seed", String(7000 + friends)]);
@@ -73,6 +75,7 @@ async function main() {
     LOCAL_DB_URL: local.DB_URL, CRON_SECRET: file.CRON_SECRET ?? `local-${randomBytes(12).toString("hex")}`, LLM_PROVIDER: file.LLM_PROVIDER ?? "openai", LLM_MODEL: file.LLM_MODEL ?? "gpt-4o-mini",
     MIRROR_LOCAL_TRIAL: "1", TOSS_PAYMENTS_SECRET_KEY: "test_sk_mirror_trial_mock", NEXT_PUBLIC_TOSS_PAYMENTS_CLIENT_KEY: "test_ck_mirror_trial_mock", TOSS_MOCK_DIR: `${tmp}/`, NEXT_TELEMETRY_DISABLED: "1" };
   for (const k of BLANK) base[k] = "";
+  base.ADMIN_USER_IDS = opsId; // 셸에 다른 값이 있어도 덮는다(이 서버의 관리자는 ops 하나).
   delete base.VERCEL; delete base.VERCEL_ENV;
   for (const k of ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_URL", "LOCAL_DB_URL"]) assertLocal(base[k]!, k);
 
@@ -132,7 +135,8 @@ http://:${PROXY_PORT} {
  주소      ${origin}
  아이디    ${USER}
  비밀번호  ${password}
- 로그인 화면 아래 「시험 계정」에서 계정을 고르세요.
+ 문항 통계(운영자만 — 시험하는 분께 알리지 마세요)  ${origin}/dev/v5-login?as=ops&next=%2Fadmin%2Fmirror-items
+ 로그인 화면 위 「시험 서버예요」 칸에서 시험 계정을 고르세요(시험하는 분은 「새 계정으로 처음부터」).
  끄기: 이 창에서 Ctrl+C (맥이 잠자기에 들어가면 연결이 끊겨요)
 ────────────────────────────────────────`);
   await new Promise(() => { /* Ctrl+C까지 */ });
