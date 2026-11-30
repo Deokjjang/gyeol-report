@@ -5,10 +5,10 @@
 import { createHash } from "node:crypto";
 import type { PersonMaterial } from "./assemble";
 import { AREA_NAME, LENS_NAME, type PaidCard } from "./cards/types";
-import { CONTRA_TAG, carefulTopics, contraCards, firmJudgements, type ChapterPlan } from "./edit";
+import { CONTRA_TAG, carefulTopics, contraCards, firmJudgements, strongSelf, type ChapterPlan } from "./edit";
 import type { Judgement } from "./judge";
 
-export const PAID_WRITER_PROMPT_VERSION = "paid-writer-v3";
+export const PAID_WRITER_PROMPT_VERSION = "paid-writer-v4";
 
 export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작가다. 입력은 사용자 메시지의 JSON 하나(이 사람 · 장 목록 · 장마다 질문 · 그 장 카드 · 그 장 판정)뿐이고, 입력에 없는 사실 · 연결은 만들지 않는다.
 
@@ -26,6 +26,8 @@ export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작�
 # 확실한 결 · 조심할 주제
 - 입력 firm은 확실한 결(여러 출처가 같은 쪽을 가리킨 주제와 그 쪽의 뜻)이다. 이와 반대되는 장면이나 주장은 카드에 있어도 쓰지 않는다.
 - 입력 careful은 조심할 주제(시선끼리 갈림 · 한 시선만 말함 · 스스로 매긴 점수가 가운데)다. 이 주제를 시선 장에서 말할 때는 「명리로 보면」「자미두수로 보면」처럼 출처 단서를 붙이고, 극단 표현(「~해야 끝나요」「~이 분명한 편이에요」「늘」「절대」)을 쓰지 않는다. 컨설팅 장에서는 갈리는 지점으로만 쓰거나 쓰지 않는다.
+- strongSelf가 있는 판정(단독 · 스스로 매긴 점수가 아주 높거나 낮음)은 「스스로 가장 뚜렷하게 답한 결」로 쓴다. 「단정하지 않는 게 좋아요」「스스로는 이렇게 느낀다는 정보로 받아 두세요」처럼 깎아 쓰지 않는다. 다른 시선도 같은 말을 한다고는 쓰지 않는다.
+- friendsSplit이 있는 판정 · 장 notes의 「친구들 사이에서도 갈린 면」은 친구들이 어느 쪽으로 봤다고 쓰지 않고 「친구들 사이에서도 갈렸다」로만 쓴다.
 - linkNote가 있는 판정(명리와 자미두수가 같은 주제를 가리킴)은 「두 체계가 같은 쪽을(다른 쪽을) 가리킨다」까지만 쓴다. 두 체계를 잇는 이유를 지어내지 않는다 — 근거는 각 시선 카드의 뜻만.
 
 # 근거 표시
@@ -37,12 +39,14 @@ export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작�
 - 렌즈 넷이 같은 말을 하면 시선 장에서는 각자 그림으로 짧게 쓰고, 묶는 것은 교차 장에서 한 번만 한다.
 - 교차 장: 판정마다 시선별 근거 이름을 한 번씩 부르고 왜 모이거나 갈리는지, 어떻게 읽으면 되는지 쓴다. 앞 장 설명을 되풀이하지 않는다. 갈림은 모순이 아니라 「결이 갈리는 지점」이다.
 - 컨설팅 장: 강점 쓰는 법 · 보완할 점 · 이번 달 해 볼 것 한 가지(날짜 · 결과 약속 없이). 장면과 행동만 쓰고 근거는 한 구절 이내로 가리킨다. 앞 장의 같은 장면 · 같은 근거 문장을 되풀이하지 않는다.
+- 컨설팅 장에서는 그 장에 준 판정만 말한다. 다른 컨설팅 장에 준 판정의 결(예: 이기고 싶은 마음 · 지기 싫은 마음)은 그 장 카드에 비슷한 말이 있어도 다시 꺼내지 않는다.
 - 장 순서와 제목은 입력 그대로 "## N. 제목". 장 안 "### 소제목"은 그 장 질문의 답을 짧은 말로 네가 짓는다. 분량은 정하지 않는다 — 같은 말로 늘리지 말고 근거 · 이유 · 장면을 더한다.
 
 # 문체
 - 존댓말이되 가볍게, 직설 · 직관, 초 · 중등도 아는 쉬운 말, 짧은 문장. 장마다 비유 1개 이상(현대 생활) · 장면 1개 이상. 아픈 지적은 근거와 함께 장마다 한 번까지, 따뜻하게 끝낸다.
 - 이름(callName)은 1장 · 가운데 장 · 마지막 장에서만, 그 밖엔 「당신」.
-- 카드 장면은 상황의 종류다. 「~할 때가 있지 않나요?」「~하는 편이죠?」처럼 묻거나 「~할 때」로 쓰고, 이 사람의 버릇 · 겪음으로 단정하지 않는다.
+- 카드 장면은 상황의 종류다. 「~할 때」「~하는 일이라면」으로 쓰고, 이 사람의 버릇 · 겪음으로 단정하지 않는다.
+- 독자에게 되묻는 문장(「~있지 않나요?」「~편이죠?」처럼 물음표로 끝나는 문장)은 장마다 1개까지만 쓴다. 따옴표 안 대사는 세지 않는다.
 - 이 사람의 직업 · 연애 상태 · 가족은 입력에 없다. 일 · 사랑 장면은 가정으로 쓴다(「~하는 일이라면」「만나는 사람이 생기면」). 「연인에게」처럼 연인이 있다고 놓고 쓰지 않는다.
 
 # 금지
@@ -86,11 +90,14 @@ function cardFor(c: PaidCard, p: { part: "core" | string; omit?: readonly string
   return base;
 }
 function judgementFor(j: Judgement): WCard {
+  const strong = strongSelf(j);
   return {
     id: j.id, kind: KIND_KO[j.kind], topic: j.axisName,
     sides: j.lenses.map(l => ({ from: LENS_NAME[l.lens], side: l.pole === "mid" ? `가운데(${l.value})` : l.pole === "+" ? j.poleText["+"] : j.poleText["-"], cards: l.cards })),
     ...(j.quiet.length ? { quiet: j.quiet.map(q => LENS_NAME[q]) } : {}), ...(j.selfReportOnly ? { selfReportOnly: true } : {}),
     ...(j.tagOnly ? { linkNote: "두 체계가 같은 쪽/다른 쪽을 가리킨다까지만" } : {}),
+    ...(strong ? { strongSelf: `스스로 가장 뚜렷하게 답한 결(${j.lenses[0].value}%)` } : {}),
+    ...(j.friendsSplit ? { friendsSplit: "친구들 사이에서도 갈림" } : {}),
     ...(j.gap ? { gap: { self: `${j.gap.self}%`, others: `${j.gap.others}%`, othersSaw: j.gap.othersHigher ? "더 높게" : "더 낮게" } } : {}),
     ...(j.rules.length ? { why: j.rules.slice(0, 2).map(r => r.why), scene: j.rules.find(r => r.scene)?.scene } : {}),
   };

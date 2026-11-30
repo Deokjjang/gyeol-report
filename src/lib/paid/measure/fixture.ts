@@ -4,7 +4,7 @@
  * - 남이 본 나 = 사람 단위 가중 평균(가중치 n/(n+1), n = 그 사람이 그 면에 답한 수).
  * 사람이 손으로 정한 「목표 점수」를 레벨로 고르게 풀어 결정론적으로 만든다(같은 입력 → 같은 스냅샷).
  */
-import { FACET_IDS, HIDDEN_FACETS, MAIN_FACETS, PAID_SNAPSHOT_SCHEMA, type Closeness, type FacetId, type MeasureSnapshot, type Mbti, type SnapshotRecord } from "./snapshot";
+import { FACET_IDS, HIDDEN_FACETS, MAIN_FACETS, type Closeness, type FacetId, type MeasureSnapshotV1, type Mbti, type SnapshotRecord } from "./snapshot";
 
 const LEVEL_SCORE = [0, 33, 67, 100] as const;
 type Level = 0 | 1 | 2 | 3;
@@ -56,8 +56,9 @@ export function buildFixtureSnapshot(spec: MeasureSpec): SnapshotRecord {
   for (const fr of spec.friends) byCloseness[fr.closeness]++;
   const wc = new Map<number, number>();
   for (const fr of spec.friends) for (const w of fr.words) wc.set(w, (wc.get(w) ?? 0) + 1);
-  const data: MeasureSnapshot = {
-    schema: PAID_SNAPSHOT_SCHEMA, userId: spec.userId, attempt: 1, measuredAt: spec.measuredAt,
+  // 가짜 인물은 schema 1 그대로(S4-r3 답 3: schema 1도 계속 읽는다 — 친구 갈림 칸 없음).
+  const data: MeasureSnapshotV1 = {
+    schema: 1, userId: spec.userId, attempt: 1, measuredAt: spec.measuredAt,
     itemVersions: {}, self, others, answersByFacet, people: spec.friends.length, peopleByCloseness: byCloseness,
     selfWords: [...spec.selfWords], friendWords: [...wc].map(([word, count]) => ({ word, count })).sort((a, b) => b.count - a.count || a.word - b.word),
     mbti: spec.mbti,

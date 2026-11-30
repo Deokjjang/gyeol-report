@@ -1,10 +1,12 @@
 /**
  * 무료 「남이 본 나」 측정 스냅샷 형식 복사본(유료 연결부 1, docs/paid/SPEC.md §8 · S1 결정 7).
- * 원본: mirror/02 `src/lib/mirror/measure.ts`의 `MeasureSnapshot`(SNAPSHOT_SCHEMA = 1)과 `src/data/mirror/questions.ts`의 FACETS.
+ * 원본: mirror/02 `src/lib/mirror/measure.ts`의 `SnapshotBody` · `MeasureSnapshotV1`(schema 1) · `MeasureSnapshot`(schema 2, SNAPSHOT_SCHEMA = 2)와 `src/data/mirror/questions.ts`의 FACETS.
  * 원본이 바뀌면 tests/unit/paid/snapshotContract.test.ts가 깨진다 — 고칠 때는 원본과 함께 이 파일 · 시험의 고정 글을 같이 바꾼다.
- * 유료는 스냅샷을 읽기만 한다(점수 계산은 무료 엔진 몫).
+ * 유료는 스냅샷을 읽기만 한다(점수 · 친구 갈림 계산은 무료 엔진 몫). S4-r3 답 3(2026-11-30): schema 2를 읽고 schema 1도 계속 읽는다.
  */
-export const PAID_SNAPSHOT_SCHEMA = 1;
+/** 유료가 읽는 가장 새 schema(원본 SNAPSHOT_SCHEMA). 1도 받는다. */
+export const PAID_SNAPSHOT_SCHEMA = 2;
+export const PAID_SNAPSHOT_SCHEMAS = [1, 2] as const;
 
 /** 20면 id(표 순서 그대로). 17면은 친구도 답하고, 마지막 3면(gain · guard · sense)은 나만 답한다. */
 export const FACET_IDS = [
@@ -52,9 +54,8 @@ export const WORDS = [
   "귀여운", "멋있는", "끈기 있는", "순수한", "센스 있는", "당당한", "말솜씨 좋은", "카리스마 있는", "소신 있는", "낭만적인",
 ] as const;
 
-/** 원본 MeasureSnapshot(schema 1)과 같은 꼴. */
-export type MeasureSnapshot = {
-  schema: typeof PAID_SNAPSHOT_SCHEMA;
+/** 원본 SnapshotBody와 같은 꼴(schema 1 · 2 공통 몸통). */
+export type SnapshotBody = {
   userId: string;
   attempt: number;
   measuredAt: string;
@@ -68,6 +69,11 @@ export type MeasureSnapshot = {
   friendWords: { word: number; count: number }[];
   mbti: Mbti | null;
 };
+/** schema 1(2026-11-30 이전 행) — 친구 갈림 칸 없음. */
+export type MeasureSnapshotV1 = SnapshotBody & { schema: 1 };
+/** schema 2: spread = 그 면 친구 점수 최대 − 최소, split = 무료 결정 37 「친구들 사이에서도 갈림」. 친구 답이 없는 면은 둘 다 없다. */
+export type MeasureSnapshotV2 = SnapshotBody & { schema: 2; spread: Partial<Record<FacetId, number>>; split: Partial<Record<FacetId, boolean>> };
+export type MeasureSnapshot = MeasureSnapshotV1 | MeasureSnapshotV2;
 
 /** 유료가 쓰는 스냅샷 묶음: 원본 행 id(mirror_snapshots.id)와 내용. 가짜 데이터는 id가 "fixture:" 로 시작한다. */
 export type SnapshotRecord = { readonly id: string; readonly data: MeasureSnapshot };

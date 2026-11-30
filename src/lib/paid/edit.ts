@@ -2,11 +2,13 @@
  * paid v1 상품 편집 — 종합(SPEC §4 종합의 장 · 설계안 §4 · S2 결정 4). 코드가 질문 목록에 맞는 카드 · 판정만 골라 장에 놓는다.
  * - 카드 핵심(그림 · 뜻 · 근거 설명)은 렌즈 장(2~5장)에서 한 번. 영역 장면 부분(`m3.work`)은 그 영역 컨설팅 장에서, 카드 한 장은 컨설팅 최대 2곳.
  * - 교차 장은 판정만(일치 4 · 갈림 3 · 단독 2). 나와 남의 차이(같은 측정 렌즈 안)는 2장. 판정도 설명 1곳 · 컨설팅 2곳까지(S3 답 D).
+ * - G1(S4-r3 답): 한 판정과 그 판정의 카드(그 판정만 받치는 카드 — judgeWords.judgementCardIds)는 합쳐서 컨설팅 장 2곳까지 — 판정 영역을 먼저 잡고, 그 판정 카드의 장면은 그 영역 안에서만(빈 자리가 있으면 그만큼만) 놓는다.
  */
 import type { PersonMaterial } from "./assemble";
 import { AREA_NAME, type Area, type PaidCard } from "./cards/types";
 import { MEASURE_AXES, axisOfDim } from "./crosswalk";
 import type { Judgement } from "./judge";
+import { judgementCardIds } from "./judgeWords";
 import { FACET_TEXT } from "./measure/snapshot";
 
 export type PartRef = { readonly ref: string; readonly card: string; readonly part: "core" | Area; readonly omit?: readonly ("overuse" | "noneLine")[] };
@@ -64,11 +66,14 @@ export function contraCards(m: PersonMaterial): Contra[] {
   }
   return out;
 }
+/** G3(S4-r3 답): 단독 판정인데 근거가 측정-나의 강한 값(80 이상 · 20 이하)이면 「스스로 가장 뚜렷하게 답한 결」 — 조심할 주제로 깎지 않는다. */
+export const STRONG_SELF = 30;
+export const strongSelf = (j: Judgement) => j.kind === "solo" && j.lenses.length === 1 && j.lenses[0].lens === "measureSelf" && Math.abs(j.lenses[0].value - 50) >= STRONG_SELF;
 /** E2(S4 답): 조심할 주제 — 갈림 · 단독 판정 축, 측정-나가 가운데인 면(보류 셋은 그 차원으로도). 작가는 출처 단서 · 극단 표현 금지 · 컨설팅에서 단정 금지. */
 export type Careful = { readonly topic: string; readonly why: "갈림" | "한 시선만" | "측정 가운데"; readonly dims: readonly string[] };
 export function carefulTopics(m: PersonMaterial): Careful[] {
   const out: Careful[] = [];
-  for (const j of m.judgements.filter(x => x.kind === "split" || x.kind === "solo")) out.push({ topic: j.axisName, why: j.kind === "split" ? "갈림" : "한 시선만", dims: [axisDim(j.axis)?.dim].filter((x): x is string => Boolean(x)) });
+  for (const j of m.judgements.filter(x => (x.kind === "split" || x.kind === "solo") && !strongSelf(x))) out.push({ topic: j.axisName, why: j.kind === "split" ? "갈림" : "한 시선만", dims: [axisDim(j.axis)?.dim].filter((x): x is string => Boolean(x)) });
   if (m.measure) for (const f of Object.values(m.measure.facets)) {
     if (!f.self || f.self.pole !== "mid") continue;
     const ax = MEASURE_AXES.find(a => a.facet === f.facet), held = MID_DIMS[f.facet];
@@ -101,7 +106,9 @@ export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<str
   let n = 1;
   ch.push({ n: n++, id: "summary", title: "한눈에 보는 나", questions: ["한 줄로 말하면 어떤 사람인가?(`[결론]` 줄 하나만)"], parts: [], judgements: top.map(j => j.id), notes: [] });
   const q = (xs: readonly (string | false)[]) => xs.filter((x): x is string => Boolean(x));
-  ch.push({ n: n++, id: "measure", title: "측정으로 본 나", questions: q(["스스로 답한 결 가운데 가장 뚜렷한 것은?", (gaps.length > 0 || has(c => c.lens === "measureOthers" && c.key.startsWith("facet:"))) && "친구들이 다르게 본 곳은 어디고, 그 차이는 무슨 뜻인가?", has(c => c.key.startsWith("map:")) && "가까운 관계 · 나만 아는 나 지도는 어디에 찍혔나?"]), parts: [...byLens("measureSelf"), ...byLens("measureOthers")], judgements: gaps.map(j => j.id), notes: ["다른 렌즈(명리 · 자미 · MBTI)는 이 장에서 말하지 않는다."] });
+  // S4-r3 답 3: 친구들 사이에서도 갈린 면(schema 2 split)은 남 렌즈 극 없이 이 표시만 넘긴다.
+  const friendsSplit = m.measure ? Object.values(m.measure.facets).filter(f => f.friendsSplit).map(f => FACET_TEXT[f.facet].name) : [];
+  ch.push({ n: n++, id: "measure", title: "측정으로 본 나", questions: q(["스스로 답한 결 가운데 가장 뚜렷한 것은?", (gaps.length > 0 || has(c => c.lens === "measureOthers" && c.key.startsWith("facet:"))) && "친구들이 다르게 본 곳은 어디고, 그 차이는 무슨 뜻인가?", has(c => c.key.startsWith("map:")) && "가까운 관계 · 나만 아는 나 지도는 어디에 찍혔나?"]), parts: [...byLens("measureSelf"), ...byLens("measureOthers")], judgements: gaps.map(j => j.id), notes: ["다른 렌즈(명리 · 자미 · MBTI)는 이 장에서 말하지 않는다.", ...(friendsSplit.length ? [`사실: 친구들 사이에서도 갈린 면 — ${friendsSplit.join(" · ")}. 이 면은 친구들이 어느 쪽으로 봤다고 쓰지 않는다.`] : [])] });
   ch.push({ n: n++, id: "myeongri", title: "명리로 본 나", questions: q([has(c => fam(c) === "dayPillar") && "타고난 바탕(일주 그림)은?", has(c => ["element", "tenGod", "yinYang", "tenGodBalance"].includes(fam(c)) || c.key.startsWith("paid:tenGodBalance:")) && "넘치는 힘과 모자란 힘은?", has(c => fam(c) === "shinsal" || fam(c) === "guiin") && "두드러진 별(신살 · 귀인)은?", has(c => c.key.startsWith("dayun:")) && "지금 대운의 결은?(다음 대운은 한 문장, 시기 단정 없이)"]), parts: byLens("myeongri"), judgements: [], notes: [] });
   // 질문 답 1(S4-r2): 신궁이 명궁과 같은 칸(명신동궁)이면 사실 줄을 주고 질문을 바꾼다.
   const sameBody = Boolean(m.ziwei && (m.ziwei as unknown as { bodyPalace?: { palace?: string } }).bodyPalace?.palace === "myeong");
@@ -110,17 +117,24 @@ export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<str
   const crossJ = [...cross, ...solos];
   ch.push({ n: n++, id: "cross", title: "결이 겹치는 곳, 갈리는 곳", questions: q([crossJ.some(j => j.kind === "agree") && "확실한 결: 여러 출처가 같은 쪽을 가리킨 곳은?(출처마다 근거 이름 한 번, 앞 장 설명 되풀이 금지)", crossJ.some(j => j.kind === "split") && "갈리는 지점: 왜 갈리고, 어떻게 읽으면 되나?", solos.length > 0 && "한 렌즈만 말하는 결은?"]), parts: [], judgements: crossJ.map(j => j.id), notes: [] });
   // 컨설팅: 영역마다 그 영역 장면이 있는 카드(두드러진 순서, 카드당 컨설팅 2곳까지)와 그 영역에 걸린 판정.
-  const used = new Map<string, number>(), usedJ = new Map<string, number>();
+  // G1: 책에 나오는 판정(교차 장 · 단독 · 나와 남 차이)마다 닿는 컨설팅 영역 = 판정이 놓인 영역 ∪ 그 판정 카드 장면이 놓인 영역 ≤ 2.
+  const shown = [...crossJ, ...gaps];
+  const reach = new Map<string, Set<Area>>(shown.map(j => [j.id, new Set(j.kind === "solo" ? [] : judgementAreas(j, dimDomains).slice(0, JUDGEMENT_CONSULT_MAX))]));
+  const owners = new Map<string, Judgement[]>();
+  for (const j of shown) for (const id of judgementCardIds(j, shown)) owners.set(id, [...(owners.get(id) ?? []), j]);
+  const used = new Map<string, number>();
   const ranked = [...m.cards].sort((a, b) => b.salience - a.salience);
   for (const area of CONSULT_AREAS) {
     const parts: PartRef[] = [];
     for (const c of ranked) {
       if (parts.length >= CONSULT_PARTS_MAX) break;
       if (!(c.scenes[area]?.length) || (used.get(c.id) ?? 0) >= CARD_CONSULT_MAX || contra.has(c.id)) continue;
+      const os = owners.get(c.id) ?? [];
+      if (os.some(j => !reach.get(j.id)!.has(area) && reach.get(j.id)!.size >= JUDGEMENT_CONSULT_MAX)) continue;
       parts.push({ ref: `${c.id}.${area}`, card: c.id, part: area }); used.set(c.id, (used.get(c.id) ?? 0) + 1);
+      for (const j of os) reach.get(j.id)!.add(area);
     }
-    const js = [...cross, ...gaps].filter(j => judgementAreas(j, dimDomains).includes(area) && (usedJ.get(j.id) ?? 0) < JUDGEMENT_CONSULT_MAX).map(j => j.id);
-    for (const id of js) usedJ.set(id, (usedJ.get(id) ?? 0) + 1);
+    const js = [...cross, ...gaps].filter(j => reach.get(j.id)!.has(area) && judgementAreas(j, dimDomains).includes(area)).map(j => j.id);
     ch.push({ n: n++, id: `consult-${area}`, title: `${AREA_NAME[area]}: 강점 쓰는 법 · 보완할 점 · 이번 달 해 볼 것`, questions: ["강점을 쓰는 법은?", "보완할 점은?(아픈 지적은 근거와 함께 하고 따뜻하게 끝냄)", "이번 달 해 볼 것 한 가지는?(날짜 · 결과 약속 없이)"], parts, judgements: js, notes: ["근거 설명은 앞 렌즈 장에서 끝났다. 여기서는 장면과 행동만, 근거는 한 구절 이내로 가리킨다."] });
   }
   return ch;

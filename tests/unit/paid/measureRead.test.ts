@@ -2,9 +2,9 @@
 import { describe, expect, it } from "vitest";
 import { STANDARD_PEOPLE } from "@/lib/paid/people";
 import { poleOf, readSnapshot, SnapshotSchemaError } from "@/lib/paid/measure/read";
-import { FACET_IDS, type FacetId, type SnapshotRecord } from "@/lib/paid/measure/snapshot";
+import { FACET_IDS, type FacetId, type MeasureSnapshotV1, type SnapshotRecord } from "@/lib/paid/measure/snapshot";
 
-const blank = (over: Partial<SnapshotRecord["data"]> = {}): SnapshotRecord => ({
+const blank = (over: Partial<MeasureSnapshotV1> = {}): { id: string; data: MeasureSnapshotV1 } => ({
   id: "t", data: {
     schema: 1, userId: "t", attempt: 1, measuredAt: "2026-11-30T00:00:00Z", itemVersions: {},
     self: Object.fromEntries(FACET_IDS.map(f => [f, 50])) as Record<FacetId, number | null>, others: {}, answersByFacet: Object.fromEntries(FACET_IDS.map(f => [f, 0])) as Record<FacetId, number>,
@@ -28,10 +28,15 @@ describe("남 렌즈(2b)", () => {
     expect(readSnapshot(withOthers(5)).facets.soc.others).toEqual({ pct: 80, pole: "+", answers: 5 });
     expect(readSnapshot(withOthers(4)).facets.soc).toMatchObject({ others: null, othersMissing: "few-answers", gap: null });
   });
-  it("친구 3명 이상 · 25점 넘게 갈리면 극 없이 표시만(25는 갈림 아님)", () => {
-    expect(readSnapshot(withOthers(6), { spread: { soc: 26 } }).facets.soc).toMatchObject({ others: null, othersMissing: "friends-split", friendsSplit: true });
-    expect(readSnapshot(withOthers(6), { spread: { soc: 25 } }).facets.soc.friendsSplit).toBe(false);
-    expect(readSnapshot(withOthers(6, 2), { spread: { soc: 40 } }).facets.soc.friendsSplit).toBe(false);
+  it("schema 2: 무료 split이 true인 면은 남 렌즈 극 없이 「친구들 사이에서도 갈림」 표시만(S4-r3 답 3)", () => {
+    const v2 = (split: boolean, spread = 40): SnapshotRecord => { const b = withOthers(6).data; return { id: "v2", data: { ...b, schema: 2, spread: { soc: spread }, split: { soc: split } } }; };
+    expect(readSnapshot(v2(true)).facets.soc).toMatchObject({ others: null, othersMissing: "friends-split", friendsSplit: true, spread: 40, gap: null });
+    expect(readSnapshot(v2(false, 10)).facets.soc).toMatchObject({ others: { pct: 80, pole: "+", answers: 6 }, friendsSplit: false, spread: 10 });
+    expect(readSnapshot(v2(true)).schema).toBe(2);
+  });
+  it("schema 1은 그대로 읽는다(갈림 칸 없음 → 갈림 표시 없음)", () => {
+    expect(readSnapshot(withOthers(6)).facets.soc).toMatchObject({ others: { pct: 80 }, friendsSplit: false });
+    expect(readSnapshot(withOthers(6)).schema).toBe(1);
   });
   it("나만 아는 3면은 남 렌즈 없음", () => expect(readSnapshot(withOthers(6)).facets.sense.othersMissing).toBe("hidden-facet"));
   it("나와 남 차이 20점부터, 남 렌즈가 있을 때만", () => {
@@ -40,7 +45,10 @@ describe("남 렌즈(2b)", () => {
     expect(at(50, 69)).toBeNull();
     expect(at(50, 80, 4)).toBeNull();
   });
-  it("schema가 다르면 오류", () => expect(() => readSnapshot({ id: "x", data: { ...blank().data, schema: 2 as 1 } })).toThrow(SnapshotSchemaError));
+  it("schema가 1 · 2가 아니면 오류, 2인데 split 칸이 없어도 오류", () => {
+    expect(() => readSnapshot({ id: "x", data: { ...blank().data, schema: 3 as 1 } })).toThrow(SnapshotSchemaError);
+    expect(() => readSnapshot({ id: "x", data: { ...blank().data, schema: 2 } as unknown as SnapshotRecord["data"] })).toThrow(SnapshotSchemaError);
+  });
 });
 
 describe("표준 인물", () => {

@@ -3,7 +3,8 @@
  *   NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round r1 --budget 3 --book P1:A --book P2:A … [--use-draft] [--dry]
  * --dry: 가짜 작가(호출 0, 장마다 받은 id를 그대로 인용하는 문단)로 편집 · 프롬프트 · 검사 · 저장 흐름만 시험한다(원장은 LLM_CACHE_DIR 임시).
  * 저장: .cache/paid/books/<round>-<인물>-<설정>.json · ~/Desktop/gyeol-review/paid-01/<round>/<인물>-<설정>.md · .raw.json · LOG.md 한 줄.
- * 회차 상한(S2 결정 6): r1 $3.00 · 그 뒤 회차 $1.50(종합). 범위 paid-v1 전체 $25(B0 범위와 따로 · 합계는 PROGRESS에).
+ * 회차 상한(S2 결정 6): r1 $3.00 · 그 뒤 회차 $1.50(종합) · ROUND_CAP. 범위 paid-v1 전체 $25(B0 범위와 따로 · 합계는 PROGRESS에).
+ * S4-r3 답 4: 시작 전 권 수 × 권당 최악 비용이 예산 안이어야 시작한다. 권마다 부르기 전에도 회차 누적 + 최악을 다시 본다.
  */
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -22,8 +23,8 @@ import { STANDARD_PEOPLE } from "../../src/lib/paid/people";
 import { loadKnowledge } from "../../src/lib/brief/knowledge";
 
 const SCOPE = "paid-v1", SCOPE_CAP = 25;
-/** r3(S4-r2 답, 2026-11-30): C4 4권(P1~P4) 상한 $2.50. */
-export const ROUND_CAP: Readonly<Record<string, number>> = { r1: 3.0, r3: 2.5 };
+/** r3(S4-r2 답, 2026-11-30): C4 4권(P1~P4) 상한 $2.50. r4(S4-r3 답): C4 2권(P2 · P4) 상한 $2.00. */
+export const ROUND_CAP: Readonly<Record<string, number>> = { r1: 3.0, r3: 2.5, r4: 2.0 };
 export const ROUND_CAP_DEFAULT = 1.5;
 /** r2(덕짱 S4 답 6, 2026-11-30): 첫 호출을 08:25 KST 전에 시작하면 $3.50(A 4권 + C4 P1~P4), 그 뒤면 $1.50(A 4권 + C4 P2만). 상한 · 구성은 시작 시각으로 코드가 정한다. */
 export function roundRule(round: string, now = new Date()): { cap: number; allowed: ((id: string, setting: string) => boolean) | null } {
@@ -66,15 +67,20 @@ async function main() {
   const dir = join(OUT, round); mkdirSync(dir, { recursive: true }); mkdirSync(join(ROOT, ".cache/paid/books"), { recursive: true });
   const log = join(OUT, "LOG.md");
   if (!existsSync(log)) writeFileSync(log, "# paid-01 생성 기록 (권마다 한 줄)\n\n| 시각 | 회차 | 인물 | 설정 | 자미 | 글자 | 비용 | 시간 | 검사 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n");
-  for (const b of books) {
+  const prepared = books.map(b => {
     const person = STANDARD_PEOPLE.find(p => p.id === b.id)!;
     const m = assemblePerson(person, AS_OF, version);
     const plan = planComprehensive(m, dimDomains);
     const input = buildWriterInput(m, plan, { useDraft });
-    const bookId = `${round}-${b.id}-${b.setting.name}`;
     const req: StreamCompletionInput = { provider: "anthropic", model: b.setting.model, system: input.system, user: input.user, maxOutputTokens: b.setting.maxTokens, timeoutMs: 1_200_000, cacheSystem: false,
       ...(b.setting.effort ? { thinking: { type: "adaptive", effort: b.setting.effort as "high" } } : {}) };
-    const worst = worstCost(req);
+    return { b, person, m, plan, input, req, worst: worstCost(req) };
+  });
+  // S4-r3 답 4: 회차 상한은 권 수 × 권당 최악 비용 — 시작 전에 전부 들어가는지 본다(r3처럼 중간 권에서 멈추지 않게).
+  const worstAll = prepared.reduce((a, x) => a + x.worst, 0);
+  if (!dry && worstAll > budget) { console.error(`최악 합계 $${worstAll.toFixed(3)}(${prepared.map(x => `${x.b.id} $${x.worst.toFixed(3)}`).join(" · ")}) > 예산 $${budget} — 시작하지 않는다`); process.exit(3); }
+  for (const { b, person, m, plan, input, req, worst } of prepared) {
+    const bookId = `${round}-${b.id}-${b.setting.name}`;
     const spentRound = readLedger().calls.filter(c => c.scope === SCOPE && c.run.startsWith(`paid-v1-${round}-`)).reduce((a, c) => a + c.costUsd, 0);
     if (!dry && spentRound + worst > budget) { console.error(`${bookId}: 최악 $${worst.toFixed(3)} + 회차 누적 $${spentRound.toFixed(4)} > 예산 $${budget} — 부르지 않고 멈춘다`); process.exit(3); }
     const mock = async (i: StreamCompletionInput): Promise<StreamCompletionResult> => { const text = mockManuscript(plan); i.onText?.(text); return { text, finishReason: "complete", usage: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 }, costUsd: 0, requestId: "dry" } as StreamCompletionResult; };

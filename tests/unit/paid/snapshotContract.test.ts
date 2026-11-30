@@ -21,30 +21,33 @@ const block = (text: string, head: string) => {
   return text.slice(i, text.indexOf("\n};", i) + 3).replace(/\s+/g, " ");
 };
 
-/** 원본 MeasureSnapshot(schema 1) 그대로(공백 정리). */
-const FROZEN = "export type MeasureSnapshot = { schema: typeof SNAPSHOT_SCHEMA; userId: string; attempt: number; measuredAt: string; itemVersions: Record<string, number>; self: Record<FacetId, number | null>; others: Partial<Record<FacetId, number>>; answersByFacet: Record<FacetId, number>; people: number; peopleByCloseness: Record<Closeness, number>; selfWords: number[]; friendWords: { word: number; count: number }[]; mbti: Mbti | null; };";
-
 /**
- * 2026-11-30 08:17 원본이 schema 2가 됐다(origin/mirror/02 90078348 — 공통 몸통 SnapshotBody + schema 1 꼴 MeasureSnapshotV1 + schema 2 꼴에 spread · split).
- * 유료 복사본은 아직 schema 1 꼴만 읽는다(가짜 인물이 schema 1). 계약: 원본 몸통 = 복사본 몸통, 원본 V1 = 몸통 & schema 1, 원본 2 꼴은 고정본(spread · split)과 같다.
- * schema 2(spread · split) 받기는 S4-r3 질문 — 넣을 때 이 시험 · 복사본 · PROGRESS를 함께 바꾼다.
+ * 원본(origin/mirror/02, 2026-11-30 08:17 90078348부터) = 공통 몸통 SnapshotBody + schema 1 꼴 MeasureSnapshotV1 + schema 2 꼴 MeasureSnapshot(spread · split).
+ * 유료 복사본(S4-r3 답 3): 몸통 · V1 · V2(원본 MeasureSnapshot을 MeasureSnapshotV2라는 이름으로)를 그대로 두고 1 · 2를 모두 읽는다.
  */
 const fields = (t: string) => [...t.replace(/^[^{]*\{/, "").replace(/\};?\s*$/, "").matchAll(/(\w+): ([^;]+);/g)].map(m => `${m[1]}: ${m[2].trim()}`);
+const FROZEN_BODY = "type SnapshotBody = { userId: string; attempt: number; measuredAt: string; itemVersions: Record<string, number>; self: Record<FacetId, number | null>; others: Partial<Record<FacetId, number>>; answersByFacet: Record<FacetId, number>; people: number; peopleByCloseness: Record<Closeness, number>; selfWords: number[]; friendWords: { word: number; count: number }[]; mbti: Mbti | null; };";
+const FROZEN_V1 = "export type MeasureSnapshotV1 = SnapshotBody & { schema: 1 };";
 const FROZEN_V2 = "export type MeasureSnapshot = SnapshotBody & { schema: 2; spread: Partial<Record<FacetId, number>>; split: Partial<Record<FacetId, boolean>> };";
 
 describe("측정 스냅샷 계약", () => {
   const measure = source("src/lib/mirror/measure.ts");
-  it("원본 몸통(SnapshotBody) = 고정본(schema 1 꼴)에서 schema만 뺀 것", () => expect(fields(block(measure, "type SnapshotBody = {"))).toEqual(fields(FROZEN).filter(f => !f.startsWith("schema:"))));
-  it("원본 schema 1 꼴 · 2 꼴이 고정본과 같다", () => {
-    expect(measure).toContain("export type MeasureSnapshotV1 = SnapshotBody & { schema: 1 };");
-    expect(measure.replace(/\s+/g, " ")).toContain(FROZEN_V2);
+  const mine = readFileSync("src/lib/paid/measure/snapshot.ts", "utf8");
+  it("원본 몸통(SnapshotBody) = 고정본 = 복사본 몸통", () => {
+    expect(fields(block(measure, "type SnapshotBody = {"))).toEqual(fields(FROZEN_BODY));
+    expect(fields(block(mine, "export type SnapshotBody = {"))).toEqual(fields(FROZEN_BODY));
+  });
+  it("원본 schema 1 꼴 · 2 꼴 = 고정본, 복사본도 같은 꼴(2 꼴 이름만 MeasureSnapshotV2)", () => {
+    const flat = (t: string) => t.replace(/\s+/g, " ");
+    expect(flat(measure)).toContain(FROZEN_V1);
+    expect(flat(measure)).toContain(FROZEN_V2);
+    expect(flat(mine)).toContain(FROZEN_V1);
+    expect(flat(mine)).toContain(FROZEN_V2.replace("type MeasureSnapshot =", "type MeasureSnapshotV2 ="));
+  });
+  it("schema 번호: 원본 SNAPSHOT_SCHEMA = 복사본 PAID_SNAPSHOT_SCHEMA = 2", () => {
     expect(Number(/export const SNAPSHOT_SCHEMA = (\d+);/.exec(measure)?.[1])).toBe(2);
+    expect(PAID_SNAPSHOT_SCHEMA).toBe(2);
   });
-  it("복사본 형식이 고정본(schema 1 꼴)과 같다(이름만 PAID_SNAPSHOT_SCHEMA)", () => {
-    const mine = block(readFileSync("src/lib/paid/measure/snapshot.ts", "utf8"), "export type MeasureSnapshot = {").replace("typeof PAID_SNAPSHOT_SCHEMA", "typeof SNAPSHOT_SCHEMA");
-    expect(mine).toBe(FROZEN);
-  });
-  it("복사본 schema 번호는 1(schema 2 받기 전)", () => expect(PAID_SNAPSHOT_SCHEMA).toBe(1));
   it("20면 id · 이름 · 양끝 · 나만 답하는 면이 같다", () => {
     const q = source("src/data/mirror/questions.ts");
     const rows = [...q.matchAll(/\{ id: "(\w+)", group: "([^"]+)", name: "([^"]+)", low: "([^"]+)", high: "([^"]+)", friend: (true|false) \}/g)];

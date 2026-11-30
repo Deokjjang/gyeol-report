@@ -2,7 +2,8 @@
  * paid v1 생성 뒤 검사(코드, API 0 — 설계안 §6 · S2 결정 4). 실질 결함 「후보」를 찾는다 — 확정은 사람이 원문으로 한다.
  * C1 근거 표시 없는 문단 · C2 없는 id / 다른 장 id · C3 시선 장에서 다른 시선 · C4 판정 방향과 반대 서술 · C5 같은 시선 같은 주제 반대 방향(모순 의심)
  * C6 금지 문장(v5 sentenceViolation · 판정 등급 말 · 유료 내부 말) · C7 시간 모름(시주 · 자미) · C8 엔진 대조(% · 간지 · 별 · MBTI)
- * C12 한 절 안 같은 출처 이름표 3번 이상(S4-r2 답 R5). C9 깨진 문장 · C10 구조(장 · 결론 줄 · 빈 장) · C11 카드 재사용(컨설팅 2곳 · 책 3번 · 같은 장면/근거 문장 되풀이) · 판정 재사용(설명 1곳 · 컨설팅 2곳, 1장 한 줄은 세지 않음). S1 문체 수치(기록만).
+ * C12 한 절 안 같은 출처 이름표 3번 이상(S4-r2 답 R5). C13 장마다 되묻는 문장(따옴표 밖 물음표) 2개 이상(S4-r3 답 G2).
+ * 판정 컨설팅 재사용(S4-r3 답 G1): id 표시 · 그 판정 카드 인용 · 핵심어(극 이름 · 카드 이름, judgeWords.ts)가 나온 컨설팅 장을 합쳐 2곳까지. C9 깨진 문장 · C10 구조(장 · 결론 줄 · 빈 장) · C11 카드 재사용(컨설팅 2곳 · 책 3번 · 같은 장면/근거 문장 되풀이) · 판정 재사용(설명 1곳 · 컨설팅 2곳, 1장 한 줄은 세지 않음). S1 문체 수치(기록만).
  */
 import { brokenSentence } from "@/lib/writer/safety/broken";
 import { exposureHits } from "@/lib/writer/safety/exposure";
@@ -12,6 +13,7 @@ import { sentenceViolation, type SafetyFacts } from "@/lib/writer/safety/sentenc
 import { STAR_NAMES, MAJOR_STARS } from "@/lib/ziwei/ids";
 import type { PersonMaterial } from "./assemble";
 import type { ChapterPlan } from "./edit";
+import { judgementCardIds, judgementMatcher } from "./judgeWords";
 import { FACET_IDS } from "./measure/snapshot";
 
 export type Paragraph = { readonly text: string; readonly cards: readonly string[]; readonly judgements: readonly string[]; readonly conclusion: boolean };
@@ -57,6 +59,32 @@ export function parseManuscript(raw: string): ParsedChapter[] {
   flush();
   return out;
 }
+/** G2: 되묻는 문장 수 = 따옴표(대사) 밖 물음표 수. 장마다 RHETORICAL_MAX까지. */
+export const RHETORICAL_MAX = 1;
+export const rhetoricalCount = (text: string) => (text.replace(/["“][^"”]*["”]|'[^']*'|‘[^’]*’/g, "").match(/\?/g) ?? []).length;
+export const rhetoricalByChapter = (chapters: readonly ParsedChapter[]) => chapters.map(c => ({ n: c.n, count: c.paragraphs.reduce((a, p) => a + rhetoricalCount(p.text), 0) }));
+
+/** G1: 판정마다 나온 장(표시 · 카드 인용 · 핵심어). 책 계획에 든 판정만. */
+export type JudgementUse = { readonly id: string; readonly topic: string; readonly kind: string; readonly chapters: readonly { readonly n: number; readonly consult: boolean; readonly by: readonly string[] }[] };
+export function judgementUse(chapters: readonly ParsedChapter[], m: PersonMaterial, plan: readonly ChapterPlan[]): JudgementUse[] {
+  const ids = new Set(plan.flatMap(p => p.judgements)), shown = m.judgements.filter(j => ids.has(j.id));
+  const cardName = (id: string) => { const c = m.cards.find(x => x.id === id); return c ? { name: c.name, lens: c.lens } : undefined; };
+  return shown.map(j => {
+    const match = judgementMatcher(j, shown, cardName), cards = new Set(judgementCardIds(j, shown));
+    const out: { n: number; consult: boolean; by: string[] }[] = [];
+    chapters.forEach((c, ci) => {
+      const by = new Set<string>();
+      for (const para of c.paragraphs) {
+        if (para.judgements.includes(j.id)) by.add("표시");
+        if (para.cards.some(x => cards.has(x.split(".")[0]))) by.add("카드");
+        const w = match(para.text); if (w) by.add(`「${w}」`);
+      }
+      if (by.size) out.push({ n: c.n, consult: Boolean(plan[ci]?.id.startsWith("consult-")), by: [...by] });
+    });
+    return { id: j.id, topic: j.axisName, kind: j.kind, chapters: out };
+  });
+}
+
 /** 읽기본: 근거 표시를 지운 원고. */
 export const readableText = (raw: string) => raw.split("\n").map(l => l.replace(CITE_ANY, "").replace(/^\[결론\]\s*/, "")).join("\n");
 
@@ -96,10 +124,13 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   const ganjiOk = new Set<string>([...m.cards.flatMap(c => [String(c.name), String(c.where)])].join(" ").match(new RegExp(GANJI_KO.join("|"), "g")) ?? []);
   for (const k of ["year", "month", "day", "hour"] as const) { const p = m.saju.pillars[k]; if (p) ganjiOk.add(GANJI_KO[GANJI_KO.findIndex((_, i) => "甲乙丙丁戊己庚辛壬癸"[i % 10] === p.stem && "子丑寅卯辰巳午未申酉戌亥"[i % 12] === p.branch)]); }
   const starsIn = new Set((m.ziwei?.stars ?? []).map(s => STAR_NAMES[s.id].ko));
+  // S4-r3 답 2: 카드 그림 칸(image)에서 온 아이 그림은 자녀 전제가 아니다 — 그림 글과 8자 넘게 겹치면 C6 자녀 후보에서 뺀다.
+  const imageTexts = m.cards.flatMap(c => (c.image ? [c.image.visual, c.image.metaphor] : [])).map(t => t.replace(/\s+/g, ""));
+  const fromCardImage = (s: string) => { const x = s.replace(/\s+/g, ""); return imageTexts.some(t => { for (let i = 0; i + 8 <= t.length; i++) if (x.includes(t.slice(i, i + 8))) return true; return false; }); };
   const lensAt = (c: ChapterPlan) => (["measure", "myeongri", "ziwei", "mbti"].includes(c.id) ? c.id : null);
   const consultUse = new Map<string, Set<number>>(), allUse = new Map<string, Set<number>>();
   /** 판정 재사용(S3 답 D): 설명 장(1장 뺀 비컨설팅) 1곳 · 컨설팅 2곳까지. */
-  const jExplain = new Map<string, Set<number>>(), jConsult = new Map<string, Set<number>>();
+  const jExplain = new Map<string, Set<number>>();
   const poleSeen = new Map<string, { "+": Flag[]; "-": Flag[] }>();
   const sentencesSeen = new Map<string, number>();
   // R5(S4-r2 답): 한 절(### 아래) 안에서 같은 출처 이름표(「MBTI의 …」 「명리의 …」 「자미두수의 …」)는 두 번까지 — 원문 절 단위로 센다.
@@ -125,7 +156,7 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
       if (!para.cards.length && !para.judgements.length) where("C1", "근거 표시 없음");
       for (const id of [...para.cards, ...para.judgements]) if (!allowed.has(id)) where("C2", `이 장에 없는 id ${id}`);
       for (const id of para.cards.filter(x => parts.has(x))) { const base = id.split(".")[0]; (allUse.get(base) ?? allUse.set(base, new Set()).get(base)!).add(c.n); if (p?.id.startsWith("consult-")) (consultUse.get(base) ?? consultUse.set(base, new Set()).get(base)!).add(c.n); }
-      if (p && p.id !== "summary") for (const id of para.judgements) { const mp = p.id.startsWith("consult-") ? jConsult : jExplain; (mp.get(id) ?? mp.set(id, new Set()).get(id)!).add(c.n); }
+      if (p && p.id !== "summary" && !p.id.startsWith("consult-")) for (const id of para.judgements) (jExplain.get(id) ?? jExplain.set(id, new Set()).get(id)!).add(c.n);
       if (lens) {
         const want = lens === "measure" ? ["measureSelf", "measureOthers"] : [lens];
         for (const id of para.cards) { const card = cardById.get(id.split(".")[0]); if (card && !want.includes(card.lens)) where("C3", `${lens} 장에서 ${card.lens} 카드 ${id}`); }
@@ -144,7 +175,7 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
         }
       }
       for (const s of splitSentences(para.text)) {
-        const v = sentenceViolation(s, facts); if (v) where("C6", `${v}: ${s}`);
+        const v = sentenceViolation(s, facts); if (v && !(String(v).startsWith("fact_children") && fromCardImage(s))) where("C6", `${v}: ${s}`);
         for (const h of exposureHits(s)) where("C6", `등급 말 ${h.text}: ${s}`);
         const pi2 = s.match(PAID_INTERNAL); if (pi2) where("C6", `내부 말 「${pi2[0]}」: ${s}`);
         const life = s.match(PAID_LIFE); if (life) where("C6", `입력에 없는 생활 · 지침 말투 「${life[0]}」: ${s}`);
@@ -163,7 +194,8 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   for (const [id, s] of consultUse) if (s.size > 2) add("C11", [...s][0], 0, id, `카드 ${id} 컨설팅 ${s.size}곳`);
   for (const [id, s] of allUse) if (s.size > 3) add("C11", [...s][0], 0, id, `카드 ${id} 책 ${s.size}곳`);
   for (const [id, s] of jExplain) if (s.size > 1) add("C11", [...s][0], 0, id, `판정 ${id} 설명 ${s.size}곳`);
-  for (const [id, s] of jConsult) if (s.size > 2) add("C11", [...s][0], 0, id, `판정 ${id} 컨설팅 ${s.size}곳`);
+  for (const u of judgementUse(chapters, m, plan)) { const cs = u.chapters.filter(x => x.consult); if (cs.length > 2) add("C11", cs[0].n, 0, u.id, `판정 ${u.id}(${u.topic}) 컨설팅 ${cs.length}곳 — ${cs.map(x => `${x.n}장 ${x.by.join(" · ")}`).join(" / ")}`); }
+  for (const r of rhetoricalByChapter(chapters)) if (r.count > RHETORICAL_MAX) add("C13", r.n, 0, "", `되묻는 문장 ${r.count}개(장마다 ${RHETORICAL_MAX}개까지)`);
   if (!timeKnown && plan.some(p => p.id === "ziwei")) add("C7", 0, 0, "", "시간 모름인데 자미 장이 계획에 있음");
   const byId: Record<string, number> = {};
   for (const f of flags) byId[f.id] = (byId[f.id] ?? 0) + 1;
