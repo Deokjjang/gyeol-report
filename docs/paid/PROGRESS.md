@@ -12,8 +12,8 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | B0 기준 책 | 끝 06:26 — $0.7487 · 14,875자 · 499초 · 호출 3(작가 · 검수 · 수리) · 거절 0 | af3b50e5 (도구) | `~/Desktop/gyeol-review/paid-01/B0/P1-C4-v5.md` · `.cache/paid/books/B0-P1-C4.json` |
 | P2 엔진 보완 | 끝 | 7335e82e · dbd0a870 | — |
 | P3 파이프라인 | 끝 — S3 답 받음 | 6d8ad383 · 4ca04800 · 13762f24 · (S3 고침 커밋) | S3 `~/Desktop/gyeol-review/paid-01/S3-report.md` |
-| P4 종합 회차 | r3 끝(C4 3권, P2는 비용 검사로 안 부름) — S4-r3 답 · 종합 통과 판정 기다림 | 25cd5555(r1 생성) · d233f5df · 288f1e99 · 44e9a8be(r2 생성) · 9cfadf41 · c5cedd10(r3 생성) · 5c7a78a5 · (이 커밋) | S4 `S4-r1.md` · S4-r2 `S4-r2.md` · S4-r3 `~/Desktop/gyeol-review/paid-01/S4-r3.md` |
-| P5 상품 확장 | — | — | S5 |
+| P4 종합 회차 | r4 끝(C4 P2 · P4) — S4-r4 답 · 종합 최종 통과 판정 기다림 | 25cd5555(r1 생성) · d233f5df · 288f1e99 · 44e9a8be(r2 생성) · 9cfadf41 · c5cedd10(r3 생성) · 5c7a78a5 · b1105729 · 4e6fcd92(r4 생성) · (이 커밋) | S4 `S4-r1.md` · `S4-r2.md` · `S4-r3.md` · S4-r4 `~/Desktop/gyeol-review/paid-01/S4-r4.md` |
+| P5 상품 확장 | 설계안(호출 0) — S4-r4와 함께 답 기다림 | (이 커밋) `tools/paid/p5-pairs.ts` | 설계안 `~/Desktop/gyeol-review/paid-01/P5/P5-design.md` · `P5/pairs.md` |
 
 ## P0에서 알아낸 것 (P1 출발점)
 
@@ -125,7 +125,10 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 
 ## 남은 것
 
-- S4-r3 답 기다림: ① P2 3회차(P2 C4 1권 --c4-max 80000 최악 $0.87 / r2 원고로 판독) ② P1 장성살 그림 칸 「운동회 … 아이」 C6(검사 예외 / 그림 칸 안 보냄) ③ 무료 스냅샷 schema 2 읽기 ④ P5 회차 상한 기준(C4 권당 실측 최대 × 1.3) ⑤ 종합 통과 판정(덕짱 판독) → 통과면 P5(작가 C4).
+- S4-r4 답 기다림: ① 종합 최종 통과(r4 P2 · P4 판독) ② 작가가 편집 밖에서 판정을 다시 꺼냄(P2 추진 9장) ③ G1 카드 기준(그 판정 하나만 받치는 카드) 승인 ④ P5 설계안 정할 것 6개(세운 기준 해 · 궁합 관계 유형 · 연애 자녀 · 세운 달 「확실한」 · 빈 글감 · 친밀도별 · 서로 본 나) ⑤ P5 1회차 인물 · 상한($10.78).
+- 4회차(r4) 끝: 09:11~09:21, C4 P2 $0.4596 · P4 $0.4976 = $0.9572, end_turn, 재시도 · 거절 0. 검사 후보 2 · 3. G1 · G2 전후: P4 승부욕 4 → 2곳 · 감정 4 → 2, 되묻는 문장 16 → 0; P2 지위 욕구 3 → 2, 추진 3(작가가 9장에 「밀어붙이」). 전후 숫자 `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/usage-table.ts r4 r2-P2-C4 r4-P2-C4 r3-P4-C4 r4-P4-C4`.
+- 실행(r4): `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round r4 --budget 2 --book P2:C4 --book P4:C4`
+- P5 인물 고르기: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/p5-pairs.ts 2026`(세운 해 인자) → 커리어 · 연애 · 궁합 P1 · P2, 세운 P2 · P3, 대운 P3 · P4.
 - 3회차(r3) 끝: 08:25~08:43, C4 P3 · P1 · P4 $1.6179, end_turn, 재시도 0. P2는 부르기 전 검사(최악 $1.065 + 누적 $1.6179 > $2.50)로 멈춤 — 재시도 없음이라 안 돌림. 검사 후보 3 · 0 · 0. 보고 거들기 `round-report.ts r3 r2`는 책 없는 인물(P2)을 지금 코드 재료로 센다(호출 0).
 - 실행(r3): `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round r3 --budget 2.5 --c4-max 100000 --book P3:C4 --book P1:C4 --book P4:C4 --book P2:C4`
 - 2회차(r2) 끝: 07:48~08:12, $2.4457(C4 4권 $1.7673 · A 4권 $0.6784), 8권 end_turn, 재시도 · 거절 0. 보고 거들기 `tools/paid/round-report.ts r2 r1`(E1 목록 · 앞 회차 대비).
@@ -146,3 +149,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P4 r1 (범위 paid-v1) | $1.4913 (A 4권 $1.0207 · C4 $0.4706) | $2.2400 | 회차 $3.00 · 전체 $25 |
 | P4 r2 (범위 paid-v1) | $2.4457 (C4 4권 $1.7673 · A 4권 $0.6784) | $4.6857 | 회차 $3.50 · 전체 $25 |
 | P4 r3 (범위 paid-v1) | $1.6179 (C4 3권: P3 $0.4778 · P1 $0.5960 · P4 $0.5441, P2 안 부름) | $6.3036 | 회차 $2.50 · 전체 $25 |
+| P4 r4 (범위 paid-v1) | $0.9572 (C4 2권: P2 $0.4596 · P4 $0.4976) | $7.2608 | 회차 $2.00 · 전체 $25 |
