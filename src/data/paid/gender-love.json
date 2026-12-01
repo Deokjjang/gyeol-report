@@ -1,0 +1,97 @@
+{
+ "version": "paid-gender-love-v1",
+ "note": "S4-r4 답 K3(2026-12-02): 관성 · 재성을 상대(배우자 별)로 읽는 연애 글은 그 성별에게만 싣는다. 자기 성향 연애 장면은 성별과 상관없어 여기 넣지 않는다. 고른 법: tools/paid/k3-gender-scan.py 후보 68개 중 사람이 고름.",
+ "items": [
+  {
+   "text": "강하고 결단력 있는 사람에게 끌리는 경향이 있습니다. 밀어붙이는 만남은 짜릿하지만 서로 지치기도 쉬워요.",
+   "gender": "FEMALE",
+   "group": "관성",
+   "source": "paid/knowledge/period.json · 偏官 · items.6.major.periodScenes.love.0.text",
+   "why": "관성을 상대(남편 별)로 읽는 연애 풀이 — 여성 명조만"
+  },
+  {
+   "text": "밀고 당기는 긴장감 있는 만남에 끌리기 쉬운 해입니다. 그 긴장이 설렘인지 불편함인지 한 번 구분해 보세요.",
+   "gender": "FEMALE",
+   "group": "관성",
+   "source": "paid/knowledge/period.json · 偏官 · items.6.annual.periodScenes.love.0.text",
+   "why": "관성을 상대(남편 별)로 읽는 연애 풀이 — 여성 명조만"
+  },
+  {
+   "text": "예의 바르고 성실한 사람에게 마음이 갑니다. 처음엔 느리지만 신뢰가 쌓인 만남은 오래 이어지기 쉬워요.",
+   "gender": "FEMALE",
+   "group": "관성",
+   "source": "paid/knowledge/period.json · 正官 · items.7.major.periodScenes.love.0.text",
+   "why": "관성을 상대(남편 별)로 읽는 연애 풀이 — 여성 명조만"
+  },
+  {
+   "text": "진지하고 예의 바른 만남이 이어지기 쉬운 해입니다. 천천히 알아 가며 신뢰를 쌓는 쪽이 잘 맞아요.",
+   "gender": "FEMALE",
+   "group": "관성",
+   "source": "paid/knowledge/period.json · 正官 · items.7.annual.periodScenes.love.0.text",
+   "why": "관성을 상대(남편 별)로 읽는 연애 풀이 — 여성 명조만"
+  },
+  {
+   "text": "강하게 끌리는 사람이 나타나면 빠르게 빠져들기 쉬운 때",
+   "gender": "FEMALE",
+   "group": "관성",
+   "source": "knowledge-v5/deep/annual-domain.json · tenGod:偏官 · entries.6.items.love.0",
+   "why": "관성을 상대(남편 별)로 읽는 연애 풀이 — 여성 명조만"
+  },
+  {
+   "text": "가벼운 만남보다 믿을 만한 사람에게 마음이 가기 쉬운 때",
+   "gender": "FEMALE",
+   "group": "관성",
+   "source": "knowledge-v5/deep/annual-domain.json · tenGod:正官 · entries.7.items.love.0",
+   "why": "관성을 상대(남편 별)로 읽는 연애 풀이 — 여성 명조만"
+  },
+  {
+   "text": "든든하고 차분한 사람에게도, 강렬하게 밀어붙이는 사람에게도 끌려서 이상형을 물으면 대답이 길어집니다.",
+   "gender": "FEMALE",
+   "group": "관성",
+   "source": "knowledge-v5/myeongri/structure-01.json · structure:MIXED_OFFICER_KILLING · features.8.scenes.love.0.text",
+   "why": "관성을 상대(남편 별)로 읽는 연애 풀이 — 여성 명조만"
+  },
+  {
+   "text": "사교적인 자리에서 만나는 인연이 많아지고, 호감 가는 사람에게 시원하게 마음을 표현하게 됩니다.",
+   "gender": "MALE",
+   "group": "재성",
+   "source": "paid/knowledge/period.json · 偏財 · items.4.major.periodScenes.love.0.text",
+   "why": "재성을 상대(아내 별)로 읽는 연애 풀이 — 남성 명조만"
+  },
+  {
+   "text": "만남이 넓어지는 만큼 마음이 한곳에 머무르기 어려워, 오래 가는 인연을 골라 보는 시간이 필요합니다.",
+   "gender": "MALE",
+   "group": "재성",
+   "source": "paid/knowledge/period.json · 偏財 · items.4.major.periodScenes.love.1.text",
+   "why": "재성을 상대(아내 별)로 읽는 연애 풀이 — 남성 명조만"
+  },
+  {
+   "text": "약속과 모임에서 새 인연을 만나기 쉽고, 통 큰 호의를 보여 주며 마음을 얻습니다.",
+   "gender": "MALE",
+   "group": "재성",
+   "source": "paid/knowledge/period.json · 偏財 · items.4.annual.periodScenes.love.0.text",
+   "why": "재성을 상대(아내 별)로 읽는 연애 풀이 — 남성 명조만"
+  },
+  {
+   "text": "화려한 설렘보다 믿음직하게 곁을 지키는 사람에게 끌립니다. 약속을 잘 지키는 모습에서 마음이 움직여요.",
+   "gender": "MALE",
+   "group": "재성",
+   "source": "paid/knowledge/period.json · 正財 · items.5.major.periodScenes.love.0.text",
+   "why": "재성을 상대(아내 별)로 읽는 연애 풀이 — 남성 명조만"
+  },
+  {
+   "text": "사람 만나는 자리가 늘어 새 인연의 문이 넓어지기 쉬운 때",
+   "gender": "MALE",
+   "group": "재성",
+   "source": "knowledge-v5/deep/annual-domain.json · tenGod:偏財 · entries.4.items.love.0",
+   "why": "재성을 상대(아내 별)로 읽는 연애 풀이 — 남성 명조만"
+  },
+  {
+   "text": "새 인연은 일상 동선이 겹치는 곳에서 천천히 가까워지기 쉬운 쪽",
+   "gender": "MALE",
+   "group": "재성",
+   "source": "knowledge-v5/deep/annual-domain.json · tenGod:正財 · entries.5.items.love.2",
+   "why": "재성을 상대(아내 별)로 읽는 연애 풀이 — 남성 명조만"
+  }
+ ]
+}

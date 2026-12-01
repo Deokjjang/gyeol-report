@@ -3,6 +3,8 @@
  * C1 근거 표시 없는 문단 · C2 없는 id / 다른 장 id · C3 시선 장에서 다른 시선 · C4 판정 방향과 반대 서술 · C5 같은 시선 같은 주제 반대 방향(모순 의심)
  * C6 금지 문장(v5 sentenceViolation · 판정 등급 말 · 유료 내부 말) · C7 시간 모름(시주 · 자미) · C8 엔진 대조(% · 간지 · 별 · MBTI)
  * C12 한 절 안 같은 출처 이름표 3번 이상(S4-r2 답 R5). C13 장마다 되묻는 문장(따옴표 밖 물음표) 2개 이상(S4-r3 답 G2).
+ * S4-r4 답: C14 오행 「가장 많 · 가장 적 · 없 · 가장 강」 주장 ↔ 결과지 수 · 세기 순서(K1) · C15 출처 수를 숫자로 말함(K2) · C16 같은 판정의 숫자 + 출처 나열이 두 장 이상(D1 · G5)
+ * · C17 컨설팅 절 하나에 판정 둘 이상(D2) · C18 장마다 비유 3개 이상(D4) · C19 이름에 「님」 없음(D5) · C20 「수 있어요」 12번 넘음 · 데이터 사실 문장에 씀(D7) · C21 성별과 맞지 않는 배우자 별 풀이(K3). D3 과정 말은 C6.
  * 판정 컨설팅 재사용(S4-r3 답 G1): id 표시 · 그 판정 카드 인용 · 핵심어(극 이름 · 카드 이름, judgeWords.ts)가 나온 컨설팅 장을 합쳐 2곳까지. C9 깨진 문장 · C10 구조(장 · 결론 줄 · 빈 장) · C11 카드 재사용(컨설팅 2곳 · 책 3번 · 같은 장면/근거 문장 되풀이) · 판정 재사용(설명 1곳 · 컨설팅 2곳, 1장 한 줄은 세지 않음). S1 문체 수치(기록만).
  */
 import { brokenSentence } from "@/lib/writer/safety/broken";
@@ -107,8 +109,37 @@ const LENS_WORDS: Readonly<Record<string, RegExp>> = {
 };
 const PAID_INTERNAL = /(대응표|판정 결과|렌즈|quiet|selfReportOnly|극 렌즈|출처 묶음|\bavoid\b|\[c:|\[j:)/;
 /** S4 답 2: 입력에 없는 생활 전제 · 글쓰기 지침 말투(작고 보수적인 사전 — 후보만). */
-const PAID_LIFE = /(\d+\s?년째|반상회|까지만 (말|얘기|이야기)할게요|이 장(은|에서는) [^.]{0,30}(써요|씁니다)|팩폭)/;
+const PAID_LIFE = /(\d+\s?년째|반상회|까지만 (말|얘기|이야기)할게요|이 장(은|에서는) [^.]{0,30}(써요|씁니다)|팩폭|같다고도 다르다고도|이 주제에서(는)? (말이 없|말하지 않|아무 말|언급하지 않)|말이 없어요)/;
 const GANJI_KO = (() => { const s = "갑을병정무기경신임계", b = "자축인묘진사오미신유술해"; return Array.from({ length: 60 }, (_, i) => s[i % 10] + b[i % 12]); })();
+
+const EL_RE = "(?<![가-힣])(목|화|토|금|수)";
+/** K1 · C14: 오행 주장(가장 많 · 가장 적 · 없 · 가장 강)을 결과지 수(드러난 글자)와 세기 순서로 대조한다. */
+export function elementClaims(s: string, saju: PersonMaterial["saju"]): string[] {
+  const KO: Record<string, string> = { 목: "WOOD", 화: "FIRE", 토: "EARTH", 금: "METAL", 수: "WATER" };
+  const v = saju.elements.visible as Record<string, number>, w = saju.elements.weighted as Record<string, number>;
+  const vals = Object.values(KO).map(e => v[e] ?? 0), mx = Math.max(...vals), mn = Math.min(...vals);
+  const out: string[] = [];
+  for (const mm of s.matchAll(new RegExp(`${EL_RE}(?:의 기운)?(?:이|가|은|는)? ?(?:가장|제일) (많|적|강|약)`, "g"))) {
+    const e = KO[mm[1]], kind = mm[2];
+    if (kind === "많") { const tops = Object.entries(KO).filter(([, x]) => (v[x] ?? 0) === mx).map(([k]) => k); if ((v[e] ?? 0) !== mx) out.push(`「${mm[0]}」 — 드러난 수는 ${tops.join("·")}가 가장 많다`); else if (tops.length > 1 && !tops.every(t => s.includes(t))) out.push(`「${mm[0]}」 — ${tops.join("와 ")}가 같은 수다`); }
+    if (kind === "적") { const lows = Object.entries(KO).filter(([, x]) => (v[x] ?? 0) === mn).map(([k]) => k); if ((v[e] ?? 0) !== mn) out.push(`「${mm[0]}」 — 드러난 수는 ${lows.join("·")}가 가장 적다`); else if (lows.length > 1 && !lows.every(t => s.includes(t))) out.push(`「${mm[0]}」 — ${lows.join("와 ")}가 같은 수다`); }
+    if (kind === "강") { const top = Object.entries(KO).sort((a, b) => (w[b[1]] ?? 0) - (w[a[1]] ?? 0))[0][0]; if (top !== mm[1]) out.push(`「${mm[0]}」 — 세기는 ${top}가 가장 강하다`); }
+  }
+  for (const mm of s.matchAll(new RegExp(`${EL_RE}(?:이|가) (?:하나도 )?없(?:어요|습니다|다|는)`, "g"))) if ((v[KO[mm[1]]] ?? 0) > 0) out.push(`「${mm[0]}」 — 드러난 ${mm[1]}는 ${v[KO[mm[1]]]}개`);
+  return out;
+}
+/** K2 · C15: 출처가 몇 개 겹쳤는지 숫자로 말함(수 + 방향 · 체계 · 앱 · 출처 · 시선 · 곳 · 군데 + 모임 말). */
+export const SOURCE_COUNT = /((두|세|네|다섯|여섯|2|3|4|5)\s?(가지\s)?(방향|체계|앱|출처|시선|렌즈|곳|군데|개(의)? (앱|출처|시선|체계))|(방향|체계|앱|출처|시선|렌즈) (두|세|네|다섯|여섯|2|3|4|5)\s?(개|가지|군데|곳))[^.?!]{0,40}(같은|모두|겹|도착|가리|모여|모이|한목소리|똑같)/;
+/** K3 · C21: 연애에서 상대(배우자 별)를 읽는 십성이 성별과 맞지 않음 — 남성인데 관성(대운 · 세운 포함)으로, 여성인데 재성으로 끌림 · 인연을 말함. */
+const ATTRACT = /(끌[리릴림려린]|인연이|만남이 (늘|오|생기|들어)|사람이 (나타|들어|다가))/;
+/** D4 · C18: 비유 표지. */
+export const METAPHOR = /(로 치면|비슷해요|비슷합니다|같아요|같습니다|같은 셈|셈이에요|떠올려 보세요)/g;
+export const METAPHOR_MAX = 2;
+/** D7 · C20. */
+export const MAYBE_MAX = 12;
+const MAYBE = /수 있(어요|습니다|을 거예요)/g;
+const FACT_SENT = /(친구들(이|은|도)|스스로(는)?|당신(이|은) 직접)[^.?!]{0,40}(골랐|고른|답했|답한|매겼|매긴|찍었|찍은|봤어요|봤습니다)/;
+const SRC_WORDS = /(스스로|직접 답한|친구들|MBTI|[EI][NS][TF][JP]|명리|자미두수|사주)/g;
 
 export function checkBook(raw: string, m: PersonMaterial, plan: readonly ChapterPlan[]): CheckResult {
   const chapters = parseManuscript(raw), flags: Flag[] = [];
@@ -179,6 +210,15 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
         for (const h of exposureHits(s)) where("C6", `등급 말 ${h.text}: ${s}`);
         const pi2 = s.match(PAID_INTERNAL); if (pi2) where("C6", `내부 말 「${pi2[0]}」: ${s}`);
         const life = s.match(PAID_LIFE); if (life) where("C6", `입력에 없는 생활 · 지침 말투 「${life[0]}」: ${s}`);
+        for (const e of elementClaims(s, m.saju)) where("C14", `${e}: ${s}`);
+        const sc = s.match(SOURCE_COUNT); if (sc) where("C15", `출처 수를 숫자로 「${sc[0].slice(0, 30)}」: ${s}`);
+        const nm = m.person.callName; if (nm && new RegExp(`${nm}(?!님)`).test(s.replace(/["“][^"”]*["”]/g, ""))) where("C19", `「${nm}님」이 아닌 호칭: ${s}`);
+        if (FACT_SENT.test(s) && /수 있/.test(s)) where("C20", `데이터 사실 문장에 「수 있어요」: ${s}`);
+        if (ATTRACT.test(s)) {
+          const male = m.person.gender === "MALE", wrong = male ? /(관성|편관|정관)/ : /(재성|편재|정재)/;
+          const dayunWrong = /(대운|세운)/.test(s) && m.cards.some(c => c.key.startsWith("dayun:") && (male ? /^(偏官|正官)$/ : /^(偏財|正財)$/).test(String(c.basis.tenGod)));
+          if (wrong.test(s) || dayunWrong) where("C21", `${male ? "남성인데 관성" : "여성인데 재성"}으로 상대 · 끌림을 말함: ${s}`);
+        }
         const b = brokenSentence(s); if (b) where("C9", `${b.kind}: ${s}`);
         if (fragmentSentence(s)) where("C9", `조각 문장: ${s}`);
         if (s.length >= 20) { const k = s.replace(/\s+/g, ""); sentencesSeen.set(k, (sentencesSeen.get(k) ?? 0) + 1); if (sentencesSeen.get(k) === 2) where("C11", `같은 문장 되풀이: ${s}`); }
@@ -190,6 +230,30 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
       }
     });
   });
+  for (const c of chapters) { const n = c.paragraphs.reduce((a, p) => a + (p.text.match(METAPHOR)?.length ?? 0), 0); if (n > METAPHOR_MAX) add("C18", c.n, 0, "", `비유 표지 ${n}개(장마다 ${METAPHOR_MAX}개까지)`); }
+  { const n = chapters.reduce((a, c) => a + c.paragraphs.reduce((b, p) => b + (p.text.match(MAYBE)?.length ?? 0), 0), 0); if (n > MAYBE_MAX) add("C20", 0, 0, "", `「수 있어요」 책 전체 ${n}번(${MAYBE_MAX}번까지)`); }
+  // D1 · C16: 같은 판정의 「숫자 + 출처 둘 이상」 문단이 두 장 이상에 있으면.
+  { const ids = new Set(plan.flatMap(p => p.judgements)), shown = m.judgements.filter(j => ids.has(j.id));
+    const cardName = (id: string) => { const c = m.cards.find(x => x.id === id); return c ? { name: c.name, lens: c.lens } : undefined; };
+    for (const j of shown) {
+      const match = judgementMatcher(j, shown, cardName), chs = new Set<number>();
+      for (const c of chapters) for (const p of c.paragraphs) { const srcs = new Set(p.text.match(SRC_WORDS) ?? []); if (/\d+%/.test(p.text) && srcs.size >= 2 && (p.judgements.includes(j.id) || match(p.text))) chs.add(c.n); }
+      if (chs.size > 1) add("C16", [...chs][0], 0, j.id, `판정 ${j.id}(${j.axisName})의 숫자 + 출처 나열이 ${[...chs].join(" · ")}장에(교차 장 한 번만)`);
+    } }
+  // D2 · C17: 컨설팅 장 절(###) 하나에 판정 둘 이상(근거 표시 · 「주제 이름 + 조사」로 센다).
+  { let ch = 0, sec = "", seen = new Set<string>();
+    const consultN = new Set(plan.filter(p => p.id.startsWith("consult-")).map(p => p.n)), ids = new Set(plan.flatMap(p => p.judgements));
+    const shown = m.judgements.filter(j => ids.has(j.id));
+    const flushSec = () => { if (consultN.has(ch) && seen.size > 1) add("C17", ch, 0, sec.slice(0, 60), `한 절에 판정 ${seen.size}개(${[...seen].join(" · ")})`); seen = new Set(); };
+    for (const line of raw.split("\n")) {
+      const h = /^##\s+(\d+)\./.exec(line.trim()); if (h) { flushSec(); ch = Number(h[1]); sec = ""; continue; }
+      if (/^###\s/.test(line.trim())) { flushSec(); sec = line.trim(); continue; }
+      if (!consultN.has(ch)) continue;
+      for (const mk of line.match(CITE_ANY) ?? []) for (const id of citeIds(mk).judgements) if (ids.has(id)) seen.add(shown.find(j => j.id === id)?.axisName ?? id);
+      const text = line.replace(CITE_ANY, "");
+      for (const j of shown) if (new RegExp(`(^|[^가-힣])${j.axisName}(은|는|도|이|가)\\s`).test(text)) seen.add(j.axisName);
+    }
+    flushSec(); }
   for (const [k, e] of poleSeen) if (e["+"].length && e["-"].length) add("C5", e["+"][0].chapter, e["+"][0].paragraph, e["+"][0].text, `${k} 양쪽 말이 다 나옴(${e["-"][0].chapter}장 ${e["-"][0].paragraph}문단과)`);
   for (const [id, s] of consultUse) if (s.size > 2) add("C11", [...s][0], 0, id, `카드 ${id} 컨설팅 ${s.size}곳`);
   for (const [id, s] of allUse) if (s.size > 3) add("C11", [...s][0], 0, id, `카드 ${id} 책 ${s.size}곳`);

@@ -13,6 +13,7 @@
 import type { FusionRule } from "@/data/knowledge-v5/schema";
 import { MEASURE_AXES, DIM_ONLY, axisOfDim, type Axis } from "./crosswalk";
 import { FACET_TEXT, type FacetId } from "./measure/snapshot";
+import { againstBaseline } from "./mbtiBaseline";
 import type { MeasureReading } from "./measure/read";
 import { STRENGTH_WEIGHT, type CardDraft, type Lens } from "./cards/types";
 
@@ -95,7 +96,8 @@ function ruleMbti(inp: JudgeInput, dim: string, dimSign: 1 | -1, my: LensReading
       const rules = lens === "myeongri"
         ? myeongriRules(inp, c).filter(r => r.dimension === dim).map(({ dimension: _d, ...r }) => { void _d; return r; })
         : (() => { const r = inp.ziweiMbti.get(`${String(c.basis.star)}:${inp.mbti}`); return r && r.dimension === dim && (r.kind === "resonance" || r.kind === "tension") ? [{ id: r.id, source: "ziwei-mbti" as const, kind: r.kind as "resonance" | "tension", why: r.why, ...(r.scene ? { scene: r.scene.text } : {}) }] : []; })();
-      for (const rule of rules) implied.push({ pole: (rule.kind === "resonance" ? lp : -lp) as 1 | -1, rule });
+      // K4(S4-r4 답): 규칙이 가리키는 MBTI 극이 유형 기본 결과 반대면 쓰지 않는다(mbtiBaseline.ts).
+      for (const rule of rules) { const pole = (rule.kind === "resonance" ? lp : -lp) as 1 | -1; if (!againstBaseline(inp.mbti ?? "", dim, pole)) implied.push({ pole, rule }); }
     }
   };
   from(my, "myeongri"); from(zw, "ziwei");

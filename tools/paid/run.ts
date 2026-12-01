@@ -41,6 +41,8 @@ export function mockManuscript(plan: readonly ChapterPlan[]): string {
     const ids = [...ch.parts.map(p => p.ref), ...ch.judgements];
     if (ch.id === "summary") return `## ${ch.n}. ${ch.title}\n\n[결론] 가짜 원고의 한 줄 결론이에요. [j:${ch.judgements.join(",") || "j1"}]`;
     const paras = (ids.length ? ids : ["x"]).map((id, i) => `가짜 문단 ${i + 1}이에요. 이 문단은 근거 하나를 가리켜요. [${id.startsWith("j") ? "j" : "c"}:${id}]`);
+    // 컨설팅 장은 판정마다 절을 나눈다(D2 · C17: 절 하나에 판정 하나).
+    if (ch.id.startsWith("consult-")) { const cards = paras.filter((_, i) => !ids[i]?.startsWith("j")), js = paras.filter((_, i) => ids[i]?.startsWith("j")); return [`## ${ch.n}. ${ch.title}`, "", "### 가짜 소제목", ...cards.flatMap(x => [x, ""]), ...js.flatMap((x, i) => [`### 가짜 판정 절 ${i + 1}`, x, ""])].join("\n").trim(); }
     return `## ${ch.n}. ${ch.title}\n\n### 가짜 소제목\n${paras.join("\n\n")}`;
   }).join("\n\n");
 }

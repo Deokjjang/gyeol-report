@@ -77,11 +77,12 @@ describe("D: 판정 배치 — 설명 1곳 · 컨설팅 2곳(1장은 세지 않�
   });
 });
 
-describe("E: 측정 지도 유형(무료 규칙)", () => {
-  it("사람마다 맞는 유형 · 가운데 규칙", () => {
+describe("E: 측정 지도 유형(K6 극 기준 · D6 화면 이름, S4-r4 답)", () => {
+  it("사람마다 맞는 유형 · 가운데 규칙 — 60 이상만 높음, (가운데, 높음) = 높은 쪽 유형에 가까움", () => {
     const names = mats.map(m => m.cards.filter(c => c.key.startsWith("map:")).map(c => c.name));
-    expect(names[0]).toEqual(["가까운 관계 지도: 불안형", "나만 아는 나 지도: 공격형에 가까움", "가까운 관계 지도(친구들): 불안형"]);
-    expect(names[1]).toEqual(["가까운 관계 지도: 회피형", "나만 아는 나 지도: 전천후에 가까움", "가까운 관계 지도(친구들): 회피형"]);
+    expect(names[0]).toEqual(["가까운 관계 지도: 연락 기다리는 형", "나만 아는 나 지도: 공격형에 가까움", "가까운 관계 지도(친구들): 연락 기다리는 형"]);
+    // K6: P2 얻기 53(가운데) · 지키기 80 → 전천후가 아니라 수비형 쪽.
+    expect(names[1]).toEqual(["가까운 관계 지도: 혼자 정리하는 형", "나만 아는 나 지도: 수비형에 가까움", "가까운 관계 지도(친구들): 혼자 정리하는 형"]);
     expect(names[2]).toEqual(["가까운 관계 지도: 가운데", "나만 아는 나 지도: 가운데"]);
     expect(names[3]).toEqual(["가까운 관계 지도: 가운데", "나만 아는 나 지도: 공격형에 가까움"]);
   });
@@ -93,8 +94,14 @@ describe("F · 검수 키", () => {
       expect(c.review?.[0]).toMatch(/^bank:facets\.[a-z]+\.(agree|gap)\.[a-z0-9.+-]+\[\d+\]$/);
     }
   });
-  it("P1~P4 카드는 모두 검수 통과분(「없음」은 S4 답 E3로 통과) · 쓰는 키는 모두 reviewed.json에", () => {
-    for (const m of mats) for (const c of m.cards) { expect(c.draft, `${m.person.id} ${c.id}`).toBeFalsy(); for (const key of c.review ?? []) expect(REVIEWED_KEYS.has(key), key).toBe(true); }
+  // S5-A 검수 대기(K6 · D6로 새로 쓰는 뱅크 지도 문장, K5 다음 대운 period 편재) — 검수 전이라 draft(작가에게 이름 · 근거 줄만).
+  const PENDING = new Set(["bank:focus.aggressive.variants[0]", "bank:focus.defensive.variants[0]", "paid:period:偏財"]);
+  it("P1~P4 카드는 검수 통과분 — 아니면 S5-A 검수 대기 목록에 있고 draft다", () => {
+    for (const m of mats) for (const c of m.cards) {
+      const open = (c.review ?? []).filter(k => !REVIEWED_KEYS.has(k));
+      for (const key of open) expect(PENDING.has(key), `${m.person.id} ${c.id} ${key}`).toBe(true);
+      expect(Boolean(c.draft), `${m.person.id} ${c.id}`).toBe(open.length > 0);
+    }
   });
   it("「이 사람」은 2인칭으로(측정 글감 · 남 카드)", () => { for (const m of mats) for (const c of m.cards.filter(x => x.lens === "measureSelf" || x.lens === "measureOthers")) expect(JSON.stringify([c.meaning, c.good, c.overuse, c.scenes])).not.toContain("이 사람"); });
   it("검수 고침: 고칠 문장은 v5 원천에 있고, 카드에서는 고친 문장", () => {

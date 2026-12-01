@@ -121,10 +121,13 @@ const sideText = (f: FacetId, pct: number) => (isMidPct(pct) ? "가운데" : `${
 
 type MapText = { readonly text: string; readonly from: string } | null;
 const MAPS = (MEASURE_LINES as unknown as { maps: { attach: Record<string, { name: string; self: MapText; others: MapText; differ: MapText }>; focus: Record<string, { name: string; text: MapText }>; middle: { attach: string; focus: string; attachOthers: string } } }).maps;
-const attachKey = (c: number, d: number) => (c >= 50 ? (d >= 50 ? "fearful" : "anxious") : d >= 50 ? "avoidant" : "secure");
-const focusKey = (g: number, k: number) => (g >= 50 ? (k >= 50 ? "allround" : "aggressive") : k >= 50 ? "defensive" : "easygoing");
+/** K6(S4-r4 답): 지도 유형은 극 기준 — 60 이상만 「높음」. 가운데(40~59)는 높음이 아니다((가운데, 80) = 수비형 쪽). 무료 attachment()는 50 기준이라 다르다(S5-A 보고). */
+const HIGH = (x: number) => x >= 60;
+const attachKey = (c: number, d: number) => (HIGH(c) ? (HIGH(d) ? "fearful" : "anxious") : HIGH(d) ? "avoidant" : "secure");
+const focusKey = (g: number, k: number) => (HIGH(g) ? (HIGH(k) ? "allround" : "aggressive") : HIGH(k) ? "defensive" : "easygoing");
+/** D6: 가까운 관계 4유형 화면 이름(무료 REDESIGN-02 4.6). 이름은 카드 제목에만 — 본문은 장면 문장(뱅크)으로. */
+export const ATTACH_SCREEN_NAME: Readonly<Record<string, string>> = { secure: "편안한 단짝형", anxious: "연락 기다리는 형", avoidant: "혼자 정리하는 형", fearful: "다가갔다 물러서는 형" };
 const mapState = (a: number, b: number) => (isMidPct(a) && isMidPct(b) ? "mid" : isMidPct(a) || isMidPct(b) ? "near" : "full");
-const ida = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return `${w}${ch >= 0 && ch < 11172 && ch % 28 ? "이에요" : "예요"}`; };
 /**
  * 측정 지도(S3 답 5 · E): 무료 뱅크 「가까운 관계 4유형」(나 · 남 · 둘이 다름) · 「얻기·지키기 4칸」, 무료 규칙 그대로(mirror/01 report.ts 0555aa19):
  * 두 값이 다 40~59면 유형 없이 가운데 한 줄, 하나만 40~59면 「~에 가까워요」 머리줄만, 아니면 유형 + 문장. 친구 쪽은 남 렌즈(답 5개 이상)가 확인 · 거리 둘 다 있을 때만.
@@ -135,15 +138,16 @@ export function mapDrafts(r: MeasureReading, src: { db: string; version: string 
   const base = { tags: {}, strength: "medium" as const, image: null, good: [], overuse: [], scenes: {}, source: src };
   const c = S("check"), d = S("dist");
   if (c !== null && d !== null) {
-    const k = attachKey(c, d), st = mapState(c, d), A = MAPS.attach[k];
-    const text = st === "mid" ? { text: MAPS.middle.attach, from: "mirror:MIDDLE_LINE.attach" } : st === "near" ? { text: `${A.name}에 가까워요.`, from: "" } : A.self;
-    self.push({ ...base, lens: "measureSelf", key: "map:attachment", name: `가까운 관계 지도: ${st === "mid" ? "가운데" : st === "near" ? `${A.name}에 가까움` : A.name}`, where: `확인 ${c}% · 거리 ${d}%${st === "mid" ? "(둘 다 가운데)" : st === "near" ? "(하나가 가운데)" : ""}`,
-      basis: { check: c, dist: d, type: st === "mid" ? null : k, state: st }, salience: 1.2, meaning: text?.text ?? `${ida(A.name)}.`, review: text?.from ? [text.from.startsWith("mirror:") ? text.from : `bank:${text.from}`] : [] });
+    const k = attachKey(c, d), st = mapState(c, d), A = { ...MAPS.attach[k], name: ATTACH_SCREEN_NAME[k] };
+    // D6: 「~형에 가까워요」처럼 유형 이름만 선 문장은 쓰지 않는다 — 하나가 가운데여도 그 유형의 장면 문장(뱅크)을 쓰고, 「가까움」은 이름 · 근거 줄에만.
+    const text = st === "mid" ? { text: MAPS.middle.attach, from: "mirror:MIDDLE_LINE.attach" } : A.self;
+    self.push({ ...base, lens: "measureSelf", key: "map:attachment", name: `가까운 관계 지도: ${st === "mid" ? "가운데" : st === "near" ? `${A.name}에 가까움` : A.name}`, where: `확인 ${c}% · 거리 ${d}%${st === "mid" ? "(둘 다 가운데)" : st === "near" ? "(하나가 가운데 — 60 이상만 높음으로 봄)" : ""}`,
+      basis: { check: c, dist: d, type: st === "mid" ? null : k, state: st }, salience: 1.2, meaning: text?.text ?? "", review: text?.from ? [text.from.startsWith("mirror:") ? text.from : `bank:${text.from}`] : [] });
     const oc = r.facets.check.others?.pct ?? null, od = r.facets.dist.others?.pct ?? null;
     if (oc !== null && od !== null) {
-      const ok = attachKey(oc, od), ost = mapState(oc, od), O = MAPS.attach[ok];
-      const line: MapText = ost === "mid" ? { text: MAPS.middle.attachOthers, from: "mirror:MIDDLE_LINE.attachOthers" } : ost === "near" ? { text: `친구들 눈에는 ${O.name}에 가까워요.`, from: "" }
-        : ok === k && st === "full" ? O.others : st === "full" ? A.differ : { text: `친구들 눈에는 ${ida(O.name)}.`, from: "" };
+      const ok = attachKey(oc, od), ost = mapState(oc, od), O = { ...MAPS.attach[ok], name: ATTACH_SCREEN_NAME[ok] };
+      // D6: 친구 쪽도 유형 이름 문장 없이 — 같은 유형이면 친구 문장, 다르면(내가 가운데가 아닐 때) 「둘이 다름」 문장, 내가 가운데면 친구 문장.
+      const line: MapText = ost === "mid" ? { text: MAPS.middle.attachOthers, from: "mirror:MIDDLE_LINE.attachOthers" } : ok === k || st === "mid" ? O.others : A.differ;
       others.push({ ...base, lens: "measureOthers", key: "map:attachment:others", name: `가까운 관계 지도(친구들): ${ost === "mid" ? "가운데" : ost === "near" ? `${O.name}에 가까움` : O.name}`, where: `친구들이 답한 확인 ${oc}% · 거리 ${od}%`,
         basis: { check: oc, dist: od, type: ost === "mid" ? null : ok, state: ost, selfType: st === "mid" ? null : k }, salience: 1.1, meaning: line?.text ?? "", review: line?.from ? [line.from.startsWith("mirror:") ? line.from : `bank:${line.from}`] : [] });
     }
@@ -151,9 +155,10 @@ export function mapDrafts(r: MeasureReading, src: { db: string; version: string 
   const g = S("gain"), kk = S("guard");
   if (g !== null && kk !== null) {
     const k = focusKey(g, kk), st = mapState(g, kk), F = MAPS.focus[k];
-    const text = st === "mid" ? { text: MAPS.middle.focus, from: "mirror:MIDDLE_LINE.focus" } : st === "near" ? { text: `얻기와 지키기로 보면 ${F.name} 쪽에 가까워요.`, from: "" } : F.text ? { text: `속마음은 ${ida(F.name)}. ${F.text.text}`, from: F.text.from } : null;
-    self.push({ ...base, lens: "measureSelf", key: "map:focus", name: `나만 아는 나 지도: ${st === "mid" ? "가운데" : st === "near" ? `${F.name}에 가까움` : F.name}`, where: `얻기 ${g}% · 지키기 ${kk}%${st === "mid" ? "(둘 다 가운데)" : st === "near" ? "(하나가 가운데)" : ""}`,
-      basis: { gain: g, guard: kk, type: st === "mid" ? null : k, state: st }, salience: 1.1, meaning: text?.text ?? `${ida(F.name)}.`, review: text?.from ? [text.from.startsWith("mirror:") ? text.from : `bank:${text.from}`] : [] });
+    // D6 · REDESIGN-02 5.2: 「얻기와 지키기로 보면 ~예요」처럼 면 이름 · 유형 이름만 선 문장은 쓰지 않는다 — 그 유형 장면 문장(뱅크)만.
+    const text = st === "mid" ? { text: MAPS.middle.focus, from: "mirror:MIDDLE_LINE.focus" } : F.text ? { text: F.text.text, from: F.text.from } : null;
+    self.push({ ...base, lens: "measureSelf", key: "map:focus", name: `나만 아는 나 지도: ${st === "mid" ? "가운데" : st === "near" ? `${F.name}에 가까움` : F.name}`, where: `얻기 ${g}% · 지키기 ${kk}%${st === "mid" ? "(둘 다 가운데)" : st === "near" ? "(하나가 가운데 — 60 이상만 높음으로 봄)" : ""}`,
+      basis: { gain: g, guard: kk, type: st === "mid" ? null : k, state: st }, salience: 1.1, meaning: text?.text ?? "", review: text?.from ? [text.from.startsWith("mirror:") ? text.from : `bank:${text.from}`] : [] });
   }
   return { self, others };
 }

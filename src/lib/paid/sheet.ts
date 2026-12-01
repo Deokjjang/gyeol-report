@@ -19,16 +19,30 @@ function seoulCivil(utcMs: number): { date: string; time: string } {
   const p = Object.fromEntries(f.formatToParts(new Date(utcMs)).map(x => [x.type, x.value]));
   return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
 }
-export function dayunOf(m: PersonMaterial, asOfYear: number) {
+/** 대운 전환이 이 기간 안에 있으면 「지금 대운의 끝 + 다음 대운」을 같은 무게로 다룬다(S4-r4 답 K5). */
+export const DAYUN_TRANSITION_DAYS = 365;
+export type DayunCycleLite = { readonly ganji: string; readonly startYear: number; readonly endYear: number; readonly startKst: string | null; readonly startRange: { readonly earliestKst: string; readonly latestKst: string } | null };
+/**
+ * 대운 목록과 「지금 대운」(K5): 엔진(calculateCustomerDayun)의 전환 시각(startSolarKst, 시간 모름이면 범위)으로 고른다 — 해(연도)만 보지 않는다.
+ * 기준 시각 asOf(KST 날짜 또는 시각)에 가장 최근 시작한 대운이 지금 대운. 범위 안이면 앞 대운을 지금으로 두고 전환은 범위로 적는다.
+ * transition: 다음 대운 시작까지 DAYUN_TRANSITION_DAYS 안이면 그 시각(또는 범위). 계산은 엔진 그대로, 고르기만 한다.
+ */
+export function dayunOf(m: PersonMaterial, asOf: string | number) {
   const t = m.time;
   const civil = t.input.time === null ? { date: t.solarDate, time: null } : t.input.place.kind === "abroad" ? seoulCivil(Date.parse(t.context.range.startKst)) : { date: t.solarDate, time: t.input.time };
   const r = calculateCustomerDayun({ birthDate: civil.date, ...(civil.time ? { birthTime: civil.time } : {}), birthTimeUnknown: civil.time === null, gender: m.person.gender } as never);
   if (!r.ok) return { ok: false as const, error: r.error };
-  const cycles = r.value.cycles.map(c => ({ ganji: c.ganji, startYear: c.startYear, endYear: c.endYear }));
-  return { ok: true as const, cycles, current: cycles.find(c => asOfYear >= c.startYear && asOfYear <= c.endYear) ?? null };
+  const cycles: DayunCycleLite[] = r.value.cycles.map(c => ({ ganji: c.ganji, startYear: c.startYear, endYear: c.endYear, startKst: c.startSolarKst ?? null, startRange: c.startSolarKst ? null : { earliestKst: c.startSolarRange.earliestKst, latestKst: c.startSolarRange.latestKst } }));
+  const at = typeof asOf === "number" ? Date.parse(`${asOf}-07-01T12:00:00+09:00`) : Date.parse(asOf.length <= 10 ? `${asOf}T12:00:00+09:00` : asOf);
+  const startMs = (c: DayunCycleLite, edge: "early" | "late") => Date.parse(c.startKst ?? (edge === "early" ? c.startRange!.earliestKst : c.startRange!.latestKst));
+  const current = [...cycles].reverse().find(c => startMs(c, "late") <= at) ?? null;
+  const next = current ? cycles[cycles.indexOf(current) + 1] ?? null : cycles[0] ?? null;
+  const transition = next && startMs(next, "early") - at <= DAYUN_TRANSITION_DAYS * 86_400_000
+    ? { next, at: next.startKst, range: next.startRange, daysLeft: Math.max(0, Math.round((startMs(next, "early") - at) / 86_400_000)) } : null;
+  return { ok: true as const, cycles, current, next, transition };
 }
 
-export function resultSheet(m: PersonMaterial, asOfYear = 2026) {
+export function resultSheet(m: PersonMaterial, asOf: string | number = m.asOf) {
   const s = m.saju, md: string[] = [];
   const pillar = (k: (typeof POS)[number]) => s.pillars[k] ? `${s.pillars[k]!.stem}${s.pillars[k]!.branch}` : "—";
   const four = POS.map(pillar).join(" ");
@@ -37,9 +51,9 @@ export function resultSheet(m: PersonMaterial, asOfYear = 2026) {
   const life = m.ziwei?.palaces.find(p => p.id === "myeong");
   const lifeStars = life ? (life.majors.length ? life.majors.map(x => STAR_NAMES[x].ko).join(" · ") : `빈 칸(맞은편 ${PALACE_NAMES[life.borrowFrom!].ko}에서 빌림)`) : null;
   const self = m.measure ? FACET_IDS.filter(f => m.measure!.facets[f].self).map(f => ({ f, pct: m.measure!.facets[f].self!.pct })).sort((a, b) => Math.abs(b.pct - 50) - Math.abs(a.pct - 50)).slice(0, 3) : [];
-  const dy = dayunOf(m, asOfYear);
+  const dy = dayunOf(m, asOf);
   md.push("## 1. 요약 결과지 (코드 표)", "", "| 렌즈 | 핵심 |", "| --- | --- |");
-  if (self.length) md.push(`| 내가 본 나(측정) | ${self.map(x => `${FACET_TEXT[x.f].name} ${x.pct}%(${x.pct >= 50 ? FACET_TEXT[x.f].high : FACET_TEXT[x.f].low})`).join(" · ")} |`);
+  if (self.length) md.push(`| 내가 본 나(측정) | ${self.map(x => `${FACET_TEXT[x.f].name} ${x.pct}%(${x.pct >= 40 && x.pct <= 59 ? "가운데" : x.pct >= 60 ? FACET_TEXT[x.f].high : FACET_TEXT[x.f].low})`).join(" · ")} |`);
   md.push(`| 남이 본 나 | ${m.measure && m.measure.people ? `친구 ${m.measure.people}명${Object.values(m.measure.facets).some(f => f.others) ? "" : " · 면마다 답이 5개 미만이라 비교는 아직"}` : "아직 친구 답 없음"} |`);
   md.push(`| 명리 | 원국 ${four} · 오행 ${elements} |`);
   md.push(`| 자미두수 | ${m.ziwei && lifeStars ? `명궁(${m.ziwei.lifePalace.branch}) ${lifeStars} · ${FIVE_CLASS_INFO[m.ziwei.fiveClass.id].ko}` : "태어난 시간을 알면 자미두수 장이 더해져요."} |`);
@@ -48,7 +62,8 @@ export function resultSheet(m: PersonMaterial, asOfYear = 2026) {
     `| 천간 | ${POS.map(p => s.pillars[p]?.stem ?? "—").join(" | ")} |`, `| 지지 | ${POS.map(p => s.pillars[p]?.branch ?? "—").join(" | ")} |`,
     `| 천간 십성 | ${POS.map(p => (p === "day" ? "나(일간)" : (s.tenGods.stems as Record<string, string>)[p] ?? "—")).join(" | ")} |`, "",
     `- 오행(드러난 글자): ${elements}`, `- 신살: ${[...new Set(s.shinsal.map(x => `${x.labelKo}(${x.positions.map(p => POS_KO[p]).join("·")})`))].join(" · ") || "없음"}`,
-    `- 대운: ${dy.ok ? dy.cycles.map(c => `${c.ganji} ${c.startYear}~${c.endYear}${dy.current === c ? "(지금)" : ""}`).join(" · ") : `계산 안 됨(${dy.error})`}`, "");
+    `- 대운: ${dy.ok ? dy.cycles.map(c => `${c.ganji} ${c.startYear}~${c.endYear}${dy.current === c ? "(지금)" : ""}`).join(" · ") : `계산 안 됨(${dy.error})`}`,
+    ...(dy.ok && dy.transition ? [`- 대운 전환: ${dy.current?.ganji ?? "첫 대운 전"} → ${dy.transition.next.ganji}, ${dy.transition.at ? dy.transition.at.slice(0, 16).replace("T", " ") : `${dy.transition.range!.earliestKst.slice(0, 10)}~${dy.transition.range!.latestKst.slice(0, 10)}`}(엔진 계산 시각, 기준일부터 ${dy.transition.daysLeft}일)`] : []), "");
   for (const line of m.time.chartLines) md.push(`> ${line}`);
   if (m.time.chartLines.length) md.push("");
   if (m.ziwei) {

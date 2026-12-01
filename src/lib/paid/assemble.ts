@@ -11,6 +11,7 @@ import { computeZiweiChart } from "@/lib/ziwei/chart";
 import { loadZiweiKnowledge } from "@/lib/ziwei/knowledge";
 import type { ZiweiChart } from "@/lib/ziwei/types";
 import MEASURE_LINES from "@/data/paid/measure-lines.json";
+import GENDER_LOVE from "@/data/paid/gender-love.json";
 import { measureDrafts, mbtiDrafts, myeongriDrafts, pickMyeongri, ziweiDrafts } from "./cards/build";
 import { LENS_PREFIX, type Area, type CardDraft, type Lens, type PaidCard } from "./cards/types";
 import { MEASURE_AXES, axisOfDim } from "./crosswalk";
@@ -34,22 +35,54 @@ import { splitSentences } from "@/lib/writer/safety/patterns";
 const eunNeun = (syl: string) => { const ch = syl.charCodeAt(syl.length - 1) - 0xac00; return ch >= 0 && ch < 11172 && ch % 28 ? "은" : "는"; };
 const iGa = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch < 11172 && ch % 28 ? "이" : "가"; };
 const TEN_GOD_KO: Readonly<Record<string, string>> = { 比肩: "비견", 劫財: "겁재", 食神: "식신", 傷官: "상관", 偏財: "편재", 正財: "정재", 偏官: "편관", 正官: "정관", 偏印: "편인", 正印: "정인" };
-/** 지금 대운 카드(명리 장 「지금 대운의 결」): 대운 천간의 십성(일간 기준) · 60간지 그림 + 대운 층 보충(그림자 · 장면, 검수 전). 다음 대운은 basis에 한 줄. */
-function dayunDraft(m: Pick<PersonMaterial, "time" | "saju" | "person">, asOfYear: number, k: ReturnType<typeof loadKnowledge>, pk: ReturnType<typeof loadPaidKnowledge>): CardDraft | null {
-  const dy = dayunOf(m as PersonMaterial, asOfYear);
-  if (!dy.ok || !dy.current) return null;
-  const cur = dy.current, idx = dy.cycles.indexOf(cur), next = dy.cycles[idx + 1] ?? null;
-  const dm = m.saju.pillars.day.stem as HeavenlyStem;
-  // S3 답 C: 천간 십성 + 지지(본기) 십성을 카드 · 근거에 같이(경오 = 정관 + 식신). 보충 글감(그림자 · 장면)은 천간 십성 것만(검수 통과분).
-  const tg = getTenGod(dm, cur.ganji[0] as HeavenlyStem), g = k.ganji.get(cur.ganji), sup = pk.period.get(tg);
-  const branch = cur.ganji[1] as EarthlyBranch, mainStem = HIDDEN_STEMS[branch].find(h => h.kind === "MAIN")!.stem as HeavenlyStem, btg = getTenGod(dm, mainStem);
-  const nm = g?.name ?? cur.ganji;
+/**
+ * 대운 카드(명리 장 「지금 대운의 결」): 대운 천간의 십성(일간 기준) · 60간지 그림 + 대운 층 보충(그림자 · 장면). 지지(본기) 십성도 같이(S3 답 C).
+ * K5(S4-r4 답): 「지금 대운」은 엔진 전환 시각으로 고르고(sheet.dayunOf), 다음 대운이 12개월 안에 시작하면 다음 대운 카드도 같은 무게(같은 두드러짐)로 만든다.
+ */
+function periodCard(dm: HeavenlyStem, ganji: string, k: ReturnType<typeof loadKnowledge>, pk: ReturnType<typeof loadPaidKnowledge>) {
+  const tg = getTenGod(dm, ganji[0] as HeavenlyStem), g = k.ganji.get(ganji), sup = pk.period.get(tg);
+  const branch = ganji[1] as EarthlyBranch, mainStem = HIDDEN_STEMS[branch].find(h => h.kind === "MAIN")!.stem as HeavenlyStem, btg = getTenGod(dm, mainStem);
+  const nm = g?.name ?? ganji;
   const scenes: Partial<Record<Area, { text: string }[]>> = {};
   const AREA: Record<string, Area> = { work: "work", money: "money", love: "love", relationships: "rel", alone: "mind" };
   for (const [d, list] of Object.entries(sup?.major.periodScenes ?? {})) { const a = AREA[d]; if (a) scenes[a] = (list ?? []).filter(x => x.requires.relationship === "any" && x.requires.children === "any" && x.requires.job === "any").map(x => ({ text: x.text })).slice(0, 2); }
-  return { lens: "myeongri", key: `dayun:${cur.ganji}`, name: `지금 대운 ${nm}(${TEN_GOD_KO[tg]} · ${TEN_GOD_KO[btg]})`, where: `${cur.startYear}~${cur.endYear}년 대운 ${nm} — 일간에게 천간 ${nm[0]}${eunNeun(nm[0])} ${TEN_GOD_KO[tg]}, 지지 ${nm[1]}(본기)는 ${TEN_GOD_KO[btg]}`,
-    basis: { ganji: cur.ganji, tenGod: tg, branchMainStem: mainStem, branchTenGod: btg, startYear: cur.startYear, endYear: cur.endYear, ...(next ? { next: { ganji: next.ganji, name: k.ganji.get(next.ganji)?.name ?? next.ganji, tenGod: TEN_GOD_KO[getTenGod(dm, next.ganji[0] as HeavenlyStem)], startYear: next.startYear } } : {}) },
-    tags: {}, strength: "medium", salience: 1.8, meaning: (g?.imageLine ?? "").replace(/해$/, "시기"), image: g?.image ?? null, good: [], overuse: sup ? [sup.major.periodShadow] : [], scenes, ...(sup ? { review: [`paid:period:${tg}`] } : {}), source: { db: "knowledge-v5/timeline + paid/knowledge(period)", version: "paid-knowledge-v1" } };
+  return { tg, btg, mainStem, nm, g, sup, scenes };
+}
+function dayunDrafts(m: Pick<PersonMaterial, "time" | "saju" | "person" | "asOf">, k: ReturnType<typeof loadKnowledge>, pk: ReturnType<typeof loadPaidKnowledge>): CardDraft[] {
+  const dy = dayunOf(m as PersonMaterial, m.asOf);
+  if (!dy.ok || !dy.current) return [];
+  const cur = dy.current, next = dy.next;
+  const dm = m.saju.pillars.day.stem as HeavenlyStem;
+  const when = (c: NonNullable<typeof next>) => (c.startKst ? c.startKst.slice(0, 10) : `${c.startRange!.earliestKst.slice(0, 10)}~${c.startRange!.latestKst.slice(0, 10)}`);
+  const card = (c: typeof cur, role: "current" | "next"): CardDraft => {
+    const p = periodCard(dm, c.ganji, k, pk);
+    const name = role === "current" ? `지금 대운 ${p.nm}(${TEN_GOD_KO[p.tg]} · ${TEN_GOD_KO[p.btg]})` : `다음 대운 ${p.nm}(${TEN_GOD_KO[p.tg]} · ${TEN_GOD_KO[p.btg]})`;
+    const span = role === "current" ? `${c.startYear}~${c.endYear}년 대운 ${p.nm}${dy.transition ? `(${when(dy.transition.next)}에 끝남)` : ""}` : `${when(c)}부터 대운 ${p.nm}`;
+    return { lens: "myeongri", key: role === "current" ? `dayun:${c.ganji}` : `dayun:next:${c.ganji}`, name, where: `${span} — 일간에게 천간 ${p.nm[0]}${eunNeun(p.nm[0])} ${TEN_GOD_KO[p.tg]}, 지지 ${p.nm[1]}(본기)는 ${TEN_GOD_KO[p.btg]}`,
+      basis: { ganji: c.ganji, role, tenGod: p.tg, branchMainStem: p.mainStem, branchTenGod: p.btg, startYear: c.startYear, endYear: c.endYear, ...(role === "current" && dy.transition ? { transition: { next: dy.transition.next.ganji, at: dy.transition.at, range: dy.transition.range, daysLeft: dy.transition.daysLeft } } : {}),
+        ...(role === "current" && next && !dy.transition ? { next: { ganji: next.ganji, name: k.ganji.get(next.ganji)?.name ?? next.ganji, tenGod: TEN_GOD_KO[getTenGod(dm, next.ganji[0] as HeavenlyStem)], startYear: next.startYear } } : {}) },
+      tags: {}, strength: "medium", salience: 1.8, meaning: (p.g?.imageLine ?? "").replace(/해$/, "시기"), image: p.g?.image ?? null, good: [], overuse: p.sup ? [p.sup.major.periodShadow] : [], scenes: p.scenes, ...(p.sup ? { review: [`paid:period:${p.tg}`] } : {}), source: { db: "knowledge-v5/timeline + paid/knowledge(period)", version: "paid-knowledge-v1" } };
+  };
+  return [card(cur, "current"), ...(dy.transition ? [card(dy.transition.next, "next")] : [])];
+}
+
+/** K1(S4-r4 답): 오행 카드의 근거 줄은 결과지와 같은 수(드러난 글자 개수)와 세기 순서(숨은 글자까지)를 그대로 적는다. 정의 문장의 「가장 강하고」는 세기 1위일 때만, 등급 말 「과다」는 「많음」으로. */
+const EL_KO: Readonly<Record<string, string>> = { WOOD: "목", FIRE: "화", EARTH: "토", METAL: "금", WATER: "수" };
+const EL_ORDER = ["WOOD", "FIRE", "EARTH", "METAL", "WATER"] as const;
+export function elementFacts(saju: SajuCalcResult): { countLine: string; tieLine: string | null; strengthOrder: string; maxVisible: string[]; maxWeighted: string } {
+  const v = saju.elements.visible as Record<string, number>, w = saju.elements.weighted as Record<string, number>, n = saju.pillars.hour ? "여덟" : "여섯";
+  const top = Math.max(...EL_ORDER.map(e => v[e] ?? 0)), maxVisible = EL_ORDER.filter(e => (v[e] ?? 0) === top);
+  const NUM = ["", "하나", "둘", "셋", "넷", "다섯", "여섯", "일곱", "여덟"];
+  const tieLine = maxVisible.length > 1 ? `${maxVisible.map(e => EL_KO[e]).join("와 ")}가 ${NUM[top] ?? top}씩 같다(가장 많은 것이 하나가 아님)` : null;
+  const order = [...EL_ORDER].sort((a, b) => (w[b] ?? 0) - (w[a] ?? 0));
+  return { countLine: `드러난 ${n} 글자: ${EL_ORDER.map(e => `${EL_KO[e]} ${v[e] ?? 0}`).join(" · ")}`, tieLine, strengthOrder: `숨은 글자까지 합친 세기: ${order.map(e => `${EL_KO[e]} ${Math.round((w[e] ?? 0) * 10) / 10}`).join(" > ")}`, maxVisible: maxVisible.map(e => EL_KO[e]), maxWeighted: EL_KO[order[0]] };
+}
+export function fixElementCard(c: CardDraft, saju: SajuCalcResult): CardDraft {
+  const m = /^element:([A-Z]+):(STRONG|WEAK|MISSING)$/.exec(c.key); if (!m) return c;
+  const f = elementFacts(saju), el = EL_KO[m[1]];
+  const isTop = f.maxWeighted === el;
+  const meaning = c.meaning.replace(new RegExp(`${el} 과다는`), `${el} 많음은`).replace(/과다/g, "많음").replace(isTop ? /$^/ : /가장 강하고 /, "");
+  return { ...c, where: `${c.where} — ${f.countLine}${f.tieLine ? `(${f.tieLine})` : ""} · ${f.strengthOrder}`, meaning, basis: { ...c.basis, counts: f.countLine, tie: f.tieLine, strength: f.strengthOrder } };
 }
 
 /**
@@ -83,6 +116,8 @@ export const NONE_IMPLIES: Readonly<Record<string, readonly (readonly [string, 1
 
 export type PersonMaterial = {
   readonly person: PaidPerson;
+  /** 기준일(KST 날짜) — 지금 대운 · 대운 전환 · 결과지에 쓴다. */
+  readonly asOf: string;
   readonly time: PaidBirthTime;
   readonly saju: SajuCalcResult;
   readonly ziwei: ZiweiChart | null;
@@ -142,11 +177,11 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
   const saju = paidSaju(time, person.gender);
   const rawHits = collectFeatureHits(saju, analyzeChartDetections(saju));
   const { hits, glyphs } = readAsTenGods(rawHits, saju.dayMaster as HeavenlyStem, k);
-  const dayun = dayunDraft({ time, saju, person }, Number(asOf.slice(0, 4)), k, pk);
+  const dayun = dayunDrafts({ time, saju, person, asOf }, k, pk);
   // S4 답 4: 같은 묶음이면 「없음」만 쓰고 v5 「부족」(tenGodBalance:<묶음>:*)은 뺀다.
   const none = groupNoneDrafts(saju), noneGroups = new Set(none.map(c => String(c.basis.group)));
   const dmName = k.features.get(`dayMaster:${saju.dayMaster}`)?.name ? plainName(k.features.get(`dayMaster:${saju.dayMaster}`)!.name) : saju.dayMaster;
-  let v5 = myeongriDrafts(hits, k, knowledgeVersion).filter(c => !noneGroups.has(c.key.match(/^tenGodBalance:([A-Z]+):/)?.[1] ?? ""))
+  let v5 = myeongriDrafts(hits, k, knowledgeVersion).filter(c => !noneGroups.has(c.key.match(/^tenGodBalance:([A-Z]+):/)?.[1] ?? "")).map(c => fixElementCard(c, saju))
     .map(c => { const gl = glyphs.get(c.key); return gl ? { ...c, where: `${c.where} — ${gl.map(x => `${x.pos} ${x.kind} ${x.char}`).join(" · ")}${eunNeun(gl[gl.length - 1].char)} ${dmName}에게 ${c.name}`, basis: { ...c.basis, glyphs: gl } } : c; });
   // R2(S4-r2 답): 없는 오행이 없는 십성 묶음과 같은 사실이면(庚의 목 = 재성) 오행 카드를 「없음」 카드에 합친다(오행 카드 태그는 합친 카드로).
   const els = groupElements(saju.dayMaster);
@@ -157,7 +192,7 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
     const elName = el.name.replace(/\s*없음$/, ""), label = c.name.replace(/\s?없음.*$/, "");
     return { ...c, name: `${c.name.replace(/(없음)/, `$1`)}(${elName} 없음)`, where: `${elName}${iGa(elName)} 없다 = ${dmName}에게 ${label}이 없다 — ${c.where}`, meaning: `${elName}${iGa(elName)} 없다는 건 ${dmName}에게 ${label}이 없다는 뜻입니다. ${c.meaning}`, tags: el.tags, basis: { ...c.basis, mergedElement: el.key } };
   });
-  const mDrafts = [...v5, ...merged, ...(dayun ? [dayun] : [])];
+  const mDrafts = [...v5, ...merged, ...dayun];
   let ziwei: ZiweiChart | null = null, zDrafts: CardDraft[] = [];
   const zk = loadZiweiKnowledge();
   if (time.precision === "exact" && time.input.time) {
@@ -188,9 +223,9 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
   const cited = new Set(trimmed.flatMap(j => j.lenses.flatMap(l => l.cards)));
   const selfPicked = [...md.self, ...allSelfFacets.filter(c => cited.has(c.key) && !md.self.some(x => x.key === c.key))];
   const othersPicked = [...md.others, ...[...cited].filter(key => key.endsWith(":others") && !md.others.some(c => c.key === key)).map(key => othersCard(key, measure!, person.snapshot!.id))];
-  const drafts: CardDraft[] = [...selfPicked, ...othersPicked, ...pickedM, ...zDrafts, ...bDrafts].map(c => finalize(withSupplement(c, pk)));
+  const drafts: CardDraft[] = [...selfPicked, ...othersPicked, ...pickedM, ...zDrafts, ...bDrafts].map(c => genderScenes(finalize(withSupplement(c, pk)), person.gender));
   const cards = assignIds(drafts, trimmed);
-  return { person, time, saju, ziwei, measure, cards, judgements: renameCards(trimmed, cards), versions: { knowledge: knowledgeVersion, ziweiDb: zk.files.length ? `ziwei-db:${zk.files.length}files` : "none", measureLines: "paid-measure-lines-v1" } };
+  return { person, asOf, time, saju, ziwei, measure, cards, judgements: renameCards(trimmed, cards), versions: { knowledge: knowledgeVersion, ziweiDb: zk.files.length ? `ziwei-db:${zk.files.length}files` : "none", measureLines: "paid-measure-lines-v1" } };
 }
 
 function facetSelfCard(f: FacetId, pct: number, snapshotId: string): CardDraft {
@@ -202,6 +237,18 @@ function othersCard(key: string, m: MeasureReading, snapshotId: string): CardDra
   return { lens: "measureOthers", key, name: `${FACET_TEXT[f].name} ${o.pct}%(친구들)`, where: `친구들이 답한 ${FACET_TEXT[f].name} ${o.pct}%(${isMidPct(o.pct) ? "가운데" : `${o.pct >= 60 ? FACET_TEXT[f].high : FACET_TEXT[f].low} 쪽`})`, basis: { facet: f, pct: o.pct, answers: o.answers, selfPct: m.facets[f].self?.pct ?? null }, tags: { [`facet:${f}`]: (o.pct - 50) / 50 },
     strength: "medium", salience: Math.abs(o.pct - 50) / 15, meaning: `${FACET_TEXT[f].low} ↔ ${FACET_TEXT[f].high}`, image: null, good: [], overuse: [], scenes: {}, draft: true, source: { db: "measure-snapshot", version: snapshotId } };
 }
+
+/**
+ * K3(S4-r4 답): 관성을 상대(남편 별)로 읽는 연애 글은 여성에게만, 재성을 상대(아내 별)로 읽는 글은 남성에게만 — 다른 성별이면 그 장면을 싣지 않는다.
+ * 목록은 사람이 고른 데이터(src/data/paid/gender-love.json, 근거 · 출처 칸 포함). 자기 성향 연애 장면(연애할 때 나는 어떻다)은 성별과 상관없어 그대로 둔다.
+ */
+const GENDER_ONLY = new Map((GENDER_LOVE as { items: { text: string; gender: "FEMALE" | "MALE" }[] }).items.map(x => [x.text, x.gender]));
+export function genderScenes<T extends CardDraft>(c: T, gender: "MALE" | "FEMALE"): T {
+  const ok = (t: string) => { const g = GENDER_ONLY.get(t); return !g || g === gender; };
+  const scenes = Object.fromEntries(Object.entries(c.scenes).map(([a, list]) => [a, (list ?? []).filter(s => ok(s.text) && (!s.broad || ok(s.broad)))]).filter(([, l]) => (l as unknown[]).length));
+  return { ...c, scenes, good: c.good.filter(ok), overuse: c.overuse.filter(ok) };
+}
+export const genderOnlyOf = (text: string) => GENDER_ONLY.get(text) ?? null;
 
 /** 카드 글을 검수 고침(TEXT_FIXES)으로 바꾸고, review 키로 draft를 정한다(S3 답). */
 function finalize(c: CardDraft): CardDraft {

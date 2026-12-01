@@ -4,7 +4,7 @@
  * - 교차 장은 판정만(일치 4 · 갈림 3 · 단독 2). 나와 남의 차이(같은 측정 렌즈 안)는 2장. 판정도 설명 1곳 · 컨설팅 2곳까지(S3 답 D).
  * - G1(S4-r3 답): 한 판정과 그 판정의 카드(그 판정만 받치는 카드 — judgeWords.judgementCardIds)는 합쳐서 컨설팅 장 2곳까지 — 판정 영역을 먼저 잡고, 그 판정 카드의 장면은 그 영역 안에서만(빈 자리가 있으면 그만큼만) 놓는다.
  */
-import type { PersonMaterial } from "./assemble";
+import { elementFacts, type PersonMaterial } from "./assemble";
 import { AREA_NAME, type Area, type PaidCard } from "./cards/types";
 import { MEASURE_AXES, axisOfDim } from "./crosswalk";
 import type { Judgement } from "./judge";
@@ -83,6 +83,20 @@ export function carefulTopics(m: PersonMaterial): Careful[] {
   return out;
 }
 
+/** K5: 대운 전환이 12개월 안이면 지금 대운의 끝과 다음 대운을 같은 무게로 묻는다(전환 시각은 notes 사실 줄 그대로). */
+export function dayunQuestions(m: PersonMaterial): string[] {
+  const cur = m.cards.find(c => c.key.startsWith("dayun:") && c.basis.role === "current"), next = m.cards.find(c => c.key.startsWith("dayun:next:"));
+  if (!cur) return [];
+  return next ? ["지금 대운이 끝나 가는 결과 곧 시작하는 다음 대운의 결은?(두 대운을 같은 무게로, 전환 시각은 notes 그대로, 사건 단정 없이)"] : ["지금 대운의 결은?(다음 대운은 한 문장, 시기 단정 없이)"];
+}
+/** K1 · K5 사실 줄: 결과지와 같은 오행 수 · 세기 순서, 대운 전환 시각(엔진). */
+export function myeongriNotes(m: PersonMaterial): string[] {
+  const f = elementFacts(m.saju), out = [`사실: ${f.countLine}${f.tieLine ? ` — ${f.tieLine}` : ""}. ${f.strengthOrder}. 「가장 많다 · 가장 적다 · 없다」는 드러난 글자 수 그대로, 「가장 강하다」는 세기 순서 그대로 쓴다.`];
+  const cur = m.cards.find(c => c.key.startsWith("dayun:") && c.basis.role === "current"), tr = cur?.basis.transition as { next: string; at: string | null; range: { earliestKst: string; latestKst: string } | null; daysLeft: number } | undefined;
+  if (cur && tr) out.push(`사실: 지금 대운은 ${tr.at ? `${tr.at.slice(0, 10)} ${tr.at.slice(11, 16)}` : `${tr.range!.earliestKst.slice(0, 10)}~${tr.range!.latestKst.slice(0, 10)} 사이`}에 끝나고 다음 대운이 시작한다(엔진 계산, 기준일부터 약 ${Math.round(tr.daysLeft / 30)}개월). 두 대운을 같은 무게로 다룬다.`);
+  return out;
+}
+
 export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<string, readonly string[]>): ChapterPlan[] {
   const contra = new Set(contraCards(m).map(x => x.card));
   const byLens = (l: PaidCard["lens"]) => m.cards.filter(c => c.lens === l).map(c => {
@@ -109,7 +123,7 @@ export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<str
   // S4-r3 답 3: 친구들 사이에서도 갈린 면(schema 2 split)은 남 렌즈 극 없이 이 표시만 넘긴다.
   const friendsSplit = m.measure ? Object.values(m.measure.facets).filter(f => f.friendsSplit).map(f => FACET_TEXT[f.facet].name) : [];
   ch.push({ n: n++, id: "measure", title: "측정으로 본 나", questions: q(["스스로 답한 결 가운데 가장 뚜렷한 것은?", (gaps.length > 0 || has(c => c.lens === "measureOthers" && c.key.startsWith("facet:"))) && "친구들이 다르게 본 곳은 어디고, 그 차이는 무슨 뜻인가?", has(c => c.key.startsWith("map:")) && "가까운 관계 · 나만 아는 나 지도는 어디에 찍혔나?"]), parts: [...byLens("measureSelf"), ...byLens("measureOthers")], judgements: gaps.map(j => j.id), notes: ["다른 렌즈(명리 · 자미 · MBTI)는 이 장에서 말하지 않는다.", ...(friendsSplit.length ? [`사실: 친구들 사이에서도 갈린 면 — ${friendsSplit.join(" · ")}. 이 면은 친구들이 어느 쪽으로 봤다고 쓰지 않는다.`] : [])] });
-  ch.push({ n: n++, id: "myeongri", title: "명리로 본 나", questions: q([has(c => fam(c) === "dayPillar") && "타고난 바탕(일주 그림)은?", has(c => ["element", "tenGod", "yinYang", "tenGodBalance"].includes(fam(c)) || c.key.startsWith("paid:tenGodBalance:")) && "넘치는 힘과 모자란 힘은?", has(c => fam(c) === "shinsal" || fam(c) === "guiin") && "두드러진 별(신살 · 귀인)은?", has(c => c.key.startsWith("dayun:")) && "지금 대운의 결은?(다음 대운은 한 문장, 시기 단정 없이)"]), parts: byLens("myeongri"), judgements: [], notes: [] });
+  ch.push({ n: n++, id: "myeongri", title: "명리로 본 나", questions: q([has(c => fam(c) === "dayPillar") && "타고난 바탕(일주 그림)은?", has(c => ["element", "tenGod", "yinYang", "tenGodBalance"].includes(fam(c)) || c.key.startsWith("paid:tenGodBalance:")) && "넘치는 힘과 모자란 힘은?", has(c => fam(c) === "shinsal" || fam(c) === "guiin") && "두드러진 별(신살 · 귀인)은?", ...dayunQuestions(m)]), parts: byLens("myeongri"), judgements: [], notes: myeongriNotes(m) });
   // 질문 답 1(S4-r2): 신궁이 명궁과 같은 칸(명신동궁)이면 사실 줄을 주고 질문을 바꾼다.
   const sameBody = Boolean(m.ziwei && (m.ziwei as unknown as { bodyPalace?: { palace?: string } }).bodyPalace?.palace === "myeong");
   if (hasZiwei) ch.push({ n: n++, id: "ziwei", title: "자미두수로 본 나", questions: q([has(c => c.lens === "ziwei" && String(c.basis.role).startsWith("life")) && "명궁 별이 말하는 기본 결은?", sameBody ? "타고난 결이 갈수록 더 짙어진다는 뜻은?" : has(c => c.basis.role === "body") && "갈수록 드러나는 나(신궁)는?", has(c => c.key.startsWith("zw:mutagen:")) && "잘 풀리는 칸(화록)과 마음 쓰이는 칸(화기)은?"]), parts: byLens("ziwei"), judgements: [], notes: sameBody ? ["사실: 신궁이 명궁과 같은 칸이다(명신동궁) — 명궁의 결이 갈수록 더 짙어진다고 읽는다."] : [] });
