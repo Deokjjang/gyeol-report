@@ -15,8 +15,9 @@
  */
 import type * as T from "three";
 import { galaxyGlow, galaxyParams, preGalaxyCrosses, SKY_DRAW_MAX, type GalaxyParams } from "../galaxy";
+import { hash32, seededRandom } from "../hash";
 import { C_MIN_PX, GALAXY_FILL, ME_RADIUS, SMALL_SKY, skyLayout, TIER_SIZE, type Placed } from "./layout";
-import { CrossSprites, GalaxyMesh, type Cross, type Shared, type Three } from "./galaxyMesh";
+import { crossLength, CrossSprites, GalaxyMesh, type Cross, type Shared, type Three } from "./galaxyMesh";
 import { BAKE_MS, Impostors, IMPOSTOR_MARGIN } from "./impostor";
 import { Starfield, type AvoidRect } from "./starfield";
 import { Post, type PostLib } from "./post";
@@ -41,7 +42,8 @@ export type ShotInfo = { frame: ShotFrame; me: number; outside: number; friends:
 /** 화면 지름이 이 CSS px를 넘으면 진짜 입자로(0.3초 크로스페이드). 100 아래로 내려오면 다시 그림. */
 const REAL_AT = 120, REAL_OFF = 100, CROSS_S = 0.3, REAL_MAX = 4;
 /** 카드(7.7): 친구 크기 = 등급 × 1.6, 최소 22px(1080 폭 기준) · 하늘 영역 위 8% ~ 66%, 여백 6% · 내 은하 지름 ≥ 폭 28%. 1200×630은 여백 8%. */
-export const CARD_FRIEND = 1.6, CARD_MIN_PX = 22, CARD_SKY = { top: 0.08, bottom: 0.66, margin: 0.06, me: 0.28 } as const, PREVIEW_MARGIN = 0.08;
+/** CARD_SKY.max = 내 은하 지름 상한(카드 폭 대비, 7.10 결정 5: 친구가 없으면 상자가 내 은하 하나라 84%까지 커져 가장자리 껍질이 잘렸다). */
+export const CARD_FRIEND = 1.6, CARD_MIN_PX = 22, CARD_SKY = { top: 0.08, bottom: 0.66, margin: 0.06, me: 0.28, max: 0.6 } as const, PREVIEW_MARGIN = 0.08;
 /** 은하 탭(7.6): 짧은 변의 50%(1단계는 십자 포함 45%)까지 · 나머지 알파 0.45 · 돌아오기 0.4초. 순위 변화 크기 전환 0.6초(7.1). */
 const FOCUS = 0.5, FOCUS_STAR = 0.45, DIM = 0.45, DIM_S = 0.4, TIER_S = 0.6;
 /** 별 하나의 크기(은하 반지름 1 기준) — 세계 크기는 은하 반지름을 곱한다(가까이 가면 별도 같이 커진다). */
@@ -67,13 +69,18 @@ class Spring {
   }
 }
 
-/** 1 · 2단계 십자: 은하 좌표 자리를 원반 안 회전 · 기울기 · 화면 회전각으로 돌린 값(은하 반지름 1 기준) · 전체 길이 · 색. */
-type CrossOf = { ox: number; oy: number; oz: number; size: number; col: readonly [number, number, number]; gain: number; period: number };
+/**
+ * 1 · 2단계 십자: 은하 좌표 자리를 원반 안 회전 · 기울기 · 화면 회전각으로 돌린 값(은하 반지름 1 기준) · 틀 크기 · 색 · 갈래 길이(7.10).
+ * 1단계 별은 갈래 전체 길이가 등급 지름(7.1)이라 len 1, 2단계 작은 십자는 밝기(시드 0.45~1)^0.5 × 시드 0.85~1.15.
+ */
+type CrossOf = { ox: number; oy: number; oz: number; size: number; col: readonly [number, number, number]; gain: number; period: number; len: number };
 function crossesOf(p: GalaxyParams, stage: number): CrossOf[] {
   const cs = Math.cos(p.spin), sn = Math.sin(p.spin), ct = Math.cos(p.tilt), st = Math.sin(p.tilt), cp = Math.cos(p.pa), sp = Math.sin(p.pa);
+  const rnd = seededRandom(hash32(`cross-len:${p.seed}`));
   return preGalaxyCrosses(p, stage).map(c => {
     const u = c.x * cs - c.y * sn, v0 = c.x * sn + c.y * cs, v = v0 * ct - c.z * st, w = v0 * st + c.z * ct;
-    return { ox: u * cp - v * sp, oy: u * sp + v * cp, oz: w, size: c.size, col: c.col, gain: c.gain, period: c.period };
+    const bright = 0.45 + 0.55 * rnd(), len = stage <= 1 ? 1 : crossLength(bright, rnd());
+    return { ox: u * cp - v * sp, oy: u * sp + v * cp, oz: w, size: c.size, col: c.col, gain: stage <= 1 ? c.gain : c.gain * (0.6 + 0.4 * bright), period: c.period, len };
   });
 }
 
@@ -525,7 +532,7 @@ export class SkyScene {
       // 화면 지름 → 진짜 입자로 바꾸기(0.3초 크로스페이드).
       const diam = 2 * f.place.r * pxAtDepth(f.place.z) * scale;
       const wantReal = alpha > 0 && (diam > REAL_AT || (f.real !== null && diam > REAL_OFF)) && (f.real !== null || live < REAL_MAX) && (f.key === this.focusKey || f.key === I.solo || !this.focusKey || diam > REAL_AT * 1.5);
-      if (wantReal && !f.real) { live++; f.real = new GalaxyMesh(this.THREE, this.shared, galaxyParams(f.seed), { count: TIERS[this.tier].near, stage: f.stage }); f.real.root.position.set(pos.x, pos.y, pos.z); f.real.root.scale.setScalar(f.place.r); f.real.u.uStar.value = STAR * f.place.r; this.scene.add(f.real.root); }
+      if (wantReal && !f.real) { live++; f.real = new GalaxyMesh(this.THREE, this.shared, galaxyParams(f.seed), { count: TIERS[this.tier].near, stage: f.stage, close: true }); f.real.root.position.set(pos.x, pos.y, pos.z); f.real.root.scale.setScalar(f.place.r); f.real.u.uStar.value = STAR * f.place.r; this.scene.add(f.real.root); }
       if (f.real) {
         f.real.fill(until);
         f.realK = clamp01(f.realK + ((wantReal && f.real.ready ? 1 : -1) * dt) / CROSS_S);
@@ -538,7 +545,7 @@ export class SkyScene {
       this.impostors.setAlpha(f.key, alpha * (1 - f.realK) * (scale > 0 ? 1 : 0));
       // 1 · 2단계 십자: 그림(impostor)이 구워진 뒤부터, 은하와 같은 알파 · 크기(자라는 중이면 함께).
       const ca = baked || f.real ? alpha * (scale > 0 ? 1 : 0) : 0, R = f.place.r * scale;
-      if (ca > 0.002) for (const x of f.crosses) crossList.push({ x: pos.x + x.ox * R, y: pos.y + x.oy * R, z: pos.z + x.oz * R, size: x.size * R, r: x.col[0] * x.gain, g: x.col[1] * x.gain, b: x.col[2] * x.gain, period: x.period, alpha: ca });
+      if (ca > 0.002) for (const x of f.crosses) crossList.push({ x: pos.x + x.ox * R, y: pos.y + x.oy * R, z: pos.z + x.oz * R, size: x.size * R, r: x.col[0] * x.gain, g: x.col[1] * x.gain, b: x.col[2] * x.gain, period: x.period, alpha: ca, len: x.len });
     }
     this.crosses.update(crossList);
     if (comet) { cp.needsUpdate = true; cc.needsUpdate = true; cs.needsUpdate = true; }
@@ -641,7 +648,7 @@ export class SkyScene {
       let lo = 1, hi = width;
       for (let i = 0; i < 32; i++) { const mid = Math.sqrt(lo * hi); if (frameAt(mid).fits) lo = mid; else hi = mid; }
       // 카드는 내 은하 지름 ≥ 폭 28%(상자가 더 크면 영역 밖 친구 수를 남긴다 — 배치 경계가 이 경우를 막는다).
-      const s = frame === "card" ? Math.max(lo, (CARD_SKY.me * width) / (2 * ME_RADIUS)) : lo, at = frameAt(s);
+      const s = frame === "card" ? Math.min((CARD_SKY.max * width) / (2 * ME_RADIUS), Math.max(lo, (CARD_SKY.me * width) / (2 * ME_RADIUS))) : lo, at = frameAt(s);
       this.placeCamera(cam, width, height, { x: at.bx, y: at.by, z: 0, s, coreY });
       const Dcam = F / s;
       // 친구 크기: 카드 카메라에서 화면 반지름이 등급 × 1.6(최소 22px)이 되도록 세계 반지름을 다시 잡는다.
@@ -649,7 +656,7 @@ export class SkyScene {
       for (const f of all) {
         const k = F / Math.max(0.05, Dcam - f.place.z), rr = sizeOf(f, s), R = rr / k;
         this.impostors.setPos(f.key, f.place, R); this.impostors.setAlpha(f.key, 1);
-        for (const x of f.crosses) crossList.push({ x: f.place.x + x.ox * R, y: f.place.y + x.oy * R, z: f.place.z + x.oz * R, size: x.size * R, r: x.col[0] * x.gain, g: x.col[1] * x.gain, b: x.col[2] * x.gain, period: x.period, alpha: 1 });
+        for (const x of f.crosses) crossList.push({ x: f.place.x + x.ox * R, y: f.place.y + x.oy * R, z: f.place.z + x.oz * R, size: x.size * R, r: x.col[0] * x.gain, g: x.col[1] * x.gain, b: x.col[2] * x.gain, period: x.period, alpha: 1, len: x.len });
         const [sx, sy] = this.project(new THREE.Vector3(f.place.x, f.place.y, f.place.z), cam, width, height);
         const out = sx - rr < region.x0 || sx + rr > region.x1 || sy - rr < region.y0 || sy + rr > region.y1;
         info.friends.push({ key: f.key, tier: f.lay.tier, stage: f.stage, px: Math.round(2 * rr) }); if (out) info.outside++;

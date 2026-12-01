@@ -10,7 +10,7 @@
  */
 import type * as T from "three";
 import { hash32, seededRandom } from "../hash";
-import type { Shared, Three } from "./galaxyMesh";
+import { CROSS_RAY_GLSL, type Shared, type Three } from "./galaxyMesh";
 
 const lin = (c: number) => Math.pow(c / 255, 2.2);
 /** 층별 시차(카메라 이동 중 이 비율만큼 세계에 남는다: 1 = 세계 고정, 0 = 화면 고정). */
@@ -68,19 +68,14 @@ void main() {
   }
   gl_FragColor = vec4(vColor, a * vAlpha);
 }`;
+/** 장식 십자 별 텍스처(7.10 JWST식 — 하늘 친구 십자와 같은 갈래 모양, galaxyMesh CROSS_RAY_GLSL). 별마다 길이는 크기로(밝기^0.5 × 시드). */
 const SPIKE_FS = /* glsl */ `
 varying vec2 vUv;
-float ray(vec2 p, float ang, float len, float width) {
-  float c = cos(ang), s = sin(ang); vec2 d = vec2(c * p.x + s * p.y, -s * p.x + c * p.y);
-  float along = abs(d.x) / len; if (along > 1.0) return 0.0;
-  return exp(-d.y * d.y / (width * width)) * pow(1.0 - along, 2.2);
-}
+${CROSS_RAY_GLSL}
 void main() {
   vec2 p = vUv * 2.0 - 1.0; float r = length(p);
   float core = exp(-r * r * 140.0) * 1.6 + exp(-r * r * 22.0) * 0.35 + exp(-r * 6.0) * 0.05;
-  float spikes = 0.0;
-  for (int k = 0; k < 2; k++) spikes += ray(p, float(k) * 1.5707963, 1.0, 0.012 + 0.01 * (1.0 - r));
-  for (int k = 0; k < 2; k++) spikes += 0.55 * ray(p, 0.7853982 + float(k) * 1.5707963, 0.42, 0.01);
+  float spikes = jwst(p, 1.0, 0.013 + 0.011 * (1.0 - min(r, 1.0)), 0.006);
   vec3 col = vec3(1.0) * core + vec3(0.82, 0.88, 1.0) * spikes * 0.9;
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -151,7 +146,9 @@ export class Starfield {
     const nearPts = Array.from({ length: 56 }, () => { const p: [number, number, number] = [(r() * 2 - 1) * 9, (r() * 2 - 1) * 13, -5 + r() * 9], t = r(), size = 2.2 + r() * 1.8; return star(p, temp(t).map(c => c * (0.8 + r() * 0.8)), size, 3 + r() * 4, size * 1.1); });
     const spikePts = Array.from({ length: SPIKE_COUNT }, (_, i): Pt => {
       const a = ((i + r() * 0.8) / SPIKE_COUNT) * Math.PI * 2, rad = 3 + r() * 2.2, t = r();
-      return { pos: [Math.cos(a) * rad * 0.75, Math.sin(a) * rad * 1.3, -2.5 + r() * 4], col: temp(t).map(c => c * SPIKE_BRIGHT * (0.7 + r() * 0.3)), size: 34 + r() * 30, tw: 3 + r() * 4, flag: 2, flux: 0 };
+      // 갈래 길이 = 밝기^0.5 × 시드 0.85~1.15(7.10) — 틀 크기로 준다.
+      const bright = 0.7 + r() * 0.3, size = 50 * Math.sqrt(bright) * (0.85 + 0.3 * r());
+      return { pos: [Math.cos(a) * rad * 0.75, Math.sin(a) * rad * 1.3, -2.5 + r() * 4], col: temp(t).map(c => c * SPIKE_BRIGHT * bright), size, tw: 3 + r() * 4, flag: 2, flux: 0 };
     });
     // 밝기 상위 5%(빛 세기 = 밝기 × 화면 지름²): 금지 구역에서 지운다.
     const stars = [...farPts, ...midPts, ...nearPts], cut = stars.map(p => p.flux).sort((a, b) => b - a)[Math.floor(stars.length * 0.05)];

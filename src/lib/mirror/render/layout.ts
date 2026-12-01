@@ -7,13 +7,15 @@
  *    A 상위 3명 0.32~0.40·D · B 4~15위 0.15~0.22·D · C 나머지 0.07~0.11·D(화면 최소 14px) · 친구 5명 이하면 전원 0.28~0.36·D. 범위 안 값은 시드로.
  *    깊이: A는 앞(z +0.5~+2), B는 가운데, C는 뒤.
  *  - 무리(1.7): 무리 = 친구가 고른 친밀도 묶음, 3명 미만 묶음은 가장 가까운 무리에 합친다(mergeGroups). 무리 중심은 내 은하 둘레 원환 위 Poisson-disc,
- *    무리 안은 무리 중심에서 가우시안(σ ∝ 0.6 + 0.12·√n) + 짝(COMPANION) + 꼬리. 싱크로율이 높을수록 내 은하 쪽, 없으면 바깥 가장자리.
+ *    무리 안은 무리 중심에서 가우시안(σ ∝ 0.6 + 0.12·√n) + 짝(COMPANION) + 꼬리.
  *    공유 카드(7.7: 내 은하 지름 ≥ 영역 폭 28%로 친구 전부를 거의 정사각 영역에)에 들어가게 원환 · σ를 1.7 값보다 줄였다(PROGRESS 결정).
- *  - 간격(7.2, 3D로 판정): 깊이 차가 1.0 이상이면 화면에서 작은 쪽 지름의 30%까지 겹쳐도 된다(작은 쪽이 뒤 — 등급 깊이가 그렇게 정해진다).
- *    1.0 미만이면 1.1 × (두 반지름 합). 내 은하와는 늘 1.1 × 합.
- *  - 결정론 · 안정: 도착 순서대로 놓고 앞에 놓인 은하만 피한다. 자리 잡을 때의 크기 · 깊이(slot)는 「그 친구까지 온 친구들 사이의 순위」로 정하므로
- *    뒤에 친구가 와도 앞 은하는 움직이지 않는다. 그 순위는 지금 순위보다 늘 같거나 높아서(뒤에 온 친구만큼 밀릴 뿐) 자리 크기 ≥ 지금 크기 — 순위가
- *    떨어져 작아져도 겹치지 않는다. 화면 안에서 순위가 바뀌면 크기 · 깊이만 0.6초 동안 바뀌고 자리는 그대로다(scene.ts).
+ *  - 자리 고정(7.10): 자리(x · y)는 도착 순서 · 시드 · 무리만으로 정한다. 순위 · 등급 · 싱크로율 · 답 수는 자리 계산에 들어가지 않는다.
+ *    자리 잡을 때 쓰는 크기(slot)는 등급과 무관한 고정 값 — 도착 1~5번째 SLOT_EARLY · 6번째부터 SLOT_LATE(내 은하 지름 대비) — 이고, 깊이는 모두 같은 면으로 본다
+ *    (자리 잡을 때는 1.1 × 반지름 합을 늘 지킨다). 그래서 앞 친구의 답 수 · 싱크로율이 바뀌어도 다른 친구의 자리는 0px 움직인다.
+ *  - 간격(7.2, 3D로 판정): 그린 크기(등급)가 자리 크기보다 커져 겹치면 자리는 그대로 두고 깊이로 푼다(separate) — 작은 쪽을 큰 쪽보다 DEPTH_SEP 이상 뒤로.
+ *    깊이 차가 1.0 이상이면 화면에서 작은 쪽 지름의 30%까지 겹쳐도 된다. 1.0 미만이면 1.1 × (두 반지름 합).
+ *  - 깊이: 등급 범위 안에서 크기 · 싱크로율(높을수록 앞, 1.7) · 무리 깊이로. 깊이가 바뀌어도 화면 자리는 그대로다(scene.ts — 시선 위로만 옮긴다).
+ *  - 결정론 · 안정: 도착 순서대로 놓고 앞에 놓인 은하만 피한다 — 뒤에 친구가 와도 앞 은하는 움직이지 않는다. 화면 안에서 순위가 바뀌면 크기 · 깊이만 0.6초 동안 바뀐다.
  */
 import { hash32, seededRandom } from "../hash";
 
@@ -22,7 +24,7 @@ export type LayoutFriend = {
   key: string; seed: number; /** 무리(0~2, mergeGroups 결과). 없으면 0. */ group?: number | null; /** 싱크로율 0~100, 없으면 null. */ agree?: number | null;
   /** 답한 개수(순위의 첫 기준). 없으면 0. */ answered?: number | null;
 };
-/** x · y · r = 내 은하 면 좌표(기본 틀의 화면 자리 · 반지름), z = 등급 깊이, ratio = 화면 지름 / 내 은하 지름. slot = 자리 잡을 때 쓴 크기 · 깊이. */
+/** x · y · r = 내 은하 면 좌표(기본 틀의 화면 자리 · 반지름), z = 깊이(등급 깊이, 겹치면 뒤로 민 값), ratio = 화면 지름 / 내 은하 지름. slot = 자리 잡을 때 쓴 크기 · 깊이(고정). */
 export type Placed = { key: string; x: number; y: number; z: number; r: number; group: number; tier: Tier; ratio: number; slot: { r: number; z: number } };
 export type Cluster = { x: number; y: number; depth: number };
 export type SkyLayout = { me: { key: "me"; x: 0; y: 0; z: 0; r: number }; friends: Placed[]; clusters: Cluster[] };
@@ -43,13 +45,21 @@ export const RING_MIN = 3.2, RING_MAX = 3.8, RING_X = 0.82, CLUSTER_GAP = 2.2, G
 export const GAP = 1.1, DEPTH_SEP = 1, OVERLAP = 0.3;
 /** 내 은하와의 간격은 빛번짐 둘레(반지름 × ME_GLOW)까지 잰다 — 친구 은하가 내 은하 빛 속에 묻히지 않게. */ export const ME_GLOW = 1.5;
 /** 무리 안 퍼짐 σ = SIGMA × (0.6 + 0.12·√n) × (1 + SIZE_SIG × 자리 반지름) — 큰 은하일수록 넓게(작은 하늘의 큰 은하가 한 간격으로 붙지 않게). */ export const SIGMA = 0.8, SIZE_SIG = 5;
-/** 앞 은하 옆에 짝으로 붙을 확률. */ export const COMPANION = 0.65;
+/** 앞 은하 옆에 짝으로 붙을 확률. */ export const COMPANION = 0.8;
+/**
+ * 자리 크기(7.10 자리 고정, 내 은하 지름 대비): 도착 1~SMALL_SKY번째는 SLOT_EARLY, 그 뒤는 시드로 SLOT_LATE 범위 안 한 값(SLOT_POW로 작은 쪽에 쏠림).
+ * 등급 · 순위와 무관하고 한 친구에게 한 번 정해지면 바뀌지 않는다(크기가 섞여야 간격이 고르지 않다 — CV).
+ */
+export const SLOT_EARLY = 0.28, SLOT_LATE_MIN = 0.08, SLOT_LATE_MAX = 0.24, SLOT_POW = 2;
+/** 무리 안 안팎 쏠림(σ 배수, 시드): 무리 중심에서 내 은하 쪽(+) · 바깥(−)으로 — 예전의 싱크로율 쏠림 대신 시드로(7.10). */ export const PULL_IN = 0.9, PULL_OUT = -1.4;
 const TAIL = 0.6, CAP = 2.6, PAIR = 0.08, RETRY = 30;
 /**
  * 경계(7.7 카드): 카드 하늘 영역(1080 × 위 8%~66%, 여백 6%)에 내 은하 지름 28%(1단위 = 100.8px)로 담기는 반폭 ±4.71 · 반높이 ±4.86에서 조금 안쪽.
  * 은하 가장자리(카드 크기 = 자리 반지름 × CARD_K)가 이 둥근 사각형(초타원 지수 BOUND_P) 안에 있어야 한다. 폰은 가로가 좁아 양옆 일부가 화면 밖이다.
  */
-export const BOUND_X = 4.5, BOUND_Y = 4.75, BOUND_P = 4, CARD_K = 1.6;
+export const BOUND_X = 4.6, BOUND_Y = 4.85, BOUND_P = 4, CARD_K = 1.6;
+/** 경계 검사에 쓰는 반지름(7.10): 자리 크기와 무관하게 나중에 어느 등급이 되어도 카드 경계 안에 남도록, 자리 반지름과 이 값 중 큰 것으로 잰다. */
+export const BOUND_R = 0.5;
 export const inBound = (x: number, y: number, r: number): boolean =>
   (Math.max(0, Math.abs(x) + CARD_K * r) / BOUND_X) ** BOUND_P + (Math.max(0, Math.abs(y) + CARD_K * r) / BOUND_Y) ** BOUND_P <= 1;
 
@@ -113,14 +123,31 @@ export function tierDepth(tier: Tier, uSize: number, agree: number | null | unde
 export const minGap = (r1: number, z1: number, r2: number, z2: number): number =>
   Math.abs(z1 - z2) >= DEPTH_SEP ? r1 + r2 - 2 * OVERLAP * Math.min(r1, r2) : GAP * (r1 + r2);
 
-const agreeGap = (a: number | null, b: number | null | undefined) => (a === null || b == null ? (a === null && b == null ? 0 : 200) : Math.abs(a - b));
+/** 자리 잡을 때의 반지름(7.10): 도착 순서(k, 0부터)와 시드(u, 0~1)로만. */
+export const slotRadius = (k: number, u: number): number => (k < SMALL_SKY ? SLOT_EARLY : SLOT_LATE_MIN + (SLOT_LATE_MAX - SLOT_LATE_MIN) * u ** SLOT_POW) * ME_RADIUS;
+
+/**
+ * 겹침을 깊이로 푼다(7.2): 그린 반지름이 자리 반지름보다 커져 1.1 × 합보다 가까워진 두 은하는, 작은 쪽을 큰 쪽보다 DEPTH_SEP 이상 뒤로 민다.
+ * 큰 은하부터 차례로(결정론). 자리 · 크기는 그대로, 깊이만 바뀐다. 남는 겹침(작은 쪽 지름 30% 넘게)은 그대로 둔다 — 보고 대상.
+ */
+export function separate(friends: Placed[]): void {
+  const order = friends.map((_, i) => i).sort((i, j) => friends[j].r - friends[i].r || i - j);
+  for (let a = 0; a < order.length; a++) {
+    const big = friends[order[a]];
+    for (let b = a + 1; b < order.length; b++) {
+      const small = friends[order[b]];
+      if (Math.hypot(big.x - small.x, big.y - small.y) >= GAP * (big.r + small.r)) continue;
+      if (small.z > big.z - DEPTH_SEP) small.z = big.z - DEPTH_SEP;
+    }
+  }
+}
 
 export function skyLayout(ownerSeed: number, friends: readonly LayoutFriend[]): SkyLayout {
   const clusters = clusterCenters(ownerSeed), rank = friendRanks(friends), n = friends.length;
-  const placed: Placed[] = [], inGroup = [0, 0, 0], agreeOf = new Map<string, number | null>();
+  const placed: Placed[] = [], inGroup = [0, 0, 0];
   // 막힐 때 단계(relax): 0 = 경계 안 + 내 은하 빛 둘레까지 · 1 = 경계 안 + 내 은하 반지름까지 · 2 = 경계 밖도(은하끼리 간격만은 늘 지킨다).
   const free = (x: number, y: number, rad: number, z: number, relax = 0) => {
-    if (Math.hypot(x, y) < GAP * (rad + (relax ? 1 : ME_GLOW) * ME_RADIUS) || (relax < 2 && !inBound(x, y, rad))) return false;
+    if (Math.hypot(x, y) < GAP * (rad + (relax ? 1 : ME_GLOW) * ME_RADIUS) || (relax < 2 && !inBound(x, y, Math.max(rad, BOUND_R)))) return false;
     for (const q of placed) if (Math.hypot(x - q.x, y - q.y) < minGap(rad, z, q.slot.r, q.slot.z)) return false;
     return true;
   };
@@ -129,24 +156,18 @@ export function skyLayout(ownerSeed: number, friends: readonly LayoutFriend[]): 
     const kg = ++inGroup[group];
     const rnd = seededRandom(hash32(`place:${ownerSeed}:${f.seed}`)), g = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.7320508;
     const uSize = unit("size", ownerSeed, f.seed);
-    // 자리 잡을 때의 크기 · 깊이: 이 친구까지 온 친구들 사이의 순위(5명까지는 A 크기 — 지금 등급이 무엇이 되어도 그보다 작지 않게).
-    let pre = 0;
-    for (let j = 0; j < k; j++) if (ahead(friends[j], j, f, k)) pre++;
-    const slotTier: Tier = k + 1 <= SMALL_SKY ? "S" : tierOf(pre, k + 1), slotR = tierRadius(slotTier, tierRatio(slotTier, uSize));
-    const slotZ = tierDepth(slotTier, uSize, f.agree, c.depth);
+    // 자리 잡을 때의 크기 · 깊이(7.10): 도착 순서로만 정한 고정 값, 깊이는 모두 같은 면(0) — 등급 · 순위 · 싱크로율은 넣지 않는다.
+    const slotR = slotRadius(k, unit("slot", ownerSeed, f.seed)), slotZ = 0;
     const sigma = SIGMA * (0.6 + 0.12 * Math.sqrt(kg)) * (1 + SIZE_SIG * slotR);
-    // 무리 중심 → 내 은하 쪽 단위 벡터. 싱크로율이 높을수록 그쪽(안쪽), 없으면 바깥 가장자리.
-    const len = Math.hypot(c.x, c.y) || 1, ux = -c.x / len, uy = -c.y / len;
-    const a = f.agree == null ? null : Math.max(-1, Math.min(1, (f.agree - 50) / 40));
-    const pull = a === null ? -1.4 * sigma : 0.9 * sigma * a;
-    // 짝(COMPANION): 같은 무리에서 싱크로율이 가장 비슷한 앞 은하 바로 옆 — 은하 쌍 · 작은 무리가 생겨 간격이 고르지 않다(CV).
-    // 나머지는 꼬리가 긴 분포(가우시안 반지름 × 로그정규, CAP·σ에서 자름). 자리가 막히면 같은 분포에서 다시 뽑고(RETRY번), 그래도 막히면 마지막 자리에서 나선으로.
-    const mates = placed.filter(q => q.group === group), agreeAt = (q: Placed) => agreeOf.get(q.key) ?? null;
+    // 짝(COMPANION): 같은 무리 앞 은하(최근 2개 중 하나) 바로 옆 — 은하 쌍 · 작은 무리가 생겨 간격이 고르지 않다(CV).
+    // 나머지는 꼬리가 긴 분포(가우시안 반지름 × 로그정규, CAP·σ에서 자름). 자리가 막히면 같은 분포에서 다시 뽑고(RETRY번), 그래도 막히면 격자에서.
+    // 무리 중심 → 내 은하 쪽 단위 벡터와 시드 쏠림.
+    const len = Math.hypot(c.x, c.y) || 1, ux = -c.x / len, uy = -c.y / len, pull = sigma * (PULL_OUT + (PULL_IN - PULL_OUT) * unit("pull", ownerSeed, f.seed));
+    const mates = placed.filter(q => q.group === group);
     const pair = mates.length > 0 && rnd() < COMPANION;
-    const ranked = pair ? [...mates].sort((p, q) => agreeGap(agreeAt(p), f.agree) - agreeGap(agreeAt(q), f.agree)) : [];
     const propose = (): [number, number] => {
       if (pair) {
-        const near = ranked[Math.floor(rnd() * Math.min(2, ranked.length))], ang = rnd() * Math.PI * 2, d = minGap(slotR, slotZ, near.slot.r, near.slot.z) * (1 + rnd() * PAIR);
+        const near = mates[mates.length - 1 - Math.floor(rnd() * Math.min(2, mates.length))], ang = rnd() * Math.PI * 2, d = minGap(slotR, slotZ, near.slot.r, near.slot.z) * (1 + rnd() * PAIR);
         return [near.x + Math.cos(ang) * d, near.y + Math.sin(ang) * d];
       }
       const ang = rnd() * Math.PI * 2, rho = Math.min(CAP * sigma, sigma * Math.sqrt(-2 * Math.log(1 - rnd() * 0.999)) * Math.exp(TAIL * g()));
@@ -164,11 +185,11 @@ export function skyLayout(ownerSeed: number, friends: readonly LayoutFriend[]): 
       }
       if (best) { [x, y] = best; break; }
     }
-    agreeOf.set(f.key, f.agree ?? null);
-    // 지금 등급(전체 순위): 크기 · 깊이.
+    // 지금 등급(전체 순위): 크기 · 깊이 — 자리에는 영향이 없다.
     const tier = tierOf(rank[k], n), ratio = tierRatio(tier, uSize);
     placed.push({ key: f.key, x, y, z: tierDepth(tier, uSize, f.agree, c.depth), r: tierRadius(tier, ratio), group, tier, ratio, slot: { r: slotR, z: slotZ } });
   });
+  separate(placed);
   return { me: { key: "me", x: 0, y: 0, z: 0, r: ME_RADIUS }, friends: placed, clusters };
 }
 

@@ -7,7 +7,7 @@
  *  - 입자 i는 (시드, i)로만 정해지므로 앞 n개만 그리면 같은 은하를 n개로 그린 것: 품질 단계를 내릴 때 다시 만들지 않고 그리는 수만 줄인다(밝기는 uGain으로 맞춘다).
  */
 import type * as T from "three";
-import { dustCount, fillParticles, galaxyGlow, lightCount, makeParticles, type GalaxyParams, type Particles } from "../galaxy";
+import { dustCount, fillParticles, galaxyGlow, lightCount, makeParticles, PK, preGalaxy, type GalaxyParams, type Particles } from "../galaxy";
 import { hash32, seededRandom } from "../hash";
 
 export type Three = typeof T;
@@ -116,7 +116,7 @@ export class GalaxyMesh {
    * rich = 가운데 내 은하(타원이면 7.5의 헤일로 · 구상성단 · 껍질을 더한다). 1 · 2단계(별 · 성단)는 돌지 않고(성단 별에 십자가 붙어 있다),
    * 밝기는 입자 수 보정 없이 입자 값 그대로(입자 값이 이미 수로 나눠져 있다), 은하 빛번짐 판도 없다.
    */
-  constructor(private readonly THREE: Three, shared: Shared, p: GalaxyParams, o: { count: number; stage?: number; halo?: boolean; rich?: boolean }) {
+  constructor(private readonly THREE: Three, shared: Shared, p: GalaxyParams, o: { count: number; stage?: number; halo?: boolean; rich?: boolean; /** 탭해서 가까이 볼 때(진짜 입자) — 1단계면 코로나 · 동반성(7.10). */ close?: boolean }) {
     this.params = p; this.stage = o.stage ?? 5;
     const nl = lightCount(o.count, this.stage), nd = dustCount(p, o.count, this.stage), pre = this.stage <= 2;
     this.L = makeParticles(nl); this.D = makeParticles(nd); this.draw = nl;
@@ -138,7 +138,31 @@ export class GalaxyMesh {
     }
     if (o.halo) this.setHalo(shared);
     if (o.rich && p.kind === "elliptical" && !pre) this.setOuter(shared);
+    if (o.close && this.stage <= 1) this.setClose(shared);
   }
+  /**
+   * 1단계 별을 가까이서 볼 때만(7.10): 그 친구 색의 얇은 코로나(구 껍질 — 화면에서는 가장자리가 조금 밝은 원) + 동반성 3~5개(시드).
+   * 그림(impostor)에는 굽지 않는다 — 멀리서는 지금 그대로.
+   */
+  private setClose(shared: Shared) {
+    const pre = preGalaxy(this.params), r = seededRandom(hash32(`close:${this.params.seed}`));
+    const ring = 260, mates = 3 + Math.floor(r() * 3), buf = makeParticles(ring + mates * 2), rad = 0.2 + r() * 0.04;
+    for (let i = 0; i < ring; i++) {
+      const u = r() * 2 - 1, a = r() * Math.PI * 2, s0 = Math.sqrt(1 - u * u), q = rad * (1 + (r() - 0.5) * 0.08), j = i * 3;
+      const at = [q * s0 * Math.cos(a), q * s0 * Math.sin(a), q * u];
+      buf.pos.set(at, j); buf.cloud.set(at, j); buf.col.set(pre.vivid.map(c => c * (0.05 + r() * 0.04)), j); buf.size[i] = 1.6 + r() * 1.2; buf.meta.set([PK.haze, 0, 0], j);
+    }
+    for (let k = 0; k < mates; k++) {
+      const a = (k / mates) * Math.PI * 2 + r() * 1.2, d = 0.34 + r() * 0.42, z = (r() - 0.5) * 0.2, at = [Math.cos(a) * d, Math.sin(a) * d, z], warm = r();
+      const col = [0.75 + 0.25 * warm, 0.78 + 0.1 * warm, 1 - 0.35 * warm], b = 0.55 + r() * 0.45;
+      for (const [j, size, bright, kind] of [[ring + 2 * k, 1.1 + r() * 0.6, b, PK.star], [ring + 2 * k + 1, 3.5, 0.06 * b, PK.haze]] as const) {
+        buf.pos.set(at, j * 3); buf.cloud.set(at, j * 3); buf.col.set(col.map(c => c * bright), j * 3); buf.size[j] = size; buf.meta.set([kind, kind === PK.star ? 3 + r() * 4 : 0, kind === PK.star ? 1 : 0], j * 3);
+      }
+    }
+    const pts = this.points(buf, pointMaterial(this.THREE, shared, this.u, false), 2);
+    pts.geometry.setDrawRange(0, ring + mates * 2); this.closeUp = pts;
+  }
+  private closeUp: T.Points | null = null;
   /** 입자 수 보정(이 수일 때 밝기 1). 타원은 0.4배 — 빽빽한 가운데가 블룸으로 하늘 전체를 회색으로 덮지 않게(측정: 블룸이 둘레 밝기를 17 → 68로). */
   private gainFor(n: number) { return this.stage <= 2 ? 1 : Math.min(6, GAIN_REF / n) * (this.params.kind === "elliptical" ? 0.4 : 1); }
   /**
@@ -174,15 +198,26 @@ export class GalaxyMesh {
     const pts = new THREE.Points(geo, mat); pts.renderOrder = order; pts.frustumCulled = false;
     this.orient.add(pts); return pts;
   }
-  /** 나만 아는 나 15문항 층(안쪽 빛무리 고리). */
+  /**
+   * 나만 아는 나 15문항 층: 나선 · 고리 · 불규칙은 안쪽 빛무리 고리(반지름 0.26).
+   * 타원은 고리 대신 핵 둘레 빛무리(3D 가우시안, 축비 = flat) — 타원 은하에 점 고리가 보이면 안 된다(7.10: card-1-self의 핵 둘레 점 고리 원인이 이 층이었다).
+   */
   private setHalo(shared: Shared) {
-    const THREE = this.THREE, n = 420, buf = makeParticles(n);
+    const THREE = this.THREE, n = 420, buf = makeParticles(n), ell = this.params.kind === "elliptical", flat = this.params.flat;
     let s = (this.params.seed ^ 0x5bd1e995) >>> 0;
     const r = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const g = () => (r() + r() + r() + r() - 2) * 1.7320508;
     for (let i = 0; i < n; i++) {
-      const a = r() * Math.PI * 2, rad = 0.26 + (r() - 0.5) * 0.12, j = i * 3;
-      buf.pos.set([Math.cos(a) * rad, Math.sin(a) * rad, (r() - 0.5) * 0.01], j); buf.cloud.set([0, 0, 0], j); buf.col.set([0.9, 0.78, 0.6].map(c => c * (0.6 + r() * 0.5)), j);
-      buf.size[i] = 0.8; buf.meta.set([5, 0, 1], j);
+      const j = i * 3;
+      if (ell) {
+        const q = 0.13;
+        buf.pos.set([g() * q, g() * q * flat, g() * q * 0.65], j); buf.cloud.set([0, 0, 0], j); buf.col.set([1, 0.82, 0.58].map(c => c * (0.25 + r() * 0.2)), j);
+        buf.size[i] = 2.2 + r() * 1.6; buf.meta.set([PK.haze, 0, 0], j);
+      } else {
+        const a = r() * Math.PI * 2, rad = 0.26 + (r() - 0.5) * 0.12;
+        buf.pos.set([Math.cos(a) * rad, Math.sin(a) * rad, (r() - 0.5) * 0.01], j); buf.cloud.set([0, 0, 0], j); buf.col.set([0.9, 0.78, 0.6].map(c => c * (0.6 + r() * 0.5)), j);
+        buf.size[i] = 0.8; buf.meta.set([5, 0, 1], j);
+      }
     }
     const hu: GalaxyUniforms = { ...this.u, uAlpha: { value: 0 }, uGain: { value: 0.5 } };
     this.halo = this.points(buf, pointMaterial(THREE, shared, hu, false), 2);
@@ -224,7 +259,7 @@ export class GalaxyMesh {
   setFraction(f: number) { this.fraction = Math.max(0, Math.min(1, f)); this.applyRange(); }
   setGlow(k: number) { this.glowMats.forEach(m => { m.uniforms.uAlpha.value = m.uniforms.uBase.value * k; }); }
   dispose() {
-    for (const p of [this.light, this.dust, this.halo, this.outer]) if (p) { p.geometry.dispose(); (p.material as T.Material).dispose(); }
+    for (const p of [this.light, this.dust, this.halo, this.outer, this.closeUp]) if (p) { p.geometry.dispose(); (p.material as T.Material).dispose(); }
     for (const g of this.glows) g.geometry.dispose();
     for (const m of this.glowMats) m.dispose();
     this.root.removeFromParent();
@@ -236,41 +271,55 @@ export class GalaxyMesh {
  * 화면을 향한 판(인스턴스 하나 = 십자 하나), 크기 = 끝에서 끝까지 전체 길이(세계 단위). 반짝임은 그 별 입자와 같은 주기 · 위상(POINT_VS와 같은 식).
  */
 const CROSS_VS = /* glsl */ `
-attribute vec3 iPos; attribute float iSize; attribute vec3 iColor; attribute float iTw; attribute float iAlpha;
+attribute vec3 iPos; attribute float iSize; attribute vec3 iColor; attribute float iTw; attribute float iAlpha; attribute float iLen;
 uniform float uTime, uMotion, uTwinkle, uPx, uDpr;
-varying vec2 vQ; varying vec3 vC; varying float vA; varying float vHalf;
+varying vec2 vQ; varying vec3 vC; varying float vA; varying float vHalf; varying float vLen;
 void main() {
   vec4 mv = viewMatrix * vec4(iPos, 1.0);
   float hp = iSize * 0.5 * uPx / max(0.05, -mv.z) * uDpr, grow = max(1.0, 3.0 / max(hp, 0.001));
   mv.xy += position.xy * iSize * grow;
   gl_Position = projectionMatrix * mv;
   float tw = iTw > 0.0 ? 1.0 + uTwinkle * uMotion * 0.45 * sin(6.2831853 * uTime / iTw + iTw * 17.0) : 1.0;
-  vQ = position.xy * 2.0; vC = iColor * tw; vA = iAlpha / (grow * grow); vHalf = hp * grow;
+  vQ = position.xy * 2.0; vC = iColor * tw; vA = iAlpha / (grow * grow); vHalf = hp * grow; vLen = iLen;
 }`;
-const CROSS_FS = /* glsl */ `
-varying vec2 vQ; varying vec3 vC; varying float vA; varying float vHalf;
-float ray(vec2 p, float ang, float len, float w) {
+/**
+ * 회절 십자(7.10, JWST식): 긴 6갈래(세로 포함 60° 간격 — 세 줄) + 짧은 2갈래(가로). 갈래는 끝으로 갈수록 가늘고 흐려진다.
+ * 갈래 길이 vLen(틀 반폭 대비) = 밝기^0.5 × 시드 0.85~1.15(crossLength). 가운데 심은 그대로.
+ */
+export const CROSS_RAY_GLSL = /* glsl */ `
+float ray(vec2 p, float ang, float len, float w, float minW) {
   float c = cos(ang), s = sin(ang); vec2 d = vec2(c * p.x + s * p.y, -s * p.x + c * p.y);
   float along = abs(d.x) / len; if (along > 1.0) return 0.0;
-  return exp(-d.y * d.y / (w * w)) * pow(1.0 - along, 1.5);
+  float ww = max(w * (1.0 - 0.8 * along), minW);
+  return exp(-d.y * d.y / (ww * ww)) * pow(1.0 - along, 1.4);
 }
+float jwst(vec2 p, float len, float w, float minW) {
+  return ray(p, 1.5707963, len, w, minW) + ray(p, 0.5235988, len, w, minW) + ray(p, 2.6179939, len, w, minW)
+    + 0.55 * ray(p, 0.0, 0.42 * len, w * 0.85, minW);
+}`;
+const CROSS_FS = /* glsl */ `
+varying vec2 vQ; varying vec3 vC; varying float vA; varying float vHalf; varying float vLen;
+${CROSS_RAY_GLSL}
 void main() {
   float r = length(vQ); if (vA <= 0.0 || r > 1.42) discard;
-  float w = max(0.012 + 0.01 * (1.0 - min(r, 1.0)), 0.9 / max(vHalf, 1.0));
-  float sp = ray(vQ, 0.0, 1.0, w) + ray(vQ, 1.5707963, 1.0, w) + 0.55 * (ray(vQ, 0.7853982, 0.42, w) + ray(vQ, 2.3561945, 0.42, w));
+  float w = 0.014 + 0.012 * (1.0 - min(r, 1.0));
+  float sp = jwst(vQ, vLen, w, 0.9 / max(vHalf, 1.0));
   float core = exp(-r * r * 140.0) * 1.6 + exp(-r * r * 22.0) * 0.35;
   gl_FragColor = vec4(vC * (core + sp * 0.9), vA);
 }`;
-export type Cross = { x: number; y: number; z: number; size: number; r: number; g: number; b: number; period: number; alpha: number };
+/** 갈래 길이(틀 반폭 대비, 7.10): 밝기^0.5(최대 밝기 1 기준) × 시드 0.85~1.15, 1.0을 넘지 않게 1.15로 나눈다. */
+export const crossLength = (bright: number, u: number): number => Math.min(1, (Math.sqrt(Math.max(0, Math.min(1, bright))) * (0.85 + 0.3 * u)) / 1.15);
+/** len = 갈래 길이(틀 반폭 대비, crossLength). */
+export type Cross = { x: number; y: number; z: number; size: number; r: number; g: number; b: number; period: number; alpha: number; len: number };
 export class CrossSprites {
   readonly mesh: T.Mesh;
   private readonly geo: T.InstancedBufferGeometry;
-  private readonly attrs: Record<"iPos" | "iSize" | "iColor" | "iTw" | "iAlpha", T.InstancedBufferAttribute>;
+  private readonly attrs: Record<"iPos" | "iSize" | "iColor" | "iTw" | "iAlpha" | "iLen", T.InstancedBufferAttribute>;
   constructor(THREE: Three, shared: Shared, private readonly max = 512) {
     const base = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry();
     geo.index = base.index; geo.setAttribute("position", base.getAttribute("position"));
     const mk = (n: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * n), n); a.setUsage(THREE.DynamicDrawUsage); return a; };
-    this.attrs = { iPos: mk(3), iSize: mk(1), iColor: mk(3), iTw: mk(1), iAlpha: mk(1) };
+    this.attrs = { iPos: mk(3), iSize: mk(1), iColor: mk(3), iTw: mk(1), iAlpha: mk(1), iLen: mk(1) };
     for (const [k, a] of Object.entries(this.attrs)) geo.setAttribute(k, a);
     geo.instanceCount = 0; this.geo = geo;
     const mat = new THREE.ShaderMaterial({ uniforms: { uTime: shared.uTime, uMotion: shared.uMotion, uTwinkle: shared.uTwinkle, uPx: shared.uPx, uDpr: shared.uDpr }, vertexShader: CROSS_VS, fragmentShader: CROSS_FS, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
@@ -279,7 +328,7 @@ export class CrossSprites {
   /** 이번 프레임의 십자 전부(알파 0은 빼고 넘겨도 된다). */
   update(list: readonly Cross[]) {
     const n = Math.min(this.max, list.length), a = this.attrs;
-    for (let i = 0; i < n; i++) { const c = list[i]; a.iPos.setXYZ(i, c.x, c.y, c.z); a.iSize.setX(i, c.size); a.iColor.setXYZ(i, c.r, c.g, c.b); a.iTw.setX(i, c.period); a.iAlpha.setX(i, c.alpha); }
+    for (let i = 0; i < n; i++) { const c = list[i]; a.iPos.setXYZ(i, c.x, c.y, c.z); a.iSize.setX(i, c.size); a.iColor.setXYZ(i, c.r, c.g, c.b); a.iTw.setX(i, c.period); a.iAlpha.setX(i, c.alpha); a.iLen.setX(i, c.len); }
     for (const x of Object.values(a)) { x.addUpdateRange(0, n * x.itemSize); x.needsUpdate = true; }
     this.geo.instanceCount = n;
   }
