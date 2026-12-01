@@ -77,7 +77,7 @@ const KIND_KO: Readonly<Record<Judgement["kind"], string>> = { agree: "일치", 
 
 function cardFor(c: PaidCard, p: { part: "core" | string; omit?: readonly string[] }, useDraft: boolean, axisName: (axis: string) => string, notFor: readonly string[], careful: readonly string[]): WCard {
   const part = p.part, text = !c.draft || useDraft;
-  const base: WCard = { id: part === "core" ? c.id : `${c.id}.${part}`, from: LENS_NAME[c.lens], name: c.name, where: c.where };
+  const base: WCard = { id: part === "core" ? c.id : `${c.id}.${part}`, from: typeof c.basis.fromName === "string" ? c.basis.fromName : LENS_NAME[c.lens], name: c.name, where: c.where };
   const avoid = [...new Set([...(c.suppress ?? []).map(axisName), ...notFor])];
   if (avoid.length) base.avoid = avoid;
   if (careful.length) base.careful = careful;
@@ -118,7 +118,7 @@ function consultJudgement(j: Judgement): WCard {
 }
 
 export type WriterInput = { readonly system: string; readonly user: string; readonly hash: string; readonly payload: unknown };
-export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[], opts: { readonly useDraft: boolean }): WriterInput {
+export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[], opts: { readonly useDraft: boolean; readonly addendum?: string; readonly extra?: Readonly<Record<string, unknown>> }): WriterInput {
   const cardById = new Map(m.cards.map(c => [c.id, c]));
   const jById = new Map(m.judgements.map(j => [j.id, j]));
   const axisName = (axis: string) => m.judgements.find(j => j.axis === axis)?.axisName ?? axis;
@@ -136,7 +136,9 @@ export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[]
       judgements: ch.judgements.map(id => (ch.id.startsWith("consult-") ? consultJudgement(jById.get(id)!) : judgementFor(jById.get(id)!))),
     })),
   };
-  const user = JSON.stringify(payload);
-  const hash = createHash("sha256").update(`${PAID_WRITER_PROMPT_VERSION}\n${PAID_WRITER_SYSTEM}\n${user}`).digest("hex").slice(0, 32);
-  return { system: PAID_WRITER_SYSTEM, user, hash, payload };
+  const full = opts.extra ? { ...payload, ...opts.extra } : payload;
+  const user = JSON.stringify(full);
+  const system = opts.addendum ? `${PAID_WRITER_SYSTEM}\n${opts.addendum}` : PAID_WRITER_SYSTEM;
+  const hash = createHash("sha256").update(`${PAID_WRITER_PROMPT_VERSION}\n${system}\n${user}`).digest("hex").slice(0, 32);
+  return { system, user, hash, payload: full };
 }

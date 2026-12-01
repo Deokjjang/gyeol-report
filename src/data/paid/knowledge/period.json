@@ -5,7 +5,7 @@
   "generatedAt": "2026-11-30 06:22:15",
   "model": "claude-sonnet-5-5 (thinking between_tools)",
   "importedAt": "2026-11-29T21:33:03.367Z",
-  "note": "checkPassed + paid 형식 · id · 문장 검사 통과분만. 덕짱 검수 전(생성에 쓰지 않음)."
+  "note": "checkPassed + paid 형식 · id · 문장 검사 통과분만. 덕짱 검수 전(생성에 쓰지 않음). 偏印 1개는 S5-A(2026-12-02) paid-01 창에서 사람이 쓴 초안(API 아님) — 덕짱 검수 전."
  },
  "items": [
   {
@@ -2118,6 +2118,271 @@
       },
       {
        "text": "작은 실수를 곱씹는 밤이 늘 수 있습니다. 오늘 잘한 일 하나를 적고 자는 습관이 좋아요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "tenGod": "偏印",
+   "major": {
+    "periodShadow": "남다른 관심을 혼자 깊이 파고드는 시간이 길어지면 사람과 멀어지고, 의심이 많아져 시작을 미루기 쉽습니다. 하던 일의 재미가 갑자기 식는 때도 있습니다.",
+    "periodScenes": {
+     "work": [
+      {
+       "text": "남들이 잘 안 가는 분야나 기술을 깊이 익히는 흐름이 몇 해 이어집니다. 혼자 쌓은 것이 많아질수록 한 번씩 결과물로 꺼내 보여 주세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      },
+      {
+       "text": "정해진 방식보다 왜 그렇게 하는지를 먼저 따지게 됩니다. 의문을 품는 건 장점이지만, 따지는 데서 멈추지 말고 한 가지는 직접 해 보며 확인해 보세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      }
+     ],
+     "money": [
+      {
+       "text": "당장 버는 일보다 궁금한 공부나 장비에 돈이 먼저 나가기 쉬운 흐름입니다. 배움에 쓰는 돈에 한 달 한도를 정해 두면 마음이 편해요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      },
+      {
+       "text": "남들이 좋다는 투자는 의심부터 하게 됩니다. 의심이 지나쳐 기회를 놓치지 않게, 확인할 것 세 가지를 적어 두고 그만큼만 따져 보세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      }
+     ],
+     "study": [
+      {
+       "text": "교과서 밖의 지식이나 낯선 분야의 공부에 깊이 빠지기 좋은 흐름입니다. 범위가 끝없이 넓어지지 않게 한 주제를 끝까지 파는 기간을 정해 보세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      },
+      {
+       "text": "혼자 익히는 속도가 빠른 대신, 배운 것을 남에게 설명할 기회는 줄기 쉽습니다. 짧게라도 정리해 남에게 들려주면 내 것이 돼요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      }
+     ],
+     "love": [
+      {
+       "text": "마음을 쉽게 열기보다 상대를 오래 지켜보며 속을 가늠하게 됩니다. 확인이 길어지면 상대가 서운해할 수 있으니 궁금한 건 직접 물어보세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      },
+      {
+       "text": "특이한 취미나 깊은 관심사를 나눌 수 있는 사람과 말이 잘 통합니다. 내 관심사만 이야기하지 말고 상대 이야기도 끝까지 들어 주세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      }
+     ],
+     "marriage": [
+      {
+       "text": "함께 살게 되면 서로 혼자 있는 시간을 존중하는 집이 편합니다. 방해받지 않는 시간을 미리 정해 두면 다툼이 줄어요.",
+       "requires": {
+        "relationship": "unmarried",
+        "children": "any",
+        "job": "any"
+       }
+      },
+      {
+       "text": "함께 사는 집에서 혼자만의 시간이 필요해지는 흐름입니다. 말없이 방에 들어가기 전에 한마디 양해를 건네 주세요.",
+       "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+       }
+      }
+     ],
+     "relationships": [
+      {
+       "text": "넓은 모임보다 관심사가 맞는 한두 사람과 깊이 지내게 됩니다. 연락이 뜸해진 사람에게는 가끔 먼저 안부를 건네 두세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      },
+      {
+       "text": "남의 말을 곧이곧대로 듣기보다 속뜻을 먼저 따지게 됩니다. 의심이 앞설 때는 짐작하지 말고 한 번 물어보는 쪽이 관계를 지켜요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      }
+     ],
+     "alone": [
+      {
+       "text": "혼자 있는 시간이 충전이 되는 흐름입니다. 생각이 꼬리를 물어 밤이 길어지지 않게 잠드는 시간은 정해 두세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      },
+      {
+       "text": "남들이 관심 없는 주제를 혼자 파고드는 즐거움이 커집니다. 즐거움이 고립이 되지 않게 한 주에 한 번은 사람을 만나 보세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      }
+     ]
+    }
+   },
+   "annual": {
+    "periodShadow": "이 해에는 의심과 걱정이 앞서 시작을 미루거나, 혼자 파고들다 사람과 멀어지기 쉽습니다. 하던 일의 재미가 식는 순간도 찾아올 수 있습니다.",
+    "periodScenes": {
+     "work": [
+      {
+       "text": "새로운 기술이나 남다른 방법을 익히기 좋은 해입니다. 익힌 것 하나는 올해 안에 작게라도 일에 써 보세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      },
+      {
+       "text": "기존 방식에 의문이 많이 생기는 해입니다. 바꾸고 싶은 점은 혼자 품지 말고 근거와 함께 한 번 제안해 보세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      }
+     ],
+     "money": [
+      {
+       "text": "궁금한 공부나 장비에 지출이 늘기 쉬운 해입니다. 사기 전에 이미 가진 것으로 해 볼 수 있는지 먼저 따져 보세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      },
+      {
+       "text": "좋다는 소문보다 직접 확인한 정보를 믿게 됩니다. 확인에 너무 오래 걸리지 않게 결정할 날짜를 정해 두세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      }
+     ],
+     "study": [
+      {
+       "text": "낯선 분야의 공부가 잘 들어오는 해입니다. 관심이 여러 갈래로 흩어지지 않게 한 분야를 골라 끝까지 가 보세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      },
+      {
+       "text": "혼자 깊이 파는 공부에 몰입하기 쉽습니다. 배운 것을 짧은 글로 정리해 두면 다음 해의 바탕이 돼요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      }
+     ],
+     "love": [
+      {
+       "text": "마음을 여는 속도가 느려지고 상대를 오래 살피게 되는 해입니다. 확신이 설 때까지 기다리되 고마운 마음은 그때그때 표현하세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      },
+      {
+       "text": "깊은 대화가 통하는 만남에 마음이 가는 해입니다. 진지한 이야기만 하지 말고 가볍게 웃는 시간도 함께 만들어 보세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      }
+     ],
+     "marriage": [
+      {
+       "text": "함께 살게 된다면 각자의 공간과 시간을 지켜 주는 생활이 편하다는 걸 알게 됩니다. 그 바람을 미리 말해 두면 좋아요.",
+       "requires": {
+        "relationship": "unmarried",
+        "children": "any",
+        "job": "any"
+       }
+      },
+      {
+       "text": "함께 사는 사람에게 말없이 혼자 있고 싶은 날이 늘어나는 해입니다. 이유를 짧게라도 말해 주면 오해가 줄어요.",
+       "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+       }
+      }
+     ],
+     "relationships": [
+      {
+       "text": "새로 만나는 사람보다 관심사가 맞는 소수와 가까워지는 해입니다. 오래 연락 못 한 친구에게 먼저 안부를 건네 보세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      },
+      {
+       "text": "남의 호의에도 이유를 먼저 따지게 되는 해입니다. 짐작이 길어질 때는 고맙다고 먼저 말해 보세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      }
+     ],
+     "alone": [
+      {
+       "text": "혼자 생각하는 시간이 많아지고 그 시간이 즐거운 해입니다. 걱정이 꼬리를 물 때는 종이에 적어 두고 다음 날 다시 보세요.",
+       "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+       }
+      },
+      {
+       "text": "새벽까지 관심사를 찾아보다 잠이 줄기 쉽습니다. 잠드는 시간을 먼저 정하고 그 안에서 즐겨 보세요.",
        "requires": {
         "relationship": "any",
         "children": "any",

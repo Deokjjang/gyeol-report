@@ -1,6 +1,7 @@
 /** paid 지식 보충(S2 답 보충): 형식 · v5 id · 문장 검사 통과분만, knowledge-v5 밖(v5 지식 해시 그대로), 대운 · 세운은 period* 이름, 「없음」은 새 상태. */
 import { existsSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { REVIEWED_KEYS } from "@/lib/paid/review";
 import { loadKnowledge } from "@/lib/brief/knowledge";
 import { loadPaidKnowledge } from "@/lib/paid/knowledge";
 import { writerKnowledge } from "@/lib/writer/publish";
@@ -17,8 +18,10 @@ describe("paid 지식 보충", () => {
     expect(readdirSync("src/data/paid/knowledge").sort()).toEqual(["mbti-strengths.json", "period.json", "relation-pairs.json", "ten-god-group-none.json"]);
   });
   it("개수(초안 checkPassed + 검사 통과분)", () => {
-    expect([p.relationPairs.size, p.period.size, p.groupNone.size, p.mbtiStrengths.size]).toEqual([43, 9, 5, 16]);
-    expect(p.period.has("偏印")).toBe(false);
+    // S5-A(2026-12-02): period 편인은 이 창에서 쓴 초안을 더해 10개 — 검수 전이라 reviewed.json에 없다(생성 때 이름 · 근거 줄만).
+    expect([p.relationPairs.size, p.period.size, p.groupNone.size, p.mbtiStrengths.size]).toEqual([43, 10, 5, 16]);
+    expect(p.period.has("偏印")).toBe(true);
+    expect(REVIEWED_KEYS.has("paid:period:偏印")).toBe(false);
   });
   it("모든 항목이 v5 id에 붙는다", () => {
     for (const r of p.relationPairs.values()) expect((k.features.get(r.featureId)?.variants ?? []).some(v => v.key === r.key), `${r.featureId}:${r.key}`).toBe(true);

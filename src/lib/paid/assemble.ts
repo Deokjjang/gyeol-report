@@ -48,7 +48,7 @@ function periodCard(dm: HeavenlyStem, ganji: string, k: ReturnType<typeof loadKn
   for (const [d, list] of Object.entries(sup?.major.periodScenes ?? {})) { const a = AREA[d]; if (a) scenes[a] = (list ?? []).filter(x => x.requires.relationship === "any" && x.requires.children === "any" && x.requires.job === "any").map(x => ({ text: x.text })).slice(0, 2); }
   return { tg, btg, mainStem, nm, g, sup, scenes };
 }
-function dayunDrafts(m: Pick<PersonMaterial, "time" | "saju" | "person" | "asOf">, k: ReturnType<typeof loadKnowledge>, pk: ReturnType<typeof loadPaidKnowledge>): CardDraft[] {
+export function dayunDrafts(m: Pick<PersonMaterial, "time" | "saju" | "person" | "asOf">, k: ReturnType<typeof loadKnowledge>, pk: ReturnType<typeof loadPaidKnowledge>, forceNext = false): CardDraft[] {
   const dy = dayunOf(m as PersonMaterial, m.asOf);
   if (!dy.ok || !dy.current) return [];
   const cur = dy.current, next = dy.next;
@@ -63,7 +63,7 @@ function dayunDrafts(m: Pick<PersonMaterial, "time" | "saju" | "person" | "asOf"
         ...(role === "current" && next && !dy.transition ? { next: { ganji: next.ganji, name: k.ganji.get(next.ganji)?.name ?? next.ganji, tenGod: TEN_GOD_KO[getTenGod(dm, next.ganji[0] as HeavenlyStem)], startYear: next.startYear } } : {}) },
       tags: {}, strength: "medium", salience: 1.8, meaning: (p.g?.imageLine ?? "").replace(/해$/, "시기"), image: p.g?.image ?? null, good: [], overuse: p.sup ? [p.sup.major.periodShadow] : [], scenes: p.scenes, ...(p.sup ? { review: [`paid:period:${p.tg}`] } : {}), source: { db: "knowledge-v5/timeline + paid/knowledge(period)", version: "paid-knowledge-v1" } };
   };
-  return [card(cur, "current"), ...(dy.transition ? [card(dy.transition.next, "next")] : [])];
+  return [card(cur, "current"), ...(dy.transition ? [card(dy.transition.next, "next")] : forceNext && next ? [card(next, "next")] : [])];
 }
 
 /** K1(S4-r4 답): 오행 카드의 근거 줄은 결과지와 같은 수(드러난 글자 개수)와 세기 순서(숨은 글자까지)를 그대로 적는다. 정의 문장의 「가장 강하고」는 세기 1위일 때만, 등급 말 「과다」는 「많음」으로. */
@@ -125,6 +125,8 @@ export type PersonMaterial = {
   readonly cards: readonly PaidCard[];
   readonly judgements: readonly Judgement[];
   readonly versions: { readonly knowledge: string; readonly ziweiDb: string; readonly measureLines: string };
+  /** 궁합: 상대 재료(검사가 상대 MBTI · 간지 · 별 · 이름을 입력으로 본다). */
+  readonly partner?: PersonMaterial;
 };
 
 const KO_CHAR: Readonly<Record<string, string>> = Object.fromEntries([..."甲乙丙丁戊己庚辛壬癸"].map((c, i) => [c, "갑을병정무기경신임계"[i]]).concat([..."子丑寅卯辰巳午未申酉戌亥"].map((c, i) => [c, "자축인묘진사오미신유술해"[i]])));
@@ -171,7 +173,26 @@ export function groupNoneDrafts(saju: SajuCalcResult): CardDraft[] {
   });
 }
 
-export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersion: string): PersonMaterial {
+/**
+ * 상품별 재료 갈래(P5, S4-r4 답 3장 A): 엔진 계산은 그대로, 카드 고르기 · 더할 카드 · 측정 면 · 판정 축만 바꾼다. 비우면 종합과 같다.
+ */
+export type AssembleOpts = {
+  /** 명리에서 꼭 넣을 카드(기본: 일주 · 일간 · 대운 · 「없음」). */
+  readonly core?: (c: CardDraft) => boolean;
+  /** 명리 고를 장 수(기본 6, 판정 근거로 최대 9). */
+  readonly myeongriPick?: number;
+  /** 더할 카드(엔진 값으로 만든 상품 전용 카드). 명리 쪽은 꼭 넣는다. */
+  readonly extraMyeongri?: (ctx: { saju: SajuCalcResult; person: PaidPerson; hits: readonly FeatureHit[]; k: ReturnType<typeof loadKnowledge> }) => CardDraft[];
+  readonly extraZiwei?: (chart: ZiweiChart, zk: ReturnType<typeof loadZiweiKnowledge>) => CardDraft[];
+  readonly extraMbti?: (type: string, k: ReturnType<typeof loadKnowledge>) => CardDraft[];
+  /** 측정-나 카드로 쓸 면(기본: 두드러진 순 6장). 지도는 maps에 든 것만(기본 둘 다). */
+  readonly selfFacets?: readonly FacetId[];
+  readonly maps?: readonly ("map:attachment" | "map:focus")[];
+  /** 이 상품에서 쓰는 판정 축. */
+  readonly axis?: (axis: string) => boolean;
+};
+
+export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersion: string, opts: AssembleOpts = {}): PersonMaterial {
   const k = loadKnowledge(), pk = loadPaidKnowledge();
   const time = resolvePaidBirthTime(person.birth);
   const saju = paidSaju(time, person.gender);
@@ -192,15 +213,16 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
     const elName = el.name.replace(/\s*없음$/, ""), label = c.name.replace(/\s?없음.*$/, "");
     return { ...c, name: `${c.name.replace(/(없음)/, `$1`)}(${elName} 없음)`, where: `${elName}${iGa(elName)} 없다 = ${dmName}에게 ${label}이 없다 — ${c.where}`, meaning: `${elName}${iGa(elName)} 없다는 건 ${dmName}에게 ${label}이 없다는 뜻입니다. ${c.meaning}`, tags: el.tags, basis: { ...c.basis, mergedElement: el.key } };
   });
-  const mDrafts = [...v5, ...merged, ...dayun];
+  const extraM = opts.extraMyeongri ? opts.extraMyeongri({ saju, person, hits, k }) : [];
+  const mDrafts = [...v5, ...merged, ...dayun, ...extraM];
   let ziwei: ZiweiChart | null = null, zDrafts: CardDraft[] = [];
   const zk = loadZiweiKnowledge();
   if (time.precision === "exact" && time.input.time) {
     ziwei = computeZiweiChart({ birthDate: time.solarDate, birthTime: time.input.time, birthTimeUnknown: false, gender: person.gender }, asOf, time.policy);
-    zDrafts = ziweiDrafts(ziwei, zk, "ziwei-db");
+    zDrafts = [...ziweiDrafts(ziwei, zk, "ziwei-db"), ...(opts.extraZiwei ? opts.extraZiwei(ziwei, zk) : [])];
   }
   const mbti = person.snapshot?.data.mbti ?? null;
-  const bDrafts = mbti ? mbtiDrafts(mbti, k, knowledgeVersion) : [];
+  const bDrafts = mbti ? [...mbtiDrafts(mbti, k, knowledgeVersion), ...(opts.extraMbti ? opts.extraMbti(mbti, k) : [])] : [];
   const measure = person.snapshot ? readSnapshot(person.snapshot) : null;
   const md = measure && person.snapshot ? measureDrafts(measure, person.snapshot.data.selfWords, person.snapshot.data.friendWords, person.snapshot.id) : { self: [], others: [] };
   // 판정은 측정 면 카드 전부(극인 면)를 본다 — 고르기 전에.
@@ -208,21 +230,27 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
   const ziweiMbti = new Map([...zk.mbti.entries()].map(([key, r]) => [key, { id: r.id, kind: r.kind, dimension: r.dimension, why: r.why, ...(r.scene ? { scene: { text: r.scene.text } } : {}) }]));
   const dimPoles = new Map(k.ontology.dimensions.map(d => [d.id, { name: d.name, plus: d.poles.plus.label, minus: d.poles.minus.label }]));
   const mbtiLinks = new Map([...k.features.values()].map(f => [f.id, f.mbtiLinks]));
-  const judgements = judge({ measure, mbti, drafts: [...mDrafts, ...zDrafts, ...bDrafts, ...allSelfFacets, ...md.others], fusion: k.fusionByFeature, mbtiLinks, ziweiMbti, dimPoles });
+  const judgements = judge({ measure, mbti, drafts: [...mDrafts, ...zDrafts, ...bDrafts, ...allSelfFacets, ...md.others], fusion: k.fusionByFeature, mbtiLinks, ziweiMbti, dimPoles }).filter(j => !opts.axis || opts.axis(j.axis));
   // 고르기(명리): 일주 · 일간을 먼저 넣고 두드러진 순서로 6장. 판정 근거는 고른 카드 안에서 찾고, 없으면 받쳐 주는 카드 1장을 더한다(최대 9장).
   // 「없음」 카드도 꼭 넣는다(S4 전 보충 2026-11-30: 전에는 두드러짐 순 6장 고르기에서 밀려 P1~P4 모두 빠졌다).
-  const core = new Set(mDrafts.filter(c => c.basis.family === "dayPillar" || c.basis.family === "dayMaster" || c.key.startsWith("dayun:") || c.key.startsWith("paid:tenGodBalance:")).map(c => c.key));
-  const pickedM = pickMyeongri(mDrafts, core, 6);
+  const isCore = opts.core ?? ((c: CardDraft) => c.basis.family === "dayPillar" || c.basis.family === "dayMaster" || c.key.startsWith("dayun:") || c.key.startsWith("paid:tenGodBalance:"));
+  const core = new Set(mDrafts.filter(c => isCore(c) || extraM.includes(c)).map(c => c.key));
+  const nPick = opts.myeongriPick ?? 6;
+  const pickedM = pickMyeongri(mDrafts, core, nPick);
   for (const j of judgements) for (const l of j.lenses.filter(x => x.lens === "myeongri")) {
-    if (l.cards.some(key => pickedM.some(c => c.key === key)) || pickedM.length >= 9) continue;
+    if (l.cards.some(key => pickedM.some(c => c.key === key)) || pickedM.length >= nPick + 3) continue;
     const add = mDrafts.find(c => c.key === l.cards[0]); if (add) pickedM.push(add);
   }
   const keep = new Set(pickedM.map(c => c.key));
   const trimmed: Judgement[] = judgements.map(j => ({ ...j, lenses: j.lenses.map(l => (l.lens === "myeongri" || l.lens === "ziwei") ? { ...l, cards: l.cards.filter(key => l.lens === "ziwei" || keep.has(key)).slice(0, 2) } : l) }));
   for (const j of trimmed) if (j.kind === "gap" && measure) { const f = j.axis as FacetId; if (!allSelfFacets.some(c => c.key === `facet:${f}`) && measure.facets[f].self) allSelfFacets.push(facetSelfCard(f, measure.facets[f].self!.pct, person.snapshot!.id)); }
   const cited = new Set(trimmed.flatMap(j => j.lenses.flatMap(l => l.cards)));
-  const selfPicked = [...md.self, ...allSelfFacets.filter(c => cited.has(c.key) && !md.self.some(x => x.key === c.key))];
-  const othersPicked = [...md.others, ...[...cited].filter(key => key.endsWith(":others") && !md.others.some(c => c.key === key)).map(key => othersCard(key, measure!, person.snapshot!.id))];
+  // 상품별 측정 면: selfFacets가 있으면 그 면(스스로 답한 값이 있는 것)과 지도(maps)만, 판정 근거 면은 그대로 더한다.
+  const baseSelf = opts.selfFacets && measure && person.snapshot
+    ? [...opts.selfFacets.filter(f => measure.facets[f].self && measure.facets[f].self!.pole !== "mid").map(f => md.self.find(c => c.key === `facet:${f}`) ?? facetSelfCard(f, measure.facets[f].self!.pct, person.snapshot!.id)), ...md.self.filter(c => c.key.startsWith("map:") && (opts.maps ?? ["map:attachment", "map:focus"]).includes(c.key as "map:attachment"))]
+    : md.self.filter(c => !c.key.startsWith("map:") || (opts.maps ?? ["map:attachment", "map:focus"]).includes(c.key as "map:attachment"));
+  const selfPicked = [...baseSelf, ...allSelfFacets.filter(c => cited.has(c.key) && !baseSelf.some(x => x.key === c.key))];
+  const othersPicked = [...md.others.filter(c => !c.key.startsWith("map:") || (opts.maps ?? ["map:attachment", "map:focus"]).includes("map:attachment")), ...[...cited].filter(key => key.endsWith(":others") && !md.others.some(c => c.key === key)).map(key => othersCard(key, measure!, person.snapshot!.id))];
   const drafts: CardDraft[] = [...selfPicked, ...othersPicked, ...pickedM, ...zDrafts, ...bDrafts].map(c => genderScenes(finalize(withSupplement(c, pk)), person.gender));
   const cards = assignIds(drafts, trimmed);
   return { person, asOf, time, saju, ziwei, measure, cards, judgements: renameCards(trimmed, cards), versions: { knowledge: knowledgeVersion, ziweiDb: zk.files.length ? `ziwei-db:${zk.files.length}files` : "none", measureLines: "paid-measure-lines-v1" } };

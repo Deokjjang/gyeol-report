@@ -32,14 +32,15 @@ export function roundRule(round: string, now = new Date()): { cap: number; allow
   const kst = new Date(now.getTime() + 9 * 3_600_000), early = kst.toISOString().slice(0, 10) === "2026-11-30" && kst.getUTCHours() * 60 + kst.getUTCMinutes() < 8 * 60 + 25;
   return early ? { cap: 3.5, allowed: null } : { cap: 1.5, allowed: (id, s) => s === "A" || (s === "C4" && id === "P2") };
 }
-const AS_OF = "2026-11-30";
+/** 기준일(KST 날짜): --as-of가 없으면 생성하는 날(K5 — 지금 대운 · 전환은 기준일로 정한다). */
+const todayKst = () => new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
 const OUT = join(homedir(), "Desktop", "gyeol-review", "paid-01");
 
 /** 가짜 작가: 장마다 질문 수만큼 문단, 문단마다 그 장 id를 인용(검사 흐름 시험용). */
 export function mockManuscript(plan: readonly ChapterPlan[]): string {
   return plan.map(ch => {
     const ids = [...ch.parts.map(p => p.ref), ...ch.judgements];
-    if (ch.id === "summary") return `## ${ch.n}. ${ch.title}\n\n[결론] 가짜 원고의 한 줄 결론이에요. [j:${ch.judgements.join(",") || "j1"}]`;
+    if (ch.id === "summary") return `## ${ch.n}. ${ch.title}\n\n[결론] 가짜 원고의 한 줄 결론이에요. ${ch.judgements.length ? `[j:${ch.judgements.join(",")}]` : `[c:${ch.parts.map(p => p.ref).join(",") || "x"}]`}`;
     const paras = (ids.length ? ids : ["x"]).map((id, i) => `가짜 문단 ${i + 1}이에요. 이 문단은 근거 하나를 가리켜요. [${id.startsWith("j") ? "j" : "c"}:${id}]`);
     // 컨설팅 장은 판정마다 절을 나눈다(D2 · C17: 절 하나에 판정 하나).
     if (ch.id.startsWith("consult-")) { const cards = paras.filter((_, i) => !ids[i]?.startsWith("j")), js = paras.filter((_, i) => ids[i]?.startsWith("j")); return [`## ${ch.n}. ${ch.title}`, "", "### 가짜 소제목", ...cards.flatMap(x => [x, ""]), ...js.flatMap((x, i) => [`### 가짜 판정 절 ${i + 1}`, x, ""])].join("\n").trim(); }
@@ -50,6 +51,8 @@ export function mockManuscript(plan: readonly ChapterPlan[]): string {
 async function main() {
   const argv = process.argv.slice(2), dry = argv.includes("--dry"), useDraft = argv.includes("--use-draft");
   const round = argv[argv.indexOf("--round") + 1] ?? "";
+  const asOf = argv.includes("--as-of") ? argv[argv.indexOf("--as-of") + 1] : todayKst();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf)) { console.error("--as-of YYYY-MM-DD"); process.exit(2); }
   if (!/^r\d+$/.test(round)) { console.error("--round r1 …"); process.exit(2); }
   // --c4-max N: C4 출력 상한만 바꾼다(기록에 남음). 부르기 전 최악 비용(출력 상한 기준)이 회차 상한 안에 들게 할 때만 쓴다.
   const c4Max = argv.includes("--c4-max") ? Number(argv[argv.indexOf("--c4-max") + 1]) : null;
@@ -71,7 +74,7 @@ async function main() {
   if (!existsSync(log)) writeFileSync(log, "# paid-01 생성 기록 (권마다 한 줄)\n\n| 시각 | 회차 | 인물 | 설정 | 자미 | 글자 | 비용 | 시간 | 검사 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n");
   const prepared = books.map(b => {
     const person = STANDARD_PEOPLE.find(p => p.id === b.id)!;
-    const m = assemblePerson(person, AS_OF, version);
+    const m = assemblePerson(person, asOf, version);
     const plan = planComprehensive(m, dimDomains);
     const input = buildWriterInput(m, plan, { useDraft });
     const req: StreamCompletionInput = { provider: "anthropic", model: b.setting.model, system: input.system, user: input.user, maxOutputTokens: b.setting.maxTokens, timeoutMs: 1_200_000, cacheSystem: false,

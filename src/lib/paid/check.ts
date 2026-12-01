@@ -154,7 +154,10 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   const pctSet = new Set<number>(m.measure ? FACET_IDS.flatMap(f => [m.measure!.facets[f].self?.pct, m.measure!.facets[f].others?.pct].filter((x): x is number => typeof x === "number")) : []);
   const ganjiOk = new Set<string>([...m.cards.flatMap(c => [String(c.name), String(c.where)])].join(" ").match(new RegExp(GANJI_KO.join("|"), "g")) ?? []);
   for (const k of ["year", "month", "day", "hour"] as const) { const p = m.saju.pillars[k]; if (p) ganjiOk.add(GANJI_KO[GANJI_KO.findIndex((_, i) => "甲乙丙丁戊己庚辛壬癸"[i % 10] === p.stem && "子丑寅卯辰巳午未申酉戌亥"[i % 12] === p.branch)]); }
-  const starsIn = new Set((m.ziwei?.stars ?? []).map(s => STAR_NAMES[s.id].ko));
+  const starsIn = new Set([...(m.ziwei?.stars ?? []), ...(m.partner?.ziwei?.stars ?? [])].map(s => STAR_NAMES[s.id].ko));
+  // 궁합: 상대 원국 간지 · MBTI도 입력이다.
+  if (m.partner) for (const k of ["year", "month", "day", "hour"] as const) { const p = m.partner.saju.pillars[k]; if (p) ganjiOk.add(GANJI_KO[GANJI_KO.findIndex((_, i) => "甲乙丙丁戊己庚辛壬癸"[i % 10] === p.stem && "子丑寅卯辰巳午未申酉戌亥"[i % 12] === p.branch)]); }
+  const mbtiOk = new Set<string>([m.person.snapshot?.data.mbti, m.partner?.person.snapshot?.data.mbti].filter((x): x is NonNullable<typeof x> => Boolean(x)));
   // S4-r3 답 2: 카드 그림 칸(image)에서 온 아이 그림은 자녀 전제가 아니다 — 그림 글과 8자 넘게 겹치면 C6 자녀 후보에서 뺀다.
   const imageTexts = m.cards.flatMap(c => (c.image ? [c.image.visual, c.image.metaphor] : [])).map(t => t.replace(/\s+/g, ""));
   const fromCardImage = (s: string) => { const x = s.replace(/\s+/g, ""); return imageTexts.some(t => { for (let i = 0; i + 8 <= t.length; i++) if (x.includes(t.slice(i, i + 8))) return true; return false; }); };
@@ -186,7 +189,8 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
       const where = (id: string, d: string) => add(id, c.n, pi + 1, para.text, d);
       if (!para.cards.length && !para.judgements.length) where("C1", "근거 표시 없음");
       for (const id of [...para.cards, ...para.judgements]) if (!allowed.has(id)) where("C2", `이 장에 없는 id ${id}`);
-      for (const id of para.cards.filter(x => parts.has(x))) { const base = id.split(".")[0]; (allUse.get(base) ?? allUse.set(base, new Set()).get(base)!).add(c.n); if (p?.id.startsWith("consult-")) (consultUse.get(base) ?? consultUse.set(base, new Set()).get(base)!).add(c.n); }
+      // 1장 한 줄(결론)은 카드 사용 횟수에 세지 않는다(판정과 같은 기준 — S3 답 D).
+      if (p?.id !== "summary") for (const id of para.cards.filter(x => parts.has(x))) { const base = id.split(".")[0]; (allUse.get(base) ?? allUse.set(base, new Set()).get(base)!).add(c.n); if (p?.id.startsWith("consult-")) (consultUse.get(base) ?? consultUse.set(base, new Set()).get(base)!).add(c.n); }
       if (p && p.id !== "summary" && !p.id.startsWith("consult-")) for (const id of para.judgements) (jExplain.get(id) ?? jExplain.set(id, new Set()).get(id)!).add(c.n);
       if (lens) {
         const want = lens === "measure" ? ["measureSelf", "measureOthers"] : [lens];
@@ -212,7 +216,7 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
         const life = s.match(PAID_LIFE); if (life) where("C6", `입력에 없는 생활 · 지침 말투 「${life[0]}」: ${s}`);
         for (const e of elementClaims(s, m.saju)) where("C14", `${e}: ${s}`);
         const sc = s.match(SOURCE_COUNT); if (sc) where("C15", `출처 수를 숫자로 「${sc[0].slice(0, 30)}」: ${s}`);
-        const nm = m.person.callName; if (nm && new RegExp(`${nm}(?!님)`).test(s.replace(/["“][^"”]*["”]/g, ""))) where("C19", `「${nm}님」이 아닌 호칭: ${s}`);
+        for (const nm of [m.person.callName, m.partner?.person.callName].filter((x): x is string => Boolean(x))) if (new RegExp(`${nm}(?!님)`).test(s.replace(/["“][^"”]*["”]/g, ""))) where("C19", `「${nm}님」이 아닌 호칭: ${s}`);
         if (FACT_SENT.test(s) && /수 있/.test(s)) where("C20", `데이터 사실 문장에 「수 있어요」: ${s}`);
         if (ATTRACT.test(s)) {
           const male = m.person.gender === "MALE", wrong = male ? /(관성|편관|정관)/ : /(재성|편재|정재)/;
@@ -225,7 +229,7 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
         for (const pct of [...s.matchAll(/(\d{1,3})%/g)].map(x => Number(x[1]))) if (!pctSet.has(pct)) where("C8", `스냅샷에 없는 % ${pct}: ${s}`);
         for (const g of s.match(new RegExp(`(${GANJI_KO.join("|")})(일주|대운|년|월|일|시)`, "g")) ?? []) if (!ganjiOk.has(g.slice(0, 2))) where("C8", `원국 · 대운에 없는 간지 ${g}: ${s}`);
         for (const star of MAJOR_STARS.map(x => STAR_NAMES[x].ko)) if (new RegExp(`${star}(성|별|이|가|은|는|의)`).test(s) && !starsIn.has(star)) where("C8", `명반에 없는 별 ${star}: ${s}`);
-        for (const t of s.match(/\b[EI][NS][TF][JP]\b/g) ?? []) if (t !== m.person.snapshot?.data.mbti) where("C8", `다른 MBTI ${t}: ${s}`);
+        for (const t of s.match(/\b[EI][NS][TF][JP]\b/g) ?? []) if (!mbtiOk.has(t)) where("C8", `다른 MBTI ${t}: ${s}`);
         if (!timeKnown && /(자미|명반|명궁|주성|시주|태어난 시(각|간)의 기둥)/.test(s)) where("C7", `시간 모름인데: ${s}`);
       }
     });

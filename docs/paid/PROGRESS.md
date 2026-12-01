@@ -12,8 +12,8 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | B0 기준 책 | 끝 06:26 — $0.7487 · 14,875자 · 499초 · 호출 3(작가 · 검수 · 수리) · 거절 0 | af3b50e5 (도구) | `~/Desktop/gyeol-review/paid-01/B0/P1-C4-v5.md` · `.cache/paid/books/B0-P1-C4.json` |
 | P2 엔진 보완 | 끝 | 7335e82e · dbd0a870 | — |
 | P3 파이프라인 | 끝 — S3 답 받음 | 6d8ad383 · 4ca04800 · 13762f24 · (S3 고침 커밋) | S3 `~/Desktop/gyeol-review/paid-01/S3-report.md` |
-| P4 종합 회차 | r4 끝(C4 P2 · P4) — S4-r4 답 · 종합 최종 통과 판정 기다림 | 25cd5555(r1 생성) · d233f5df · 288f1e99 · 44e9a8be(r2 생성) · 9cfadf41 · c5cedd10(r3 생성) · 5c7a78a5 · b1105729 · 4e6fcd92(r4 생성) · (이 커밋) | S4 `S4-r1.md` · `S4-r2.md` · `S4-r3.md` · S4-r4 `~/Desktop/gyeol-review/paid-01/S4-r4.md` |
-| P5 상품 확장 | 설계안(호출 0) — S4-r4와 함께 답 기다림 | (이 커밋) `tools/paid/p5-pairs.ts` | 설계안 `~/Desktop/gyeol-review/paid-01/P5/P5-design.md` · `P5/pairs.md` |
+| P4 종합 회차 | r4 끝 — S4-r4 답: 종합 PARTIAL(차단 K1~K6 · 다듬기 D1~D7) → S5-A에서 고침, B(r5 P4)는 답 뒤 | 25cd5555 · 44e9a8be · c5cedd10 · 4e6fcd92(r4 생성) · 126bb1fb | S4-r4 `S4-r4.md` · 답 `S4-r4-answer.md` |
+| P5 상품 확장 | S5-A 끝(호출 0) — 5상품 코드 · 판독본 6권 · 사실 대조 시험, 답 기다림(B · C는 답 뒤) | f946b2bb · (이 커밋) | S5-A `~/Desktop/gyeol-review/paid-01/S5-A.md` |
 
 ## P0에서 알아낸 것 (P1 출발점)
 
@@ -123,9 +123,22 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 답 3: 무료 스냅샷 schema 2를 읽는다(schema 1도). split인 면은 남 렌즈 극 없이 「친구들 사이에서도 갈림」 표시만(2장 사실 줄 · 판정 friendsSplit). 갈림 판정은 무료 split(결정 37)을 그대로 쓴다 — 유료 쪽 25점 규칙(spread 받기 전 임시)은 지웠다. 가짜 인물은 schema 1 그대로.
 - 답 4: C4 출력 한도 80K(SETTINGS). 회차 상한 = 권 수 × 권당 최악 비용 — run.ts가 시작 전에 합계를 보고, 넘으면 시작하지 않는다. 세운 · 대운처럼 긴 상품은 1권 실측 뒤 한도. P5: 상품마다 1회차는 서로 가장 다른 2명(궁합은 한 쌍 두 방향), 2회차는 필요할 때만, 설계안에 상품별 예상 비용표.
 
-## 남은 것
+### 2026-12-02 S4-r4 답 → S5-A(호출 0)
+- 0장 비용 원칙: 시스템을 호출 0으로 먼저 완성 · 사람이 판독본으로 확인 · 작가 호출은 마지막에 최소(상품마다 1권). 같은 코드 · 지침으로 다시 부르지 않음. 변수 고정(C4 · 80K). 보고 맨 위에 단계 비용 · 새 충전 뒤 누적 · 권당 입력/출력/생각 분해.
+- 종합 PARTIAL. 차단 K1~K6 · 다듬기 D1~D7(답 원문 `S4-r4-answer.md`). Q2 P2 추진 9장은 오탐(그대로) · Q3 G1 카드 기준 승인.
+- P5 답: 세운 시험 2027 정미 · 궁합 love, 1회차 한 방향(P1 받음) · 연애에 자녀 꼭지 넣음(가정) · 세운 「확실한」 해 단위만(자미 월운 안 만듦) · period 편인 + 검수 안 된 5개는 이 창에서 초안 → 검수 목록, 천이 · 복덕 deep · 유년 사화 · 대한 글감은 사실 줄만 · 「서로 본 나」 뺌(개인정보), 친밀도별은 schema 3에서.
+- 3장 단계: A(호출 0, 이번) → A2(필요할 때) → B 종합 r5 P4 1권 $0.87 → C 커리어 P1 · 연애 P2 · 궁합 love P1×P2 한 방향 · 세운 P2 2027(128K) · 대운 P4(128K) $5.39 → E 원가 시험(effort medium 1권). 다음 단계는 답 뒤에만.
+- 자녀 별(AskUserQuestion 답 2026-12-02): 성별로 — 여 식상 · 남 관성(배우자 별 = 남 재성 · 여 관성과 같은 방식).
+- S5-A에서 정함(보고 「설계와 다르게」): K4 유형 기본 결 표(mbtiBaseline.ts) · 「확실한」 영역 규칙(timeline.ts) · 궁합 쌍은 카드(q#) · 상품 측정 면은 극만 · 1장은 카드 사용 횟수에 안 셈 · 대운 10년 설계 두 장.
+- 세운 계약 확인(보고만): 계약 문서 annual-month-jie-kst-v2-01 = 선택 연도 1/1~1/1 KST, v5 코드 = 상품 설정 연도 annualProductYear()(기본 2027) + 1월 다리 + 12 절월, 발행 검사가 selectedYear = targetYear 요구. 유료 P5 세운은 연도를 인자로.
+- 무료 창에 넘길 것: mirror measure.ts attachment() · focusType() 50 기준(유료는 60 이상만 높음).
 
-- S4-r4 답 기다림: ① 종합 최종 통과(r4 P2 · P4 판독) ② 작가가 편집 밖에서 판정을 다시 꺼냄(P2 추진 9장) ③ G1 카드 기준(그 판정 하나만 받치는 카드) 승인 ④ P5 설계안 정할 것 6개(세운 기준 해 · 궁합 관계 유형 · 연애 자녀 · 세운 달 「확실한」 · 빈 글감 · 친밀도별 · 서로 본 나) ⑤ P5 1회차 인물 · 상한($10.78).
+## 남은 것
+- S5-A 답 기다림: ① K4 기본 결 표 승인 ② 「확실한」 영역 규칙 ③ 검수 목록(period 6 · 지도 2칸) B 전에? ④ 판독본 6권 → A2 또는 B ⑤ 세운 연도 운영 계약.
+- S5-A 도구(호출 0): 새 검사 r1~r4 `tools/paid/recheck-all.ts` · K4 점검표 `k4-mbti-check.ts` · K3 후보 `k3-gender-scan.py` · 판독본 `p5-preview.ts [기준일]` · 검수 목록 `s5a-review-list.ts`(모두 NODE_PATH=tools/llm/shim pnpm exec tsx). 상품 코드 `src/lib/paid/products/`(person · compat · timeline · common).
+- B 실행(답 뒤): `run.ts`는 아직 종합만 — C 단계 전에 상품 갈래를 run.ts에 붙인다(판독본과 같은 재료 함수).
+
+- (끝) S4-r4 답 기다림: ① 종합 최종 통과(r4 P2 · P4 판독) ② 작가가 편집 밖에서 판정을 다시 꺼냄(P2 추진 9장) ③ G1 카드 기준(그 판정 하나만 받치는 카드) 승인 ④ P5 설계안 정할 것 6개(세운 기준 해 · 궁합 관계 유형 · 연애 자녀 · 세운 달 「확실한」 · 빈 글감 · 친밀도별 · 서로 본 나) ⑤ P5 1회차 인물 · 상한($10.78).
 - 4회차(r4) 끝: 09:11~09:21, C4 P2 $0.4596 · P4 $0.4976 = $0.9572, end_turn, 재시도 · 거절 0. 검사 후보 2 · 3. G1 · G2 전후: P4 승부욕 4 → 2곳 · 감정 4 → 2, 되묻는 문장 16 → 0; P2 지위 욕구 3 → 2, 추진 3(작가가 9장에 「밀어붙이」). 전후 숫자 `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/usage-table.ts r4 r2-P2-C4 r4-P2-C4 r3-P4-C4 r4-P4-C4`.
 - 실행(r4): `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round r4 --budget 2 --book P2:C4 --book P4:C4`
 - P5 인물 고르기: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/p5-pairs.ts 2026`(세운 해 인자) → 커리어 · 연애 · 궁합 P1 · P2, 세운 P2 · P3, 대운 P3 · P4.
