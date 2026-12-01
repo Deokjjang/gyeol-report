@@ -19,10 +19,11 @@ import s from "./mirror.module.css";
 
 type Phase = "boot" | "login" | "profile" | "light" | "intro" | "quiz" | "words" | "birth" | "name" | "offer" | "hidden" | "fix" | "refix" | "sky";
 type Overlay = "record" | null;
-/** 공유 시트: 지금 카드(하늘 「물어보기」) · 보고서 요약(그 호의 이름 · 일치) · 보고서 장면. 기록 위에 떠서, 닫으면 기록으로 돌아간다. */
+/** 공유 시트: 지금 카드(하늘 「물어보기」) · 보고서 요약(그 호의 이름 · 싱크로율) · 보고서 장면. 기록 위에 떠서, 닫으면 기록으로 돌아간다. */
 type SheetFor = { state: CardState | null; scene: { count: string; text: string } | null };
 const BORN_KEY = "gyeol-mirror-born-v2", OFFER_KEY = "gyeol-mirror-offer-v2";
-const GUIDE_ZERO = "가까운 사람 2~3명이면 충분해요. 85개가 모이면 비교 분석이 열려요.";
+/** 하늘 아래 안내 한 줄(5.4): 친구 답 17개 전까지만(서버 skyGuide와 같은 말). */
+const GUIDE_ZERO = "많이 받을수록 더 정확해져요";
 type Picked = { stageName: string; agree: number | null; line: string | null };
 const local = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* 저장소 없음 */ } } };
 
@@ -166,8 +167,9 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
   }, [phase, friends]);
   const openRecord = useCallback(() => {
     setFriendCard(null);
-    sky.current?.focus("me");
-    window.setTimeout(() => setOverlay("record"), reduce ? 0 : 700);
+    // 기록 열기(8.3): 카메라가 내 은하로 다가가 그대로 맨 위 띠(160)에 자리 잡고, 그 사이 기록이 아래에서 올라온다.
+    sky.current?.focus("strip", reduce ? 300 : 1000);
+    window.setTimeout(() => setOverlay("record"), reduce ? 0 : 420);
   }, [reduce]);
   const closeOverlay = useCallback(() => { setOverlay(null); sky.current?.focus(null); }, []);
   const tapGalaxy = useCallback((key: string) => {
@@ -185,26 +187,26 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
   const liveCard: CardState = member?.card ?? { selfName: name || null, othersName: null, agreement: null, friends: 0 };
   return <div className={s.root} data-mirror-phase={phase}>
     <SkyCanvas ref={sky} mode={phase === "sky" ? "sky" : "self"} phase={skyPhase} center={mySeed === null ? null : { seed: mySeed, halo: hiddenDone }}
-      answered={phase === "quiz" || phase === "intro" ? mainDone : SELF_MAIN_COUNT} friends={skyFriends} onTap={phase === "sky" && !overlay && !sheet ? tapGalaxy : undefined} dim={!!overlay || !!sheet} />
+      answered={phase === "quiz" || phase === "intro" ? mainDone : SELF_MAIN_COUNT} friends={skyFriends} onTap={phase === "sky" && !overlay && !sheet ? tapGalaxy : undefined} dim={!!sheet} />
     {phase === "login" ? <LoginScreen next={appPath} /> : null}
     {phase === "profile" && member ? <ProfileScreen session={member} onSaved={view => { apply(view); const p = phaseFor(view); setPhase(p === "intro" ? "light" : p); }} /> : null}
     {phase === "light" ? <FirstLight handle={handle} onDone={() => setPhase("intro")} /> : null}
     {phase === "intro" ? <IntroScreen kind="main" answered={mainDone} onStart={() => { setQi(firstOpen(mainOrder, answers) % mainOrder.length); setPhase("quiz"); }} /> : null}
     {phase === "fix" && member ? <IntroScreen kind="fix" count={staleIds(member).length} answered={0} onStart={() => { const ids = staleIds(member); setFixIds(ids); setQi(0); setPhase("refix"); }} /> : null}
-    {(phase === "quiz" || phase === "hidden" || phase === "refix") && order[qi] ? <QuizScreen q={order[qi]} seed={seed} done={done} total={order.length} picked={answers[order[qi].id]} milestone={milestone} busy={busy}
+    {(phase === "quiz" || phase === "hidden" || phase === "refix") && order[qi] ? <QuizScreen q={order[qi]} seed={seed} done={done} total={order.length} at={qi + 1} picked={answers[order[qi].id]} milestone={milestone} busy={busy}
       onPick={pick} canBack={qi > 0} onBack={back} /> : null}
-    {phase === "words" ? <WordsScreen title="나를 떠올리면?" seed={seed} initial={member?.self.words} button="다음" busy={busy} onSubmit={w => void submitWords(w)} /> : null}
+    {phase === "words" ? <WordsScreen title="나를 잘 나타내는 말 3개를 골라 주세요" seed={seed} initial={member?.self.words} button="다음" busy={busy} onSubmit={w => void submitWords(w)} /> : null}
     {phase === "birth" ? <div className={s.skipArea} onClick={() => sky.current?.skip()} data-birth-skip /> : null}
     {phase === "name" ? <BirthName name={name} short={local.get(BORN_KEY) === "1"} onDone={afterName} /> : null}
     {phase === "offer" ? <HiddenOffer onYes={() => { setQi(Math.min(firstOpen(hidOrder, answers), hidOrder.length - 1)); setPhase("hidden"); }} onLater={() => setPhase("sky")} /> : null}
-    {phase === "sky" && member?.profile ? <SkyScreen initial={[...member.profile.name][0] ?? "나"} name={name} guide={member.sky?.guide ?? GUIDE_ZERO} covered={!!overlay} quiet={!!friendCard}
+    {phase === "sky" && member?.profile ? <SkyScreen initial={[...member.profile.name][0] ?? "나"} name={name} guide={member.sky ? member.sky.guide : GUIDE_ZERO} covered={!!overlay} quiet={!!friendCard}
       onAccount={() => location.assign("/me")} onRecord={openRecord} onAsk={() => setSheet({ state: null, scene: null })} /> : null}
     {phase === "sky" && friendCard && !overlay ? <div className={s.friendCard} role="dialog" aria-label="친구 은하" onClick={closeFriendCard} data-friend-card>
       <span className={s.lab}>{friendCard.stageName}</span>
-      {friendCard.agree !== null ? <b>{friendCard.agree}% 일치</b> : null}
+      {friendCard.agree !== null ? <b>싱크로율 {friendCard.agree}%</b> : null}
       {friendCard.line ? <p>{friendCard.line}</p> : null}
     </div> : null}
-    {overlay === "record" ? <Layer label="기록" onClose={closeOverlay}><Record owner={member?.profile?.name ?? ""} onAsk={() => setSheet({ state: null, scene: null })} onShare={(state, scene) => setSheet({ state, scene })} /></Layer> : null}
+    {overlay === "record" ? <Layer label="기록" onClose={closeOverlay} strip><Record owner={member?.profile?.name ?? ""} onAsk={() => setSheet({ state: null, scene: null })} onShare={(state, scene) => setSheet({ state, scene })} /></Layer> : null}
     {sheet && member?.profile ? <ShareSheet handle={handle} name={member.profile.name} seed={member.profile.galaxySeed} halo={hiddenDone} share={member.profile.share} scene={sheet.scene} receiving={member.profile.receiving}
       state={sheet.state ?? liveCard} live={liveCard}
       onSaved={share => setSession(v => v && v.account !== "guest" && v.profile ? { ...v, profile: { ...v.profile, share } } : v)} onClose={() => setSheet(null)} say={say}

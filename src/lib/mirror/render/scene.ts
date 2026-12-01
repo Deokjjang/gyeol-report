@@ -42,6 +42,8 @@ export type ShotInfo = { frame: ShotFrame; me: number; outside: number; friends:
 /** 화면 지름이 이 CSS px를 넘으면 진짜 입자로(0.3초 크로스페이드). 100 아래로 내려오면 다시 그림. */
 const REAL_AT = 120, REAL_OFF = 100, CROSS_S = 0.3, REAL_MAX = 4;
 /** 카드(7.7): 친구 크기 = 등급 × 1.6, 최소 22px(1080 폭 기준) · 하늘 영역 위 8% ~ 66%, 여백 6% · 내 은하 지름 ≥ 폭 28%. 1200×630은 여백 8%. */
+/** 기록 띠(8.3): focus(STRIP) — 띠 높이(CSS px) · 내 은하 지름(짧은 변 대비). */
+export const STRIP = "strip", STRIP_PX = 160, STRIP_SIZE = 0.62;
 /** CARD_SKY.max = 내 은하 지름 상한(카드 폭 대비, 7.10 결정 5: 친구가 없으면 상자가 내 은하 하나라 84%까지 커져 가장자리 껍질이 잘렸다). */
 export const CARD_FRIEND = 1.6, CARD_MIN_PX = 22, CARD_SKY = { top: 0.08, bottom: 0.66, margin: 0.06, me: 0.28, max: 0.6 } as const, PREVIEW_MARGIN = 0.08;
 /** 은하 탭(7.6): 짧은 변의 50%(1단계는 십자 포함 45%)까지 · 나머지 알파 0.45 · 돌아오기 0.4초. 순위 변화 크기 전환 0.6초(7.1). */
@@ -327,6 +329,8 @@ export class SkyScene {
     if (solo === "center") return { x: 0, y: 0, z: 0, s: (this.unit * 0.27) / ME_RADIUS, coreY: 0.42 };
     const focus = this.focusKey ? (this.focusKey === "me" ? null : this.friends.get(this.focusKey)) : null;
     if (this.focusKey === "me") return { x: 0, y: 0, z: 0, s: (this.unit * 0.21 * 2.2) / ME_RADIUS, coreY: 0.44 };
+    // 기록 맨 위 내 은하 띠(8.3): 하늘을 열 때처럼 내 은하로 다가가, 지름 = 짧은 변의 STRIP_SIZE로 화면 위 띠(높이 STRIP_PX) 가운데에.
+    if (this.focusKey === STRIP) return { x: 0, y: 0, z: 0, s: (this.unit * STRIP_SIZE) / (2 * ME_RADIUS), coreY: STRIP_PX / 2 / this.H };
     // 은하 탭(7.6): 그 은하 지름(1단계는 십자 끝에서 끝)이 짧은 변의 50%(1단계 45%)가 되게.
     if (focus) return { x: focus.place.x, y: focus.place.y, z: focus.place.z, s: (this.unit * (focus.stage <= 1 ? FOCUS_STAR : FOCUS)) / (2 * focus.place.r), coreY: 0.4 };
     // 하늘 기본: 내 은하 지름 = 화면 짧은 변의 38~45%, 세로 자리 0.32~0.46 — 친구 은하가 가장 많이 화면 안(아래 이름 줄 위)에 들어오는 틀.
@@ -464,7 +468,7 @@ export class SkyScene {
     if (this.fieldReady) { this.field.follow(this.camera, this.W / this.H); this.field.setAlpha(k.field); }
     const sky = I.mode === "sky", dimStep = (dt * (1 - DIM)) / DIM_S, dimTo = (v: number, to: number) => v + Math.max(-dimStep, Math.min(dimStep, to - v));
     // 나머지 은하 흐리게(은하 탭) — 내 은하도.
-    this.meDim = dimTo(this.meDim, sky && this.focusKey && this.focusKey !== "me" ? DIM : 1);
+    this.meDim = dimTo(this.meDim, sky && this.focusKey && this.focusKey !== "me" && this.focusKey !== STRIP ? DIM : 1);
     // 내 은하.
     const me = this.me;
     if (me) {
@@ -501,7 +505,7 @@ export class SkyScene {
     const crossList: Cross[] = [];
     for (const f of this.friends.values()) if (f.real) live++;
     for (const f of this.friends.values()) {
-      f.dim = dimTo(f.dim, this.focusKey && this.focusKey !== f.key && this.focusKey !== "me" ? DIM : 1);
+      f.dim = dimTo(f.dim, this.focusKey && this.focusKey !== f.key && this.focusKey !== "me" && this.focusKey !== STRIP ? DIM : 1);
       if (!sky) { this.impostors.setAlpha(f.key, 0); if (f.real) f.real.u.uAlpha.value = 0; f.alpha = 0; continue; }
       const baked = this.impostors.has(f.key);
       // 나타나기(거리 순 0.6초) · 숨기기(다른 은하만 크게 볼 때) · 카메라보다 가까운 은하는 흐리게(초점 이동 중 화면 가득 번지지 않게).

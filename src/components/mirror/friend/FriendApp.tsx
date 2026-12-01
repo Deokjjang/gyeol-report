@@ -1,6 +1,8 @@
 "use client";
 /**
- * 친구 흐름(SPEC 「친구 흐름」): 랜딩 → 친밀도 → 17문항(잘 모르겠어요) → 「17개 더 / 끝내기」 → 단어 3개 → 은하 생성과 안착 → 결과(일치 · 「내 결 측정하기」).
+ * 친구 흐름(SPEC 「친구 흐름」 · REDESIGN-01 4장): 랜딩 → 친밀도 → 17문항(4단계 답만, 「5 / 17」) → 「17개 더 / 끝내기」 → 단어 3개(「2 / 3」) → 은하가 주인 하늘로 날아가 자리 잡음 →
+ * 결과(「{이름}과 나의 싱크로율」 + 큰 숫자 · 큰 버튼 「나도 해 보기」 · 「17개 더 답하기」 · 「다시 하기」).
+ * 「잘 모르겠어요」는 없앴다(덕짱 결정) — 모든 문항에 답해야 넘어가고, ‹로 돌아가 고칠 수 있다. 예전 로컬 데이터의 모르겠어요 답은 그대로(서버 저장 규칙 그대로).
  * 같은 링크로 다시 오면 이 브라우저를 기억해 「이어서 하기 / 다시 하기」. 주인 기기 · 답 받기 꺼짐은 안내 한 줄만. 순위 · 다른 친구 점수 · 시각은 어디에도 없다.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -9,7 +11,7 @@ import type { LandingData } from "../../../lib/mirror/landing";
 import { friendStage, MAX_ROUNDS, ROUND_SIZE, type Closeness, type Level } from "../../../lib/mirror/measure";
 import { fillName } from "../../../lib/mirror/text";
 import { mirrorApi, useHideSiteFooter } from "../client";
-import { QuizScreen, WordsScreen } from "../screens";
+import { QuizScreen, StateView, WordsScreen } from "../screens";
 import { SkyCanvas, type SkyCanvasHandle } from "../sky/SkyCanvas";
 import type { SkyGalaxy } from "../../../lib/mirror/render/scene";
 import s from "../mirror.module.css";
@@ -78,7 +80,7 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
     setSt(x => ({ ...x!, ...r.data })); setPicked({});
     if (r.data.round?.length) { setRound(r.data.round); setQi(0); setPhase("quiz"); } else await nextRound();
   }
-  async function answer(level: Level | null) {
+  async function answer(level: Level) {
     if (busy) return;
     const q = round[qi], prev = picked[q.id];
     setBusy(true); setPicked(p => ({ ...p, [q.id]: level }));
@@ -105,50 +107,59 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
   }
 
   const q = round[qi], question = q ? QUESTION_BY_ID.get(q.id) : undefined;
-  const roundEndLine = st && !st.full && st.remaining > 0 ? t(`{이름}의 비교 분석까지 ${st.remaining}개 남았어요. 더 답할수록 정확해져요.`) : t("더 답할수록 {이름}의 분석이 정확해져요.");
+  // 17개를 끝낸 화면(4장): 「비교 분석까지 n개」는 주인에게만 뜻이 있다 — 친구에게는 이 한 줄.
+  const roundEndLine = t("17개 더 답하면 {이름}의 비교가 더 정확해져요");
   return <div className={s.root} data-mirror-friend={data.handle} data-friend-phase={phase}>
     <SkyCanvas ref={field} mode="sky" phase="home" center={st?.sky ? { seed: st.sky.owner, halo: false } : null} answered={85} friends={friendsSky} solo={solo} dim={phase === "close"} />
     {phase === "landing" ? <Scene name="landing">
-      <h1 className={s.qtitle}>{data.line ?? t("{이름:은는} 어떤 사람일까?")}</h1>
-      <p className={s.introSub}>질문 17개 · 2분 · 이름은 남지 않아요</p>
+      <h1 className={s.title}>{data.line ?? t("{이름:은는} 어떤 사람일까?")}</h1>
+      <p className={s.sub}>질문 17개 · 2분 · 이름은 남지 않아요</p>
       <button className={cx(s.cta, s.press)} type="button" onClick={() => { setMode("new"); setPhase("close"); }} data-friend-start>{t("{이름}에 대해 답하기")}</button>
     </Scene> : null}
     {phase === "again" && mine ? <Scene name="again">
-      <h1 className={s.qtitle}>{data.line ?? t("{이름:은는} 어떤 사람일까?")}</h1>
-      {mine.canMore ? <button className={cx(s.cta, s.press)} type="button" disabled={busy} onClick={() => void nextRound()} data-friend-continue>이어서 하기</button> : null}
-      <button className={mine.canMore ? s.link : cx(s.cta, s.press)} type="button" onClick={() => { setMode("reset"); setPhase("close"); }} data-friend-reset>다시 하기</button>
+      <h1 className={s.title}>{data.line ?? t("{이름:은는} 어떤 사람일까?")}</h1>
+      <div className={s.actions}>
+        {mine.canMore ? <button className={cx(s.cta, s.press)} type="button" disabled={busy} onClick={() => void nextRound()} data-friend-continue>이어서 하기</button> : null}
+        <button className={mine.canMore ? s.link : cx(s.cta, s.press)} type="button" onClick={() => { setMode("reset"); setPhase("close"); }} data-friend-reset>다시 하기</button>
+      </div>
     </Scene> : null}
     {phase === "close" ? <Scene name="closeness">
-      <h1 className={s.qtitle}>{t("{이름:과와} 나는")}</h1>
+      <h1 className={s.title}>{t("{이름:과와} 나는")}</h1>
       <div className={s.closeList}>{CLOSE.map(c => <button key={c.v} type="button" className={cx(s.closeOpt, s.press)} disabled={busy} onClick={() => void start(c.v)} data-closeness={c.v}><b>{c.label}</b><span>{c.sub}</span></button>)}</div>
     </Scene> : null}
     {phase === "quiz" && q && question ? <QuizScreen q={question} seed={`friend:${data.handle}:${mine?.galaxySeed ?? 0}`} done={qi} total={round.length} picked={picked[q.id] ?? undefined} milestone={null} busy={busy}
       onPick={level => void answer(level)} canBack={qi > 0} onBack={() => setQi(i => Math.max(0, i - 1))} sentence={q}
-      head={t(`{이름}에 대한 질문 ${qi + 1} / ${round.length}`)}
-      foot={<button className={s.unsure} type="button" disabled={busy} onClick={() => void answer(null)} data-unsure>잘 모르겠어요</button>} /> : null}
+      at={qi + 1} head={t("{이름}에 대한 질문")} /> : null}
     {phase === "roundEnd" ? <Scene name="round-end">
       <h1 className={s.qtitle}>17개 다 답했어요</h1>
-      <p className={s.introSub} data-round-line>{roundEndLine}</p>
-      <button className={cx(s.cta, s.press)} type="button" disabled={busy} onClick={() => void nextRound()} data-friend-more>17개 더</button>
-      <button className={s.link} type="button" onClick={() => setPhase("words")} data-friend-end>끝내기</button>
+      <p className={s.sub} data-round-line>{roundEndLine}</p>
+      <div className={s.actions}>
+        <button className={cx(s.cta, s.press)} type="button" disabled={busy} onClick={() => void nextRound()} data-friend-more>17개 더</button>
+        <button className={s.link} type="button" onClick={() => setPhase("words")} data-friend-end>끝내기</button>
+      </div>
     </Scene> : null}
-    {phase === "words" ? <WordsScreen title={t("{이름:을를} 떠올리면?")} seed={`friend:${data.handle}:${mine?.galaxySeed ?? 0}`} initial={mine?.words} button="보내기" busy={busy} onSubmit={w => void finish(w)} /> : null}
+    {phase === "words" ? <WordsScreen title={t("{이름:을를} 잘 나타내는 말 3개를 골라 주세요")} seed={`friend:${data.handle}:${mine?.galaxySeed ?? 0}`} initial={mine?.words} button="보내기" busy={busy} onSubmit={w => void finish(w)} /> : null}
     {phase === "result" ? <Scene name="result">
-      <p className={s.lab}>{t("{이름} 하늘에 내 은하가 생겼어요")}</p>
-      {agree !== null ? <h1 className={s.agree} data-agreement={agree}>{t(`{이름:과와} ${agree}% 일치`)}</h1> : null}
-      <a className={cx(s.cta, s.press, s.ctaLink)} href={appPath} data-measure-me>내 결 측정하기</a>
-      <p className={s.fine}>85문항 · 약 11분</p>
+      <div className={s.result}>
+        {agree !== null ? <>
+          <p className={s.resultLab}>{t("{이름:과와} 나의 싱크로율")}</p>
+          <p className={s.resultNum} data-agreement={agree}>{agree}<small>%</small></p>
+        </> : <p className={s.lead}>{t("{이름} 하늘에 내 은하가 생겼어요")}</p>}
+      </div>
+      {/* 큰 버튼 「나도 해 보기」 → 내 하늘 만들기(가입): 친구가 주인이 되는 고리라 가장 앞. */}
+      <div className={s.actions}>
+        <a className={cx(s.cta, s.press)} href={appPath} data-measure-me>나도 해 보기</a>
+        {mine?.canMore ? <button className={cx(s.btn2, s.press)} type="button" disabled={busy} onClick={() => void nextRound()} data-friend-more-after>17개 더 답하기</button> : null}
+        <button className={s.link} type="button" onClick={() => { setMode("reset"); setPhase("close"); }} data-friend-reset>다시 하기</button>
+      </div>
     </Scene> : null}
-    {phase === "owner" ? <Scene name="owner">
-      <p className={s.guide}>내 페이지예요</p>
-      <a className={cx(s.cta, s.press, s.ctaLink)} href={`${appPath}?ask=1`} data-owner-ask>물어보기</a>
-    </Scene> : null}
-    {phase === "off" ? <Scene name="off"><p className={s.guide} data-not-receiving>지금은 답을 받지 않고 있어요</p></Scene> : null}
-    {phase === "gone" ? <Scene name="gone"><p className={s.guide}>잠시 후 다시 열어 주세요</p></Scene> : null}
+    {phase === "owner" ? <Scene name="owner"><StateView name="owner" line="내 페이지예요" action={{ label: "물어보기", href: `${appPath}?ask=1` }} /></Scene> : null}
+    {phase === "off" ? <Scene name="off"><StateView name="off" line="지금은 답을 받지 않고 있어요" action={{ label: "나도 해 보기", href: appPath }} /></Scene> : null}
+    {phase === "gone" ? <Scene name="gone"><StateView name="gone" line="잠시 후 다시 열어 주세요" action={{ label: "다시 열기", onClick: () => location.reload() }} /></Scene> : null}
     <div className={`${s.toast} ${toast ? s.toastOn : ""}`} role="status" aria-live="polite">{toast}</div>
   </div>;
 }
 
 function Scene({ name, children }: { name: string; children: ReactNode }) {
-  return <section className={s.scene} data-friend-screen={name}><div className={cx(s.wrap, s.intro)}><div className={s.qspace} />{children}</div></section>;
+  return <section className={s.scene} data-friend-screen={name}><div className={cx(s.wrap, s.intro)}><div className={s.space} />{children}</div></section>;
 }

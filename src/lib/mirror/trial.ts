@@ -26,6 +26,20 @@ export function mirrorTrialRequestOrigin(request: Request, env: Env = process.en
   return origin && request.headers.get("host") === new URL(origin).host ? origin : null;
 }
 
+/**
+ * 링크 미리보기 og:image 절대 주소의 출처(REDESIGN-01 3장): 늘 「그 요청이 들어온 주소」 — 운영은 gyeolreport.com(www 포함), 시험 서버는 터널 주소, 로컬 확인은 localhost · 127.0.0.1.
+ * 예전에는 루트 layout의 metadataBase(https://gyeolreport.com)가 붙어, 시험 서버 링크의 미리보기가 운영(관문 닫힘 → 404)을 가리켜 카카오에 빈 회색 그림이 떴다(now-10).
+ * 그 밖의 Host(알 수 없는 주소)는 받지 않고 운영 주소로 둔다(Host 헤더로 다른 곳을 가리키게 하지 못하게).
+ */
+export function mirrorRequestOrigin(host: string | null, proto: string | null, env: Env = process.env): string {
+  const h = (host ?? "").toLowerCase();
+  if (/^(www\.)?gyeolreport\.com$/.test(h)) return `https://${h}`;
+  const trial = mirrorTrialOrigin(env);
+  if (trial && h === new URL(trial).host) return trial;
+  if ((env.NODE_ENV === "development" || mirrorTrialMode(env)) && /^(localhost|127\.0\.0\.1)(:\d{2,5})?$/.test(h)) return `${proto === "https" ? "https" : "http"}://${h}`;
+  return "https://gyeolreport.com";
+}
+
 /** 로그인 화면의 시험 계정 고르기(시험 모드 주소에서만 보인다). as는 /dev/v5-login?as= 값(p6e-<as>@gyeol.local), "new"는 매번 새 계정. next가 있으면 그리로(기존 회원은 내 계정 → 서재). */
 export const MIRROR_TRIAL_ACCOUNTS: readonly { as: string; label: string; next?: string }[] = [
   { as: "new", label: "새 계정으로 처음부터" },

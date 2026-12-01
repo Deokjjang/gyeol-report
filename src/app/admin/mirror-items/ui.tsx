@@ -15,7 +15,6 @@ export function ItemStatsView({ input, capped }: { input: ItemStatsInput; capped
   if (!input.self.length && !input.answers.length) return <p className={styles.note} data-mirror-items-empty="no-data">아직 데이터 없음 — 내 답 · 친구 답이 하나도 없어요.</p>;
   const lopsided = s.items.filter(x => x.self.flag === "flag" || x.friend.flag === "flag");
   const loose = s.items.filter(x => x.corr.flag === "flag");
-  const skippy = s.items.filter(x => x.friend.skipFlag === "flag");
   const tight = s.pairs.filter(p => p.flag === "flag");
   const weak = s.facets.filter(f => f.flag === "flag");
   const humor = s.items.filter(x => x.facet === "tease" || x.facet === "selfdp");
@@ -46,11 +45,6 @@ export function ItemStatsView({ input, capped }: { input: ItemStatsInput; capped
         <h2>② 같은 면의 다른 문항과 따로 노는 문항 → 교체 후보</h2>
         <p className={styles.note}>내 답 레벨 ↔ 같은 면 나머지 4문항 레벨 합의 상관 r(그 면 5문항을 다 답한 사람). r {R.lowCorrelation} 미만이면 다른 걸 재고 있다는 뜻.</p>
         <FlagList rows={loose} empty="없어요." render={x => <Badge alert>r {r2(x.corr.r)} · {x.corr.n}명</Badge>} />
-      </section>
-      <section className={styles.section} data-check="skip">
-        <h2>③ 친구의 「잘 모르겠어요」가 {Math.round(R.skipShare * 100)}% 넘는 문항 → 교체 후보</h2>
-        <p className={styles.note}>밖에서 안 보이는 행동. 그 문항에 들어온 친구 답 전체 중 건너뜀 비율.</p>
-        <FlagList rows={skippy} empty="없어요." render={x => <Badge alert>건너뜀 {pct(x.friend.skipShare)} · {x.friend.skips}/{x.friend.total}</Badge>} />
       </section>
       <section className={styles.section} data-check="facet-pairs">
         <h2>④ 면끼리 상관 {R.facetCorrelation} 초과 → 문항 교체</h2>
@@ -89,7 +83,7 @@ export function ItemStatsView({ input, capped }: { input: ItemStatsInput; capped
                 <div className={styles.meta}><span>A {x.a}</span><span>B {x.b}</span></div>
                 <div className={styles.badges}>
                   <LeanBadge who="나" l={x.self} unit="명" />
-                  {x.friendAsked ? <><LeanBadge who="친구" l={x.friend} unit="개" /><FlagBadge flag={x.friend.skipFlag} label={`건너뜀 ${pct(x.friend.skipShare)} · ${x.friend.skips}/${x.friend.total}`} /></> : null}
+                  {x.friendAsked ? <LeanBadge who="친구" l={x.friend} unit="개" /> : null}
                   <FlagBadge flag={x.corr.flag} label={`면 상관 r ${r2(x.corr.r)} · ${x.corr.n}명`} />
                 </div>
               </li>

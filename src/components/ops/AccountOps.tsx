@@ -88,16 +88,19 @@ export function MarketingPanel({ base = "/auth" }: { base?: string }) {
 
 /** 회원 탈퇴: 먼저 "열람이 불가해진다"를 알리고, '탈퇴'를 입력해야 진행된다. */
 /** extra: 화면마다 더 알릴 줄(새 내 계정은 「남이 본 나」 데이터 처리). 없으면 기존 /account 그대로. */
-export function WithdrawPanel({ base = "/auth", onDone, extra = [] }: { base?: string; onDone: () => void; extra?: readonly string[] }) {
-  const [open, setOpen] = useState(false), [books, setBooks] = useState<number | null>(null), [confirm, setConfirm] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
-  async function start() { setOpen(true); try { const r = await fetch(`${base}/withdraw`, { cache: "no-store" }); const b = await r.json(); setBooks(r.ok ? Number(b.books ?? 0) : null); } catch { setBooks(null); } }
+/** tone="ink" · openNow: 새 내 계정(/me) 설정 줄 「탈퇴」에서 바로 펼친 어두운 모양(기본은 기존 /account 흰 모양 그대로). */
+export function WithdrawPanel({ base = "/auth", onDone, extra = [], tone = "paper", openNow = false, onCancel }: { base?: string; onDone: () => void; extra?: readonly string[]; tone?: "paper" | "ink"; openNow?: boolean; onCancel?: () => void }) {
+  const [open, setOpen] = useState(openNow), [books, setBooks] = useState<number | null>(null), [confirm, setConfirm] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const loadBooks = () => fetch(`${base}/withdraw`, { cache: "no-store" }).then(async r => { const b = await r.json(); setBooks(r.ok ? Number(b.books ?? 0) : null); }).catch(() => setBooks(null));
+  async function start() { setOpen(true); await loadBooks(); }
   async function submit() {
     if (confirm !== "탈퇴" || busy) return;
     setBusy(true); setError("");
     try { const r = await fetch(`${base}/withdraw`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ confirm }) }); const b = await r.json(); if (!r.ok) { setError(b.error ?? "탈퇴하지 못했어요."); return; } onDone(); }
     catch { setError("탈퇴하지 못했어요. 다시 시도해 주세요."); } finally { setBusy(false); }
   }
-  return <div className={s.danger} data-withdraw>
+  useEffect(() => { if (openNow) void loadBooks(); }, [openNow]); // eslint-disable-line react-hooks/exhaustive-deps -- 펼친 채로 열 때 한 번만
+  return <div className={tone === "ink" ? `${s.danger} ${s.ink}` : s.danger} data-withdraw>
     {!open ? <button type="button" className={`${s.button} ${s.link}`} onClick={() => void start()}>회원 탈퇴</button> : <>
       <b>탈퇴하기 전에 확인해 주세요</b>
       <ul>
@@ -108,7 +111,7 @@ export function WithdrawPanel({ base = "/auth", onDone, extra = [] }: { base?: s
         {extra.map(x => <li key={x}>{x}</li>)}
       </ul>
       <label className={s.form}>확인을 위해 &apos;탈퇴&apos;를 입력해 주세요<input type="text" value={confirm} onChange={e => setConfirm(e.target.value)} /></label>
-      <div className={s.actions}><button type="button" className={`${s.button} ${s.dark}`} disabled={confirm !== "탈퇴" || busy} onClick={() => void submit()}>탈퇴하기</button><button type="button" className={s.button} onClick={() => { setOpen(false); setConfirm(""); }}>취소</button></div>
+      <div className={s.actions}><button type="button" className={`${s.button} ${s.dark}`} disabled={confirm !== "탈퇴" || busy} onClick={() => void submit()}>탈퇴하기</button><button type="button" className={s.button} onClick={() => { setOpen(false); setConfirm(""); onCancel?.(); }}>취소</button></div>
       {error ? <p className={s.message} role="alert">{error}</p> : null}
     </>}
   </div>;

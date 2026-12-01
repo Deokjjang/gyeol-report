@@ -2,7 +2,7 @@
 // 켜졌을 때 더 받는 것은 터널 주소 한 개뿐이고, 꺼져 있으면 기존 출처 검사 결과가 그대로다.
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MIRROR_TRIAL_OPEN_PATHS, mirrorTrialCaddyfile, mirrorTrialMode, mirrorTrialOrigin, onTrialHost } from "../../../src/lib/mirror/trial";
+import { MIRROR_TRIAL_OPEN_PATHS, mirrorRequestOrigin, mirrorTrialCaddyfile, mirrorTrialMode, mirrorTrialOrigin, onTrialHost } from "../../../src/lib/mirror/trial";
 import { FRIEND_ROUTES } from "../../../src/lib/mirror/friend";
 import { mirrorRootEnabled, mirrorRoutesEnabled } from "../../../src/lib/mirror/gate";
 import { isPublicSameOrigin, publicRequestOrigin } from "../../../src/lib/account/origin";
@@ -96,5 +96,20 @@ describe("시험 서버 비밀번호는 주인 쪽에만(덕짱 5 답 2)", () =>
     expect(c.match(/basic_auth/g)).toHaveLength(1);
     expect(c).toContain(`header_down Location "^https?://(localhost|127\\.0\\.0\\.1):3460" "${TUNNEL}"`);
     expect(c).toContain("bind 127.0.0.1");
+  });
+});
+
+describe("링크 미리보기 og:image 출처(REDESIGN-01 3장 — 회색 그림 원인)", () => {
+  const trial = { MIRROR_LOCAL_TRIAL: "1", NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321", MIRROR_TRIAL_ORIGIN: "https://quiet-river-1234.trycloudflare.com" };
+  it("운영은 요청 주소(gyeolreport.com · www), 시험 서버는 터널 주소, 로컬 확인은 localhost — 그 밖의 Host는 운영 주소", () => {
+    expect(mirrorRequestOrigin("gyeolreport.com", "https", {})).toBe("https://gyeolreport.com");
+    expect(mirrorRequestOrigin("www.gyeolreport.com", null, {})).toBe("https://www.gyeolreport.com");
+    expect(mirrorRequestOrigin("quiet-river-1234.trycloudflare.com", "https", trial)).toBe("https://quiet-river-1234.trycloudflare.com");
+    expect(mirrorRequestOrigin("other-5678.trycloudflare.com", "https", trial)).toBe("https://gyeolreport.com");
+    expect(mirrorRequestOrigin("localhost:3100", "http", { NODE_ENV: "development" })).toBe("http://localhost:3100");
+    expect(mirrorRequestOrigin("127.0.0.1:3470", null, trial)).toBe("http://127.0.0.1:3470");
+    expect(mirrorRequestOrigin("localhost:3100", "http", { NODE_ENV: "production" })).toBe("https://gyeolreport.com");
+    expect(mirrorRequestOrigin("evil.example", "https", { NODE_ENV: "development" })).toBe("https://gyeolreport.com");
+    expect(mirrorRequestOrigin(null, null, {})).toBe("https://gyeolreport.com");
   });
 });

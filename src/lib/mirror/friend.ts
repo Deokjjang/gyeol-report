@@ -205,11 +205,10 @@ async function answerOne(ctx: FriendCtx, owner: OwnerRow, ownerDevice: boolean):
 
 /** 주인 쪽 전체 일치율(하늘 · 기록 · 카드에서 쓴다): 주인 기기 · 무효 제외. */
 export const ownerAgreement = (self: SelfAnswers, board: readonly BoardSession[]): number | null => overallAgreement(self, board);
-/** 하늘 안내 한 줄(SPEC 「하늘」 표). */
-export function skyGuide(receiving: boolean, answers: number, remaining: number): string {
+/** 하늘 아래 안내 한 줄(REDESIGN-01 5.4): 「많이 받을수록 더 정확해져요」는 친구 답 17개 전까지만(그 뒤에는 없음). 답 받기를 껐으면 그 상태 한 줄. */
+export function skyGuide(receiving: boolean, answers: number): string | null {
   if (!receiving) return "지금은 답을 받지 않고 있어요.";
-  if (answers === 0) return "가까운 사람 2~3명이면 충분해요. 85개가 모이면 비교 분석이 열려요.";
-  return remaining > 0 ? `비교 분석까지 ${remaining}개` : "많이 받을수록 더 정확해져요.";
+  return answers < ROUND_SIZE ? "많이 받을수록 더 정확해져요" : null;
 }
 
 /**
@@ -253,6 +252,6 @@ export function skyView(self: SelfAnswers, board: readonly BoardSession[], seenA
   const st = openState(counted);
   // 전체 일치: 친구 답 17개부터(공유 카드 · 보고서와 같은 시점).
   const agreement = st.words ? overallAgreement(self, counted) : null;
-  return { friends, answers: st.answers, remaining: st.remaining, full: st.full, agreement: agreement === null ? null : Math.round(agreement), guide: skyGuide(receiving, st.answers, st.remaining) };
+  return { friends, answers: st.answers, remaining: st.remaining, full: st.full, agreement: agreement === null ? null : Math.round(agreement), guide: skyGuide(receiving, st.answers) };
 }
 export type SkyView = ReturnType<typeof skyView>;

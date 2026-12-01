@@ -6,6 +6,7 @@ import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
 import { answerCounts, pickRound, type Answer, type Closeness, type FriendSession, type Level } from "../../../src/lib/mirror/measure";
 import { cardFace, previewPath, previewVersion, sceneText, type CardState } from "../../../src/lib/mirror/card";
 import { galaxySvg } from "../../../src/lib/mirror/galaxy";
+import { skySvg } from "../../../src/lib/mirror/ogSky";
 import { buildReport, cardState, fixQuoteJosa, overlap, relOf, issueDue, issueHead, reportLines, reportProblems, reportToText, slotPath, STALE_LINE, type Report } from "../../../src/lib/mirror/report";
 
 type P = Partial<Record<FacetId, number>>;
@@ -230,12 +231,12 @@ describe("호 발행", () => {
 
 describe("공유 카드(D6)", () => {
   const face = (state: CardState, extra: Partial<Parameters<typeof cardFace>[0]> = {}) => cardFace({ handle: "minji.k", state, showCount: false, line: null, ...extra });
-  it("단계별 큰 글씨 / 작은 글씨: 친구 답 전 이름 / 「내가 본 나」 · 일치 68% / 「일치」 · 비교 분석 뒤 이름 두 줄 / 「68% 일치」", () => {
+  it("단계별 큰 글씨 / 작은 글씨: 친구 답 전 이름 / 「내가 본 나」 · 68% / 「싱크로율」 · 비교 분석 뒤 이름 두 줄 / 「68% 싱크로율」(REDESIGN-01 5.6)", () => {
     expect(face({ selfName: "설명은 세 줄까지만 듣는 몽상가", othersName: null, agreement: null, friends: 0 })).toMatchObject({ big: ["설명은 세 줄까지만 듣는 몽상가"], labels: null, small: "내가 본 나", count: null });
-    expect(face({ selfName: "A", othersName: null, agreement: 68, friends: 2 })).toMatchObject({ big: ["68%"], small: "일치" });
-    expect(face({ selfName: "A", othersName: "B", agreement: 68, friends: 6 })).toMatchObject({ big: ["A", "B"], labels: ["내가 본 나", "남이 본 나"], small: "68% 일치" });
+    expect(face({ selfName: "A", othersName: null, agreement: 68, friends: 2 })).toMatchObject({ big: ["68%"], small: "싱크로율" });
+    expect(face({ selfName: "A", othersName: "B", agreement: 68, friends: 6 })).toMatchObject({ big: ["A", "B"], labels: ["내가 본 나", "남이 본 나"], small: "68% 싱크로율" });
     const all = JSON.stringify([face({ selfName: "A", othersName: null, agreement: null, friends: 0 }), face({ selfName: "A", othersName: "B", agreement: 68, friends: 6 })]);
-    for (const gone of ["?%", "싱크로율", "×", "별 하나", "단계"]) expect(all).not.toContain(gone);
+    for (const gone of ["?%", "일치", "×", "별 하나", "단계"]) expect(all).not.toContain(gone);
   });
   it("한마디 기본 「나는 어떤 사람이야?」 · 친구 수는 스위치를 켜고 친구가 있을 때만 · 주소는 gyeolreport.com/@아이디", () => {
     const st: CardState = { selfName: "A", othersName: null, agreement: 70, friends: 3 };
@@ -272,16 +273,40 @@ describe("공유 카드(D6)", () => {
     const v = previewVersion(base);
     expect(previewVersion({ ...base })).toBe(v);
     for (const x of [{ state: { ...st, agreement: 71 } }, { state: { ...st, selfName: "B" } }, { state: { ...st, othersName: "C" } }, { line: "나 어때?" }, { showCount: true }, { receiving: false }]) expect(previewVersion({ ...base, ...x }), JSON.stringify(x)).not.toBe(v);
-    // 스위치가 꺼져 있으면 친구 수는 미리보기에 없으니 주소도 그대로 · 한마디는 정리한 값으로.
-    expect(previewVersion({ ...base, state: { ...st, friends: 9 } })).toBe(v);
+    // 미리보기 그림(4판)은 친구 은하를 모두 그리므로 친구 수가 바뀌면 스위치와 상관없이 주소도 바뀐다 · 한마디는 정리한 값으로.
+    expect(previewVersion({ ...base, state: { ...st, friends: 9 } })).not.toBe(v);
     expect(previewVersion({ ...base, line: "  나 어때? " })).toBe(previewVersion({ ...base, line: "나 어때?" }));
     expect(previewVersion({ ...base, receiving: false })).toBe(previewVersion({ ...base, state: { ...st, agreement: 10 }, line: "x", receiving: false }));
     expect(previewPath("minji.k", v)).toBe(`/api/mirror/og/minji.k?v=${v}`);
   });
-  it("링크 미리보기 은하: 같은 시드면 같은 그림 · 별 수만큼 점", () => {
+  it("링크 미리보기 은하: 같은 시드면 같은 그림 · 별 수만큼 원(네모 없음)", () => {
     const a = galaxySvg(123, 560, { count: 400 }), b = galaxySvg(123, 560, { count: 400 });
     expect(a).toBe(b);
     expect(a).not.toBe(galaxySvg(124, 560, { count: 400 }));
-    expect(a.match(/<rect /g)!.length).toBeGreaterThanOrEqual(400);
+    expect(a.match(/<circle /g)!.length).toBeGreaterThanOrEqual(400);
+    expect(a).not.toContain("<rect ");
+  });
+});
+
+describe("링크 미리보기 「내 하늘」 그림(REDESIGN-01 3장)", () => {
+  const sky = (n: number) => Array.from({ length: n }, (_, i) => ({ key: `f${i}`, seed: 1000 + i * 7919, stage: 1 + (i % 5), group: i % 3, agree: i % 4 ? 40 + (i * 7) % 55 : null, answered: 17 * (1 + (i % 3)) }));
+  it("요소 6,000개 이하 · 별은 원(네모는 바탕 하나뿐) · 그라데이션은 색마다 하나 · 같은 값이면 같은 그림", () => {
+    for (const n of [0, 5, 40, 120]) {
+      const { svg, elements } = skySvg({ galaxySeed: 4242, friends: sky(n) });
+      expect(elements).toBeLessThanOrEqual(6000);
+      expect((svg.match(/<(circle|ellipse|rect) /g) ?? []).length).toBeLessThanOrEqual(6001);
+      expect(svg.match(/<rect /g)).toHaveLength(1);
+      expect(svg.match(/<circle /g)!.length).toBeGreaterThan(900);
+      const grads = svg.match(/<radialGradient id="c\d+"/g)!.length;
+      expect(grads).toBe(new Set(svg.match(/url\(#c\d+\)/g)).size);
+      expect(svg).toContain('width="1200" height="630"');
+      expect(skySvg({ galaxySeed: 4242, friends: sky(n) }).svg).toBe(svg);
+    }
+  });
+  it("친구 은하는 하늘과 같은 배치(skyLayout) — 앞 친구 값이 바뀌어도 그림 속 다른 친구 자리는 그대로", () => {
+    const a = skySvg({ galaxySeed: 9, friends: sky(12) }).svg, b = skySvg({ galaxySeed: 9, friends: sky(12).map((f, i) => (i === 0 ? { ...f, answered: 85, agree: 99 } : f)) }).svg;
+    const pos = (svg: string) => [...svg.matchAll(/<ellipse cx="([\d.]+)" cy="([\d.]+)" rx="[\d.]+" ry="[\d.]+" fill="url\(#c\d+\)" opacity="0.75"/g)].map(m => `${m[1]},${m[2]}`).sort();
+    expect(pos(a).length).toBeGreaterThan(0);
+    expect(pos(b)).toEqual(pos(a));
   });
 });

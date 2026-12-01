@@ -236,10 +236,12 @@ describe("친구 흐름", () => {
     expect(keyedHex("rate", "1.2.3.4", { REPORT_ADMIN_SECRET: "a" })).not.toBe(keyedHex("rate", "1.2.3.4", { REPORT_ADMIN_SECRET: "b" }));
   });
   it("하늘 안내 한 줄(설계본 표)", () => {
-    expect(skyGuide(true, 0, 85)).toBe("가까운 사람 2~3명이면 충분해요. 85개가 모이면 비교 분석이 열려요.");
-    expect(skyGuide(true, 20, 34)).toBe("비교 분석까지 34개");
-    expect(skyGuide(true, 90, 0)).toBe("많이 받을수록 더 정확해져요.");
-    expect(skyGuide(false, 90, 0)).toBe("지금은 답을 받지 않고 있어요.");
+    // REDESIGN-01 5.4: 「많이 받을수록 더 정확해져요」는 친구 답 17개 전까지만.
+    expect(skyGuide(true, 0)).toBe("많이 받을수록 더 정확해져요");
+    expect(skyGuide(true, 16)).toBe("많이 받을수록 더 정확해져요");
+    expect(skyGuide(true, 17)).toBeNull();
+    expect(skyGuide(true, 90)).toBeNull();
+    expect(skyGuide(false, 90)).toBe("지금은 답을 받지 않고 있어요.");
     expect(MAIN_QUESTIONS).toHaveLength(85);
   });
 
@@ -259,7 +261,7 @@ describe("친구 흐름", () => {
     expect(v.friends[1]).toMatchObject({ stageName: "성단", agree: null, line: null, arrived: true });
     expect(v.agreement).toBeNull();
     expect(JSON.stringify(v)).not.toMatch(/secret|closeness|2026-|\d+점/);
-    expect(v.guide).toBe("비교 분석까지 75개");
+    expect(v.guide).toBe("많이 받을수록 더 정확해져요"); // 친구 답 10개(17개 전)
     const more = [...board, { id: "secret-c", closeness: 2 as const, ownerDevice: false, galaxySeed: 9, words: null, endedAt: null, asked: 17, answers: [...of("emp", 3), ...of("trust", 3), ...of("plan", 3, 2)] }];
     const w = skyView(self, more, "2026-11-30T00:00:00Z", true);
     expect(w.friends.map(f => f.agree)).toEqual([null, null, 100]);

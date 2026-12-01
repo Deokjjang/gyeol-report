@@ -347,8 +347,10 @@ export function galaxyGlow(p: GalaxyParams): GlowLayer & { axis: number; outer: 
 
 /** 나만 아는 나 15문항을 끝내면 생기는 안쪽 빛무리 층(엷은 점 고리, 은하 좌표 반지름 0.26 둘레). */
 export function innerHalo(p: GalaxyParams, count = 260): Star[] {
-  const r = seededRandom(hash32(`halo:${p.seed}`)), proj = projector(p), out: Star[] = [];
+  const r = seededRandom(hash32(`halo:${p.seed}`)), proj = projector(p), out: Star[] = [], g = () => (r() + r() + r() + r() - 2) * 1.7320508;
   for (let i = 0; i < count; i++) {
+    // 타원은 고리 대신 핵 둘레 빛무리(7.10 — 타원 은하에 점 고리가 보이면 안 된다, galaxyMesh setHalo와 같은 모양).
+    if (p.kind === "elliptical") { const [x, y, z] = proj(g() * 0.13, g() * 0.13 * p.flat, 0); out.push({ x, y, z, size: 1.4, alpha: 0.08 + r() * 0.08, cx: 0, cy: 0, css: "rgb(255,232,196)", dust: false }); continue; }
     const a = r() * Math.PI * 2, rad = 0.26 + (r() - 0.5) * 0.12, [x, y, z] = proj(Math.cos(a) * rad, Math.sin(a) * rad, 0);
     out.push({ x, y, z, size: 0.55, alpha: 0.25 + r() * 0.2, cx: 0, cy: 0, css: "rgb(255,244,226)", dust: false });
   }
@@ -398,21 +400,49 @@ export const SKY_DRAW_MAX = 100;
  * 링크 미리보기 · 모아 보기용 은하 SVG(서버 next/og가 그린다): 같은 입자 · 같은 빛번짐. 사진은 쓰지 않는다.
  * px = 별 크기 배율(카드 · 미리보기는 하늘보다 크게 그려 별도 그만큼 키운다).
  */
-export function galaxySvg(seed: number, size: number, opts: { count?: number; px?: number } = {}): string {
-  const p = galaxyParams(seed), half = size / 2, radius = half * 0.9, px = opts.px ?? size / 300, g = galaxyGlow(p);
-  const rects = galaxyStars(p, 5, opts.count ?? 2800).map(s => {
-    const w = +(s.size * px).toFixed(2), x = +(half + s.x * radius - w / 2).toFixed(1), y = +(half + s.y * radius - w / 2).toFixed(1);
-    return `<rect x="${x}" y="${y}" width="${w}" height="${w}" fill="${s.css}" fill-opacity="${Math.min(1, s.alpha).toFixed(2)}"/>`;
-  });
-  const deg = +(p.pa * 180 / Math.PI).toFixed(1), defs: string[] = [], ellipses: string[] = [];
-  for (const [id, layer, stops] of [["o", g.outer, OUTER_STOPS], ["g", g, GLOW_STOPS]] as const) {
-    if (!layer) continue;
-    const [r0, g0, b0] = layer.rgb, R = +(layer.radius * radius).toFixed(1), ry = +(R * g.axis).toFixed(1);
-    defs.push(`<radialGradient id="${id}">${stops.map(([o, k]) => `<stop offset="${o}" stop-color="rgb(${r0},${g0},${b0})" stop-opacity="${(layer.alpha * k).toFixed(3)}"/>`).join("")}</radialGradient>`);
-    ellipses.push(`<ellipse cx="${half}" cy="${half}" rx="${R}" ry="${ry}" fill="url(#${id})" transform="rotate(${deg} ${half} ${half})"/>`);
+/**
+ * SVG 칠(3장 og:image · 미리보기): 별은 <circle>에 원형 그라데이션 칠, 그라데이션은 색마다 defs 하나를 같이 쓴다(색은 채널마다 SVG_STEP 단계로 묶는다). 네모 없음.
+ * 같은 SvgPaint로 여러 은하 · 배경을 그리면 defs가 한 벌로 모인다.
+ */
+export const SVG_STEP = 24;
+export class SvgPaint {
+  readonly defs: string[] = [];
+  private readonly ids = new Map<string, string>();
+  /** css = "rgb(r,g,b)". 같은 묶음 색이면 같은 id. */
+  grad(css: string, soft = false): string {
+    const m = /rgb\((\d+),(\d+),(\d+)\)/.exec(css), q = (v: string) => Math.min(255, Math.round(Number(v) / SVG_STEP) * SVG_STEP);
+    const key = `${m ? `${q(m[1])},${q(m[2])},${q(m[3])}` : "255,255,255"}${soft ? "s" : ""}`;
+    let id = this.ids.get(key);
+    if (!id) {
+      id = `c${this.ids.size}`; this.ids.set(key, id);
+      const c = `rgb(${key.replace(/s$/, "")})`;
+      this.defs.push(soft ? `<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity="0.9"/><stop offset="0.5" stop-color="${c}" stop-opacity="0.35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`
+        : `<radialGradient id="${id}"><stop offset="0" stop-color="${c}"/><stop offset="0.3" stop-color="${c}" stop-opacity="0.75"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`);
+    }
+    return id;
   }
-  // 바깥 헤일로는 별 아래, 중심 빛은 별 위(캔버스는 둘 다 밝게 겹치기라 순서 차이가 작다).
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><defs>${defs.join("")}</defs>${g.outer ? ellipses[0] : ""}${rects.join("")}${ellipses[ellipses.length - 1]}</svg>`;
+  /** 은하 하나(가운데 cx · cy, 반지름 radius px): 바깥 헤일로 → 별 · 먼지(원) → 중심 빛번짐. 요소 수 = 별 수 + 2. */
+  galaxy(p: GalaxyParams, cx: number, cy: number, radius: number, o: { count?: number; px?: number; stage?: number; halo?: boolean } = {}): string {
+    const px = o.px ?? radius / 135, g = galaxyGlow(p), stars = [...galaxyStars(p, o.stage ?? 5, o.count ?? 2800), ...(o.halo ? innerHalo(p) : [])];
+    const circles = stars.map(st => {
+      const r = +Math.max(0.6, st.size * px * 1.7).toFixed(2), x = +(cx + st.x * radius).toFixed(1), y = +(cy + st.y * radius).toFixed(1);
+      return `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${this.grad(st.css)})" opacity="${Math.min(1, st.alpha * (st.dust ? 1 : 1.15)).toFixed(2)}"/>`;
+    });
+    const deg = +(p.pa * 180 / Math.PI).toFixed(1), glow: string[] = [];
+    for (const [layer, stops] of [[g.outer, OUTER_STOPS], [g, GLOW_STOPS]] as const) {
+      if (!layer) { glow.push(""); continue; }
+      const id = `g${this.defs.length}`, [r0, g0, b0] = layer.rgb, R = +(layer.radius * radius).toFixed(1), ry = +(R * g.axis).toFixed(1);
+      this.defs.push(`<radialGradient id="${id}">${stops.map(([o2, k]) => `<stop offset="${o2}" stop-color="rgb(${r0},${g0},${b0})" stop-opacity="${(layer.alpha * k).toFixed(3)}"/>`).join("")}</radialGradient>`);
+      glow.push(`<ellipse cx="${cx}" cy="${cy}" rx="${R}" ry="${ry}" fill="url(#${id})" transform="rotate(${deg} ${cx} ${cy})"/>`);
+    }
+    // 바깥 헤일로는 별 아래, 중심 빛은 별 위.
+    return `${glow[0]}${circles.join("")}${glow[1]}`;
+  }
+}
+export function galaxySvg(seed: number, size: number, opts: { count?: number; px?: number } = {}): string {
+  const p = galaxyParams(seed), half = size / 2, paint = new SvgPaint();
+  const body = paint.galaxy(p, half, half, half * 0.9, { count: opts.count, px: opts.px ?? size / 300 });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><defs>${paint.defs.join("")}</defs>${body}</svg>`;
 }
 
 function oklchToRgb(L: number, C: number, hDeg: number): [number, number, number] {

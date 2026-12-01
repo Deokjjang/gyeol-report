@@ -1,6 +1,8 @@
 import { bookExperiencePublicEnabled } from "../lib/book/publicGate";
 import { mirrorRootEnabled } from "../lib/mirror/gate";
 import { MirrorEntry } from "../components/mirror/MirrorEntry";
+import { DEFAULT_VIEWPORT, MIRROR_VIEWPORT } from "../lib/mirror/viewport";
+import type { Viewport } from "next";
 import { BookHomeRoute } from "../components/book/BookRoutes";
 import Link from "next/link";
 import { REPORT_PRICE_LABEL_KO } from "../lib/payment/reportProductCatalog";
@@ -13,6 +15,8 @@ import styles from "./home.module.css";
 
 /** AM: 판매 상태(대운·세운 시각 관문)가 정적 화면에 굳지 않게 60초마다 다시 그린다(ops/config FORTUNE_SALES_OPEN_AT). */
 export const revalidate = 60;
+/** "/"가 「남이 본 나」일 때(정식 공개)만 그 viewport(5.7), 아니면 지금 책 홈 그대로. */
+export function generateViewport(): Viewport { return mirrorRootEnabled() ? MIRROR_VIEWPORT : DEFAULT_VIEWPORT; }
 
 export default function Home() {
   // 「남이 본 나」(명령 3/3): root 관문(정식 공개)이 열려 있으면 "/"는 이 서비스. 기존 책 홈은 /products(같은 BookHomeRoute · 이벤트 팝업 · 판매 시각 관문)로 간다.

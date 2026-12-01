@@ -1,18 +1,21 @@
 "use client";
 /**
- * 공유 시트(SPEC 「공유」, 2026-11-29 왼쪽 시안): 위에서 아래로 「내 은하 | 내 사진」 알약 → 카드(9:16) → 큰 주 버튼 「스토리에 공유」 + 닫기 →
- *  작은 줄(카카오톡 · 링크 복사 · 저장 · ⋯). 스토리를 못 쓰는 곳(인앱 브라우저 · 데스크톱)은 주 버튼이 「카카오톡으로 보내기」(덕짱 3 답 B).
- * 카드 위에서 ✎로 한마디(20자)를 바로 고치고, 카드 오른쪽 아래 작은 스위치 「친구 수」(기본 꺼짐). 어디로 보내든 같은 링크(/@아이디).
- * 카드 = 「내 하늘」 사진(REDESIGN-01 2장): 하늘 장면을 카메라만 바꿔 렌더한 그림(shot) 위에 글자 블록(cardText)을 2D로 합성한다(drawCard).
- * 사진은 이 기기 안에서만 쓰고 서버로 보내지 않는다(카카오 · 미리보기는 늘 은하 카드). 버튼 정리는 3장(R2).
+ * 공유 시트(REDESIGN-01 3장): 위에서 아래로 [내 하늘 | 내 사진] → 카드 미리보기(✎ 한마디 · 친구 수 스위치) → 큰 버튼 하나 → 작은 줄 → 닫기.
+ *  - 폰 기본 브라우저에서 그림 파일을 공유할 수 있으면(navigator.canShare({files})): 큰 버튼 「공유하기」 — 링크를 조용히 복사하고 폰 공유 창(카드 PNG + 한 줄)을 연다.
+ *    끝나면 「링크도 복사해 뒀어요 · 인스타 스토리에선 링크 스티커에 붙여 넣어요」. 작은 줄 「링크 복사 · 이미지 저장」.
+ *  - 아니면(인앱 · 데스크톱): 큰 버튼 「링크 복사」, 작은 줄 「이미지 저장」(운영 도메인에서 카카오 SDK가 준비됐을 때만 「카카오톡」을 더한다).
+ *    인앱이면 맨 위 한 줄 「브라우저로 열면 사진까지 한 번에 보낼 수 있어요 · 브라우저로 열기」.
+ *  「카카오톡으로 보내기」 · 「스토리」 · 「⋯」 버튼은 따로 두지 않는다.
+ * 카드 = 「내 하늘」 사진(2장): 하늘 장면을 카메라만 바꿔 렌더한 그림(shot) 위에 글자 블록(cardText)을 2D로 합성한다(drawCard). 사진은 이 기기 안에서만 쓰고 서버로 보내지 않는다.
  * 버튼을 누른 순간의 복사 · 공유는 await 없이 바로 부른다(아이폰 사파리는 기다린 뒤의 클립보드 · 공유를 막는다) — 카드 PNG는 미리 만들어 둔다.
  * 보고서 요약(이름 두 개) · 장면 하나도 같은 시트로(state · scene을 넘긴다. 장면 카드에는 한마디 · 친구 수가 없다).
  */
 import Script from "next/script";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { askTitle, cardFace, cardText, previewPath, previewVersion, SHARE_DESCRIPTION, type CardState } from "../../../lib/mirror/card";
+import { askTitle, cardFace, cardText, previewPath, previewVersion, shareDescription, type CardState } from "../../../lib/mirror/card";
 import { charCount, LINE_MAX, lineProblem, normalizeLine } from "../../../lib/mirror/profileRules";
-import { inAppBrowser } from "../../../lib/account/inAppBrowser";
+import { externalBrowserUrl, IN_APP_MENU_HINT, inAppBrowser } from "../../../lib/account/inAppBrowser";
+import { fillName } from "../../../lib/mirror/text";
 import { kakaoShareCard, type KakaoSdk } from "../../../lib/sharing/shareBrowser";
 import { copyText, linkHost, mirrorApi, myLink } from "../client";
 import { CARD_AVOID, CARD_H, CARD_W, drawCard, photoRect, type CardBox, type CardPhoto } from "./drawCard";
@@ -20,7 +23,7 @@ import s from "../mirror.module.css";
 
 declare global { interface Window { Kakao?: KakaoSdk } }
 const kakaoKey = process.env.NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY?.trim();
-/** 카카오 공유는 등록된 사이트 도메인에서만 된다(로컬 · 다른 주소에서는 SDK를 부르지 않고 「⋯」 공유로 넘긴다). */
+/** 카카오 공유는 등록된 사이트 도메인에서만 된다(로컬 · 다른 주소에서는 SDK를 부르지 않고 줄에서 뺀다). */
 const kakaoSite = () => !!kakaoKey && typeof location !== "undefined" && /(^|\.)gyeolreport\.com$/.test(location.hostname);
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 export type ShareSettings = { line: string | null; showCount: boolean };
@@ -55,12 +58,14 @@ export function ShareSheet(p: ShareSheetProps) {
     });
     return () => cancelAnimationFrame(id);
   }, []);
-  // 스토리: 폰 기본 브라우저에서 공유 창이 그림 파일을 받을 때만(인앱 · 데스크톱은 못 쓴다 → 주 버튼을 카카오톡으로).
-  const [storyOk] = useState(() => {
-    const ua = navigator.userAgent;
-    if (inAppBrowser(ua) || !/iPhone|iPad|Android/i.test(ua)) return false;
-    try { return !!navigator.canShare?.({ files: [new File([new Uint8Array([0])], "card.png", { type: "image/png" })] }); } catch { return false; }
+  // 「공유하기」: 폰 기본 브라우저에서 공유 창이 그림 파일을 받을 때만(인앱 · 데스크톱은 못 쓴다 → 큰 버튼은 「링크 복사」).
+  const [env] = useState(() => {
+    const ua = navigator.userAgent, inApp = inAppBrowser(ua);
+    let files = false;
+    if (!inApp && /iPhone|iPad|Android/i.test(ua)) try { files = !!navigator.canShare?.({ files: [new File([new Uint8Array([0])], "card.png", { type: "image/png" })] }); } catch { files = false; }
+    return { inApp, ua, files };
   });
+  const [kakaoReady, setKakaoReady] = useState(() => typeof window !== "undefined" && !!window.Kakao);
 
   // 카드 그리기(글꼴이 준비된 뒤) + PNG 미리 만들기.
   const render = useCallback(() => {
@@ -95,32 +100,42 @@ export function ShareSheet(p: ShareSheetProps) {
     a.href = href; a.download = f0.name; document.body.appendChild(a); a.click(); a.remove();
     window.setTimeout(() => URL.revokeObjectURL(href), 4000);
   }
-  const shareText = scene ? `${scene.count}: ${scene.text}` : face.line;
+  // 공유 창 한 줄(3장): 「민지는 어떤 사람일까? 질문 17개로 알려 줘 주소」(조사는 받침에 맞춘다). 장면 카드는 근거 줄 · 장면 문장 + 주소.
+  const shareText = scene ? `${scene.count}: ${scene.text} ${url}` : `${fillName("{이름:은는} 어떤 사람일까? 질문 17개로 알려 줘", p.name)} ${url}`;
+  const DONE = "링크도 복사해 뒀어요 · 인스타 스토리에선 링크 스티커에 붙여 넣어요";
   // 아래 버튼 처리는 모두 클릭 안에서 동기로 시작한다(앞에 await 없음).
-  function story() {
+  function share() {
     void copyText(url);
-    p.say("링크를 복사했어요. 스토리에서 링크 스티커에 붙여 넣으세요.");
     const f0 = file();
-    if (f0 && navigator.canShare?.({ files: [f0] })) { void navigator.share({ files: [f0] }).catch(() => undefined); return; }
-    download(f0);
+    if (!f0) { p.say("카드를 만드는 중이에요. 잠시 뒤에 다시 눌러 주세요."); return; }
+    if (navigator.canShare?.({ files: [f0] })) {
+      void navigator.share({ files: [f0], text: shareText }).then(() => p.say(DONE), e => { if ((e as Error)?.name === "AbortError") p.say(DONE); else download(f0); });
+      return;
+    }
+    download(f0); p.say(DONE);
   }
   function kakao() {
     try {
       if (kakaoSite() && window.Kakao && !window.Kakao.isInitialized()) window.Kakao.init(kakaoKey!);
       if (kakaoSite() && window.Kakao?.isInitialized()) {
-        // 카드 이미지 = 서버가 그린 은하 카드(사진은 보내지 않는다) · 제목 「민지는 어떤 사람일까?」 · 버튼 「답하러 가기」.
-        window.Kakao.Share.sendDefault(kakaoShareCard({ title: scene ? shareText : askTitle(p.name), description: SHARE_DESCRIPTION, url } as Parameters<typeof kakaoShareCard>[0],
-          { imageUrl: new URL(previewPath(p.handle, previewVersion({ state: p.live, line: lineErr ? null : normalized || null, showCount, receiving: p.receiving })), location.origin).toString(), width: 1200, height: 630, button: "답하러 가기" }));
+        // 카드 이미지 = 서버가 그린 하늘 그림(사진은 보내지 않는다) · 제목 「민지는 어떤 사람일까?」 · 설명 = 링크 미리보기와 같은 값 · 버튼 「답하러 가기」.
+        const line = lineErr ? null : normalized || null;
+        window.Kakao.Share.sendDefault(kakaoShareCard({ title: scene ? `${scene.count}: ${scene.text}` : askTitle(p.name), description: shareDescription(line), url } as Parameters<typeof kakaoShareCard>[0],
+          { imageUrl: new URL(previewPath(p.handle, previewVersion({ state: p.live, line, showCount, receiving: p.receiving })), location.origin).toString(), width: 1200, height: 630, button: "답하러 가기" }));
         return;
       }
-    } catch { /* 아래 다른 앱으로 */ }
-    other();
-  }
-  function other() {
-    if (typeof navigator.share === "function") { void navigator.share({ url, text: shareText }).catch(e => { if ((e as Error)?.name !== "AbortError") void copyLink(); }); return; }
+    } catch { /* 아래 링크 복사로 */ }
     void copyLink();
   }
-  async function copyLink() { p.say(await copyText(url) ? "복사했어요" : "링크를 복사하지 못했어요"); }
+  async function copyLink() { p.say(await copyText(url) ? "링크를 복사했어요" : "링크를 복사하지 못했어요"); }
+  // 인앱: 기본 브라우저로 열면(넘김 토큰으로 로그인 그대로) 이 시트가 다시 열린다(?ask=1).
+  async function openBrowser() {
+    if (!env.inApp) return;
+    const r = await mirrorApi<{ path: string }>("handoff", { method: "POST", body: { next: `${location.pathname}?ask=1` } });
+    const target = r.ok ? new URL(r.data.path, location.origin).toString() : location.href, ext = externalBrowserUrl(env.inApp, env.ua, target);
+    if (ext) { location.href = ext; return; }
+    p.say(IN_APP_MENU_HINT[env.inApp]);
+  }
 
   // 사진: 고르기 · 끌어서 옮기기 · 두 손가락(또는 휠)으로 확대.
   async function pick(fl: FileList | null) {
@@ -151,9 +166,10 @@ export function ShareSheet(p: ShareSheetProps) {
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
   const canCount = !scene && p.state.friends > 0;
   return <section className={s.share} role="dialog" aria-label="공유" data-share-sheet={scene ? "scene" : p.state.othersName ? "full" : p.state.agreement !== null ? "agree" : "self"}>
-    {kakaoSite() ? <Script id="gyeol-kakao-sdk" src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.3/kakao.min.js" integrity="sha384-oroumrnFVE0xtgqyDZJARgERibXg2C28380uaUZz2kHDS5CR7tu20eGiOU6GkTpy" crossOrigin="anonymous" strategy="afterInteractive" /> : null}
+    {kakaoSite() ? <Script id="gyeol-kakao-sdk" src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.3/kakao.min.js" integrity="sha384-oroumrnFVE0xtgqyDZJARgERibXg2C28380uaUZz2kHDS5CR7tu20eGiOU6GkTpy" crossOrigin="anonymous" strategy="afterInteractive" onReady={() => setKakaoReady(true)} /> : null}
+    {env.inApp ? <p className={s.inAppLine} data-share-inapp>브라우저로 열면 사진까지 한 번에 보낼 수 있어요<button type="button" onClick={() => void openBrowser()} data-share-open-browser>브라우저로 열기</button></p> : null}
     <div className={s.pill} role="tablist" aria-label="카드 배경">
-      <button type="button" role="tab" aria-selected={mode === "galaxy"} className={cx(mode === "galaxy" && s.pillOn)} onClick={() => setMode("galaxy")} data-share-mode="galaxy">내 은하</button>
+      <button type="button" role="tab" aria-selected={mode === "galaxy"} className={cx(mode === "galaxy" && s.pillOn)} onClick={() => setMode("galaxy")} data-share-mode="galaxy">내 하늘</button>
       <button type="button" role="tab" aria-selected={mode === "photo"} className={cx(mode === "photo" && s.pillOn)} onClick={() => { if (photo) setMode("photo"); else fileInput.current?.click(); }} data-share-mode="photo">내 사진</button>
     </div>
     <input ref={fileInput} type="file" accept="image/*" hidden onChange={e => { void pick(e.target.files); e.target.value = ""; }} />
@@ -171,26 +187,14 @@ export function ShareSheet(p: ShareSheetProps) {
     </div>
     {lineErr ? <p className={s.shareErr} role="alert">{lineErr}</p> : null}
     {usePhoto ? <p className={s.shareNote} data-photo-note>사진은 이 기기 안에서만 카드에 합쳐져요.</p> : null}
-    {/* 주 버튼 하나 + 닫기(시안), 그 아래 작은 줄. 스토리를 못 쓰는 곳(인앱 · 데스크톱)은 주 버튼이 카카오톡. */}
-    <div className={s.shareMain}>
-      {storyOk ? <button type="button" className={s.sharePrimary} onClick={story} data-share="story" data-share-primary>스토리에 공유</button>
-        : <button type="button" className={s.sharePrimary} onClick={kakao} data-share="kakao" data-share-primary>카카오톡으로 보내기</button>}
-      <button type="button" className={s.shareClose} onClick={close} data-share-close>닫기</button>
-    </div>
-    <div className={s.shareRow}>
-      {storyOk ? <button type="button" onClick={kakao} data-share="kakao"><i><Icon k="kakao" /></i>카카오톡</button> : null}
-      <button type="button" onClick={() => void copyLink()} data-share="copy"><i><Icon k="link" /></i>링크 복사</button>
-      <button type="button" onClick={() => download(file())} data-share="save"><i><Icon k="save" /></i>저장</button>
-      <button type="button" onClick={other} data-share="more" aria-label="다른 앱"><i><Icon k="more" /></i><span aria-hidden="true">&nbsp;</span></button>
-    </div>
+    {/* 큰 버튼 하나 → 작은 줄 → 닫기(3장). */}
+    {env.files ? <button type="button" className={cx(s.cta, s.press)} onClick={share} data-share="share" data-share-primary>공유하기</button>
+      : <button type="button" className={cx(s.cta, s.press)} onClick={() => void copyLink()} data-share="copy" data-share-primary>링크 복사</button>}
+    <p className={s.shareMore} data-share-more>
+      {env.files ? <><button type="button" onClick={() => void copyLink()} data-share="copy">링크 복사</button><span aria-hidden="true">·</span></> : null}
+      <button type="button" onClick={() => download(file())} data-share="save">이미지 저장</button>
+      {!env.files && kakaoSite() && kakaoReady ? <><span aria-hidden="true">·</span><button type="button" onClick={kakao} data-share="kakao">카카오톡</button></> : null}
+    </p>
+    <button type="button" className={s.link} onClick={close} data-share-close style={{ alignSelf: "center", width: "auto" }}>닫기</button>
   </section>;
-}
-
-function Icon({ k }: { k: "story" | "kakao" | "link" | "save" | "more" }) {
-  const p = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
-  if (k === "story") return <svg {...p}><rect x="4" y="4" width="16" height="16" rx="5" /><circle cx="12" cy="12" r="3.6" /><circle cx="16.8" cy="7.2" r=".6" fill="currentColor" /></svg>;
-  if (k === "kakao") return <svg {...p} fill="currentColor" stroke="none"><path d="M12 4C7 4 3 7.1 3 11c0 2.4 1.6 4.5 4 5.8l-1 3.7 4-2.3c.6.1 1.3.2 2 .2 5 0 9-3.1 9-7.4S17 4 12 4Z" /></svg>;
-  if (k === "link") return <svg {...p}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>;
-  if (k === "save") return <svg {...p}><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>;
-  return <svg {...p} fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></svg>;
 }

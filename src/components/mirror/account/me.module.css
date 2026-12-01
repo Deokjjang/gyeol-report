@@ -1,37 +1,16 @@
-/* 새 내 계정(/me): 「남이 본 나」 어두운 화면 톤. 기존 서재 · 가입 정보 · 혜택 알림 · 탈퇴 부품은 원래 흰 바탕 디자인이라 흰 종이(paper) 안에 그대로 둔다. */
+/* 새 내 계정(/me) 설정 · 서재(REDESIGN-01 5.3): 줄 목록(mirror.module.css .list · .row)만 쓰고, 여기는 그 안 작은 조각. 색 · 크기는 .root 토큰 변수. */
 .root { overflow: hidden; }
-.home { text-decoration: none; color: var(--pearl); }
-.profile { display: flex; align-items: center; gap: 14px; padding: 4px 0; }
-.who { display: grid; gap: 2px; min-width: 0; flex: 1; }
-.who b { font-size: 17px; font-weight: 500; }
-.who span { font-size: 13px; color: var(--mist); }
-.who small { font-size: 12px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.edit { flex: none; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: none; font-size: 12px; cursor: pointer; }
-.star { display: grid; gap: 6px; padding: 16px; border-radius: 16px; border: 1px solid rgba(202, 215, 255, .35); background: radial-gradient(120% 140% at 0% 0%, rgba(202, 215, 255, .14), rgba(255, 255, 255, .02)); color: var(--pearl); text-decoration: none; }
-.star b { font-size: 16px; font-weight: 600; }
-.star span { font-size: 13px; line-height: 1.6; color: var(--mist); }
-.star small { font-size: 12px; color: var(--star); }
-.h { margin: 6px 0 -8px; font-size: 13px; font-weight: 500; color: var(--mist); }
-.h small { font-size: 11px; color: var(--faint); margin-left: 4px; font-weight: 400; }
-.paper { border-radius: 16px; background: #FFFFFF; color: #111111; padding: 18px 16px; color-scheme: light; font-family: var(--font); }
-.paper a { color: #111111; }
-.paperLink { margin: 8px 0 0; font-size: 14px; }
-.paperNote { margin: 8px 0 0; font-size: 12px; color: #777777; line-height: 1.6; }
-.readonly { min-height: 50px; display: flex; align-items: center; padding: 0 14px; border-radius: 12px; border: 1px dashed var(--line); font-size: 14px; color: var(--mist); }
-.notice { margin: 0; padding: 12px 14px; border-radius: 12px; background: rgba(255, 208, 138, .1); color: var(--gold); font-size: 13px; }
-/* 약관 동의 — 「전체 동의」 줄(기존 /account와 같다). */
-.all { font-weight: 700; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-/* 답 받기 스위치(D7): 줄 전체가 스위치. */
-.switchRow { cursor: pointer; }
-.switchRow input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.switchRow i { position: relative; flex: none; width: 44px; height: 26px; border-radius: 999px; background: rgba(255, 255, 255, .18); transition: background .25s var(--ease); }
-.switchRow i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--mist); transition: transform .25s var(--ease), background .25s var(--ease); }
-.switchRow input:checked + i { background: var(--pearl); }
-.switchRow input:checked + i::after { transform: translateX(18px); background: #000; }
-.switchRow input:focus-visible + i { outline: 1px solid var(--pearl); outline-offset: 2px; }
-.switchRow input:disabled + i { opacity: .5; }
-.confirm { cursor: default; flex-wrap: wrap; row-gap: 10px; padding-top: 14px; padding-bottom: 12px; }
+.who { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.who b { display: block; font-size: 17px; font-weight: 500; }
+.confirm { flex-wrap: wrap; row-gap: 8px; padding: 16px 0 8px; }
 .confirm > span:first-child { flex: 1 1 100%; line-height: 1.6; }
-.confirm > span:last-child { margin-left: auto; }
-.confirm button { height: 30px; margin-left: 6px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--pearl) !important; font-size: 12px; cursor: pointer; }
-.confirm button:first-child { background: var(--pearl); color: #000 !important; border-color: var(--pearl); }
+.confirmBtns { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.small { width: auto; padding: 0 24px; }
+.emailRow { gap: 8px; padding: 8px 0 16px; }
+.emailRow .small { flex: none; }
+.quiet { color: var(--faint); }
+.withdraw { padding: 16px 0; border-bottom: 1px solid var(--line); }
+/* 서재 안 책 목록: v5 Book 부품(LibraryHome)이라 원래 흰 바탕 모양 그대로 둔다(건드리지 않음 — 토큰 검사 예외, 보고서 참고). */
+.paper { border-radius: var(--r-card); background: #FFFFFF; color: #111111; padding: 16px; color-scheme: light; font-family: var(--font); }
+.paper a { color: #111111; }
+.paperLink { margin: 8px 0 0; font-size: 15px; }

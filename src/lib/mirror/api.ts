@@ -80,7 +80,8 @@ export function maskEmail(email: string | null): string | null {
 }
 /** 다른 브라우저로 넘어간 뒤 돌아갈 곳: 주인 화면(/ · /start · /me)만. 친구 흐름은 넘기지 않는다(인앱에서 끝내고, 다른 브라우저는 새 세션 — 덕짱 2-4 답). */
 export function safeMirrorNext(value: unknown): string {
-  return typeof value === "string" && /^\/(?:start|me)?$/.test(value) ? value : "/";
+  // ?ask=1 = 공유 시트를 열어 둔 채로(인앱 공유 시트의 「브라우저로 열기」, REDESIGN-01 3장). 그 밖의 쿼리는 받지 않는다.
+  return typeof value === "string" && /^\/(?:start|me)?$|^\/(?:start)?\?ask=1$/.test(value) ? value : "/";
 }
 /** 넘김이 같은 IP 조건에 걸렸을 때 돌아간 주소에 붙는 표시(?handoff=login): 로그인 화면이 「로그인해서 이어 하기」를 띄운다(조용히 실패하지 않는다). */
 export const HANDOFF_RELOGIN = ["handoff", "login"] as const;

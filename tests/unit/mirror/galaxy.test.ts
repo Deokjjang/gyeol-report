@@ -62,10 +62,13 @@ describe("절차적 은하", () => {
     // 가장 가까운 두 은하도 거리가 있다.
     const near = Math.min(...P.flatMap((a, i) => P.slice(i + 1).map(b => galaxyDistance(a, b))));
     expect(near).toBeGreaterThan(0.3);
-    // 하늘 · 카드 · 미리보기는 같은 계산: SVG 점 수 = 별 수(빛번짐 하나 더).
+    // 하늘 · 카드 · 미리보기는 같은 계산: SVG 원 수 = 별 수(빛번짐 타원은 따로). 별은 원 + 원형 그라데이션(색마다 defs 하나 공용), 네모 없음(3장).
     const svg = galaxySvg(P[0].seed, 300, { count: 500 });
-    expect(svg.match(/<rect /g)!.length).toBe(galaxyStars(P[0], 5, 500).length);
-    expect(svg).toContain("radialGradient");
+    expect(svg.match(/<circle /g)!.length).toBe(galaxyStars(P[0], 5, 500).length);
+    expect(svg).not.toContain("<rect ");
+    const grads = svg.match(/<radialGradient id="c\d+"/g)!.length, fills = new Set(svg.match(/url\(#c\d+\)/g));
+    expect(grads).toBe(fills.size);
+    expect(grads).toBeLessThan(80);
   });
   it("한 하늘 안 최대 다양성: 고른 시드는 무작위 시드보다 기존 은하와 멀고, 이웃과 같은 색이 없다", () => {
     const sky: number[] = [];

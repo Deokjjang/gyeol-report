@@ -51,8 +51,10 @@ describe("문항 통계 본문", () => {
     const self = Array.from({ length: 40 }, (_, u) => QUESTIONS.map(q => ({ userId: `u${u}`, attemptNo: 1, questionId: q.id, version: q.version, level: 3 }))).flat();
     const attempts = Array.from({ length: 40 }, (_, u) => ({ userId: `u${u}`, attemptNo: 1, completed: true }));
     const html = renderToStaticMarkup(<ItemStatsView input={{ ...empty, profiles: 41, attempts, self }} capped />);
-    for (const t of ["⑦ 85문항 완주율(첫 시도) 100% · 40/40명", "① 한쪽으로 85% 넘게 쏠린 문항", "② 같은 면의 다른 문항과 따로 노는 문항", "③ 친구의 「잘 모르겠어요」가 30% 넘는 문항",
+    for (const t of ["⑦ 85문항 완주율(첫 시도) 100% · 40/40명", "① 한쪽으로 85% 넘게 쏠린 문항", "② 같은 면의 다른 문항과 따로 노는 문항",
       "④ 면끼리 상관 0.7 초과", "⑤ 면별 신뢰도", "⑥ 먼저 점검할 겹침", "93번 지키기", "55번 확인", "100문항 전체", "앞부분(표마다 20만 행)만"]) expect(html).toContain(t);
+    // 「잘 모르겠어요」 지표는 뺐다(REDESIGN-01 4장 — 친구 답에서 모르겠어요를 없앴다).
+    expect(html).not.toContain("③ 친구의 「잘 모르겠어요」");
     expect(html.match(/data-flag-item=/g)?.length).toBe(100);
     expect(html.match(/data-item=/g)?.length).toBe(100);
     expect(html.match(/data-humor-item=/g)?.length).toBe(10);

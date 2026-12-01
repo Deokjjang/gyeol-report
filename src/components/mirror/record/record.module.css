@@ -1,56 +1,63 @@
-/* 기록 · 결 보고서(인바디식 결과지): 절제된 글꼴, 수치 카드, 보고서 번호와 발행일. */
-.record { display: grid; gap: 22px; padding-bottom: 40px; animation: rise .8s cubic-bezier(.2, .75, .1, 1) both; }
-@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-.sub { margin: 0; font-size: 12px; color: var(--faint); line-height: 1.6; }
-.ring { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, .03); font-size: 14px; }
-.ring svg { width: 40px; height: 40px; transform: rotate(-90deg); }
-.track { fill: none; stroke: rgba(255, 255, 255, .12); stroke-width: 3; }
+/*
+ * 기록 · 결 보고서(REDESIGN-01 8.3 — 보이는 것만): 글자 단계 제목 28 / 소제목 17 / 본문 15, 줄간격 1.6, 단락 간격 24.
+ * 표: 토큰 선 · 숫자 고정폭 · 칸 여백 12. 색 · 둥근 값은 mirror.module.css .root 토큰 변수만. 글 구조(면별 카드 · 접기)는 REDESIGN-02.
+ */
+.record { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-bottom: 40px; line-height: 1.6; animation: rise .8s cubic-bezier(.2, .75, .1, 1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.sub { margin: 0; font-size: 13px; color: var(--faint); line-height: 1.6; }
+.loading { margin: 0; font-size: 13px; color: var(--faint); }
+.ring { display: flex; align-items: center; gap: 16px; padding: 16px 24px; border-radius: var(--r-card); background: var(--surface); font-size: 15px; font-variant-numeric: tabular-nums; }
+.ring svg { width: 40px; height: 40px; transform: rotate(-90deg); flex: none; }
+.track { fill: none; stroke: var(--line); stroke-width: 3; }
 .fill { fill: none; stroke: var(--pearl); stroke-width: 3; stroke-linecap: round; transition: stroke-dasharray .8s cubic-bezier(.2, .75, .1, 1); }
-.head { display: grid; gap: 14px; }
-.issue { margin: 0; font-size: 11px; letter-spacing: .04em; color: var(--mist); font-variant-numeric: tabular-nums; }
-.names { display: grid; gap: 10px; }
-.names p { margin: 0; display: grid; gap: 2px; }
-.names small { font-size: 11px; color: var(--faint); }
-.names b { font-weight: 400; font-size: 21px; letter-spacing: -.03em; line-height: 1.35; }
-.names span { font-size: 14px; color: var(--mist); }
-.section { display: grid; gap: 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+.head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.issue { margin: 0; font-size: 13px; letter-spacing: .02em; color: var(--mist); font-variant-numeric: tabular-nums; }
+.names { display: grid; gap: 16px; }
+.names p { margin: 0; display: grid; gap: 0; }
+.names small { font-size: 13px; color: var(--faint); }
+.names b { font-weight: 500; font-size: 28px; letter-spacing: -.02em; line-height: 1.4; }
+.names span { font-size: 15px; color: var(--mist); }
+.section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
 /* 화면 밖 꼭지는 배치를 미룬다(기록을 열 때 보고서 전체 레이아웃이 한 프레임에 몰려 감속 폰에서 46ms — REDESIGN-01 1.9). */
-.section { content-visibility: auto; contain-intrinsic-size: auto 420px; }
-.section h3 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
-.section h3 em { font-style: normal; font-size: 11px; font-weight: 400; color: #000; background: var(--pearl); border-radius: 999px; padding: 2px 8px; }
-.bars { display: grid; gap: 10px; }
-.bar { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 10px; font-size: 12px; }
+.section { content-visibility: auto; contain-intrinsic-size: auto 480px; }
+.section h3 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; line-height: 1.6; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.section h3 em { font-style: normal; font-size: 13px; font-weight: 500; color: var(--ink); background: var(--pearl); border-radius: var(--r-btn); padding: 0 8px; }
+.bars { display: grid; gap: 8px; }
+.bar { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 16px; font-size: 13px; min-height: 24px; }
 .barName { color: var(--mist); }
 .barNum { color: var(--mist); font-variant-numeric: tabular-nums; }
-.barTrack { position: relative; height: 2px; background: rgba(255, 255, 255, .14); }
-.barTrack i { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; animation: slide .8s cubic-bezier(.2, .75, .1, 1) both; }
+.barTrack { position: relative; height: 2px; background: var(--line); }
+.barTrack i { position: absolute; top: 50%; width: 12px; height: 12px; transform: translate(-50%, -50%); border-radius: 50%; box-sizing: border-box; animation: slide .8s cubic-bezier(.2, .75, .1, 1) both; }
 @keyframes slide { from { left: 0; opacity: 0; } }
-.me { border: 1.5px solid var(--pearl); background: #000; }
+.me { border: 2px solid var(--pearl); background: var(--ink); }
 .them { background: var(--pearl); }
-.lead { margin: 0; font-size: 17px; line-height: 1.5; letter-spacing: -.02em; }
-.scene { margin: 0; padding: 10px 12px; border-left: 2px solid rgba(255, 255, 255, .25); font-size: 13px; line-height: 1.6; color: var(--mist); background: rgba(255, 255, 255, .025); }
-.body { margin: 0; font-size: 15px; line-height: 1.7; }
-.tip { margin: 0; font-size: 13px; line-height: 1.6; color: var(--mist); }
-.note { margin: 0; font-size: 11px; color: var(--faint); }
-.item { margin: 0; font-size: 14px; line-height: 1.65; }
-.item b { font-weight: 500; margin-right: 4px; }
-.table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
-.table th, .table td { text-align: left; padding: 7px 4px; border-bottom: 1px solid var(--line); font-weight: 400; }
+.lead { margin: 0; font-size: 17px; line-height: 1.6; letter-spacing: -.01em; }
+.scene { margin: 0; padding: 0 0 0 16px; border-left: 2px solid var(--line); font-size: 15px; line-height: 1.6; color: var(--mist); }
+.body { margin: 0; font-size: 15px; line-height: 1.6; }
+.tip { margin: 0; font-size: 15px; line-height: 1.6; color: var(--mist); }
+.note { margin: 0; font-size: 13px; line-height: 1.6; color: var(--faint); }
+.item { margin: 0; font-size: 15px; line-height: 1.6; }
+.item b { font-weight: 600; margin-right: 4px; }
+.table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+.table th, .table td { text-align: left; padding: 12px; border-bottom: 1px solid var(--line); font-weight: 400; vertical-align: top; }
+.table th:first-child, .table td:first-child { padding-left: 0; }
 .table th { color: var(--faint); }
-.held { margin: 0; font-size: 12px; color: var(--faint); }
-.evidence { border-top: 1px solid var(--line); padding-top: 14px; font-size: 13px; }
-.evidence summary { cursor: pointer; color: var(--mist); }
-.evidence table { width: 100%; margin-top: 10px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.evidence th, .evidence td { text-align: right; padding: 5px 4px; font-weight: 400; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+.held { margin: 0; font-size: 13px; color: var(--faint); }
+.evidence { border-top: 1px solid var(--line); padding-top: 24px; font-size: 15px; }
+.evidence summary { cursor: pointer; color: var(--mist); min-height: 48px; display: flex; align-items: center; }
+.evidence table { width: 100%; margin: 8px 0 16px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.evidence th, .evidence td { text-align: right; padding: 12px; font-weight: 400; border-bottom: 1px solid var(--line); }
+.evidence th:first-child, .evidence td:first-child { padding-left: 0; }
 .evidence tbody th { text-align: left; color: var(--mist); }
-.issues { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: none; font-size: 12px; cursor: pointer; color: var(--mist) !important; }
+.issues { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { height: 48px; padding: 0 16px; border-radius: var(--r-btn); border: 1px solid var(--line); background: transparent; font-size: 13px; cursor: pointer; color: var(--mist) !important; font-variant-numeric: tabular-nums; }
 .chipOn { border-color: var(--pearl); color: var(--pearl) !important; }
-.shelf { display: grid; gap: 12px; padding-top: 18px; border-top: 1px solid var(--line); }
-.books { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
-.cover { flex: none; width: 96px; height: 136px; border-radius: 6px; border: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 10px; box-sizing: border-box; text-decoration: none; color: var(--pearl); text-align: left; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
-.cover b { font-size: 13px; font-weight: 500; line-height: 1.35; }
-.cover small { font-size: 10px; opacity: .7; }
-.deeper { font-size: 13px; color: var(--mist); text-decoration: none; }
-.ask { height: 50px; border: 0; border-radius: 999px; background: var(--pearl); color: #000 !important; font-size: 15px; cursor: pointer; }
-.shareBtn { justify-self: start; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--mist) !important; font-size: 12px; cursor: pointer; }
+.shelf { display: grid; gap: 16px; padding-top: 24px; border-top: 1px solid var(--line); }
+.books { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; }
+.cover { flex: none; width: 96px; height: 136px; border-radius: var(--r-input); border: 1px solid var(--line); display: flex; flex-direction: column; justify-content: space-between; padding: 16px 8px; box-sizing: border-box; text-decoration: none; color: var(--pearl); text-align: left; cursor: pointer; }
+.coverGyeol { background: var(--surface); }
+.cover b { font-size: 13px; font-weight: 600; line-height: 1.4; }
+.cover small { font-size: 13px; opacity: .62; }
+.deeper { display: inline-flex; align-items: center; min-height: 48px; font-size: 15px; color: var(--mist); text-decoration: none; }
+.ask { display: flex; align-items: center; justify-content: center; width: 100%; height: 56px; border: 0; border-radius: var(--r-btn); background: var(--pearl); color: var(--ink) !important; font-size: 17px; font-weight: 600; cursor: pointer; }
+.shareBtn { justify-self: start; height: 48px; padding: 0 16px; border-radius: var(--r-btn); border: 1px solid var(--line); background: transparent; color: var(--pearl) !important; font-size: 15px; cursor: pointer; }

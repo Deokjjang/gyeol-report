@@ -1,5 +1,7 @@
 import "server-only";
 import { personSeed, compareSelf } from "./api";
+import { skyView } from "./friend";
+import type { OgFriend } from "./ogSky";
 import type { CardState } from "./card";
 import { cardState } from "./report";
 import { createMirrorStore } from "./store";
@@ -18,8 +20,11 @@ export async function landingData(handle: string): Promise<LandingLookup> {
   return p ? { status: "found", data: { name: p.name, handle: p.handle, line: p.shareLine, galaxySeed: p.galaxySeed, receiving: p.receiving } } : null;
 }
 
-/** 링크 미리보기(/api/mirror/og/아이디 · 랜딩 메타): 랜딩 값 + 공유 카드와 같은 숫자 · 이름(세션의 card와 같은 함수). 지금 아이디만(예전 · 탈퇴 아이디는 null → 기본 그림). */
-export type PreviewData = LandingData & { showCount: boolean; state: CardState };
+/**
+ * 링크 미리보기(/api/mirror/og/아이디 · 랜딩 메타): 랜딩 값 + 공유 카드와 같은 숫자 · 이름(세션의 card와 같은 함수) + 하늘 그림의 친구 은하(하늘과 같은 skyView — 시드 · 단계 · 무리 · 싱크로율 · 답 수, 이름 · 시각 없음).
+ * 지금 아이디만(예전 · 탈퇴 아이디는 null → 기본 그림).
+ */
+export type PreviewData = LandingData & { showCount: boolean; state: CardState; friends: OgFriend[] };
 export async function previewData(handle: string): Promise<PreviewData | null> {
   const store = createMirrorStore();
   if (!store) return null;
@@ -28,5 +33,6 @@ export async function previewData(handle: string): Promise<PreviewData | null> {
   const [p, self, board] = await Promise.all([store.profile(found.userId), store.selfState(found.userId), store.board(found.userId)]);
   if (!p) return null;
   const state: CardState = self.done ? cardState(compareSelf(self), board, personSeed(found.userId)) : { selfName: null, othersName: null, agreement: null, friends: 0 };
-  return { name: p.name, handle: p.handle, line: p.shareLine, galaxySeed: p.galaxySeed, receiving: p.receiving, showCount: p.shareShowCount, state };
+  const friends: OgFriend[] = self.everCompleted ? skyView(compareSelf(self), board, null, p.receiving, p.galaxySeed).friends.map(f => ({ key: f.key, seed: f.seed, stage: f.stage, group: f.group, agree: f.agree, answered: f.answered })) : [];
+  return { name: p.name, handle: p.handle, line: p.shareLine, galaxySeed: p.galaxySeed, receiving: p.receiving, showCount: p.shareShowCount, state, friends };
 }
