@@ -1,8 +1,8 @@
 {
  "version": "paid-reviewed-v1",
  "reviewedBy": "덕짱",
- "date": "2026-11-30",
- "note": "S3 검수 통과분만. 여기 없는 보충 글감은 draft(생성에 이름 · 근거 줄만). bank-v2가 나오면 측정 글감 · 남 카드는 다음 회차에 v2에서 다시 고르고 다시 검수. 2026-11-30 S4 답: 「없음」 3묶음 추가(뜻 · 좋은 면 · 숨음 줄만).",
+ "date": "2026-12-02",
+ "note": "S3 검수 통과분만. 여기 없는 보충 글감은 draft(생성에 이름 · 근거 줄만). bank-v2가 나오면 측정 글감 · 남 카드는 다음 회차에 v2에서 다시 고르고 다시 검수. 2026-11-30 S4 답: 「없음」 3묶음 추가(뜻 · 좋은 면 · 숨음 줄만). 2026-12-02 S5-A 답: period 6개(비견 · 겁재 · 식신 · 편재 · 정재 · 편인 — 겁재 세운 「혼자」 한 줄 고침) · 지도 문장 2칸(공격형 · 수비형) 통과, K3 성별 조건 13건(gender-love.json) 통과.",
  "groups": {
   "측정 글감(16, S3 검수 통과 · 감정 53 높음 칸은 뺌 · 「이 사람」 → 2인칭)": [
    "measure-lines:check:high",
@@ -64,6 +64,18 @@
    "paid:ten-god-group-none:OFFICER",
    "paid:ten-god-group-none:RESOURCE",
    "paid:ten-god-group-none:WEALTH"
+  ],
+  "대운 · 세운 층 나머지(S5-A 답 3 ① — 겁재 세운 「혼자」 한 줄 고친 뒤 통과)": [
+   "paid:period:比肩",
+   "paid:period:劫財",
+   "paid:period:食神",
+   "paid:period:偏財",
+   "paid:period:正財",
+   "paid:period:偏印"
+  ],
+  "지도 문장 얻기 · 지키기(S5-A 답 3 ② — K6 · D6로 새로 쓰는 칸)": [
+   "bank:focus.aggressive.variants[0]",
+   "bank:focus.defensive.variants[0]"
   ]
  },
  "keys": [
@@ -85,6 +97,8 @@
   "bank:facets.soc.agree.high[0]",
   "bank:facets.soc.agree.low[0]",
   "bank:facets.trust.agree.low[0]",
+  "bank:focus.aggressive.variants[0]",
+  "bank:focus.defensive.variants[0]",
   "measure-lines:check:high",
   "measure-lines:drive:high",
   "measure-lines:emo:low",
@@ -107,10 +121,16 @@
   "paid:mbti-strengths:ENTJ",
   "paid:mbti-strengths:INFJ",
   "paid:mbti-strengths:ISTJ",
+  "paid:period:偏印",
   "paid:period:偏官",
+  "paid:period:偏財",
   "paid:period:傷官",
+  "paid:period:劫財",
   "paid:period:正印",
   "paid:period:正官",
+  "paid:period:正財",
+  "paid:period:比肩",
+  "paid:period:食神",
   "paid:ten-god-group-none:OFFICER",
   "paid:ten-god-group-none:RESOURCE",
   "paid:ten-god-group-none:WEALTH"

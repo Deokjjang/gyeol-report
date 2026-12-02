@@ -126,9 +126,9 @@ describe("D1 · D2 · D3 · D4 · D5 · D7 지침 · 검사", () => {
 });
 
 describe("K6 · D6 지도", () => {
-  it("P2 얻기 53 · 지키기 80 → 수비형 쪽(전천후 아님), 가까운 관계 이름은 무료 화면 이름", () => {
+  it("P2 얻기 53 · 지키기 80 → 수비형 쪽(전천후 아님), 가까운 관계 이름은 뱅크 이름(S5-A 답 D6 바로잡음 — 안정형 · 불안형 · 회피형 · 불안-회피형)", () => {
     expect(P2.cards.find(c => c.key === "map:focus")!.name).toBe("나만 아는 나 지도: 수비형에 가까움");
-    expect(P2.cards.find(c => c.key === "map:attachment")!.name).toBe("가까운 관계 지도: 혼자 정리하는 형");
+    expect(P2.cards.find(c => c.key === "map:attachment")!.name).toBe("가까운 관계 지도: 회피형");
   });
   it("지도 카드 글에 유형 이름만 선 문장이 없다", () => { for (const m of mats) for (const c of m.cards.filter(x => x.key.startsWith("map:"))) expect(c.meaning).not.toMatch(/형(이에요|예요|에 가까워요)/); });
 });

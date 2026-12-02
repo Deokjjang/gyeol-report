@@ -1,8 +1,9 @@
 /**
- * P5 시기 상품(S4-r4 답 3장): 세운(annual_fortune) · 대운(major_fortune). 뼈대 = 결과지(흐름 표) → 해 · 달(또는 해마다) → 두 체계가 같은 쪽인 해만 「확실한」 → 행동(SPEC §4).
+ * P5 시기 상품(S4-r4 답 3장): 세운(annual_fortune) · 대운(major_fortune). 뼈대 = 결과지(흐름 표) → 해 · 달(또는 해마다) → 두 체계가 같은 곳을 가리키는 해 → 행동(SPEC §4).
  * 엔진 그대로: 해 기둥 getAnnualPillar(입춘 해) · 절월 getMonthlyPillars(절입 시각) · 원국 대조 analyzeIncoming · 대운 calculateCustomerDayun(sheet.dayunOf) · 자미 annualFlow · decadalMutagens.
- * 세운 해: 시험 회차는 2027 정미(S4-r4 답 Q4-1). 세운 「확실한」은 해 단위만(Q4-4 — 자미 월운 엔진 없음).
- * 「확실한」 규칙(이 파일에서 정함, S5-A 보고): 명리 세운 천간 · 지지(본기) 십성 묶음이 가리키는 영역과 자미 유년 명궁 · 유년 사화(록 · 권 · 과 · 기) 궁의 영역이 겹치는 영역.
+ * 세운 해: 시험 회차는 2027 정미(S4-r4 답 Q4-1). 운영 계약 = 상품 설정 연도(annualProductYear(), S5-A 답 5). 두 체계 겹침은 해 단위만(Q4-4 — 자미 월운 엔진 없음).
+ * 겹침 규칙(S5-A 보고 · S5-A 답 2 승인): 명리 세운 천간 · 지지(본기) 십성 묶음이 가리키는 영역과 자미 유년 명궁 · 유년 사화(록 · 권 · 과 · 기) 궁의 영역이 겹치는 영역.
+ * S5-A 답 2: 화면 · 글에서 「확실한」이라는 말은 쓰지 않는다(확정 예언 금지) — 「두 체계가 같은 곳을 가리키는 해」, 작가에게는 「이 영역에 일이 생긴다」가 아니라 「두 체계가 이 영역을 함께 가리킨다」로 넘긴다(검사 C22).
  */
 import { loadKnowledge } from "@/lib/brief/knowledge";
 import { sajuYearAt } from "@/lib/brief/chart";
@@ -24,7 +25,7 @@ const REL_KO: Readonly<Record<string, string>> = { STEM_HAP: "천간합", STEM_C
 const POS_KO: Readonly<Record<string, string>> = { year: "연주", month: "월주", day: "일주", hour: "시주" };
 const MUT_KO: Readonly<Record<string, string>> = { rok: "화록", gwon: "화권", gwa: "화과", gi: "화기" };
 const AREA_KO: Readonly<Record<Area, string>> = { work: "일", money: "돈", love: "사랑", rel: "관계", mind: "마음" };
-/** 「확실한」 영역 대응(이 파일 규칙). 십성 묶음 → 영역 · 자미 궁 → 영역(명궁은 영역 없음). */
+/** 두 체계 겹침 영역 대응(이 파일 규칙). 십성 묶음 → 영역 · 자미 궁 → 영역(명궁은 영역 없음). */
 const GROUP_AREA: Readonly<Record<string, Area>> = { PEER: "rel", OUTPUT: "work", WEALTH: "money", OFFICER: "work", RESOURCE: "mind" };
 const PALACE_AREA: Partial<Record<PalaceId, Area>> = { gwanrok: "work", jaebaek: "money", jeontaek: "money", bucheo: "love", janyeo: "love", bokdeok: "mind", jilaek: "mind", cheoni: "rel", nobok: "rel", hyeongje: "rel", bumo: "rel" };
 const groupOf = (tg: TenGod) => Object.entries(GROUP_GODS).find(([, gs]) => gs.includes(tg))![0];
@@ -34,7 +35,7 @@ const SRC = { db: "engine(saju) + knowledge-v5/timeline + paid/knowledge(period)
 type Incoming = { pillar: Pillar; tg: TenGod; btg: TenGod; rels: string[]; stage: string; gongmang: boolean };
 function incoming(m: PersonMaterial, position: "annual" | "monthly", pillar: Pillar): Incoming {
   const r = analyzeIncoming(m.saju, position, pillar);
-  const rels = r.relations.map(x => `${x.members.filter(mm => mm.position !== position).map(mm => POS_KO[mm.position as string] ?? String(mm.position)).join("·")}과 ${REL_KO[x.kind] ?? x.kind}`);
+  const rels = r.relations.map(x => `${x.members.filter(mm => mm.position !== position).map(mm => POS_KO[mm.position as string] ?? String(mm.position)).join("·")}와 ${REL_KO[x.kind] ?? x.kind}`);
   return { pillar, tg: r.stemTenGod, btg: r.branchTenGod, rels: [...new Set(rels)], stage: String(r.twelveStage), gongmang: r.gongmang };
 }
 function periodScenes(tg: TenGod, layer: "annual" | "major"): Partial<Record<Area, { text: string }[]>> {
@@ -78,23 +79,26 @@ export function annualBook(person: PaidPerson, year: number, asOf: string, kv: s
   }
   const cards = [...keep, yearCard, ...(zwCard ? [zwCard] : []), ...monthCards];
   const m: PersonMaterial = { ...base, cards, judgements: [] };
-  const sureLine = base.ziwei ? (sure.length ? `사실(「확실한」 — 해 단위): ${year}년은 명리 세운(${TEN_GOD_KO[yi.tg]} · ${TEN_GOD_KO[yi.btg]})과 자미 유년이 같은 영역을 가리킨다 — ${sure.map(a => AREA_KO[a]).join(" · ")}.` : `사실: ${year}년은 명리 세운과 자미 유년이 같은 영역을 가리키지 않는다 — 「확실한」 표시를 쓰지 않는다.`) : "사실: 태어난 시간을 몰라 자미 유년이 없다 — 「확실한」 표시를 쓰지 않는다.";
+  const sureAreas = sure.map(a => AREA_KO[a]).join(" · ");
+  // S5-A 답 2: 「확실한」이라는 말 없이. 화면 줄(facts)과 작가 줄(notes)을 나눈다 — 작가 줄은 「함께 가리킨다」까지만, 일이 생긴다고 쓰지 않게.
+  const sureScreen = base.ziwei ? (sure.length ? `${year}년은 두 체계가 같은 곳을 가리키는 해 — 명리 세운(${TEN_GOD_KO[yi.tg]} · ${TEN_GOD_KO[yi.btg]})과 자미 유년이 함께 가리키는 영역: ${sureAreas}` : `${year}년은 명리 세운과 자미 유년이 같은 영역을 가리키지 않는다`) : "태어난 시간을 몰라 자미 유년이 없다 — 명리 세운만으로 본다";
+  const sureLine = base.ziwei ? (sure.length ? `사실(해 단위): ${year}년은 두 체계가 같은 곳을 가리키는 해다 — 명리 세운(${TEN_GOD_KO[yi.tg]} · ${TEN_GOD_KO[yi.btg]})과 자미 유년이 ${sureAreas} 영역을 함께 가리킨다. 「두 체계가 이 영역을 함께 가리킨다」까지만 쓰고, 「이 영역에 일이 생긴다」처럼 쓰지 않는다.` : `사실: ${year}년은 명리 세운과 자미 유년이 같은 영역을 가리키지 않는다 — 두 체계가 겹친다는 말을 쓰지 않는다.`) : "사실: 태어난 시간을 몰라 자미 유년이 없다 — 두 체계가 겹친다는 말을 쓰지 않는다.";
   const plan: ChapterPlan[] = [];
   let n = 1;
   plan.push({ n: n++, id: "summary", title: `한눈에 보는 ${year}년`, questions: [`한 줄로 말하면 ${year}년은 어떤 해인가?(\`[결론]\` 줄 하나만)`], parts: [refOf(yearCard)], judgements: [], notes: [] });
-  plan.push({ n: n++, id: "year", title: `${year}년의 결`, questions: ["올해 세운의 결은?(세운 카드 그대로)", ...(zwCard ? ["자미 유년은?(사실 줄만 — 유년 사화 × 궁 글감 없음)"] : []), "두 체계가 같은 쪽을 가리킨 영역은?(notes 「확실한」 줄 그대로, 없으면 쓰지 않음)"], parts: [refOf(yearCard), ...(zwCard ? [refOf(zwCard)] : [])], judgements: [], notes: [sureLine, ...(zwCard ? ["사실: 자미 유년은 양력 해 간지 기준이라 1월~입춘 전은 명리 해와 다를 수 있다."] : [])] });
+  plan.push({ n: n++, id: "year", title: `${year}년의 결`, questions: ["올해 세운의 결은?(세운 카드 그대로)", ...(zwCard ? ["자미 유년은?(사실 줄만 — 유년 사화 × 궁 글감 없음)"] : []), "두 체계가 같은 곳을 가리키는 영역은?(notes 「두 체계」 줄 그대로 — 일이 생긴다고 쓰지 않음, 줄이 없으면 쓰지 않음)"], parts: [refOf(yearCard), ...(zwCard ? [refOf(zwCard)] : [])], judgements: [], notes: [sureLine, ...(zwCard ? ["사실: 자미 유년은 양력 해 간지 기준이라 1월~입춘 전은 명리 해와 다를 수 있다."] : [])] });
   const areas = (Object.keys(yearCard.scenes) as Area[]).filter(a => yearCard.scenes[a]?.length);
   if (areas.length) plan.push({ n: n++, id: "consult-year", title: `${year}년 영역별 흐름`, questions: ["영역마다 올해 생기기 쉬운 장면과 해 볼 것은?(절 하나에 영역 하나, 날짜 · 사건 단정 없이)"], parts: areas.map(a => refOf(yearCard, a)), judgements: [], notes: ["근거 설명은 앞 장에서 끝났다. 장면과 행동만."] });
   const selfCards = keep.filter(c => c.lens === "measureSelf");
   if (selfCards.length) plan.push({ n: n++, id: "measure", title: `${year}년을 맞는 나의 방식`, questions: ["얻기 · 지키기 · 걱정으로 본 나는 이 해를 어떻게 맞나?"], parts: selfCards.map(c => refOf(c)), judgements: [], notes: ["다른 렌즈는 이 장에서 말하지 않는다."] });
   for (const mc of monthCards) plan.push({ n: n++, id: `month-${String(mc.basis.index)}`, title: mc.name.replace(/\(.*$/, "").replace(/ — .*$/, ""), questions: ["이 달의 결은?(월주 · 십성 · 절입 시각은 카드 그대로)", "이 달에 해 볼 것 한 가지는?(날짜 · 결과 약속 없이)"], parts: [refOf(mc)], judgements: [], notes: [`사실: 이 달은 ${String(mc.basis.startKst).slice(0, 16).replace("T", " ")}부터 ${String(mc.basis.endKst).slice(0, 16).replace("T", " ")} 전까지(절입 기준, 엔진).`] });
   const table = monthCards.map(mc => ({ 달: mc.name.replace(/\(.*$/, ""), 시작: String(mc.basis.startKst).slice(0, 16).replace("T", " "), 월주: GANJI_KO(String(mc.basis.ganji)), 천간: TEN_GOD_KO[String(mc.basis.tenGod)], 지지: TEN_GOD_KO[String(mc.basis.branchTenGod)], 원국: mc.where.includes("원국") ? mc.where.split("원국 ")[1] : "—" }));
-  const facts = ["| 달 | 시작(절입, KST) | 월주 | 천간 십성 | 지지 본기 십성 | 원국과 관계 |", "| --- | --- | --- | --- | --- | --- |", ...table.map(r => `| ${r.달} | ${r.시작} | ${r.월주} | ${r.천간} | ${r.지지} | ${r.원국} |`), "", `- ${yearCard.where}`, `- ${sureLine.replace(/^사실(\([^)]*\))?: /, "")}`];
+  const facts = ["| 달 | 시작(절입, KST) | 월주 | 천간 십성 | 지지 본기 십성 | 원국과 관계 |", "| --- | --- | --- | --- | --- | --- |", ...table.map(r => `| ${r.달} | ${r.시작} | ${r.월주} | ${r.천간} | ${r.지지} | ${r.원국} |`), "", `- ${yearCard.where}`, `- ${sureScreen}`];
   const addendum = `
 # 이 책: ${year}년 세운
 - 「올해」는 ${year}년 ${GANJI_KO(yg)}년이다(입춘 기준). 달은 절입 시각으로 나뉜다 — 달 장의 시작 · 끝 시각과 월주는 notes · 카드 그대로 쓴다.
 - 사건 · 날짜를 확정하지 않는다(합격 · 이직 · 연애 시작 · 이별 · 사고 · 병). 「~하기 쉬운 달」「~할 일이 늘기 쉬운 때」처럼 결로 쓴다.
-- 「확실한」은 해 단위에서만, notes 줄이 있을 때만 쓴다. 달마다 「확실한」을 붙이지 않는다.
+- 「확실한」「확실히」라는 말은 쓰지 않는다(확정 예언 금지). 두 체계가 겹치는 영역은 해 단위에서만, notes 줄이 있을 때만 「두 체계가 같은 곳을 가리키는 해」「두 체계가 이 영역을 함께 가리킨다」로 쓴다. 「이 영역에 일이 생긴다」처럼 쓰지 않고, 달마다 붙이지 않는다.
 - 달 장은 짧게(그 달의 결 · 해 볼 것). 앞달과 같은 말을 되풀이하지 말고 앞달과 달라지는 점을 쓴다.`;
   return { product: "annual_fortune", m, plan, addendum, facts, table };
 }

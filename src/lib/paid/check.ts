@@ -5,6 +5,7 @@
  * C12 한 절 안 같은 출처 이름표 3번 이상(S4-r2 답 R5). C13 장마다 되묻는 문장(따옴표 밖 물음표) 2개 이상(S4-r3 답 G2).
  * S4-r4 답: C14 오행 「가장 많 · 가장 적 · 없 · 가장 강」 주장 ↔ 결과지 수 · 세기 순서(K1) · C15 출처 수를 숫자로 말함(K2) · C16 같은 판정의 숫자 + 출처 나열이 두 장 이상(D1 · G5)
  * · C17 컨설팅 절 하나에 판정 둘 이상(D2) · C18 장마다 비유 3개 이상(D4) · C19 이름에 「님」 없음(D5) · C20 「수 있어요」 12번 넘음 · 데이터 사실 문장에 씀(D7) · C21 성별과 맞지 않는 배우자 별 풀이(K3). D3 과정 말은 C6.
+ * S5-A 답 2: C22 세운 · 대운 책에서 「확실」(확정 예언 금지 — 「두 체계가 같은 곳을 가리키는 해」로 쓴다).
  * 판정 컨설팅 재사용(S4-r3 답 G1): id 표시 · 그 판정 카드 인용 · 핵심어(극 이름 · 카드 이름, judgeWords.ts)가 나온 컨설팅 장을 합쳐 2곳까지. C9 깨진 문장 · C10 구조(장 · 결론 줄 · 빈 장) · C11 카드 재사용(컨설팅 2곳 · 책 3번 · 같은 장면/근거 문장 되풀이) · 판정 재사용(설명 1곳 · 컨설팅 2곳, 1장 한 줄은 세지 않음). S1 문체 수치(기록만).
  */
 import { brokenSentence } from "@/lib/writer/safety/broken";
@@ -146,6 +147,8 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   const add = (id: string, ch: number, p: number, text: string, detail: string) => flags.push({ id, chapter: ch, paragraph: p, text: text.slice(0, 160), detail });
   const cardById = new Map(m.cards.map(c => [c.id, c]));
   const timeKnown = m.time.precision === "exact";
+  /** C22: 시기 상품(세운 해 카드 p5:year · 대운 해마다 카드 p5:y)인 책. */
+  const periodBook = m.cards.some(c => c.key.startsWith("p5:year:") || c.key.startsWith("p5:y:"));
   const facts: SafetyFacts = { birthTimeKnown: timeKnown, mbti: m.person.snapshot?.data.mbti ?? null, relationship: "unknown", children: "unknown", job: "none" };
   // C10 구조
   if (chapters.length !== plan.length) add("C10", 0, 0, "", `장 수 ${chapters.length} ≠ 계획 ${plan.length}`);
@@ -223,6 +226,7 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
           const dayunWrong = /(대운|세운)/.test(s) && m.cards.some(c => c.key.startsWith("dayun:") && (male ? /^(偏官|正官)$/ : /^(偏財|正財)$/).test(String(c.basis.tenGod)));
           if (wrong.test(s) || dayunWrong) where("C21", `${male ? "남성인데 관성" : "여성인데 재성"}으로 상대 · 끌림을 말함: ${s}`);
         }
+        if (periodBook && /확실/.test(s)) where("C22", `시기 책에서 「확실」(「두 체계가 같은 곳을 가리키는 해」로): ${s}`);
         const b = brokenSentence(s); if (b) where("C9", `${b.kind}: ${s}`);
         if (fragmentSentence(s)) where("C9", `조각 문장: ${s}`);
         if (s.length >= 20) { const k = s.replace(/\s+/g, ""); sentencesSeen.set(k, (sentencesSeen.get(k) ?? 0) + 1); if (sentencesSeen.get(k) === 2) where("C11", `같은 문장 되풀이: ${s}`); }

@@ -18,10 +18,10 @@ describe("paid 지식 보충", () => {
     expect(readdirSync("src/data/paid/knowledge").sort()).toEqual(["mbti-strengths.json", "period.json", "relation-pairs.json", "ten-god-group-none.json"]);
   });
   it("개수(초안 checkPassed + 검사 통과분)", () => {
-    // S5-A(2026-12-02): period 편인은 이 창에서 쓴 초안을 더해 10개 — 검수 전이라 reviewed.json에 없다(생성 때 이름 · 근거 줄만).
+    // S5-A(2026-12-02): period 편인은 이 창에서 쓴 초안을 더해 10개 — S5-A 답 3 ①로 10개 모두 검수 통과.
     expect([p.relationPairs.size, p.period.size, p.groupNone.size, p.mbtiStrengths.size]).toEqual([43, 10, 5, 16]);
     expect(p.period.has("偏印")).toBe(true);
-    expect(REVIEWED_KEYS.has("paid:period:偏印")).toBe(false);
+    for (const t of p.period.keys()) expect(REVIEWED_KEYS.has(`paid:period:${t}`), t).toBe(true);
   });
   it("모든 항목이 v5 id에 붙는다", () => {
     for (const r of p.relationPairs.values()) expect((k.features.get(r.featureId)?.variants ?? []).some(v => v.key === r.key), `${r.featureId}:${r.key}`).toBe(true);

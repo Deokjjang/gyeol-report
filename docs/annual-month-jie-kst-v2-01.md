@@ -2,6 +2,15 @@
 
 기준 HEAD: `8dae084`, 2026-09-23. 월운 계산/evidence와 최소 표시만 변경한다. 원국 `saju-calendar-kst-v2`, 대운 `dayun-kst-sect2-v1`, 세운 구매 시점의 6년 계약은 유지한다.
 
+## 2026-12-02 계약 정정 — 지금 운영 세운(v5 「나의 2027」)의 연도 (덕짱 결정, 문서만 · 코드 변경 없음)
+
+아래 「계산 계약」의 「선택 연도 1월 1일 00:00 KST부터 다음 1월 1일 00:00 KST까지」는 v4 V2 월운(`annualMonthJie.ts`) 기록이다. 지금 운영 v5 세운의 계약은 다음과 같다.
+
+- **연도 = 상품 설정 연도** `annualProductYear()`(`src/lib/ops/config.ts` — env `ANNUAL_PRODUCT_YEAR` / `NEXT_PUBLIC_ANNUAL_PRODUCT_YEAR`, 없거나 범위 밖이면 2027). 입력의 선택 연도도, 기준일이 속한 입춘 해도 아니다(`src/lib/brief/buildBrief.ts` 「AM 2부: 신년판 연도는 설정값」).
+- **범위 = 해 카드 + 1월 다리 + 12 절월**(`buildAnnualEntries`, `src/lib/brief/timeline.ts`). 해 카드는 `getAnnualPillar(연도)`(입춘 기준 연주). 1월 다리는 전 해의 마지막 절월(소한 절입부터 그 해 입춘 전까지, 「전 해 ○○년 마지막 달」). 12 절월은 그 해 입춘부터 다음 해 입춘 전까지, 절입 시각(KST)으로 나눈다.
+- 발행 대조: 주문 `productOptions.selectedYear`가 그 책의 대상 연도와 같아야 한다(`src/lib/report-generation/dayunPublication.ts` `DAYUN_TARGET_MISMATCH`).
+- 2028판으로 넘어갈 시점은 2027 가을에 따로 정한다.
+
 ## 계산 계약
 
 `annualMonthJie.ts`의 `buildAnnualMonthCalendar`가 선택 연도 1월 1일 00:00 KST부터 다음 1월 1일 00:00 KST까지 계산한다. 기존 `getSolarTermInstants`의 절대 instant와 `createSajuCalendarContext`를 재사용한다. UTC+8 라이브러리 좌표 변환은 기존 canonical adapter 안에만 남는다. 새 절기표/역법/서버 local timezone 정책을 만들지 않는다.

@@ -1,8 +1,8 @@
 /**
  * S5-A 미리보기 판독본(호출 0, S4-r4 답 3장 A): 6개 책의 작가 입력을 사람이 읽는 꼴로 — 장별 질문 · 배정 판정 · 카드(이름 · 근거 · 글감 · 장면) · 피할 주제 · 사실 줄 · 코드 표.
  * 작가에게 가는 payload(buildWriterInput) 그대로를 풀어 쓴다. 궁합은 두 방향(받는 사람 P1 · P2)을 나란히 비교한다.
- *   NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/p5-preview.ts [기준일 2026-12-02]
- * 쓰기: ~/Desktop/gyeol-review/paid-01/S5-A/preview/*.md
+ *   NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/p5-preview.ts [기준일 2026-12-02] [보고 폴더 S5-A]
+ * 쓰기: ~/Desktop/gyeol-review/paid-01/<보고 폴더>/preview/*.md(지난 보고 판독본은 덮지 않게 폴더를 바꾼다 — S5-B는 A2 반영본).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -23,7 +23,7 @@ import { mockManuscript } from "./run";
 import { worstCost } from "../llm/budget";
 
 const asOf = process.argv[2] ?? "2026-12-02";
-const OUT = join(homedir(), "Desktop", "gyeol-review", "paid-01", "S5-A", "preview");
+const STAGE = process.argv[3] ?? "S5-A", OUT = join(homedir(), "Desktop", "gyeol-review", "paid-01", STAGE, "preview");
 mkdirSync(OUT, { recursive: true });
 const k = loadKnowledge(), kv = writerKnowledge().version;
 const dims = new Map(k.ontology.dimensions.map(d => [d.id, d.domains as readonly string[]]));
@@ -97,6 +97,6 @@ write("4b-궁합-love-P2받음.md", "궁합(연인) · 받는 사람 P2 민재 �
 { const b = annualBook(P("P2"), 2027, asOf, kv); write("5-세운-2027-P2.md", "세운 2027 정미 · P2 민재", b.m, b.plan, buildWriterInput(b.m, b.plan, { useDraft: false, addendum: b.addendum }), b.facts, 128_000); }
 // 6 대운 P4
 { const b = majorBook(P("P4"), asOf, kv); write("6-대운-P4.md", "대운 · P4 태오", b.m, b.plan, buildWriterInput(b.m, b.plan, { useDraft: false, addendum: b.addendum }), b.facts, 128_000); }
-const idx = ["# S5-A 미리보기 판독본 (호출 0)", "", `기준일 ${asOf}. 작가에게 실제로 가는 입력을 풀어 쓴 것이다. 검수 전 글감(draft)은 이름 · 근거 줄만 간다.`, "", "| 파일 | 책 | 장 | 권당 최악 |", "| --- | --- | --- | --- |", ...out.map(o => `| ${o.file} | ${o.title} | ${o.chapters} | $${o.worst.toFixed(3)} |`), "", "- 4c-궁합-두방향-비교.md: 받는 사람을 바꿨을 때 달라지는 칸", ""];
+const idx = [`# ${STAGE} 미리보기 판독본 (호출 0)`, "", `기준일 ${asOf}. 작가에게 실제로 가는 입력을 풀어 쓴 것이다. 검수 전 글감(draft)은 이름 · 근거 줄만 간다.`, "", "| 파일 | 책 | 장 | 권당 최악 |", "| --- | --- | --- | --- |", ...out.map(o => `| ${o.file} | ${o.title} | ${o.chapters} | $${o.worst.toFixed(3)} |`), "", "- 4c-궁합-두방향-비교.md: 받는 사람을 바꿨을 때 달라지는 칸", ""];
 writeFileSync(join(OUT, "README.md"), idx.join("\n"));
 console.log(idx.join("\n"));

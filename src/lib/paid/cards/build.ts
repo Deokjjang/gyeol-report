@@ -125,8 +125,7 @@ const MAPS = (MEASURE_LINES as unknown as { maps: { attach: Record<string, { nam
 const HIGH = (x: number) => x >= 60;
 const attachKey = (c: number, d: number) => (HIGH(c) ? (HIGH(d) ? "fearful" : "anxious") : HIGH(d) ? "avoidant" : "secure");
 const focusKey = (g: number, k: number) => (HIGH(g) ? (HIGH(k) ? "allround" : "aggressive") : HIGH(k) ? "defensive" : "easygoing");
-/** D6: 가까운 관계 4유형 화면 이름(무료 REDESIGN-02 4.6). 이름은 카드 제목에만 — 본문은 장면 문장(뱅크)으로. */
-export const ATTACH_SCREEN_NAME: Readonly<Record<string, string>> = { secure: "편안한 단짝형", anxious: "연락 기다리는 형", avoidant: "혼자 정리하는 형", fearful: "다가갔다 물러서는 형" };
+/** D6 바로잡음(S5-A 답): 가까운 관계 4유형 이름은 뱅크 이름 그대로(안정형 · 불안형 · 회피형 · 불안-회피형, 무료 REDESIGN-03 2.2). 이름은 근거(확인 · 거리 값)와 함께 — 이름만 선 문장은 쓰지 않는다. */
 const mapState = (a: number, b: number) => (isMidPct(a) && isMidPct(b) ? "mid" : isMidPct(a) || isMidPct(b) ? "near" : "full");
 /**
  * 측정 지도(S3 답 5 · E): 무료 뱅크 「가까운 관계 4유형」(나 · 남 · 둘이 다름) · 「얻기·지키기 4칸」, 무료 규칙 그대로(mirror/01 report.ts 0555aa19):
@@ -138,14 +137,14 @@ export function mapDrafts(r: MeasureReading, src: { db: string; version: string 
   const base = { tags: {}, strength: "medium" as const, image: null, good: [], overuse: [], scenes: {}, source: src };
   const c = S("check"), d = S("dist");
   if (c !== null && d !== null) {
-    const k = attachKey(c, d), st = mapState(c, d), A = { ...MAPS.attach[k], name: ATTACH_SCREEN_NAME[k] };
+    const k = attachKey(c, d), st = mapState(c, d), A = MAPS.attach[k];
     // D6: 「~형에 가까워요」처럼 유형 이름만 선 문장은 쓰지 않는다 — 하나가 가운데여도 그 유형의 장면 문장(뱅크)을 쓰고, 「가까움」은 이름 · 근거 줄에만.
     const text = st === "mid" ? { text: MAPS.middle.attach, from: "mirror:MIDDLE_LINE.attach" } : A.self;
     self.push({ ...base, lens: "measureSelf", key: "map:attachment", name: `가까운 관계 지도: ${st === "mid" ? "가운데" : st === "near" ? `${A.name}에 가까움` : A.name}`, where: `확인 ${c}% · 거리 ${d}%${st === "mid" ? "(둘 다 가운데)" : st === "near" ? "(하나가 가운데 — 60 이상만 높음으로 봄)" : ""}`,
       basis: { check: c, dist: d, type: st === "mid" ? null : k, state: st }, salience: 1.2, meaning: text?.text ?? "", review: text?.from ? [text.from.startsWith("mirror:") ? text.from : `bank:${text.from}`] : [] });
     const oc = r.facets.check.others?.pct ?? null, od = r.facets.dist.others?.pct ?? null;
     if (oc !== null && od !== null) {
-      const ok = attachKey(oc, od), ost = mapState(oc, od), O = { ...MAPS.attach[ok], name: ATTACH_SCREEN_NAME[ok] };
+      const ok = attachKey(oc, od), ost = mapState(oc, od), O = MAPS.attach[ok];
       // D6: 친구 쪽도 유형 이름 문장 없이 — 같은 유형이면 친구 문장, 다르면(내가 가운데가 아닐 때) 「둘이 다름」 문장, 내가 가운데면 친구 문장.
       const line: MapText = ost === "mid" ? { text: MAPS.middle.attachOthers, from: "mirror:MIDDLE_LINE.attachOthers" } : ok === k || st === "mid" ? O.others : A.differ;
       others.push({ ...base, lens: "measureOthers", key: "map:attachment:others", name: `가까운 관계 지도(친구들): ${ost === "mid" ? "가운데" : ost === "near" ? `${O.name}에 가까움` : O.name}`, where: `친구들이 답한 확인 ${oc}% · 거리 ${od}%`,

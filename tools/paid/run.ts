@@ -23,8 +23,8 @@ import { STANDARD_PEOPLE } from "../../src/lib/paid/people";
 import { loadKnowledge } from "../../src/lib/brief/knowledge";
 
 const SCOPE = "paid-v1", SCOPE_CAP = 25;
-/** r3(S4-r2 답, 2026-11-30): C4 4권(P1~P4) 상한 $2.50. r4(S4-r3 답): C4 2권(P2 · P4) 상한 $2.00. */
-export const ROUND_CAP: Readonly<Record<string, number>> = { r1: 3.0, r3: 2.5, r4: 2.0 };
+/** r3(S4-r2 답, 2026-11-30): C4 4권(P1~P4) 상한 $2.50. r4(S4-r3 답): C4 2권(P2 · P4) 상한 $2.00. r5(S5-A 답 · 3장 B, 2026-12-02): 종합 C4 P4 1권 상한 $0.87. */
+export const ROUND_CAP: Readonly<Record<string, number>> = { r1: 3.0, r3: 2.5, r4: 2.0, r5: 0.87 };
 export const ROUND_CAP_DEFAULT = 1.5;
 /** r2(덕짱 S4 답 6, 2026-11-30): 첫 호출을 08:25 KST 전에 시작하면 $3.50(A 4권 + C4 P1~P4), 그 뒤면 $1.50(A 4권 + C4 P2만). 상한 · 구성은 시작 시각으로 코드가 정한다. */
 export function roundRule(round: string, now = new Date()): { cap: number; allowed: ((id: string, setting: string) => boolean) | null } {

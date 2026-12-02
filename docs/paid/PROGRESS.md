@@ -13,7 +13,7 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P2 엔진 보완 | 끝 | 7335e82e · dbd0a870 | — |
 | P3 파이프라인 | 끝 — S3 답 받음 | 6d8ad383 · 4ca04800 · 13762f24 · (S3 고침 커밋) | S3 `~/Desktop/gyeol-review/paid-01/S3-report.md` |
 | P4 종합 회차 | r4 끝 — S4-r4 답: 종합 PARTIAL(차단 K1~K6 · 다듬기 D1~D7) → S5-A에서 고침, B(r5 P4)는 답 뒤 | 25cd5555 · 44e9a8be · c5cedd10 · 4e6fcd92(r4 생성) · 126bb1fb | S4-r4 `S4-r4.md` · 답 `S4-r4-answer.md` |
-| P5 상품 확장 | S5-A 끝(호출 0) — 5상품 코드 · 판독본 6권 · 사실 대조 시험, 답 기다림(B · C는 답 뒤) | f946b2bb · (이 커밋) | S5-A `~/Desktop/gyeol-review/paid-01/S5-A.md` |
+| P5 상품 확장 | S5-A PASS(답 2026-12-02) → A2(호출 0) 끝 → B 종합 r5 P4 1권(상한 $0.87) → S5-B 멈춤 · C는 답 뒤 | f946b2bb · ecd38932 · (A2 커밋) | S5-A `S5-A.md` · 답 `S5-A-answer.md` · S5-B `S5-B.md` |
 
 ## P0에서 알아낸 것 (P1 출발점)
 
@@ -133,8 +133,17 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 세운 계약 확인(보고만): 계약 문서 annual-month-jie-kst-v2-01 = 선택 연도 1/1~1/1 KST, v5 코드 = 상품 설정 연도 annualProductYear()(기본 2027) + 1월 다리 + 12 절월, 발행 검사가 selectedYear = targetYear 요구. 유료 P5 세운은 연도를 인자로.
 - 무료 창에 넘길 것: mirror measure.ts attachment() · focusType() 50 기준(유료는 60 이상만 높음).
 
+### 2026-12-02 S5-A 답 → A2(호출 0) → B
+- 판정: 단계 A PASS(종합 P4 판독본에서 K1 · K4 · K5 반영 확인). 나머지 판독본 5권은 S5-B 때 함께 읽고 C 전에 판정.
+- ① K4 기본 결 표 · 거르는 규칙 4개 승인. ② 겹침 영역 규칙 승인 — 단, 화면 · 글에 「확실한」을 쓰지 않는다 → 「두 체계가 같은 곳을 가리키는 해」, 작가에게는 「두 체계가 이 영역을 함께 가리킨다」(일이 생긴다고 쓰지 않음). 검사 C22(시기 책 「확실」).
+- ③ 검수 통과: period 6개(비견 · 겁재 · 식신 · 편재 · 정재 · 편인) · 지도 문장 2칸(공격형 · 수비형) · K3 성별 조건 13건 → reviewed.json. 겁재 세운 「혼자」 2번은 덕짱 문장으로 바꿈(곁에 사람 가정 없앰).
+- ⑤ 세운 운영 계약 = 상품 설정 연도 annualProductYear()(지금 2027판). 계약 문서 annual-month-jie-kst-v2-01.md를 코드에 맞춰 고침(문서만). 2028판 넘김 시점은 2027 가을에.
+- D6 바로잡음: 가까운 관계 이름은 뱅크 이름(안정형 · 불안형 · 회피형 · 불안-회피형, 무료 REDESIGN-03 2.2). 이름만 선 문장 금지는 그대로, 이름은 근거(확인 · 거리 값)와 함께. K6 규칙(H ≥ 60 · L ≤ 39 · M 40~59) 그대로.
+- A2에서 같이 고침: 세운 · 대운 표 「원국과 관계」 조사(「시주과」 → 「시주와」).
+
 ## 남은 것
-- S5-A 답 기다림: ① K4 기본 결 표 승인 ② 「확실한」 영역 규칙 ③ 검수 목록(period 6 · 지도 2칸) B 전에? ④ 판독본 6권 → A2 또는 B ⑤ 세운 연도 운영 계약.
+- B(r5) 실행: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round r5 --budget 0.87 --book P4:C4 --as-of 2026-12-02`(최악 $0.869). 다시 검사 · 판독본: `recheck-all.ts S5-B` · `p5-preview.ts 2026-12-02 S5-B`.
+- (끝) S5-A 답: ① K4 승인 ② 겹침 규칙 승인(「확실한」 말 금지) ③ 검수 통과 ④ A2 → B ⑤ 상품 설정 연도.
 - S5-A 도구(호출 0): 새 검사 r1~r4 `tools/paid/recheck-all.ts` · K4 점검표 `k4-mbti-check.ts` · K3 후보 `k3-gender-scan.py` · 판독본 `p5-preview.ts [기준일]` · 검수 목록 `s5a-review-list.ts`(모두 NODE_PATH=tools/llm/shim pnpm exec tsx). 상품 코드 `src/lib/paid/products/`(person · compat · timeline · common).
 - B 실행(답 뒤): `run.ts`는 아직 종합만 — C 단계 전에 상품 갈래를 run.ts에 붙인다(판독본과 같은 재료 함수).
 
