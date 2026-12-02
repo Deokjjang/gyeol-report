@@ -122,7 +122,7 @@ const sideText = (f: FacetId, pct: number) => (isMidPct(pct) ? "가운데" : `${
 
 type MapText = { readonly text: string; readonly from: string } | null;
 const MAPS = (MEASURE_LINES as unknown as { maps: { attach: Record<string, { name: string; self: MapText; others: MapText; differ: MapText }>; focus: Record<string, { name: string; text: MapText }>; middle: { attach: string; focus: string; attachOthers: string } } }).maps;
-/** K6(S4-r4 답): 지도 유형은 극 기준 — 60 이상만 「높음」. 가운데(40~59)는 높음이 아니다((가운데, 80) = 수비형 쪽). 무료 attachment()는 50 기준이라 다르다(S5-A 보고). */
+/** K6(S4-r4 답): 지도 유형은 극 기준 — 60 이상만 「높음」. 가운데(40~59)는 높음이 아니다((가운데, 80) = 수비형 쪽). 무료 attachment() · focusType()도 지금 같은 규칙(REDESIGN-03 2.2 v3 — mirror/02 0fe36889, S5-E 경계 시험 24/24 같음). */
 const HIGH = (x: number) => x >= 60;
 const attachKey = (c: number, d: number) => (HIGH(c) ? (HIGH(d) ? "fearful" : "anxious") : HIGH(d) ? "avoidant" : "secure");
 const focusKey = (g: number, k: number) => (HIGH(g) ? (HIGH(k) ? "allround" : "aggressive") : HIGH(k) ? "defensive" : "easygoing");

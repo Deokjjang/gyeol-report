@@ -12,7 +12,7 @@ import { judgementCardIds } from "./judgeWords";
 import { FACET_TEXT } from "./measure/snapshot";
 import { koDate } from "./textChecks";
 
-export type PartRef = { readonly ref: string; readonly card: string; readonly part: "core" | Area; readonly omit?: readonly ("overuse" | "noneLine")[] };
+export type PartRef = { readonly ref: string; readonly card: string; readonly part: "core" | Area; readonly omit?: readonly ("overuse" | "noneLine")[]; /** S5-C3 답 2-3: 이름 · 근거 줄만(해 장에 붙이는 그 해의 대운 카드 — 뜻은 다시 넘기지 않음). */ readonly brief?: true };
 /** E1(S4 답): 확실한 결(일치 · 출처 묶음 2 이상)과 반대 쪽 태그(|값| ≥ 0.4)를 가진 카드 — 컨설팅 장면 · 과사용을 싣지 않는다(뜻은 렌즈 장에 남김). */
 export type Contra = { readonly card: string; readonly judgement: string; readonly topic: string; readonly firm: string; readonly cardSide: string; readonly tag: number };
 export const CONTRA_TAG = 0.4;
@@ -211,10 +211,10 @@ const NUMBER_OK = new Set(["measure", "myeongri", "cross", "year", "dayun-curren
  * 장면부터는 첫 장면 장소가 남아 있을 때만(장소 8곳 × 2장 — 다른 장과 함께 센다). 「{u}」는 달 · 해.
  */
 export const TIME_OPENERS: Readonly<Record<string, string>> = {
-  "원국 관계부터": "첫 문장이 이 {u}의 원국 관계(원국의 어느 자리가 어떻게 움직이기 쉬운지)",
-  "내 결부터": "첫 문장이 내 결(이 {u}의 십성이 당신의 어느 결을 건드리는지)",
+  "원국 관계부터": "첫 문장이 이 {u}의 원국 관계(어느 자리가 묶이거나 흔들려 「영역」 줄의 영역에 무엇이 오기 쉬운지)",
+  "내 결부터": "첫 문장이 이 {u}에 내 결이 하는 행동(「~결이 뚜렷한 당신」 같은 라벨 없이 장면 · 행동으로)",
   결론부터: "첫 문장이 이 {u}의 결론 한 문장",
-  장면부터: "첫 문장이 바로 장면(「~사람이/상황이 있어요」 틀 없이)",
+  장면부터: "첫 문장이 바로 장면(「~사람이/상황이 있어요」 틀 없이). 장면은 「~하는 날이 와요」처럼 가능성으로 쓰고, 앞날의 장면을 사실로 못 박지 않는다(「정리한 사람은 당신이에요」처럼 쓰지 않는다)",
   계절부터: "첫 문장이 {u}의 그림 한 문장(그 뒤로는 그림을 더 쓰지 않는다)",
 };
 export function withScenePlaces(plan: readonly ChapterPlan[]): ChapterPlan[] {

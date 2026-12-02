@@ -161,8 +161,21 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 세운 · 대운 출력 한도 64K. 작가 지침 paid-writer-v9.
 - C3: 세운 P2 2027 → 대운 P4, 상한 $1.40(최악 $1.385), 차단 0 · complete 둘.
 
+### 2026-12-02 S5-C3 답 → 문체 다듬기(호출 0) → E
+- 판정: 세운 PASS · 대운 PASS(판매 가능). 남은 것은 문체.
+- 작은 것 둘: 해 키워드 「경쟁」 · 「승부욕」은 비겁 해에만(review.ts KEYWORD_FIXES, G5와 같은 카드 층 — v5 파일 그대로) · 장면은 가능성(「~하는 날이 와요」, 장면부터 여는 꼴 지시).
+- 2-2(다): 궁위 표 · 관계 뜻은 지침에 한 번. 줄은 「원국 관계: 월주 · 충」 + 「영역: 일터(이 달 천간 편재 · 재성)」(십성 묶음 → 영역 둘 중 편집이 고름: 재성 돈 · 일터 / 관성 일터 · 윗사람 / 식상 표현 · 후배 / 인성 배움 · 윗사람 / 비겁 동료 · 형제, 이웃 달 · 해 같은 영역 없음). 내 결은 사실(「계획 87%(계획대로)」) · 「라벨 말고 행동」 · 「결이 뚜렷」 책 3번 · 대운 겹침은 사실 · 「10년 흐름 … 겹쳐」 책 1번 · 해명 책 1번(세운 2장) · 궁위 나열 책 1번. C29는 차단 아님. 새 후보 C33(책 전체 횟수).
+- 2-3: 대운 해 장에 그 해가 속한 대운 카드(d1 · d2, 전환 해는 둘) — 이름 · 근거만(brief, C2 허용 · C11 안 셈).
+- 2-4 오탐 셋: C32 부정문 · C6 「형제와 곁의 동료」(궁위 이름) · C22 「작고 확실한」.
+- 2-5: 해 볼 것 근거 = 해 볼 것 절 전체가 같은 장 근거 말(원국 · 영역 · 내 결 · 십성)에 이어지는지(textChecks.tryLinked, 원문 c3 13/13 · 14/14) + 새 후보 C34.
+- 2-6 분량 받음. 지도 경계(REDESIGN-03 2.2 v3, M은 H 아님) 시험 — 유료 · 무료 둘 다 이미 같음(고침 없음). 작가 지침 paid-writer-v10.
+- E: effort medium(모델 · 출력 한도 그대로), 종합 P4 → 세운 P2 2027, 상한 $1.60. 둘 다 차단 0이고 high보다 나쁘지 않으면 medium이 기본값 후보(4종 · 기간 2종 따로), 종합이 나쁘면 4종 high · 기간 2종만 medium.
+
 ## 남은 것
-- S5-C3 답 기다림: ① 세운 P2 2027 · 대운 P4 판정 ② 뜻 줄 말 되풀이(C29 131 · 134 · 대운 C11) — 줄에서 궁위 뜻 빼기 / 「뚜렷함」 빼기 / C29 차단? ③ 대운 C2 7(d1 · d2를 해 장에 줄지) ④ 오탐 후보 C32 부정문 · C6 「형제와 곁의 동료」 · C22 「작고 확실한 돈」(v5 정재 달 풀이) ⑤ 해 볼 것 근거(기계 2/13 · 7/14) ⑥ 분량 ⑦ E(비용 시험, 노력 medium, 1권)로 갈지 — 시작 안 함.
+- **유료 완성 순서: `~/Desktop/gyeol-review/paid-01/PAID-PLAN.md`**(P-1 본문 마감 → P-2 남은 경우 → P-3 저장 · 발행 → P-4 화면 · U1 → P-5 약관 → P-6 서비스 상태 시험 → U2 → P-7 출시). 다음 단계는 이 표를 따른다.
+- S5-E 답 기다림(P-1): E e1(effort medium) 판정 · 상품별 effort 기본값(4종 · 기간 2종 따로) · 새 후보 검사 C33 · C34. 보고 `~/Desktop/gyeol-review/paid-01/S5-E.md`.
+- E(e1) 실행: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round e1 --budget 1.6 --as-of 2026-12-02 --effort medium --book P4:C4 --product annual:P2:2027`(최악 $0.871 + $0.690 = $1.560). 보고 거들기 `s5c3-report.ts <회차> <폴더> --from c3`(재료 표 · 쓰인 근거 표 · 넘기는 줄 전후) · `recheck-all.ts S5-E --before <떠 둔 json>`.
+- (끝) S5-C3 답 기다림: ① 세운 P2 2027 · 대운 P4 판정 ② 뜻 줄 말 되풀이(C29 131 · 134 · 대운 C11) — 줄에서 궁위 뜻 빼기 / 「뚜렷함」 빼기 / C29 차단? ③ 대운 C2 7(d1 · d2를 해 장에 줄지) ④ 오탐 후보 C32 부정문 · C6 「형제와 곁의 동료」 · C22 「작고 확실한 돈」(v5 정재 달 풀이) ⑤ 해 볼 것 근거(기계 2/13 · 7/14) ⑥ 분량 ⑦ E(비용 시험, 노력 medium, 1권)로 갈지 — 시작 안 함.
 - C3(c3) 실행: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round c3 --budget 1.4 --as-of 2026-12-02 --product annual:P2:2027 --product major:P4`. 보고 거들기 `s5c-report.ts c3 S5-C3 annual:P2:2027 major:P4` · `s5c3-report.ts c3 S5-C3`(H1 재료 표 · 쓰인 근거 표) · `p5-preview.ts 2026-12-02 S5-C3`.
 - (끝) S5-C2 답 기다림: ① 세운 · 대운 · 궁합 P2 받음 판정 ② 검사 오탐 셋(C15 「두 체계」 · C23 달 장 날짜 줄 · C6 「해 볼 것은 하나예요」) ③ 「앞달/앞 해가 ~였다면」 틀 · 같은 십성 달 풀이 되풀이 ④ 세운 · 대운 한도 64K? ⑤ 분량.
 - C2(c2) 실행: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round c2 --budget 3.48 --as-of 2026-12-02 --product annual:P2:2027 --product major:P4 --product compat-love:P1:P2:B`. 보고 거들기 `s5c2-recheck.ts` · `s5c-report.ts c2 S5-C2 annual:P2:2027 major:P4 compat-love:P1:P2:B` · `p5-preview.ts 2026-12-02 S5-C2`.

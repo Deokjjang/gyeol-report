@@ -18,11 +18,11 @@ const linesOf = (c: { basis: Record<string, unknown> }) => (c.basis.lines as str
 const payloadCard = (b: ReturnType<typeof B>, id: string) => (b.input.payload as { chapters: { cards: { id: string; lines?: string[]; meaning?: string; good?: string[] }[] }[] }).chapters.flatMap(ch => ch.cards).find(c => c.id === id);
 
 describe("H1 달 · 해 재료(원국 관계 · 내 결 · 대운 겹침 · 그림)", () => {
-  it("세운 13달 · 대운 14해 모두 lines가 작가 입력에 간다 — 원국 관계 2줄까지(궁위 영역 · 관계 뜻), 그림 한 문장", () => {
+  it("세운 13달 · 대운 14해 모두 lines가 작가 입력에 간다 — 원국 관계 2줄까지(S5-C3 답 2-2: 자리 · 관계 이름만), 그림 한 문장", () => {
     for (const b of [annual, major]) for (const { c } of units(b)) {
       const ls = linesOf(c), rel = ls.filter(l => l.startsWith("원국 관계:"));
       expect(rel.length, c.name).toBeLessThanOrEqual(2);
-      for (const l of rel) expect(l).toMatch(/^원국 관계: (연주|월주|일주|시주)(·(연주|월주|일주|시주))*와 (천간합|육합|삼합|방합|충|천간충|형|해|파|원진) — .+ 자리, .+(은|는) (묶임 · 끌림|흔들림 · 이동 · 바뀜|마찰 · 조정|서운함 · 틈|계획 어긋남|미묘한 불편)$/);
+      for (const l of rel) expect(l).toMatch(/^원국 관계: (연주|월주|일주|시주)(·(연주|월주|일주|시주))* · (천간합|육합|삼합|방합|충|천간충|형|해|파|원진)$/);
       expect(ls.filter(l => l.startsWith("그림")).length).toBeLessThanOrEqual(1);
       for (const l of ls.filter(x => x.startsWith("그림"))) expect(l.replace(/^그림\([^)]*\): /, "").split(/(?<=[.!?])\s+/).length).toBe(1);
       expect(payloadCard(b, c.id)?.lines, c.name).toEqual(ls);
@@ -33,14 +33,15 @@ describe("H1 달 · 해 재료(원국 관계 · 내 결 · 대운 겹침 · 그�
   });
   it("원국 관계는 일주 · 월주의 충 · 합 · 형이 있으면 그것부터(4월 갑진 = 월주와 충, 12월 임자 = 일주와 충)", () => {
     const apr = units(annual).find(u => u.p.title.startsWith("4월"))!, dec = units(annual).find(u => u.p.title.startsWith("12월"))!;
-    expect(linesOf(apr.c)[0]).toBe("원국 관계: 월주와 충 — 월주는 일터 · 사회 · 형제 자리, 충은 흔들림 · 이동 · 바뀜");
-    expect(linesOf(dec.c)[0]).toBe("원국 관계: 일주와 충 — 일주는 나 · 배우자 자리, 충은 흔들림 · 이동 · 바뀜");
+    expect(linesOf(apr.c)[0]).toBe("원국 관계: 월주 · 충");
+    expect(linesOf(dec.c)[0]).toBe("원국 관계: 일주 · 충");
   });
   it("내 결: 십성 묶음의 측정 면 가운데 뚜렷한 극(가운데 40~59 뺌) — 민재 겁재 달 = 추진(87, 주도 40은 가운데)", () => {
     const jan = units(annual).find(u => u.p.title.startsWith("1월"))!;
-    expect(linesOf(jan.c).find(l => l.startsWith("내 결:"))).toBe("내 결: 이 달 천간 겁재(비겁) × 스스로 답한 추진 — 끝까지 밀어붙임 쪽이 뚜렷함");
+    // S5-C3 답 2-2: 측정 사실로만(「계획 87%(계획대로)」) — % 는 내 결 줄에만.
+    expect(linesOf(jan.c).find(l => l.startsWith("내 결:"))).toBe("내 결: 추진 87%(끝까지 밀어붙임)");
     for (const { c } of units(annual)) expect(linesOf(c).join(" ")).not.toMatch(/주도|얻기|섬세|회복|풍자/);
-    for (const b of [annual, major]) for (const { c } of units(b)) expect(linesOf(c).join(" ")).not.toMatch(/\d+%/);
+    for (const b of [annual, major]) for (const { c } of units(b)) expect(linesOf(c).filter(l => !l.startsWith("내 결:")).join(" ")).not.toMatch(/\d+%/);
   });
   it("대운 겹침: 같은 십성일 때만 · 전환 해(2027 경신)는 전환 줄", () => {
     const withDy = units(annual).filter(u => linesOf(u.c).some(l => l.startsWith("대운 겹침:"))).map(u => u.p.title.split(" ")[0]);
@@ -121,7 +122,7 @@ describe("H4 자미 대한 · 유년 뜻 줄", () => {
 
 describe("H5 해 볼 것 · 생활 팁", () => {
   it("달 카드에 v5 월 행동 문장(누구에게나 맞는 팁)을 넘기지 않는다 · 질문에 근거 잇기", () => {
-    for (const { p, c } of units(annual)) { expect(c.good).toEqual([]); expect(p.questions.join(" ")).toContain("같은 문장 안에서 이어 쓴다"); }
+    for (const { p, c } of units(annual)) { expect(c.good).toEqual([]); expect(p.questions.join(" ")).toContain("같은 절 안에서 이어 쓴다"); }
   });
   it("C31: 근거 말 없는 생활 팁이 책 전체 2개 넘게면 후보", () => {
     expect(GENERIC_TIP.test("평소보다 30분 일찍 잠자리에 드는 날을 하루씩 늘려 보세요.") && !BASIS_WORD.test("평소보다 30분 일찍 잠자리에 드는 날을 하루씩 늘려 보세요.")).toBe(true);

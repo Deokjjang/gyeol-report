@@ -23,3 +23,12 @@ export const TAG_FIXES: readonly { readonly key: string; readonly dim: string; r
   { key: "dayPillar:乙丑", dim: "planning", value: 0.5, why: "S5-C 답 G5 — 커리어 P1 7장 「정리 일 … 석 달이 걸려도 끝내 놓는 쪽」의 출처 장면(엑셀 정리를 석 달 동안 조용히 끝내 놓고)" },
 ];
 export const fixTags = (key: string, tags: Readonly<Record<string, number>>): Readonly<Record<string, number>> => TAG_FIXES.filter(t => t.key === key).reduce((a, t) => ({ ...a, [t.dim]: t.value }), tags);
+/**
+ * KEYWORD_FIXES(S5-C3 답 1장 「작은 것」, G5와 같은 방식): v5 간지 해 키워드(timeline/ganji.json year.keywords)는 일간과 상관없는 간지 글이라
+ * 십성 하나의 뜻을 담은 낱말이 다른 십성 해에 실린다. 그 낱말은 그 해 천간 · 지지(본기) 십성 묶음이 맞을 때만 유료 카드에 싣는다(v5 파일은 그대로).
+ * 출처: 대운 P4 2034 갑인(편인 · 편인) 해 카드 good 「경쟁자」 → 원고 「경쟁자도 눈에 들어오는 해예요」(경쟁 · 승부욕은 비겁의 뜻).
+ */
+export const KEYWORD_FIXES: readonly { readonly word: RegExp; readonly group: string; readonly why: string }[] = [
+  { word: /경쟁|승부욕/, group: "PEER", why: "S5-C3 답 1장 — 경쟁자는 비겁의 뜻(2034 갑인 편인 해 「경쟁자도 눈에 들어오는 해예요」)" },
+];
+export const fixKeywords = (keywords: readonly string[], groups: readonly string[]): string[] => keywords.filter(w => !KEYWORD_FIXES.some(f => f.word.test(w) && !groups.includes(f.group)));

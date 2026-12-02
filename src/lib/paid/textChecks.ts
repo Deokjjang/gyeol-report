@@ -172,6 +172,40 @@ export const GENERIC_TIP_MAX = 2;
 export const BASIS_WORD = /(원국|연주|월주|일주|시주|천간|지지|천간합|육합|삼합|방합|원진|(?<![가-힣])(충|합|형|파)(이|은|을|과|으로)|비견|겁재|식신|상관|편재|정재|편관|정관|편인|정인|대운|주도|추진|밀어붙|지키|잃지 않|감정|상상|분위기|얻기|기회를 쫓|계획|걱정|미리 대비|신뢰|확인하고 믿|탐구|파고|섬세)/;
 /** 「합은 좋고 충은 나쁘다」식 단정 · 합 · 충으로 성격을 말함(꼭 지킬 것 — 시기 · 관계 근거로만). */
 export const REL_VALUE = /(?<![가-힣])(천간합|육합|삼합|방합|합|천간충|충|형|원진)(이|은|는|가|이라|이니|이라서)[^.?!]{0,16}(좋은 (달|해|일|운)|좋아요|좋습니다|나쁜|나빠|길한|흉|불길|위험|탈이)|(?<![가-힣])(천간합|육합|삼합|방합|충|원진)[^.?!]{0,20}(성격|기질|성향)/;
+/** S5-C3 답 2-4: C32에서 뺄 부정문 — 「~나쁜 일이라는 뜻이 아니고」처럼 단정을 부정하는 해명(해명 횟수는 C33이 센다). */
+export const REL_NEGATED = /(뜻|말|의미|얘기)(은|는|이|이란)? ?아니|아니(고|라|에요|예요|다)(?![가-힣])/;
+/** S5-C3 답 2-4: C22 예외 — 예언이 아닌 흔한 말(v5 정재 달 풀이 「작고 확실한 돈」). */
+export const C22_OK = /작고 확실한/g;
+
+// ── S5-C3 답 1장 · 2-2: 책 전체 횟수 상한(C33) · 해 볼 것 근거(C34) ──
+/** 문체 틀(책 전체 상한). 궁위 나열 = 궁위 뜻을 한꺼번에 늘어놓음(「일터 · 사회 · 형제」 · 「나와 배우자 자리」). */
+export const LIMIT_PATTERNS: readonly { readonly name: string; readonly re: RegExp; readonly max: number }[] = [
+  { name: "결이 뚜렷", re: /결이 뚜렷/g, max: 3 },
+  { name: "궁위 나열", re: /집안 ?· ?윗사람 ?· ?바깥 평판|일터 ?· ?사회 ?· ?형제|자녀 ?· ?후배 ?· ?앞날|나(와| ?· ?) ?배우자 자리/g, max: 1 },
+  { name: "겹침 문장", re: /(10년|대운)[^.?!]{0,12}흐름[^.?!]{0,24}겹(쳐|치|친|칩)/g, max: 1 },
+  { name: "해명", re: /(좋|나쁘|나쁜)[^.?!]{0,24}(뜻|말|의미)(은|이|이란)? ?아니/g, max: 1 },
+];
+/** 원고 본문(소제목 · 근거 표시 뺌)에서 LIMIT_PATTERNS 횟수. */
+export function limitCounts(raw: string): Record<string, number> {
+  const body = raw.split("\n").filter(l => !/^#{1,3}\s/.test(l.trim())).join("\n").replace(/\[(?:[cj]:[^\]]*|결론)\]/g, "");
+  return Object.fromEntries(LIMIT_PATTERNS.map(p => [p.name, body.match(p.re)?.length ?? 0]));
+}
+/** 그 장 근거로 쓰이는 말(BASIS_WORD 밖): 영역 줄 말 · 궁위 영역 말. */
+const AREA_WORD = /돈|일터|윗사람|표현|후배|배움|동료|형제|집안|배우자|자녀|앞날|평판/g;
+/**
+ * S5-C3 답 0장 · 2-5: 해 볼 것이 그 장 근거에 이어지는지(기계 대조). 해 볼 것 절(「해 볼 것」이 든 ### 소제목 아래, 없으면 마지막 절) 전체를 본다 —
+ * 절 안에 근거 말(BASIS_WORD)이 있거나, 같은 장 다른 절에서 근거로 쓴 말(BASIS_WORD · 영역 말)이 절 안에 다시 나오면 이어진 것. 장 원문(## 부터)을 받는다. 절이 없으면 null.
+ */
+export function tryLinked(chapterRaw: string): boolean | null {
+  const clean = chapterRaw.replace(/\[(?:[cj]:[^\]]*|결론)\]/g, "");
+  const secs = clean.split(/\n(?=###\s)/).map(s => ({ head: /^###\s(.*)/.exec(s.trim())?.[1] ?? "", body: s.replace(/^###\s.*\n?/, "").replace(/^##\s.*\n?/, "") }));
+  const i = secs.findIndex(s => /해 볼 (것|일)/.test(s.head)), at = i >= 0 ? i : secs.length - 1;
+  if (at < 0 || !secs[at].body.trim()) return null;
+  const tryText = `${secs[at].head} ${secs[at].body}`, rest = secs.filter((_, j) => j !== at).map(s => s.body).join(" ");
+  if (BASIS_WORD.test(tryText)) return true;
+  const words = new Set([...(rest.match(new RegExp(BASIS_WORD.source, "g")) ?? []), ...(rest.match(AREA_WORD) ?? [])]);
+  return [...words].some(w => tryText.includes(w));
+}
 
 // ── 작가 입력 검사(부르기 전, run.ts · 판독본) ─────────────
 export type InputFlag = { readonly id: "C24" | "C25" | "C6" | "C26" | "C27"; readonly path: string; readonly detail: string };

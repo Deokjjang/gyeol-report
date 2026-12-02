@@ -9,7 +9,7 @@ import { CONTRA_TAG, carefulTopics, contraCards, firmJudgements, strongSelf, typ
 import { contraHit, dropContra, firmContra, SENTENCE_SPLIT, toSecondPerson } from "./textChecks";
 import type { Judgement } from "./judge";
 
-export const PAID_WRITER_PROMPT_VERSION = "paid-writer-v9";
+export const PAID_WRITER_PROMPT_VERSION = "paid-writer-v10";
 
 export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작가다. 입력은 사용자 메시지의 JSON 하나(이 사람 · 장 목록 · 장마다 질문 · 그 장 카드 · 그 장 판정)뿐이고, 입력에 없는 사실 · 연결은 만들지 않는다.
 
@@ -79,9 +79,11 @@ const KIND_KO: Readonly<Record<Judgement["kind"], string>> = { agree: "일치", 
 
 /** F2(S5-B 답): 확실한 결의 반대 극을 말하는 문장 · 항목은 카드 글(뜻 · 그림 · 좋은 면 · 과사용 · 장면)에서 뺀다. 뺀 것은 dropped에 남긴다. */
 type Clean = { readonly text: (s: string, where: string) => string; readonly keep: (s: string, where: string) => boolean; readonly who: (s: string, cardId: string) => string };
-function cardFor(c: PaidCard, p: { part: "core" | string; omit?: readonly string[] }, useDraft: boolean, axisName: (axis: string) => string, notFor: readonly string[], careful: readonly string[], cl: Clean): WCard {
+function cardFor(c: PaidCard, p: { part: "core" | string; omit?: readonly string[]; brief?: true }, useDraft: boolean, axisName: (axis: string) => string, notFor: readonly string[], careful: readonly string[], cl: Clean): WCard {
   const part = p.part, text = !c.draft || useDraft;
   const base: WCard = { id: part === "core" ? c.id : `${c.id}.${part}`, from: typeof c.basis.fromName === "string" ? c.basis.fromName : LENS_NAME[c.lens], name: c.name, where: c.where };
+  // S5-C3 답 2-3: 해 장에 붙인 그 해의 대운 카드는 이름 · 근거 줄만(뜻 · 장면은 대운 장에서 이미 넘겼다 — 되풀이 방지).
+  if (p.brief) return { ...base, brief: "이 해가 속한 대운 — 이름 · 근거로만 부른다(뜻은 대운 장에서 이미 썼다)" };
   const avoid = [...new Set([...(c.suppress ?? []).map(axisName), ...notFor])];
   if (avoid.length) base.avoid = avoid;
   if (careful.length) base.careful = careful;
