@@ -259,7 +259,8 @@ export class SkyScene {
       const s = (this.unit * size) / 2 / ME_RADIUS;
       let n = 0;
       for (const f of this.friends.values()) {
-        const x = this.W / 2 + f.p0.x * s, y = this.H * coreY - f.p0.y * s, r = Math.max(f.size.tr * s, C_MIN_PX / 2);
+        // 자리 고정(7.10): 틀도 등급과 무관한 자리 크기(slot)로 고른다 — 순위가 바뀌어도 카메라가 그대로라 화면 자리가 0px 움직인다.
+        const x = this.W / 2 + f.p0.x * s, y = this.H * coreY - f.p0.y * s, r = Math.max(f.lay.slot.r * s, C_MIN_PX / 2);
         if (x - r > 0 && x + r < this.W && y - r > this.H * 0.06 && y + r < this.H * 0.66) n++;
       }
       const better = n > best.n || (n === best.n && (size > best.size + 1e-9 || (Math.abs(size - best.size) < 1e-9 && Math.abs(coreY - 0.42) < Math.abs(best.coreY - 0.42))));
@@ -535,7 +536,8 @@ export class SkyScene {
       f.alpha = alpha;
       // 화면 지름 → 진짜 입자로 바꾸기(0.3초 크로스페이드).
       const diam = 2 * f.place.r * pxAtDepth(f.place.z) * scale;
-      const wantReal = alpha > 0 && (diam > REAL_AT || (f.real !== null && diam > REAL_OFF)) && (f.real !== null || live < REAL_MAX) && (f.key === this.focusKey || f.key === I.solo || !this.focusKey || diam > REAL_AT * 1.5);
+      // 탭한 은하는 자리 수(REAL_MAX)와 상관없이 진짜 입자로(7.6 · 7.10) — 작은 은하로 다가가면 이웃 큰 은하가 먼저 자리를 차지해 그림으로 남던 것을 고쳤다.
+      const wantReal = alpha > 0 && (diam > REAL_AT || (f.real !== null && diam > REAL_OFF)) && (f.real !== null || live < REAL_MAX || f.key === this.focusKey) && (f.key === this.focusKey || f.key === I.solo || !this.focusKey || diam > REAL_AT * 1.5);
       if (wantReal && !f.real) { live++; f.real = new GalaxyMesh(this.THREE, this.shared, galaxyParams(f.seed), { count: TIERS[this.tier].near, stage: f.stage, close: true }); f.real.root.position.set(pos.x, pos.y, pos.z); f.real.root.scale.setScalar(f.place.r); f.real.u.uStar.value = STAR * f.place.r; this.scene.add(f.real.root); }
       if (f.real) {
         f.real.fill(until);

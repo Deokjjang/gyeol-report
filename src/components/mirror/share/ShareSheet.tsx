@@ -181,10 +181,11 @@ export function ShareSheet(p: ShareSheetProps) {
           onChange={e => { const v = e.target.value.replace(/\n/g, ""); if (charCount(v) <= LINE_MAX) setLine(v); }} onBlur={() => setEditing(false)} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} data-share-line-input />
         : <button type="button" className={s.lineEdit} style={{ left: pct(lineBox.x + lineBox.w - 96, CARD_W), top: pct(lineBox.y + lineBox.h / 2 - 48, CARD_H) }} onClick={() => setEditing(true)} aria-label="한마디 고치기" data-share-line-edit>✎</button>
         : null}
-      {canCount ? <label className={s.countSwitch} data-share-count={showCount ? "on" : "off"}>
-        <span>친구 수</span><input type="checkbox" role="switch" checked={showCount} onChange={e => setShowCount(e.target.checked)} /><i aria-hidden="true" />
-      </label> : null}
     </div>
+    {/* 친구 수 스위치: 카드 바로 아래 한 줄(카드 안에 두면 한마디 ✎와 겹친다). */}
+    {canCount ? <label className={s.countSwitch} data-share-count={showCount ? "on" : "off"}>
+      <span>친구 수 보이기</span><input type="checkbox" role="switch" checked={showCount} onChange={e => setShowCount(e.target.checked)} /><i aria-hidden="true" />
+    </label> : null}
     {lineErr ? <p className={s.shareErr} role="alert">{lineErr}</p> : null}
     {usePhoto ? <p className={s.shareNote} data-photo-note>사진은 이 기기 안에서만 카드에 합쳐져요.</p> : null}
     {/* 큰 버튼 하나 → 작은 줄 → 닫기(3장). */}

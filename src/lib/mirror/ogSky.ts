@@ -30,13 +30,13 @@ export function skySvg(o: { galaxySeed: number; halo?: boolean; friends: readonl
   for (let i = 0; i < 36; i++) { const mid = Math.sqrt(lo * hi), b = box(mid); if (b.x1 - b.x0 <= W * (1 - 2 * M) && b.y1 - b.y0 <= H * (1 - 2 * M)) lo = mid; else hi = mid; }
   const s = lo, b = box(s), ox = W / 2 - (b.x0 + b.x1) / 2, oy = H / 2 - (b.y0 + b.y1) / 2;
   let elements = 0;
-  // 배경: 먼 별 520 · 먼 작은 은하 60(시드 고정 — 주인 은하 시드).
+  // 배경: 먼 별 300 · 먼 작은 은하 40(시드 고정 — 주인 은하 시드).
   const r = seededRandom(hash32(`og-sky:${o.galaxySeed}`));
-  for (let i = 0; i < 520; i++) {
+  for (let i = 0; i < 300; i++) {
     const x = +(r() * W).toFixed(1), y = +(r() * H).toFixed(1), rad = +(0.5 + Math.pow(r(), 3) * 1.6).toFixed(2), c = FAR[Math.floor(r() * 3)];
     parts.push(`<circle cx="${x}" cy="${y}" r="${rad}" fill="url(#${paint.grad(c)})" opacity="${(0.25 + Math.pow(r(), 2) * 0.6).toFixed(2)}"/>`); elements++;
   }
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 40; i++) {
     const x = +(r() * W).toFixed(1), y = +(r() * H).toFixed(1), rx = +(1.6 + r() * 3).toFixed(1), ry = +(rx * (0.3 + r() * 0.7)).toFixed(1), c = FAR[Math.floor(r() * 4)];
     parts.push(`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#${paint.grad(c, true)})" opacity="${(0.35 + r() * 0.35).toFixed(2)}" transform="rotate(${Math.round(r() * 180)} ${x} ${y})"/>`); elements++;
   }
@@ -58,8 +58,8 @@ export function skySvg(o: { galaxySeed: number; halo?: boolean; friends: readonl
     }
   }
   // 내 은하(맨 앞, 가운데 빛번짐 포함). 별 수는 요소 기준 안에서.
-  // 미리보기는 메신저에서 400px 안팎으로 보인다 — 별 1,800개면 충분하고, 굽기(1초 기준)가 요소 수에 비례한다.
-  const count = Math.max(900, Math.min(1800, 5600 - elements - 40));
+  // 미리보기는 메신저에서 400px 안팎으로 보인다 — 별 1,200개면 충분하고, 굽기 시간(기준 1초 안)이 요소 수 · 칠하는 넓이에 비례한다.
+  const count = Math.max(800, Math.min(1200, 5600 - elements - 40));
   const me = paint.galaxy(galaxyParams(o.galaxySeed), +ox.toFixed(1), +oy.toFixed(1), ME_RADIUS * s, { count, halo: o.halo });
   elements += (me.match(/<(circle|ellipse) /g) ?? []).length;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${paint.defs.join("")}<radialGradient id="bg" cx="50%" cy="48%" r="75%"><stop offset="0" stop-color="#0B0B16"/><stop offset="1" stop-color="#000000"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#bg)"/>${parts.join("")}${me}</svg>`;

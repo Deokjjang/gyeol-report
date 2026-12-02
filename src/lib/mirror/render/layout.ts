@@ -131,6 +131,18 @@ export const slotRadius = (k: number, u: number): number => (k < SMALL_SKY ? SLO
  * 큰 은하부터 차례로(결정론). 자리 · 크기는 그대로, 깊이만 바뀐다. 남는 겹침(작은 쪽 지름 30% 넘게)은 그대로 둔다 — 보고 대상.
  */
 export function separate(friends: Placed[]): void {
+  // ① 크기: 깊이로 풀어도 7.2 허용(작은 쪽 지름의 30%)보다 더 겹칠 때만, 그 등급 범위 안에서 최소까지 줄인다(7.1 범위 그대로 · 작은 은하부터 지켜 준다).
+  const byR = friends.map((_, i) => i).sort((i, j) => friends[i].r - friends[j].r || i - j), k = 1 - 2 * OVERLAP;
+  for (const i of byR) {
+    const f = friends[i], [lo] = TIER_SIZE[f.tier], rLo = tierRadius(f.tier, lo);
+    let want = f.r;
+    for (const q of friends) if (q !== f) {
+      // 겹침 허용: d ≥ 큰 반지름 + k × 작은 반지름.
+      const d = Math.hypot(f.x - q.x, f.y - q.y), asBig = d - k * q.r, room = asBig >= q.r ? asBig : (d - q.r) / k;
+      if (room < want) want = room;
+    }
+    if (want < f.r) { const r = Math.max(rLo, want); f.r = r; f.ratio = Math.max(lo, (r / ME_RADIUS)); }
+  }
   const order = friends.map((_, i) => i).sort((i, j) => friends[j].r - friends[i].r || i - j);
   for (let a = 0; a < order.length; a++) {
     const big = friends[order[a]];

@@ -146,16 +146,17 @@ export class GalaxyMesh {
    */
   private setClose(shared: Shared) {
     const pre = preGalaxy(this.params), r = seededRandom(hash32(`close:${this.params.seed}`));
-    const ring = 260, mates = 3 + Math.floor(r() * 3), buf = makeParticles(ring + mates * 2), rad = 0.2 + r() * 0.04;
+    // 코로나: 흰 빛무리(심 둘레 ~0.3) 바깥, 반지름 0.44~0.52 얇은 껍질(화면에서는 가장자리가 밝은 원) · 동반성: 0.5~0.9 거리, 작은 반짝이는 별 + 옅은 빛무리.
+    const ring = 420, mates = 3 + Math.floor(r() * 3), buf = makeParticles(ring + mates * 2), rad = 0.44 + r() * 0.08;
     for (let i = 0; i < ring; i++) {
-      const u = r() * 2 - 1, a = r() * Math.PI * 2, s0 = Math.sqrt(1 - u * u), q = rad * (1 + (r() - 0.5) * 0.08), j = i * 3;
+      const u = r() * 2 - 1, a = r() * Math.PI * 2, s0 = Math.sqrt(1 - u * u), q = rad * (1 + (r() - 0.5) * 0.06), j = i * 3;
       const at = [q * s0 * Math.cos(a), q * s0 * Math.sin(a), q * u];
-      buf.pos.set(at, j); buf.cloud.set(at, j); buf.col.set(pre.vivid.map(c => c * (0.05 + r() * 0.04)), j); buf.size[i] = 1.6 + r() * 1.2; buf.meta.set([PK.haze, 0, 0], j);
+      buf.pos.set(at, j); buf.cloud.set(at, j); buf.col.set(pre.vivid.map(c => c * (0.1 + r() * 0.06)), j); buf.size[i] = 1.4 + r() * 1; buf.meta.set([PK.haze, 0, 0], j);
     }
     for (let k = 0; k < mates; k++) {
-      const a = (k / mates) * Math.PI * 2 + r() * 1.2, d = 0.34 + r() * 0.42, z = (r() - 0.5) * 0.2, at = [Math.cos(a) * d, Math.sin(a) * d, z], warm = r();
-      const col = [0.75 + 0.25 * warm, 0.78 + 0.1 * warm, 1 - 0.35 * warm], b = 0.55 + r() * 0.45;
-      for (const [j, size, bright, kind] of [[ring + 2 * k, 1.1 + r() * 0.6, b, PK.star], [ring + 2 * k + 1, 3.5, 0.06 * b, PK.haze]] as const) {
+      const a = (k / mates) * Math.PI * 2 + r() * 1.2, d = 0.5 + r() * 0.4, z = (r() - 0.5) * 0.2, at = [Math.cos(a) * d, Math.sin(a) * d, z], warm = r();
+      const col = [0.75 + 0.25 * warm, 0.78 + 0.1 * warm, 1 - 0.35 * warm], b = 1 + r() * 0.5;
+      for (const [j, size, bright, kind] of [[ring + 2 * k, 1.6 + r() * 0.8, b, PK.star], [ring + 2 * k + 1, 4, 0.08 * b, PK.haze]] as const) {
         buf.pos.set(at, j * 3); buf.cloud.set(at, j * 3); buf.col.set(col.map(c => c * bright), j * 3); buf.size[j] = size; buf.meta.set([kind, kind === PK.star ? 3 + r() * 4 : 0, kind === PK.star ? 1 : 0], j * 3);
       }
     }

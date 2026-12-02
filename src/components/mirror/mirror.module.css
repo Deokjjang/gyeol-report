@@ -16,8 +16,9 @@
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
   word-break: keep-all; color-scheme: dark;
 }
-.root button { font: inherit; color: inherit; }
-.root a { color: inherit; }
+/* 단추 · 링크 기본값은 특이도 0(:where) — .cta(17 · 600) 같은 부품 글자 값이 이긴다. */
+:where(.root) button { font: inherit; color: inherit; }
+:where(.root) a { color: inherit; }
 .root button:focus-visible, .root input:focus-visible, .root a:focus-visible, .root select:focus-visible { outline: 2px solid var(--pearl); outline-offset: 2px; }
 .gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 /* 실기기 측정(?fps=1, REDESIGN-01 7.8): 오른쪽 위 작은 글자. 측정 도구라 토큰 검사에서 뺀다(data-token-skip). */
@@ -218,13 +219,13 @@ select.input { appearance: none; -webkit-appearance: none; }
 .pill { display: inline-flex; align-items: center; flex: none; width: auto !important; height: 48px; box-sizing: border-box; align-self: center; padding: 0 4px; border-radius: var(--r-btn); border: 1px solid var(--line); }
 .pill button { height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-btn); background: transparent; color: var(--mist) !important; font-size: 15px; cursor: pointer; transition: background .25s var(--ease), color .25s var(--ease); }
 .pill .pillOn { background: var(--pearl); color: var(--ink) !important; }
-.cardFrame { position: relative; flex: none; width: min(100%, 320px, calc((100dvh - 336px) * 9 / 16)) !important; aspect-ratio: 9 / 16; border-radius: var(--r-card); border: 1px solid var(--line); overflow: hidden; animation: cardRise .5s var(--ease) both; }
+.cardFrame { position: relative; flex: none; width: min(100%, 320px, calc((100dvh - 376px) * 9 / 16)) !important; aspect-ratio: 9 / 16; border-radius: var(--r-card); border: 1px solid var(--line); overflow: hidden; animation: cardRise .5s var(--ease) both; }
 .cardFrame canvas { display: block; width: 100%; height: 100%; }
 .cardPhoto { touch-action: none; cursor: grab; }
 @keyframes cardRise { from { opacity: 0; transform: translateY(24px) scale(.94); } to { opacity: 1; transform: none; } }
 .lineEdit { position: absolute; width: 32px; height: 32px; margin: 0; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--ink); color: var(--pearl) !important; font-size: 13px; cursor: pointer; }
 .lineInput { position: absolute; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--pearl); border-radius: var(--r-input); background: var(--ink); color: var(--pearl); font: 500 17px var(--font); outline: none; }
-.countSwitch { position: absolute; right: 4%; bottom: 2.6%; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 4px 0 12px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--ink); font-size: 13px; color: var(--mist); cursor: pointer; }
+.countSwitch { position: relative; align-self: center; width: auto !important; display: inline-flex; align-items: center; gap: 8px; height: 40px; margin: -8px 0; padding: 0 4px 0 16px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--ink); font-size: 13px; color: var(--mist); cursor: pointer; }
 .countSwitch input, .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .countSwitch i { position: relative; width: 32px; height: 20px; border-radius: var(--r-btn); background: var(--line); transition: background .25s var(--ease); }
 .countSwitch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--mist); transition: transform .25s var(--ease), background .25s var(--ease); }
