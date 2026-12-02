@@ -41,12 +41,13 @@ describe("0장 — 측정 글감은 v4 구간 함수로: 뚜렷(80 이상)은 �
     expect(card("mood").review).toEqual(["measure-lines:mood:high"]);
     for (const f of ["dist", "cope", "mood"]) expect(Boolean(card(f).draft), f).toBe(false);
   }, 60_000);
-  it("검수 전 mild 키 카드는 draft(이름 · 근거 줄만)", () => {
+  it("P1 공감 74%는 mild 키 — P2-C 답 1장으로 통과(글감까지 간다)", () => {
     const m = assemblePerson(findPerson("P1")!, AS_OF, kv);
     const emp = m.cards.find(c => c.lens === "measureSelf" && c.key === "facet:emp")!;
     expect(emp.review).toEqual(["measure-lines:emp:high:mild"]);
-    expect(REVIEWED_KEYS.has("measure-lines:emp:high:mild")).toBe(false);
-    expect(emp.draft).toBe(true);
+    expect(REVIEWED_KEYS.has("measure-lines:emp:high:mild")).toBe(true);
+    expect(emp.draft).toBeFalsy();
+    expect(emp.meaning).toBe(MILD.find(x => x.facet === "emp" && x.pole === "high")!.meaning);
   });
 });
 
@@ -61,11 +62,11 @@ describe("1장 — 「~에 가까움」은 가운데 면 문장을 뺀 글(어�
     expect(REVIEWED_KEYS.has("paid:map-near:attach.secure.dist-mid")).toBe(true);
     expect(c.meaning).not.toContain("망설임 없이 기대요");
   });
-  it("안정형 · 확인 가운데는 따로(초안 — 확인 문장 없음)", () => {
+  it("안정형 · 확인 가운데는 따로(확인 문장 없음 — P2-B 답 초안 → P2-C 답 1장 통과)", () => {
     const c = card({ check: 50, dist: 30 }, "map:attachment");
     expect(c.review).toEqual(["paid:map-near:attach.secure.check-mid"]);
     expect(c.meaning).not.toContain("답장이 늦어도");
-    expect(REVIEWED_KEYS.has(c.review![0])).toBe(false);
+    expect(REVIEWED_KEYS.has(c.review![0])).toBe(true);
   });
   it("「가까움」이 생기는 칸은 8(안정형 2 · 불안형 · 회피형 · 공격형 · 수비형 · 유유자적 2), 다 글이 있다 — 불안-회피형 · 전천후는 생기지 않는다", () => {
     const seen = new Set<string>();
@@ -77,7 +78,7 @@ describe("1장 — 「~에 가까움」은 가운데 면 문장을 뺀 글(어�
         expect(c.meaning.length, c.review![0]).toBeGreaterThan(0);
       }
     }
-    const near = MAP_NEAR as unknown as Record<"attach" | "focus", Record<string, Record<string, unknown>>>;
+    const near = MAP_NEAR as unknown as Record<"attach" | "focus" | "attachOthers", Record<string, Record<string, unknown>>>;
     const all = (["attach", "focus"] as const).flatMap(sec => Object.entries(near[sec]).flatMap(([t, x]) => Object.keys(x).map(m => `paid:map-near:${sec}.${t}.${m}`)));
     expect([...seen].sort()).toEqual(all.sort());
     expect(all.length).toBe(8);

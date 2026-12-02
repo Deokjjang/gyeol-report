@@ -5,6 +5,7 @@
  */
 import REVIEWED from "@/data/paid/reviewed.json";
 import STRENGTHS_HAEYO from "@/data/paid/mbti-strengths-haeyo.json";
+import MEASURE_FIXES from "@/data/paid/measure-fixes.json";
 
 export const REVIEWED_KEYS: ReadonlySet<string> = new Set((REVIEWED as { keys: string[] }).keys);
 export const isDraft = (keys: readonly string[] | undefined): boolean => Boolean(keys?.length && keys.some(k => !REVIEWED_KEYS.has(k)));
@@ -16,6 +17,8 @@ export const TEXT_FIXES: readonly { readonly where: string; readonly from: strin
   { where: "knowledge-v5/mbti/INFJ signals.relationships", from: "연락처를 정리하듯 관계를 끊습니다.", to: "관계를 끊어 버리기도 합니다." },
   // P2-B 답 1장(2026-12-03): MBTI 강점(paid:mbti-strengths) 16유형을 해요체로 — 강점 한 칸 전체를 바꿔 끼운다(원천 파일은 그대로).
   ...(STRENGTHS_HAEYO as { items: { type: string; i: number; from: string; to: string }[] }).items.map(x => ({ where: `paid/knowledge/mbti-strengths ${x.type}[${x.i}]`, from: x.from, to: x.to })),
+  // P2-C 답 1장(2026-12-03): 측정 mild 글 · 「~에 가까움」 글의 검수 고침 6칸과 1인칭 정리 10칸 — 칸 전체 글을 바꿔 끼운다(원천 measure-lines.json · map-near.json은 그대로).
+  ...(MEASURE_FIXES as { items: { where: string; from: string; to: string }[] }).items.map(x => ({ where: x.where, from: x.from, to: x.to })),
 ];
 export const fixText = (s: string): string => TEXT_FIXES.reduce((a, f) => a.split(f.from).join(f.to), s);
 /**

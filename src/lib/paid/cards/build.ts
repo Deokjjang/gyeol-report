@@ -139,8 +139,8 @@ const mapState = (a: number, b: number) => (isMidPct(a) && isMidPct(b) ? "mid" :
  * 어느 면이 가운데인지에 따라 글이 다르다. 검수 키 paid:map-near:<지도>.<유형>.<면>-mid — 글이 없으면 이름 · 근거 줄만(키가 reviewed.json에 없어 draft).
  */
 type NearText = { readonly text: string };
-const NEAR = MAP_NEAR as unknown as { attach: Record<string, Record<string, NearText>>; focus: Record<string, Record<string, NearText>> };
-const nearText = (sec: "attach" | "focus", type: string, midFacet: FacetId) => { const key = `paid:map-near:${sec}.${type}.${midFacet}-mid`; return { text: NEAR[sec][type]?.[`${midFacet}-mid`]?.text ?? "", review: [key] }; };
+const NEAR = MAP_NEAR as unknown as Record<"attach" | "focus" | "attachOthers", Record<string, Record<string, NearText>>>;
+const nearText = (sec: "attach" | "focus" | "attachOthers", type: string, midFacet: FacetId) => { const key = `paid:map-near:${sec}.${type}.${midFacet}-mid`; return { text: NEAR[sec][type]?.[`${midFacet}-mid`]?.text ?? "", review: [key] }; };
 /**
  * 측정 지도(S3 답 5 · E): 무료 뱅크 「가까운 관계 4유형」(나 · 남 · 둘이 다름) · 「얻기·지키기 4칸」, 무료 규칙 그대로(mirror/01 report.ts 0555aa19):
  * 두 값이 다 41~59(v4)면 유형 없이 가운데 한 줄, 하나만 41~59면 「~에 가까워요」 머리줄만, 아니면 유형 + 문장. 친구 쪽은 남 렌즈(답 5개 이상)가 확인 · 거리 둘 다 있을 때만.
@@ -160,10 +160,12 @@ export function mapDrafts(r: MeasureReading, src: { db: string; version: string 
     const oc = r.facets.check.others?.pct ?? null, od = r.facets.dist.others?.pct ?? null;
     if (oc !== null && od !== null) {
       const ok = attachKey(oc, od), ost = mapState(oc, od), O = MAPS.attach[ok];
-      // D6: 친구 쪽도 유형 이름 문장 없이 — 같은 유형이면 친구 문장, 다르면(내가 가운데가 아닐 때) 「둘이 다름」 문장, 내가 가운데면 친구 문장.
-      const line: MapText = ost === "mid" ? { text: MAPS.middle.attachOthers, from: "mirror:MIDDLE_LINE.attachOthers" } : ok === k || st === "mid" ? O.others : A.differ;
+      // D6: 친구 쪽도 유형 이름 문장 없이 — 같은 유형이면 친구 문장, 두 지도가 다 뚜렷하고 유형이 다르면 「둘이 다름」 문장, 내가 가운데 · 가까움이면 친구 문장.
+      // P2-C 답 2장 4 · 덕짱 AskUserQuestion (가)(2026-12-03): 친구 지도가 「가까움」이면 내 유형과 상관없이 친구 문장에서 친구의 가운데 면 문장을 뺀 글(attachOthers 초안 — P-6 전 검수, 그때까지 이름 · 근거 줄만).
+      const line: MapText = ost === "mid" ? { text: MAPS.middle.attachOthers, from: "mirror:MIDDLE_LINE.attachOthers" } : ok === k || st !== "full" ? O.others : A.differ;
+      const oNear = ost === "near" ? nearText("attachOthers", ok, isMidPct(oc) ? "check" : "dist") : null;
       others.push({ ...base, lens: "measureOthers", key: "map:attachment:others", name: `가까운 관계 지도(친구들): ${ost === "mid" ? "가운데" : ost === "near" ? `${O.name}에 가까움` : O.name}`, where: `친구들이 답한 확인 ${oc}% · 거리 ${od}%`,
-        basis: { check: oc, dist: od, type: ost === "mid" ? null : ok, state: ost, selfType: st === "mid" ? null : k }, salience: 1.1, meaning: line?.text ?? "", review: line?.from ? [line.from.startsWith("mirror:") ? line.from : `bank:${line.from}`] : [] });
+        basis: { check: oc, dist: od, type: ost === "mid" ? null : ok, state: ost, selfType: st === "mid" ? null : k }, salience: 1.1, meaning: oNear ? oNear.text : line?.text ?? "", review: oNear ? oNear.review : line?.from ? [line.from.startsWith("mirror:") ? line.from : `bank:${line.from}`] : [] });
     }
   }
   const g = S("gain"), kk = S("guard");

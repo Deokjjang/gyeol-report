@@ -97,9 +97,9 @@ describe("F · 검수 키", () => {
     }
   });
   // S5-A 답 3(2026-12-02): 지도 문장 2칸 · period 6개 검수 통과 — 검수 대기 0.
-  // P2-B 답 1장: 「조금」(60~79%) mild 키 38개 · 「~에 가까움」 초안 7은 P-6 전에 검수한다(그때까지 이름 · 근거 줄만). 그 밖의 검수 전 키는 없어야 한다.
-  const PENDING = (key: string) => /^measure-lines:\w+:(low|high):mild$/.test(key) || key.startsWith("paid:map-near:");
-  it("P1~P4 카드는 모두 검수 통과분(draft 0) — 남은 건 P-6 전 검수 키(mild · 가까움 초안)뿐", () => {
+  // P2-C 답 1장: mild 40줄 · 나 쪽 「~에 가까움」 7칸 통과. 남은 건 친구 쪽 「가까움」 초안(attachOthers, P2-C 답 2장 4 — P-6 전 검수)뿐 — P1~P4에는 생기지 않는다.
+  const PENDING = (key: string) => key.startsWith("paid:map-near:attachOthers.");
+  it("P1~P4 카드는 모두 검수 통과분(draft 0) — 남은 건 P-6 전 검수 키(친구 쪽 가까움 초안)뿐", () => {
     for (const m of mats) for (const c of m.cards) {
       const open = (c.review ?? []).filter(k => !REVIEWED_KEYS.has(k));
       for (const key of open) expect(PENDING(key), `${m.person.id} ${c.id} ${key}`).toBe(true);
@@ -108,9 +108,9 @@ describe("F · 검수 키", () => {
   });
   it("「이 사람」은 2인칭으로(측정 글감 · 남 카드)", () => { for (const m of mats) for (const c of m.cards.filter(x => x.lens === "measureSelf" || x.lens === "measureOthers")) expect(JSON.stringify([c.meaning, c.good, c.overuse, c.scenes])).not.toContain("이 사람"); });
   it("검수 고침: 고칠 문장은 v5 원천에 있고, 카드에서는 고친 문장", () => {
-    // 원천: v5 MBTI 파일(knowledge-v5/mbti/<유형>) · 유료 MBTI 강점(paid/knowledge/mbti-strengths <유형>[i], P2-B 답 1장 해요체).
-    const strengths = readFileSync(join(process.cwd(), "src/data/paid/knowledge/mbti-strengths.json"), "utf8");
-    for (const f of TEXT_FIXES) { const v5 = f.where.match(/^knowledge-v5\/mbti\/(\w{4})/); expect(v5 ? readFileSync(join(process.cwd(), `src/data/knowledge-v5/mbti/${v5[1]}.json`), "utf8") : strengths, f.from).toContain(f.from); }
+    // 원천: v5 MBTI 파일(knowledge-v5/mbti/<유형>) · 유료 MBTI 강점(paid/knowledge/mbti-strengths <유형>[i], P2-B 답 1장 해요체) · 측정 글감 · 가까움 글(P2-C 답 1장).
+    const src = (where: string) => { const v5 = where.match(/^knowledge-v5\/mbti\/(\w{4})/); const file = v5 ? `src/data/knowledge-v5/mbti/${v5[1]}.json` : where.startsWith("paid/measure-lines") ? "src/data/paid/measure-lines.json" : where.startsWith("paid/map-near") ? "src/data/paid/map-near.json" : "src/data/paid/knowledge/mbti-strengths.json"; return JSON.stringify(JSON.parse(readFileSync(join(process.cwd(), file), "utf8"))); };
+    for (const f of TEXT_FIXES) expect(src(f.where), `${f.where}: ${f.from}`).toContain(JSON.stringify(f.from).slice(1, -1));
     const all = JSON.stringify(mats.map(m => m.cards));
     for (const f of TEXT_FIXES) { expect(all).not.toContain(f.from); }
     expect(all).toContain("월급날 밤");
