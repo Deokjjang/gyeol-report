@@ -85,7 +85,7 @@ export function compatBook(a: PaidPerson, b: PaidPerson, receiver: "A" | "B", ca
   // cross 장에 앞 장 카드를 근거로 쓸 수 있게 parts로 이름만 넘긴다(핵심 부분 아님 — 같은 카드 id).
   const crossCh = plan.find(c => c.id === "cross")!;
   (crossCh as { parts: unknown }).parts = [...byKey(/^compat:(facet|relation|mbti):/), pair[1], pair[2]].map(c => ref(c));
-  const facts = [`| 항목 | 점수 | 최대 | 수준 |`, `| --- | --- | --- | --- |`, ...score.items.map(i => `| ${i.name} | ${i.points} | ${i.max} | ${i.level} |`), `| **합계** | **${score.total}** | 100 | ${score.band} |`, "", `- ${pair[1].where}`, `- ${pair[2].where}`, ...(score.notice ? [`- ${score.notice}`] : [])];
+  const facts = [`| 항목 | 점수 | 최대 | 수준 |`, `| --- | --- | --- | --- |`, ...score.items.map(i => `| ${i.name} | ${i.points} | ${i.max} | ${i.level} |`), `| **합계** | **${score.total}** | 100 | ${score.band.label} |`, "", `- ${pair[1].where}`, `- ${pair[2].where}`, ...(score.notice ? [`- ${score.notice}`] : [])];
   const addendum = `
 # 이 책: 궁합(${COMPAT_TYPE_KO[category]})
 - 「당신」은 ${meName}${josa(meName, "이에요/예요") === "예요" ? "다" : "이다"}. 상대는 늘 「${otherName}」${josa(otherName, "으로/로")} 부른다. 두 사람의 사실(직업 · 나이 · 사귄 기간 · 같이 사는지)은 입력에 없다 — 가정으로 쓴다.

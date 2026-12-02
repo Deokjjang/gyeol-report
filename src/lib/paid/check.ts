@@ -160,7 +160,9 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   if (chapters.length !== plan.length) add("C10", 0, 0, "", `장 수 ${chapters.length} ≠ 계획 ${plan.length}`);
   plan.forEach((p, i) => { const c = chapters[i]; if (!c) return; if (c.n !== p.n || c.title !== p.title) add("C10", c.n, 0, c.title, `장 제목 · 번호가 계획(${p.n}. ${p.title})과 다름`); if (!c.paragraphs.length) add("C10", c.n, 0, "", "빈 장"); });
   if (!chapters[0]?.paragraphs.some(x => x.conclusion)) add("C10", 1, 0, "", "1장 [결론] 줄 없음");
-  const pctSet = new Set<number>(m.measure ? FACET_IDS.flatMap(f => [m.measure!.facets[f].self?.pct, m.measure!.facets[f].others?.pct].filter((x): x is number => typeof x === "number")) : []);
+  // S5-C: 궁합은 상대 스냅샷의 %도 입력이다(쌍 카드 「유나님 74% · 민재님 33%」) — 간지 · MBTI처럼 상대 쪽도 넣는다.
+  const pctOf = (mm: PersonMaterial | undefined) => (mm?.measure ? FACET_IDS.flatMap(f => [mm.measure!.facets[f].self?.pct, mm.measure!.facets[f].others?.pct].filter((x): x is number => typeof x === "number")) : []);
+  const pctSet = new Set<number>([...pctOf(m), ...pctOf(m.partner)]);
   const ganjiOk = new Set<string>([...m.cards.flatMap(c => [String(c.name), String(c.where)])].join(" ").match(new RegExp(GANJI_KO.join("|"), "g")) ?? []);
   for (const k of ["year", "month", "day", "hour"] as const) { const p = m.saju.pillars[k]; if (p) ganjiOk.add(GANJI_KO[GANJI_KO.findIndex((_, i) => "甲乙丙丁戊己庚辛壬癸"[i % 10] === p.stem && "子丑寅卯辰巳午未申酉戌亥"[i % 12] === p.branch)]); }
   const starsIn = new Set([...(m.ziwei?.stars ?? []), ...(m.partner?.ziwei?.stars ?? [])].map(s => STAR_NAMES[s.id].ko));

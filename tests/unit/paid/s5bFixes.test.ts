@@ -127,4 +127,12 @@ describe("run.ts 상품 갈래", () => {
     for (const b of c) { const r = checkBook(mockManuscript(b.plan), b.m, b.plan); expect({ s: b.slug, hard: r.hard, flags: r.flags.map(f => f.id) }).toEqual({ s: b.slug, hard: 0, flags: [] }); }
   });
   it("차단 갈래 = C8 · C14 · C21 · C24 · C25", () => expect(BLOCKING_IDS).toEqual(["C8", "C14", "C21", "C24", "C25"]));
+  it("S5-C: 궁합 사실 표 합계 줄은 점수 띠 이름(「[object Object]」 아님)", () => { const b = books.find(x => x.spec.kind === "compat")!; expect(b.facts.join("\n")).toContain("| **합계** | **74** | 100 | 끌림과 보완이 있는 사이 |"); expect(b.facts.join("\n")).not.toContain("[object"); });
+  it("S5-C: 궁합 C8 %는 상대 스냅샷 값도 입력이다(민재 공감 33% · 확인 33%) — 둘 다 없는 값만 걸린다", () => {
+    const b = books.find(x => x.spec.kind === "compat")!;
+    const ok = mockManuscript(b.plan).replace("가짜 문단 1이에요.", "민재님은 33%로, 먼저 해결 방법을 찾는 쪽으로 답했어요.");
+    expect(checkBook(ok, b.m, b.plan).byId.C8 ?? 0).toBe(0);
+    const bad = mockManuscript(b.plan).replace("가짜 문단 1이에요.", "민재님은 99%로 답했어요.");
+    expect(checkBook(bad, b.m, b.plan).byId.C8).toBe(1);
+  });
 });
