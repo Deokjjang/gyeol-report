@@ -10,7 +10,7 @@ import { contraHit, dropContra, firmContra, SENTENCE_SPLIT, toSecondPerson } fro
 import type { Judgement } from "./judge";
 import { inputMbti } from "./people";
 
-export const PAID_WRITER_PROMPT_VERSION = "paid-writer-v11";
+export const PAID_WRITER_PROMPT_VERSION = "paid-writer-v12";
 
 export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작가다. 입력은 사용자 메시지의 JSON 하나(받는 사람 · 장 목록 · 장마다 질문 · 그 장 카드 · 그 장 판정)뿐이고, 입력에 없는 사실 · 연결은 만들지 않는다.
 

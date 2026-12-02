@@ -27,7 +27,7 @@ import type { ChapterPlan } from "./edit";
 import { judgementCardIds, judgementMatcher } from "./judgeWords";
 import { bookMbti } from "./measure/mbti";
 import { FACET_IDS } from "./measure/snapshot";
-import { adnominalJosaErrors, BASIS_WORD, C22_OK, contraHit, DELEGATE, echoIndex, firmContra, ganjiJosaErrors, guidanceEcho, type GuidanceSources, monthWithoutBodyHeading, GENERIC_TIP, GENERIC_TIP_MAX, JUDGE_HEADING, LIMIT_PATTERNS, limitCounts, REL_NEGATED, REL_VALUE, repeats, samePhrases, SCORE_WORD, THIRD_PERSON, timeWordHits, tryLinked } from "./textChecks";
+import { adnominalJosaErrors, BASIS_WORD, ONE_SIDE_ROLE_MAX, C22_OK, contraHit, DELEGATE, echoIndex, firmContra, ganjiJosaErrors, guidanceEcho, type GuidanceSources, monthWithoutBodyHeading, GENERIC_TIP, GENERIC_TIP_MAX, JUDGE_HEADING, LIMIT_PATTERNS, limitCounts, REL_NEGATED, REL_VALUE, repeats, samePhrases, SCORE_WORD, THIRD_PERSON, timeWordHits, tryLinked } from "./textChecks";
 
 export type Paragraph = { readonly text: string; readonly cards: readonly string[]; readonly judgements: readonly string[]; readonly conclusion: boolean };
 export type ParsedChapter = { readonly n: number; readonly title: string; readonly paragraphs: readonly Paragraph[] };
@@ -307,7 +307,10 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   // G4 · C28: 소제목에 판정 이름 · 번호.
   for (const line of raw.split("\n")) { const t = line.trim(); if (/^###\s/.test(t) && JUDGE_HEADING.test(t)) add("C28", 0, 0, t, `판정 이름 · 번호 소제목: ${t}`); }
   // F4 · C23(문체, 후보만): 같은 대사 · 여는 장면 문구 · 비유 명사 · 여는 틀 되풀이.
-  for (const r of repeats(readableText(raw))) add("C23", r.chapters[0] ?? 0, 0, "", `${r.kind}: ${r.detail}(${r.chapters.join(" · ")}장)`);
+  // P2-C2 답 Q2: 역할이 정해진 궁합 유형(부모-자녀 · 상사-팀원)은 「한쪽은 / 다른 쪽은」 2번까지.
+  const compatCategory = m.cards.find(c => c.key === "compat:score")?.basis.category;
+  const roleFixed = compatCategory === "parentChild" || compatCategory === "managerReport";
+  for (const r of repeats(readableText(raw), roleFixed ? { oneSideMax: ONE_SIDE_ROLE_MAX } : {})) add("C23", r.chapters[0] ?? 0, 0, "", `${r.kind}: ${r.detail}(${r.chapters.join(" · ")}장)`);
   // D1 · C16: 같은 판정의 「숫자 + 출처 둘 이상」 문단이 두 장 이상에 있으면.
   { const ids = new Set(plan.flatMap(p => p.judgements)), shown = m.judgements.filter(j => ids.has(j.id));
     const cardName = (id: string) => { const c = m.cards.find(x => x.id === id); return c ? { name: c.name, lens: c.lens } : undefined; };

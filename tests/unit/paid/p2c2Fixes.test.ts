@@ -15,7 +15,8 @@ const kv = writerKnowledge().version, AS_OF = "2026-12-03", k = loadKnowledge();
 const dims = new Map(k.ontology.dimensions.map(d => [d.id, d.domains as readonly string[]]));
 type Mild = { facet: string; pole: string; meaning: string; good: string; overuse: string; scene: string | null };
 const MILD = (MEASURE_LINES as unknown as { mild: Mild[] }).mild;
-const FIXES = (MEASURE_FIXES as { items: { where: string; kind: string; from: string; to: string }[] }).items;
+/** P2-C 답의 16칸만(P2-C2 답 1장 2의 mild 밖 1인칭 81칸 — kind 「1인칭(P2-C2)」 — 은 p2dFixes에서 본다). */
+const FIXES = (MEASURE_FIXES as { items: { where: string; kind: string; from: string; to: string }[] }).items.filter(f => f.kind !== "1인칭(P2-C2)");
 const NEAR = MAP_NEAR as unknown as Record<"attach" | "focus" | "attachOthers", Record<string, Record<string, { text: string }>>>;
 const mildText = (x: Mild) => [x.meaning, x.good, x.overuse, x.scene ?? ""].map(fixText);
 /** 1인칭(「나 · 내 · 나를 · 나에게 …」) — 남이 하는 말을 옮긴 따옴표 안은 뺀다. 「나도 · 나는」은 「화가 나도」처럼 「나다」와 겹쳐 넣지 않는다. */

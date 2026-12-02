@@ -1,6 +1,6 @@
 {
- "version": "paid-measure-fixes-v1",
- "note": "P2-C 답 1장(2026-12-03 설계 · 검수 창): 측정 mild 40줄 · 「~에 가까움」 초안 7칸 통과 — 표의 고침 6칸과 1인칭 정리(책은 2인칭: 「나 · 내 · 나를 · 나에게」를 빼거나 2인칭으로, 자학 면은 「자기」)를 TEXT_FIXES로 카드 층에서 바꿔 끼운 뒤 통과. 원천(measure-lines.json · map-near.json)은 그대로 — from은 칸 전체 글이라 다른 칸에 걸리지 않는다. trust:high:mild 좋은 면 「\"내가 할게\"라는 말을 들으면」은 남이 하는 말을 옮긴 것이라 그대로 뒀다.",
+ "version": "paid-measure-fixes-v2",
+ "note": "P2-C 답 1장(2026-12-03 설계 · 검수 창): 측정 mild 40줄 · 「~에 가까움」 초안 7칸 통과 — 표의 고침 6칸과 1인칭 정리(책은 2인칭: 「나 · 내 · 나를 · 나에게」를 빼거나 2인칭으로, 자학 면은 「자기」)를 TEXT_FIXES로 카드 층에서 바꿔 끼운 뒤 통과. 원천(measure-lines.json · map-near.json)은 그대로 — from은 칸 전체 글이라 다른 칸에 걸리지 않는다. trust:high:mild 좋은 면 「\"내가 할게\"라는 말을 들으면」은 남이 하는 말을 옮긴 것이라 그대로 뒀다. P2-C2 답 1장 2(2026-12-03): mild 밖 1인칭도 같은 원칙으로 — 뚜렷 글감 5칸(emp:high 뜻 · 과사용, selfdp:low 뜻 · 장면, selfdp:high 장면) · 남 카드 문장 74칸(「나도 친구들도」 → 「당신도 친구들도」, 「나는 ~」 → 「당신은 ~」, 「나와 친구들」 → 「당신과 친구들」) · 가운데 줄 1(selfdp) · 뚜렷한 불안형 지도(「내 마음을」 → 「마음을」). 자학 면(selfdp)은 「자기」. kind 「1인칭(P2-C2)」.",
  "items": [
   {
    "where": "paid/measure-lines mild guard:high good",
@@ -97,6 +97,573 @@
    "kind": "검수 고침",
    "from": "읽음 표시가 뜨고 답이 없으면 화면을 한 번 더 보는 편이에요. 그만큼 관계에 진심이고 작은 변화도 금방 알아채요. 대신 상대의 바쁜 하루가 내 마음을 오래 붙잡기도 해요.",
    "to": "읽음 표시가 뜨고 답이 없으면 화면을 한 번 더 보는 편이에요. 그만큼 관계에 진심이고 작은 변화도 금방 알아채요. 대신 상대의 바쁜 하루가 마음을 오래 붙잡기도 해요."
+  },
+  {
+   "where": "paid/measure-lines lines emp:high meaning",
+   "kind": "1인칭(P2-C2)",
+   "key": "measure-lines:emp:high",
+   "from": "누가 아프면 내 마음이 먼저 아파요.",
+   "to": "누가 아프면 마음이 먼저 아파요."
+  },
+  {
+   "where": "paid/measure-lines lines emp:high overuse",
+   "kind": "1인칭(P2-C2)",
+   "key": "measure-lines:emp:high",
+   "from": "친구 고민에 너무 깊이 들어가 나까지 하루가 무거워질 때가 많아요. 남의 비를 같이 맞느라 우산은 못 쓰는 셈이에요.",
+   "to": "친구 고민에 너무 깊이 들어가 당신의 하루까지 무거워질 때가 많아요. 남의 비를 같이 맞느라 우산은 못 쓰는 셈이에요."
+  },
+  {
+   "where": "paid/measure-lines lines selfdp:low meaning",
+   "kind": "1인칭(P2-C2)",
+   "key": "measure-lines:selfdp:low",
+   "from": "웃음의 재료로 나를 꺼내는 일이 거의 없어요.",
+   "to": "웃음의 재료로 자기를 꺼내는 일이 거의 없어요."
+  },
+  {
+   "where": "paid/measure-lines lines selfdp:low scene",
+   "kind": "1인칭(P2-C2)",
+   "key": "measure-lines:selfdp:low",
+   "from": "분위기가 처지면 내 얘기 대신 남의 얘기를 물어봐요. 그 질문 하나로 조용하던 사람이 말을 시작할 때가 많아요.",
+   "to": "분위기가 처지면 자기 얘기 대신 남의 얘기를 물어봐요. 그 질문 하나로 조용하던 사람이 말을 시작할 때가 많아요."
+  },
+  {
+   "where": "paid/measure-lines lines selfdp:high scene",
+   "kind": "1인칭(P2-C2)",
+   "key": "measure-lines:selfdp:high",
+   "from": "친구들이 놀리면 한술 더 떠서 나를 놀려요. 그래서 처음 본 사람도 금방 말을 놓게 돼요.",
+   "to": "친구들이 놀리면 한술 더 떠서 자기를 놀려요. 그래서 처음 본 사람도 금방 말을 놓게 돼요."
+  },
+  {
+   "where": "paid/measure-lines others facets.soc.agree.high[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.soc.agree.high[0]",
+   "from": "사람 속에서 힘이 난다는 건 나도 친구들도 똑같이 알아요. 숨길 생각도, 숨길 필요도 없는 매력이에요.",
+   "to": "사람 속에서 힘이 난다는 건 당신도 친구들도 똑같이 알아요. 숨길 생각도, 숨길 필요도 없는 매력이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.soc.gap.higher.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.soc.gap.higher.40+.conclusion[0]",
+   "from": "가장 크게 갈렸어요. 나는 혼자형, 친구들은 사교형으로 봤어요.",
+   "to": "가장 크게 갈렸어요. 당신은 혼자형, 친구들은 사교형으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.soc.gap.lower.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.soc.gap.lower.40+.conclusion[0]",
+   "from": "크게 갈렸어요. 나는 사람 속 체질, 친구들은 혼자 체질로 봤어요.",
+   "to": "크게 갈렸어요. 당신은 사람 속 체질, 친구들은 혼자 체질로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.lead.agree.high[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.lead.agree.high[0]",
+   "from": "앞에 서는 모습은 나도 친구들도 똑같이 봤어요. 숨길 수 없는 리드예요.",
+   "to": "앞에 서는 모습은 당신도 친구들도 똑같이 봤어요. 숨길 수 없는 리드예요."
+  },
+  {
+   "where": "paid/measure-lines others facets.lead.agree.low[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.lead.agree.low[0]",
+   "from": "받쳐 주는 사람이라는 건 나도 친구들도 똑같이 알아요. 그 든든함이 다 보여요.",
+   "to": "받쳐 주는 사람이라는 건 당신도 친구들도 똑같이 알아요. 그 든든함이 다 보여요."
+  },
+  {
+   "where": "paid/measure-lines others facets.lead.gap.higher.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.lead.gap.higher.40+.conclusion[0]",
+   "from": "나는 뒤에 있다고 여기는데, 친구들은 확실히 앞에 있는 사람으로 봤어요.",
+   "to": "당신은 뒤에 있다고 여기는데, 친구들은 확실히 앞에 있는 사람으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.lead.gap.lower.20-39.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.lead.gap.lower.20-39.conclusion[0]",
+   "from": "나는 이끄는 쪽이라 여기는데, 친구들은 받쳐 주는 모습을 더 봤어요.",
+   "to": "당신은 이끄는 쪽이라 여기는데, 친구들은 받쳐 주는 모습을 더 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.lead.gap.lower.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.lead.gap.lower.40+.conclusion[0]",
+   "from": "나는 앞장서는 사람이라 보는데, 친구들은 확실히 뒤를 받치는 사람으로 봤어요.",
+   "to": "당신은 앞장서는 사람이라 보는데, 친구들은 확실히 뒤를 받치는 사람으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.emp.agree.high[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.emp.agree.high[0]",
+   "from": "나도 친구들도 똑같이 마음부터 챙기는 사람으로 봤어요. 다정함이 숨김없이 밖까지 흘러나온다는 뜻이에요.",
+   "to": "당신도 친구들도 똑같이 마음부터 챙기는 사람으로 봤어요. 다정함이 숨김없이 밖까지 흘러나온다는 뜻이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.emp.agree.low[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.emp.agree.low[0]",
+   "from": "나도 친구들도 해결부터 하는 사람으로 똑같이 봤어요. 일이 꼬이면 다들 먼저 떠올리는 사람이라는 뜻이에요.",
+   "to": "당신도 친구들도 해결부터 하는 사람으로 똑같이 봤어요. 일이 꼬이면 다들 먼저 떠올리는 사람이라는 뜻이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.emp.gap.higher.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.emp.gap.higher.40+.conclusion[0]",
+   "from": "가장 크게 갈린 곳이에요. 나는 해결사라 생각하는데, 친구들은 위로하는 사람으로 봤어요.",
+   "to": "가장 크게 갈린 곳이에요. 당신은 해결사라 생각하는데, 친구들은 위로하는 사람으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.emp.gap.lower.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.emp.gap.lower.40+.conclusion[0]",
+   "from": "나와 친구들 답이 정반대로 벌어졌어요. 나는 마음부터인데, 친구들은 든든한 정리 담당으로 봤어요.",
+   "to": "당신과 친구들 답이 정반대로 벌어졌어요. 당신은 마음부터인데, 친구들은 든든한 정리 담당으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.trust.agree.high[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.trust.agree.high[0]",
+   "from": "믿음이 먼저라는 데엔 나와 친구들이 같은 답을 냈어요. 숨길 생각도, 숨길 수도 없는 다정함이에요.",
+   "to": "믿음이 먼저라는 데엔 당신과 친구들이 같은 답을 냈어요. 숨길 생각도, 숨길 수도 없는 다정함이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.trust.agree.low[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.trust.agree.low[0]",
+   "from": "확인하고 믿는다는 데엔 나와 친구들이 한목소리예요. 깐깐함이 숨김없이 다 보이는 사람이에요.",
+   "to": "확인하고 믿는다는 데엔 당신과 친구들이 한목소리예요. 깐깐함이 숨김없이 다 보이는 사람이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.plan.agree.high[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.plan.agree.high[0]",
+   "from": "계획에 대해선 나도 친구들도 같은 답이에요. 순서와 자리를 챙기는 모습은 숨길 수 없을 만큼 밖으로 잘 보여요.",
+   "to": "계획에 대해선 당신도 친구들도 같은 답이에요. 순서와 자리를 챙기는 모습은 숨길 수 없을 만큼 밖으로 잘 보여요."
+  },
+  {
+   "where": "paid/measure-lines others facets.plan.agree.low[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.plan.agree.low[0]",
+   "from": "흐름을 타는 모습은 나도 친구들도 똑같이 봤어요. 즉흥이 당신의 공식 표정이에요.",
+   "to": "흐름을 타는 모습은 당신도 친구들도 똑같이 봤어요. 즉흥이 당신의 공식 표정이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.plan.gap.higher.20-39.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.plan.gap.higher.20-39.conclusion[0]",
+   "from": "친구들은 내가 아는 것보다 더 계획적인 사람으로 봤어요.",
+   "to": "친구들은 당신이 아는 것보다 더 계획적인 사람으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.plan.gap.higher.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.plan.gap.higher.40+.conclusion[0]",
+   "from": "계획에 대해선 나와 친구들의 그림이 크게 갈렸어요. 친구들은 확실한 계획파로 봤어요.",
+   "to": "계획에 대해선 당신과 친구들의 그림이 크게 갈렸어요. 친구들은 확실한 계획파로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.plan.gap.lower.20-39.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.plan.gap.lower.20-39.conclusion[0]",
+   "from": "친구들은 내가 아는 것보다 더 자유롭게 흘러가는 사람으로 봤어요.",
+   "to": "친구들은 당신이 아는 것보다 더 자유롭게 흘러가는 사람으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.plan.gap.lower.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.plan.gap.lower.40+.conclusion[0]",
+   "from": "계획에 대해선 크게 갈렸어요. 나는 계획파라 답했고, 친구들은 확실한 즉흥파로 봤어요.",
+   "to": "계획에 대해선 크게 갈렸어요. 당신은 계획파라 답했고, 친구들은 확실한 즉흥파로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.drive.agree.high[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.drive.agree.high[0]",
+   "from": "끝까지 간다는 건 나도 친구들도 똑같이 알아요. 숨길 수 없는 근성이에요.",
+   "to": "끝까지 간다는 건 당신도 친구들도 똑같이 알아요. 숨길 수 없는 근성이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.drive.agree.low[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.drive.agree.low[0]",
+   "from": "느긋하게 간다는 건 나도 친구들도 똑같이 봤어요. 겉과 속이 같은 여유예요.",
+   "to": "느긋하게 간다는 건 당신도 친구들도 똑같이 봤어요. 겉과 속이 같은 여유예요."
+  },
+  {
+   "where": "paid/measure-lines others facets.drive.gap.higher.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.drive.gap.higher.40+.conclusion[0]",
+   "from": "추진력에서 나와 친구들이 크게 갈렸어요. 친구들은 확실한 완주형으로 봐요.",
+   "to": "추진력에서 당신과 친구들이 크게 갈렸어요. 친구들은 확실한 완주형으로 봐요."
+  },
+  {
+   "where": "paid/measure-lines others facets.drive.gap.lower.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.drive.gap.lower.40+.conclusion[0]",
+   "from": "이번엔 크게 갈렸어요. 나는 끝까지 붙잡는 쪽이라 봤는데, 친구들은 확실히 느긋한 쪽으로 봤어요.",
+   "to": "이번엔 크게 갈렸어요. 당신은 끝까지 붙잡는 쪽이라 봤는데, 친구들은 확실히 느긋한 쪽으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.imag.agree.high[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.imag.agree.high[0]",
+   "from": "나도 친구들도 이야기꾼으로 봤어요. 상상력은 숨길 생각도, 숨겨지지도 않아요.",
+   "to": "당신도 친구들도 이야기꾼으로 봤어요. 상상력은 숨길 생각도, 숨겨지지도 않아요."
+  },
+  {
+   "where": "paid/measure-lines others facets.imag.agree.low[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.imag.agree.low[0]",
+   "from": "나도 친구들도 현실 감각을 꼽았어요. 믿고 길을 물어볼 사람이라는 데 다들 동의해요.",
+   "to": "당신도 친구들도 현실 감각을 꼽았어요. 믿고 길을 물어볼 사람이라는 데 다들 동의해요."
+  },
+  {
+   "where": "paid/measure-lines others facets.imag.gap.higher.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.imag.gap.higher.40+.conclusion[0]",
+   "from": "여기서 크게 갈렸어요. 친구들은 몽글한 사람, 나는 현실적인 사람으로 봤어요.",
+   "to": "여기서 크게 갈렸어요. 친구들은 몽글한 사람, 당신은 현실적인 사람으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.inq.agree.high[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.inq.agree.high[0]",
+   "from": "원리를 파고드는 모습은 나도 친구들도 똑같이 봤어요. 숨길 생각도 없었고, 숨겨지지도 않았어요.",
+   "to": "원리를 파고드는 모습은 당신도 친구들도 똑같이 봤어요. 숨길 생각도 없었고, 숨겨지지도 않았어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.inq.agree.low[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.inq.agree.low[0]",
+   "from": "일단 해 보는 사람이라는 건 나도 친구들도 똑같이 알아요. 설명보다 손이 먼저인 건 모두가 본 장면이에요.",
+   "to": "일단 해 보는 사람이라는 건 당신도 친구들도 똑같이 알아요. 설명보다 손이 먼저인 건 모두가 본 장면이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.inq.gap.higher.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.inq.gap.higher.40+.conclusion[0]",
+   "from": "여기가 크게 갈린 곳이에요. 나는 손이 먼저라고 보는데, 친구들은 끝까지 파는 사람으로 봤어요.",
+   "to": "여기가 크게 갈린 곳이에요. 당신은 손이 먼저라고 보는데, 친구들은 끝까지 파는 사람으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.inq.gap.lower.20-39.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.inq.gap.lower.20-39.conclusion[0]",
+   "from": "나는 깊이 판다고 여기지만, 친구들은 조금 더 바로 해 보는 쪽으로 봤어요.",
+   "to": "당신은 깊이 판다고 여기지만, 친구들은 조금 더 바로 해 보는 쪽으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.inq.gap.lower.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.inq.gap.lower.40+.conclusion[0]",
+   "from": "크게 갈렸어요. 나는 원리를 판다고 여기는데, 친구들은 확실히 일단 해 보는 쪽으로 봤어요.",
+   "to": "크게 갈렸어요. 당신은 원리를 판다고 여기는데, 친구들은 확실히 일단 해 보는 쪽으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.emo.agree.high[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.emo.agree.high[0]",
+   "from": "감정이 잘 보인다는 건 나도 친구들도 똑같이 봤어요. 스스로 아는 솔직함이라 더 믿음이 가요.",
+   "to": "감정이 잘 보인다는 건 당신도 친구들도 똑같이 봤어요. 스스로 아는 솔직함이라 더 믿음이 가요."
+  },
+  {
+   "where": "paid/measure-lines others facets.emo.agree.low[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.emo.agree.low[0]",
+   "from": "차분하게 감정을 다룬다는 건 나와 친구들이 똑같이 봤어요. 꾸민 침착함이 아니라 원래 모습이에요.",
+   "to": "차분하게 감정을 다룬다는 건 당신과 친구들이 똑같이 봤어요. 꾸민 침착함이 아니라 원래 모습이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.emo.gap.higher.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.emo.gap.higher.40+.conclusion[0]",
+   "from": "나는 잔잔하다고 보는데, 친구들은 감정이 훤히 보인다고 봤어요. 크게 갈렸어요.",
+   "to": "당신은 잔잔하다고 보는데, 친구들은 감정이 훤히 보인다고 봤어요. 크게 갈렸어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.emo.gap.lower.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.emo.gap.lower.40+.conclusion[0]",
+   "from": "나는 감정이 다 보인다고 여기는데, 친구들은 차분한 사람으로 봤어요. 크게 갈렸어요.",
+   "to": "당신은 감정이 다 보인다고 여기는데, 친구들은 차분한 사람으로 봤어요. 크게 갈렸어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.worry.agree.high[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.worry.agree.high[0]",
+   "from": "미리 챙기는 쪽이라는 데 나와 친구들이 똑같이 손을 들었어요. 숨길 수 없는 대비력이에요.",
+   "to": "미리 챙기는 쪽이라는 데 당신과 친구들이 똑같이 손을 들었어요. 숨길 수 없는 대비력이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.worry.agree.low[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.worry.agree.low[0]",
+   "from": "일단 부딪히는 쪽이라는 데 나와 친구들의 답이 딱 맞았어요. 겉과 속이 같은 배짱이에요.",
+   "to": "일단 부딪히는 쪽이라는 데 당신과 친구들의 답이 딱 맞았어요. 겉과 속이 같은 배짱이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.worry.gap.higher.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.worry.gap.higher.40+.conclusion[0]",
+   "from": "나와 친구들의 그림이 크게 갈렸어요. 나는 부딪히는 사람, 친구들은 대비하는 사람으로 봤어요.",
+   "to": "당신과 친구들의 그림이 크게 갈렸어요. 당신은 부딪히는 사람, 친구들은 대비하는 사람으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.worry.gap.lower.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.worry.gap.lower.40+.conclusion[0]",
+   "from": "크게 갈렸어요. 나는 대비하는 사람인데, 친구들은 거침없는 사람으로 봤어요.",
+   "to": "크게 갈렸어요. 당신은 대비하는 사람인데, 친구들은 거침없는 사람으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.check.agree.high[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.check.agree.high[0]",
+   "from": "나도 친구들도 똑같이 봤어요. 마음을 자주 확인하고 챙기는 사람, 숨길 생각도 없고 숨겨지지도 않아요.",
+   "to": "당신도 친구들도 똑같이 봤어요. 마음을 자주 확인하고 챙기는 사람, 숨길 생각도 없고 숨겨지지도 않아요."
+  },
+  {
+   "where": "paid/measure-lines others facets.check.agree.low[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.check.agree.low[0]",
+   "from": "나도 친구들도 같은 쪽에 섰어요. 믿고 기다려 주는 여유는 연기가 아니라 진짜였어요.",
+   "to": "당신도 친구들도 같은 쪽에 섰어요. 믿고 기다려 주는 여유는 연기가 아니라 진짜였어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.check.gap.higher.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.check.gap.higher.40+.conclusion[0]",
+   "from": "크게 갈렸어요. 나는 느긋하다고 봤지만 친구들은 확실히 챙기는 사람으로 봤어요.",
+   "to": "크게 갈렸어요. 당신은 느긋하다고 봤지만 친구들은 확실히 챙기는 사람으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.check.gap.lower.20-39.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.check.gap.lower.20-39.conclusion[0]",
+   "from": "나는 자주 확인하는 편이라 여겼지만, 친구들은 더 느긋한 사람으로 봤어요.",
+   "to": "당신은 자주 확인하는 편이라 여겼지만, 친구들은 더 느긋한 사람으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.check.gap.lower.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.check.gap.lower.40+.conclusion[0]",
+   "from": "크게 갈렸어요. 나는 마음을 자주 확인하고 싶은데, 친구들은 확실히 기다려 주는 사람으로 봤어요.",
+   "to": "크게 갈렸어요. 당신은 마음을 자주 확인하고 싶은데, 친구들은 확실히 기다려 주는 사람으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.dist.agree.high[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.dist.agree.high[0]",
+   "from": "혼자 정리하는 사람이라는 데 나도 친구들도 같은 답을 냈어요. 숨길 것도 없이 원래 그런 사람이에요.",
+   "to": "혼자 정리하는 사람이라는 데 당신도 친구들도 같은 답을 냈어요. 숨길 것도 없이 원래 그런 사람이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.dist.agree.low[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.dist.agree.low[0]",
+   "from": "기대는 사람이라는 걸 나도 친구들도 똑같이 알아요. 서로 기대는 데 눈치 볼 일이 없어요.",
+   "to": "기대는 사람이라는 걸 당신도 친구들도 똑같이 알아요. 서로 기대는 데 눈치 볼 일이 없어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.dist.gap.lower.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.dist.gap.lower.40+.conclusion[0]",
+   "from": "크게 갈렸어요. 나는 혼자 해결한다고 봤고, 친구들은 기대는 사람으로 봤어요.",
+   "to": "크게 갈렸어요. 당신은 혼자 해결한다고 봤고, 친구들은 기대는 사람으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.mood.agree.high[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.mood.agree.high[0]",
+   "from": "웃음을 띄우는 쪽이라는 건 나도 친구도 똑같이 봤어요. 숨길 수 없는 분위기 메이커예요.",
+   "to": "웃음을 띄우는 쪽이라는 건 당신도 친구도 똑같이 봤어요. 숨길 수 없는 분위기 메이커예요."
+  },
+  {
+   "where": "paid/measure-lines others facets.mood.agree.low[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.mood.agree.low[0]",
+   "from": "웃어 주는 쪽이라는 건 나도 친구도 똑같이 봤어요. 다들 인정하는 최고의 관객이에요.",
+   "to": "웃어 주는 쪽이라는 건 당신도 친구도 똑같이 봤어요. 다들 인정하는 최고의 관객이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.mood.gap.higher.20-39.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.mood.gap.higher.20-39.conclusion[0]",
+   "from": "친구들은 내 생각보다 웃음을 띄우는 쪽으로 봤어요.",
+   "to": "친구들은 당신 생각보다 웃음을 띄우는 쪽으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.mood.gap.higher.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.mood.gap.higher.40+.conclusion[0]",
+   "from": "나는 객석에 앉아 있다고 여겼는데, 친구들 기억 속 자리는 무대 한가운데예요.",
+   "to": "당신은 객석에 앉아 있다고 여겼는데, 친구들 기억 속 자리는 무대 한가운데예요."
+  },
+  {
+   "where": "paid/measure-lines others facets.mood.gap.lower.20-39.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.mood.gap.lower.20-39.conclusion[0]",
+   "from": "나는 웃기는 쪽이라 봤지만, 친구들은 웃어 주는 쪽으로 더 봤어요.",
+   "to": "당신은 웃기는 쪽이라 봤지만, 친구들은 웃어 주는 쪽으로 더 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.mood.gap.lower.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.mood.gap.lower.40+.conclusion[0]",
+   "from": "친구들 눈에는 웃겨 주는 사람보다 웃어 주는 사람이에요. 내 생각과 크게 엇갈렸어요.",
+   "to": "친구들 눈에는 웃겨 주는 사람보다 웃어 주는 사람이에요. 당신 생각과 크게 엇갈렸어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.cope.agree.high[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.cope.agree.high[0]",
+   "from": "힘들 때 웃을 거리를 찾는다는 건 나도 친구들도 똑같이 봤어요. 숨길 수 없는 웃음 체질이에요.",
+   "to": "힘들 때 웃을 거리를 찾는다는 건 당신도 친구들도 똑같이 봤어요. 숨길 수 없는 웃음 체질이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.cope.agree.low[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.cope.agree.low[0]",
+   "from": "힘들면 진지하게 마주한다는 건 나도 친구들도 똑같이 봤어요. 겉과 속이 같은 정면 승부형이에요.",
+   "to": "힘들면 진지하게 마주한다는 건 당신도 친구들도 똑같이 봤어요. 겉과 속이 같은 정면 승부형이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.cope.gap.higher.20-39.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.cope.gap.higher.20-39.conclusion[0]",
+   "from": "친구들은 내가 생각하는 것보다 더 잘 웃어넘기는 사람으로 봤어요.",
+   "to": "친구들은 당신이 생각하는 것보다 더 잘 웃어넘기는 사람으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.cope.gap.higher.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.cope.gap.higher.40+.conclusion[0]",
+   "from": "힘든 날의 나를 두고 나와 친구들이 정반대에 가깝게 봤어요.",
+   "to": "힘든 날의 모습을 두고 당신과 친구들이 정반대에 가깝게 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.cope.gap.lower.20-39.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.cope.gap.lower.20-39.conclusion[0]",
+   "from": "친구들은 내가 생각하는 것보다 더 진지하게 버티는 사람으로 봤어요.",
+   "to": "친구들은 당신이 생각하는 것보다 더 진지하게 버티는 사람으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.cope.gap.lower.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.cope.gap.lower.40+.conclusion[0]",
+   "from": "힘든 날의 나를 두고 친구들과 거의 정반대로 봤어요.",
+   "to": "힘든 날의 모습을 두고 당신과 친구들이 거의 정반대로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.tease.agree.low[1]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.tease.agree.low[1]",
+   "from": "덮어 주는 쪽이라는 데 나와 친구들의 의견이 딱 맞았어요. 오타 낸 친구들이 증인이에요.",
+   "to": "덮어 주는 쪽이라는 데 당신과 친구들의 의견이 딱 맞았어요. 오타 낸 친구들이 증인이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.tease.gap.higher.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.tease.gap.higher.40+.conclusion[0]",
+   "from": "나는 순한 농담꾼으로, 친구들은 날카로운 입담꾼으로 봤어요. 크게 갈렸어요.",
+   "to": "당신은 순한 농담꾼으로, 친구들은 날카로운 입담꾼으로 봤어요. 크게 갈렸어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.tease.gap.lower.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.tease.gap.lower.40+.conclusion[0]",
+   "from": "나는 날 선 입담꾼으로, 친구들은 다 덮어 주는 사람으로 봤어요. 크게 갈렸어요.",
+   "to": "당신은 날 선 입담꾼으로, 친구들은 다 덮어 주는 사람으로 봤어요. 크게 갈렸어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.selfdp.agree.high[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.selfdp.agree.high[0]",
+   "from": "나를 소재로 웃기는 건 나도 친구들도 단번에 인정했어요. 이 부분은 숨길 수도, 숨길 생각도 없는 쪽이에요.",
+   "to": "자기를 소재로 웃기는 건 당신도 친구들도 단번에 인정했어요. 이 부분은 숨길 수도, 숨길 생각도 없는 쪽이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.selfdp.agree.low[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.selfdp.agree.low[0]",
+   "from": "나를 웃음 재료로 잘 안 쓴다는 건 나도 친구들도 똑같이 봤어요. 담백함이 겉과 속 모두 한결같아요.",
+   "to": "자기를 웃음 재료로 잘 안 쓴다는 건 당신도 친구들도 똑같이 봤어요. 담백함이 겉과 속 모두 한결같아요."
+  },
+  {
+   "where": "paid/measure-lines others facets.selfdp.gap.higher.20-39.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.selfdp.gap.higher.20-39.conclusion[0]",
+   "from": "스스로 생각하는 것보다 나를 웃음 소재로 꽤 자주 쓴다고 친구들은 봤어요.",
+   "to": "스스로 생각하는 것보다 자기를 웃음 소재로 꽤 자주 쓴다고 친구들은 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.selfdp.gap.higher.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.selfdp.gap.higher.40+.conclusion[0]",
+   "from": "나를 소재로 쓰는 정도를 두고, 나와 친구들의 기억이 크게 갈렸어요.",
+   "to": "자기를 소재로 쓰는 정도를 두고, 당신과 친구들의 기억이 크게 갈렸어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.selfdp.gap.lower.20-39.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.selfdp.gap.lower.20-39.conclusion[0]",
+   "from": "나는 자주 망가진다고 여기는데, 친구들은 그보다 덜 봤어요.",
+   "to": "당신은 자주 망가진다고 여기는데, 친구들은 그보다 덜 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.selfdp.gap.lower.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.selfdp.gap.lower.40+.conclusion[0]",
+   "from": "나를 웃음 소재로 쓰는지를 두고 나와 친구들이 크게 갈렸어요.",
+   "to": "자기를 웃음 소재로 쓰는지를 두고 당신과 친구들이 크게 갈렸어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.adapt.agree.high[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.adapt.agree.high[0]",
+   "from": "자리마다 바뀌는 모습, 나도 친구들도 똑같이 알고 있어요. 숨긴 적 없는 재주예요.",
+   "to": "자리마다 바뀌는 모습, 당신도 친구들도 똑같이 알고 있어요. 숨긴 적 없는 재주예요."
+  },
+  {
+   "where": "paid/measure-lines others facets.adapt.agree.low[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.adapt.agree.low[0]",
+   "from": "어디서나 같다는 데는 나도 친구들도 이견이 없어요. 앞뒤가 같다는 게 증명된 셈이에요.",
+   "to": "어디서나 같다는 데는 당신도 친구들도 이견이 없어요. 앞뒤가 같다는 게 증명된 셈이에요."
+  },
+  {
+   "where": "paid/measure-lines others facets.adapt.gap.higher.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.adapt.gap.higher.40+.conclusion[0]",
+   "from": "나는 한결같다고 보는데, 친구들은 카멜레온으로 봤어요.",
+   "to": "당신은 한결같다고 보는데, 친구들은 카멜레온으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines others facets.adapt.gap.lower.20-39.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.adapt.gap.lower.20-39.conclusion[0]",
+   "from": "나는 꽤 맞춘다고 여기지만, 친구들 눈엔 한결같아요.",
+   "to": "당신은 꽤 맞춘다고 여기지만, 친구들 눈엔 한결같아요."
+  },
+  {
+   "where": "paid/measure-lines others facets.adapt.gap.lower.40+.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.adapt.gap.lower.40+.conclusion[0]",
+   "from": "나는 자리마다 바뀐다고 보는데, 친구들은 늘 같은 사람으로 봤어요.",
+   "to": "당신은 자리마다 바뀐다고 보는데, 친구들은 늘 같은 사람으로 봤어요."
+  },
+  {
+   "where": "paid/measure-lines mids facets.selfdp.bands.40-59.conclusion[0]",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:facets.selfdp.bands.40-59.conclusion[0]",
+   "from": "나를 놀려 웃길 때와 담백하게 넘길 때를 골라 써요.",
+   "to": "자기를 놀려 웃길 때와 담백하게 넘길 때를 골라 써요."
+  },
+  {
+   "where": "paid/measure-lines maps attach.anxious.self",
+   "kind": "1인칭(P2-C2)",
+   "key": "bank:attach.anxious.self[0]",
+   "from": "읽음 표시가 뜨고 답이 없으면 화면을 한 번 더 보는 쪽이에요. 그만큼 관계에 진심이고 작은 변화도 금방 알아채요. 대신 상대의 바쁜 하루가 내 마음을 오래 붙잡기도 해요.",
+   "to": "읽음 표시가 뜨고 답이 없으면 화면을 한 번 더 보는 쪽이에요. 그만큼 관계에 진심이고 작은 변화도 금방 알아채요. 대신 상대의 바쁜 하루가 마음을 오래 붙잡기도 해요."
   }
  ]
 }

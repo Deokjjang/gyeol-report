@@ -15,12 +15,17 @@ const STEMS = "갑을병정무기경신임계", BRANCHES = "자축인묘진사�
 export const GANJI_HANGUL: readonly string[] = Array.from({ length: 60 }, (_, i) => STEMS[i % 10] + BRANCHES[i % 12]);
 const JOSA_PAIR: Readonly<Record<string, JosaPair>> = { 은: "은/는", 는: "은/는", 이: "이/가", 가: "이/가", 을: "을/를", 를: "을/를", 과: "과/와", 와: "과/와" };
 const GANJI_JOSA = new RegExp(`(?<![가-힣])(${GANJI_HANGUL.join("|")})((?:\\([^()]{1,12}\\))?)(은|는|이|가|을|를|과|와)(?![가-힣])`, "g");
-const SINGLE_JOSA = new RegExp(`(천간|지지|지지 본기|일간|일지|월지|연지|시지|월간|연간|시간) ([${STEMS}${BRANCHES}])((?:\\([^()]{1,12}\\))?)(은|는|이|가|을|를|과|와)(?![가-힣])`, "g");
+/**
+ * P2-C2 답 Q4(2026-12-03): 앞말이 정하는 글자만 본다 — 「~간」(천간 · 일간 · 월간 · 연간 · 시간)과 「지지 본기」 뒤는 천간 글자, 「~지」(지지 · 일지 · 월지 · 연지 · 시지) 뒤는 지지 글자.
+ * 전에는 천간 · 지지를 가리지 않아 「두 사람의 일간 사이」의 「사이」를 지지 사(巳) + 「이」로 읽었다(c4 K1nm × P1 B 2장).
+ */
+const STEM_JOSA = new RegExp(`(천간|지지 본기|일간|월간|연간|시간) ([${STEMS}])((?:\\([^()]{1,12}\\))?)(은|는|이|가|을|를|과|와)(?![가-힣])`, "g");
+const BRANCH_JOSA = new RegExp(`(지지|일지|월지|연지|시지) ([${BRANCHES}])((?:\\([^()]{1,12}\\))?)(은|는|이|가|을|를|과|와)(?![가-힣])`, "g");
 /** 틀린 조사 목록(「천간 정는 → 천간 정은」). */
 export function ganjiJosaErrors(text: string): string[] {
   const out: string[] = [];
   for (const m of text.matchAll(GANJI_JOSA)) { const want = josa(m[1], JOSA_PAIR[m[3]]); if (want !== m[3]) out.push(`${m[0]} → ${m[1]}${m[2]}${want}`); }
-  for (const m of text.matchAll(SINGLE_JOSA)) { const want = josa(m[2], JOSA_PAIR[m[4]]); if (want !== m[4]) out.push(`${m[0]} → ${m[1]} ${m[2]}${m[3]}${want}`); }
+  for (const re of [STEM_JOSA, BRANCH_JOSA]) for (const m of text.matchAll(re)) { const want = josa(m[2], JOSA_PAIR[m[4]]); if (want !== m[4]) out.push(`${m[0]} → ${m[1]} ${m[2]}${m[3]}${want}`); }
   return out;
 }
 
@@ -35,6 +40,12 @@ const ADN_JOSA = new RegExp(`(${ADN_WORDS.join("|")})(이에요|이었|이라|�
 export function adnominalJosaErrors(text: string): string[] {
   return [...text.matchAll(ADN_JOSA)].filter(m => m.index === 0 || !/[가-힣]/.test(text[m.index! - 1]) || /(있는|없는|적인|많은|좋은|깊은|빠른)$/.test(m[1])).map(m => `${m[0]} → 「${m[1]}」${m[2]}`);
 }
+
+// ── 1인칭(P2-C 답 1장 · P2-C2 답 1장 2) ─────────────────
+/** 책은 2인칭이다. 측정 글감 · 작가 입력의 「나 · 내 · 나를 · 나도 …」(따옴표 안 남의 말은 뺀다). 「화가 나도」 · 「힘이 나는」처럼 「나다」인 꼴은 빼고 본다. */
+const FIRST_PERSON = /(^|[\s,.(「'"])(나|내|나를|나에게|나한테|내가|내게|나의|나와|나는|나도|나만|내겐|나보다|나까지)(?=[\s,.!?」)'"]|$)/;
+const NADA = /(화가 나도|맛이 나는|기운이 나는|힘이 나는|생각이 나는|티가 나는|티 나는|소리가 나는|끝이 나는|결론이 나는|나는 게|나는 걸)/;
+export const hasFirstPerson = (text: string): boolean => { const s = text.replace(/"[^"]*"|'[^']*'|“[^”]*”/g, ""); return FIRST_PERSON.test(s) && !NADA.test(s); };
 
 // ── C25 · F2 ────────────────────────────────────────
 export type FirmContra = { readonly judgement: string; readonly topic: string; readonly firm: string; readonly against: string; readonly re: RegExp };
@@ -92,6 +103,8 @@ export const PAIN_LEAD_MAX = 2;
 /** G7: 「한쪽은 / 다른 쪽은」 — 책 전체 4번까지(궁합에서 누가 어느 쪽인지 흐리는 말). */
 export const ONE_SIDE = /(한쪽|다른 쪽)(은|이|도|에서는)/g;
 export const ONE_SIDE_MAX = 4;
+/** P2-C2 답 Q2: 역할이 정해진 유형(부모-자녀 · 상사-팀원)은 책 전체 2번까지(후보). */
+export const ONE_SIDE_ROLE_MAX = 2;
 /** H3(S5-C2 답): 「앞달 / 앞 해」와 견주며 여는 문장(「앞달이 ~였다면」「앞 해의 ~과 달리」「지난달」) — 책 전체 2번까지. */
 export const PREV_FRAME = /^(앞\s?(달|해)|지난\s?(달|해))/;
 export const PREV_FRAME_MAX = 2;
@@ -116,7 +129,7 @@ export function sectionsOf(readable: string): Section[] {
 export type Repeat = { readonly kind: "장면" | "비유" | "여는 틀" | "말버릇" | "누구 쪽"; readonly detail: string; readonly chapters: readonly number[] };
 const nospace = (s: string) => s.replace(/[\s"“”'‘’「」.,!?·…]/g, "");
 /** C23. 장 1(한 줄 결론)은 뺀다. */
-export function repeats(readable: string): Repeat[] {
+export function repeats(readable: string, opts: { readonly oneSideMax?: number } = {}): Repeat[] {
   const secs = sectionsOf(readable).filter(s => s.chapter > 1 && s.paragraphs.length);
   const out: Repeat[] = [];
   // (가) 같은 대사(따옴표 안, 공백 뺀 4자 이상) · 같은 여는 장면 문구(장 · 절 첫 문단 첫 문장, 공백 뺀 8자 이상 겹침)가 두 장 이상.
@@ -146,7 +159,8 @@ export function repeats(readable: string): Repeat[] {
   const pain = body.flatMap(({ ch, p }) => [...p.matchAll(PAIN_LEAD)].map(() => ch));
   if (pain.length > PAIN_LEAD_MAX) out.push({ kind: "말버릇", detail: `「아픈 ~ 하나」 ${pain.length}번(${PAIN_LEAD_MAX}번까지)`, chapters: [...new Set(pain)] });
   const side = body.flatMap(({ ch, p }) => [...p.matchAll(ONE_SIDE)].map(() => ch));
-  if (side.length > ONE_SIDE_MAX) out.push({ kind: "누구 쪽", detail: `「한쪽은 / 다른 쪽은」 ${side.length}번(${ONE_SIDE_MAX}번까지)`, chapters: [...new Set(side)] });
+  const sideMax = opts.oneSideMax ?? ONE_SIDE_MAX;
+  if (side.length > sideMax) out.push({ kind: "누구 쪽", detail: `「한쪽은 / 다른 쪽은」 ${side.length}번(${sideMax}번까지${opts.oneSideMax !== undefined ? " — 역할이 정해진 유형" : ""})`, chapters: [...new Set(side)] });
   // (바) H3: 「앞달 / 앞 해」로 여는 문장 — 책 전체 2번 넘게.
   const prev = body.flatMap(({ ch, p }) => p.split(SENTENCE_SPLIT).filter(x => PREV_FRAME.test(x.trim())).map(() => ch));
   if (prev.length > PREV_FRAME_MAX) out.push({ kind: "여는 틀", detail: `「앞달 / 앞 해」로 여는 문장 ${prev.length}번(${PREV_FRAME_MAX}번까지)`, chapters: [...new Set(prev)] });

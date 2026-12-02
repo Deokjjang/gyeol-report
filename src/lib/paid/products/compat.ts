@@ -12,9 +12,11 @@ import { MEASURE_AXES } from "../crosswalk";
 import { finalizePlan, SCENE_PLACES, type ChapterPlan } from "../edit";
 import { FACET_TEXT, type FacetId } from "../measure/snapshot";
 import { poleOf } from "../measure/read";
-import { josa, withJosa } from "../josa";
+import { josa, withJosa, type JosaPair } from "../josa";
 import { bookMbti, COMPUTED_MBTI_NOTE, MBTI_LETTER_FACETS } from "../measure/mbti";
 import { inputMbti, type PaidPerson } from "../people";
+import { fixText } from "../review";
+import COMPAT_SCENES from "@/data/paid/compat-scenes.json";
 
 const POS_KO: Readonly<Record<string, string>> = { year: "연주", month: "월주", day: "일주", hour: "시주" };
 const STEM_KO: Readonly<Record<string, string>> = Object.fromEntries([..."甲乙丙丁戊己庚辛壬癸"].map((c, i) => [c, ["갑목", "을목", "병화", "정화", "무토", "기토", "경금", "신금", "임수", "계수"][i]]));
@@ -33,6 +35,38 @@ const TOPIC_FACETS: Partial<Record<CompatCategory, Record<string, readonly Facet
 const MUST_TOPIC: Partial<Record<CompatCategory, string>> = { love: "contact", marriage: "aloneTime" };
 const TOPIC_LABEL: Readonly<Record<string, string>> = { contact: "연락과 기다림" };
 export const TOPIC_COUNT = 4;
+/**
+ * P2-C2 답 2장 Q1 · Q2(2026-12-03, AskUserQuestion 답 「주제 + 장면」 · 「장면별 역할 표」). 데이터 src/data/paid/compat-scenes.json(v5 장면 DB는 그대로).
+ * Q1: 부모-자녀 주제 · 장면에 자녀 나이 태그(18세 이하 minor · 19세 이상 adult · all). 자녀 = B, 기준일 만 나이. 태그 없는 주제 · 장면은 쓰지 않는다.
+ * Q2: 역할이 정해진 유형(부모-자녀 · 상사-팀원)은 장면 글의 「한쪽 · 다른 쪽」을 역할 말로 바꾼 표(to)를 쓰고, 역할 말을 이름(「당신」 · 「상대 이름님」)으로 바꿔 넘긴다.
+ */
+type AgeBand = "adult" | "minor" | "all";
+type AgeTopic = { readonly band: AgeBand; readonly label?: Partial<Record<"adult" | "minor", string>>; readonly scenes: readonly AgeBand[] };
+type RoleRow = { readonly i: number; readonly from: string; readonly to: string };
+const CS = COMPAT_SCENES as unknown as { age: { parentChild: Record<string, AgeTopic> }; roles: { words: Record<string, { A: string; B: string }>; parentChild: Record<string, RoleRow[]>; managerReport: Record<string, RoleRow[]> } };
+export const AGE_TAGS: Readonly<Record<string, AgeTopic>> = CS.age.parentChild;
+export const ROLE_FIXED: ReadonlySet<CompatCategory> = new Set(["parentChild", "managerReport"]);
+export const ROLE_WORDS: Readonly<Partial<Record<CompatCategory, { readonly A: string; readonly B: string }>>> = CS.roles.words as never;
+export const ROLE_ROWS: Readonly<Partial<Record<CompatCategory, Readonly<Record<string, readonly RoleRow[]>>>>> = { parentChild: CS.roles.parentChild, managerReport: CS.roles.managerReport };
+/** 기준일 만 나이(양력 생일 YYYY-MM-DD). */
+export const ageOn = (solarBirth: string, asOf: string) => { const [y, m, d] = solarBirth.split("-").map(Number), [ay, am, ad] = asOf.split("-").map(Number); return ay - y - (am < m || (am === m && ad < d) ? 1 : 0); };
+export const childBand = (age: number): "adult" | "minor" => (age <= 18 ? "minor" : "adult");
+const fits = (b: AgeBand | undefined, band: "adult" | "minor") => b === "all" || b === band;
+/** 역할 말(부모 · 자녀 · 상사 · 팀원) + 조사 → 이름 + 조사. 받침이 갈리는 조사(은/는 · 이/가 · 을/를 · 과/와)만 다시 붙인다. */
+const JOSA_OF: Readonly<Record<string, JosaPair>> = { 은: "은/는", 는: "은/는", 이: "이/가", 가: "이/가", 을: "을/를", 를: "을/를", 과: "과/와", 와: "과/와" };
+/** 작가에게 넘기는 장면 글 한 줄: TEXT_FIXES → (역할이 정해진 유형) 역할 표 → 역할 말을 이름으로. 표의 from이 DB 글과 다르면 표를 쓰지 않는다(시험이 막는다). */
+export function sceneLine(category: CompatCategory, topic: string, i: number, s: { readonly text: string; readonly broad?: string }, names: { readonly A: string; readonly B: string }): string {
+  const b = fixText(s.broad ?? s.text), words = ROLE_WORDS[category];
+  if (!words) return b;
+  const row = ROLE_ROWS[category]?.[topic]?.find(r => r.i === i && r.from === b);
+  return nameRoles(row ? row.to : b, words, names);
+}
+export function nameRoles(text: string, words: { readonly A: string; readonly B: string }, names: { readonly A: string; readonly B: string }): string {
+  return text.replace(new RegExp(`(?<![가-힣])(${words.A}|${words.B})(은|는|이|가|을|를|과|와)?(?![가-힣])`, "g"), (_m, w: string, j: string | undefined) => {
+    const name = w === words.A ? names.A : names.B;
+    return j ? `${name}${josa(name, JOSA_OF[j])}` : name;
+  }).replace(new RegExp(`(?<![가-힣])(${words.A}|${words.B})(?=의|에게|도|만|한테|보다|께|로서)`, "g"), w => (w === words.A ? names.A : names.B));
+}
 /** P2-A 답 3: 연인 · 부부 밖 유형의 첫 장면 장소는 유형에 맞는 것만(연인 · 부부는 8곳 모두). */
 export const COMPAT_PLACES: Readonly<Record<CompatCategory, readonly string[]>> = {
   love: SCENE_PLACES, marriage: SCENE_PLACES, parentChild: ["집", "가족", "이동"], coworker: ["일터", "모임", "온라인"], managerReport: ["일터", "모임", "온라인"], businessPartner: ["일터", "모임", "온라인"], friendship: ["모임", "이동", "온라인"],
@@ -102,7 +136,18 @@ export function compatBook(a: PaidPerson, b: PaidPerson, receiver: "A" | "B", ca
   const gapOf = (fs: readonly FacetId[]) => fs.reduce((a, f) => { const x = selfPct(me, f), y = selfPct(other, f); return a + (x !== undefined && y !== undefined ? Math.abs(x - y) : 0); }, 0);
   const tagged = TOPIC_FACETS[category] ?? {};
   const must = MUST_TOPIC[category], mapsBoth = ["check", "dist"].every(f => selfPct(me, f as FacetId) !== undefined && selfPct(other, f as FacetId) !== undefined);
-  const dbTopics = types.find(t => t.type === category)?.topics ?? [];
+  // P2-C2 Q1 · Q2: 부모-자녀는 자녀 나이로 주제 · 장면을 거르고, 역할이 정해진 유형은 장면 글을 역할 표 → 이름으로 바꾼다. 모든 장면 글은 TEXT_FIXES를 지난다.
+  const band = category === "parentChild" ? childBand(ageOn(mb.time.solarDate, asOf)) : null;
+  const roleNames = receiver === "A" ? { A: "당신", B: otherName } : { A: otherName, B: "당신" };
+  const roleWords = ROLE_WORDS[category];
+  const sceneBroad = (topic: string, i: number, s: { text: string; broad?: string }) => sceneLine(category, topic, i, s, roleNames);
+  const dbTopics = (types.find(t => t.type === category)?.topics ?? []).flatMap(t => {
+    const tag = band ? AGE_TAGS[t.key] : null;
+    if (band && (!tag || !fits(tag.band, band))) return [];
+    const scenes = t.scenes.map((sc, i) => ({ ...sc, i })).filter(sc => !band || fits(tag!.scenes[sc.i], band)).map(sc => ({ text: fixText(sc.text), broad: sceneBroad(t.key, sc.i, sc), dims: sc.dims, i: sc.i }));
+    if (band && scenes.length < 2) return [];
+    return [{ key: t.key, label: (band && tag?.label?.[band]) || t.label, scenes }];
+  });
   // P2-A 답 4: 마지막 동점은 장면 DB 순서로 가른다(영문 키 순은 없앴다).
   const dbIndex = (key: string) => dbTopics.findIndex(t => t.key === key);
   const measuredBoth = Boolean(me.measure && other.measure);
@@ -140,7 +185,7 @@ export function compatBook(a: PaidPerson, b: PaidPerson, receiver: "A" | "B", ca
     ...fs.flatMap(f => { const a = sideKo(me, "당신", f), b = sideKo(other, otherName, f); return a && b ? [`누가 어느 쪽 — ${FACET_TEXT[f].name}: ${a} · ${b}`] : []; }),
     ...(key === must && mapsBoth && mapName(me) && mapName(other) ? [`누가 어느 쪽 — 가까운 관계 지도: 당신 ${mapName(me)}(확인 ${selfPct(me, "check")}% · 거리 ${selfPct(me, "dist")}%) · ${otherName} ${mapName(other)}(확인 ${selfPct(other, "check")}% · 거리 ${selfPct(other, "dist")}%)`] : []),
   ];
-  const topicCards = topics.map(x => { const { t, facets: fs, gap, rel } = x, label = TOPIC_LABEL[t.key] ?? t.label; return card({ id: qid(), lens: "measureSelf", key: `compat:topic:${t.key}`, name: `${COMPAT_TYPE_KO[category]} 장면: ${label}`, where: `${COMPAT_TYPE_KO[category]} 사이의 ${label} 장면(관계 유형 장면 DB)${fs.length ? ` — 축 ${fs.map(f => FACET_TEXT[f].name).join(" · ")}` : ""}${rel.length ? ` — 이어진 두 원국 관계: ${rel.join(" · ")}` : ""}`, basis: { family: "compatTopic", category, topic: t.key, facets: fs, gap, ...(rel.length ? { relations: rel } : {}), who: whoLines(whoAxes(x), t.key), fromName: "두 사람" }, scenes: { love: t.scenes.slice(0, 3).map(s => ({ text: s.text, ...(s.broad ? { broad: s.broad } : {}) })) } }); });
+  const topicCards = topics.map(x => { const { t, facets: fs, gap, rel } = x, label = TOPIC_LABEL[t.key] ?? t.label; return card({ id: qid(), lens: "measureSelf", key: `compat:topic:${t.key}`, name: `${COMPAT_TYPE_KO[category]} 장면: ${label}`, where: `${COMPAT_TYPE_KO[category]} 사이의 ${label} 장면(관계 유형 장면 DB)${fs.length ? ` — 축 ${fs.map(f => FACET_TEXT[f].name).join(" · ")}` : ""}${rel.length ? ` — 이어진 두 원국 관계: ${rel.join(" · ")}` : ""}`, basis: { family: "compatTopic", category, topic: t.key, facets: fs, gap, ...(rel.length ? { relations: rel } : {}), who: whoLines(whoAxes(x), t.key), fromName: "두 사람" }, scenes: { love: t.scenes.slice(0, 3).map(s => ({ text: s.text, broad: s.broad })) } }); });
   pair.push(...topicCards);
   const all = [...mine, ...theirs, ...pair];
   const m: PersonMaterial = { ...me, cards: all, judgements: [], partner: other };
@@ -169,7 +214,8 @@ export function compatBook(a: PaidPerson, b: PaidPerson, receiver: "A" | "B", ca
 - 상대의 속마음을 단정하지 않는다(「${withJosa(otherName, "은/는")} ~할 때가 많아요」처럼 그쪽 카드가 말하는 결로만).
 - 관계 유형(${COMPAT_TYPE_KO[category]}) 밖의 역할 말(상사 · 부모 · 동업자 등)을 쓰지 않는다.
 - 상대 카드(p로 시작하는 id)와 두 사람 카드(q로 시작하는 id)도 근거 표시에 그대로 쓴다.
-- 장 notes의 「누가 어느 쪽」 줄로 아는 쪽은 「한쪽은 · 다른 쪽은」이 아니라 「당신」「${otherName}」으로 쓴다. 값이 없는 장면만 「한쪽 · 다른 쪽」으로 쓴다.`;
+${roleWords ? `- 역할이 정해진 유형에서는 「한쪽 · 다른 쪽」을 쓰지 않는다. 이 책의 ${roleWords.A}${josa(roleWords.A, "은/는")} ${roleNames.A}, ${roleWords.B}${josa(roleWords.B, "은/는")} ${roleNames.B}이고, 장면 글도 이름으로 넘겼다. 「당신」「${otherName}」으로 쓴다.
+- 장면 글의 몫(누가 무엇을 하는지)이 장 notes의 「누가 어느 쪽」 줄과 어긋나면 「누가 어느 쪽」 줄을 따른다.` : `- 장 notes의 「누가 어느 쪽」 줄로 아는 쪽은 「한쪽은 · 다른 쪽은」이 아니라 「당신」「${otherName}」으로 쓴다. 값이 없는 장면만 「한쪽 · 다른 쪽」으로 쓴다.`}`;
   const extra = { pair: { type: COMPAT_TYPE_KO[category], me: { callName: me.person.callName, mbti: meT }, other: { callName: other.person.callName, mbti: otT } } };
   const topicRank: TopicRank[] = ranked.map(x => ({ key: x.t.key, label: TOPIC_LABEL[x.t.key] ?? x.t.label, measured: measuredBoth, score: x.gap, hit: x.hit, axes: x.facets.map(f => FACET_TEXT[f].name), relations: x.rel, must: x.t.key === must, db: dbIndex(x.t.key) + 1, picked: topics.includes(x) }));
   return { product: "saju_mbti_compatibility", m, plan: finalizePlan(plan, COMPAT_PLACES[category]), addendum, facts, score, relations, receiver, extra, topicRank };

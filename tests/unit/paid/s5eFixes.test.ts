@@ -96,7 +96,7 @@ describe("N4 결과지 · 사실 줄의 대운 기간은 실제 전환 연 · �
 
 describe("1장 2 · 3 · N1 — 작가 입력의 「이 사람」 · 「형제」 · 고객 문장 꼴 지침", () => {
   it("v11 · effort high(6종 같은 C4 설정)", () => {
-    expect(PAID_WRITER_PROMPT_VERSION).toBe("paid-writer-v11");
+    expect(PAID_WRITER_PROMPT_VERSION).toBe("paid-writer-v12"); // P2-C2 답 Q2: 역할이 정해진 궁합 유형 지침 줄(v11 → v12)
     expect(SETTINGS.C4.effort).toBe("high");
   });
   it("G1 변환 뒤 작가 입력(카드 · 뱅크 글)에 「이 사람」 0 — 지침의 금지 예시 줄은 둘", () => {

@@ -6,6 +6,7 @@
 import REVIEWED from "@/data/paid/reviewed.json";
 import STRENGTHS_HAEYO from "@/data/paid/mbti-strengths-haeyo.json";
 import MEASURE_FIXES from "@/data/paid/measure-fixes.json";
+import COMPAT_SCENES from "@/data/paid/compat-scenes.json";
 
 export const REVIEWED_KEYS: ReadonlySet<string> = new Set((REVIEWED as { keys: string[] }).keys);
 export const isDraft = (keys: readonly string[] | undefined): boolean => Boolean(keys?.length && keys.some(k => !REVIEWED_KEYS.has(k)));
@@ -19,6 +20,8 @@ export const TEXT_FIXES: readonly { readonly where: string; readonly from: strin
   ...(STRENGTHS_HAEYO as { items: { type: string; i: number; from: string; to: string }[] }).items.map(x => ({ where: `paid/knowledge/mbti-strengths ${x.type}[${x.i}]`, from: x.from, to: x.to })),
   // P2-C 답 1장(2026-12-03): 측정 mild 글 · 「~에 가까움」 글의 검수 고침 6칸과 1인칭 정리 10칸 — 칸 전체 글을 바꿔 끼운다(원천 measure-lines.json · map-near.json은 그대로).
   ...(MEASURE_FIXES as { items: { where: string; from: string; to: string }[] }).items.map(x => ({ where: x.where, from: x.from, to: x.to })),
+  // P2-C2 답 1장 2(2026-12-03): mild 밖 1인칭(뚜렷 5 · 남 카드 74 · 가운데 1 · 뚜렷 불안형 지도)도 같은 파일(kind 「1인칭(P2-C2)」). Q3: 궁합 장면 DB 「~면 ~면」 겹침 문장(compat-scenes.json fixes).
+  ...(COMPAT_SCENES as { fixes: { where: string; from: string; to: string }[] }).fixes.map(x => ({ where: x.where, from: x.from, to: x.to })),
 ];
 export const fixText = (s: string): string => TEXT_FIXES.reduce((a, f) => a.split(f.from).join(f.to), s);
 /**
