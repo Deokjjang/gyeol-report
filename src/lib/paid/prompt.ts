@@ -110,7 +110,8 @@ function cardFor(c: PaidCard, p: { part: "core" | string; omit?: readonly string
   }
   const scenes = (c.scenes[part as keyof PaidCard["scenes"]] ?? []).map(s => s.broad ?? s.text).filter(t => cl.keep(t, `${c.id}.${part} 장면`)).map(t => cl.who(t, c.id));
   if (text && scenes.length) base.scenes = scenes;
-  base.area = AREA_NAME[part as keyof typeof AREA_NAME];
+  // P2-A: 궁합 장면 카드는 장면을 scenes.love 칸에 담아 넘긴다 — 연인 밖 유형에 「사랑」 영역 말이 붙지 않게(이 책 안내: 관계 유형 밖의 역할 말 금지).
+  if (!(c.basis.family === "compatTopic" && c.basis.category !== "love")) base.area = AREA_NAME[part as keyof typeof AREA_NAME];
   return base;
 }
 function judgementFor(j: Judgement): WCard {

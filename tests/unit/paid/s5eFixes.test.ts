@@ -8,6 +8,7 @@ import { leanBand, leanPct, poleOf } from "@/lib/paid/measure/read";
 import { CASE_PEOPLE, findPerson } from "@/lib/paid/people";
 import { buildProductBook, parseProductSpec } from "@/lib/paid/products/books";
 import { PAID_WRITER_PROMPT_VERSION, PAID_WRITER_SYSTEM } from "@/lib/paid/prompt";
+import { LINE_BOUNDARY_DAY_HOUR, LINE_BOUNDARY_HOUR } from "@/lib/paid/time/resolve";
 import { adnominalJosaErrors, echoIndex, guidanceEcho, guidanceSources, monthWithoutBodyHeading, THIRD_PERSON } from "@/lib/paid/textChecks";
 import { writerKnowledge } from "@/lib/writer/publish";
 
@@ -142,5 +143,26 @@ describe("P-2 경우 인물(가상 변형)", () => {
     expect(parseProductSpec("love:P1nm")).toEqual({ kind: "love", person: "P1nm" });
     expect(parseProductSpec("compat-parentChild:K1:P1:B")).toMatchObject({ kind: "compat", person: "K1", partner: "P1", receiver: "B", category: "parentChild" });
     expect(() => parseProductSpec("comprehensive:P9")).toThrow();
+  });
+});
+
+describe("P2-A 판독본에서 고친 것 · 경우 인물", () => {
+  const ROMANCE = /애정|데이트|연애|연인|설렘|스킨십|기념일|사랑|고백|커플|애인/g;
+  const areas = (s: string) => [...new Set((B(s).input.payload as { chapters: { cards: { area?: string }[] }[] }).chapters.flatMap(ch => ch.cards.map(c => c.area)).filter(Boolean))];
+  it("궁합 장면 카드: 연인은 area 「사랑」 그대로, 연인 밖 6유형은 area 없음 · 재료에 애정 · 데이트 말 0(친구 생일 장면 DB의 「기념일」 둘만)", () => {
+    expect(areas("compat-love:P1:P2:A")).toEqual(["사랑"]);
+    for (const s of ["compat-marriage:P1:P2:A", "compat-parentChild:K1:P1:B", "compat-coworker:P1:P2:A", "compat-managerReport:P4:P2:B", "compat-businessPartner:P2:P4:A"]) {
+      expect(areas(s), s).toEqual([]);
+      expect(JSON.stringify(B(s).input.payload).match(ROMANCE), s).toBeNull();
+    }
+    expect(areas("compat-friendship:P1:P2:A")).toEqual([]);
+    expect(JSON.stringify(B("compat-friendship:P1:P2:A").input.payload).match(ROMANCE)).toEqual(["기념일", "기념일"]);
+  });
+  it("시진 경계: P1b(09:05)는 시주 줄 · P2b(23:20)는 일주 · 시주 줄이 결과지 원국 아래에, P2(23:40 — 모든 방식이 자시)는 없음", () => {
+    const sheet = (s: string) => B(s).sheet.join("\n");
+    expect(sheet("comprehensive:P1b")).toContain(LINE_BOUNDARY_HOUR);
+    expect(sheet("comprehensive:P2b")).toContain(LINE_BOUNDARY_DAY_HOUR);
+    for (const s of ["comprehensive:P1", "comprehensive:P2"]) expect(sheet(s), s).not.toMatch(/경계와 가까워/);
+    expect(B("comprehensive:P1b").m.saju.pillars).toEqual(B("comprehensive:P1").m.saju.pillars);
   });
 });

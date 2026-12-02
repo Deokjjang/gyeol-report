@@ -6,7 +6,7 @@
 import type { CompatCategory } from "@/lib/compat/score";
 import { assemblePerson, type PersonMaterial } from "../assemble";
 import { planComprehensive, type ChapterPlan } from "../edit";
-import { findPerson } from "../people";
+import { findPerson, type PaidPerson } from "../people";
 import { buildWriterInput, type WriterInput } from "../prompt";
 import { resultSheet } from "../sheet";
 import { compatBook } from "./compat";
@@ -21,9 +21,11 @@ const PRODUCT_KEY: Readonly<Record<ProductKind, string>> = { comprehensive: "saj
 export const MAX_TOKENS: Readonly<Record<ProductKind, number>> = { comprehensive: 80_000, career: 80_000, love: 80_000, compat: 80_000, annual: 64_000, major: 64_000 };
 
 /** 「career:P1」 같은 명세 글 → 명세. */
-export function parseProductSpec(s: string): ProductSpec {
+/** find: 사람 찾기(기본 표준 + 경우 인물 — P-2 판독본은 도구 안 변형 인물도 넘긴다). */
+export type FindPerson = (id: string) => PaidPerson | undefined;
+export function parseProductSpec(s: string, find: FindPerson = findPerson): ProductSpec {
   const [k, ...rest] = s.split(":");
-  const has = (id: string | undefined) => Boolean(id && findPerson(id));
+  const has = (id: string | undefined) => Boolean(id && find(id));
   if (k === "comprehensive" || k === "career" || k === "love" || k === "major") { if (!has(rest[0])) throw new Error(`사람 없음: ${s}`); return { kind: k, person: rest[0] }; }
   if (k === "annual") { const y = Number(rest[1]); if (!has(rest[0]) || !Number.isInteger(y)) throw new Error(`annual:P2:2027 꼴: ${s}`); return { kind: "annual", person: rest[0], year: y }; }
   if (k?.startsWith("compat-")) { const cat = k.slice(7) as CompatCategory, r = rest[2]; if (!has(rest[0]) || !has(rest[1]) || (r !== "A" && r !== "B")) throw new Error(`compat-love:P1:P2:A 꼴: ${s}`); return { kind: "compat", person: rest[0], partner: rest[1], receiver: r, category: cat }; }
@@ -31,8 +33,8 @@ export function parseProductSpec(s: string): ProductSpec {
 }
 export const specSlug = (s: ProductSpec) => s.kind === "compat" ? `compat-${s.category}-${s.person}x${s.partner}-${s.receiver}` : s.kind === "annual" ? `annual-${s.person}-${s.year}` : `${s.kind}-${s.person}`;
 
-export function buildProductBook(spec: ProductSpec, asOf: string, kv: string, dims: ReadonlyMap<string, readonly string[]>): ProductBook {
-  const P = (id: string) => findPerson(id)!;
+export function buildProductBook(spec: ProductSpec, asOf: string, kv: string, dims: ReadonlyMap<string, readonly string[]>, find: FindPerson = findPerson): ProductBook {
+  const P = (id: string) => find(id)!;
   const base = { spec, slug: specSlug(spec), product: PRODUCT_KEY[spec.kind], maxTokens: MAX_TOKENS[spec.kind] };
   const name = (id: string) => `${id} ${P(id).callName}`;
   switch (spec.kind) {

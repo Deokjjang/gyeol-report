@@ -88,6 +88,8 @@ export const TIME_TEST_PEOPLE: readonly PaidBirthInput[] = [
  * - P1u 출생지 모름(127.5° 기본 — 「−30분」) · P1f0 친구 답 0 · P1few 친구 답 부족(친구 1명 · 면마다 2개) · P1nm MBTI 입력 없음 — 나머지는 P1 그대로.
  * - P2nm 측정 없음(궁합 상대 — 결정 2: 초대 · 허락이 없으면 상대 측정을 쓰지 않는다). 지금 PaidPerson에는 MBTI를 측정 스냅샷 밖에서 받을 칸이 없다.
  * - K1 미경: 부모-자녀 궁합의 부모(A = 부모, compat score 계약). 측정은 초대 받은 회원으로 둔다(부모-자녀 유형만 보려고).
+ * - P1b 09:05(태양 시각 08:32 — 방식에 따라 시주만 갈림, 원국은 P1과 같다) · P2b 23:20(태양 시각 22:56 — 방식에 따라 일주 · 시주가 갈림): 시진 경계 안내 줄.
+ *   P2 23:40은 태양 시각 23:16이라 모든 방식이 자시여서 경계 줄이 붙지 않는다.
  */
 const P1 = STANDARD_PEOPLE[0], P2 = STANDARD_PEOPLE[1];
 export const CASE_PEOPLE: readonly PaidPerson[] = [
@@ -96,6 +98,8 @@ export const CASE_PEOPLE: readonly PaidPerson[] = [
   { ...P1, id: "P1few", snapshot: spec({ ...P1_MEASURE, userId: "P1few", friends: [{ closeness: 2, rounds: 2, words: [0, 2, 3] }] }), note: "P1 유나 · 친구 1명 · 면마다 답 2개(남 렌즈 기준 5개 미만)" },
   { ...P1, id: "P1nm", snapshot: spec({ ...P1_MEASURE, userId: "P1nm", mbti: null }), note: "P1 유나 · MBTI 입력 없음" },
   { ...P2, id: "P2nm", snapshot: null, note: "P2 민재 · 측정 없음(궁합 상대 — 초대 · 허락 없음)" },
+  { ...P1, id: "P1b", birth: { ...P1.birth, time: "09:05" }, note: "P1 유나 · 09:05 시진 경계(시주만 갈림)" },
+  { ...P2, id: "P2b", birth: { ...P2.birth, time: "23:20" }, note: "P2 민재 · 23:20 시진 경계(일주 · 시주가 갈림)" },
   {
     id: "K1", callName: "미경", gender: "FEMALE",
     birth: { date: "1972-06-18", calendar: "solar", time: "10:30", place: PLACE_SEOUL },
