@@ -88,7 +88,7 @@ for (const b of books) {
   const prevFrame = units.flatMap(x => x.c.paragraphs.flatMap(y => y.text.split(SENTENCE_SPLIT)).filter(s => PREV_FRAME.test(s.trim())).map(() => x.c.n));
   const tips = units.flatMap(x => x.c.paragraphs.flatMap(y => y.text.split(SENTENCE_SPLIT)).filter(s => GENERIC_TIP.test(s) && !BASIS_WORD.test(s)).map(s => `${x.c.n}장 ${s.trim()}`));
   U.push("", `- 쓰인 근거: 원국 관계 ${used.rel}/${have.rel} · 내 결 ${used.grain}/${have.grain} · 대운 겹침 ${used.dy}/${have.dy} · 해 볼 것에 근거 말 ${used.tip}/${units.length}`,
-    `- ${unit}당 글자 수: 최소 ${sorted[0]} · 중앙 ${med} · 최대 ${sorted[sorted.length - 1]} (${unit} ${units.length}개 합 ${lens.reduce((a, x) => a + x, 0).toLocaleString()}자)`,
+    `- ${unit}마다 글자 수: 최소 ${sorted[0]} · 중앙 ${med} · 최대 ${sorted[sorted.length - 1]} (${unit} ${units.length}개 합 ${lens.reduce((a, x) => a + x, 0).toLocaleString()}자)`,
     `- 같은 구절(8자 이상, ${unit} 장 사이): ${same.length}${same.length ? ` — ${same.map(x => `${x.a} · ${x.b}장 「${x.phrase}」`).join(" / ")}` : ""}`,
     `- 「앞${unit === "달" ? "달" : " 해"}」로 여는 문장: ${prevFrame.length}${prevFrame.length ? `(${prevFrame.join(" · ")}장)` : ""}`,
     `- 근거 없는 생활 팁: ${tips.length}${tips.length ? ` — ${tips.join(" / ")}` : ""}`, "");

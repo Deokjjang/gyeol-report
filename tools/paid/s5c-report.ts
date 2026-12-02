@@ -1,5 +1,5 @@
 /**
- * S5-C 보고 거들기(호출 0): c1 책마다 ① 토큰 · 비용 분해 ② 검사 C1~C25 ③ 상품별로 꼭 볼 칸의 원고 문장(S5-B 답 4장).
+ * S5-C 보고 거들기(호출 0): c1 책마다 ① 토큰 · 비용 분해 ② 검사 C1~C32 ③ 상품별로 꼭 볼 칸의 원고 문장(S5-B 답 4장).
  * 판정은 하지 않는다 — 문장을 뽑아 나란히 놓을 뿐(읽기는 원문으로).
  *   NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/s5c-report.ts [회차 c1] [보고 폴더 S5-C] [명세 …]
  * 쓰기: ~/Desktop/gyeol-review/paid-01/<보고 폴더>/report-data.md
@@ -13,7 +13,7 @@ import { SENTENCE_SPLIT } from "@/lib/paid/textChecks";
 import { ROOT } from "../llm/env";
 
 const ROUND = process.argv[2] ?? "c1", OUT = join(homedir(), "Desktop", "gyeol-review", "paid-01", process.argv[3] ?? "S5-C"), SPECS = process.argv.length > 4 ? process.argv.slice(4) : C_STAGE;
-const ids = Array.from({ length: 28 }, (_, i) => `C${i + 1}`);
+const ids = Array.from({ length: 32 }, (_, i) => `C${i + 1}`);
 type Book = { bookId: string; title?: string; plan: { n: number; id: string; title: string }[]; cards: { id: string; key: string; name: string; where: string; basis: Record<string, unknown> }[]; facts?: string[]; usage: { inputTokens: number; outputTokens: number; thinkingTokens: number | null; costUsd: number; totalMs: number; firstTextMs: number | null; finish: string; stop: string | null }; check: { byId: Record<string, number>; flags: { id: string; chapter: number; detail: string }[]; style: { total: number } }; raw: string };
 const L: string[] = ["# S5-C 보고 자료 (호출 0)", ""];
 const sents = (b: Book, chapterFilter?: (id: string) => boolean) => parseManuscript(b.raw).flatMap((c, i) => (chapterFilter && !chapterFilter(b.plan[i]?.id ?? "") ? [] : c.paragraphs.flatMap(p => p.text.split(SENTENCE_SPLIT).map(s => ({ n: c.n, s })))));

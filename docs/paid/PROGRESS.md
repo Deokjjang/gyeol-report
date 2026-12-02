@@ -13,7 +13,7 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P2 엔진 보완 | 끝 | 7335e82e · dbd0a870 | — |
 | P3 파이프라인 | 끝 — S3 답 받음 | 6d8ad383 · 4ca04800 · 13762f24 · (S3 고침 커밋) | S3 `~/Desktop/gyeol-review/paid-01/S3-report.md` |
 | P4 종합 회차 | r4 끝 — S4-r4 답: 종합 PARTIAL(차단 K1~K6 · 다듬기 D1~D7) → S5-A에서 고침, B(r5 P4)는 답 뒤 | 25cd5555 · 44e9a8be · c5cedd10 · 4e6fcd92(r4 생성) · 126bb1fb | S4-r4 `S4-r4.md` · 답 `S4-r4-answer.md` |
-| P5 상품 확장 | C c1 3권 → G1~G7(호출 0) → C2 c2 3권(세운 P2 2027 $0.2296 · 대운 P4 $0.2788 · 궁합 P2 받음 $0.4138, 차단 0) → S5-C2 답 기다림 | … · 7cf011c6 · 3e0e6012(G) · 89541811(127K) · (S5-C2 커밋) | S5-C `S5-C.md` · 답 `S5-C-answer.md` · S5-C2 `S5-C2.md` |
+| P5 상품 확장 | C c1 3권 → G1~G7(호출 0) → C2 c2 3권 → S5-C2 답(궁합 PASS · 세운 · 대운 PARTIAL) → H1~H6(호출 0) → C3 c3 2권(세운 P2 2027 $0.3134 · 대운 P4 $0.3453, 차단 0) → S5-C3 답 기다림 | … · 3e0e6012(G) · 89541811(127K) · 95213a21(C2) · a23d24d2(H1~H6) · (S5-C3 커밋) | S5-C2 `S5-C2.md` · 답 `S5-C2-answer.md` · S5-C3 `S5-C3.md` |
 
 ## P0에서 알아낸 것 (P1 출발점)
 
@@ -153,8 +153,18 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 검사 정리: C6 자녀 · 연인 전제는 「(가정)」 장 · 연인/부부 궁합에서 뺌 · C23 비유 명사는 정한 목록만 · C1 절 단위.
 - C2: 세운 P2 2027 → 대운 P4 → 궁합 love P2 받음, 상한 $3.48(회차 c2).
 
+### 2026-12-02 S5-C2 답 → H1~H6(호출 0) → C3
+- 판정: 궁합 PASS(4종 통과) · 세운 PARTIAL · 대운 PARTIAL.
+- H1 달 · 해 카드 뜻 줄(`basis.lines` → 카드 `lines`): 원국 관계(궁위 × 관계 뜻, 일주 · 월주 충 · 합 · 형 먼저, 2줄까지) · 내 결(십성 묶음 × 스스로 답한 면, 묶음 안에서 50%에서 먼 순으로 돌림) · 대운 겹침(같은 십성 · 전환 해) · 그림 한 문장. 엔진 · 대운 · 절기 계산은 그대로(글 재료만).
+- H2 같은 십성 두 번째 달 · 해는 풀이 글 비우고 notes 「같은 십성 · 피할 문장」. H3 달 · 해 여는 꼴 다섯(원국 관계 · 내 결 · 결론 · 장면 · 계절), 덜 쓴 순 · 이웃 같은 꼴 없음(사람 책 꼴과 한 변수). H4 자미 대한 · 유년 궁 쉬운 이름 × 사화 뜻. H5 해 볼 것은 그 장 근거에 잇기, v5 달 행동 팁 안 넘김. H6 합 · 충 규칙(좋다 · 나쁘다 · 성격 단정 금지) + C32.
+- 오탐 셋: C15 시기 책 「두 체계가 같은 곳을 가리키는 해」 · C6 「해 볼 것은 하나예요」 · C23 날짜 · 절입 · 천간 사실 문장 건너뜀(UNIT_FACT). 새 후보 검사 C23 앞달/앞 해 틀 · C29 달 · 해 같은 구절 · C30 떠넘김 · C31 일반 팁 · C32 합 · 충(차단 아님).
+- 세운 · 대운 출력 한도 64K. 작가 지침 paid-writer-v9.
+- C3: 세운 P2 2027 → 대운 P4, 상한 $1.40(최악 $1.385), 차단 0 · complete 둘.
+
 ## 남은 것
-- S5-C2 답 기다림: ① 세운 · 대운 · 궁합 P2 받음 판정 ② 검사 오탐 셋(C15 「두 체계」 · C23 달 장 날짜 줄 · C6 「해 볼 것은 하나예요」) ③ 「앞달/앞 해가 ~였다면」 틀 · 같은 십성 달 풀이 되풀이 ④ 세운 · 대운 한도 64K? ⑤ 분량.
+- S5-C3 답 기다림: ① 세운 P2 2027 · 대운 P4 판정 ② 뜻 줄 말 되풀이(C29 131 · 134 · 대운 C11) — 줄에서 궁위 뜻 빼기 / 「뚜렷함」 빼기 / C29 차단? ③ 대운 C2 7(d1 · d2를 해 장에 줄지) ④ 오탐 후보 C32 부정문 · C6 「형제와 곁의 동료」 · C22 「작고 확실한 돈」(v5 정재 달 풀이) ⑤ 해 볼 것 근거(기계 2/13 · 7/14) ⑥ 분량 ⑦ E(비용 시험, 노력 medium, 1권)로 갈지 — 시작 안 함.
+- C3(c3) 실행: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round c3 --budget 1.4 --as-of 2026-12-02 --product annual:P2:2027 --product major:P4`. 보고 거들기 `s5c-report.ts c3 S5-C3 annual:P2:2027 major:P4` · `s5c3-report.ts c3 S5-C3`(H1 재료 표 · 쓰인 근거 표) · `p5-preview.ts 2026-12-02 S5-C3`.
+- (끝) S5-C2 답 기다림: ① 세운 · 대운 · 궁합 P2 받음 판정 ② 검사 오탐 셋(C15 「두 체계」 · C23 달 장 날짜 줄 · C6 「해 볼 것은 하나예요」) ③ 「앞달/앞 해가 ~였다면」 틀 · 같은 십성 달 풀이 되풀이 ④ 세운 · 대운 한도 64K? ⑤ 분량.
 - C2(c2) 실행: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round c2 --budget 3.48 --as-of 2026-12-02 --product annual:P2:2027 --product major:P4 --product compat-love:P1:P2:B`. 보고 거들기 `s5c2-recheck.ts` · `s5c-report.ts c2 S5-C2 annual:P2:2027 major:P4 compat-love:P1:P2:B` · `p5-preview.ts 2026-12-02 S5-C2`.
 - (끝) S5-C 답 기다림: ① 세운 P2 2027 · 대운 P4 이어 부를까(최악 $2.635, 남은 $3.768) ② 커리어 · 연애 · 궁합 판정 ③ v5 전제 규칙 오탐(가정 자녀 장 · 연인 궁합) 뺄까 ④ 점수 말 · 3인칭 · 「확실한 결」 소제목 · C23 「시간」 검사 ⑤ 근거 표시 절 끝 한 번.
 - C(c1) 실행: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round c1 --budget 5.39 --as-of 2026-12-02 --product career:P1 --product love:P2 --product compat-love:P1:P2:A --product annual:P2:2027 --product major:P4`(이어 부를 때는 남은 두 권만, 회차 누적이 상한 계산에 들어감). 보고 거들기 `s5c-report.ts` · `s5c-verify.ts` · `recheck-all.ts S5-C` · `p5-preview.ts 2026-12-02 S5-C`.
@@ -193,3 +203,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P5 B r5 (범위 paid-v1) | $0.6498 (C4 P4 — 생각 $0.4441) · 새 충전 뒤 누적 $1.6070 | $7.9106 | 단계 $0.87 · 전체 $25 |
 | P5 C c1 (범위 paid-v1) | $1.6217 (커리어 P1 $0.6967 · 연애 P2 $0.6221 · 궁합 $0.3029, 세운 · 대운 안 부름) · 새 충전 뒤 누적 $3.2287 | $9.5322 | 단계 $5.39 · 전체 $25 |
 | P5 C2 c2 (범위 paid-v1) | $0.9222 (세운 $0.2296 · 대운 $0.2788 · 궁합 P2 받음 $0.4138) · 새 충전 뒤 누적 $4.1509 | $10.4544 | 단계 $3.48 · 전체 $25 |
+| P5 C3 c3 (범위 paid-v1) | $0.6587 (세운 P2 2027 $0.3134 · 대운 P4 $0.3453) · 새 충전 뒤 누적 $4.8096 | $11.1131 | 단계 $1.40 · 전체 $25 |
