@@ -6,10 +6,13 @@ const RESERVED = new Set(["admin", "administrator", "gyeol", "gyeolreport", "gye
   "api", "auth", "dev", "login", "logout", "account", "products", "report", "reports", "free", "gift", "legal", "privacy", "terms", "refund", "null", "undefined", "me", "mine"]);
 
 export type HandleProblem = "length" | "chars" | "dots" | "letters" | "reserved";
-/** SPEC 「문구 정리표」: 오류는 두 문장뿐(형식 · 이미 있음 — 형식은 11.2 꼴로 지금 규칙에 맞춤). 30일은 안내 10. */
-const FORMAT = "영문 소문자 · 숫자 · . · _ 3~20자만 쓸 수 있어요";
+/**
+ * 아이디 확인 문구(REDESIGN-01 13.2 표 + R4 답): 글자 규칙 위반(글자 · 점 · 글자 없음)은 「영문 소문자 · 숫자 · _ 만 쓸 수 있어요」, 길이는 「3~20자로 정해 주세요」.
+ * 「.」은 지금처럼 받지만 문구에는 적지 않는다. 30일은 안내 10.
+ */
+const FORMAT = "영문 소문자 · 숫자 · _ 만 쓸 수 있어요";
 export const HANDLE_MESSAGES: Readonly<Record<HandleProblem | "taken" | "cooldown", string>> = {
-  length: FORMAT, chars: FORMAT, dots: FORMAT, letters: FORMAT,
+  length: "3~20자로 정해 주세요", chars: FORMAT, dots: FORMAT, letters: FORMAT,
   reserved: "이미 있는 아이디예요",
   taken: "이미 있는 아이디예요",
   cooldown: "30일에 한 번 바꿀 수 있어요.",

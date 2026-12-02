@@ -10,7 +10,7 @@ import { inAppBrowser } from "../../lib/account/inAppBrowser";
 import { hiddenOrder, nameOf, selfOrder, selfScores, SELF_MAIN_COUNT, type Level } from "../../lib/mirror/measure";
 import type { CardState } from "../../lib/mirror/card";
 import { mirrorApi, toSelfAnswers, useHideSiteFooter, type Member, type SessionView } from "./client";
-import { AskSheet, BirthName, FirstLight, HiddenOffer, IntroScreen, Layer, LoginScreen, MILESTONES, QuizScreen, SignupScreen, SkyScreen, takeRelogin, WordsScreen } from "./screens";
+import { BirthName, FirstLight, HiddenOffer, IntroScreen, Layer, LoginScreen, MILESTONES, QuizScreen, SignupScreen, SkyScreen, takeRelogin, WordsScreen } from "./screens";
 import type { SkyPhase } from "./sky/Sky";
 import { SkyCanvas, type SkyCanvasHandle } from "./sky/SkyCanvas";
 import type { SkyGalaxy } from "../../lib/mirror/render/scene";
@@ -20,7 +20,7 @@ import s from "./mirror.module.css";
 
 type Phase = "boot" | "login" | "profile" | "light" | "intro" | "quiz" | "words" | "birth" | "name" | "offer" | "hidden" | "fix" | "refix" | "sky";
 type Overlay = "record" | null;
-const BORN_KEY = "gyeol-mirror-born-v2", OFFER_KEY = "gyeol-mirror-offer-v2", ASK_SHEET_KEY = "gyeol-mirror-ask-sheet-v2";
+const BORN_KEY = "gyeol-mirror-born-v2", OFFER_KEY = "gyeol-mirror-offer-v2";
 /** 처음 공유한 뒤 하늘에 친구 별이 처음 생기면 한 번만(11.6, 3초). */
 const STORY_HINT = "스토리에 올리면 더 많은 별이 와요";
 /** 하늘 아래 안내 한 줄(5.4): 친구 답 17개 전까지만(서버 skyGuide와 같은 말). */
@@ -43,8 +43,8 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
   const [answers, setAnswers] = useState<Record<string, Level>>({}), [qi, setQi] = useState(0), [busy, setBusy] = useState(false);
   const [milestone, setMilestone] = useState<string | null>(null), [overlay, setOverlay] = useState<Overlay>(null), [toast, setToast] = useState<string | null>(null);
   const [friendCard, setFriendCard] = useState<Picked | null>(null), seenSent = useRef(false), [fixIds, setFixIds] = useState<string[]>([]), [sheet, setSheet] = useState(false);
-  /** 내 질문을 막 끝냄(단어를 보낸 이 방문) — 하늘에 닿으면 한 번만 아래 시트(11.7). */
-  const finished = useRef(false), [askSheet, setAskSheet] = useState(false);
+  /** 내 질문을 막 끝냄(단어를 보낸 이 방문) — 하늘에 닿으면 결과지(혼자 단계)를 바로 연다(REDESIGN-01 13.4, 11.7 아래 시트 대신). */
+  const finished = useRef(false);
   /** 계정 「나만 아는 나」로 들어와 15개를 다 답해 둔 사람: 빈 문항이 아니라 처음부터 차례로 다시 답한다. */
   const [walk, setWalk] = useState(false);
   const sky = useRef<SkyCanvasHandle>(null), toastTimer = useRef(0), mileTimer = useRef(0);
@@ -167,8 +167,8 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
     sky.current?.open();
     window.setTimeout(() => sky.current?.arrive(arrived), 300);
     void mirrorApi("sky-seen", { method: "POST", body: {} });
-    // 끝낸 뒤 흐름(11.7): 85 → 탄생 → 15문항 제안 → 하늘 → 한 번만 뜨는 아래 시트.
-    if (finished.current && local.get(ASK_SHEET_KEY) !== "1") { local.set(ASK_SHEET_KEY, "1"); window.setTimeout(() => setAskSheet(true), reduce ? 0 : 1800); }
+    // 끝낸 뒤 흐름(13.4): 85 → 탄생 → 15문항 제안 → 결과지(혼자 단계)가 바로 열린다 — 내 은하를 눌러 기록을 여는 것과 같은 연출. 닫으면 하늘.
+    if (finished.current) { finished.current = false; window.setTimeout(() => { setFriendCard(null); setOverlay("record"); }, reduce ? 0 : 600); }
   }, [phase, friends, reduce]);
   // 스토리 안내(11.6): 처음 공유한 때 친구가 0명이었고 지금 하늘에 친구 별이 생겼으면 한 번만(3초). 공유 때 이미 친구가 있었으면 띄우지 않고 끝.
   useEffect(() => {
@@ -197,7 +197,7 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
   const liveCard: CardState = member?.card ?? { selfName: name || null, othersName: null, agreement: null, friends: 0 };
   return <div className={s.root} data-mirror-phase={phase}>
     <SkyCanvas ref={sky} mode={phase === "sky" ? "sky" : "self"} phase={skyPhase} center={mySeed === null ? null : { seed: mySeed, halo: hiddenDone }}
-      answered={phase === "quiz" || phase === "intro" ? mainDone : SELF_MAIN_COUNT} friends={skyFriends} onTap={phase === "sky" && !overlay && !sheet && !askSheet ? tapGalaxy : undefined} dim={sheet}
+      answered={phase === "quiz" || phase === "intro" ? mainDone : SELF_MAIN_COUNT} friends={skyFriends} onTap={phase === "sky" && !overlay && !sheet ? tapGalaxy : undefined} dim={sheet}
       band={phase === "words" ? "words" : null} />
     {phase === "login" ? <LoginScreen next={appPath} /> : null}
     {phase === "profile" && member ? <SignupScreen session={member} onSaved={view => { apply(view); const p = phaseFor(view); setPhase(p === "intro" ? "light" : p); }} /> : null}
@@ -212,13 +212,12 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
     {phase === "offer" ? <HiddenOffer onYes={() => { setQi(Math.min(firstOpen(hidOrder, answers), hidOrder.length - 1)); setPhase("hidden"); }} onLater={() => setPhase("sky")} /> : null}
     {phase === "sky" && member?.profile ? <SkyScreen initial={[...member.profile.name][0] ?? "나"} name={name} guide={member.sky ? member.sky.guide : GUIDE_ZERO} covered={!!overlay} quiet={!!friendCard}
       onAccount={() => location.assign("/me")} onRecord={openRecord} onAsk={() => setSheet(true)} /> : null}
-    {phase === "sky" && askSheet && !sheet ? <AskSheet onAsk={() => { setAskSheet(false); setSheet(true); }} onLater={() => setAskSheet(false)} /> : null}
     {phase === "sky" && friendCard && !overlay ? <div className={s.friendCard} role="dialog" aria-label="친구 은하" onClick={closeFriendCard} data-friend-card>
       <span className={s.lab}>{friendCard.stageName}</span>
       {friendCard.agree !== null ? <b>싱크로율 {friendCard.agree}%</b> : null}
       {friendCard.line ? <p>{friendCard.line}</p> : null}
     </div> : null}
-    {overlay === "record" ? <Layer label="기록" onClose={closeOverlay}><Record /></Layer> : null}
+    {overlay === "record" ? <Layer label="기록" onClose={closeOverlay}><Record onShare={() => setSheet(true)} /></Layer> : null}
     {sheet && member?.profile ? <ShareSheet handle={handle} name={member.profile.name} seed={member.profile.galaxySeed} halo={hiddenDone} share={member.profile.share} state={liveCard}
       onSaved={share => setSession(v => v && v.account !== "guest" && v.profile ? { ...v, profile: { ...v.profile, share } } : v)} onClose={() => setSheet(false)} say={say}
       shot={(frame, w, h, o) => sky.current?.shot(frame, w, h, o) ?? null} /> : null}

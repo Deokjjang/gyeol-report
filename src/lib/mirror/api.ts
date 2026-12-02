@@ -11,7 +11,7 @@ import { publicRequestOrigin } from "../account/origin";
 import { ACCOUNT_POLICY_VERSIONS, accountSession, validConsentSubmission } from "../account/policy";
 import { FRIEND_ROUTES, handleFriend, keyedHex, skyView, type BoardSession, type FriendStore } from "./friend";
 import type { CardState } from "./card";
-import { buildReport, cardState, issueDue, type Report, type Stage } from "./report";
+import { buildResultSheet, cardState, finishedFriends, isSheet, recordDue, reflectedSessions, reflectFriends, type ResultSheet, type Stage, type StoredSheet } from "./report";
 import { hash32 } from "./hash";
 import { buildSnapshot, MBTI_TYPES, selfMainDone, validWords, type Answer, type Level, type Mbti, type MeasureSnapshot } from "./measure";
 import { charCount, handleChangeAllowedAt, handleProblem, HANDLE_MESSAGES, LINE_MAX, lineProblem, nameProblem, normalizeHandle, normalizeLine, normalizeName } from "./profileRules";
@@ -50,11 +50,13 @@ export type MirrorStore = {
   saveShare(userId: string, line: string | null, showCount: boolean): Promise<boolean>;
   /** 답 받기 스위치(끄면 링크로 답을 받지 않는다 — 비상 장치, 감사 R3). */
   setReceiving(userId: string, on: boolean): Promise<boolean>;
-  /** 결 보고서 호(번호 순). */
-  issues(userId: string): Promise<{ issueNo: number; issuedAt: string; stage: Stage; report: Report }[]>;
-  /** 호와 측정 스냅샷을 한 트랜잭션에서 낸다(번호가 차례가 아니면 false). */
-  publishIssue(userId: string, issueNo: number, stage: Stage, report: Report, snapshot: MeasureSnapshot): Promise<boolean>;
+  /** 가장 최근 내부 기록 한 장(결과지 + 반영본, 반영할 때마다 한 줄). R4 전 행은 옛 보고서 꼴이라 isSheet로 가린다. */
+  lastIssue(userId: string): Promise<StoredIssue | null>;
+  /** 결과지와 측정 스냅샷을 한 트랜잭션에서 낸다(번호가 차례가 아니면 false). */
+  publishIssue(userId: string, issueNo: number, stage: Stage, report: StoredSheet, snapshot: MeasureSnapshot): Promise<boolean>;
 } & FriendStore;
+/** 저장된 기록 한 줄. report는 R4 뒤 결과지(+ 반영본), 그 전은 옛 보고서(attempt만 읽는다). issueNo는 내부 순번(화면에 쓰지 않는다). */
+export type StoredIssue = { issueNo: number; issuedAt: string; stage: Stage; report: StoredSheet | { kind?: undefined; attempt?: number } };
 export type MirrorDeps = { enabled: boolean; account: AccountPort | null; store: MirrorStore | null; ip?: string | null; now?: () => Date; dev?: boolean };
 /** 요청 IP: Vercel이 덮어쓰는 머리글만 믿는다(호출자가 보낸 forwarded-for는 쓰지 않는다). 로컬은 없음. */
 export const requestIp = (request: NextRequest): string | null => process.env.VERCEL === "1" ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || null : null;
@@ -101,24 +103,29 @@ export const CORE_ROUTES: Readonly<Record<string, "GET" | "POST">> = {
 export const compareSelf = (self: SelfState): Map<string, Answer> => new Map((self.done?.answers ?? []).map(a => [a.questionId, a]));
 
 /**
- * 호 발행(SPEC 「호 발행」): 1호는 85 + 단어를 마친 즉시, 그 뒤는 열림 단계를 넘을 때 · 다시 하기를 끝냈을 때, 아니면 새 답이 있을 때 주 1회.
- * 글과 스냅샷은 비교용 시도(85 + 단어를 끝낸 가장 최근 시도)로 만든다. 발행할 때마다 측정 스냅샷(친구 합산 포함)을 호와 한 트랜잭션에서 남긴다.
+ * 결과지(REDESIGN-03 v3 4.1 실시간 현황판): 열 때마다 지금 반영된 값으로 그린다. 호 · 주 1회 규칙은 없다.
+ * 내 답(비교용 시도 = 85 + 단어를 끝낸 가장 최근 시도, 나만 아는 15 = 가장 최근)은 바로 쓰고, 친구 답은 반영 규칙(5장)을 거친 반영본만 쓴다.
+ * 반영이 일어날 때마다(친구 반영 · 내 답이 바뀜) 내부 기록(결과지 + 반영본)과 측정 스냅샷(schema 2, 반영본 기준)을 같은 트랜잭션에서 남긴다.
+ * 문항별 친구 분포는 스냅샷이 아니라 결과지 안에만 둔다(3명 이상 문항만) — 스냅샷 schema는 그대로다(REDESIGN-03 6장).
+ * 돌려주는 결과지에는 반영본(친구별 답)을 넣지 않는다.
  */
-export async function maybeIssue(store: MirrorStore, userId: string, profile: MirrorProfile, self: SelfState, board: readonly BoardSession[], now: Date) {
-  const issues = await store.issues(userId);
+export async function reflectSheet(store: MirrorStore, userId: string, profile: MirrorProfile, self: SelfState, board: readonly BoardSession[], now: Date): Promise<ResultSheet | null> {
   const done = self.done;
-  if (!done) return issues;
-  const last = issues.at(-1) ?? null;
-  const answers = compareSelf(self);
-  const draft = buildReport({ seed: personSeed(userId), attempt: done.attempt, issueNo: (last?.issueNo ?? 0) + 1, code: profile.reportCode, date: now.toISOString(), mbti: profile.mbti, self: answers, selfWords: done.words, sessions: board, prev: last && last.report.attempt === done.attempt ? last.report : null });
-  if (!issueDue(last ? { stage: last.stage, answers: last.report.answers, issuedAt: last.issuedAt, attempt: last.report.attempt } : null, { stage: draft.stage, answers: draft.answers, attempt: done.attempt }, now)) return issues;
-  const snapshot = buildSnapshot({
-    userId, attempt: done.attempt, measuredAt: now.toISOString(), self: answers, sessions: board, selfWords: done.words,
-    friendWords: board.filter(s => !s.ownerDevice).map(s => ({ words: s.words ?? [] })), mbti: profile.mbti,
+  if (!done) return null;
+  const last = await store.lastIssue(userId), lastSheet = last && isSheet(last.report) ? (last.report as StoredSheet) : null;
+  const r = reflectFriends(lastSheet?.reflection?.friends ?? null, finishedFriends(board)), sessions = reflectedSessions(r.friends);
+  const sheet = buildResultSheet({
+    seed: personSeed(userId), name: profile.name, attempt: done.attempt, date: now.toISOString(), mbti: profile.mbti, pending: r.pending,
+    self: compareSelf(self), selfWords: done.words, sessions,
   });
-  if (await store.publishIssue(userId, draft.issueNo, draft.stage, draft, snapshot)) return [...issues, { issueNo: draft.issueNo, issuedAt: now.toISOString(), stage: draft.stage, report: draft }];
-  // 동시에 두 요청이 같은 호를 내려 하면 DB가 하나만 받는다(번호 차례, 진 쪽은 스냅샷도 남지 않는다). 진 쪽은 다시 읽어 이긴 쪽의 호를 보인다.
-  return store.issues(userId);
+  if (!recordDue(lastSheet, sheet, r.reflected)) return sheet;
+  const snapshot = buildSnapshot({
+    userId, attempt: done.attempt, measuredAt: now.toISOString(), self: compareSelf(self), sessions, selfWords: done.words,
+    friendWords: sessions.map(x => ({ words: x.words ?? [] })), mbti: profile.mbti,
+  });
+  // 동시에 두 요청이 같은 번호를 내려 하면 DB가 하나만 받는다(번호 차례, 진 쪽은 스냅샷도 남지 않는다). 두 쪽 결과지는 같은 값이다.
+  await store.publishIssue(userId, (last?.issueNo ?? 0) + 1, sheet.stage, { ...sheet, reflection: { v: 1, friends: r.friends } }, snapshot);
+  return sheet;
 }
 
 export async function handleMirror(request: NextRequest, action: string, deps: MirrorDeps): Promise<NextResponse> {
@@ -270,13 +277,10 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       if (!await store.saveShare(user.id, line || null, body.showCount)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
       return json({ share: { line: line || null, showCount: body.showCount } });
     }
-    // 기록: 호 목록 · 고른 호(기본 최신) · 지금 수치(바로 바뀐다). 친구 답 원본은 보내지 않는다.
+    // 기록 = 결과지(REDESIGN-03): 가장 최근 결과지 하나. 지난 기록 목록 · 호 고르기는 없다(내부 기록). 친구 답 원본은 보내지 않는다(문항별 분포는 3명 이상만).
+    //  발행에 실패해 최근 기록이 옛 보고서 꼴이면 지금 값으로 그린 결과지를 그대로 보인다(저장하지 않음).
     if (action === "record") {
-      const board = await store.board(user.id);
-      const issues = await maybeIssue(store, user.id, profile, self, board, now);
-      const no = Number(request.nextUrl.searchParams.get("no") ?? 0), pick = issues.find(i => i.issueNo === no) ?? issues.at(-1) ?? null;
-      const live = skyView(compareSelf(self), board, profile.skySeenAt, profile.receiving, profile.galaxySeed);
-      return json({ issues: issues.map(i => ({ no: i.issueNo, date: i.issuedAt, stage: i.stage })).reverse(), report: pick?.report ?? null, live: { remaining: live.remaining, full: live.full, answers: live.answers, agreement: live.agreement, people: live.friends.length } });
+      return json({ sheet: await reflectSheet(store, user.id, profile, self, await store.board(user.id), now) });
     }
     if (action === "answer") {
       const q = typeof body.questionId === "string" ? QUESTION_BY_ID.get(body.questionId) : undefined;
@@ -300,10 +304,9 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       if (!validWords(words as number[])) return json({ code: "WORDS_INVALID", error: "3개를 골라 주세요." }, 400);
       if (!self.mainCompletedAt) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있어요." }, 409);
       if (!await store.saveWords(user.id, self.attempt, words as number[])) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
-      // 측정 스냅샷(유료 연결부 1): 85 + 단어가 다 갖춰진 순간 한 장. 친구 답 합산은 호 발행 때 새 스냅샷으로 남긴다.
-      // 1호(혼자 끝낸 즉시) · 다시 하기 뒤 새 호: 측정 스냅샷과 함께.
+      // 측정 스냅샷(유료 연결부 1): 85 + 단어가 다 갖춰진 순간(첫 측정 · 다시 하기) 내부 기록과 함께 한 장. 그 뒤는 반영할 때마다.
       const fresh = await store.selfState(user.id);
-      await maybeIssue(store, user.id, profile, fresh, await store.board(user.id), now);
+      await reflectSheet(store, user.id, profile, fresh, await store.board(user.id), now);
       return json({ ok: true, ...(await sessionView()) });
     }
     // retake: 다시 하기 — 새 시도(이전 답은 보관). 은하 모양은 그대로(시드는 사람 고정).

@@ -1,14 +1,19 @@
-// 결 보고서 v2: 열림 단계별 꼭지 · 문장 원칙 자동 점검 · 호 발행 규칙 · 지난 호 접기 · 친밀도 3명 미만 숨김.
+// 결 리포트 결과지(REDESIGN-03 v3): 1장 표기 · 2.1 칩 · 2.2 지도 경계 · 4장 단계별 노출 · 5장 분포 3명 · 반영 규칙 · 자동 점검 · 공유 카드 · 링크 미리보기.
 import { describe, expect, it } from "vitest";
 import { QUESTIONS, type FacetId } from "../../../src/data/mirror/questions";
-import { C, C_DROPPED, C_FIX, C_UNREVIEWED, type Variant } from "../../../src/data/mirror/reportBank";
 import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
-import { answerCounts, pickRound, type Answer, type Closeness, type FriendSession, type Level } from "../../../src/lib/mirror/measure";
+import {
+  answerCounts, ATTACHMENT_LABEL, attachment, FOCUS_LABEL, focusType, humorLabel, mapTypeLabel, mbtiFromFacets, pickRound, ROUND_SIZE,
+  type Answer, type Closeness, type FriendSession, type Level,
+} from "../../../src/lib/mirror/measure";
 import { cardFace, previewPath, previewVersion, sceneText, type CardState } from "../../../src/lib/mirror/card";
 import { galaxySvg } from "../../../src/lib/mirror/galaxy";
 import { skySvg } from "../../../src/lib/mirror/ogSky";
 import { skyLayout } from "../../../src/lib/mirror/render/layout";
-import { buildReport, cardState, fixQuoteJosa, overlap, relOf, issueDue, issueHead, reportLines, reportProblems, reportToText, slotPath, STALE_LINE, type Report } from "../../../src/lib/mirror/report";
+import {
+  buildResultSheet, cardState, finishedFriends, headLine, ISSUE_MARK, ITEM_MIN_PEOPLE, leanLabel, MBTI_NOTE, PENDING_LINE, rawPercent, recordDue, reflectedSessions, reflectFriends,
+  sheetProblems, sheetToText, stageProblems, typeChip, type ReflectedFriend, type ResultSheet, type StoredSheet,
+} from "../../../src/lib/mirror/report";
 
 type P = Partial<Record<FacetId, number>>;
 const lvl = (t: number, r: () => number): Level => Math.max(0, Math.min(3, Math.round((t / 100) * 3 + (r() - 0.5) * 1.1))) as Level;
@@ -24,209 +29,151 @@ function friends(n: number, rounds: number, truth: P, seed: string, closeness: C
 }
 const base: P = { soc: 41, lead: 35, emp: 80, trust: 62, plan: 58, drive: 40, imag: 92, inq: 10, emo: 35, worry: 55, check: 48, dist: 52, mood: 40, cope: 60, tease: 25, selfdp: 75, adapt: 72, gain: 55, guard: 70, sense: 81 };
 const seen: P = { ...base, soc: 88, plan: 15, emo: 72 };
-const D = "2026-11-30T03:00:00Z";
-const make = (sessions: (FriendSession & { words: number[] })[], extra: Partial<Parameters<typeof buildReport>[0]> = {}) =>
-  buildReport({ seed: "u", issueNo: 1, code: "7KQ4P", date: D, mbti: "INFP", self: selfOf(base, "s"), selfWords: [0, 4, 26], sessions, ...extra });
+const D = "2026-12-02T03:00:00Z";
+const make = (sessions: (FriendSession & { words: number[] | null })[], extra: Partial<Parameters<typeof buildResultSheet>[0]> = {}): ResultSheet =>
+  buildResultSheet({ seed: "u", name: "민지", date: D, mbti: "INFP", self: selfOf(base, "s"), selfWords: [0, 4, 26], sessions, ...extra });
 
-describe("결 보고서 열림 단계", () => {
-  it("혼자: 1호 — 이름 · MBTI · 5영역 · 가까운 관계 · 유머 · 조하리(나만 아는 나), 남이 본 나 없음", () => {
-    const r = make([]);
-    expect(r.stage).toBe("solo");
-    expect(r.sections.map(s => s.key)).toEqual(["summary", "mbti", "energy", "relation", "work", "think", "mind", "attach", "humor", "johari"]);
-    expect(r.names.others).toBeNull();
-    expect(r.sections.every(s => (s.bars ?? []).every(b => b.others === null))).toBe(true);
-    expect(r.sections.find(s => s.key === "johari")!.lists!.map(l => l.label)).toContain("나만 아는 나");
-    expect(reportToText(r)).toContain("남이 본 나 — 친구 답이 85개 모이면 열려요.");
+describe("1장 표기 · 2.1 유형 칩 · MBTI 글자", () => {
+  it("기운 쪽 + %: 50 이상 높은 쪽 v% · 50 미만 낮은 쪽 (100−v)% · 40~59 「균형」 · 반올림 값으로", () => {
+    expect(leanLabel("soc", 74)).toBe("사람 속에서 충전 74%");
+    expect(leanLabel("soc", 26)).toBe("혼자서 충전 74%");
+    expect(leanLabel("soc", 53)).toBe("균형 · 사람 속에서 충전 53%");
+    expect(leanLabel("soc", 49.6)).toBe("균형 · 사람 속에서 충전 50%");
+    expect(leanLabel("soc", 40)).toBe("균형 · 혼자서 충전 60%");
+    expect(leanLabel("soc", 39)).toBe("혼자서 충전 61%");
+    expect(leanLabel("soc", 59.4)).toBe("균형 · 사람 속에서 충전 59%");
+    expect(leanLabel("soc", 60)).toBe("사람 속에서 충전 60%");
   });
-  it("MBTI 없음이면 MBTI 꼭지 없음 · 15문항 안 했으면 나만 아는 나 없음", () => {
-    const r = make([], { mbti: null, self: selfOf(base, "s", false) });
-    expect(r.sections.map(s => s.key)).not.toContain("mbti");
-    expect(r.sections.find(s => s.key === "johari")!.lists!.map(l => l.label)).not.toContain("나만 아는 나");
+  it("원점수 % 검사: 「사교 26%」는 잡고 1장 표기 · 싱크로율은 통과", () => {
+    expect(rawPercent("사교 26%")).toHaveLength(1);
+    expect(rawPercent("사람 속에서 충전 74% · 싱크로율 68%")).toHaveLength(0);
   });
-  it("17: 일치 · 친구 단어 · 51: 영역별 남이 본 나 · 85: 남이 본 나 이름 · MBTI 남 칸 · 가까운 관계 비교", () => {
-    const r17 = make(friends(1, 1, seen, "a"));
-    expect(r17.stage).toBe("words");
-    expect(r17.agreement).not.toBeNull();
-    expect(r17.words.friends).toHaveLength(3);
-    const r51 = make(friends(3, 1, seen, "b"));
-    expect(r51.stage).toBe("domains");
-    expect(r51.sections.find(s => s.key === "energy")!.bars!.some(b => b.others !== null)).toBe(true);
-    expect(r51.names.others).toBeNull();
-    const r85 = make(friends(5, 1, seen, "c"));
-    expect(r85.stage).toBe("full");
-    expect(r85.names.others).toBeTruthy();
-    expect(r85.sections.find(s => s.key === "mbti")!.rows![0].cells).toContain("남이 본 나");
-    expect(r85.sections.find(s => s.key === "attach")!.map).toHaveLength(2);
+  it("유형 칩: 60 이상 높은 쪽 · 39 이하 낮은 쪽 · 40~59 균형 · 이름 없는 면(확인 · 거리 · 유머 · 얻기 · 지키기)은 없음", () => {
+    expect([typeChip("soc", 60), typeChip("soc", 39), typeChip("soc", 59), typeChip("soc", 40), typeChip("adapt", 80), typeChip("sense", 10)]).toEqual(["사교형", "혼자 충전형", "균형", "균형", "카멜레온형", "무던형"]);
+    for (const f of ["check", "dist", "mood", "gain", "guard"] as const) expect(typeChip(f, 80)).toBeNull();
   });
-  it("가장 크게 갈린 영역 하나에만 표시 · 장면은 「친구 n명 중 m명」(답 2개 이상) · 1개면 「친구 중에는 …」 · 「친구 1명」은 없다(감사 F1)", () => {
-    const r = make(friends(5, 1, seen, "d"));
-    expect(r.sections.filter(s => s.label === "가장 크게 갈린 곳")).toHaveLength(1);
-    const scenes = r.sections.flatMap(s => s.scenes ?? []);
-    expect(scenes.some(x => /친구 중에는 「[^」]+」(을|를) 고른 사람도 있었어요\.|친구 중에도 「[^」]+」(을|를) 고른 사람이 있었어요\./.test(x))).toBe(true);
-    expect(scenes.some(x => /친구 1명/.test(x))).toBe(false);
-    const two = make(friends(5, 2, seen, "d2")).sections.flatMap(s => s.scenes ?? []);
-    expect(two.some(x => /친구 [2-9]명 중 \d명(은|이) 「/.test(x))).toBe(true);
-  });
-  it("장면의 친구 쪽 선택은 그 영역에 답한 친구가 3명 이상일 때만 · 일치 칸 「n명 중 m명」은 n이 2 이상일 때만(감사 F1)", () => {
-    for (const n of [1, 2]) {
-      const r = make(friends(n, 3, seen, `few${n}`));
-      for (const s of r.sections) for (const x of s.scenes ?? []) expect(x, `${n}명 ${s.key}`).not.toMatch(/→ 나는 「|친구 \d명|친구 중에는/);
-      expect(reportLines(r).map(l => l.text).join("\n")).not.toMatch(/1명 중|친구 1명/);
-    }
-    const three = make(friends(3, 3, seen, "few3"));
-    expect(three.sections.flatMap(s => s.scenes ?? []).some(x => /친구 \d명|친구 중에는/.test(x))).toBe(true);
-  });
-  it("문항 버전이 바뀌어 내 점수가 없는 면: 꼭지는 「바뀐 질문에 다시 답하면 열려요」 한 줄 · 깨진 값 없음(감사 F3)", () => {
-    const self = selfOf(base, "s");
-    for (const id of ["soc-1", "check-2", "mood-3", "adapt-4", "gain-5"]) self.set(id, { ...self.get(id)!, version: 0 });
-    for (const sessions of [[], friends(5, 5, seen, "v")]) {
-      const r = make(sessions, { self });
-      const by = (k: string) => r.sections.find(s => s.key === k)!;
-      expect(by("energy").head).toBe(STALE_LINE);
-      expect(by("attach").head).toBe(STALE_LINE);
-      expect(by("humor").head).toBe(STALE_LINE);
-      expect(by("relation").head).not.toBe(STALE_LINE);
-      expect(by("mbti").rows!.find(row => row.cells[0] === "I")!.cells[1]).toBe("사교 -");
-      expect(by("johari").lists!.map(l => l.label)).not.toContain("나만 아는 나");
-      expect(by("johari").lists!.map(l => l.label)).not.toContain("맞춤");
-      expect(reportToText(r)).not.toMatch(/undefined|NaN/);
-      expect(reportProblems(r), JSON.stringify(reportProblems(r))).toEqual([]);
-    }
-  });
-  it("친밀도 묶음은 3명 이상일 때만 숫자가 나온다 · 「가까울수록 보이는 나」는 아는 사이 · 가까운 사이 둘 다 3명일 때", () => {
-    expect(make(friends(2, 1, seen, "e", 1)).evidence.byCloseness).toEqual([]);
-    const both = make([...friends(3, 1, { ...seen, emo: 10 }, "f", 1), ...friends(3, 1, { ...seen, emo: 95 }, "g", 3)]);
-    expect(both.evidence.byCloseness.map(c => c.label)).toEqual(["아는 사이", "가까운 사이"]);
-    expect(both.sections.find(s => s.key === "johari")!.lists!.map(l => l.label)).toContain("가까울수록 보이는 나");
+  it("mbtiFromFacets: 사교 → E/I · 상상 → N/S · 공감 → F/T · 계획 → J/P, 50 이상 높은 쪽 · 하나라도 없으면 없음", () => {
+    expect(mbtiFromFacets({ soc: 60, imag: 40, emp: 50, plan: 49.4 })).toBe("ESFP");
+    expect(mbtiFromFacets({ soc: 10, imag: 90, emp: 10, plan: 90 })).toBe("INTJ");
+    expect(mbtiFromFacets({ soc: 60, imag: 40, emp: 50 })).toBeNull();
   });
 });
 
-describe("문장 원칙 자동 점검", () => {
-  const cases = [make([]), make([], { mbti: null }), make(friends(1, 1, seen, "h")), make(friends(3, 1, seen, "i")), make(friends(9, 1, seen, "j")), make(friends(5, 2, Object.fromEntries(Object.entries(base).map(([k, v]) => [k, 100 - v!])), "k"))];
-  it("금지 표현 · 같은 보고서 안 반복 · 꼭지당 추측 2번 이상 = 0", () => {
-    for (const r of cases) expect(reportProblems(r)).toEqual([]);
+describe("2.2 지도 유형(v3: M은 H가 아닌 것으로 센다 · 유료 K6)", () => {
+  const A = (x: number, y: number) => mapTypeLabel(attachment(x, y), ATTACHMENT_LABEL), F = (x: number, y: number) => mapTypeLabel(focusType(x, y), FOCUS_LABEL);
+  it("설계본 예: 확인 33 · 거리 40 → 안정형에 가까움 · 얻기 30 · 지키기 50 → 유유자적에 가까움 · 얻기 53 · 지키기 80 → 수비형에 가까움 · 확인 70 · 거리 55 → 불안형에 가까움", () => {
+    expect(A(33, 40)).toBe("안정형에 가까움"); expect(F(30, 50)).toBe("유유자적에 가까움"); expect(F(53, 80)).toBe("수비형에 가까움"); expect(A(70, 55)).toBe("불안형에 가까움");
   });
-  it("내부 코드 · 계산식 · 자리표가 본문에 없다", () => {
-    for (const r of cases) for (const l of reportLines(r)) expect(l.text).not.toMatch(/\b(soc|lead|emp|imag|selfdp)\b|n\/\(n\+1\)|\{이름|undefined|null|NaN/);
+  it("경계 39 · 40 · 59 · 60", () => {
+    expect([A(39, 39), A(60, 39), A(39, 60), A(60, 60)]).toEqual(["안정형", "불안형", "회피형", "불안-회피형"]);
+    expect([A(40, 40), A(40, 59), A(59, 40), A(59, 59)]).toEqual(["가운데", "가운데", "가운데", "가운데"]);
+    expect([A(39, 40), A(39, 59), A(40, 39), A(59, 39)]).toEqual(["안정형에 가까움", "안정형에 가까움", "안정형에 가까움", "안정형에 가까움"]);
+    expect([A(60, 40), A(60, 59), A(40, 60), A(59, 60)]).toEqual(["불안형에 가까움", "불안형에 가까움", "회피형에 가까움", "회피형에 가까움"]);
+    expect([F(60, 39), F(39, 60), F(60, 60), F(39, 39)]).toEqual(["공격형", "수비형", "전천후", "유유자적"]);
+    expect([F(60, 40), F(59, 39), F(40, 60), F(39, 59)]).toEqual(["공격형에 가까움", "유유자적에 가까움", "수비형에 가까움", "유유자적에 가까움"]);
+    expect(A(59.4, 60.4)).toBe("회피형에 가까움");
   });
-  it("C 뱅크: 20면 × 5구간 · 차이 17면 · ⚠ 3칸은 쓰지 않는다", () => {
-    expect(Object.keys(C.facets)).toHaveLength(20);
-    for (const f of Object.values(C.facets)) expect(Object.keys(f.bands)).toEqual(["0-19", "20-39", "40-59", "60-79", "80-100"]);
-    expect(Object.values(C.facets).filter(f => f.gap)).toHaveLength(17);
-    expect(C_DROPPED.size).toBe(3);
-  });
-  it("뱅크 v2: 변형마다 text · flags(작업 6 뒤 「미정비」 0칸) · 덮어쓰기 표 · 고르기 칸 이름이 뱅크 경로로 풀린다", () => {
-    expect(C_UNREVIEWED).toHaveLength(0);
-    const at = (path: string[]) => path.reduce<unknown>((x, k) => (x as Record<string, unknown>)?.[k], C) as Variant[];
-    const all: Variant[] = [];
-    const walk = (x: unknown): void => { if (Array.isArray(x)) x.forEach(v => (v && typeof v === "object" && "text" in v ? all.push(v as Variant) : walk(v))); else if (x && typeof x === "object") Object.entries(x).forEach(([k, v]) => k !== "meta" && walk(v)); };
-    walk(C);
-    expect(all.length).toBeGreaterThan(2000);
-    expect(all.filter(v => v.flags === null)).toHaveLength(0);
-    for (const f of C_FIX) {
-      const v = at(f.path.split("."))[f.n - 1];
-      expect(v.text, f.path).toContain(f.to);
-      expect(v.text, f.path).not.toContain(f.from);
-    }
-    expect(at(["facets", "tease", "agree", "high"])[1].text).toBe("놀리는 쪽이라는 걸 본인도 친구들도 똑같이 알아요. 콕 찌르는 농담을 들어 본 친구들까지 인정한 셈이에요.");
-    expect(JSON.stringify(C)).not.toContain("박제당했을 수 있는");
-    expect(at(["facets", "soc", "bands", "40-59", "conclusion"])[0].flags).toEqual({ opp: false, friends: false, dup: [3] });
-    expect(slotPath("facet:soc:gap.higher.g40.interpret")).toEqual(["facets", "soc", "gap", "higher", "40+", "interpret"]);
-    expect(slotPath("mbti:EI:slight.self")).toEqual(["mbti", "EI", "slight", "self"]);
-    expect(slotPath("focus-near")).toBeNull();
-    for (const r of cases) for (const p of r.sections.flatMap(s => s.picks ?? [])) {
-      const slot = p.replace(/#.*$/, "");
-      if (slotPath(slot)) expect(Array.isArray(at(slotPath(slot)!)), slot).toBe(true);
-    }
-  });
-  it("뱅크 v2 규칙: 혼자 단계는 친구 답을 전제한 문장(FRIEND_REF)을 거른다(friends 표시는 안 씀) · 한쪽이 가운데인 차이는 반대 전제(opp)를 안 쓴다 · 겹침(dup) 변형은 한 사람에게 함께 안 나온다", () => {
-    const flagOf = (pick: string) => { const m = /^(.*)#(\d+)/.exec(pick)!, path = slotPath(m[1]); const list = path ? path.reduce<unknown>((x, k) => (x as Record<string, unknown>)?.[k], C) as Variant[] : null; return list?.[Number(m[2]) - 1]?.flags ?? null; };
-    for (let k = 0; k < 12; k++) {
-      const solo = make([], { seed: `solo${k}`, self: selfOf(base, `ss${k}`) });
-      for (const l of reportLines(solo)) if (!l.text.startsWith('"')) expect(l.text, l.section).not.toMatch(/친구들|친구 (한 명의 )?눈|친구 답|친구가 본/);
-      expect(reportProblems(solo)).toEqual([]);
-    }
-    // 내가 가운데(사교 50 근처)인데 친구들은 아주 높게 → 차이 칸에서 opp 변형 없음
-    const midSelf = selfOf({ ...base, soc: 50, lead: 50 }, "mid", true, 0.1);
-    const gapMid = make(friends(5, 3, { ...seen, soc: 100, lead: 100 }, "gm"), { self: midSelf });
-    const gapPicks = gapMid.sections.flatMap(s => s.picks ?? []).filter(p => /^facet:(soc|lead):gap\./.test(p));
-    expect(gapPicks.length).toBeGreaterThan(0);
-    for (const p of gapPicks) expect(flagOf(p)?.opp, p).toBe(false);
-    // 1호 → 2호(같은 사람, 판정이 바뀐 꼭지): 같은 칸에서 dup로 묶인 변형이 이어서 나오지 않는다.
-    let dupChecked = 0;
-    for (let k = 0; k < 8; k++) {
-      const self = selfOf(base, `d${k}`), first: Report = make(friends(3, 1, seen, `dd${k}`), { seed: `dp${k}`, self });
-      const second = make(friends(5, 2, seen, `dd${k}`), { seed: `dp${k}`, self, prev: first, issueNo: 2 });
-      dupChecked += second.sections.flatMap(s => s.picks ?? []).length;
-      expect(reportProblems(second, first).filter(x => x.startsWith("겹침 변형"))).toEqual([]);
-    }
-    expect(dupChecked).toBeGreaterThan(0);
-  });
-  it("숫자는 막대 · 근거 표에만(본문 · 이름 옆 없음) · 「이 사람」 없음 · 낫표 겹침 없음", () => {
-    for (const r of cases) {
-      for (const l of reportLines(r)) { if (!l.text.startsWith('"')) expect(l.text).not.toMatch(/\d+%|\d+점|이 사람|「「/); }
-      expect(reportToText(r)).not.toMatch(/내가 본 나 — .*\(/);
-    }
-  });
-  it("가까운 관계: 둘 다 40~59면 유형 이름 없이 한 줄 · 하나만이면 「~에 가까워요」만", () => {
-    const both = make([], { self: selfOf({ ...base, check: 50, dist: 50 }, "mid", true) });
-    const a = both.sections.find(s => s.key === "attach")!;
-    if (a.bars!.every(b => b.self! >= 40 && b.self! <= 59)) { expect(a.head).toMatch(/어느 쪽으로도/); expect((a.slots ?? []).some(k => k.startsWith("attach:"))).toBe(false); }
-    for (const r of cases) { const x = r.sections.find(s => s.key === "attach")!; const mid = x.bars!.filter(b => b.self! >= 40 && b.self! <= 59).length; if (mid === 1) { expect(x.head).toMatch(/에 가까워요/); expect((x.slots ?? []).some(k => k.endsWith(":self") || k.endsWith(":differ"))).toBe(false); } }
-  });
-  it("잠긴 단계의 남 수치는 근거 표에도 없다(17 단계)", () => {
-    const r = make(friends(1, 1, seen, "lock"));
-    expect(r.stage).toBe("words");
-    expect(r.evidence.rows.every(x => x.others === null)).toBe(true);
-  });
-  it("낫표 뒤 조사 · 친구 1명은 「친구」", () => {
-    expect(fixQuoteJosa("「재치 있는」는 좋아요.")).toBe("「재치 있는」은 좋아요."); expect(fixQuoteJosa("「아이」은 좋아요.")).toBe("「아이」는 좋아요.");
-    expect(fixQuoteJosa("「밝은」는 좋아요.")).toBe("「밝은」은 좋아요.");
-    const one = make(friends(1, 1, seen, "one"));
-    expect(reportLines(one).some(l => /친구들/.test(l.text))).toBe(false);
+  it("유머: 가장 높은 면 · 가장 높은 값이 59 이하면 「골고루」 · 면이 비면 없음", () => {
+    expect(humorLabel({ mood: 60, cope: 59, tease: 10, selfdp: 0 })).toBe("분위기형");
+    expect(humorLabel({ mood: 59, cope: 59, tease: 59, selfdp: 59 })).toBe("골고루");
+    expect(humorLabel({ mood: 10, cope: 10, tease: 10, selfdp: 61 })).toBe("자학형");
+    expect(humorLabel({ mood: 10, cope: 10, tease: 10 })).toBeNull();
   });
 });
 
-describe("호 발행", () => {
-  const at = (d: number) => new Date(Date.parse(D) + d * 86_400_000);
-  it("1호 즉시 · 단계를 넘으면 바로 · 같은 단계는 새 답이 있을 때 7일마다 · 다시 하기 뒤 새 호", () => {
-    expect(issueDue(null, { stage: "solo", answers: 0 }, at(0))).toBe(true);
-    const last = { stage: "solo" as const, answers: 0, issuedAt: D, attempt: 1 };
-    expect(issueDue(last, { stage: "words", answers: 17 }, at(0))).toBe(true);
-    expect(issueDue({ ...last, stage: "words", answers: 17 }, { stage: "words", answers: 30 }, at(3))).toBe(false);
-    expect(issueDue({ ...last, stage: "words", answers: 17 }, { stage: "words", answers: 30 }, at(7))).toBe(true);
-    expect(issueDue({ ...last, stage: "words", answers: 30 }, { stage: "words", answers: 30 }, at(30))).toBe(false);
-    expect(issueDue(last, { stage: "solo", answers: 0, attempt: 2 }, at(0))).toBe(true);
+describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
+  const cases: [string, (FriendSession & { words: number[] })[], ResultSheet["stage"]][] = [
+    ["혼자", [], "solo"], ["17", friends(1, 1, seen, "s17"), "words"], ["51", friends(3, 1, seen, "s51"), "domains"], ["85", friends(5, 2, seen, "s85"), "full"], ["40명", friends(40, 1, seen, "s40"), "full"],
+  ];
+  it.each(cases)("%s: 단계 · 노출이 4장 표와 같고 점검 0건", (_, sessions, stage) => {
+    const s = make(sessions);
+    expect(s.stage).toBe(stage);
+    expect(stageProblems(s)).toEqual([]);
+    expect(sheetProblems(s)).toEqual([]);
   });
-  it("호 머리: 「결 보고서 3호 · No. 7KQ4P · 2026.12.07」(한국 날짜)", () => {
-    expect(issueHead({ issueNo: 3, code: "7KQ4P", date: "2026-12-06T16:30:00Z" })).toBe("결 보고서 3호 · No. 7KQ4P · 2026.12.07");
+  it("혼자: 싱크로율 자리는 안내 · 다음에 열리는 것이 맨 위(13.4) · 친구 말 · 조하리 없음 / 17부터 맨 아래", () => {
+    const solo = make([]), w = make(friends(1, 1, seen, "a"));
+    expect(solo.head.agreement).toBeNull(); expect(solo.next).toMatchObject({ top: true, left: 17 }); expect(solo.summary.words).toBeNull(); expect(solo.johari).toBeUndefined();
+    expect(w.head.agreement).not.toBeNull(); expect(w.next?.top).toBe(false); expect(w.summary.words?.length).toBeGreaterThan(0); expect(w.johari).toBeDefined();
   });
-  it("두 값의 관계: 서로 다른 쪽 차이 · 같은 극 · 일치 · 가까움(화면 정수)", () => {
-    expect(relOf(67, 87)).toBe("samePole");
-    expect(relOf(100, 80)).toBe("samePole");
-    expect(relOf(50, 75)).toBe("gap");
-    expect(relOf(33, 74)).toBe("gap");
-    expect(relOf(70, 62)).toBe("agree");
-    expect(relOf(47, 44)).toBe("near");
-    expect(relOf(62, 55)).toBe("near");
+  it("A 머리 작은 글자: 「내 답 100문항 · 친구 n명 반영」 · 날짜 · 호 · 발행일 없음(4.1)", () => {
+    const s = make(friends(3, 1, seen, "h"));
+    expect(headLine(s)).toBe("내 답 100문항 · 친구 3명 반영");
+    expect(sheetToText(s)).not.toMatch(ISSUE_MARK);
+    expect(ISSUE_MARK.test("결 보고서 3호 · No. 7KQ4P · 2026.12.07")).toBe(true);
   });
-  it("강점 · 직설 핵심어 겹침", () => {
-    expect(overlap("들뜬 대화가 길어지면 현실 쪽으로 방향을 잡아 줘요.", "'만약에' 얘기가 길어지면 현실 질문으로 돌아와요.")).toEqual(expect.arrayContaining(["길어지면", "현실"]));
+  it("문항별 친구 분포는 그 문항에 3명 이상 답했을 때만(1명짜리 칸이 있어도 보임) · 칸 합 = 답한 수", () => {
+    const s = make(friends(6, 2, seen, "d"));
+    const items = s.indicators.flatMap(x => x.friends ?? []);
+    expect(items.some(i => i.dist)).toBe(true);
+    expect(items.some(i => !i.dist && i.answered > 0)).toBe(true);
+    for (const i of items) {
+      if (i.answered < ITEM_MIN_PEOPLE) expect(i.dist).toBeNull(); else expect(i.dist).not.toBeNull();
+      if (i.dist) expect(i.dist.reduce((a, b) => a + b, 0)).toBe(i.answered);
+    }
+    expect(items.some(i => i.dist && i.dist.includes(1))).toBe(true);
   });
-  it("판정 열쇠가 같은 꼭지는 통째로 접고, 다시 실으면 점검이 잡는다", () => {
-    const first = make([]);
-    const second = make(friends(1, 1, seen, "m"), { issueNo: 2, prev: first });
-    expect(second.held).toContain("에너지");
-    expect(reportProblems(second, first)).toEqual([]);
-    const forced = { ...second, sections: [...second.sections, first.sections.find(s => s.key === "energy")!] };
-    expect(reportProblems(forced, first).some(x => x.startsWith("열쇠 같은데 다시 실림"))).toBe(true);
+  it("해설 칸(scene · interpret · strength · direct · tip) 0 · 한 줄 뜻은 결론 칸만 · 지표당 최대 2줄", () => {
+    for (const s of [make([]), make(friends(5, 5, seen, "c"))]) for (const x of s.indicators) {
+      for (const p of x.picks) expect(p).toMatch(/^facet:[a-z]+:(band\.[^.]+|gap\.[^.]+\.[^.]+)\.conclusion#\d+$/);
+      expect(x.lines.length).toBeLessThanOrEqual(2);
+    }
   });
-  it("2호는 지난 호와 같은 글을 다시 싣지 않고 「지난 호와 같음」으로 접는다", () => {
-    const first = make([]);
-    const second = make(friends(1, 1, seen, "m"), { issueNo: 2, prev: first });
-    expect(reportProblems(second, first)).toEqual([]);
-    expect(second.held.length).toBeGreaterThan(0);
-    expect(second.sections[0].key).toBe("summary");
+  it("MBTI: 주석 한 줄은 늘 · 입력 없으면 「—」 · 친구 열은 51 단계부터", () => {
+    const a = make([]), b = make([], { mbti: null }), c = make(friends(5, 2, seen, "m"));
+    for (const s of [a, b, c]) { expect(s.mbti.note).toBe(MBTI_NOTE); expect(sheetToText(s)).toContain(MBTI_NOTE); }
+    expect(a.mbti.input).toBe("INFP"); expect(b.mbti.input).toBeNull(); expect(sheetToText(b)).toContain("—");
+    expect(a.mbti.friendsOpen).toBe(false); expect(c.mbti.friendsOpen).toBe(true); expect(c.mbti.others).toMatch(/^[EI][NS][FT][JP]$/);
+  });
+  it("결과지 유형 글자 = 2.2 규칙 함수(요약 칩 · 지도)", () => {
+    const s = make(friends(5, 2, seen, "t")), v = (f: FacetId) => s.indicators.find(x => x.facet === f)!.self!;
+    expect(s.summary.types.find(x => x.label === "가까운 관계")!.value).toBe(mapTypeLabel(attachment(v("check"), v("dist")), ATTACHMENT_LABEL));
+    expect(s.summary.types.find(x => x.label === "나만 아는 나")!.value).toBe(mapTypeLabel(focusType(v("gain"), v("guard")), FOCUS_LABEL));
+  });
+});
+
+describe("반영 규칙(5장 v3 — 실시간이 익명을 깨지 않게)", () => {
+  const fr = (id: string, rounds = 1, w: number[] = [1, 2, 3]): ReflectedFriend => ({ id, closeness: 2, words: w, a: Array.from({ length: rounds * ROUND_SIZE }, (_, i) => [`q${i}`, 1, (i % 4) as Level]) });
+  it("친구 1명 → 바로 · 2번째 친구 → 그대로(대기 1) · 3번째 → 함께 반영 · 친구가 2명 이상일 때 한 명의 새 회차 → 대기", () => {
+    const A = fr("A"), B = fr("B"), C = fr("C");
+    const r1 = reflectFriends([], [A]); expect(r1).toMatchObject({ reflected: true, pending: 0 }); expect(r1.friends.map(f => f.id)).toEqual(["A"]);
+    const A2 = fr("A", 2); expect(reflectFriends([A], [A2])).toMatchObject({ reflected: true, pending: 0 });
+    const r2 = reflectFriends([A], [A, B]); expect(r2).toMatchObject({ reflected: false, pending: 1 }); expect(r2.friends.map(f => f.id)).toEqual(["A"]);
+    const r3 = reflectFriends([A], [A, B, C]); expect(r3).toMatchObject({ reflected: true, pending: 0 }); expect(r3.friends.map(f => f.id)).toEqual(["A", "B", "C"]);
+    const r4 = reflectFriends([A, B, C], [A2, B, C]); expect(r4).toMatchObject({ reflected: false, pending: 1 }); expect(r4.friends[0]).toBe(A);
+    expect(reflectFriends([A, B, C], [A2, fr("B", 2), C])).toMatchObject({ reflected: true, pending: 0 });
+    expect(reflectFriends([A, B, C], [A, B, C])).toMatchObject({ reflected: false, pending: 0 });
+  });
+  it("시간이 지나도 1명의 대기 답은 혼자 반영하지 않는다 · 다시 하기(답이 지워짐)도 한 명의 변화 · 반영본이 없으면(R4 전 기록) 지금 값을 그대로", () => {
+    const A = fr("A"), B = fr("B");
+    for (let i = 0; i < 5; i++) expect(reflectFriends([A], [A, B]).reflected).toBe(false);
+    expect(reflectFriends([A, B], [B])).toMatchObject({ reflected: false, pending: 1 });
+    expect(reflectFriends(null, [A, B])).toMatchObject({ reflected: true }); expect(reflectFriends(null, [A])).toMatchObject({ reflected: true });
+  });
+  it("반영 후보는 끝낸 회차만: 주인 기기 · 단어 없음(아직 끝내지 않음)은 빼고, 진행 중 회차 답은 자른다", () => {
+    const ans = (n: number) => Array.from({ length: n }, (_, i) => ({ questionId: `q${i}`, version: 1, level: 1 as Level }));
+    const got = finishedFriends([
+      { id: "a", closeness: 2, words: [1, 2, 3], rounds: 1, answers: ans(22) }, { id: "b", closeness: 2, words: null, rounds: 0, answers: ans(9) },
+      { id: "c", closeness: 2, words: [1, 2, 3], rounds: 2, answers: ans(34), ownerDevice: true },
+    ]);
+    expect(got.map(f => [f.id, f.a.length])).toEqual([["a", 17]]);
+    expect(reflectedSessions(got)[0].answers[16]).toEqual({ questionId: "q16", version: 1, level: 1 });
+  });
+  it("대기 줄은 숫자 칸 아래(글 출력도) · 숫자 칸 · 단계는 반영된 답으로 센다", () => {
+    const sessions = friends(1, 1, seen, "p"), s = make(sessions, { pending: 1 });
+    expect(s.head).toMatchObject({ friends: 1, answers: 17, pending: 1 });
+    expect(sheetToText(s)).toContain(PENDING_LINE);
+    expect(sheetToText(make(sessions))).not.toContain(PENDING_LINE);
+  });
+  it("새 내부 기록: 기록 · 반영본이 없을 때 · 친구 반영 · 다시 하기 · 15문항 · MBTI 입력이 바뀔 때만", () => {
+    const s = make([]), last: StoredSheet = { ...s, reflection: { v: 1, friends: [] } };
+    expect(recordDue(null, s, false)).toBe(true);
+    expect(recordDue({ ...s }, s, false)).toBe(true);
+    expect(recordDue(last, s, false)).toBe(false);
+    expect(recordDue(last, s, true)).toBe(true);
+    expect(recordDue(last, { ...s, attempt: 2 }, false)).toBe(true);
+    expect(recordDue(last, { ...s, head: { ...s.head, selfAnswers: 85 } }, false)).toBe(true);
+    expect(recordDue(last, make([], { mbti: null }), false)).toBe(true);
   });
 });
 
@@ -245,29 +192,16 @@ describe("공유 카드(D6)", () => {
     expect(face(st, { showCount: true, line: "  나 이런   사람? " })).toMatchObject({ line: "나 이런 사람?", count: "친구 3명이 답해 줬어요" });
     expect(face({ ...st, friends: 0 }, { showCount: true }).count).toBeNull();
   });
-  it("카드 숫자 · 이름 = 보고서 머리(같은 함수)", () => {
+  it("카드 숫자 · 이름 = 결과지 머리(같은 함수)", () => {
     for (const sessions of [[], friends(1, 1, seen, "c1"), friends(3, 1, seen, "c3"), friends(5, 1, seen, "c5")]) {
       const r = make(sessions), c = cardState(selfOf(base, "s"), sessions, "u");
-      expect(c).toEqual({ selfName: r.names.self, othersName: r.names.others, agreement: r.agreement, friends: r.people });
+      expect(c).toEqual({ selfName: r.summary.names.self, othersName: r.summary.names.others, agreement: r.head.agreement, friends: r.head.friends });
     }
   });
-  it("장면 공유: 친구 쪽 선택이 2명 이상 답한 문항만 · 문장은 친구에게 보인 문장 그대로(주어 = 이름) · 보고서 장면과 같은 n · k", () => {
-    const r = make(friends(6, 5, seen, "sc"));
-    const shared = r.sections.filter(s => s.share);
-    expect(shared.length).toBeGreaterThan(0);
-    for (const s of shared) {
-      const x = s.share!, t = sceneText(x, "민지")!;
-      expect(x.n).toBeGreaterThanOrEqual(2);
-      expect(s.scenes!.join(" ")).toContain(`친구 ${x.n}명 중 ${x.k}명`);
-      expect(t.count).toBe(`친구 ${x.n}명 중 ${x.k}명`);
-      expect(t.text.startsWith("민지")).toBe(true);
-      expect(t.text).not.toMatch(/\{|undefined/);
-    }
+  it("장면 공유 글: 친구 쪽 선택이 2명 이상일 때만 · 친구에게 보인 문장 그대로(주어 = 이름) · 나만 아는 문항은 없음", () => {
     expect(sceneText({ q: "soc-2", side: "b", n: 1, k: 1 }, "민지")).toBeNull();
     expect(sceneText({ q: "gain-1", side: "a", n: 3, k: 2 }, "민지")).toBeNull();
-    expect(sceneText({ q: "soc-2", side: "a", n: 3, k: 2 }, "민지")!.text).toBe("민지는 모임이 끝나고 나면 아직 텐션이 남아 있다");
-    // 그 영역에 답한 친구가 3명 미만이면 장면도 공유도 없다(3명 원칙).
-    expect(make(friends(2, 3, seen, "sc2")).sections.filter(s => s.share)).toHaveLength(0);
+    expect(sceneText({ q: "soc-2", side: "a", n: 3, k: 2 }, "민지")).toEqual({ count: "친구 3명 중 2명", text: "민지는 모임이 끝나고 나면 아직 텐션이 남아 있다" });
   });
   it("미리보기 주소 꼬리(덕짱 3 답): 이름 · % · 한마디 · 친구 수 스위치가 바뀌면 바뀌고, 답 받기를 끄면 값과 상관없이 하나", () => {
     const st: CardState = { selfName: "A", othersName: null, agreement: 70, friends: 3 }, base = { state: st, line: null, showCount: false, receiving: true };

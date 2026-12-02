@@ -233,23 +233,49 @@ export function friendsSplitAmong(sessions: readonly FriendSession[], f: FacetId
 
 export type AttachmentType = "secure" | "anxious" | "avoidant" | "fearful";
 export const ATTACHMENT_LABEL: Readonly<Record<AttachmentType, string>> = { secure: "안정형", anxious: "불안형", avoidant: "회피형", fearful: "불안-회피형" };
-/** 가까운 관계 4유형: 확인(불안) × 거리(회피). 둘 다 40~60이면 near(「~에 가까워요」). */
-export function attachment(check: number, dist: number): { type: AttachmentType; near: boolean } {
-  const hi = (x: number) => x >= 50;
-  const type: AttachmentType = hi(check) ? (hi(dist) ? "fearful" : "anxious") : hi(dist) ? "avoidant" : "secure";
-  return { type, near: check >= 40 && check <= 60 && dist >= 40 && dist <= 60 };
+/** 지도 값 구분(REDESIGN-03 2.2, 반올림 값): H = 60 이상, L = 39 이하, M = 40~59. */
+export type Pole = "H" | "M" | "L";
+export const poleOf = (v: number): Pole => { const r = Math.round(v); return r >= 60 ? "H" : r <= 39 ? "L" : "M"; };
+/** 지도 유형 판정. type null = 둘 다 M(「가운데」). near = 하나만 M(「~에 가까움」). */
+export type MapType<T extends string> = { type: T | null; near: boolean };
+/**
+ * 두 면 → 2×2 칸(true = 높은 쪽 H). 하나가 M이면 M은 H가 아닌 것으로 센다(REDESIGN-03 v3 2.2 · 유료 K6) — 유형은 어느 면이 H인지로 정하고 「~에 가까움」.
+ * 예: 확인 33 · 거리 40 → 안정형에 가까움, 얻기 53 · 지키기 80 → 수비형에 가까움, 확인 70 · 거리 55 → 불안형에 가까움.
+ */
+function quadrant(x: number, y: number): { x: boolean; y: boolean; near: boolean } | null {
+  const px = poleOf(x), py = poleOf(y);
+  if (px === "M" && py === "M") return null;
+  return { x: px === "H", y: py === "H", near: px === "M" || py === "M" };
+}
+/** 가까운 관계 4유형: 확인 × 거리. LL 안정 · HL 불안 · LH 회피 · HH 불안-회피. */
+export function attachment(check: number, dist: number): MapType<AttachmentType> {
+  const q = quadrant(check, dist);
+  if (!q) return { type: null, near: false };
+  return { type: q.x ? (q.y ? "fearful" : "anxious") : q.y ? "avoidant" : "secure", near: q.near };
 }
 export type FocusType = "attack" | "defend" | "allround" | "easy";
 export const FOCUS_LABEL: Readonly<Record<FocusType, string>> = { attack: "공격형", defend: "수비형", allround: "전천후", easy: "유유자적" };
-/** 얻기 × 지키기 4칸. */
-export function focusType(gain: number, guard: number): FocusType {
-  return gain >= 50 ? (guard >= 50 ? "allround" : "attack") : guard >= 50 ? "defend" : "easy";
+/** 얻기 × 지키기 4칸: 얻기만 H 공격 · 지키기만 H 수비 · 둘 다 H 전천후 · 둘 다 L 유유자적. */
+export function focusType(gain: number, guard: number): MapType<FocusType> {
+  const q = quadrant(gain, guard);
+  if (!q) return { type: null, near: false };
+  return { type: q.x ? (q.y ? "allround" : "attack") : q.y ? "defend" : "easy", near: q.near };
 }
+/** 지도 유형 글자: 「가운데」 · 「수비형에 가까움」 · 「수비형」. */
+export const mapTypeLabel = <T extends string>(r: MapType<T>, labels: Readonly<Record<T, string>>): string =>
+  r.type === null ? "가운데" : r.near ? `${labels[r.type]}에 가까움` : labels[r.type];
 /** 유머 대표 스타일: 4면 중 가장 높은 면(같으면 표 순서). */
 export function humorStyle(scores: Partial<Record<FacetId, number | null>>): FacetId | null {
   let best: FacetId | null = null;
   for (const f of HUMOR_FACETS) { const s = scores[f]; if (s != null && (best === null || s > scores[best]!)) best = f; }
   return best;
+}
+export const HUMOR_LABEL: Readonly<Partial<Record<FacetId, string>>> = { mood: "분위기형", cope: "회복형", tease: "풍자형", selfdp: "자학형" };
+/** 유머 대표 스타일 글자: 가장 높은 값(반올림)이 59 이하이면 「골고루」. 4면이 다 없으면 null. */
+export function humorLabel(scores: Partial<Record<FacetId, number | null>>): string | null {
+  if (HUMOR_FACETS.some(f => scores[f] == null)) return null;
+  const best = humorStyle(scores)!;
+  return Math.round(scores[best]!) <= 59 ? "골고루" : HUMOR_LABEL[best]!;
 }
 
 // ── 이름 ────────────────────────────────────────────────
@@ -282,18 +308,16 @@ export type Mbti = typeof MBTI_TYPES[number];
 export const MBTI_AXIS: Readonly<Record<string, readonly [FacetId, boolean]>> = {
   E: ["soc", true], I: ["soc", false], N: ["imag", true], S: ["imag", false], F: ["emp", true], T: ["emp", false], J: ["plan", true], P: ["plan", false],
 };
-export type MbtiFit = "same" | "slightly-opposite" | "opposite";
-export const MBTI_FIT_LABEL: Readonly<Record<MbtiFit, string>> = { same: "같은 방향", "slightly-opposite": "살짝 반대", opposite: "반대" };
-export function mbtiFit(letter: string, score: number): MbtiFit {
-  const [, high] = MBTI_AXIS[letter];
-  const toward = high ? score >= 50 : score < 50;
-  return toward ? "same" : score >= 40 && score <= 60 ? "slightly-opposite" : "opposite";
+/** 네 면 → 네 글자(REDESIGN-03 3D). 사교 → E/I, 상상 → N/S, 공감 → F/T, 계획 → J/P. 반올림 값 50 이상이면 높은 쪽 글자. 넷 중 하나라도 없으면 null. */
+export const MBTI_ROWS = [["E", "I"], ["N", "S"], ["T", "F"], ["J", "P"]] as const;
+export const MBTI_FACET_OF_ROW: readonly FacetId[] = ["soc", "imag", "emp", "plan"];
+export function mbtiLetter(row: number, v: number): string {
+  const [x, y] = MBTI_ROWS[row], hi = MBTI_AXIS[x][1] ? x : y, lo = hi === x ? y : x;
+  return Math.round(v) >= 50 ? hi : lo;
 }
-export function mbtiCompare(mbti: Mbti, self: Partial<Record<FacetId, number | null>>, others?: Partial<Record<FacetId, number>>) {
-  return [...mbti].map(letter => {
-    const facet = MBTI_AXIS[letter][0], s = self[facet] ?? null, o = others?.[facet] ?? null;
-    return { letter, facet, self: s, selfFit: s === null ? null : mbtiFit(letter, s), others: o, othersFit: o === null ? null : mbtiFit(letter, o) };
-  });
+export function mbtiFromFacets(values: Partial<Record<FacetId, number | null | undefined>>): string | null {
+  const vs = MBTI_FACET_OF_ROW.map(f => values[f]);
+  return vs.every((v): v is number => v != null) ? vs.map((v, i) => mbtiLetter(i, v)).join("") : null;
 }
 
 // ── 단어 ────────────────────────────────────────────────

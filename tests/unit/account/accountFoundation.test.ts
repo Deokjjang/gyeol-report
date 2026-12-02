@@ -128,29 +128,6 @@ describe("OAuth redirects, CSRF, session", () => {
       expect(res.cookies.get(c.name)?.maxAge).toBe(0);
     }
   });
-  it("클릭랩(REDESIGN-01 11.2): terms:true로 시작한 로그인만 콜백에서 기존 동의 기록을 남긴다 — 없으면 지금처럼 동의 화면이 받는다", async () => {
-    // terms 없이: 동의 기록 없음.
-    const plain = port(); const s0 = await handleAccount(req("start", { provider: "kakao", next: "/report/new" }), "start", plain);
-    const c0 = s0.cookies.get("gyeol-auth-flow")!; expect(JSON.parse(c0.value).terms).toBeUndefined();
-    await handleAccount(req("callback", undefined, `${c0.name}=${encodeURIComponent(c0.value)}`, `?flow=${JSON.parse(c0.value).state}&code=valid`), "callback", plain);
-    expect(plain.consent).not.toHaveBeenCalled();
-    // terms:true + 처음 로그인: first_login 기록 한 번(약관 판 · 일시는 기존 저장 함수가, 로그인 경로는 provider로).
-    let snap: AccountSnapshot = { profile: null, consents: [] };
-    const p = { ...port(), read: vi.fn(async () => snap), consent: vi.fn(async () => { snap = { profile: user, consents: records }; return true; }) };
-    const s1 = await handleAccount(req("start", { provider: "kakao", next: "/report/new", terms: true }), "start", p);
-    const c1 = s1.cookies.get("gyeol-auth-flow")!, f1 = JSON.parse(c1.value); expect(f1.terms).toBe(true);
-    const res = await handleAccount(req("callback", undefined, `${c1.name}=${encodeURIComponent(c1.value)}`, `?flow=${f1.state}&code=valid`), "callback", p);
-    expect(p.consent).toHaveBeenCalledTimes(1); expect(p.consent.mock.calls[0][2]).toBe("first_login");
-    expect(res.headers.get("location")).toBe(`${origin}/report/new`);
-    // 이미 지금 판에 동의한 회원: 다시 남기지 않는다.
-    const member = port({ profile: user, consents: records });
-    const s2 = await handleAccount(req("start", { provider: "google", terms: true }), "start", member), c2 = s2.cookies.get("gyeol-auth-flow")!;
-    await handleAccount(req("callback", undefined, `${c2.name}=${encodeURIComponent(c2.value)}`, `?flow=${JSON.parse(c2.value).state}&code=valid`), "callback", member);
-    expect(member.consent).not.toHaveBeenCalled();
-    // terms는 true만 받는다.
-    expect((await handleAccount(req("start", { provider: "kakao", terms: false }), "start", port())).status).toBe(400);
-    expect((await handleAccount(req("start", { provider: "kakao", terms: "yes" }), "start", port())).status).toBe(400);
-  });
   it.each(["?code=bad", "?error=access_denied", "?flow=bad&code=bad", "?error_description=secret-provider-error"])("invalid/cancelled callback %s is generic", async query => {
     const p = port(); const r = await handleAccount(req("callback", undefined, "", query), "callback", p);
     expect(r.headers.get("location")).toBe(`${origin}/login?error=login`); expect(p.exchange).not.toHaveBeenCalled();

@@ -18,7 +18,8 @@ import {
 import { friendSentence } from "./text";
 
 export type FriendRow = { id: string; closeness: Closeness; galaxySeed: number; words: number[] | null; endedAt: string | null; round: string[] | null; answers: (Answer & { at: number })[] };
-export type BoardSession = FriendSession & { galaxySeed: number; words: number[] | null; endedAt: string | null; asked: number };
+/** rounds = 끝낸 회차 수(끝낼 때 저장, 다시 하기면 0) — 결과지 반영본은 끝낸 회차의 답만 쓴다. */
+export type BoardSession = FriendSession & { galaxySeed: number; words: number[] | null; endedAt: string | null; asked: number; rounds?: number };
 export type OwnerRow = { userId: string; name: string; handle: string; receiving: boolean; galaxySeed: number };
 export type FriendStore = {
   ownerByHandle(handle: string): Promise<OwnerRow | null>;

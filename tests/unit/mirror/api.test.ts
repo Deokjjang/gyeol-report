@@ -58,7 +58,7 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
     saveShare: async (_u: string, line: string | null, showCount: boolean) => { profile = profile && { ...profile, shareLine: line, shareShowCount: showCount }; return true; },
     setReceiving: async (_u: string, on: boolean) => { profile = profile && { ...profile, receiving: on }; return true; },
     board: async () => opts.board ?? [],
-    issues: async () => issues,
+    lastIssue: async () => issues.at(-1) ?? null,
     publishIssue: async (_u: string, issueNo: number, stage: string, report: unknown, snap: MeasureSnapshot) => { issues.push({ issueNo, issuedAt: "2026-11-30T03:00:00Z", stage, report }); snapshots.push(snap); return true; },
   } as unknown as MirrorStore;
   return { account, store, devices, snapshots, attempts, issues, handoffs };
@@ -115,11 +115,12 @@ describe("세션 · 프로필", () => {
     expect((await (await post(f, "profile", profileBody({ name: "민" }))).json()).error).toBe("닉네임은 2~10자예요");
     expect((await (await post(f, "profile", profileBody({ mbti: null }))).json()).profile.mbti).toBeNull();
   });
-  it("아이디 확인: 문구는 설계본 두 문장", async () => {
+  it("아이디 확인: 문구는 13.2 표(쓸 수 있음 · 이미 있음 · 규칙) + 길이 문구", async () => {
     const f = fakes();
     expect(await (await run(f, "handle", { query: "?value=@Minji.K" })).json()).toEqual({ handle: "minji.k", available: true });
     expect(await (await run(f, "handle", { query: "?value=taken.one" })).json()).toMatchObject({ available: false, message: "이미 있는 아이디예요" });
-    expect(await (await run(f, "handle", { query: "?value=.m" })).json()).toMatchObject({ available: false, message: "영문 소문자 · 숫자 · . · _ 3~20자만 쓸 수 있어요" });
+    expect(await (await run(f, "handle", { query: "?value=.m" })).json()).toMatchObject({ available: false, message: "3~20자로 정해 주세요" });
+    expect(await (await run(f, "handle", { query: "?value=ab%23c" })).json()).toMatchObject({ available: false, message: "영문 소문자 · 숫자 · _ 만 쓸 수 있어요" });
   });
 });
 
@@ -152,13 +153,15 @@ describe("내 측정", () => {
     expect(f.snapshots).toHaveLength(1);
     expect(f.snapshots[0]).toMatchObject({ schema: 2, attempt: 1, selfWords: [4, 0, 39], mbti: "INFP", people: 0, spread: {}, split: {} });
     expect(f.snapshots[0].self.soc).toBe(67);
-    // 1호가 바로 나온다(스냅샷 id를 적은 호).
+    // 첫 내부 기록(결과지 + 반영본)이 스냅샷과 함께 바로 남는다. 다시 열어도 바뀐 게 없으면 기록을 더 남기지 않는다.
     expect(f.issues).toHaveLength(1);
-    expect(f.issues[0]).toMatchObject({ issueNo: 1, stage: "solo" });
+    expect(f.issues[0]).toMatchObject({ issueNo: 1, stage: "solo", report: { kind: "sheet", reflection: { v: 1, friends: [] } } });
     const rec = await (await run(f, "record")).json();
-    expect(rec.issues).toHaveLength(1);
-    expect(rec.report.names.self).toBeTruthy();
-    expect(rec.live).toMatchObject({ remaining: 85, full: false });
+    expect(rec.sheet.summary.names.self).toBeTruthy();
+    expect(rec.sheet.next).toMatchObject({ top: true, left: 17 });
+    expect(rec.sheet.head).toMatchObject({ friends: 0, answers: 0, pending: 0 });
+    expect(JSON.stringify(rec)).not.toMatch(/reflection|issueNo|issuedAt/);
+    expect(f.issues).toHaveLength(1);
   });
   it("다시 하기: 새 시도(이전 답 보관) · 85는 비고 15는 남는다 · 끝내기 전 다시 눌러도 하나", async () => {
     const f = fakes({ snapshot: consented });
@@ -181,11 +184,40 @@ describe("내 측정", () => {
     expect(during.self).toMatchObject({ attempt: 2, mainCompletedAt: null });
     expect(during.sky.agreement).toBe(100);
     expect(during.sky.friends[0].agree).toBe(100);
-    expect((await (await run(f, "record")).json()).live.agreement).toBe(100);
+    expect((await (await run(f, "record")).json()).sheet.head.agreement).toBe(100);
     await answerAll(f, MAIN_QUESTIONS, 0); await post(f, "complete"); await post(f, "words", { words: [4, 5, 6] });
     const after = await (await run(f, "session")).json();
     expect(after.sky.agreement).toBe(33);
     expect(f.issues.map(i => i.issueNo)).toEqual([1, 2]);
+  });
+  it("결과지 반영(v3 4.1 · 5장): 친구 1명은 바로 · 2번째는 대기 줄 · 3번째에 함께 · 내 답은 바로 · 반영할 때마다 내부 기록 + 스냅샷 · 응답에 반영본 없음", async () => {
+    const board: BoardSession[] = [];
+    const f = fakes({ snapshot: consented, board });
+    await post(f, "profile", profileBody());
+    await answerAll(f, MAIN_QUESTIONS, 2); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
+    const one = (id: string, qs: typeof MAIN_QUESTIONS, words: number[] | null = [1, 2, 3]): BoardSession => ({
+      id, closeness: 2, ownerDevice: false, galaxySeed: 9, words, endedAt: words ? "2026-12-01T00:00:00Z" : null, asked: qs.length, rounds: words ? Math.ceil(qs.length / 17) : 0,
+      answers: qs.map(q => ({ questionId: q.id, version: q.version, level: 2 as const })),
+    });
+    const view = async () => { const r = await (await run(f, "record")).json(); expect(JSON.stringify(r)).not.toContain("reflection"); return r.sheet; };
+    board.push(one("A", MAIN_QUESTIONS.slice(0, 17)));
+    expect((await view()).head).toMatchObject({ friends: 1, answers: 17, pending: 0 });
+    board.push(one("B", MAIN_QUESTIONS.slice(17, 34)));
+    let s = await view();
+    expect(s.head).toMatchObject({ friends: 1, answers: 17, pending: 1 }); expect(s.stage).toBe("words");
+    // 아직 끝내지 않은(단어 없는) 친구는 반영 후보가 아니다 · 내 15문항은 대기 중에도 바로.
+    board.push(one("X", MAIN_QUESTIONS.slice(0, 5), null));
+    await answerAll(f, HIDDEN_QUESTIONS);
+    s = await view();
+    expect(s.head).toMatchObject({ friends: 1, answers: 17, pending: 1, selfAnswers: 100 });
+    board.push(one("C", MAIN_QUESTIONS.slice(34, 51)));
+    s = await view();
+    expect(s.head).toMatchObject({ friends: 3, answers: 51, pending: 0 });
+    expect((await view()).head.pending).toBe(0);
+    // 기록: 85 + 단어(혼자) · A 반영 · 15문항 · A+B+C 반영 — 대기 · 같은 값 다시 열기는 기록을 남기지 않는다.
+    expect(f.issues.map(i => i.issueNo)).toEqual([1, 2, 3, 4]);
+    expect(f.snapshots.map(x => x.people)).toEqual([0, 1, 1, 3]);
+    expect((f.issues.at(-1)!.report as { reflection: { friends: { id: string }[] } }).reflection.friends.map(x => x.id)).toEqual(["A", "B", "C"]);
   });
   it("문항 버전이 바뀌면 85를 끝낸 뒤에도 그 문항만 다시 받는다(감사 F3)", async () => {
     const f = fakes({ snapshot: consented });
@@ -232,7 +264,7 @@ describe("공유(D6)", () => {
     expect((await (await run(f, "session")).json()).card).toBeNull();
     await answerAll(f, MAIN_QUESTIONS, 2); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
     const view = await (await run(f, "session")).json(), rec = await (await run(f, "record")).json();
-    expect(view.card).toEqual({ selfName: rec.report.names.self, othersName: null, agreement: rec.report.agreement, friends: 1 });
+    expect(view.card).toEqual({ selfName: rec.sheet.summary.names.self, othersName: null, agreement: rec.sheet.head.agreement, friends: 1 });
     expect(view.card.agreement).toBe(100);
   });
 });

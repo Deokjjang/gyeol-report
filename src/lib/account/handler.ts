@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { ACCOUNT_POLICY_VERSIONS, ACCOUNT_PROVIDERS, accountSession, mayReadOwnedBooks, safeAccountNext, validConsentSubmission, type AccountIdentity, type AccountProvider, type AccountSnapshot } from "./policy";
 import { publicRequestOrigin } from "./origin";
@@ -45,7 +45,7 @@ export async function handleAccount(request: NextRequest, action: string, port: 
   try {
     if (action === "callback") {
       const cookie = request.cookies.get(COOKIE)?.value;
-      let flow: { state: string; next: string; expires: number; terms?: boolean } | null = null;
+      let flow: { state: string; next: string; expires: number } | null = null;
       try { flow = cookie ? JSON.parse(cookie) : null; } catch { /* Invalid cookies are not identities. */ }
       const state = url.searchParams.get("flow") ?? "", code = url.searchParams.get("code");
       const valid = !!flow && typeof flow.state === "string" && flow.state.length === state.length && state.length === 64
@@ -54,15 +54,8 @@ export async function handleAccount(request: NextRequest, action: string, port: 
       if (!valid || !code || code.length > 2048 || !await port.exchange(code)) return clear(failure());
       const user = await port.currentUser();
       if (!user) return clear(failure());
-      let snapshot = await port.read(user);
+      const snapshot = await port.read(user);
       if (!snapshot) return clear(failure());
-      // 클릭랩 동의(REDESIGN-01 11.2): 로그인 버튼 바로 아래에 「시작하면 이용약관에 동의하고 만 14세 이상임을 확인한 것으로 봐요」를 보인 화면(「남이 본 나」 로그인)이
-      // 시작한 로그인(terms: true)만, OAuth가 돌아온 순간 기존 동의 기록(record_account_consent — 약관 판 · 일시 · first_login/reconsent · 로그인 경로 = provider)에 남긴다.
-      // 체크 칸은 없다. 기록에 실패하면 지금처럼 동의 화면(needs_consent)이 받는다.
-      if (flow?.terms === true && accountSession(user, snapshot).status === "needs_consent") {
-        const recorded = await port.consent(user, randomUUID(), snapshot.profile ? "reconsent" : "first_login").catch(() => false);
-        if (recorded) snapshot = (await port.read(user)) ?? snapshot;
-      }
       const session = accountSession(user, snapshot);
       const next = safeAccountNext(flow?.next, local);
       // P6d-ops 2: 카카오 identity에 이메일이 없으면 account_email만 한 번 더 인가(이미 동의한 항목은 생략). 거부·무효면 다시 묻지 않는다.
@@ -74,7 +67,7 @@ export async function handleAccount(request: NextRequest, action: string, port: 
         const destination = await port.start("kakao", `${origin}${api}/callback?flow=${state2}`, "account_email");
         if (destination && new URL(destination).origin === port.authorizationOrigin) {
           const response = finish(NextResponse.redirect(destination, 303));
-          response.cookies.set(COOKIE, JSON.stringify({ state: state2, next, expires: Date.now() + 600_000, emailRetry: true, ...(flow?.terms === true ? { terms: true } : {}) }), cookieOptions);
+          response.cookies.set(COOKIE, JSON.stringify({ state: state2, next, expires: Date.now() + 600_000, emailRetry: true }), cookieOptions);
           return response;
         }
       }
@@ -115,8 +108,7 @@ export async function handleAccount(request: NextRequest, action: string, port: 
     try { body = JSON.parse(raw); } catch { return json({ code: "ACCOUNT_INPUT_INVALID", error: "입력을 확인해 주세요." }, 400); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ code: "ACCOUNT_INPUT_INVALID", error: "입력을 확인해 주세요." }, 400);
     if (action === "start") {
-      // terms: 클릭랩 고지를 보인 로그인 화면만 true로 보낸다(11.2). 다른 값은 받지 않는다.
-      if (!ACCOUNT_PROVIDERS.includes(body.provider as AccountProvider) || Object.keys(body).some(k => !["provider", "next", "terms"].includes(k)) || (body.terms !== undefined && body.terms !== true)) return json({ code: "OAUTH_INPUT_INVALID", error: "로그인 요청을 확인해 주세요." }, 400);
+      if (!ACCOUNT_PROVIDERS.includes(body.provider as AccountProvider) || Object.keys(body).some(k => !["provider", "next"].includes(k))) return json({ code: "OAUTH_INPUT_INVALID", error: "로그인 요청을 확인해 주세요." }, 400);
       const state = randomBytes(32).toString("hex"), next = safeAccountNext(body.next, local);
       const callback = `${origin}${api}/callback?flow=${state}`;
       const destination = await port.start(body.provider as AccountProvider, callback);
@@ -124,7 +116,7 @@ export async function handleAccount(request: NextRequest, action: string, port: 
       const target = new URL(destination);
       if (target.origin !== port.authorizationOrigin || (!local && target.pathname !== "/auth/v1/authorize")) return json({ code: "OAUTH_DESTINATION_INVALID", error: "로그인 연결을 확인하지 못했습니다. 다시 시도해 주세요." }, 503);
       const response = json({ url: destination });
-      response.cookies.set(COOKIE, JSON.stringify({ state, next, expires: Date.now() + 600_000, ...(body.terms === true ? { terms: true } : {}) }), cookieOptions);
+      response.cookies.set(COOKIE, JSON.stringify({ state, next, expires: Date.now() + 600_000 }), cookieOptions);
       return response;
     }
     if (!validConsentSubmission(body)) return json({ error: "현재 약관의 필수 항목에 동의해 주세요.", versions: ACCOUNT_POLICY_VERSIONS }, 400);

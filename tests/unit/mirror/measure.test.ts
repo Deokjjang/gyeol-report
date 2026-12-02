@@ -3,7 +3,7 @@ import { NAME_DICT, WORDS } from "../../../src/data/mirror/names";
 import { BASE_FACETS, FACETS, HIDDEN_QUESTIONS, MAIN_FACETS, QUESTIONS, QUESTION_BY_ID, questionsOf, type FacetId } from "../../../src/data/mirror/questions";
 import { seededRandom, hash32 } from "../../../src/lib/mirror/hash";
 import {
-  attachment, buildSnapshot, canAskMore, friendsSplitAmong, readSnapshot, focusType, friendStage, humorStyle, itemAgreement, levelOf, mbtiCompare, nameOf, openState, optionOrder,
+  attachment, buildSnapshot, canAskMore, friendsSplitAmong, readSnapshot, focusType, friendStage, humorStyle, itemAgreement, levelOf, mbtiFromFacets, nameOf, openState, optionOrder,
   othersScores, overallAgreement, personAgreement, pickOf, pickRound, remainingToFull, selfOrder, hiddenOrder, selfScores, selfStage, answerCounts,
   validWords, wordFrequency, wordOrder, band,
   type Answer, type Closeness, type FriendSession, type Level, type SelfAnswers,
@@ -132,13 +132,16 @@ describe("단계 · 지도 · 이름 · MBTI · 단어", () => {
     expect([17, 34, 85].map(friendStage)).toEqual([1, 2, 5]);
     expect([0, 19, 20, 59, 60, 80, 100].map(band)).toEqual([0, 0, 1, 2, 3, 4, 4]);
   });
-  it("애착 4유형 · 40~60 근처 · 얻기지키기 4칸 · 유머 대표", () => {
+  it("지도 4유형(2.2 v3): 60 이상 H · 39 이하 L · 하나가 40~59면 H가 아닌 것으로 세고 「~에 가까움」 · 둘 다면 가운데 · 유머 대표", () => {
     expect(attachment(30, 30)).toEqual({ type: "secure", near: false });
     expect(attachment(70, 30).type).toBe("anxious");
     expect(attachment(30, 70).type).toBe("avoidant");
-    expect(attachment(55, 45)).toEqual({ type: "anxious", near: true });
+    expect(attachment(70, 55)).toEqual({ type: "anxious", near: true });
+    expect(attachment(33, 40)).toEqual({ type: "secure", near: true });
+    expect(attachment(55, 45)).toEqual({ type: null, near: false });
     expect(attachment(70, 70).type).toBe("fearful");
-    expect([focusType(70, 30), focusType(30, 70), focusType(70, 70), focusType(30, 30)]).toEqual(["attack", "defend", "allround", "easy"]);
+    expect([focusType(70, 30), focusType(30, 70), focusType(70, 70), focusType(30, 30)].map(x => x.type)).toEqual(["attack", "defend", "allround", "easy"]);
+    expect(focusType(53, 80)).toEqual({ type: "defend", near: true });
     expect(humorStyle({ mood: 40, cope: 60, tease: 20, selfdp: 75 })).toBe("selfdp");
   });
   it("이름: 맨 끝 면 명사 + 두 번째 면 놀리는 구절, 구절 선택은 사람마다 고정, 균형가", () => {
@@ -162,9 +165,9 @@ describe("단계 · 지도 · 이름 · MBTI · 단어", () => {
     }
     expect(all.size).toBe(720);
   });
-  it("MBTI 비교: 설계본 INFP 예시", () => {
-    const rows = mbtiCompare("INFP", { soc: 41, imag: 92, emp: 80, plan: 58 }, { soc: 88, imag: 80, emp: 78, plan: 15 });
-    expect(rows.map(r => [r.letter, r.selfFit, r.othersFit])).toEqual([["I", "same", "opposite"], ["N", "same", "same"], ["F", "same", "same"], ["P", "slightly-opposite", "same"]]);
+  it("MBTI 글자(3D): 설계본 예 — 내 답 INFJ · 친구 ISFJ", () => {
+    expect(mbtiFromFacets({ soc: 41, imag: 92, emp: 80, plan: 58 })).toBe("INFJ");
+    expect(mbtiFromFacets({ soc: 30, imag: 35, emp: 78, plan: 70 })).toBe("ISFJ");
   });
   it("단어: 40개 · 정확히 3개 · 순서는 사람마다 · 빈도(주인 기기 제외)", () => {
     expect(WORDS).toHaveLength(40);

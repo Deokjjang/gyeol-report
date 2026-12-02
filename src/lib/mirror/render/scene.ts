@@ -34,14 +34,19 @@ export type SceneInput = {
   /** 이 은하만 화면 가운데 크게("center" = 가운데 은하). */ solo: string | null;
   dim: boolean;
   /**
-   * 화면 띠(11.8 · 11.9): "words" = 단어 3개 화면 — 은하(내 측정 · 친구 화면의 solo)가 화면 위 20% 띠 가운데에 0.6배 · 밝기 0.35로, 0.8초 뒤 나타난다(글자가 먼저).
+   * 화면 띠(11.8 · 11.9 · REDESIGN-01 13.5): "words" = 내 측정 단어 3개 화면 — 내 은하가 화면 위 20% 띠 가운데에 0.6배 · 밝기 0.35로, 0.8초 뒤 나타난다(글자가 먼저).
+   * "back" = 친구 화면(관계 · 17문항 · 단어) — solo 은하(보낼 별)를 화면 세로 가운데(50%)에 0.8배 · 밝기 0.35로 글자 뒤 배경에 둔다(밝기는 0.5초 동안 1 → 0.35).
    * "result" = 친구 결과 — 주인 하늘 전체(내 은하 + 친구 은하)를 화면 위 45% 띠 안에 담는다(아래 55%는 글자 블록).
    */
   band?: Band | null;
 };
-export type Band = "words" | "result";
-/** 띠(화면 높이 비율): 단어 = 위 20%, 친구 결과 = 위 45%. 단어 띠 은하 = 크기 0.6배 · 밝기 0.35 · 0.8초 뒤(0.5초 동안) 나타남. */
-export const BAND = { words: { top: 0, bottom: 0.2, scale: 0.6, alpha: 0.35, delay: 0.8, fade: 0.5 }, result: { top: 0, bottom: 0.45, margin: 0.06 } } as const;
+export type Band = "words" | "back" | "result";
+/** 띠(화면 높이 비율): 단어 = 위 20%, 친구 배경 = 가운데 50%, 친구 결과 = 위 45%. 단어 띠 은하 = 크기 0.6배 · 밝기 0.35 · 0.8초 뒤(0.5초 동안) 나타남. */
+export const BAND = {
+  words: { top: 0, bottom: 0.2, scale: 0.6, alpha: 0.35, delay: 0.8, fade: 0.5 },
+  back: { y: 0.5, scale: 0.8, alpha: 0.35, fade: 0.5 },
+  result: { top: 0, bottom: 0.45, margin: 0.06 },
+} as const;
 export type ShotFrame = "card" | "preview" | "galaxy";
 export type SceneStats = { tier: Tier; fps: number; friends: number; baked: number; real: number; frame: number };
 /** 카드 틀 결과(검사 · 보고용): 내 은하 지름 / 폭, 영역 밖 친구 수, 친구 화면 지름(px). */
@@ -329,16 +334,18 @@ export class SkyScene {
   private get unit() { return Math.min(this.W, this.H); }
   /** 지금 상태의 카메라 목표: 세계 점(x, y, z)이 화면 (가운데, coreY)에 크기 s(CSS px / 세계 단위)로. */
   private targetFrame(): { x: number; y: number; z: number; s: number; coreY: number } {
-    const I = this.input, words = I.band === "words" ? BAND.words : null, wordsY = (BAND.words.top + BAND.words.bottom) / 2;
+    const I = this.input, words = I.band === "words" ? BAND.words : null, back = I.band === "back" ? BAND.back : null;
+    // 띠 안 크기 배율 · 세로 자리(단어 = 위 20% 가운데, 친구 배경 = 50%). 띠가 아니면 1 · 상태별 자리.
+    const k = words ? words.scale : back ? back.scale : 1, bandY = words ? (words.top + words.bottom) / 2 : back ? back.y : null;
     if (I.mode === "self" || !I.center) {
       const done = Math.min(1, I.answered / Math.max(1, I.total)), born = I.phase === "home" ? 1 : this.self.born;
       const px = this.unit * (I.phase === "home" ? 0.27 : I.phase === "dark" ? 0.2 : 0.12 + 0.12 * done + 0.06 * born);
-      return { x: 0, y: 0, z: 0, s: (px * (words ? words.scale : 1)) / ME_RADIUS, coreY: words ? wordsY : coreYOf(I.phase) };
+      return { x: 0, y: 0, z: 0, s: (px * k) / ME_RADIUS, coreY: bandY ?? coreYOf(I.phase) };
     }
     const solo = I.solo, f = solo && solo !== "center" ? this.friends.get(solo) : null;
-    if (f) return { x: f.place.x, y: f.place.y, z: f.place.z, s: (this.unit * 0.27 * (words ? words.scale : 1)) / f.place.r, coreY: words ? wordsY : 0.42 };
+    if (f) return { x: f.place.x, y: f.place.y, z: f.place.z, s: (this.unit * 0.27 * k) / f.place.r, coreY: bandY ?? 0.42 };
     if (I.band === "result") return this.resultFrame();
-    if (solo === "center") return { x: 0, y: 0, z: 0, s: (this.unit * 0.27) / ME_RADIUS, coreY: 0.42 };
+    if (solo === "center") return { x: 0, y: 0, z: 0, s: (this.unit * 0.27 * k) / ME_RADIUS, coreY: bandY ?? 0.42 };
     const focus = this.focusKey ? (this.focusKey === "me" ? null : this.friends.get(this.focusKey)) : null;
     if (this.focusKey === "me") return { x: 0, y: 0, z: 0, s: (this.unit * 0.21 * 2.2) / ME_RADIUS, coreY: 0.44 };
     // 기록 맨 위 내 은하 띠(8.3): 하늘을 열 때처럼 내 은하로 다가가, 지름 = 짧은 변의 STRIP_SIZE로 화면 위 띠(높이 STRIP_PX) 가운데에.
@@ -373,8 +380,13 @@ export class SkyScene {
     const { cx, cy } = centered(lo);
     return { x: cx, y: cy, z: 0, s: lo, coreY };
   }
-  /** 단어 띠 은하 밝기(11.8): 띠가 시작되고 0.8초 뒤 0.5초 동안 0 → 0.35. 띠가 아니면 1. */
-  private bandAlpha() { const w = BAND.words; return this.input.band === "words" ? w.alpha * clamp01((this.t - this.bandAt - w.delay) / w.fade) : 1; }
+  /** 띠 은하 밝기: 단어(11.8) = 띠가 시작되고 0.8초 뒤 0.5초 동안 0 → 0.35, 친구 배경(13.5) = 0.5초 동안 1 → 0.35. 띠가 아니면 1. */
+  private bandAlpha() {
+    const b = this.input.band, since = this.t - this.bandAt;
+    if (b === "words") { const w = BAND.words; return w.alpha * clamp01((since - w.delay) / w.fade); }
+    if (b === "back") { const w = BAND.back; return 1 + (w.alpha - 1) * clamp01(since / w.fade); }
+    return 1;
+  }
   private get still() { return this.reduce || !TIERS[this.tier].motion; }
   /** 스프링 목표만 바꾼다(이어지는 따라가기 — 동작 줄이기 · low는 바로 그 자리). */
   private retarget(seconds: number) {

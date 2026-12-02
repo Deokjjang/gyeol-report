@@ -44,10 +44,10 @@ export function takeRelogin(): boolean {
   }
   return relogin;
 }
-/** 클릭랩 고지(11.2): 체크 칸 없이 로그인 버튼 바로 아래 11px 한 줄 — 약관 · 처리방침은 링크. 가입 화면은 동의를 묻지 않는다. */
-export const Clickwrap = () => <p className={s.clickwrap} data-clickwrap>시작하면 <a href="/terms" target="_blank" rel="noreferrer">이용약관</a>에 동의하고 만 14세 이상임을 확인한 것으로 봐요 · <a href="/privacy" target="_blank" rel="noreferrer">개인정보 처리방침</a></p>;
+/** 동의 고지(REDESIGN-01 13.1): 가입 1단계 「다음」 바로 아래 11px 흐림 · 두 줄까지 — 약관 · 처리방침은 링크. 로그인 화면에는 두지 않는다. */
+export const ConsentNote = () => <p className={s.clickwrap} data-consent-note>다음을 누르면 <a href="/terms" target="_blank" rel="noreferrer">이용약관</a> · <a href="/privacy" target="_blank" rel="noreferrer">개인정보 처리방침</a>에 동의하고 만 14세 이상임을 확인한 거예요</p>;
 /**
- * next: 로그인 뒤 돌아올 곳(이 서비스 시작 주소 또는 /me). 큰 버튼은 카카오 하나, Google은 보조 버튼(인앱이면 「브라우저로 열기」 줄), 그 아래 클릭랩 고지 한 줄.
+ * next: 로그인 뒤 돌아올 곳(이 서비스 시작 주소 또는 /me). 큰 버튼은 카카오 하나, Google은 보조 버튼(인앱이면 「브라우저로 열기」 줄). 동의 고지는 가입 1단계에만(13.1).
  * 인앱 분기는 버튼 내용만 바꾸고 크기 · 여백은 같은 부품(5.7). 맨 아래 푸터 full(11.1 — 화면 맨 아래에 붙는다).
  */
 export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/me"; extra?: ReactNode }) {
@@ -71,8 +71,7 @@ export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/m
   async function start(provider: "kakao" | "google") {
     if (busy) return; setBusy(true); setMessage("");
     try {
-      // terms: 이 화면은 버튼 바로 아래 클릭랩 고지를 보인다 — 돌아오는 순간 서버가 동의 기록을 남긴다(11.2).
-      const r = await fetch("/auth/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider, next, terms: true }) });
+      const r = await fetch("/auth/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider, next }) });
       const data = await r.json().catch(() => ({}));
       if (r.ok && typeof data.url === "string") { location.assign(data.url); return; }
       setMessage(data.error ?? "로그인을 시작하지 못했어요. 다시 시도해 주세요.");
@@ -106,7 +105,6 @@ export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/m
           <button className={cx(s.btn2, s.press)} type="button" onClick={openBrowser} data-open-browser>브라우저로 열기</button>
           {help ? <><p>{IN_APP_MENU_HINT[inApp.kind]}</p><button className={s.link} type="button" onClick={async () => setMessage(await copyText(handoff ?? location.href) ? "복사했어요" : "주소를 복사하지 못했어요")}>링크 복사</button></> : null}
         </div> : <button className={cx(s.btn2, s.google, s.press)} type="button" disabled={busy || trial} aria-disabled={trial || undefined} onClick={() => start("google")} data-login="google"><GoogleMark />Google로 시작하기</button>}
-        <Clickwrap />
         {message ? <p className={s.error} role="status">{message}</p> : null}
         {extra}
         {process.env.NODE_ENV === "development" ? <p className={s.fine}><a href={`/dev/v5-login?next=${encodeURIComponent(next)}`} data-dev-login>로컬 검수 계정으로 들어가기</a></p> : null}
@@ -116,7 +114,7 @@ export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/m
   </div></section>;
 }
 
-/* ---------- 가입(11.2): 질문지처럼 한 칸씩 — 이름 → 주소(아이디) → MBTI. 동의는 로그인 버튼의 클릭랩 고지(체크 칸 0), 혜택 알림 없음(11.3) ---------- */
+/* ---------- 가입(11.2 · 13.1 · 13.2): 질문지처럼 한 칸씩 — 이름 → 아이디 → MBTI. 동의는 1단계 「다음」 아래 고지(체크 칸 0) · 「다음」을 누른 순간 기록, 혜택 알림 없음(11.3) ---------- */
 /** 확인 표시(11.2): 입력 칸 오른쪽 안 16px 아이콘(SVG) — 성공 파랑 동그라미 체크, 오류 빨강 동그라미 느낌표. */
 export const OkIcon = () => <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.25" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M4.8 8.2l2.1 2.1 4.3-4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 export const BadIcon = () => <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.25" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M8 4.4v4.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /><circle cx="8" cy="11.3" r="1" fill="currentColor" /></svg>;
@@ -151,13 +149,14 @@ function useVisualBox(): { top: number; height: number } | null {
   return box;
 }
 type Step = 0 | 1 | 2;
-const STEP_TITLE = ["어떻게 불러 드릴까요?", "친구들이 찾아올 주소예요", "MBTI를 알면 적어 주세요"] as const;
+const STEP_TITLE = ["어떻게 불러 드릴까요?", "아이디를 정해 주세요", "MBTI를 알면 적어 주세요"] as const;
 /** 이름 2~10자(DB 제약 — 덕짱 결정 128, 설계서 11.2의 1~12자 대신) · 아이디(지금 규칙) · MBTI(선택, 4×4 판 없음). 쓴 값은 ‹로 돌아가도 남는다. */
 export function SignupScreen({ session, onSaved }: { session: Member; onSaved: (next: SessionView) => void }) {
   const [step, setStep] = useState<Step>(0), [name, setName] = useState(session.prefillName ?? ""), [handle, setHandle] = useState(""), [mbtiText, setMbtiText] = useState("");
   const [check, setCheck] = useState<{ handle: string; available: boolean; message?: string } | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const requestId = useRef(""), box = useVisualBox(), input = useRef<HTMLInputElement>(null);
-  const needsConsent = session.account === "needs_consent";
+  /** 13.1: 동의 기록이 없으면(needs_consent) 1단계 「다음」을 누른 순간 기존 동의 기록(/auth/consent → record_account_consent)에 남긴다. 기록 전에는 계정이 완료되지 않는다. */
+  const [consented, setConsented] = useState(session.account !== "needs_consent");
   const h = normalizeHandle(handle), localProblem = h ? handleProblem(h) : null;
   useEffect(() => {
     if (!h || localProblem) return;
@@ -171,24 +170,39 @@ export function SignupScreen({ session, onSaved }: { session: Member; onSaved: (
   const n = normalizeName(name), nameBad = n && nameProblem(n) ? "이름은 2~10자예요" : null;
   const checked = !!h && !localProblem && check?.handle === h;
   const handleState: "ok" | "bad" | null = !h ? null : localProblem ? "bad" : checked ? (check!.available ? "ok" : "bad") : null;
-  const handleMsg = !h ? null : localProblem ? HANDLE_MESSAGES[localProblem] : checked ? (check!.available ? "쓸 수 있는 주소예요" : check!.message ?? HANDLE_MESSAGES.taken) : null;
+  const handleMsg = !h ? null : localProblem ? HANDLE_MESSAGES[localProblem] : checked ? (check!.available ? "쓸 수 있는 아이디예요" : check!.message ?? HANDLE_MESSAGES.taken) : null;
   const mb = mbtiInput(mbtiText);
   const can = step === 0 ? !!n && !nameBad : step === 1 ? handleState === "ok" : !!mb.mbti;
   async function submit(mbti: Mbti | null) {
     if (busy) return; setBusy(true); setError("");
     if (!requestId.current) requestId.current = crypto.randomUUID();
-    // 만 14세 · 약관은 로그인 버튼의 클릭랩 고지로 확인했다(age14 = 그 확인). 콜백에서 동의 기록을 못 남겼으면(needs_consent) 여기서 같은 기록을 남긴다.
-    const r = await mirrorApi<SessionView & { ok: true }>("profile", { method: "POST", body: { name: n, handle: h, mbti, age14: true,
-      ...(needsConsent ? { consent: { requestId: requestId.current, terms: true, privacy: true, versions: session.policy } } : {}) } });
+    // 만 14세는 1단계 고지로 확인했다(age14 = 그 확인). 약관 동의는 1단계 「다음」에서 이미 기록했다.
+    const r = await mirrorApi<SessionView & { ok: true }>("profile", { method: "POST", body: { name: n, handle: h, mbti, age14: true } });
     setBusy(false);
     if (!r.ok) {
       setError(r.data.error ?? "저장하지 못했어요. 다시 시도해 주세요.");
+      // 동의 기록이 사라졌거나 새 판이면 1단계로 돌아가 고지와 함께 다시 받는다.
+      if (r.data.code === "CONSENT_REQUIRED") { setConsented(false); setStep(0); return; }
       if (r.data.code === "HANDLE_TAKEN") { setCheck({ handle: h, available: false, message: HANDLE_MESSAGES.taken }); setError(""); setStep(1); }
       return;
     }
     onSaved(r.data);
   }
-  const next = () => { if (!can || busy) return; if (step < 2) { setError(""); setStep((step + 1) as Step); } else void submit(mb.mbti); };
+  async function consent(): Promise<boolean> {
+    if (!requestId.current) requestId.current = crypto.randomUUID();
+    try {
+      const r = await fetch("/auth/consent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ requestId: requestId.current, terms: true, privacy: true, versions: session.policy }) });
+      if (r.ok) return true;
+      const data = await r.json().catch(() => ({}));
+      setError(data.error ?? "동의를 저장하지 못했어요. 다시 시도해 주세요.");
+    } catch { setError("동의를 저장하지 못했어요. 다시 시도해 주세요."); }
+    return false;
+  }
+  const next = async () => {
+    if (!can || busy) return;
+    if (step === 0 && !consented) { setBusy(true); setError(""); const ok = await consent(); setBusy(false); if (!ok) return; setConsented(true); }
+    if (step < 2) { setError(""); setStep((step + 1) as Step); } else void submit(mb.mbti);
+  };
   const style = box ? { top: box.top, height: box.height, bottom: "auto" } : undefined;
   return <section className={cx(s.scene, s.signup)} style={style} data-mirror-screen="profile" data-signup-step={step + 1}><div className={cx(s.wrap, s.quizWrap)}>
     <div className={s.qhead}>
@@ -197,19 +211,19 @@ export function SignupScreen({ session, onSaved }: { session: Member; onSaved: (
       <span className={s.qspace} aria-hidden="true" />
     </div>
     <div className={s.space} />
-    <form className={s.signForm} key={step} onSubmit={e => { e.preventDefault(); next(); }}>
+    <form className={s.signForm} key={step} onSubmit={e => { e.preventDefault(); void next(); }}>
       <h1 className={s.qtitle}>{STEP_TITLE[step]}</h1>
       {step === 0 ? <CheckField state={nameBad ? "bad" : null} message={nameBad ?? "친구들에게 보여요"}>
         <input ref={input} className={s.input} value={name} onChange={e => setName(e.target.value)} maxLength={10} autoComplete="nickname" enterKeyHint="next" name="name" aria-label="이름" placeholder="이름 또는 닉네임" />
-      </CheckField> : step === 1 ? <CheckField state={handleState} message={handleMsg} prefix="gyeolreport.com/@">
+      </CheckField> : step === 1 ? <><CheckField state={handleState} message={handleMsg} prefix="@">
         <input ref={input} className={s.input} value={handle} onChange={e => setHandle(e.target.value.replace(/\s/g, ""))} maxLength={21} autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" enterKeyHint="next" name="handle" aria-label="아이디" />
-      </CheckField> : <CheckField state={mb.bad || (mb.text.length === 4 && !mb.mbti) ? "bad" : mb.mbti ? "ok" : null} message={mb.bad || (mb.text.length === 4 && !mb.mbti) ? MBTI_ERROR : null}>
+      </CheckField><p className={s.linkHint} data-handle-link>gyeolreport.com/@{h || "아이디"} 으로 친구들이 찾아와요</p></> : <CheckField state={mb.bad || (mb.text.length === 4 && !mb.mbti) ? "bad" : mb.mbti ? "ok" : null} message={mb.bad || (mb.text.length === 4 && !mb.mbti) ? MBTI_ERROR : null}>
         <input ref={input} className={s.input} value={mb.text} onChange={e => setMbtiText(mbtiInput(e.target.value).text)} maxLength={4} autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="done" name="mbti" aria-label="MBTI" placeholder="INFP" />
       </CheckField>}
       {error ? <p className={s.error} role="alert">{error}</p> : null}
       <button className={cx(s.cta, s.press)} type="submit" disabled={!can || busy} data-signup-next>다음</button>
       {step === 2 ? <button className={s.link} type="button" disabled={busy} onClick={() => void submit(null)} data-signup-skip>건너뛰기</button> : null}
-      {needsConsent ? <Clickwrap /> : null}
+      {step === 0 && !consented ? <ConsentNote /> : null}
     </form>
   </div></section>;
 }
@@ -334,17 +348,3 @@ export function Layer({ label, onClose, children }: { label: string; onClose: ()
   </section>;
 }
 
-/* ---------- 끝낸 뒤 한 번만 뜨는 아래 시트(11.7): 「이제 친구에게 물어볼 차례예요」 + 3칸 사다리 · 「물어보기」(공유 시트) · 「나중에」 ---------- */
-const LADDER = [["친구 답 17개", "싱크로율"], ["51개", "영역별 비교"], ["85개", "남이 본 나 이름과 전체 비교"]] as const;
-export function AskSheet({ onAsk, onLater }: { onAsk: () => void; onLater: () => void }) {
-  return <div className={s.sheetBack} onClick={onLater} data-ask-sheet-back>
-    <section className={s.askSheet} role="dialog" aria-label="친구에게 물어보기" onClick={e => e.stopPropagation()} data-ask-sheet>
-      <h2 className={s.qtitle}>이제 친구에게 물어볼 차례예요</h2>
-      <ol className={s.ladder}>{LADDER.map(([n, what]) => <li key={n}><b>{n}</b><span>{what}</span></li>)}</ol>
-      <div className={s.actions}>
-        <button className={cx(s.cta, s.press)} type="button" onClick={onAsk} data-ask-sheet-ask>물어보기</button>
-        <button className={s.link} type="button" onClick={onLater} data-ask-sheet-later>나중에</button>
-      </div>
-    </section>
-  </div>;
-}

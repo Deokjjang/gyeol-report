@@ -3,8 +3,8 @@ import { createSupabaseServerClient } from "../db/supabaseServer";
 import { HIDDEN_FACETS, QUESTION_BY_ID } from "../../data/mirror/questions";
 import type { Answer, Closeness, Level, MeasureSnapshot } from "./measure";
 import { TOO_FAST_ROUND_MS, type BoardSession, type FriendRow } from "./friend";
-import type { Report, Stage } from "./report";
-import type { MirrorProfile, MirrorStore, SaveProfileResult, SelfState } from "./api";
+import type { Stage } from "./report";
+import type { MirrorProfile, MirrorStore, SaveProfileResult, SelfState, StoredIssue } from "./api";
 
 /** 「남이 본 나」 v2 저장소(service_role, 서버 전용). 표는 supabase/migrations/20261127120000_mirror_core.sql. */
 export function createMirrorStore(): MirrorStore | null {
@@ -117,13 +117,14 @@ export function createMirrorStore(): MirrorStore | null {
       return !error && (data as { ok?: boolean } | null)?.ok === true;
     },
 
-    async issues(userId) {
-      const { data, error } = await db.from("mirror_report_issues").select("issue_no,issued_at,stage,report").eq("owner_id", userId).order("issue_no");
+    async lastIssue(userId) {
+      const { data, error } = await db.from("mirror_report_issues").select("issue_no,issued_at,stage,report").eq("owner_id", userId).order("issue_no", { ascending: false }).limit(1);
       if (error) throw new Error("MIRROR_ISSUES_READ");
-      return (data ?? []).map(r => ({ issueNo: Number(r.issue_no), issuedAt: String(r.issued_at), stage: r.stage as Stage, report: r.report as Report }));
+      const r = data?.[0];
+      return r ? { issueNo: Number(r.issue_no), issuedAt: String(r.issued_at), stage: r.stage as Stage, report: r.report as StoredIssue["report"] } : null;
     },
     async publishIssue(userId, issueNo, stage, report, snapshot: MeasureSnapshot) {
-      // 스냅샷은 호와 같은 트랜잭션에서 만든다(번호 경쟁에서 진 요청은 스냅샷을 남기지 않는다).
+      // 스냅샷은 내부 기록과 같은 트랜잭션에서 만든다(번호 경쟁에서 진 요청은 스냅샷을 남기지 않는다).
       const { data, error } = await db.rpc("mirror_issue_report", { p_owner: userId, p_issue_no: issueNo, p_stage: stage, p_attempt: snapshot.attempt, p_schema: snapshot.schema, p_snapshot: snapshot, p_report: report });
       return !error && (data as { ok?: boolean } | null)?.ok === true;
     },
@@ -204,9 +205,9 @@ export function createMirrorStore(): MirrorStore | null {
     async board(ownerId): Promise<BoardSession[]> {
       const { data, error } = await db.rpc("mirror_owner_board", { p_owner: ownerId, p_fast_ms: TOO_FAST_ROUND_MS });
       if (error || !Array.isArray(data)) throw new Error("MIRROR_BOARD_READ");
-      type Raw = { id: string; closeness: Closeness; galaxySeed: number; words: number[] | null; endedAt: string | null; ownerDevice: boolean; void: boolean; answers: [string, number, number | null][] };
+      type Raw = { id: string; closeness: Closeness; galaxySeed: number; rounds: number | null; words: number[] | null; endedAt: string | null; ownerDevice: boolean; void: boolean; answers: [string, number, number | null][] };
       return (data as Raw[]).filter(s => !s.void).map(s => ({
-        id: s.id, closeness: s.closeness, ownerDevice: s.ownerDevice === true, galaxySeed: Number(s.galaxySeed), words: s.words ?? null, endedAt: s.endedAt ?? null, asked: s.answers.length,
+        id: s.id, closeness: s.closeness, ownerDevice: s.ownerDevice === true, galaxySeed: Number(s.galaxySeed), words: s.words ?? null, endedAt: s.endedAt ?? null, asked: s.answers.length, rounds: Number(s.rounds ?? 0),
         answers: s.answers.filter(([id, v]) => QUESTION_BY_ID.get(id)?.version === v).map(([questionId, version, level]) => ({ questionId, version, level: level as Level | null })),
       }));
     },

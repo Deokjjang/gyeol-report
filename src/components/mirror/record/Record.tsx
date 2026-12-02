@@ -1,82 +1,216 @@
 "use client";
 /**
- * 기록(SPEC 「기록과 결 보고서」): 위에서 아래로 내려 읽는 결과지. 맨 위 진행 고리(비교 분석이 열리면 사라짐) → 호 머리 · 이름 두 개 → 10꼭지 → 근거 모두 보기 → 선반.
- * 수치(진행 고리 · 싱크로율)는 지금 값, 글은 고른 호에 고정된 값. 보고서 안 공유(요약 · 장면 카드)와 맨 아래 「물어보기」는 뺐다(11.10 — 공유는 하늘의 「물어보기」 하나). 글자 · 문장은 보고서 그대로(8.3) — 이 화면은 보이는 모양(글자 단계 28 / 17 / 15 · 줄간격 1.6 · 단락 24 · 표 칸 12)만 정한다. 선반 = 결 보고서 묶음 + 기존 서재 책(원본 · 주소 · 권한 그대로, 표지는 임시 단색 카드).
+ * 기록 = 결 리포트 결과지(REDESIGN-03): A 머리 · (혼자면 G) · B 요약 · C 20개 지표(근거 보기 접힘) · D MBTI 표 · E 지도 · 유머 · F 조하리 · (17부터 G) · H 다리 카드.
+ * 모델은 서버가 만든 ResultSheet 하나(src/lib/mirror/report.ts) — 글 출력(sheetToText)과 같은 값을 그린다. 화면은 보이는 모양만 정한다.
+ * 글자 단계 28 / 17 / 15 / 13 · 줄간격 1.6 · 색 · 둥근 값은 mirror.module.css .root 토큰 변수만. 지난 호 목록 · 선반 · 「더 깊은 리포트」는 없앴다(R4 답: 셋 다 빼기).
+ * 실시간 현황판(v3 4.1): 열 때마다 지금 반영된 값. 호 · 발행일 · 날짜는 화면에 없다.
  */
-import { startTransition, useEffect, useState } from "react";
-import type { ShelfBook } from "../../../lib/library/shelf";
-import type { Report, Section } from "../../../lib/mirror/report";
-import { startLibraryHome } from "../../account/LibraryHome";
+import { startTransition, useEffect, useState, type ReactNode } from "react";
+import {
+  chipText, distText, headLine, HIDDEN_LOCKED, mbtiCellText, NEXT_TITLE, nextLeftText, PENDING_LINE,
+  type Chip, type Indicator, type MapView, type Pair, type ResultSheet,
+} from "../../../lib/mirror/report";
 import { mirrorApi } from "../client";
 import { StateView } from "../screens";
 import r from "./record.module.css";
 
-type RecordData = { issues: { no: number; date: string; stage: string }[]; report: Report | null; live: { remaining: number; full: boolean; answers: number; agreement: number | null; people: number } };
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
-const ymd = (iso: string) => { const d = new Date(Date.parse(iso) + 9 * 3_600_000); return `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, "0")}.${String(d.getUTCDate()).padStart(2, "0")}`; };
+const BALANCED = "균형 · ";
 
-export function Record() {
-  const [data, setData] = useState<RecordData | null>(null), [no, setNo] = useState<number | null>(null), [error, setError] = useState(""), [books, setBooks] = useState<ShelfBook[] | null>(null), [retry, setRetry] = useState(0);
+export const ShareGlyph = () => <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8v10M6.2 6.4 10 2.8l3.8 3.6M4.2 10.4v5.2c0 .9.7 1.6 1.6 1.6h8.4c.9 0 1.6-.7 1.6-1.6v-5.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+
+export function Record({ onShare }: { onShare: () => void }) {
+  const [sheet, setSheet] = useState<ResultSheet | null | undefined>(undefined), [error, setError] = useState(""), [retry, setRetry] = useState(0);
   useEffect(() => {
     let live = true;
-    // 보고서 그리기는 끊어 가며(startTransition) — 기록을 여는 카메라 연출 중에 긴 프레임이 생기지 않게(REDESIGN-01 1.9).
-    void mirrorApi<RecordData>("record", { query: no ? `?no=${no}` : "" }).then(x => { if (!live) return; if (x.ok) startTransition(() => { setError(""); setData(x.data); }); else setError(x.data.error ?? "불러오지 못했어요."); });
+    // 그리기는 끊어 가며(startTransition) — 기록을 여는 카메라 연출 중에 긴 프레임이 생기지 않게(REDESIGN-01 1.9).
+    void mirrorApi<{ sheet: ResultSheet | null }>("record").then(x => { if (!live) return; if (x.ok) startTransition(() => { setError(""); setSheet(x.data.sheet); }); else setError(x.data.error ?? "불러오지 못했어요."); });
     return () => { live = false; };
-  }, [no, retry]);
-  useEffect(() => { let live = true; void startLibraryHome().then(x => { if (live) startTransition(() => setBooks(x.data?.books ?? [])); }); return () => { live = false; }; }, []);
+  }, [retry]);
   if (error) return <div role="alert"><StateView name="record-error" line={error} action={{ label: "다시 불러오기", onClick: () => setRetry(x => x + 1) }} /></div>;
-  if (!data) return <p className={r.loading} role="status" data-record-loading>불러오는 중</p>;
-  const rep = data.report, L = data.live, done = Math.max(0, 85 - L.remaining);
-  return <div className={r.record} data-record={rep?.issueNo ?? 0}>
-    {!L.full ? <div className={r.ring} data-progress-ring={L.remaining}>
-      <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" className={r.track} /><circle cx="22" cy="22" r="19" className={r.fill} style={{ strokeDasharray: `${(done / 85) * 119.4} 119.4` }} /></svg>
-      <span>비교 분석까지 {L.remaining}개</span>
-    </div> : null}
-    {rep ? <>
-      <header className={r.head}>
-        <p className={r.issue} data-issue-head>결 보고서 {rep.issueNo}호 · No. {rep.code} · {ymd(rep.date)}{rep.people ? ` · ${rep.people}명의 눈` : ""}{rep.agreement !== null ? ` · 싱크로율 ${rep.agreement}%` : ""}</p>
-        <div className={r.names}>
-          <p><small>내가 본 나</small><b data-name-self>{rep.names.self}</b></p>
-          <p><small>남이 본 나</small>{rep.names.others ? <b data-name-others>{rep.names.others}</b> : <span>친구 답이 85개 모이면 열려요.</span>}</p>
-        </div>
-      </header>
-      {rep.sections.map(s => <SectionView key={s.key} s={s} />)}
-      {rep.held.length ? <p className={r.held} data-held>지난 호와 같음 · {rep.held.join(" · ")}</p> : null}
-      <details className={r.evidence} data-evidence>
-        <summary>근거 모두 보기</summary>
-        <table><thead><tr><th /><th>나</th><th>남</th><th>답</th></tr></thead>
-          <tbody>{rep.evidence.rows.map(x => <tr key={x.name}><th>{x.name}</th><td>{x.self ?? "-"}%</td><td>{x.others === null ? "–" : `${x.others}%`}</td><td>{x.answers}</td></tr>)}</tbody></table>
-        <p className={r.sub}>답한 사람 {rep.evidence.people}명{rep.evidence.byCloseness.length ? ` · ${rep.evidence.byCloseness.map(c => `${c.label} ${c.count}`).join(" · ")}` : ""}</p>
-      </details>
-    </> : null}
-    {data.issues.length > 1 ? <nav className={r.issues} aria-label="지난 호">{data.issues.map(i => <button key={i.no} type="button" className={cx(r.chip, rep?.issueNo === i.no && r.chipOn)} onClick={() => setNo(i.no)} data-issue={i.no}>{i.no}호 · {ymd(i.date)}</button>)}</nav> : null}
-    <section className={r.shelf} aria-label="선반" data-shelf>
-      <div className={r.books}>
-        {data.issues.length ? <button type="button" className={cx(r.cover, r.coverGyeol)} onClick={() => setNo(data.issues[0].no)} data-shelf-gyeol><b>결 보고서</b><small>{data.issues.length}호까지</small></button> : null}
-        {(books ?? []).filter(b => b.href).map(b => <a key={b.reportId} className={r.cover} href={b.href!} style={{ background: b.coverColor, color: b.ink }} data-token-skip="book-cover" data-shelf-book={b.reportId}><b>{b.title}</b><small>{b.publishedAt ? ymd(b.publishedAt) : ""}</small></a>)}
+  if (sheet === undefined) return <p className={r.loading} role="status" data-record-loading>불러오는 중</p>;
+  if (sheet === null) return <p className={r.loading} data-record-empty>내 질문을 다 답하면 결과지가 열려요.</p>;
+  const s = sheet, h = s.head;
+  return <div className={r.record} data-record data-sheet-stage={s.stage}>
+    {/* A. 머리 */}
+    <header className={r.head} data-sheet-head>
+      <h2 className={r.title}>{h.name}의 결 리포트</h2>
+      <div className={r.nums}>
+        <div className={r.num} data-num="agreement">{h.agreement !== null ? <b>{h.agreement}%</b> : <span className={r.numWait}>친구 답 17개면 열려요</span>}<small>싱크로율</small></div>
+        <div className={r.num} data-num="friends"><b>{h.friends}명</b><small>친구</small></div>
+        <div className={r.num} data-num="answers"><b>{h.answers}개</b><small>친구 답</small></div>
       </div>
-      <a className={r.deeper} href="/products" data-deeper>더 깊은 리포트 ›</a>
+      {/* 반영을 기다리는 친구 답(4.1 · 5장): 숫자 칸 바로 아래 한 줄 — 공유를 부르는 줄이기도 하다. */}
+      {h.pending ? <p className={r.pending} data-pending-line>{PENDING_LINE}</p> : null}
+      <p className={r.sub} data-head-line>{headLine(s)}</p>
+    </header>
+    {s.next?.top ? <Next s={s} onShare={onShare} /> : null}
+
+    {/* B. 요약 */}
+    <section className={r.card} data-sheet-summary>
+      <Row label="대표 결"><Chips list={s.summary.top} /></Row>
+      {s.summary.topOthers ? <Row label="친구들이 본 대표 결"><Chips list={s.summary.topOthers} /></Row> : null}
+      {s.summary.types.length ? <Row label="유형"><div className={r.chips}>{s.summary.types.map(t => <span key={t.label} className={r.typeChip} data-type-chip={t.label}><small>{t.label}</small>{t.value}</span>)}</div></Row> : null}
+      {s.summary.words ? <Row label="친구들이 가장 많이 고른 말">{s.summary.words.length ? <Chips list={s.summary.words} /> : <p className={r.sub}>아직 고른 말이 없어요</p>}</Row> : null}
+      {s.summary.split ? <Row label="가장 크게 갈린 3개">{s.summary.split.length ? <Pairs list={s.summary.split} /> : <p className={r.sub}>20점 넘게 갈린 면이 없어요</p>}</Row> : null}
+      {s.summary.same ? <Row label="가장 같게 본 3개">{s.summary.same.length ? <Pairs list={s.summary.same} /> : <p className={r.sub}>같게 본 면이 아직 없어요</p>}</Row> : null}
+      <div className={r.names}>
+        {s.summary.names.self ? <p data-name-self>내가 본 나 — {s.summary.names.self}</p> : null}
+        {s.summary.names.others ? <p data-name-others>남이 본 나 — {s.summary.names.others}</p> : null}
+      </div>
+    </section>
+
+    {/* C. 20개 지표 */}
+    <section className={r.part} data-sheet-indicators>
+      <h3>20개 지표</h3>
+      {groups(s.indicators).map(([g, list]) => <div key={g} className={r.group} data-group={g}>
+        <h4>{g}</h4>
+        {list.map(x => <IndicatorView key={x.facet} x={x} />)}
+      </div>)}
+    </section>
+
+    {/* D. MBTI */}
+    <section className={r.part} data-sheet-mbti>
+      <h3>MBTI 비교</h3>
+      <table className={r.table}>
+        <thead><tr><th /><th>입력</th><th>내 답</th>{s.mbti.friendsOpen ? <th>친구 답</th> : null}</tr></thead>
+        <tbody>{s.mbti.rows.map(row => <tr key={row.axis} data-mbti-row={row.axis}>
+          <th>{row.axis}</th><td>{row.input ?? "—"}</td><td>{row.self ? mbtiCellText(row.self) : "-"}</td>{s.mbti.friendsOpen ? <td>{row.others ? mbtiCellText(row.others) : "-"}</td> : null}
+        </tr>)}</tbody>
+      </table>
+      <div className={r.mbtiBig} data-mbti-big>
+        <p><small>입력</small><b>{s.mbti.input ?? "—"}</b></p>
+        <p><small>내 답</small><b>{s.mbti.self ?? "-"}</b></p>
+        {s.mbti.others ? <p><small>친구</small><b>{s.mbti.others}</b></p> : null}
+      </div>
+      <p className={r.sub} data-mbti-note>{s.mbti.note}</p>
+    </section>
+
+    {/* E. 지도 · 유머 */}
+    <section className={r.part} data-sheet-maps>
+      <h3>지도</h3>
+      <MapBox title="가까운 관계" m={s.maps.attach} />
+      <MapBox title="나만 아는 나" m={s.maps.focus} />
+      <div className={r.humor} data-humor>
+        <h4>유머{s.humor.style ? <em className={r.chip}>{s.humor.style}</em> : null}{s.humor.othersStyle ? <em className={r.chip}>친구 {s.humor.othersStyle}</em> : null}</h4>
+        {s.humor.bars.map(b => <div key={b.facet} className={r.humorRow}>
+          <span className={r.humorName}>{b.name}</span>
+          <Bar low={b.low} high={b.high} self={b.self} others={b.others} />
+        </div>)}
+      </div>
+    </section>
+
+    {/* F. 조하리 */}
+    {s.johari ? <section className={r.part} data-sheet-johari>
+      <h3>낱말 격자</h3>
+      <div className={r.johari}>
+        <JCell title="열린 나" list={s.johari.open} />
+        <JCell title="나만 모르는 나" list={s.johari.blind} />
+        <JCell title="나만 아는 나" list={s.johari.hidden} />
+        <div className={r.jcell} data-johari="아직 모르는 나"><h4>아직 모르는 나</h4><div className={r.chips}>{s.johari.unknown.map(w => <span key={w} className={r.dim}>{w}</span>)}</div></div>
+      </div>
+    </section> : null}
+
+    {s.next && !s.next.top ? <Next s={s} onShare={onShare} /> : null}
+
+    {/* H. 다리 카드 */}
+    <section className={cx(r.card, r.bridge)} data-sheet-bridge>
+      <p className={r.bridgeTitle}>{s.bridge.title}</p>
+      <p className={r.body}>{s.bridge.line}</p>
+      <a className={r.bridgeBtn} href={s.bridge.href} data-bridge>{s.bridge.button}</a>
     </section>
   </div>;
 }
 
-function SectionView({ s }: { s: Section }) {
-  return <section className={r.section} data-section={s.key}>
-    <h3>{s.title}{s.label ? <em>{s.label}</em> : null}</h3>
-    {s.bars ? <div className={r.bars}>{s.bars.map(b => <div key={b.name} className={r.bar}>
-      <span className={r.barName}>{b.name}</span>
-      <div className={r.barTrack} aria-label={`${b.name} 나 ${b.self ?? "-"}%${b.others !== null ? `, 남 ${b.others}%` : ""}`}>
-        {b.self !== null ? <i className={r.me} style={{ left: `${b.self}%` }} /> : null}
-        {b.others !== null ? <i className={r.them} style={{ left: `${b.others}%` }} /> : null}
+function groups(list: readonly Indicator[]): [string, Indicator[]][] {
+  const out: [string, Indicator[]][] = [];
+  for (const x of list) { const last = out.at(-1); if (last && last[0] === x.group) last[1].push(x); else out.push([x.group, [x]]); }
+  return out;
+}
+const Row = ({ label, children }: { label: string; children: ReactNode }) => <div className={r.row}><p className={r.rowLabel}>{label}</p>{children}</div>;
+const Chips = ({ list }: { list: readonly Chip[] }) => <div className={r.chips}>{list.map(c => <span key={c.label} className={cx(r.chip, c.mine && r.chipMine)}>{chipText(c)}</span>)}</div>;
+const Pairs = ({ list }: { list: readonly Pair[] }) => <ul className={r.pairs}>{list.map(x => <li key={x.facet}><b>{x.name}</b><span>○ 나 {x.self}</span><span>● 친구 {x.others}</span></li>)}</ul>;
+
+/** 1장 표기: 「균형」은 칩, 나머지는 「사람 속에서 충전 74%」. */
+function LeanText({ label, balanced }: { label: string; balanced: boolean }) {
+  return balanced ? <><em className={r.chip}>균형</em>{label.slice(BALANCED.length)}</> : <>{label}</>;
+}
+
+/** 막대: 양 끝 극 이름 · 가운데 50 눈금 · ○ 나 · ● 친구들. */
+function Bar({ low, high, self, others }: { low: string; high: string; self: number | null; others: number | null }) {
+  return <div className={r.bar}>
+    <div className={r.track} aria-hidden="true">
+      <i className={r.tick} />
+      {self !== null ? <i className={r.me} style={{ left: `${self}%` }} /> : null}
+      {others !== null ? <i className={r.them} style={{ left: `${others}%` }} /> : null}
+    </div>
+    <div className={r.ends}><span>{low}</span><span>{high}</span></div>
+  </div>;
+}
+
+function IndicatorView({ x }: { x: Indicator }) {
+  return <article className={r.ind} data-indicator={x.facet}>
+    <header className={r.indHead}>
+      <b>{x.name}</b>
+      {x.chip && !x.selfBalanced ? <em className={r.chip} data-type={x.facet}>{x.chip}</em> : null}
+    </header>
+    <Bar low={x.low} high={x.high} self={x.self} others={x.others} />
+    <p className={r.values}>
+      <span>○ 나 {x.selfLabel ? <LeanText label={x.selfLabel} balanced={x.selfBalanced} /> : "-"}</span>
+      {x.othersLabel ? <span>● 친구 <LeanText label={x.othersLabel} balanced={x.othersBalanced} />{x.othersChip && !x.othersBalanced ? <em className={r.chip}>{x.othersChip}</em> : null}</span> : null}
+    </p>
+    {x.lines.map(t => <p key={t} className={r.body}>{t}</p>)}
+    {x.mine.length || x.friends ? <details className={r.why} data-why={x.facet}>
+      <summary>근거 보기</summary>
+      <div className={r.whyBody}>
+        {x.mine.length ? <>
+          <p className={r.whyLabel}>내 답</p>
+          <ul className={r.answers}>{x.mine.map(m => <li key={m.situation}><span>{m.situation}</span><b>→ {m.pick} · {m.strong ? "확실히" : "조금"}</b></li>)}</ul>
+          {x.mineFact ? <p className={r.fact} data-fact="mine">{x.mineFact}</p> : null}
+        </> : null}
+        {x.friends ? <>
+          <p className={r.whyLabel}>친구 답</p>
+          <ul className={r.answers}>{x.friends.map(it => <li key={it.situation} data-dist={it.dist ? "open" : "held"}>
+            <span>{it.situation}</span>
+            {it.dist ? <div className={r.dist}>
+              <p className={r.ab}><small>A</small>{it.a}</p><p className={r.ab}><small>B</small>{it.b}</p>
+              <div className={r.cells}>{(["확실히 A", "조금 A", "조금 B", "확실히 B"] as const).map((k, i) => <p key={k}><b>{it.dist![i]}</b><small>{k}</small></p>)}</div>
+            </div> : <p className={r.sub}>{distText(it)}</p>}
+          </li>)}</ul>
+          {x.friendFact ? <p className={r.fact} data-fact="friends">{x.friendFact}</p> : null}
+        </> : null}
       </div>
-      <span className={r.barNum}>○ {b.self ?? "-"}%{b.others !== null ? ` · ● ${b.others}%` : ""}</span>
-    </div>)}</div> : null}
-    {s.head ? <p className={r.lead}>{s.head}</p> : null}
-    {s.scenes?.map(x => <p key={x} className={r.scene}>{x}</p>)}
-    {s.body?.map(x => <p key={x} className={r.body}>{x}</p>)}
-    {s.rows ? <table className={r.table}><tbody>{s.rows.map((row, i) => <tr key={i}>{row.cells.map((c, j) => i === 0 ? <th key={j}>{c}</th> : <td key={j}>{c}</td>)}</tr>)}</tbody></table> : null}
-    {s.lists?.map(l => <p key={l.label} className={r.item}><b>{l.label}</b>{l.text ? ` ${l.text}` : ""}</p>)}
-    {s.tip ? <p className={r.tip}>{s.tip}</p> : null}
-    {s.note ? <p className={r.note}>{s.note}</p> : null}
+    </details> : null}
+  </article>;
+}
+
+/** 2×2 지도: 칸 이름(2.2 표) · 가운데 띠(40~59 = M, 「~에 가까움」 · 「가운데」) · ○ 나 · ● 친구들. 가로 = 첫 면, 세로 = 둘째 면(위가 높음). */
+function MapBox({ title, m }: { title: string; m: MapView | null }) {
+  if (!m) return <div className={r.map} data-map={title}><h4>{title}</h4><p className={r.sub}>{HIDDEN_LOCKED}</p></div>;
+  return <div className={r.map} data-map={title}>
+    <h4>{title}{m.selfType ? <em className={r.chip}>{m.selfType}</em> : null}{m.othersType ? <em className={r.chip}>친구 {m.othersType}</em> : null}</h4>
+    <div className={r.plane} aria-label={`${title} 지도`}>
+      <i className={r.bandX} /><i className={r.bandY} />
+      <span className={cx(r.q, r.qLH)}>{m.cells.LH}</span><span className={cx(r.q, r.qHH)}>{m.cells.HH}</span>
+      <span className={cx(r.q, r.qLL)}>{m.cells.LL}</span><span className={cx(r.q, r.qHL)}>{m.cells.HL}</span>
+      {m.self ? <i className={r.me} style={{ left: `${m.self.x}%`, top: `${100 - m.self.y}%` }} /> : null}
+      {m.others ? <i className={r.them} style={{ left: `${m.others.x}%`, top: `${100 - m.others.y}%` }} /> : null}
+    </div>
+    <p className={r.axis}><span>가로 {m.x.name}: {m.x.low} → {m.x.high}</span><span>세로 {m.y.name}: {m.y.low} → {m.y.high}</span></p>
+  </div>;
+}
+
+function JCell({ title, list }: { title: string; list: readonly Chip[] }) {
+  return <div className={r.jcell} data-johari={title}><h4>{title}</h4>{list.length ? <Chips list={list} /> : <p className={r.sub}>없음</p>}</div>;
+}
+
+/** G. 다음에 열리는 것: 사다리 3칸(지금 단계 켬) · 남은 답 수 · 「공유하기」(공유 시트). */
+function Next({ s, onShare }: { s: ResultSheet; onShare: () => void }) {
+  const n = s.next!;
+  return <section className={r.card} data-sheet-next={n.top ? "top" : "bottom"}>
+    <p className={r.bridgeTitle}>{NEXT_TITLE}</p>
+    <ol className={r.ladder}>{n.steps.map(x => <li key={x.at} className={cx(x.open && r.on)} data-step={x.at} data-open={x.open ? "1" : "0"}><b>친구 답 {x.at}개</b><span>{x.label}</span></li>)}</ol>
+    <p className={r.sub} data-next-left>{nextLeftText(n)}</p>
+    <button type="button" className={r.share} onClick={onShare} data-sheet-share><ShareGlyph />공유하기</button>
   </section>;
 }
