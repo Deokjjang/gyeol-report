@@ -13,6 +13,7 @@ import { plainGrade } from "@/lib/brief/cards/features";
 import { FACET_TEXT, FACET_IDS, WORDS, type FacetId } from "../measure/snapshot";
 import type { MeasureReading } from "../measure/read";
 import type { Area, CardDraft, CardScene, Strength } from "./types";
+import { withJosa } from "../josa";
 import MEASURE_LINES from "@/data/paid/measure-lines.json";
 
 const AREA_OF: Readonly<Partial<Record<Domain, Area>>> = { work: "work", money: "money", love: "love", relationships: "rel", alone: "mind" };
@@ -92,7 +93,7 @@ export function ziweiDrafts(chart: ZiweiChart, zk: ZiweiKnowledge, version: stri
     if (!e) continue;
     out.push({
       lens: "ziwei", key: `zw:mutagen:${mu.mutagen}:${mu.palace}`, name: `${e.easyName} · ${p?.easyName ?? PALACE_NAMES[mu.palace].ko}`,
-      where: `태어난 해의 ${e.easyName}이 ${PALACE_NAMES[mu.palace].ko}(${STAR_NAMES[mu.star].ko})에`, basis: { mutagen: mu.mutagen, star: mu.star, palace: mu.palace, schoolVariant: mu.schoolVariant },
+      where: `태어난 해의 ${withJosa(e.easyName, "이/가")} ${PALACE_NAMES[mu.palace].ko}(${STAR_NAMES[mu.star].ko})에`, basis: { mutagen: mu.mutagen, star: mu.star, palace: mu.palace, schoolVariant: mu.schoolVariant },
       tags: {}, strength: "medium", salience: 1.5, meaning: e.meaning, image: e.image, good: [e.forYou.base, ...e.strengths].slice(0, 3), overuse: [...e.overuse].slice(0, 2),
       scenes: {}, source: { db: "knowledge-v5/ziwei", version },
     });

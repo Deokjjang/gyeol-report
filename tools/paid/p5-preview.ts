@@ -20,6 +20,7 @@ import { buildWriterInput } from "@/lib/paid/prompt";
 import { resultSheet } from "@/lib/paid/sheet";
 import { writerKnowledge } from "@/lib/writer/publish";
 import { mockManuscript } from "./run";
+import { firmContra, inputChecks } from "@/lib/paid/textChecks";
 import { worstCost } from "../llm/budget";
 
 const asOf = process.argv[2] ?? "2026-12-02";
@@ -33,10 +34,12 @@ type Payload = { person: Record<string, unknown>; firm: { topic: string; side: s
 
 function render(title: string, m: PersonMaterial, plan: readonly ChapterPlan[], input: ReturnType<typeof buildWriterInput>, facts: readonly string[], maxTokens: number): string {
   const p = input.payload as Payload, worst = worstCost({ provider: "anthropic", model: SETTINGS.C4.model, system: input.system, user: input.user, maxOutputTokens: maxTokens });
-  const mock = checkBook(mockManuscript(plan), m, plan);
+  const mock = checkBook(mockManuscript(plan), m, plan), pre = inputChecks(input.payload, firmContra(m));
   const L = [`# ${title}`, "", `- 기준일 ${asOf} · 장 ${plan.length} · 카드 ${m.cards.length}(검수 전 ${m.cards.filter(c => c.draft).length}) · 판정 ${m.judgements.length}`,
     `- 작가 입력: 지침 ${input.system.length.toLocaleString()}자 + 재료 ${input.user.length.toLocaleString()}자 · 출력 한도 ${maxTokens.toLocaleString()} · **권당 최악 $${worst.toFixed(3)}**`,
-    `- 가짜 원고(받은 id만 인용) 검사 후보 ${mock.blocking}${Object.keys(mock.byId).length ? ` ${JSON.stringify(mock.byId)}` : ""} — 계획 · 검사 흐름 확인용`, "",
+    `- 가짜 원고(받은 id만 인용) 검사 후보 ${mock.blocking}${Object.keys(mock.byId).length ? ` ${JSON.stringify(mock.byId)}` : ""} — 계획 · 검사 흐름 확인용`,
+    `- 작가 입력 검사(C24 간지 조사 · C25 확실한 결 반대 · F3 상대 시간 · 시각): ${pre.length ? pre.map(f => `${f.id} ${f.path} ${f.detail}`).join(" / ") : "0"}`,
+    `- F2로 뺀 문장: ${input.dropped.length ? input.dropped.map(d => `${d.where}(${d.topic}) 「${d.text}」`).join(" / ") : "없음"}`, "",
     `- 사람: ${JSON.stringify(p.person)}`, `- 확실한 결(firm): ${p.firm.map(f => `${f.topic}(${f.side})`).join(" · ") || "없음"}`, `- 조심할 주제(careful): ${p.careful.map(c => `${c.topic}[${c.why}]`).join(" · ") || "없음"}`, ""];
   if (facts.length) L.push("## 코드가 그리는 사실 표", "", ...facts, "");
   for (const ch of p.chapters) {

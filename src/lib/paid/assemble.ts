@@ -2,6 +2,8 @@
  * paid v1 인물 재료 모으기(결정론, 호출 0): 시간 모듈 → 원국 · 명반 · 측정 읽기 → 렌즈별 카드 후보 → 교차 판정 → 카드 고르기 · id · 보충 글감.
  * 보충 글감(측정 40줄 · 지식 보충)은 덕짱 검수 전이라 카드에 draft로 표시한다(S2 결정 5 — 생성에 쓰지 않음).
  */
+import { josa } from "./josa";
+import { koDate } from "./textChecks";
 import { collectFeatureHits } from "@/lib/brief/featureHits";
 import type { FeatureHit } from "@/lib/brief/featureTypes";
 import { loadKnowledge } from "@/lib/brief/knowledge";
@@ -32,8 +34,9 @@ import { isMidPct } from "./cards/build";
 import { fixText, isDraft } from "./review";
 import { splitSentences } from "@/lib/writer/safety/patterns";
 
-const eunNeun = (syl: string) => { const ch = syl.charCodeAt(syl.length - 1) - 0xac00; return ch >= 0 && ch < 11172 && ch % 28 ? "은" : "는"; };
-const iGa = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch < 11172 && ch % 28 ? "이" : "가"; };
+/** F1(S5-B 답): 조사는 josa.ts 한 곳에서(받침으로). */
+const eunNeun = (w: string) => josa(w, "은/는");
+const iGa = (w: string) => josa(w, "이/가");
 const TEN_GOD_KO: Readonly<Record<string, string>> = { 比肩: "비견", 劫財: "겁재", 食神: "식신", 傷官: "상관", 偏財: "편재", 正財: "정재", 偏官: "편관", 正官: "정관", 偏印: "편인", 正印: "정인" };
 /**
  * 대운 카드(명리 장 「지금 대운의 결」): 대운 천간의 십성(일간 기준) · 60간지 그림 + 대운 층 보충(그림자 · 장면). 지지(본기) 십성도 같이(S3 답 C).
@@ -53,12 +56,13 @@ export function dayunDrafts(m: Pick<PersonMaterial, "time" | "saju" | "person" |
   if (!dy.ok || !dy.current) return [];
   const cur = dy.current, next = dy.next;
   const dm = m.saju.pillars.day.stem as HeavenlyStem;
-  const when = (c: NonNullable<typeof next>) => (c.startKst ? c.startKst.slice(0, 10) : `${c.startRange!.earliestKst.slice(0, 10)}~${c.startRange!.latestKst.slice(0, 10)}`);
+  // F3(S5-B 답): 작가에게 가는 날짜는 「2027년 5월 10일」까지(시 · 분은 결과지 표에만).
+  const when = (c: NonNullable<typeof next>) => (c.startKst ? koDate(c.startKst) : `${koDate(c.startRange!.earliestKst)}~${koDate(c.startRange!.latestKst, false)}`);
   const card = (c: typeof cur, role: "current" | "next"): CardDraft => {
     const p = periodCard(dm, c.ganji, k, pk);
     const name = role === "current" ? `지금 대운 ${p.nm}(${TEN_GOD_KO[p.tg]} · ${TEN_GOD_KO[p.btg]})` : `다음 대운 ${p.nm}(${TEN_GOD_KO[p.tg]} · ${TEN_GOD_KO[p.btg]})`;
     const span = role === "current" ? `${c.startYear}~${c.endYear}년 대운 ${p.nm}${dy.transition ? `(${when(dy.transition.next)}에 끝남)` : ""}` : `${when(c)}부터 대운 ${p.nm}`;
-    return { lens: "myeongri", key: role === "current" ? `dayun:${c.ganji}` : `dayun:next:${c.ganji}`, name, where: `${span} — 일간에게 천간 ${p.nm[0]}${eunNeun(p.nm[0])} ${TEN_GOD_KO[p.tg]}, 지지 ${p.nm[1]}(본기)는 ${TEN_GOD_KO[p.btg]}`,
+    return { lens: "myeongri", key: role === "current" ? `dayun:${c.ganji}` : `dayun:next:${c.ganji}`, name, where: `${span} — 일간에게 천간 ${p.nm[0]}${eunNeun(p.nm[0])} ${TEN_GOD_KO[p.tg]}, 지지 ${p.nm[1]}(본기)${eunNeun(p.nm[1])} ${TEN_GOD_KO[p.btg]}`,
       basis: { ganji: c.ganji, role, tenGod: p.tg, branchMainStem: p.mainStem, branchTenGod: p.btg, startYear: c.startYear, endYear: c.endYear, ...(role === "current" && dy.transition ? { transition: { next: dy.transition.next.ganji, at: dy.transition.at, range: dy.transition.range, daysLeft: dy.transition.daysLeft } } : {}),
         ...(role === "current" && next && !dy.transition ? { next: { ganji: next.ganji, name: k.ganji.get(next.ganji)?.name ?? next.ganji, tenGod: TEN_GOD_KO[getTenGod(dm, next.ganji[0] as HeavenlyStem)], startYear: next.startYear } } : {}) },
       tags: {}, strength: "medium", salience: 1.8, meaning: (p.g?.imageLine ?? "").replace(/해$/, "시기"), image: p.g?.image ?? null, good: [], overuse: p.sup ? [p.sup.major.periodShadow] : [], scenes: p.scenes, ...(p.sup ? { review: [`paid:period:${p.tg}`] } : {}), source: { db: "knowledge-v5/timeline + paid/knowledge(period)", version: "paid-knowledge-v1" } };
@@ -166,7 +170,7 @@ export function groupNoneDrafts(saju: SajuCalcResult): CardDraft[] {
     // S4 답 E3: 숨어 있음 / 완전 없음 문장을 나눈다. 이번에는 뜻 · 좋은 면 · 숨음 줄만(과사용 · 장면은 다른 시선과 부딪쳐 싣지 않음).
     const definition = splitSentences(fixNone(e.meaning))[0] ?? fixNone(e.meaning);
     const hiddenText = hidden ? `겉으로 드러난 ${n} 글자에는 없고 지장간(${hiddenKo})에 숨어 있어, 조건이 맞을 때 꺼내 쓰는 힘입니다.` : null;
-    return [{ lens: "myeongri" as const, key: e.id, name: `${label} 없음${hidden ? "(속에 숨어 있음)" : ""}`, where: `드러난 ${n} 글자에 ${label}이 없음${hidden ? ` — 지장간(${hiddenKo})에는 있음` : " — 지장간에도 없음"}`, basis: { group: g, visible: 0, hidden, hiddenIn, ...(hiddenText ? { hiddenText } : {}) },
+    return [{ lens: "myeongri" as const, key: e.id, name: `${label} 없음${hidden ? "(속에 숨어 있음)" : ""}`, where: `드러난 ${n} 글자에 ${label}${iGa(label)} 없음${hidden ? ` — 지장간(${hiddenKo})에는 있음` : " — 지장간에도 없음"}`, basis: { group: g, visible: 0, hidden, hiddenIn, ...(hiddenText ? { hiddenText } : {}) },
       // R1(S4-r2 답): 숨어 있음이면 「좋은 면」(없을 때 좋은 점)을 쓰지 않는다 — 숨음 줄과 다리 지침만. R4: implies(약점 쪽 차원)는 반대 거르기에만.
       tags: {}, strength: "medium" as const, salience: 1.7, meaning: hidden ? `${definition} ${hiddenText}` : fixNone(e.meaning), image: null, good: hidden ? [] : [e.none, ...e.strengths].slice(0, 4).map(fixNone), overuse: [], scenes: {}, review: [`paid:ten-god-group-none:${g}`], source: { db: "paid/knowledge", version: "paid-knowledge-v1" } }]
       .map(c => ({ ...c, basis: { ...c.basis, implies: NONE_IMPLIES[g] ?? [], ...(hidden ? {} : { noneLine: fixNone(e.none) }) } }));
@@ -211,7 +215,7 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
     if (!el) return c;
     v5 = v5.filter(x => x !== el);
     const elName = el.name.replace(/\s*없음$/, ""), label = c.name.replace(/\s?없음.*$/, "");
-    return { ...c, name: `${c.name.replace(/(없음)/, `$1`)}(${elName} 없음)`, where: `${elName}${iGa(elName)} 없다 = ${dmName}에게 ${label}이 없다 — ${c.where}`, meaning: `${elName}${iGa(elName)} 없다는 건 ${dmName}에게 ${label}이 없다는 뜻입니다. ${c.meaning}`, tags: el.tags, basis: { ...c.basis, mergedElement: el.key } };
+    return { ...c, name: `${c.name.replace(/(없음)/, `$1`)}(${elName} 없음)`, where: `${elName}${iGa(elName)} 없다 = ${dmName}에게 ${label}${iGa(label)} 없다 — ${c.where}`, meaning: `${elName}${iGa(elName)} 없다는 건 ${dmName}에게 ${label}${iGa(label)} 없다는 뜻입니다. ${c.meaning}`, tags: el.tags, basis: { ...c.basis, mergedElement: el.key } };
   });
   const extraM = opts.extraMyeongri ? opts.extraMyeongri({ saju, person, hits, k }) : [];
   const mDrafts = [...v5, ...merged, ...dayun, ...extraM];

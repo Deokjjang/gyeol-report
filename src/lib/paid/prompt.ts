@@ -6,9 +6,10 @@ import { createHash } from "node:crypto";
 import type { PersonMaterial } from "./assemble";
 import { AREA_NAME, LENS_NAME, type PaidCard } from "./cards/types";
 import { CONTRA_TAG, carefulTopics, contraCards, firmJudgements, strongSelf, type ChapterPlan } from "./edit";
+import { contraHit, dropContra, firmContra } from "./textChecks";
 import type { Judgement } from "./judge";
 
-export const PAID_WRITER_PROMPT_VERSION = "paid-writer-v6";
+export const PAID_WRITER_PROMPT_VERSION = "paid-writer-v7";
 
 export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작가다. 입력은 사용자 메시지의 JSON 하나(이 사람 · 장 목록 · 장마다 질문 · 그 장 카드 · 그 장 판정)뿐이고, 입력에 없는 사실 · 연결은 만들지 않는다.
 
@@ -23,7 +24,7 @@ export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작�
 - 판정 sides의 「가운데(53)」는 그 시선이 어느 쪽으로도 기울지 않았다는 뜻이다. 그 시선을 한쪽 극으로 쓰지 않는다(카드 where의 「가운데」도 같다).
 - 카드에 hidden이 있으면(십성 묶음이 드러난 글자에 없음) 「겉으로 드러난 글자에는 없고 지장간에 숨어 있어, 조건이 맞을 때 꺼내 쓰는 힘」으로 쓰고 「아예 없다」고 쓰지 않는다.
 - 오행 · 십성의 「가장 많다 · 가장 적다 · 없다 · 가장 강하다」는 명리 장 notes의 사실 줄(드러난 글자 수 · 세기 순서) 그대로 쓴다. 수가 같으면 「화와 토가 셋씩」처럼 같다고 쓴다.
-- 대운 카드가 둘(지금 대운 · 다음 대운)이면 전환이 가깝다는 뜻이다. 두 대운을 같은 무게로 다루고, 전환 시각은 notes 그대로 쓴다. 한 대운만 길게 쓰고 다른 하나를 한 줄로 끝내지 않는다.
+- 대운 카드가 둘(지금 대운 · 다음 대운)이면 전환이 가깝다는 뜻이다. 두 대운을 같은 무게로 다루고, 전환 날짜는 notes 그대로 쓴다. 한 대운만 길게 쓰고 다른 하나를 한 줄로 끝내지 않는다.
 - 연애에서 상대(배우자 별)를 읽는 십성은 성별로 다르다: 남성은 재성, 여성은 관성. 카드에 없는 배우자 별 풀이(「이 대운에는 ~한 사람에게 끌린다」)를 만들지 않는다.
 - 「없음」 카드: 그 묶음에서 흔히 말하는 약점을 다른 시선이 반대로 말하면(예: 계획 · 기록이 뚜렷함) 약점으로 쓰지 않는다. 「타고난 몫은 없지만 ○○로 그 자리를 채워 왔다」로 잇는다.
 
@@ -75,25 +76,28 @@ export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작�
 type WCard = Record<string, unknown>;
 const KIND_KO: Readonly<Record<Judgement["kind"], string>> = { agree: "일치", split: "갈림", gap: "나와 남 차이", solo: "단독" };
 
-function cardFor(c: PaidCard, p: { part: "core" | string; omit?: readonly string[] }, useDraft: boolean, axisName: (axis: string) => string, notFor: readonly string[], careful: readonly string[]): WCard {
+/** F2(S5-B 답): 확실한 결의 반대 극을 말하는 문장 · 항목은 카드 글(뜻 · 그림 · 좋은 면 · 과사용 · 장면)에서 뺀다. 뺀 것은 dropped에 남긴다. */
+type Clean = { readonly text: (s: string, where: string) => string; readonly keep: (s: string, where: string) => boolean };
+function cardFor(c: PaidCard, p: { part: "core" | string; omit?: readonly string[] }, useDraft: boolean, axisName: (axis: string) => string, notFor: readonly string[], careful: readonly string[], cl: Clean): WCard {
   const part = p.part, text = !c.draft || useDraft;
   const base: WCard = { id: part === "core" ? c.id : `${c.id}.${part}`, from: typeof c.basis.fromName === "string" ? c.basis.fromName : LENS_NAME[c.lens], name: c.name, where: c.where };
   const avoid = [...new Set([...(c.suppress ?? []).map(axisName), ...notFor])];
   if (avoid.length) base.avoid = avoid;
   if (careful.length) base.careful = careful;
   if (part === "core") {
-    if (text && c.meaning) base.meaning = c.meaning;
-    if (text && c.image) base.image = `${c.image.metaphor} / ${c.image.visual}`;
-    const good = p.omit?.includes("noneLine") ? c.good.filter(g => g !== c.basis.noneLine) : c.good;
+    if (text && c.meaning) { const t = cl.text(c.meaning, `${c.id} 뜻`); if (t) base.meaning = t; }
+    if (text && c.image && cl.keep(`${c.image.metaphor} ${c.image.visual}`, `${c.id} 그림`)) base.image = `${c.image.metaphor} / ${c.image.visual}`;
+    const good = (p.omit?.includes("noneLine") ? c.good.filter(g => g !== c.basis.noneLine) : c.good).filter(g => cl.keep(g, `${c.id} 좋은 면`));
     if (text && good.length) base.good = good;
     if (Array.isArray(c.basis.glyphs) && c.basis.glyphs.length) base.glyph = (c.basis.glyphs as { pos: string; kind: string; char: string; name: string; image: string | null }[]).map(g => `${g.pos} ${g.kind} ${g.name}${g.image ? `: ${g.image}` : ""}`);
-    if (text && c.overuse.length && !p.omit?.includes("overuse")) base.overuse = c.overuse;
+    const overuse = c.overuse.filter(o => cl.keep(o, `${c.id} 과사용`));
+    if (text && overuse.length && !p.omit?.includes("overuse")) base.overuse = overuse;
     if (c.key.startsWith("dayun:") && c.basis.next) base.next = c.basis.next;
     if (c.basis.hidden === true) base.hidden = String(c.basis.hiddenText ?? "드러난 글자에는 없고 지장간에 숨어 있음");
     return base;
   }
-  const scenes = c.scenes[part as keyof PaidCard["scenes"]] ?? [];
-  if (text && scenes.length) base.scenes = scenes.map(s => s.broad ?? s.text);
+  const scenes = (c.scenes[part as keyof PaidCard["scenes"]] ?? []).map(s => s.broad ?? s.text).filter(t => cl.keep(t, `${c.id}.${part} 장면`));
+  if (text && scenes.length) base.scenes = scenes;
   base.area = AREA_NAME[part as keyof typeof AREA_NAME];
   return base;
 }
@@ -117,7 +121,7 @@ function consultJudgement(j: Judgement): WCard {
   return { id: j.id, kind: KIND_KO[j.kind], topic: j.axisName, ...(j.kind === "agree" || j.kind === "solo" ? { side: j.poleText[poles[0] ?? "+"] } : { sides: poles.map(p => j.poleText[p]) }), note: "숫자 · 시선 이름 없이 이 장의 장면과 행동으로만" };
 }
 
-export type WriterInput = { readonly system: string; readonly user: string; readonly hash: string; readonly payload: unknown };
+export type WriterInput = { readonly system: string; readonly user: string; readonly hash: string; readonly payload: unknown; /** F2로 뺀 문장(카드 · 칸 · 확실한 결 · 문장). */ readonly dropped: readonly { readonly where: string; readonly topic: string; readonly text: string }[] };
 export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[], opts: { readonly useDraft: boolean; readonly addendum?: string; readonly extra?: Readonly<Record<string, unknown>> }): WriterInput {
   const cardById = new Map(m.cards.map(c => [c.id, c]));
   const jById = new Map(m.judgements.map(j => [j.id, j]));
@@ -126,13 +130,18 @@ export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[]
   const firm = firmJudgements(m), contra = contraCards(m), careful = carefulTopics(m);
   const notFor = (id: string) => contra.filter(x => x.card === id).map(x => x.topic);
   const carefulFor = (c: PaidCard) => careful.filter(t => t.dims.some(d => Math.abs(c.tags[d] ?? 0) >= CONTRA_TAG)).map(t => t.topic);
+  const fc = firmContra(m), dropped: { where: string; topic: string; text: string }[] = [];
+  const cl: Clean = {
+    text: (t, where) => { const r = dropContra(t, fc); for (const d of r.dropped) dropped.push({ where, topic: contraHit(d, fc)!.fc.topic, text: d }); return r.text; },
+    keep: (t, where) => { const h = contraHit(t, fc); if (h) dropped.push({ where, topic: h.fc.topic, text: t }); return !h; },
+  };
   const payload = {
     person: { callName: m.person.callName, gender: m.person.gender === "MALE" ? "남성" : "여성", mbti: m.person.snapshot?.data.mbti ?? null, timeKnown: m.time.precision === "exact" },
     firm: firm.map(j => ({ id: j.id, topic: j.axisName, side: j.poleText[j.lenses[0].pole === "+" ? "+" : "-"] })),
     careful: careful.map(t => ({ topic: t.topic, why: t.why })),
     chapters: plan.map(ch => ({
       n: ch.n, title: ch.title, questions: ch.questions, ...(ch.notes.length ? { notes: ch.notes } : {}),
-      cards: ch.parts.map(p => { const c = cardById.get(p.card)!; return cardFor(c, p, opts.useDraft, axisName, notFor(c.id), carefulFor(c)); }),
+      cards: ch.parts.map(p => { const c = cardById.get(p.card)!; return cardFor(c, p, opts.useDraft, axisName, notFor(c.id), carefulFor(c), cl); }),
       judgements: ch.judgements.map(id => (ch.id.startsWith("consult-") ? consultJudgement(jById.get(id)!) : judgementFor(jById.get(id)!))),
     })),
   };
@@ -140,5 +149,5 @@ export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[]
   const user = JSON.stringify(full);
   const system = opts.addendum ? `${PAID_WRITER_SYSTEM}\n${opts.addendum}` : PAID_WRITER_SYSTEM;
   const hash = createHash("sha256").update(`${PAID_WRITER_PROMPT_VERSION}\n${system}\n${user}`).digest("hex").slice(0, 32);
-  return { system, user, hash, payload: full };
+  return { system, user, hash, payload: full, dropped: [...new Map(dropped.map(d => [`${d.where}|${d.text}`, d])).values()] };
 }

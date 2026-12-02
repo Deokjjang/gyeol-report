@@ -6,6 +6,8 @@
  * S4-r4 답: C14 오행 「가장 많 · 가장 적 · 없 · 가장 강」 주장 ↔ 결과지 수 · 세기 순서(K1) · C15 출처 수를 숫자로 말함(K2) · C16 같은 판정의 숫자 + 출처 나열이 두 장 이상(D1 · G5)
  * · C17 컨설팅 절 하나에 판정 둘 이상(D2) · C18 장마다 비유 3개 이상(D4) · C19 이름에 「님」 없음(D5) · C20 「수 있어요」 12번 넘음 · 데이터 사실 문장에 씀(D7) · C21 성별과 맞지 않는 배우자 별 풀이(K3). D3 과정 말은 C6.
  * S5-A 답 2: C22 세운 · 대운 책에서 「확실」(확정 예언 금지 — 「두 체계가 같은 곳을 가리키는 해」로 쓴다).
+ * S5-B 답: C23 장면 · 비유 · 여는 틀 되풀이(F4, 문체 — 후보만) · C24 간지 + 조사(F1) · C25 확실한 결 반대 극 문장(F2) · C6에 상대 시간 · 본문 시각 · 「기준일」(F3).
+ * 차단 갈래(S5-B 답 3-2): C8 엔진 대조 · C14 사실 · C21 성별 · C24 조사 · C25 확실한 결 반대 — 걸리면 다음 권을 부르지 않는다(BLOCKING_IDS).
  * 판정 컨설팅 재사용(S4-r3 답 G1): id 표시 · 그 판정 카드 인용 · 핵심어(극 이름 · 카드 이름, judgeWords.ts)가 나온 컨설팅 장을 합쳐 2곳까지. C9 깨진 문장 · C10 구조(장 · 결론 줄 · 빈 장) · C11 카드 재사용(컨설팅 2곳 · 책 3번 · 같은 장면/근거 문장 되풀이) · 판정 재사용(설명 1곳 · 컨설팅 2곳, 1장 한 줄은 세지 않음). S1 문체 수치(기록만).
  */
 import { brokenSentence } from "@/lib/writer/safety/broken";
@@ -18,11 +20,14 @@ import type { PersonMaterial } from "./assemble";
 import type { ChapterPlan } from "./edit";
 import { judgementCardIds, judgementMatcher } from "./judgeWords";
 import { FACET_IDS } from "./measure/snapshot";
+import { contraHit, firmContra, ganjiJosaErrors, repeats, timeWordHits } from "./textChecks";
 
 export type Paragraph = { readonly text: string; readonly cards: readonly string[]; readonly judgements: readonly string[]; readonly conclusion: boolean };
 export type ParsedChapter = { readonly n: number; readonly title: string; readonly paragraphs: readonly Paragraph[] };
 export type Flag = { readonly id: string; readonly chapter: number; readonly paragraph: number; readonly text: string; readonly detail: string };
-export type CheckResult = { readonly blocking: number; readonly byId: Readonly<Record<string, number>>; readonly flags: readonly Flag[]; readonly style: Readonly<Record<string, unknown>> };
+/** blocking = 후보 전체 수(옛 이름 그대로). hard = 차단 갈래 후보 수(BLOCKING_IDS). */
+export type CheckResult = { readonly blocking: number; readonly hard: number; readonly byId: Readonly<Record<string, number>>; readonly flags: readonly Flag[]; readonly style: Readonly<Record<string, unknown>> };
+export const BLOCKING_IDS: readonly string[] = ["C8", "C14", "C21", "C24", "C25"];
 
 /**
  * 근거 표시: 문단 안 어디에 있든, 순서(c · j) · 구분자(쉼표 · 띄어쓰기)와 관계없이 모두 읽는다(1회차 원고에 [j:… c:…] · [c:s5,j:j6] · 목록 줄마다 붙은 표시가 나왔다).
@@ -97,7 +102,7 @@ const POLE_WORDS: Readonly<Record<string, { "+": RegExp; "-": RegExp }>> = {
   plan: { "+": /계획대로 (움직|해야)|미리 (짜 두|정해 두)는 편/, "-": /흐름(을)? 따라 (움직|가)|즉흥(적|이)/ },
   emp: { "+": /마음(을)? 먼저|감정(을)? 먼저 (알아|읽)/, "-": /해결(책)?(부터| 먼저)/ },
   imag: { "+": /상상(력)?(이|으로) (먼저|크)|이야기로 먼저/, "-": /현실(과 감각|적인 쪽)|사실(부터| 먼저)/ },
-  emo: { "+": /감정이 (바로|곧장|그대로) (얼굴|겉|밖)|표정에 (다|바로) (드러|묻어)/, "-": /감정을 (잘 )?(숨기|누르)|차분히 (다루|삭이)/ },
+  emo: { "+": /감정이 (바로|곧장|그대로) (얼굴|겉|밖)|표정에 (다|바로) (드러|묻어)|(감정|마음)을 (잘 )?숨기지 못/, "-": /감정을 (잘 )?(숨기(?!지 (못|않))|누르)|차분히 (다루|삭이)/ },
   drive: { "+": /끝까지 밀어붙|끝을 보는/, "-": /여유를 즐기|느긋하게 (두|가)/ },
   inq: { "+": /원리를 (끝까지 )?파고|이유를 (끝까지 )?(묻|캐)/, "-": /(일단|바로) 해 보고/ },
   trust: { "+": /일단 믿고/, "-": /확인하고 (나서 )?믿|하나하나 따져 (보고|본 뒤) 믿/ },
@@ -149,6 +154,7 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   const timeKnown = m.time.precision === "exact";
   /** C22: 시기 상품(세운 해 카드 p5:year · 대운 해마다 카드 p5:y)인 책. */
   const periodBook = m.cards.some(c => c.key.startsWith("p5:year:") || c.key.startsWith("p5:y:"));
+  const fc = firmContra(m);
   const facts: SafetyFacts = { birthTimeKnown: timeKnown, mbti: m.person.snapshot?.data.mbti ?? null, relationship: "unknown", children: "unknown", job: "none" };
   // C10 구조
   if (chapters.length !== plan.length) add("C10", 0, 0, "", `장 수 ${chapters.length} ≠ 계획 ${plan.length}`);
@@ -227,6 +233,9 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
           if (wrong.test(s) || dayunWrong) where("C21", `${male ? "남성인데 관성" : "여성인데 재성"}으로 상대 · 끌림을 말함: ${s}`);
         }
         if (periodBook && /확실/.test(s)) where("C22", `시기 책에서 「확실」(「두 체계가 같은 곳을 가리키는 해」로): ${s}`);
+        for (const e of ganjiJosaErrors(s)) where("C24", `간지 조사 「${e}」: ${s}`);
+        { const h = contraHit(s, fc); if (h) where("C25", `확실한 결(${h.fc.topic}: ${h.fc.firm})의 반대 극 「${h.word}」: ${s}`); }
+        for (const t of timeWordHits(s)) where("C6", `F3 ${t}: ${s}`);
         const b = brokenSentence(s); if (b) where("C9", `${b.kind}: ${s}`);
         if (fragmentSentence(s)) where("C9", `조각 문장: ${s}`);
         if (s.length >= 20) { const k = s.replace(/\s+/g, ""); sentencesSeen.set(k, (sentencesSeen.get(k) ?? 0) + 1); if (sentencesSeen.get(k) === 2) where("C11", `같은 문장 되풀이: ${s}`); }
@@ -240,6 +249,8 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   });
   for (const c of chapters) { const n = c.paragraphs.reduce((a, p) => a + (p.text.match(METAPHOR)?.length ?? 0), 0); if (n > METAPHOR_MAX) add("C18", c.n, 0, "", `비유 표지 ${n}개(장마다 ${METAPHOR_MAX}개까지)`); }
   { const n = chapters.reduce((a, c) => a + c.paragraphs.reduce((b, p) => b + (p.text.match(MAYBE)?.length ?? 0), 0), 0); if (n > MAYBE_MAX) add("C20", 0, 0, "", `「수 있어요」 책 전체 ${n}번(${MAYBE_MAX}번까지)`); }
+  // F4 · C23(문체, 후보만): 같은 대사 · 여는 장면 문구 · 비유 명사 · 여는 틀 되풀이.
+  for (const r of repeats(readableText(raw))) add("C23", r.chapters[0] ?? 0, 0, "", `${r.kind}: ${r.detail}(${r.chapters.join(" · ")}장)`);
   // D1 · C16: 같은 판정의 「숫자 + 출처 둘 이상」 문단이 두 장 이상에 있으면.
   { const ids = new Set(plan.flatMap(p => p.judgements)), shown = m.judgements.filter(j => ids.has(j.id));
     const cardName = (id: string) => { const c = m.cards.find(x => x.id === id); return c ? { name: c.name, lens: c.lens } : undefined; };
@@ -272,5 +283,5 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   const byId: Record<string, number> = {};
   for (const f of flags) byId[f.id] = (byId[f.id] ?? 0) + 1;
   const style = { chars: chapters.map(c => ({ n: c.n, chars: c.paragraphs.reduce((a, x) => a + x.text.length, 0), paragraphs: c.paragraphs.length })), total: chapters.reduce((a, c) => a + c.paragraphs.reduce((b, x) => b + x.text.length, 0), 0) };
-  return { blocking: flags.length, byId, flags, style };
+  return { blocking: flags.length, hard: flags.filter(f => BLOCKING_IDS.includes(f.id)).length, byId, flags, style };
 }

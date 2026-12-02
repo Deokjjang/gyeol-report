@@ -9,8 +9,9 @@ import { pairRelations, type PairRelation } from "@/lib/compat/relations";
 import { assemblePerson, type PersonMaterial } from "../assemble";
 import { AREA_NAME, type PaidCard } from "../cards/types";
 import { MEASURE_AXES } from "../crosswalk";
-import type { ChapterPlan } from "../edit";
+import { withScenePlaces, type ChapterPlan } from "../edit";
 import { FACET_TEXT, type FacetId } from "../measure/snapshot";
+import { josa, withJosa } from "../josa";
 import type { PaidPerson } from "../people";
 
 const POS_KO: Readonly<Record<string, string>> = { year: "연주", month: "월주", day: "일주", hour: "시주" };
@@ -39,8 +40,8 @@ export function compatBook(a: PaidPerson, b: PaidPerson, receiver: "A" | "B", ca
   let q = 0;
   const qid = () => `q${++q}`;
   pair.push(card({ id: qid(), lens: "myeongri", key: "compat:score", name: `궁합 점수 ${score.total}점(${COMPAT_TYPE_KO[category]})`, where: score.items.map(i => `${i.name} ${i.points}/${i.max}(${i.level})`).join(" · "), basis: { family: "compatScore", total: score.total, band: score.band, items: score.items, fromName: "두 사람" }, meaning: score.notice }));
-  pair.push(card({ id: qid(), lens: "myeongri", key: "compat:direction:me", name: `${meName}에게 ${otherName}: ${dirMe.tenGod}`, where: `${STEM_KO[me.saju.dayMaster]}(${meName} 일간)에게 ${STEM_KO[other.saju.dayMaster]}(${otherName} 일간)은 ${dirMe.tenGod} — ${dirMe.role}${dirMe.gives ? ` · ${dirMe.gives}` : ""}`, basis: { family: "compatDirection", ...dirMe, fromName: "두 사람" } }));
-  pair.push(card({ id: qid(), lens: "myeongri", key: "compat:direction:other", name: `${otherName}에게 ${meName}: ${dirOther.tenGod}`, where: `${STEM_KO[other.saju.dayMaster]}(${otherName} 일간)에게 ${STEM_KO[me.saju.dayMaster]}(${meName} 일간)은 ${dirOther.tenGod} — ${dirOther.role}${dirOther.gives ? ` · ${dirOther.gives}` : ""}`, basis: { family: "compatDirection", ...dirOther, fromName: "두 사람" } }));
+  pair.push(card({ id: qid(), lens: "myeongri", key: "compat:direction:me", name: `${meName}에게 ${otherName}: ${dirMe.tenGod}`, where: `${STEM_KO[me.saju.dayMaster]}(${meName} 일간)에게 ${STEM_KO[other.saju.dayMaster]}(${otherName} 일간)${josa(STEM_KO[other.saju.dayMaster], "은/는")} ${dirMe.tenGod} — ${dirMe.role}${dirMe.gives ? ` · ${dirMe.gives}` : ""}`, basis: { family: "compatDirection", ...dirMe, fromName: "두 사람" } }));
+  pair.push(card({ id: qid(), lens: "myeongri", key: "compat:direction:other", name: `${otherName}에게 ${meName}: ${dirOther.tenGod}`, where: `${STEM_KO[other.saju.dayMaster]}(${otherName} 일간)에게 ${STEM_KO[me.saju.dayMaster]}(${meName} 일간)${josa(STEM_KO[me.saju.dayMaster], "은/는")} ${dirOther.tenGod} — ${dirOther.role}${dirOther.gives ? ` · ${dirOther.gives}` : ""}`, basis: { family: "compatDirection", ...dirOther, fromName: "두 사람" } }));
   const rels = [...relations].sort((x, y) => y.impact - x.impact).slice(0, 4);
   for (const r of rels) {
     const [mePos, otherPos] = receiver === "A" ? [r.a, r.b] : [r.b, r.a];
@@ -87,12 +88,12 @@ export function compatBook(a: PaidPerson, b: PaidPerson, receiver: "A" | "B", ca
   const facts = [`| 항목 | 점수 | 최대 | 수준 |`, `| --- | --- | --- | --- |`, ...score.items.map(i => `| ${i.name} | ${i.points} | ${i.max} | ${i.level} |`), `| **합계** | **${score.total}** | 100 | ${score.band} |`, "", `- ${pair[1].where}`, `- ${pair[2].where}`, ...(score.notice ? [`- ${score.notice}`] : [])];
   const addendum = `
 # 이 책: 궁합(${COMPAT_TYPE_KO[category]})
-- 「당신」은 ${meName}이다. 상대는 늘 「${otherName}」으로 부른다. 두 사람의 사실(직업 · 나이 · 사귄 기간 · 같이 사는지)은 입력에 없다 — 가정으로 쓴다.
+- 「당신」은 ${meName}${josa(meName, "이에요/예요") === "예요" ? "다" : "이다"}. 상대는 늘 「${otherName}」${josa(otherName, "으로/로")} 부른다. 두 사람의 사실(직업 · 나이 · 사귄 기간 · 같이 사는지)은 입력에 없다 — 가정으로 쓴다.
 - 점수 · 항목 · 방향 줄은 카드 글 그대로 쓴다(숫자를 바꾸지 않는다). 점수로 관계의 앞날을 단정하지 않는다.
-- 상대의 속마음을 단정하지 않는다(「${otherName}은 ~할 때가 많아요」처럼 그쪽 카드가 말하는 결로만).
+- 상대의 속마음을 단정하지 않는다(「${withJosa(otherName, "은/는")} ~할 때가 많아요」처럼 그쪽 카드가 말하는 결로만).
 - 관계 유형(${COMPAT_TYPE_KO[category]}) 밖의 역할 말(상사 · 부모 · 동업자 등)을 쓰지 않는다.
 - 상대 카드(p로 시작하는 id)와 두 사람 카드(q로 시작하는 id)도 근거 표시에 그대로 쓴다.`;
   const extra = { pair: { type: COMPAT_TYPE_KO[category], me: { callName: me.person.callName, mbti: meT }, other: { callName: other.person.callName, mbti: otT } } };
-  return { product: "saju_mbti_compatibility", m, plan, addendum, facts, score, relations, receiver, extra };
+  return { product: "saju_mbti_compatibility", m, plan: withScenePlaces(plan), addendum, facts, score, relations, receiver, extra };
 }
 export const COMPAT_AREA_NAME = AREA_NAME;

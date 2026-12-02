@@ -63,7 +63,7 @@ export function resultSheet(m: PersonMaterial, asOf: string | number = m.asOf) {
     `| 천간 십성 | ${POS.map(p => (p === "day" ? "나(일간)" : (s.tenGods.stems as Record<string, string>)[p] ?? "—")).join(" | ")} |`, "",
     `- 오행(드러난 글자): ${elements}`, `- 신살: ${[...new Set(s.shinsal.map(x => `${x.labelKo}(${x.positions.map(p => POS_KO[p]).join("·")})`))].join(" · ") || "없음"}`,
     `- 대운: ${dy.ok ? dy.cycles.map(c => `${c.ganji} ${c.startYear}~${c.endYear}${dy.current === c ? "(지금)" : ""}`).join(" · ") : `계산 안 됨(${dy.error})`}`,
-    ...(dy.ok && dy.transition ? [`- 대운 전환: ${dy.current?.ganji ?? "첫 대운 전"} → ${dy.transition.next.ganji}, ${dy.transition.at ? dy.transition.at.slice(0, 16).replace("T", " ") : `${dy.transition.range!.earliestKst.slice(0, 10)}~${dy.transition.range!.latestKst.slice(0, 10)}`}(엔진 계산 시각, 기준일부터 ${dy.transition.daysLeft}일)`] : []), "");
+    ...(dy.ok && dy.transition ? [`- 대운 전환: ${dy.current?.ganji ?? "첫 대운 전"} → ${dy.transition.next.ganji}, ${dy.transition.at ? dy.transition.at.slice(0, 16).replace("T", " ") : `${dy.transition.range!.earliestKst.slice(0, 10)}~${dy.transition.range!.latestKst.slice(0, 10)}`}(엔진 계산 시각)`] : []), "");
   for (const line of m.time.chartLines) md.push(`> ${line}`);
   if (m.time.chartLines.length) md.push("");
   if (m.ziwei) {

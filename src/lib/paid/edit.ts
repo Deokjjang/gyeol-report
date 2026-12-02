@@ -10,6 +10,7 @@ import { MEASURE_AXES, axisOfDim } from "./crosswalk";
 import type { Judgement } from "./judge";
 import { judgementCardIds } from "./judgeWords";
 import { FACET_TEXT } from "./measure/snapshot";
+import { koDate } from "./textChecks";
 
 export type PartRef = { readonly ref: string; readonly card: string; readonly part: "core" | Area; readonly omit?: readonly ("overuse" | "noneLine")[] };
 /** E1(S4 답): 확실한 결(일치 · 출처 묶음 2 이상)과 반대 쪽 태그(|값| ≥ 0.4)를 가진 카드 — 컨설팅 장면 · 과사용을 싣지 않는다(뜻은 렌즈 장에 남김). */
@@ -83,17 +84,17 @@ export function carefulTopics(m: PersonMaterial): Careful[] {
   return out;
 }
 
-/** K5: 대운 전환이 12개월 안이면 지금 대운의 끝과 다음 대운을 같은 무게로 묻는다(전환 시각은 notes 사실 줄 그대로). */
+/** K5: 대운 전환이 12개월 안이면 지금 대운의 끝과 다음 대운을 같은 무게로 묻는다(전환 날짜는 notes 사실 줄 그대로). */
 export function dayunQuestions(m: PersonMaterial): string[] {
   const cur = m.cards.find(c => c.key.startsWith("dayun:") && c.basis.role === "current"), next = m.cards.find(c => c.key.startsWith("dayun:next:"));
   if (!cur) return [];
-  return next ? ["지금 대운이 끝나 가는 결과 곧 시작하는 다음 대운의 결은?(두 대운을 같은 무게로, 전환 시각은 notes 그대로, 사건 단정 없이)"] : ["지금 대운의 결은?(다음 대운은 한 문장, 시기 단정 없이)"];
+  return next ? ["지금 대운이 끝나 가는 결과 곧 시작하는 다음 대운의 결은?(두 대운을 같은 무게로, 전환 날짜는 notes 그대로, 사건 단정 없이)"] : ["지금 대운의 결은?(다음 대운은 한 문장, 시기 단정 없이)"];
 }
-/** K1 · K5 사실 줄: 결과지와 같은 오행 수 · 세기 순서, 대운 전환 시각(엔진). */
+/** K1 · K5 사실 줄: 결과지와 같은 오행 수 · 세기 순서, 대운 전환 날짜(엔진). F3(S5-B 답): 상대 시간(「약 N개월」) · 시 · 분은 넘기지 않는다 — 책은 계속 열람되고, 시각은 결과지 표에만. */
 export function myeongriNotes(m: PersonMaterial): string[] {
   const f = elementFacts(m.saju), out = [`사실: ${f.countLine}${f.tieLine ? ` — ${f.tieLine}` : ""}. ${f.strengthOrder}. 「가장 많다 · 가장 적다 · 없다」는 드러난 글자 수 그대로, 「가장 강하다」는 세기 순서 그대로 쓴다.`];
   const cur = m.cards.find(c => c.key.startsWith("dayun:") && c.basis.role === "current"), tr = cur?.basis.transition as { next: string; at: string | null; range: { earliestKst: string; latestKst: string } | null; daysLeft: number } | undefined;
-  if (cur && tr) out.push(`사실: 지금 대운은 ${tr.at ? `${tr.at.slice(0, 10)} ${tr.at.slice(11, 16)}` : `${tr.range!.earliestKst.slice(0, 10)}~${tr.range!.latestKst.slice(0, 10)} 사이`}에 끝나고 다음 대운이 시작한다(엔진 계산, 기준일부터 약 ${Math.round(tr.daysLeft / 30)}개월). 두 대운을 같은 무게로 다룬다.`);
+  if (cur && tr) out.push(`사실: 지금 대운은 ${tr.at ? koDate(tr.at) : `${koDate(tr.range!.earliestKst)}~${koDate(tr.range!.latestKst, false)} 사이`}에 끝나고 다음 대운이 시작한다(엔진 계산). 두 대운을 같은 무게로 다룬다.`);
   return out;
 }
 
@@ -180,5 +181,32 @@ export function planPersonBook(m: PersonMaterial, dimDomains: ReadonlyMap<string
     ch.push({ n: n++, id: `consult-${area}`, title: cs.title, questions: cs.questions ?? CONSULT_Q, parts, judgements: js, notes: [CONSULT_NOTE, ...(cs.notes ?? [])] });
   }
   for (const x of spec.extra ?? []) ch.push({ n: n++, id: x.id, title: x.title, questions: x.questions, parts: x.cards(m).map(c => ({ ref: c.id, card: c.id, part: "core" as const })), judgements: [], notes: [CONSULT_NOTE, ...(x.notes ?? [])] });
-  return ch;
+  return withScenePlaces(ch);
+}
+
+/**
+ * F4(S5-B 답): 장마다 첫 장면 장소를 배정한다 — 같은 장소는 책 전체 2장까지, 이웃한 장은 다른 장소. 장 주제에 맞는 장소를 먼저 고른다.
+ * 달 · 해 장(세운 month-* · 대운 year-*)은 짧은 장이라 첫 장면 없이 그 달 · 해의 결부터(장면은 「해 볼 것」 안에서만) — 13 · 14장에 장면을 다 주면 장소 8개 × 2를 넘는다.
+ * 규칙은 지침이 아니라 편집(장 notes)에 둔다(S5-B 답 1 원가).
+ */
+export const SCENE_PLACES = ["모임", "회의", "집", "혼자", "이동", "온라인", "가족", "일터"] as const;
+export const SCENE_PLACE_MAX = 2;
+const PLACE_PREF: Readonly<Record<string, readonly string[]>> = {
+  measure: ["혼자", "온라인"], myeongri: ["가족", "집"], ziwei: ["이동", "혼자"], mbti: ["회의", "일터"], cross: ["모임", "이동"],
+  "consult-work": ["일터", "회의"], "consult-money": ["온라인", "집"], "consult-love": ["이동", "집"], "consult-rel": ["모임", "가족"], "consult-mind": ["혼자", "집"],
+  "consult-together": ["집", "이동"], "consult-child": ["가족", "집"], "consult-friendMeet": ["모임", "온라인", "이동"], "consult-anniversary": ["집", "이동"], "consult-datePlan": ["이동", "온라인"],
+  year: ["일터", "집"], "consult-year": ["일터", "모임"], "dayun-current": ["집", "혼자"], "dayun-next": ["이동", "일터"], "consult-work-money": ["일터", "온라인"], "consult-rel-mind": ["가족", "혼자"],
+};
+const TIME_UNIT = /^(month|year)-/;
+export function withScenePlaces(plan: readonly ChapterPlan[]): ChapterPlan[] {
+  const used = new Map<string, number>();
+  let prev = "";
+  return plan.map(ch => {
+    if (ch.id === "summary") return ch;
+    if (TIME_UNIT.test(ch.id)) return { ...ch, notes: [...ch.notes, `첫 장면 없이 이 ${ch.id.startsWith("month-") ? "달" : "해"}의 결부터 짧게 쓴다(장면은 「해 볼 것」 한 줄 안에서만).`] };
+    const tag = [...(PLACE_PREF[ch.id] ?? []), ...SCENE_PLACES].find(t => (used.get(t) ?? 0) < SCENE_PLACE_MAX && t !== prev);
+    if (!tag) return { ...ch, notes: [...ch.notes, "첫 장면 없이 시작한다(장소가 다 찼다)."] };
+    used.set(tag, (used.get(tag) ?? 0) + 1); prev = tag;
+    return { ...ch, notes: [...ch.notes, `첫 장면 장소: ${tag} — 다른 장의 장면 · 대사 · 비유 명사를 다시 쓰지 않는다.`] };
+  });
 }
