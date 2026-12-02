@@ -152,7 +152,7 @@ export function createMirrorStore(): MirrorStore | null {
     },
     async friendSession(ownerId, deviceHash, linkedUserId): Promise<FriendRow | null> {
       // 이 브라우저(기기 해시)의 세션, 없으면 로그인한 친구의 다른 기기 세션(기기를 바꿔도 이어진다).
-      const cols = "id,closeness,galaxy_seed,words,ended_at,round_ids";
+      const cols = "id,closeness,galaxy_seed,words,ended_at,round_ids,updated_at";
       let q = await db.from("mirror_friend_sessions").select(cols).eq("owner_id", ownerId).eq("device_hash", deviceHash).maybeSingle();
       if (!q.data && linkedUserId) q = await db.from("mirror_friend_sessions").select(cols).eq("owner_id", ownerId).eq("linked_user_id", linkedUserId).order("started_at", { ascending: false }).limit(1).maybeSingle();
       if (q.error) throw new Error("MIRROR_FRIEND_READ");
@@ -161,7 +161,7 @@ export function createMirrorStore(): MirrorStore | null {
       if (ans.error) throw new Error("MIRROR_FRIEND_READ");
       return {
         id: String(q.data.id), closeness: Number(q.data.closeness) as Closeness, galaxySeed: Number(q.data.galaxy_seed), words: (q.data.words as number[] | null) ?? null, endedAt: (q.data.ended_at as string | null) ?? null,
-        round: (q.data.round_ids as string[] | null) ?? null,
+        round: (q.data.round_ids as string[] | null) ?? null, roundAt: q.data.updated_at ? Date.parse(String(q.data.updated_at)) : null,
         answers: (ans.data ?? []).filter(a => QUESTION_BY_ID.get(a.question_id)?.version === a.question_version)
           .map(a => ({ questionId: a.question_id, version: Number(a.question_version), level: a.level === null ? null : Number(a.level) as Level, at: Date.parse(a.answered_at) })),
       };
@@ -177,15 +177,12 @@ export function createMirrorStore(): MirrorStore | null {
       const { error } = await db.from("mirror_friend_sessions").update({ round_ids: questionIds, updated_at: new Date().toISOString() }).eq("id", sessionId);
       return !error;
     },
-    async saveFriendAnswer(sessionId, questionId, version, level) {
-      const at = new Date(), now = at.toISOString();
-      const { error } = await db.from("mirror_friend_answers").upsert({ session_id: sessionId, question_id: questionId, question_version: version, level, answered_at: now }, { onConflict: "session_id,question_id" });
-      if (!error) await db.from("mirror_friend_sessions").update({ updated_at: now }).eq("id", sessionId);
-      return error ? null : at.getTime();
-    },
-    async recentAnswerTimes(sessionId, n) {
-      const { data, error } = await db.from("mirror_friend_answers").select("answered_at").eq("session_id", sessionId).not("level", "is", null).order("answered_at", { ascending: false }).limit(n);
-      return error ? [] : (data ?? []).map(r => Date.parse(String(r.answered_at)));
+    async saveFriendRound(sessionId, answers) {
+      // 끝낸 한 번을 한꺼번에(R4 답 3). 세션 updated_at은 끝내기(finishFriendSession)가 바꾼다.
+      if (!answers.length) return true;
+      const rows = answers.map(a => ({ session_id: sessionId, question_id: a.questionId, question_version: a.version, level: a.level, answered_at: new Date(a.at).toISOString() }));
+      const { error } = await db.from("mirror_friend_answers").upsert(rows, { onConflict: "session_id,question_id" });
+      return !error;
     },
     async finishFriendSession(sessionId, words, rounds) {
       const now = new Date().toISOString();

@@ -11,8 +11,13 @@ import { Sky, type SkyHandle, type SkyPhase } from "./Sky";
 import { SkyField, type FieldGalaxy, type FieldHandle } from "./SkyField";
 import s from "../mirror.module.css";
 
-export type SkyCanvasHandle = SkyHandle & FieldHandle & {
+export type SkyCanvasHandle = SkyHandle & Omit<FieldHandle, "settle"> & {
   /** 하늘 열기(먼 곳에서 1.6초 dolly-in, 친구 은하는 거리 순으로). */ open(): void;
+  /** 답 한 번의 빛 알갱이(9.2): 누른 점(화면 CSS px)에서 자라는 은하로. */ emit(x: number, y: number, o: { strong: boolean; facet?: number | null; gold?: boolean }): void;
+  /** 단어 3개를 다 고름 — 별이 한 번 맥동(9.4). */ beat(): void;
+  /** 날아가 박히기(15.4) — onText = 결과 글자를 띄울 때. 2D 대체는 예전 자리 잡기. */ embed(key: string, o: { fly: boolean; onText: () => void }): void;
+  /** 박히기를 끝으로(탭). */ skipEmbed(): void;
+  /** 그 은하의 화면 자리(CSS px)와 반지름 — 「여기 있어요」 글자를 둘 곳. */ where(key: string): { x: number; y: number; r: number } | null;
   /** 같은 장면을 카메라만 바꿔 그린 그림(공유 카드 · 미리보기 · 내 은하만). avoid = 금지 구역(출력 px). WebGL이 없으면 null. */
   shot(frame: ShotFrame, width: number, height: number, o?: { avoid?: readonly AvoidRect[] }): HTMLCanvasElement | null;
 };
@@ -20,7 +25,7 @@ type Props = {
   mode: "self" | "sky"; phase: SkyPhase; center: { seed: number; halo: boolean } | null; answered: number; total?: number;
   friends?: readonly SkyGalaxy[]; solo?: string | null; dim?: boolean; onTap?: (key: string) => void;
   /** 화면 띠(11.8 단어 · 11.9 친구 결과) — scene.ts BAND. */ band?: Band | null;
-};
+} & Pick<SceneInput, "facets" | "drift" | "freeze" | "keepSky" | "centerN" | "centerAlpha" | "nebulaOnly" | "coreGlow">;
 
 const nextFrame = () => new Promise<void>(r => requestAnimationFrame(() => r()));
 export function webglAvailable(): boolean {
@@ -32,7 +37,8 @@ export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p
   const flatSky = useRef<SkyHandle>(null), flatField = useRef<FieldHandle>(null);
   const [mode, setMode] = useState<"pending" | "3d" | "2d">("pending"), [lost, setLost] = useState(false), [gen, setGen] = useState(0);
   const latest = useRef(p); latest.current = p;
-  const input = (x: Props): SceneInput => ({ mode: x.mode, phase: x.phase, center: x.center, answered: x.answered, total: x.total ?? 85, friends: x.friends ?? [], solo: x.solo ?? null, dim: !!x.dim, band: x.band ?? null });
+  const input = (x: Props): SceneInput => ({ mode: x.mode, phase: x.phase, center: x.center, answered: x.answered, total: x.total ?? 85, friends: x.friends ?? [], solo: x.solo ?? null, dim: !!x.dim, band: x.band ?? null,
+    facets: x.facets, drift: x.drift, freeze: x.freeze, keepSky: x.keepSky, centerN: x.centerN, centerAlpha: x.centerAlpha, nebulaOnly: x.nebulaOnly, coreGlow: x.coreGlow });
 
   useEffect(() => {
     let cancelled = false;
@@ -69,7 +75,8 @@ export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p
     return () => { cancelled = true; el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onRestored); scene.current?.dispose(); scene.current = null; };
   }, [gen]);
 
-  useEffect(() => { scene.current?.set(input(p)); }, [p.mode, p.phase, p.center?.seed, p.center?.halo, p.answered, p.total, p.friends, p.solo, p.dim, p.band, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  const facetKey = (p.facets ?? []).join(",");
+  useEffect(() => { scene.current?.set(input(p)); }, [p.mode, p.phase, p.center?.seed, p.center?.halo, p.answered, p.total, p.friends, p.solo, p.dim, p.band, facetKey, p.drift, p.freeze, p.keepSky, p.centerN, p.centerAlpha, p.nebulaOnly, p.coreGlow, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 금지 구역(7.4): 하늘 위 글자 · 버튼([data-sky-avoid], 보이는 것만)의 사각형을 장면에 준다 — 크기가 바뀔 때와 1초마다(글자가 바뀌어도 따라가게).
   useEffect(() => {
@@ -104,7 +111,11 @@ export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p
     birth: (short, onDone) => { if (scene.current && !flat) scene.current.birth(short, onDone); else if (flatSky.current) flatSky.current.birth(short, onDone); else onDone(); },
     skip: () => { scene.current?.skip(); flatSky.current?.skip(); },
     core: () => (!flat && scene.current ? scene.current.core() : flatSky.current?.core() ?? [innerWidth / 2, innerHeight * 0.4]),
-    settle: (key, ms, onDone) => { if (scene.current && !flat) scene.current.settle(key, ms, onDone); else if (flatField.current) flatField.current.settle(key, ms, onDone); else onDone?.(); },
+    emit: (x, y, o) => { if (!flat) scene.current?.emit(x, y, o); },
+    beat: () => { if (!flat) scene.current?.beat(); },
+    embed: (key, o) => { if (scene.current && !flat) scene.current.embed(key, o); else if (flatField.current) flatField.current.settle(key, 2600, o.onText); else o.onText(); },
+    skipEmbed: () => { if (!flat) scene.current?.skipEmbed(); },
+    where: key => (!flat && scene.current ? scene.current.where(key) : null),
     arrive: keys => { scene.current?.arrive(keys); flatField.current?.arrive(keys); },
     focus: (key, ms) => { scene.current?.focus(key, ms); flatField.current?.focus(key, ms); },
     open: () => { scene.current?.open(); },

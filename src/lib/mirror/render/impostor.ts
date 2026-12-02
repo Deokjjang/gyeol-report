@@ -36,7 +36,7 @@ void main() {
   gl_FragColor = vec4(t.rgb * uGain, vA * round);
 }`;
 
-type Slot = { key: string; seed: number; stage: number; page: number; index: number; baked: boolean; pos: T.Vector3; radius: number; rot: number; alpha: number };
+type Slot = { key: string; seed: number; /** 사다리 답 수(15.1 — 친구 몫은 끝낸 단계 × 17). */ n: number; page: number; index: number; baked: boolean; pos: T.Vector3; radius: number; rot: number; alpha: number };
 type Page = { rt: T.WebGLRenderTarget; mesh: T.Mesh; geo: T.InstancedBufferGeometry; attrs: Record<"iPos" | "iSize" | "iRot" | "iUv" | "iAlpha", T.InstancedBufferAttribute>; used: number };
 
 export class Impostors {
@@ -76,13 +76,13 @@ export class Impostors {
     return this.pages[i];
   }
   /** 은하를 하늘에 둔다(아직 굽지 않음). 같은 key면 자리 · 크기만 바꾼다. */
-  set(key: string, seed: number, stage: number, pos: { x: number; y: number; z: number }, radius: number) {
+  set(key: string, seed: number, n: number, pos: { x: number; y: number; z: number }, radius: number) {
     let s = this.slots.get(key);
-    if (s && (s.seed !== seed || s.stage !== stage)) { s.seed = seed; s.stage = stage; s.baked = false; }
+    if (s && (s.seed !== seed || s.n !== n)) { s.seed = seed; s.n = n; s.baked = false; }
     if (!s) {
       const n = this.slots.size, page = Math.floor(n / this.perPage), index = n % this.perPage;
       this.page(page).used = Math.max(this.page(page).used, index + 1);
-      s = { key, seed, stage, page, index, baked: false, pos: new this.THREE.Vector3(), radius, rot: 0, alpha: 0 };
+      s = { key, seed, n, page, index, baked: false, pos: new this.THREE.Vector3(), radius, rot: 0, alpha: 0 };
       this.slots.set(key, s);
     }
     s.pos.set(pos.x, pos.y, pos.z); s.radius = radius; s.rot = galaxyParams(seed).pa;
@@ -110,20 +110,20 @@ export class Impostors {
       if (!this.pending) {
         const key = order.find(k => { const s = this.slots.get(k); return !!s && !s.baked && (force || visible(k)); });
         if (!key || (!force && performance.now() > until)) break;
-        const s = this.slots.get(key)!, p = galaxyParams(s.seed), g = new GalaxyMesh(this.THREE, this.bakeShared, p, { count: this.bakeCount, stage: s.stage });
+        const s = this.slots.get(key)!, p = galaxyParams(s.seed), g = new GalaxyMesh(this.THREE, this.bakeShared, p, { count: this.bakeCount, n: s.n });
         // 판이 화면 회전각(pa)을 맡으므로 구울 때는 기울기만.
         g.root.rotation.set(0, 0, -p.pa); g.u.uStar.value = 0.012; g.u.uGain.value *= 0.5; g.setGlow(0.5);
-        this.pending = { key, seed: s.seed, stage: s.stage, mesh: g };
+        this.pending = { key, seed: s.seed, n: s.n, mesh: g };
       }
       const job = this.pending, s = this.slots.get(job.key);
-      if (!s || s.seed !== job.seed || s.stage !== job.stage) { job.mesh.dispose(); this.pending = null; continue; }
+      if (!s || s.seed !== job.seed || s.n !== job.n) { job.mesh.dispose(); this.pending = null; continue; }
       if (!job.mesh.fill(force ? Infinity : until)) break;
       this.render(s, job.mesh); job.mesh.dispose(); this.pending = null;
       s.baked = true; this.write(s); done.push(job.key);
     }
     return done;
   }
-  private pending: { key: string; seed: number; stage: number; mesh: GalaxyMesh } | null = null;
+  private pending: { key: string; seed: number; n: number; mesh: GalaxyMesh } | null = null;
   /** 아틀라스 한 칸에 그린다. */
   private render(s: Slot, g: GalaxyMesh) {
     const r = this.renderer;

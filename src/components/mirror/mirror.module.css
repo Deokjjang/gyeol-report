@@ -57,7 +57,7 @@
 /* ---------- 버튼 ---------- */
 .cta { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 56px; flex: none; box-sizing: border-box; border: 0; border-radius: var(--r-btn); background: var(--pearl); color: var(--ink) !important; font-size: 17px; font-weight: 600; text-decoration: none; cursor: pointer; }
 .cta[disabled], .cta[aria-disabled="true"] { opacity: .38; cursor: default; }
-.btn2 { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; flex: none; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-btn); background: transparent; color: var(--pearl) !important; font-size: 15px; font-weight: 500; text-decoration: none; cursor: pointer; }
+.btn2 { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; flex: none; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--chip); color: var(--pearl) !important; font-size: 15px; font-weight: 500; text-decoration: none; cursor: pointer; }
 .btn2[disabled] { opacity: .38; cursor: default; }
 .root .link { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 16px; border: 0; background: transparent; color: var(--mist) !important; font-size: 15px; text-decoration: none; cursor: pointer; }
 .root .link[disabled] { opacity: .38; pointer-events: none; }
@@ -79,7 +79,7 @@
 .loginMain { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 0 48px; }
 .logoIn { animation: up 1.6s .2s var(--ease) both; }
 .tagline { margin: 16px 0 0; font-size: 15px; color: var(--mist); animation: up 1.2s .9s var(--ease) both; }
-.auth { margin-top: 56px; width: 100%; display: grid; gap: 8px; animation: up 1.1s 1.4s var(--ease) both; }
+.auth { margin-top: 148px; width: 100%; display: grid; gap: 8px; animation: up 1.1s 1.4s var(--ease) both; }
 .kakao { display: flex; align-items: center; justify-content: center; gap: 8px; height: 56px; border: 0; border-radius: var(--r-btn); background: var(--kakao); color: rgba(0, 0, 0, 0.85) !important; font-size: 17px; font-weight: 600; cursor: pointer; }
 .kakao svg { width: 20px; height: 20px; fill: rgba(0, 0, 0, 0.85); }
 .google svg { width: 18px; height: 18px; }
@@ -144,17 +144,25 @@ select.input { appearance: none; -webkit-appearance: none; }
 .qcount { flex: none; font-size: 13px; color: var(--mist); font-variant-numeric: tabular-nums; text-align: right; min-width: 48px; }
 .mile { min-height: 24px; margin: 0; font-size: 13px; color: var(--mist); text-align: center; opacity: 0; transition: opacity .6s; }
 .mileOn { opacity: 1; }
-.qin > * { animation: up .6s var(--ease) both; }
+/* 다음 문항(9.2): 누른 뒤 180ms에 바뀌며 페이드 + 8px 위로. */
+.qin > * { animation: up .25s var(--ease) both; }
+/* 진행 숫자(9.2): 바뀔 때 0.2초 롤링. */
+.roll { display: inline-block; animation: roll .2s var(--ease) both; }
+@keyframes roll { from { opacity: 0; transform: translateY(60%); } to { opacity: 1; transform: none; } }
 .scale { display: grid; gap: 8px; margin-top: 24px; }
 .ends { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: end; }
 .ends p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--pearl); }
 .ends p:last-child { text-align: right; }
 .dots { display: flex; justify-content: space-between; align-items: center; }
-.dot { width: 56px; height: 56px; display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; }
+.dot { position: relative; width: 56px; height: 56px; display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; }
 .dot i { display: block; border-radius: 50%; border: 2px solid var(--mist); box-sizing: border-box; transition: background .2s var(--ease), border-color .2s var(--ease), transform .12s var(--ease); }
 .dotBig i { width: 40px; height: 40px; }
 .dotSmall i { width: 24px; height: 24px; }
-.dot:active i { transform: scale(.92); }
+.dot:active i, .dotPress i { transform: scale(.92); }
+/* 누른 동그라미의 빛 고리(9.2, 0.3초 한 번). */
+.ring { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid var(--pearl); box-sizing: border-box; pointer-events: none; animation: ringOut .3s ease-out forwards; }
+.dotSmall .ring { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
+@keyframes ringOut { from { opacity: .9; transform: scale(.9); } to { opacity: 0; transform: scale(1.7); } }
 .dotOn i { background: var(--pearl); border-color: var(--pearl); }
 .qfoot { min-height: 24px; }
 
@@ -171,12 +179,18 @@ select.input { appearance: none; -webkit-appearance: none; }
 /* 고른 칩은 흰 바탕(칩 바탕이 덮지 않게) · 등장은 backwards라 끝난 뒤 opacity를 붙잡지 않는다(3개를 고르면 나머지 .wordDim .38). */
 .word.chipOn { background: var(--pearl); }
 .wordDim { opacity: .38; }
+/* 고른 칩이 친구 별 색으로 0.2초 빛난다(9.4). */
+.wordGlow { animation: wordGlow .2s var(--ease); }
+@keyframes wordGlow { from { box-shadow: 0 0 0 0 var(--glow); } 50% { box-shadow: 0 0 16px 2px var(--glow); } to { box-shadow: 0 0 0 0 transparent; } }
 .sticky { position: sticky; bottom: 0; margin-top: 24px; flex: none; }
 
 /* ---------- 첫 빛 · 탄생 · 제안 ---------- */
 .engrave { margin: 0; font-size: 15px; letter-spacing: .04em; color: var(--mist); font-variant-numeric: tabular-nums; position: relative; top: 18vh; }
 .engrave span { display: inline-block; animation: up .5s var(--ease) both; }
 .intro { justify-content: flex-end; gap: 16px; }
+/* 첫 화면 · 상태 화면의 글자 묶음(13.5 · 9.1): 은하가 가운데 배경이라 표면색 바탕 한 판(.backed)으로 묶는다. */
+.textBlock { display: flex; flex-direction: column; gap: 16px; }
+.brandBlock { display: flex; flex-direction: column; align-items: center; align-self: stretch; }
 .birth { justify-content: flex-end; align-items: center; text-align: center; gap: 8px; padding-bottom: 96px; }
 .gname { margin: 0; font-size: 28px; font-weight: 500; letter-spacing: -.02em; line-height: 1.4; text-wrap: balance; }
 .gname span { display: inline-block; white-space: pre; animation: up .6s var(--ease) both; }
@@ -186,9 +200,8 @@ select.input { appearance: none; -webkit-appearance: none; }
 .hbar { display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
 .icon { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--ink); display: grid; place-items: center; cursor: pointer; font-size: 15px; }
 .skyMid { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 112px; }
-.myName { background: transparent; border: 0; min-height: 48px; padding: 0 16px; cursor: pointer; font-size: 17px; letter-spacing: -.02em; color: var(--pearl); }
+.myName { background: var(--chip); border: 0; border-radius: 999px; min-height: 48px; padding: 0 16px; cursor: pointer; font-size: 17px; letter-spacing: -.02em; color: var(--pearl); }
 .guide { margin: 0 0 16px; font-size: 13px; line-height: 1.6; color: var(--mist); text-align: center; }
-.beam { position: fixed; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; pointer-events: none; z-index: 4; }
 /* 은하 탭 카드(1.8 · 7.6): 카메라가 그 은하로, 카드가 아래에서 올라온다. */
 .friendCard { position: fixed; left: 0; right: 0; margin: 0 auto; bottom: calc(112px + env(safe-area-inset-bottom, 0px)); z-index: 6; width: min(calc(100% - 48px), 392px); box-sizing: border-box; padding: 16px 24px; border-radius: var(--r-card); border: 1px solid var(--line); background: var(--surface); display: grid; gap: 0; text-align: center; animation: cardUp .45s var(--ease) both; }
 @keyframes cardUp { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
@@ -216,14 +229,21 @@ select.input { appearance: none; -webkit-appearance: none; }
  * 13.5 글자 층 바탕(관계 · 17문항 · 단어): 별은 화면 가운데 배경(scene.ts BAND.back). 글자 묶음 뒤에 표면색(.85) 판을 화면 끝까지 깔아 별 · 배경 별빛과 떨어뜨린다.
  * 판의 위아래 24px는 흐리게 사라진다(별빛이 판 끝에서 딱 끊기지 않게). 칩 · 관계 줄은 원래 표면색 바탕이다.
  */
-.friendRoot .qhead, .friendRoot .qin, .friendRoot .wordHead, .friendRoot [data-friend-screen=closeness] .title { position: relative; isolation: isolate; }
-.friendRoot .qhead::before, .friendRoot .qin::before, .friendRoot .wordHead::before, .friendRoot [data-friend-screen=closeness] .title::before {
+.backed .qhead, .backed .qin, .backed .wordHead, .backed [data-friend-screen=closeness] .title, .backed .resultBlock, .backed .textBlock, .backed .brandBlock, .backed .signForm { position: relative; isolation: isolate; }
+.backed .qhead::before, .backed .qin::before, .backed .wordHead::before, .backed [data-friend-screen=closeness] .title::before, .backed .resultBlock::before, .backed .textBlock::before, .backed .brandBlock::before, .backed .signForm::before {
   content: ""; position: absolute; z-index: -1; inset: -24px calc(-1 * var(--side)); background: var(--chip); pointer-events: none;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent);
 }
+/* 이정표 · 라운드 시작 줄(15.1 · 15.3): 은하 앞이라 표면색 알약 바탕. */
+.backed .mileOn { width: fit-content; margin-inline: auto; padding: 2px 12px; border-radius: 999px; background: var(--chip); }
+.ladderLine { margin: 0; font-size: 15px; color: var(--pearl); }
+.nextHint { margin: 8px 0 0; font-size: 13px; color: var(--mist); text-align: center; }
+.moreWrap { display: grid; width: 100%; }
+/* 「여기 있어요」(15.4): 박힌 내 몫 아래 작은 글자(2초). */
+.here { position: fixed; z-index: 3; transform: translateX(-50%); margin: 0; padding: 2px 10px; border-radius: 999px; background: var(--chip); font-size: 13px; color: var(--pearl); pointer-events: none; animation: fadeIn .3s var(--ease) both; }
 .closeList { display: grid; gap: 8px; margin-top: 24px; }
 .closeOpt { display: flex; align-items: center; height: 44px; box-sizing: border-box; padding: 0 24px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--surface); font-size: 15px; text-align: left; cursor: pointer; }
-/* 결과: 위 45%는 주인 하늘(scene.ts BAND.result), 아래 55% 안에 글자 블록 — 하늘 상자와 겹치지 않는다. */
+/* 결과(15.2): 주인 하늘은 화면 가운데(scene.ts BAND.result), 글자 블록은 아래에 표면색 바탕(.backed)으로 겹친다. */
 .resultScene { justify-content: flex-end; }
 .resultBlock { display: grid; gap: 24px; max-height: 55dvh; box-sizing: border-box; padding-top: 16px; }
 .result { display: grid; justify-items: center; text-align: center; gap: 0; }

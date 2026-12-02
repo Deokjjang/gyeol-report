@@ -7,6 +7,10 @@ import { ACCOUNT_POLICY_VERSIONS, type AccountIdentity, type AccountSnapshot } f
 import { DEVICE_COOKIE, deviceHash, handleMirror, HANDOFF_FROM_COOKIE, HANDOFF_SECONDS, safeMirrorNext, type MirrorProfile, type MirrorStore, type SelfState } from "../../../src/lib/mirror/api";
 import type { BoardSession } from "../../../src/lib/mirror/friend";
 import type { Answer, MeasureSnapshot } from "../../../src/lib/mirror/measure";
+import { entryOf, TERMS_TITLE, SignupScreen } from "../../../src/components/mirror/screens";
+import type { Member } from "../../../src/components/mirror/client";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createElement } from "react";
 
 const ORIGIN = "http://localhost:3100";
 const USER: AccountIdentity = { id: "u-1", provider: "kakao", displayName: "카카오 민지" };
@@ -61,7 +65,7 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
     lastIssue: async () => issues.at(-1) ?? null,
     publishIssue: async (_u: string, issueNo: number, stage: string, report: unknown, snap: MeasureSnapshot) => { issues.push({ issueNo, issuedAt: "2026-11-30T03:00:00Z", stage, report }); snapshots.push(snap); return true; },
   } as unknown as MirrorStore;
-  return { account, store, devices, snapshots, attempts, issues, handoffs };
+  return { account, store, devices, snapshots, attempts, issues, handoffs, setSnapshot: (x: AccountSnapshot) => { snapshot = x; } };
 }
 const req = (action: string, init: { method?: string; body?: unknown; origin?: string | null; cookie?: string; query?: string } = {}) => {
   const headers: Record<string, string> = { host: "localhost:3100" };
@@ -87,6 +91,63 @@ describe("관문 · 출처", () => {
     expect((await run(f, "profile", { method: "POST", body: profileBody(), origin: null })).status).toBe(403);
     for (const a of ["nope", "stories", "space", "heart", "board"]) expect((await run(f, a)).status).toBe(404);
     expect((await run(f, "profile")).status).toBe(405);
+  });
+});
+
+describe("약관이 바뀐 기존 회원(R4 답 2): 「약관이 바뀌었어요」 한 화면 · 이미 있는 값은 다시 묻지 않음 · 빠진 칸만", () => {
+  const stale: AccountSnapshot = { ...consented, consents: consented.consents.map(c => ({ ...c, document_version: "2026-01-01.1" })) };
+  const contact = { name: "장민지", email: "minji@example.com" };
+  const html = (view: Member) => renderToStaticMarkup(createElement(SignupScreen, { session: view, onSaved: () => undefined }));
+  it("이 서비스 프로필이 있는 회원: 세션은 동의를 기록하지 않고(needs_consent · 다른 동작은 막힘) 한 화면만 — 이름 · 아이디 · MBTI 칸 0, 「다음」 뒤에만 동의 → 프로필 그대로 member", async () => {
+    const f = fakes({ snapshot: consented });
+    expect((await post(f, "profile", profileBody())).status).toBe(200);
+    f.setSnapshot(stale);
+    const view = await (await run(f, "session")).json() as Member;
+    expect(view).toMatchObject({ account: "needs_consent", returning: false, profile: { name: "민지", handle: "minji.k", mbti: "INFP" } });
+    expect(f.account.consent).not.toHaveBeenCalled();
+    expect((await post(f, "answer", { questionId: MAIN_QUESTIONS[0].id, version: MAIN_QUESTIONS[0].version, level: 2 })).status).toBe(401);
+    expect(entryOf(view)).toEqual({ kind: "update", terms: true, fields: [] });
+    const page = html(view);
+    expect(page).toContain(TERMS_TITLE);
+    expect(page).toContain("data-consent-note");
+    expect(page).toContain('href="/terms"'); expect(page).toContain('href="/privacy"');
+    expect(page).toContain("data-terms-next");
+    for (const field of ['name="name"', 'name="handle"', 'name="mbti"', "data-signup-step"]) expect(page).not.toContain(field);
+    // 「다음」 = /auth/consent(기존 동의 기록 경로) — 같은 포트의 reconsent.
+    await f.account.consent(USER, consentBody.requestId, "reconsent");
+    const after = await (await run(f, "session")).json() as Member;
+    expect(after).toMatchObject({ account: "member", profile: { name: "민지", handle: "minji.k", mbti: "INFP" } });
+    expect(entryOf(after)).toBeNull();
+  });
+  it("가입 정보까지 있는 v5 회원(이 서비스 프로필 없음): 약관 화면 → 아이디 칸만 한 화면(이름은 가입 정보 이름, MBTI는 묻지 않음)", async () => {
+    const f = fakes({ snapshot: { ...stale, contact } });
+    const view = await (await run(f, "session")).json() as Member;
+    expect(view).toMatchObject({ account: "needs_consent", returning: true, profile: null, prefillName: "장민지" });
+    expect(entryOf(view)).toEqual({ kind: "update", terms: true, fields: ["handle"] });
+    expect(html(view)).toContain(TERMS_TITLE);
+    f.setSnapshot({ ...consented, contact });
+    const member = await (await run(f, "session")).json() as Member;
+    expect(entryOf(member)).toEqual({ kind: "update", terms: false, fields: ["handle"] });
+    const page = html(member);
+    expect(page).toContain('data-fields="handle"'); expect(page).toContain('name="handle"'); expect(page).toContain("data-age-note");
+    for (const field of ['name="name"', 'name="mbti"', TERMS_TITLE]) expect(page).not.toContain(field);
+    const saved = await (await post(f, "profile", { name: member.prefillName, handle: "minji.k", mbti: null, age14: true })).json();
+    expect(saved).toMatchObject({ account: "member", profile: { name: "장민지", handle: "minji.k", mbti: null } });
+    expect(f.account.consent).not.toHaveBeenCalled();
+  });
+  it("가입 정보 이름이 이름 규칙(2~10자)에 맞지 않을 때만 이름 칸도 · 새 회원 · 1단계 동의만 하고 나간 새 회원은 그대로 3단계", async () => {
+    const base = { account: "member" as const, profile: null, returning: true };
+    expect(entryOf({ ...base, prefillName: "민" })).toEqual({ kind: "update", terms: false, fields: ["name", "handle"] });
+    expect(entryOf({ ...base, prefillName: undefined })).toEqual({ kind: "update", terms: false, fields: ["name", "handle"] });
+    expect(entryOf({ ...base, prefillName: "장민지" })).toEqual({ kind: "update", terms: false, fields: ["handle"] });
+    const fresh = await (await run(fakes(), "session")).json() as Member;
+    expect(fresh.returning).toBe(false);
+    expect(entryOf(fresh)).toEqual({ kind: "signup" });
+    const page = html(fresh);
+    expect(page).toContain('data-signup-step="1"'); expect(page).toContain("data-consent-note"); expect(page).not.toContain(TERMS_TITLE);
+    const halfway = await (await run(fakes({ snapshot: consented }), "session")).json() as Member;
+    expect(halfway).toMatchObject({ account: "member", returning: false, profile: null });
+    expect(entryOf(halfway)).toEqual({ kind: "signup" });
   });
 });
 
@@ -218,6 +279,39 @@ describe("내 측정", () => {
     expect(f.issues.map(i => i.issueNo)).toEqual([1, 2, 3, 4]);
     expect(f.snapshots.map(x => x.people)).toEqual([0, 1, 1, 3]);
     expect((f.issues.at(-1)!.report as { reflection: { friends: { id: string }[] } }).reflection.friends.map(x => x.id)).toEqual(["A", "B", "C"]);
+  });
+  it("하늘 · 공유 카드도 결과지와 같은 반영본(R4 답 4): 싱크로율 · 친구 은하 한 줄은 반영된 답으로, 은하 수 · 친구 수는 지금 값", async () => {
+    const board: BoardSession[] = [];
+    const f = fakes({ snapshot: consented, board });
+    await post(f, "profile", profileBody());
+    await answerAll(f, MAIN_QUESTIONS, 2); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
+    const one = (id: string, qs: typeof MAIN_QUESTIONS, level: 0 | 2): BoardSession => ({
+      id, closeness: 2, ownerDevice: false, galaxySeed: 9, words: [1, 2, 3], endedAt: "2026-12-01T00:00:00Z", asked: qs.length, rounds: Math.ceil(qs.length / 17),
+      answers: qs.map(q => ({ questionId: q.id, version: q.version, level })),
+    });
+    const session = async () => (await run(f, "session")).json();
+    board.push(one("A", MAIN_QUESTIONS.slice(0, 17), 2));
+    let v = await session();
+    expect(v.sky.agreement).toBe(100);
+    expect(v.card).toMatchObject({ agreement: 100, friends: 1 });
+    // B(반대로 답함)는 대기: 은하는 하늘에 바로 보이고 친구 수도 2명이지만, 싱크로율 · B 은하의 싱크로율 · 한 줄은 아직 없다.
+    board.push(one("B", MAIN_QUESTIONS.slice(17, 34), 0));
+    v = await session();
+    expect(v.sky.friends).toHaveLength(2);
+    expect(v.sky.agreement).toBe(100);
+    expect(v.sky.friends[1]).toMatchObject({ agree: null, line: null });
+    expect(v.card).toMatchObject({ agreement: 100, friends: 2 });
+    expect((await (await run(f, "record")).json()).sheet.head).toMatchObject({ agreement: 100, friends: 1, pending: 1 });
+    // C가 오면 B · C가 함께 반영된다 — 어느 화면이 먼저 열려도 같은 값.
+    board.push(one("C", MAIN_QUESTIONS.slice(34, 51), 2));
+    v = await session();
+    const rec = (await (await run(f, "record")).json()).sheet.head;
+    expect(v.sky.agreement).toBe(rec.agreement);
+    expect(v.card).toMatchObject({ agreement: rec.agreement, friends: 3 });
+    expect(rec).toMatchObject({ friends: 3, pending: 0 });
+    expect(v.sky.agreement).toBeLessThan(100);
+    expect(v.sky.friends[1].agree).toBeLessThan(50);
+    expect(JSON.stringify(v)).not.toMatch(/reflection/);
   });
   it("문항 버전이 바뀌면 85를 끝낸 뒤에도 그 문항만 다시 받는다(감사 F3)", async () => {
     const f = fakes({ snapshot: consented });

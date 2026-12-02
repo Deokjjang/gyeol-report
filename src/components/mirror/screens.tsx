@@ -8,6 +8,7 @@ import { externalBrowserUrl, IN_APP_MENU_HINT, inAppBrowser, type InAppKind } fr
 import { WORDS } from "../../data/mirror/names";
 import type { Question } from "../../data/mirror/questions";
 import { levelOf, MBTI_TYPES, optionOrder, pickOf, wordOrder, type Level, type Mbti } from "../../lib/mirror/measure";
+import { startLine } from "../../lib/mirror/growth";
 import { handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "../../lib/mirror/profileRules";
 import { copyText, mirrorApi, type Member, type SessionView } from "./client";
 import { MIRROR_TRIAL_ACCOUNTS, onTrialHost } from "../../lib/mirror/trial";
@@ -89,8 +90,10 @@ export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/m
   const kakaoIcon = <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="currentColor"><path d="M12 3C6.5 3 2 6.5 2 10.8c0 2.7 1.8 5 4.5 6.5L5.4 21l4.4-2.5c.7.1 1.4.2 2.2.2 5.5 0 10-3.5 10-7.9S17.5 3 12 3Z" /></svg>;
   return <section className={cx(s.scene, s.loginScene)} data-mirror-screen="login"><div className={s.wrap}>
     <div className={s.loginMain}>
-      <div className={s.logoIn}><Wordmark size="lg" sweep /></div>
-      <p className={s.tagline}>나의 모든 결</p>
+      <div className={s.brandBlock}>
+        <div className={s.logoIn} data-sky-avoid><Wordmark size="lg" sweep /></div>
+        <p className={s.tagline} data-sky-avoid>나의 모든 결</p>
+      </div>
       <div className={s.auth}>
         {again ? <div className={s.authNote} role="status" data-handoff-relogin><p><b>로그인해서 이어 하기</b></p><p>이 브라우저로는 바로 이어지지 않았어요. 같은 계정으로 로그인하면 그대로 이어져요.</p></div> : null}
         {trial && trialMain ? <>
@@ -107,7 +110,7 @@ export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/m
         </div> : <button className={cx(s.btn2, s.google, s.press)} type="button" disabled={busy || trial} aria-disabled={trial || undefined} onClick={() => start("google")} data-login="google"><GoogleMark />Google로 시작하기</button>}
         {message ? <p className={s.error} role="status">{message}</p> : null}
         {extra}
-        {process.env.NODE_ENV === "development" ? <p className={s.fine}><a href={`/dev/v5-login?next=${encodeURIComponent(next)}`} data-dev-login>로컬 검수 계정으로 들어가기</a></p> : null}
+        {process.env.NODE_ENV === "development" ? <p className={s.fine} data-sky-avoid><a href={`/dev/v5-login?next=${encodeURIComponent(next)}`} data-dev-login>로컬 검수 계정으로 들어가기</a></p> : null}
       </div>
     </div>
     <Footer kind="full" />
@@ -148,15 +151,9 @@ function useVisualBox(): { top: number; height: number } | null {
   }, []);
   return box;
 }
-type Step = 0 | 1 | 2;
-const STEP_TITLE = ["어떻게 불러 드릴까요?", "아이디를 정해 주세요", "MBTI를 알면 적어 주세요"] as const;
-/** 이름 2~10자(DB 제약 — 덕짱 결정 128, 설계서 11.2의 1~12자 대신) · 아이디(지금 규칙) · MBTI(선택, 4×4 판 없음). 쓴 값은 ‹로 돌아가도 남는다. */
-export function SignupScreen({ session, onSaved }: { session: Member; onSaved: (next: SessionView) => void }) {
-  const [step, setStep] = useState<Step>(0), [name, setName] = useState(session.prefillName ?? ""), [handle, setHandle] = useState(""), [mbtiText, setMbtiText] = useState("");
-  const [check, setCheck] = useState<{ handle: string; available: boolean; message?: string } | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
-  const requestId = useRef(""), box = useVisualBox(), input = useRef<HTMLInputElement>(null);
-  /** 13.1: 동의 기록이 없으면(needs_consent) 1단계 「다음」을 누른 순간 기존 동의 기록(/auth/consent → record_account_consent)에 남긴다. 기록 전에는 계정이 완료되지 않는다. */
-  const [consented, setConsented] = useState(session.account !== "needs_consent");
+/** 아이디 칸 확인(11.2 · 13.2): 규칙은 바로, 쓸 수 있는지는 입력 뒤 300ms에 서버로. state · 한 줄은 칸 테두리 · 아이콘과 같은 색. */
+function useHandleCheck(handle: string) {
+  const [check, setCheck] = useState<{ handle: string; available: boolean; message?: string } | null>(null);
   const h = normalizeHandle(handle), localProblem = h ? handleProblem(h) : null;
   useEffect(() => {
     if (!h || localProblem) return;
@@ -166,11 +163,56 @@ export function SignupScreen({ session, onSaved }: { session: Member; onSaved: (
     }, 300);
     return () => clearTimeout(timer);
   }, [h, localProblem]);
+  const checked = !!h && !localProblem && check?.handle === h;
+  const state: "ok" | "bad" | null = !h ? null : localProblem ? "bad" : checked ? (check!.available ? "ok" : "bad") : null;
+  const message = !h ? null : localProblem ? HANDLE_MESSAGES[localProblem] : checked ? (check!.available ? "쓸 수 있는 아이디예요" : check!.message ?? HANDLE_MESSAGES.taken) : null;
+  return { h, state, message, taken: () => setCheck({ handle: h, available: false, message: HANDLE_MESSAGES.taken }) };
+}
+/** 동의 기록(13.1): 기존 동의 기록 경로(/auth/consent → record_account_consent) 그대로. 성공이면 null, 아니면 화면에 띄울 한 줄. */
+async function recordConsent(requestId: string, versions: Member["policy"]): Promise<string | null> {
+  try {
+    const r = await fetch("/auth/consent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ requestId, terms: true, privacy: true, versions }) });
+    if (r.ok) return null;
+    const data = await r.json().catch(() => ({}));
+    return data.error ?? "동의를 저장하지 못했어요. 다시 시도해 주세요.";
+  } catch { return "동의를 저장하지 못했어요. 다시 시도해 주세요."; }
+}
+/**
+ * 가입 화면 고르기(R4 답 2). 새 회원 = 한 칸씩 3단계(1단계 「다음」에서 동의 기록). 기존 회원은 이미 있는 값을 다시 묻지 않는다:
+ *  - 이 서비스 프로필이 있는데 약관이 바뀜 → 「약관이 바뀌었어요」 한 화면(고지 + 「다음」).
+ *  - 가입 정보까지 있는 결리포트 회원(v5, returning)인데 이 서비스 프로필이 없음 → (약관이 바뀌었으면 그 한 화면 다음에) 빠진 필수 칸만 한 화면 —
+ *    아이디는 늘, 이름은 가입 정보 이름이 이름 규칙(2~10자)에 맞지 않을 때만. MBTI는 필수가 아니라 묻지 않는다(프로필 편집에서 넣는다).
+ * 할 것이 없으면 null.
+ */
+export type Entry = { kind: "signup" } | { kind: "update"; terms: boolean; fields: ("name" | "handle")[] };
+export function entryOf(view: Pick<Member, "account" | "profile" | "returning" | "prefillName">): Entry | null {
+  const terms = view.account === "needs_consent";
+  if (view.profile) return terms ? { kind: "update", terms, fields: [] } : null;
+  if (!view.returning) return { kind: "signup" };
+  const n = normalizeName(view.prefillName ?? "");
+  return { kind: "update", terms, fields: [...(n && !nameProblem(n) ? [] : ["name" as const]), "handle"] };
+}
+export const TERMS_TITLE = "약관이 바뀌었어요";
+export const TERMS_LINE = "결리포트를 계속 쓰려면 바뀐 이용약관 · 개인정보 처리방침에 동의해 주세요.";
+/** 약관 화면 없이 빠진 칸만 물을 때(이미 동의한 회원): 이 서비스 프로필을 만들 때 받는 만 14세 확인. */
+export const AgeNote = () => <p className={s.clickwrap} data-age-note>다음을 누르면 만 14세 이상임을 확인한 거예요</p>;
+type Step = 0 | 1 | 2;
+const STEP_TITLE = ["어떻게 불러 드릴까요?", "아이디를 정해 주세요", "MBTI를 알면 적어 주세요"] as const;
+/** 가입 · 다시 동의 · 빠진 칸(R4 답 2 — entryOf가 고른다). */
+export function SignupScreen({ session, onSaved }: { session: Member; onSaved: (next: SessionView) => void }) {
+  const entry = entryOf(session);
+  return entry?.kind === "update" ? <UpdateScreen session={session} entry={entry} onSaved={onSaved} /> : <NewSignup session={session} onSaved={onSaved} />;
+}
+/** 이름 2~10자(DB 제약 — 덕짱 결정 128, 설계서 11.2의 1~12자 대신) · 아이디(지금 규칙) · MBTI(선택, 4×4 판 없음). 쓴 값은 ‹로 돌아가도 남는다. */
+function NewSignup({ session, onSaved }: { session: Member; onSaved: (next: SessionView) => void }) {
+  const [step, setStep] = useState<Step>(0), [name, setName] = useState(session.prefillName ?? ""), [handle, setHandle] = useState(""), [mbtiText, setMbtiText] = useState("");
+  const [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const requestId = useRef(""), box = useVisualBox(), input = useRef<HTMLInputElement>(null);
+  /** 13.1: 동의 기록이 없으면(needs_consent) 1단계 「다음」을 누른 순간 기존 동의 기록(/auth/consent → record_account_consent)에 남긴다. 기록 전에는 계정이 완료되지 않는다. */
+  const [consented, setConsented] = useState(session.account !== "needs_consent");
+  const { h, state: handleState, message: handleMsg, taken } = useHandleCheck(handle);
   useEffect(() => { input.current?.focus({ preventScroll: true }); }, [step]);
   const n = normalizeName(name), nameBad = n && nameProblem(n) ? "이름은 2~10자예요" : null;
-  const checked = !!h && !localProblem && check?.handle === h;
-  const handleState: "ok" | "bad" | null = !h ? null : localProblem ? "bad" : checked ? (check!.available ? "ok" : "bad") : null;
-  const handleMsg = !h ? null : localProblem ? HANDLE_MESSAGES[localProblem] : checked ? (check!.available ? "쓸 수 있는 아이디예요" : check!.message ?? HANDLE_MESSAGES.taken) : null;
   const mb = mbtiInput(mbtiText);
   const can = step === 0 ? !!n && !nameBad : step === 1 ? handleState === "ok" : !!mb.mbti;
   async function submit(mbti: Mbti | null) {
@@ -183,20 +225,16 @@ export function SignupScreen({ session, onSaved }: { session: Member; onSaved: (
       setError(r.data.error ?? "저장하지 못했어요. 다시 시도해 주세요.");
       // 동의 기록이 사라졌거나 새 판이면 1단계로 돌아가 고지와 함께 다시 받는다.
       if (r.data.code === "CONSENT_REQUIRED") { setConsented(false); setStep(0); return; }
-      if (r.data.code === "HANDLE_TAKEN") { setCheck({ handle: h, available: false, message: HANDLE_MESSAGES.taken }); setError(""); setStep(1); }
+      if (r.data.code === "HANDLE_TAKEN") { taken(); setError(""); setStep(1); }
       return;
     }
     onSaved(r.data);
   }
   async function consent(): Promise<boolean> {
     if (!requestId.current) requestId.current = crypto.randomUUID();
-    try {
-      const r = await fetch("/auth/consent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ requestId: requestId.current, terms: true, privacy: true, versions: session.policy }) });
-      if (r.ok) return true;
-      const data = await r.json().catch(() => ({}));
-      setError(data.error ?? "동의를 저장하지 못했어요. 다시 시도해 주세요.");
-    } catch { setError("동의를 저장하지 못했어요. 다시 시도해 주세요."); }
-    return false;
+    const err = await recordConsent(requestId.current, session.policy);
+    if (err) setError(err);
+    return !err;
   }
   const next = async () => {
     if (!can || busy) return;
@@ -228,6 +266,70 @@ export function SignupScreen({ session, onSaved }: { session: Member; onSaved: (
   </div></section>;
 }
 
+/**
+ * 기존 회원(R4 답 2, entryOf): 「약관이 바뀌었어요」 한 화면(고지 + 「다음」 — 누른 순간 동의 기록, 그 전에는 기록 0) → 빠진 필수 칸이 있으면 그 칸만 한 화면 → phaseFor(하늘 등).
+ * 이름 · 아이디 · MBTI 가운데 이미 있는 값은 다시 묻지 않는다.
+ */
+function UpdateScreen({ session, entry, onSaved }: { session: Member; entry: Extract<Entry, { kind: "update" }>; onSaved: (next: SessionView) => void }) {
+  const [step, setStep] = useState<"terms" | "fields">(entry.terms ? "terms" : "fields");
+  const [busy, setBusy] = useState(false), [error, setError] = useState(""), [name, setName] = useState(""), [handle, setHandle] = useState("");
+  const requestId = useRef(""), box = useVisualBox(), first = useRef<HTMLInputElement>(null);
+  const { h, state: handleState, message: handleMsg, taken } = useHandleCheck(handle);
+  const askName = entry.fields.includes("name");
+  const n = normalizeName(askName ? name : session.prefillName ?? ""), nameBad = askName && n && nameProblem(n) ? "이름은 2~10자예요" : null;
+  useEffect(() => { if (step === "fields") first.current?.focus({ preventScroll: true }); }, [step]);
+  async function agree() {
+    if (busy) return; setBusy(true); setError("");
+    if (!requestId.current) requestId.current = crypto.randomUUID();
+    const err = await recordConsent(requestId.current, session.policy);
+    if (err) { setBusy(false); setError(err); return; }
+    if (entry.fields.length) { setBusy(false); setStep("fields"); return; }
+    const r = await mirrorApi<SessionView>("session");
+    setBusy(false);
+    if (!r.ok) { setError(r.data.error ?? "잠시 후 다시 시도해 주세요."); return; }
+    onSaved(r.data);
+  }
+  async function save() {
+    if (busy || handleState !== "ok" || !n || nameBad) return; setBusy(true); setError("");
+    const r = await mirrorApi<SessionView & { ok: true }>("profile", { method: "POST", body: { name: n, handle: h, mbti: null, age14: true } });
+    setBusy(false);
+    if (!r.ok) {
+      if (r.data.code === "CONSENT_REQUIRED") { setStep("terms"); setError(r.data.error ?? ""); return; }
+      if (r.data.code === "HANDLE_TAKEN") { taken(); return; }
+      setError(r.data.error ?? "저장하지 못했어요. 다시 시도해 주세요."); return;
+    }
+    onSaved(r.data);
+  }
+  const style = box ? { top: box.top, height: box.height, bottom: "auto" } : undefined;
+  if (step === "terms") return <section className={cx(s.scene, s.signup)} data-mirror-screen="terms"><div className={cx(s.wrap, s.quizWrap)}>
+    <div className={s.space} />
+    <div className={s.signForm}>
+      <h1 className={s.qtitle} data-terms-title>{TERMS_TITLE}</h1>
+      <p className={s.sub}>{TERMS_LINE}</p>
+      {error ? <p className={s.error} role="alert">{error}</p> : null}
+      <button className={cx(s.cta, s.press)} type="button" disabled={busy} onClick={() => void agree()} data-terms-next>다음</button>
+      <ConsentNote />
+    </div>
+  </div></section>;
+  const can = handleState === "ok" && !!n && !nameBad;
+  return <section className={cx(s.scene, s.signup)} style={style} data-mirror-screen="profile-fields" data-fields={entry.fields.join(",")}><div className={cx(s.wrap, s.quizWrap)}>
+    <div className={s.space} />
+    <form className={s.signForm} onSubmit={e => { e.preventDefault(); void save(); }}>
+      <h1 className={s.qtitle}>{askName ? "이름과 아이디를 정해 주세요" : STEP_TITLE[1]}</h1>
+      {askName ? <CheckField state={nameBad ? "bad" : null} message={nameBad ?? "친구들에게 보여요"}>
+        <input ref={first} className={s.input} value={name} onChange={e => setName(e.target.value)} maxLength={10} autoComplete="nickname" enterKeyHint="next" name="name" aria-label="이름" placeholder="이름 또는 닉네임" />
+      </CheckField> : null}
+      <CheckField state={handleState} message={handleMsg} prefix="@">
+        <input ref={askName ? undefined : first} className={s.input} value={handle} onChange={e => setHandle(e.target.value.replace(/\s/g, ""))} maxLength={21} autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" enterKeyHint="done" name="handle" aria-label="아이디" />
+      </CheckField>
+      <p className={s.linkHint} data-handle-link>gyeolreport.com/@{h || "아이디"} 으로 친구들이 찾아와요</p>
+      {error ? <p className={s.error} role="alert">{error}</p> : null}
+      <button className={cx(s.cta, s.press)} type="submit" disabled={!can || busy} data-fields-next>다음</button>
+      {entry.terms ? null : <AgeNote />}
+    </form>
+  </div></section>;
+}
+
 /* ---------- 첫 빛 ---------- */
 /** 어둠 속에 아이디가 주소로 새겨지고 가운데 빛 하나가 켜진다(1.5초). 하늘(Sky)이 빛을 켜고, 여기는 주소 글자만. */
 export function FirstLight({ handle, onDone }: { handle: string; onDone: () => void }) {
@@ -240,11 +342,16 @@ export function FirstLight({ handle, onDone }: { handle: string; onDone: () => v
 /* ---------- 내 측정 시작 ---------- */
 /** kind "fix": 문항 버전이 바뀌어 지금 버전 답이 없는 질문만 다시(감사 F3). */
 export function IntroScreen({ kind, answered, onStart, count = 0 }: { kind: "main" | "hidden" | "fix"; answered: number; onStart: () => void; count?: number }) {
+  // 다음 모양 예고(15.1): 라운드 시작 화면에 한 줄 — 「17개 답하면 별이 태어나요」 · 이어서 하면 「5개 더 답하면 성운이 생겨요」.
+  const line = kind === "main" ? startLine(answered) : null;
   return <section className={s.scene} data-mirror-screen={kind === "fix" ? "fix" : "intro"}><div className={cx(s.wrap, s.intro)}>
     <div className={s.space} />
-    <h1 className={s.qtitle}>{kind === "main" ? "나에 대한 질문 85개 · 약 11분" : kind === "fix" ? `바뀐 질문 ${count}개` : "나만 아는 나 · 15문항 · 약 2분"}</h1>
-    <p className={s.sub}>둘 다 좋은 답이에요. 끌리는 쪽으로, 끌리는 만큼 누르세요.</p>
-    <button className={cx(s.cta, s.press)} type="button" onClick={onStart} data-start>{answered > 0 ? "이어서 하기" : "시작"}</button>
+    <div className={s.textBlock}>
+      <h1 className={s.qtitle}>{kind === "main" ? "나에 대한 질문 85개 · 약 11분" : kind === "fix" ? `바뀐 질문 ${count}개` : "나만 아는 나 · 15문항 · 약 2분"}</h1>
+      <p className={s.sub}>둘 다 좋은 답이에요. 끌리는 쪽으로, 끌리는 만큼 누르세요.</p>
+      {line ? <p className={s.ladderLine} data-ladder-line>{line}</p> : null}
+      <button className={cx(s.cta, s.press)} type="button" onClick={onStart} data-start>{answered > 0 ? "이어서 하기" : "시작"}</button>
+    </div>
   </div></section>;
 }
 
@@ -253,7 +360,10 @@ export function IntroScreen({ kind, answered, onStart, count = 0 }: { kind: "mai
  * 위 줄: ‹ 뒤로 · 진행 막대 · 「10 / 85」(오른쪽, 13px, 숫자 고정폭). 상황 하나 · 둘 다 괜찮은 행동 두 개는 동그라미 줄 바로 위 왼쪽 · 오른쪽에 나란히(같은 크기, 같은 세로 위치).
  * 동그라미 4개(큰 · 작은 · 작은 · 큰): 왼쪽 행동 확실히 · 조금 · 오른쪽 행동 조금 · 확실히. 가운데 없음. 면 이름은 보이지 않고 두 행동의 좌우는 문항마다 섞는다.
  */
-export const MILESTONES: Readonly<Record<number, string>> = { 17: "좋아요, 계속", 51: "절반 넘었어요", 68: "거의 다 왔어요" };
+/** 주인 이정표(15.3, 1.4초): 사다리 큰 순간과 같은 번째. */
+export const MILESTONES: Readonly<Record<number, string>> = { 17: "첫 별이 태어났어요", 34: "별이 자라고 있어요", 51: "성운이 빛나기 시작했어요", 68: "은하가 생겼어요 · 17개 남았어요" };
+/** 15문항 끝(9.3): 15번째 빛 고리와 함께. */
+export const HIDDEN_OPENED = "나만 아는 나가 열렸어요";
 export function QuizScreen({ q, seed, done, total, at, picked, milestone, busy, onPick, onBack, canBack, sentence, head }: {
   q: Question; seed: string; done: number; total: number; /** 지금 문항 번호(1부터) — 「10 / 85」. */ at: number; picked: Level | undefined; milestone: string | null; busy: boolean; canBack: boolean;
   onPick: (level: Level, el: HTMLElement) => void; onBack: () => void; sentence?: { situation: string; a: string; b: string };
@@ -261,12 +371,16 @@ export function QuizScreen({ q, seed, done, total, at, picked, milestone, busy, 
 }) {
   const [left, right] = optionOrder(seed, q.id), text = sentence ?? q.self;
   const pick = picked === undefined ? null : pickOf(q, picked);
+  // 누른 동그라미(9.2): 그 프레임에 0.12초 눌림(0.92배) + 빛 고리 한 번(0.3초). 입력은 막지 않는다.
+  const [pressed, setPress] = useState<{ q: string; i: number; k: number; down: boolean } | null>(null), pressTimer = useRef(0);
+  const press = pressed?.q === q.id ? pressed : null; // 문항이 바뀌면 눌림 · 고리는 그 문항에서 끝난다
+  useEffect(() => () => clearTimeout(pressTimer.current), []);
   const dots: { side: "a" | "b"; strong: boolean }[] = [{ side: left, strong: true }, { side: left, strong: false }, { side: right, strong: false }, { side: right, strong: true }];
   return <section className={s.scene} data-mirror-screen="quiz"><div className={cx(s.wrap, s.quizWrap)}>
     <div className={s.qhead}>
       <button className={cx(s.backIcon, !canBack && s.hide)} type="button" onClick={onBack} disabled={!canBack || busy} aria-label="뒤로" data-quiz-back><BackIcon /></button>
       <div className={s.qline} aria-hidden="true"><i style={{ transform: `scaleX(${done / total})` }} /></div>
-      <span className={s.qcount} data-quiz-count>{at} / {total}</span>
+      <span className={s.qcount} data-quiz-count><span key={at} className={s.roll}>{at}</span> / {total}</span>
     </div>
     <div className={s.space} />
     <p className={cx(s.mile, milestone && s.mileOn)} aria-live="polite">{milestone ?? ""}</p>
@@ -277,8 +391,9 @@ export function QuizScreen({ q, seed, done, total, at, picked, milestone, busy, 
         <div className={s.ends}><p>{left === "a" ? text.a : text.b}</p><p>{right === "a" ? text.a : text.b}</p></div>
         <div className={s.dots} role="radiogroup" aria-label="얼마나 가까운가요">
           {dots.map((d, i) => <button key={i} type="button" role="radio" disabled={busy} aria-checked={!!pick && pick.side === d.side && pick.strong === d.strong}
-            aria-label={`${d.side === left ? "왼쪽" : "오른쪽"} 행동에 ${d.strong ? "확실히" : "조금"}`} className={cx(s.dot, d.strong ? s.dotBig : s.dotSmall, pick && pick.side === d.side && pick.strong === d.strong && s.dotOn)}
-            data-level={levelOf(q, d.side, d.strong)} onClick={e => onPick(levelOf(q, d.side, d.strong), e.currentTarget)}><i /></button>)}
+            aria-label={`${d.side === left ? "왼쪽" : "오른쪽"} 행동에 ${d.strong ? "확실히" : "조금"}`} className={cx(s.dot, d.strong ? s.dotBig : s.dotSmall, pick && pick.side === d.side && pick.strong === d.strong && s.dotOn, press?.i === i && press.down && s.dotPress)}
+            data-level={levelOf(q, d.side, d.strong)} onClick={e => { const k = performance.now(); setPress({ q: q.id, i, k, down: true }); clearTimeout(pressTimer.current); pressTimer.current = window.setTimeout(() => setPress(p => p?.k === k ? { ...p, down: false } : p), 120); onPick(levelOf(q, d.side, d.strong), e.currentTarget); }}>
+            <i />{press?.i === i ? <b key={press.k} className={s.ring} aria-hidden="true" /> : null}</button>)}
         </div>
       </div>
     </div>
@@ -288,13 +403,21 @@ export function QuizScreen({ q, seed, done, total, at, picked, milestone, busy, 
 
 /* ---------- 단어 3개(4장 · 11.8 — 주인 · 친구 같은 규칙): 제목 + 「2 / 3」, 3개면 나머지는 흐리게, 고른 말을 다시 누르면 빠진다. 3개일 때만 버튼이 켜진다 ----------
  * 글자가 먼저: 칩은 0.2초 안에 나타나고 칩마다 표면색 바탕(#0B0B0D · 알파 .85). 은하는 0.8초 뒤 위 20% 띠에 0.6배 · 밝기 0.35로(scene.ts BAND.words) — 칩 영역은 그 띠 아래에서 시작한다. */
-export function WordsScreen({ title, seed, initial, button, busy, onSubmit }: { title: string; seed: string; initial?: readonly number[] | null; button: string; busy: boolean; onSubmit: (words: number[]) => void }) {
+/**
+ * glow = 친구 별 색(9.4): 고른 칩이 그 색으로 0.2초 빛난다. onFull = 3개를 다 골랐을 때(별이 한 번 맥동).
+ */
+export function WordsScreen({ title, seed, initial, button, busy, onSubmit, glow, onFull }: { title: string; seed: string; initial?: readonly number[] | null; button: string; busy: boolean; onSubmit: (words: number[]) => void; glow?: string; onFull?: () => void }) {
   const order = useMemo(() => wordOrder(seed), [seed]), [picked, setPicked] = useState<number[]>(() => [...(initial ?? [])]);
-  const toggle = (w: number) => setPicked(p => p.includes(w) ? p.filter(x => x !== w) : p.length >= 3 ? p : [...p, w]);
+  const [lit, setLit] = useState<number | null>(null);
+  const toggle = (w: number) => {
+    const on = picked.includes(w), next = on ? picked.filter(x => x !== w) : picked.length >= 3 ? picked : [...picked, w];
+    setPicked(next);
+    if (!on && next.length > picked.length) { setLit(w); if (next.length === 3) onFull?.(); }
+  };
   const full = picked.length >= 3;
   return <section className={cx(s.scene, s.scroll, s.wordsScene)} data-mirror-screen="words"><div className={s.wrap}>
     <div className={s.wordHead}><h1 className={s.qtitle}>{title}</h1><p className={s.wordCount} aria-live="polite" data-word-count>{picked.length} / 3</p></div>
-    <div className={s.words} data-word-area>{order.map(w => { const on = picked.includes(w); return <button key={w} type="button" aria-pressed={on} aria-disabled={full && !on} className={cx(s.chip, s.word, on && s.chipOn, full && !on && s.wordDim)} onClick={() => toggle(w)} data-word={w}>{WORDS[w]}</button>; })}</div>
+    <div className={s.words} data-word-area style={glow ? { ["--glow" as string]: glow } : undefined}>{order.map(w => { const on = picked.includes(w); return <button key={w} type="button" aria-pressed={on} aria-disabled={full && !on} className={cx(s.chip, s.word, on && s.chipOn, full && !on && s.wordDim, glow && on && lit === w && s.wordGlow)} onClick={() => toggle(w)} onAnimationEnd={() => setLit(null)} data-word={w}>{WORDS[w]}</button>; })}</div>
     <div className={s.space} />
     <button className={cx(s.cta, s.press, s.sticky)} type="button" disabled={!full || busy} onClick={() => onSubmit(picked)} data-words-submit>{button}</button>
   </div></section>;

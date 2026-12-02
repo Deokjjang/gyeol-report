@@ -12,12 +12,13 @@ import { hash32, seededShuffle } from "./hash";
 import { pickDiverseSeed } from "./galaxy";
 import { mergeGroups } from "./render/layout";
 import {
-  answerCounts, canAskMore, FRIEND_STAGES, personFacets, selfScores, friendStage, openState, overallAgreement, personAgreement, pickRound, remainingToFull, ROUND_SIZE, SELF_MAIN_COUNT, validWords,
+  answerCounts, canAskMore, FRIEND_STAGES, personFacets, selfScores, friendStage, openState, overallAgreement, personAgreement, pickRound, remainingToFull, ROUND_SIZE, validWords,
   type Answer, type Closeness, type FriendSession, type Level, type SelfAnswers,
 } from "./measure";
 import { friendSentence } from "./text";
 
-export type FriendRow = { id: string; closeness: Closeness; galaxySeed: number; words: number[] | null; endedAt: string | null; round: string[] | null; answers: (Answer & { at: number })[] };
+/** roundAt = 지금 한 번(17문항)을 낸 시각(ms, 세션 updated_at — 회차를 끝낼 때까지 다른 쓰기가 없다). 회차 속도 판정의 기준. */
+export type FriendRow = { id: string; closeness: Closeness; galaxySeed: number; words: number[] | null; endedAt: string | null; round: string[] | null; roundAt: number | null; answers: (Answer & { at: number })[] };
 /** rounds = 끝낸 회차 수(끝낼 때 저장, 다시 하기면 0) — 결과지 반영본은 끝낸 회차의 답만 쓴다. */
 export type BoardSession = FriendSession & { galaxySeed: number; words: number[] | null; endedAt: string | null; asked: number; rounds?: number };
 export type OwnerRow = { userId: string; name: string; handle: string; receiving: boolean; galaxySeed: number };
@@ -28,10 +29,8 @@ export type FriendStore = {
   createFriendSession(ownerId: string, closeness: Closeness, deviceHash: string, linkedUserId: string | null, galaxySeed: number): Promise<string | null>;
   /** 서버가 낸 한 번(17문항)의 문항 id를 세션에 남긴다. 친구 답은 이 문항과 이미 받은 문항만 받는다. */
   setRound(sessionId: string, questionIds: string[]): Promise<boolean>;
-  /** 저장한 시각(ms)을 돌려준다. 실패면 null. */
-  saveFriendAnswer(sessionId: string, questionId: string, version: number, level: Level | null): Promise<number | null>;
-  /** 그 세션의 실제 답(잘 모르겠어요 제외) 중 가장 최근 n개의 시각(ms). 저장한 뒤 다시 읽어 동시에 보낸 답도 잡는다. */
-  recentAnswerTimes(sessionId: string, n: number): Promise<number[]>;
+  /** 끝낸 한 번의 답을 한꺼번에 저장한다(at = 답한 시각 ms — 서버가 회차를 낸 시각부터 지금 사이에 맞춘 값). R4 답 3: 끝내지 않은 답은 기기에만 둔다. */
+  saveFriendRound(sessionId: string, answers: readonly (Answer & { at: number })[]): Promise<boolean>;
   finishFriendSession(sessionId: string, words: number[], rounds: number): Promise<boolean>;
   /** 다시 하기: 답 · 단어 · 끝낸 시각만 지운다. 무효 표시는 남는다. */
   resetFriendSession(sessionId: string, closeness: Closeness): Promise<boolean>;
@@ -46,12 +45,20 @@ export type FriendStore = {
 export type FriendCtx = {
   body: Record<string, unknown>; query: URLSearchParams; deviceHash: string; ip: string | null; userId: string | null;
   store: FriendStore; json: (body: object, status?: number) => NextResponse; withDevice: (r: NextResponse) => NextResponse;
+  /** 지금 시각(ms) — 시험용. 없으면 Date.now. */ now?: () => number;
 };
+/**
+ * 주소(R4 답 3): 답 하나씩 저장하던 friend-answer는 없앴다. 친구 답은 한 번(17문항)을 끝낼 때 friend-finish로 한꺼번에 온다 —
+ * 끝내지 않은 답은 그 기기(브라우저 저장소)에만 있고, 같은 브라우저로 돌아오면 이어서 답한다.
+ */
 export const FRIEND_ROUTES: Readonly<Record<string, "GET" | "POST">> = {
-  friend: "GET", "friend-start": "POST", "friend-round": "POST", "friend-answer": "POST", "friend-finish": "POST", "friend-reset": "POST",
+  friend: "GET", "friend-start": "POST", "friend-round": "POST", "friend-finish": "POST", "friend-reset": "POST",
 };
-/** 폭주 제한(기기 · IP, 창 1시간). start = 새 세션 · 다시 하기, view = 랜딩 열기. 사람이 친구 여럿에게 답하는 정도는 넉넉히 통과한다. */
-export const RATE = { start: { dev: 30, ip: 400 }, answer: { dev: 600, ip: 6000 }, view: { dev: 300, ip: 3000 } } as const;
+/**
+ * 폭주 제한(기기 · IP, 창 1시간). start = 새 세션 · 다시 하기, finish = 한 번 끝내기(17문항 묶음 — 예전 답 하나씩 600 · 6000의 1/17쯤), view = 랜딩 열기.
+ * 사람이 친구 여럿에게 답하는 정도는 넉넉히 통과한다.
+ */
+export const RATE = { start: { dev: 30, ip: 400 }, finish: { dev: 40, ip: 400 }, view: { dev: 300, ip: 3000 } } as const;
 /** 새 세션 상한(감사 B2, 시험 서버에서 조정): 같은 IP → 같은 주인 1시간 10개 · 주인 한 명에게 1시간 60개. 한 기기는 한 주인에게 세션 1개(유일 색인). */
 export const NEW_SESSION_LIMIT = { ipOwner: 10, owner: 60 } as const;
 /** 친구 다시 하기: 세션당 하루 3번(감사 B1). */
@@ -68,6 +75,29 @@ export const LIMITED_MESSAGE = "잠시 뒤에 다시 해 주세요.";
 
 const isClose = (v: unknown): v is Closeness => v === 1 || v === 2 || v === 3;
 const isLevelOrSkip = (v: unknown): v is Level | null => v === null || v === 0 || v === 1 || v === 2 || v === 3;
+/**
+ * 끝낸 한 번의 답(friend-finish body.answers): 낸 문항 중 아직 받지 않은 것(pending)을 빠짐없이 한 번씩. t = 그 회차를 처음 본 뒤 답한 때(ms, 기기 시계 — 없으면 고르게).
+ * 버전이 다르거나 · 빠지거나 · 남는 문항이 있으면 null.
+ */
+export function roundAnswers(raw: unknown, pending: readonly string[]): (Answer & { t: number | null })[] | null {
+  if (!Array.isArray(raw) || raw.length !== pending.length) return null;
+  const want = new Set(pending), seen = new Set<string>(), out: (Answer & { t: number | null })[] = [];
+  for (const x of raw as Record<string, unknown>[]) {
+    const q = x && typeof x.questionId === "string" ? QUESTION_BY_ID.get(x.questionId) : undefined;
+    if (!q || !q.friend || !want.has(q.id) || seen.has(q.id) || x.version !== q.version || !isLevelOrSkip(x.level)) return null;
+    const t = typeof x.t === "number" && Number.isFinite(x.t) && x.t >= 0 && x.t <= 4e9 ? Math.round(x.t) : null;
+    seen.add(q.id); out.push({ questionId: q.id, version: q.version, level: x.level as Level | null, t });
+  }
+  return out;
+}
+/**
+ * 답 시각 맞추기: 서버가 회차를 낸 시각(from)과 받은 시각(now) 사이로. 기기가 보낸 간격(t)은 그 창보다 길면 줄여 맞추고(속도 판정을 속일 수 없게),
+ * 없으면 고르게 나눈다. 사람이 불가능한 속도(17개가 8초 안)는 창이 8초보다 짧으면 어떤 t를 보내도 그대로 잡힌다.
+ */
+export function stampRound<A extends { t: number | null }>(list: readonly A[], from: number, now: number): (Omit<A, "t"> & { at: number })[] {
+  const span = Math.max(0, now - from), ts = list.map((x, i) => x.t ?? ((i + 1) / list.length) * span), max = Math.max(0, ...ts), k = max > span ? span / Math.max(1, max) : 1;
+  return list.map((x, i) => { const o: Record<string, unknown> = { ...x, at: from + Math.round(ts[i] * k) }; delete o.t; return o as Omit<A, "t"> & { at: number }; });
+}
 /** 서버 비밀값에서 용도 이름으로 파생한 HMAC(감사 R1 — IP · 기기 값을 되돌릴 수 없게). 새 env 없이 REPORT_ADMIN_SECRET(없으면 service_role 키)에서 만든다. */
 export function keyedHex(label: string, value: string, env: Readonly<Record<string, string | undefined>> = process.env): string {
   const secret = env.REPORT_ADMIN_SECRET || env.SUPABASE_SERVICE_ROLE_KEY || "gyeol-mirror-local";
@@ -117,8 +147,6 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
   const owner = /^[a-z0-9._]{3,20}$/.test(handle) ? await store.ownerByHandle(handle) : null;
   if (!owner) return json({ code: "NOT_FOUND", error: "없는 주소예요." }, 404);
   const ownerDevice = (ctx.userId !== null && ctx.userId === owner.userId) || await store.deviceOwnedBy(ctx.deviceHash, owner.userId);
-  // 감사 R6: 답 하나 저장은 주인에게 온 세션 전체(board)를 읽지 않는다 — 이 기기의 세션 하나만 읽고 쓴다.
-  if (action === "friend-answer") return answerOne(ctx, owner, ownerDevice);
   const [board, row] = await Promise.all([store.board(owner.userId), store.friendSession(owner.userId, ctx.deviceHash, ctx.userId)]);
   const counted = board.filter(s => !s.ownerDevice);
   const remaining = remainingToFull(counted), full = openState(counted).full;
@@ -135,8 +163,15 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
 
   if (action === "friend-start") {
     if (!isClose(ctx.body.closeness)) return json({ code: "INPUT_INVALID", error: "다시 골라 주세요." }, 400);
-    // 한 기기는 한 주인에게 세션 하나: 이미 있으면 그 세션(새로 하려면 다시 하기).
-    if (row) return json({ ...base, session: mine(row) });
+    // 한 기기는 한 주인에게 세션 하나: 이미 있으면 그 세션(새로 하려면 다시 하기). 첫 회차를 끝내기 전(받은 답 0)이면 다시 고른 관계로 바꾸고 새 한 번을 낸다
+    //  — 관계만 고르고 나갔다가 돌아와 다시 고른 사람의 관계가 조용히 무시되지 않게. 다시 하기 횟수는 세지 않는다(지울 답이 없다).
+    if (row) {
+      if (row.answers.length || row.closeness === ctx.body.closeness) return json({ ...base, session: mine(row) });
+      if (!await store.resetFriendSession(row.id, ctx.body.closeness)) return json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
+      const round = await issueRound(ctx, owner, row.id, new Set(), counted.filter(s => s.id !== row.id));
+      const fresh = await store.friendSession(owner.userId, ctx.deviceHash, ctx.userId);
+      return round ? json({ ...base, session: mine(fresh), round }) : json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
+    }
     if (await limited(ctx, "start") || await newSessionCapped(ctx, owner.userId)) return busy();
     // 은하 모양은 이 하늘에 이미 있는 은하들과 가장 다른 쪽으로 뽑아 저장한다(다시 그려도 같다).
     const seed = pickDiverseSeed(`${owner.userId}:${ctx.deviceHash}`, [owner.galaxySeed, ...board.map(s => s.galaxySeed)], [owner.galaxySeed, ...board.slice(-2).map(s => s.galaxySeed)]);
@@ -158,16 +193,29 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
     return round ? json({ ...base, session: mine(row), round }) : json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
   }
   if (action === "friend-finish") {
-    const words = ctx.body.words;
-    if (!Array.isArray(words) || !validWords(words as number[])) return json({ code: "WORDS_INVALID", error: "3개를 골라 주세요." }, 400);
-    if (!row.answers.length) return json({ code: "NO_ANSWERS", error: "먼저 답해 주세요." }, 409);
-    if (tooFast(row.answers.filter(a => a.level !== null).map(a => a.at))) await store.voidSession(row.id);
-    if (!await store.finishFriendSession(row.id, words as number[], Math.ceil(row.answers.length / ROUND_SIZE))) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
+    // 한 번 끝내기(R4 답 3): 그 한 번의 답 17개(이어서 하기면 남은 문항) + 단어 3개(첫 회차만 꼭, 그 뒤는 처음 고른 단어 그대로)를 한꺼번에 받는다.
+    const words = ctx.body.words, given = Array.isArray(words) && validWords(words as number[]) ? [...words as number[]] : null;
+    if ((words !== undefined && words !== null && !given) || (!given && !row.words)) return json({ code: "WORDS_INVALID", error: "3개를 골라 주세요." }, 400);
+    const pending = (row.round ?? []).filter(id => !asked.has(id) && QUESTION_BY_ID.has(id));
+    let answers = row.answers;
+    if (pending.length) {
+      const list = roundAnswers(ctx.body.answers, pending);
+      if (!list) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었어요. 화면을 새로 고쳐 주세요." }, 400);
+      if (await limited(ctx, "finish")) return busy();
+      const now = (ctx.now ?? Date.now)(), stamped = stampRound(list, Math.min(row.roundAt ?? now, now), now);
+      if (!await store.saveFriendRound(row.id, stamped)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
+      answers = [...row.answers, ...stamped];
+      // 무효(사람이 불가능한 속도)는 끝낼 때 판정한다 — 저장소(mirror_owner_board)도 같은 답 시각으로 다시 거른다. 화면은 그대로 이어진다.
+      if (tooFast(answers.filter(a => a.level !== null).map(a => a.at))) await store.voidSession(row.id);
+    } else if (!row.answers.length) return json({ code: "NO_ANSWERS", error: "먼저 답해 주세요." }, 409);
+    // 남은 문항이 없으면(같은 끝내기를 다시 보냄 · 네트워크 재시도) 저장된 답 그대로 끝낸다.
+    const finalWords = given ?? row.words!;
+    if (!await store.finishFriendSession(row.id, finalWords, Math.ceil(answers.length / ROUND_SIZE))) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
     const self = await store.ownerSelf(owner.userId);
-    const session: FriendSession = { id: row.id, closeness: row.closeness, answers: row.answers };
+    const session: FriendSession = { id: row.id, closeness: row.closeness, answers };
     const after = [...counted.filter(s => s.id !== row.id), session];
     return json({
-      ...base, remaining: remainingToFull(after), full: openState(after).full, session: { ...mine(row)!, words, ended: true },
+      ...base, remaining: remainingToFull(after), full: openState(after).full, session: { ...mine({ ...row, answers })!, words: finalWords, ended: true },
       agreement: friendAgreement(self, session), sky: { owner: owner.galaxySeed, others: skyOf(board, row.id) },
     });
   }
@@ -178,30 +226,6 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
   const round = await issueRound(ctx, owner, row.id, new Set(), counted.filter(s => s.id !== row.id));
   const fresh = await store.friendSession(owner.userId, ctx.deviceHash, ctx.userId);
   return round ? json({ ...base, session: mine(fresh), round }) : json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
-}
-
-/**
- * 답 하나 저장(friend-answer). 읽는 것: 주인 행(이미 읽음) · 이 기기의 세션 하나 · 제한 칸 · 저장 뒤 이 세션의 최근 답 시각 17개. 주인 하늘 전체는 읽지 않는다(감사 R6).
- * 응답은 { ok } 하나 — 남은 개수 · 하늘은 한 번(17문항)이 끝날 때 화면이 「friend」로 새로 받는다.
- */
-async function answerOne(ctx: FriendCtx, owner: OwnerRow, ownerDevice: boolean): Promise<NextResponse> {
-  const { store, json } = ctx;
-  if (ownerDevice) return json({ code: "OWNER_DEVICE", error: "내 페이지라 답할 수 없어요." }, 409);
-  if (!owner.receiving) return json({ code: "NOT_RECEIVING", error: "지금은 답을 받지 않고 있어요." }, 409);
-  const q = typeof ctx.body.questionId === "string" ? QUESTION_BY_ID.get(ctx.body.questionId) : undefined;
-  if (!q || !q.friend || ctx.body.version !== q.version || !isLevelOrSkip(ctx.body.level)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었어요. 화면을 새로 고쳐 주세요." }, 400);
-  const row = await store.friendSession(owner.userId, ctx.deviceHash, ctx.userId);
-  if (!row) return json({ code: "NO_SESSION", error: "처음부터 다시 시작해 주세요." }, 409);
-  const asked = new Set(row.answers.map(a => a.questionId));
-  // 서버가 낸 한 번의 문항 · 이미 받은 문항(← 고치기)만. 한 사람 85개까지.
-  if (!asked.has(q.id) && !(row.round ?? []).includes(q.id)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었어요. 화면을 새로 고쳐 주세요." }, 400);
-  if (!asked.has(q.id) && asked.size >= SELF_MAIN_COUNT) return json({ code: "ROUND_DONE", error: "85개를 다 답했어요." }, 409);
-  if (await limited(ctx, "answer")) return json({ code: "RATE_LIMITED", error: LIMITED_MESSAGE }, 429);
-  const at = await store.saveFriendAnswer(row.id, q.id, q.version, ctx.body.level);
-  if (at === null) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 눌러 주세요." }, 503);
-  // 무효는 답을 저장할 때 판정한다(끝내기를 안 불러도). 동시에 보낸 답도 잡히게 저장한 뒤 최근 17개 시각을 다시 읽는다. 화면은 그대로 이어진다.
-  if (ctx.body.level !== null && tooFast(await store.recentAnswerTimes(row.id, ROUND_SIZE))) await store.voidSession(row.id);
-  return json({ ok: true });
 }
 
 /** 주인 쪽 전체 일치율(하늘 · 기록 · 카드에서 쓴다): 주인 기기 · 무효 제외. */
@@ -238,21 +262,24 @@ export type SkyFriend = {
  * group은 친밀도 묶음 번호지만 3명 미만인 묶음은 가장 가까운 무리에 합친 값이라(mergeGroups), 한 사람의 친밀도가 드러나지 않는다(3명 원칙).
  * arrived = 마지막으로 하늘을 본 뒤에 끝낸 은하(다음에 열 때 날아와 앉는다). key는 세션 id를 그대로 보내지 않는 해시. 실제 답이 없는 세션은 뺀다.
  */
-export function skyView(self: SelfAnswers, board: readonly BoardSession[], seenAt: string | null, receiving: boolean, salt = 0) {
+export function skyView(self: SelfAnswers, board: readonly BoardSession[], seenAt: string | null, receiving: boolean, salt = 0, reflected?: readonly FriendSession[]) {
   const counted = board.filter(s => !s.ownerDevice);
+  // R4 답 4: 은하 수 · 친구 수(누가 왔나)는 지금 값, 친구 답에서 나온 값(싱크로율 · 한 줄 · 열림 단계 · 안내)은 결과지와 같은 반영본(reflected — 없으면 지금 값).
+  //  아직 반영되지 않은 친구 은하는 싱크로율 · 한 줄이 없다(그 친구 한 명의 답이 따로 드러나지 않게, REDESIGN-03 5장).
+  const basis: readonly FriendSession[] = reflected ?? counted, byId = new Map(basis.map(s => [s.id, s]));
   // 무리 번호는 주인마다 섞어 보낸다(번호만 보고 어느 친밀도인지 알 수 없게).
   const real = counted.filter(hasReal), perm = seededShuffle([0, 1, 2], `sky-group:${salt}`), groups = mergeGroups(real.map(s => s.closeness)).map(g => perm[g]);
   const friends: SkyFriend[] = real.map((s, i) => {
     // 친구 은하별 일치: 그 친구의 실제 답이 12개 이상일 때만(친구 화면 규칙과 같은 시점, 주인 화면은 정확한 값 — 덕짱 3 답).
-    const a = personAgreement(self, s), stage = Math.max(1, friendStage(s.asked));
+    const r = byId.get(s.id), a = r ? personAgreement(self, r) : null, stage = Math.max(1, friendStage(s.asked));
     return {
       key: hash32(`sky:${s.id}`).toString(36), seed: s.galaxySeed, stage, stageName: FRIEND_STAGES[stage], agree: a && a.n >= AGREEMENT_MIN_ANSWERS ? Math.round(a.rate) : null,
-      line: diffLine(self, s), arrived: !!seenAt && !!s.endedAt && Date.parse(s.endedAt) > Date.parse(seenAt), group: groups[i], answered: s.asked,
+      line: r ? diffLine(self, r) : null, arrived: !!seenAt && !!s.endedAt && Date.parse(s.endedAt) > Date.parse(seenAt), group: groups[i], answered: s.asked,
     };
   });
-  const st = openState(counted);
-  // 전체 일치: 친구 답 17개부터(공유 카드 · 보고서와 같은 시점).
-  const agreement = st.words ? overallAgreement(self, counted) : null;
+  const st = openState(basis);
+  // 전체 일치: 친구 답 17개부터(공유 카드 · 보고서와 같은 시점 · 같은 반영본).
+  const agreement = st.words ? overallAgreement(self, basis) : null;
   return { friends, answers: st.answers, remaining: st.remaining, full: st.full, agreement: agreement === null ? null : Math.round(agreement), guide: skyGuide(receiving, st.answers) };
 }
 export type SkyView = ReturnType<typeof skyView>;

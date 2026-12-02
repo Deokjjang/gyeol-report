@@ -5,7 +5,8 @@
  * 별은 둥근 점(arc, 네모 점 없음 — REDESIGN-01 0장 1번). 동작 줄이기면 움직임 없이 같은 그림을 정지로 그린다.
  */
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
-import { galaxyParams, galaxyStars, innerHalo, paintGlow, type Star } from "../../../lib/mirror/galaxy";
+import { galaxyParams, innerHalo, paintGlow, type Star } from "../../../lib/mirror/galaxy";
+import { growthCross, growthGlowAlpha, growthStars } from "../../../lib/mirror/growth";
 import { hash32, seededRandom } from "../../../lib/mirror/hash";
 import s from "../mirror.module.css";
 
@@ -24,7 +25,9 @@ type Dot = Star;
 export const Sky = forwardRef<SkyHandle, Props>(function Sky({ phase, seed, answered, total = 85, halo }, ref) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const params = useMemo(() => galaxyParams(seed), [seed]);
-  const stars = useMemo<Dot[]>(() => galaxyStars(params, 5, 1100), [params]);
+  // 사다리(15.1): 지금 답 수 n의 모습 그대로(WebGL과 같은 입자 · 같은 식). 내 측정 밖에서는 완성(85).
+  const n = phase === "build" || phase === "light" ? Math.min(85, answered) : 85;
+  const stars = useMemo<Dot[]>(() => growthStars(params, n, 1100), [params, n]);
   const haloDots = useMemo<Dot[]>(() => innerHalo(params), [params]);
   const field = useMemo(() => { const r = seededRandom(hash32("mirror-field")); return Array.from({ length: 260 }, () => ({ x: r(), y: r(), a: 0.15 + r() * 0.5, w: r() < 0.08 ? 1.2 : 0.7, tw: r() * 6.28 })); }, []);
   const st = useRef({ phase, answered, total, halo, pulse: 0, born: phase === "home" ? 1 : 0, birthStart: 0, birthDur: 3600, onBorn: null as null | (() => void), haloA: halo ? 1 : 0, light: phase === "dark" ? 0 : 1, flash: 0, lastStage: Math.floor(answered / 17) });
@@ -32,12 +35,12 @@ export const Sky = forwardRef<SkyHandle, Props>(function Sky({ phase, seed, answ
 
   useEffect(() => {
     const k = st.current, stage = Math.floor(answered / 17);
-    // 34문항 = 빅뱅: 짧은 섬광 한 번(앞으로 갈 때만).
-    if (stage === 2 && k.lastStage === 1 && phase === "build") k.flash = 1;
+    // 17문항 = 빅뱅(15.1): 짧은 섬광 한 번(앞으로 갈 때만).
+    if (stage === 1 && k.lastStage === 0 && phase === "build") k.flash = 1;
     Object.assign(k, { phase, answered, total, halo, lastStage: stage });
     if (phase === "home") k.born = 1;
     // 어둠(첫 그림)에서 곧바로 은하가 있는 화면으로 오면(계정 → 15문항 · 바뀐 질문) 빛을 켠다 — 없으면 은하가 안 그려진다.
-    if ((phase === "light" || phase === "home") && k.light === 0) k.light = 0.0001;
+    if ((phase === "light" || phase === "home" || phase === "build") && k.light === 0) k.light = 0.0001;
   }, [phase, answered, total, halo]);
 
   useImperativeHandle(ref, () => ({
@@ -80,45 +83,37 @@ export const Sky = forwardRef<SkyHandle, Props>(function Sky({ phase, seed, answ
       if (alive && !reduce) raf = requestAnimationFrame(frame);
     };
     const drawGalaxy = (c: CanvasRenderingContext2D, k: typeof st.current, W: number, H: number, now: number) => {
-      const cx = W / 2, cy = H * coreY(k.phase), unit = Math.min(W, H);
-      const done = Math.min(1, k.answered / k.total), born = k.phase === "home" ? 1 : k.born;
-      const stage = Math.floor(k.answered / 17);
-      // 모인 빛의 양: 지금까지 답한 만큼의 별(탄생 뒤에는 전부)
-      const n = born > 0 ? stars.length : Math.max(6, Math.round(stars.length * done));
-      // 구름 → 제자리: 51 첫 별들 0.2, 68 성운 0.4, 탄생 0.4 → 1
-      const pre = stage >= 4 ? 0.4 : stage >= 3 ? 0.2 : 0;
-      const t = born > 0 ? pre + (1 - pre) * easeInOut(born) : pre;
-      const swirl = (1 - t) * 2.2 + (reduce ? 0 : now / 90000);
-      const radius = unit * (k.phase === "home" ? 0.27 : 0.12 + 0.12 * done + 0.06 * born) * (1 + Math.max(0, k.pulse) * 0.04);
-      const glow = 0.75 + Math.max(-0.3, k.pulse) * 0.35 * (k.phase === "build" ? 1 : 0);
-      const cs = Math.cos(swirl), sn = Math.sin(swirl);
-      for (let i = 0; i < n; i++) {
-        const p = stars[i];
-        const x0 = p.cx + (p.x - p.cx) * t, y0 = p.cy + (p.y - p.cy) * t;
-        const x = cx + (x0 * cs - y0 * sn) * radius, y = cy + (x0 * sn + y0 * cs) * radius;
-        c.globalAlpha = Math.min(1, p.alpha * glow * k.light); c.fillStyle = t < 0.3 && !p.dust ? "#fff" : p.css;
-        dot(c, x, y, p.size);
+      const cx = W / 2, cy = H * coreY(k.phase), unit = Math.min(W, H), born = k.phase === "home" ? 1 : k.born;
+      // 내 측정 중(15.3): 화면 가운데 배경 밝기 0.45. 탄생은 다가갔다가 돌아온다.
+      const back = k.phase === "build" || k.phase === "light" ? 0.45 : 1, spin = reduce ? 0 : now / 90000;
+      const radius = unit * (k.phase === "home" ? 0.27 : k.phase === "birth" ? 0.3 + 0.12 * Math.sin(Math.PI * born) : 0.3) * (1 + Math.max(0, k.pulse) * 0.04);
+      const cs = Math.cos(spin), sn = Math.sin(spin);
+      for (const p of stars) {
+        c.globalAlpha = Math.min(1, p.alpha * back * k.light); c.fillStyle = p.css;
+        dot(c, cx + (p.x * cs - p.y * sn) * radius, cy + (p.x * sn + p.y * cs) * radius, p.size);
       }
-      // 밝은 중심의 빛번짐: 탄생과 함께 켜진다(은하 계산 하나 — 카드 · 미리보기와 같은 값).
-      if (born > 0) paintGlow(c, params, { x: cx, y: cy, radius, alpha: easeInOut(born) * k.light });
+      paintGlow(c, params, { x: cx, y: cy, radius, alpha: growthGlowAlpha(n) * back * k.light });
+      // 별 단계(17~51, 15.1): 흰 심 + 색 빛무리 + 회절 십자 — WebGL 십자(growthCross)와 같은 값.
+      const x = growthCross(params, n);
+      if (x) {
+        const a = x.alpha * back * k.light, col = x.col.map(v => Math.round(255 * Math.min(1, Math.pow(Math.min(1, v), 1 / 2.2)))).join(","), R = radius * 0.16 * x.len;
+        const g = c.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.25, `rgba(${col},${a * 0.6})`); g.addColorStop(1, `rgba(${col},0)`);
+        c.globalAlpha = 1; c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = `rgba(255,255,255,${a * 0.8})`; c.lineWidth = 1.2; c.lineCap = "round";
+        for (const deg of [90, 30, 150]) { const t = (deg * Math.PI) / 180, L = radius * 0.42 * x.len; c.beginPath(); c.moveTo(cx - Math.cos(t) * L, cy - Math.sin(t) * L); c.lineTo(cx + Math.cos(t) * L, cy + Math.sin(t) * L); c.stroke(); }
+      }
       if (k.haloA > 0.01) for (const p of haloDots) { c.globalAlpha = p.alpha * k.haloA; c.fillStyle = p.css; dot(c, cx + p.x * radius, cy + p.y * radius, p.size); }
-      // 첫 빛 · 모이는 곳: 작은 점 몇 개의 밀도로(번진 덩어리 없음)
-      if (born < 1) for (let j = 0; j < 14; j++) {
-        const a = j * 2.4 + now / 2400, rr = (j % 5) * 0.9;
-        c.globalAlpha = (0.9 - j * 0.05) * k.light; c.fillStyle = "#fff"; dot(c, cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 1.4);
-      }
       c.globalAlpha = 1;
     };
     raf = requestAnimationFrame(frame);
     // 동작 줄이기: 상태가 바뀔 때만 다시 그린다.
     const redraw = reduce ? window.setInterval(() => frame(performance.now()), 500) : 0;
     return () => { alive = false; cancelAnimationFrame(raf); clearInterval(redraw); removeEventListener("resize", resize); };
-  }, [stars, haloDots, field, reduce, params]);
+  }, [stars, haloDots, field, reduce, params, n]);
 
   return <canvas ref={canvas} className={s.gl} aria-hidden="true" data-sky-phase={phase} />;
 });
 
 /** 둥근 점 하나(지름 d). */
 const dot = (c: CanvasRenderingContext2D, x: number, y: number, d: number) => { c.beginPath(); c.arc(x, y, Math.max(0.35, d / 2), 0, Math.PI * 2); c.fill(); };
-const coreY = (phase: SkyPhase) => (phase === "home" ? 0.42 : phase === "build" ? 0.3 : 0.4);
-const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const coreY = (phase: SkyPhase) => (phase === "home" || phase === "birth" ? 0.42 : 0.5);

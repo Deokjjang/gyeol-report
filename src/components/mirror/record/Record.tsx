@@ -184,7 +184,7 @@ function IndicatorView({ x }: { x: Indicator }) {
   </article>;
 }
 
-/** 2×2 지도: 칸 이름(2.2 표) · 가운데 띠(40~59 = M, 「~에 가까움」 · 「가운데」) · ○ 나 · ● 친구들. 가로 = 첫 면, 세로 = 둘째 면(위가 높음). */
+/** 2×2 지도: 칸 이름(2.2 표) · 가운데 띠(41~59 = M — measure.ts leanOf, 「~에 가까움」 · 「가운데」) · ○ 나 · ● 친구들. 가로 = 첫 면, 세로 = 둘째 면(위가 높음). */
 function MapBox({ title, m }: { title: string; m: MapView | null }) {
   if (!m) return <div className={r.map} data-map={title}><h4>{title}</h4><p className={r.sub}>{HIDDEN_LOCKED}</p></div>;
   return <div className={r.map} data-map={title}>

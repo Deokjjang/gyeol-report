@@ -1,5 +1,6 @@
 /**
- * 은하 → 입자(REDESIGN-01 1.2 · 1.3). galaxy.ts fillParticles가 만든 입자를 THREE.Points 두 벌(빛 = 더하기 섞기, 먼지 = 일반 섞기로 별 앞)로 그린다.
+ * 은하 → 입자(REDESIGN-01 1.2 · 1.3 · 15.1). growth.ts fillGrowth가 만든 입자(완성 은하 + 사다리 「이전 자리」)를 THREE.Points 두 벌(빛 = 더하기 섞기, 먼지 = 일반 섞기로 별 앞)로 그린다.
+ *  - 사다리: setN(n)이 growthState(n)을 uGrow · uGrow2로 넘기고, GROW_VS가 이전 자리 → 완성 자리를 보간한다(n = 85는 완성 은하 그대로). 그리는 수는 growthDraw(n).
  *  - vertex: 크기 = 기본 크기 × 밝기 × 거리 감쇠 × DPR. 화면 지름이 1.5 기기 px 아래면 1.5에 고정하고 밝기만 (지름/1.5)²로 줄인다(반짝이다 깨지지 않게).
  *  - fragment: 원형 가우시안 exp(-r²·4.5) + 가운데 심(r < 0.25에서 +0.35), r > 1은 버림 — 점 네모 가장자리는 0.
  *  - 움직임: 차등 회전(팽대부 · 헤일로는 안쪽이 빠르고, 팔 무늬는 함께 돌아 감기지 않는다. 한 바퀴 약 120초), 반짝임은 밝은 별만(3~7초).
@@ -7,7 +8,8 @@
  *  - 입자 i는 (시드, i)로만 정해지므로 앞 n개만 그리면 같은 은하를 n개로 그린 것: 품질 단계를 내릴 때 다시 만들지 않고 그리는 수만 줄인다(밝기는 uGain으로 맞춘다).
  */
 import type * as T from "three";
-import { dustCount, fillParticles, galaxyGlow, lightCount, makeParticles, PK, preGalaxy, type GalaxyParams, type Particles } from "../galaxy";
+import { dustCount, galaxyGlow, makeParticles, PK, preGalaxy, type GalaxyParams, type Particles } from "../galaxy";
+import { fillGrowth, growthDraw, growthGlow, growthState, makeGrowth, type GrowthParticles, type GrowthState } from "../growth";
 import { hash32, seededRandom } from "../hash";
 
 export type Three = typeof T;
@@ -15,6 +17,8 @@ export type Three = typeof T;
 export type Shared = { uTime: T.IUniform<number>; uPx: T.IUniform<number>; uDpr: T.IUniform<number>; uTwinkle: T.IUniform<number>; uMotion: T.IUniform<number> };
 /** 은하 하나의 값. */
 export type GalaxyUniforms = { uGather: T.IUniform<number>; uSpin: T.IUniform<number>; uOmega: T.IUniform<number>; uGain: T.IUniform<number>; uAlpha: T.IUniform<number>; uPulse: T.IUniform<number>; uStar: T.IUniform<number> };
+/** 사다리 값(growth.ts growthState): uGrow = (e 기운, s 별 자람, m 성운, a 팔), uGrow2 = (g 거대 은하, b 별 탄생, 큰 순간 밝기 더함). */
+export type GrowUniforms = GalaxyUniforms & { uGrow: T.IUniform<T.Vector4>; uGrow2: T.IUniform<T.Vector3>; /** 별 심 밝기 배율(가입 화면 성운 자리 = 0). */ uCore: T.IUniform<number> };
 
 /** 나선 한 바퀴 약 120초. */
 export const OMEGA = (Math.PI * 2) / 120;
@@ -59,6 +63,51 @@ void main() {
   float a = g + 0.35 * (1.0 - smoothstep(0.2, 0.25, sqrt(r2)));
   gl_FragColor = vec4(vColor, a * vAlpha);
 }`;
+/**
+ * 사다리 입자(REDESIGN-01 15.1, growth.ts growthPoint와 같은 식): 이전 자리(aCloud — 별 심 · 성운 가스 · 풀린 팔) → 완성 은하 자리(position)를 팔 값 A로 섞는다.
+ * 역할 aRole = (0 심 · 1 가스 · 2 은하 별 · 3 먼지, 나타나는 차례, 심 표시 2 흰 심 · 1 흰빛 · 0 후광). 이전 색(aPcol)은 입자 수 보정 없이 그대로(값에 이미 들어 있다).
+ */
+export const GROW_VS = /* glsl */ `
+attribute vec3 aCloud; attribute vec3 aColor; attribute float aSize; attribute vec3 aMeta; attribute vec3 aPcol; attribute float aPsize; attribute vec3 aRole;
+uniform float uTime, uPx, uDpr, uTwinkle, uMotion, uSpin, uOmega, uGain, uAlpha, uPulse, uStar;
+uniform vec4 uGrow; uniform vec3 uGrow2; uniform float uCore;
+varying vec3 vColor; varying float vAlpha;
+void main() {
+  float e = uGrow.x, s = uGrow.y, m = uGrow.z, a = uGrow.w, g = uGrow2.x, b = uGrow2.y, boost = uGrow2.z;
+  float A = a * a * (3.0 - 2.0 * a), role = aRole.x, ord = aRole.y, pf = aRole.z;
+  vec3 q = aCloud; float preA = 1.0, preS = aPsize, preB = 1.0;
+  if (role < 0.5) {
+    q *= 1.0 + 0.8 * s + 0.25 * m;
+    preA = b + (1.0 - b) * (pf > 1.5 ? 0.3 + 0.6 * e : pf > 0.5 ? 0.6 * e : 0.55 * e);
+    preS *= 1.0 + 0.5 * s + 0.2 * m; preB = (1.0 + 0.6 * s) * (1.0 - 0.3 * m) * (1.0 + boost); preA *= uCore;
+  } else if (role < 1.5) {
+    q *= mix(2.0 - 1.85 * e, 0.4 + 0.6 * m, b);
+    float grain = (0.5 + 0.4 * e) * smoothstep(0.0, 0.2, e) * step(ord, 0.25) * (1.0 - b);
+    float neb = smoothstep(ord * 0.9, ord * 0.9 + 0.1, m) * b;
+    preA = grain + neb; preS = mix(2.6, preS, b); preB = mix(9.0, 1.6 + 1.4 * m + boost, b);
+  } else if (role > 2.5) { preA = 0.0; }
+  float vis = (role > 1.5 && role < 2.5) ? smoothstep(ord - 0.04, ord, 0.55 * a + 0.45 * g + 0.001) : 1.0;
+  float tw0 = (role > 0.5 && role < 2.5) ? (1.0 - A) * 1.6 : 0.0, c0 = cos(tw0), s0 = sin(tw0);
+  q.xy = vec2(c0 * q.x - s0 * q.y, s0 * q.x + c0 * q.y);
+  vec3 p = mix(q, position * (0.82 + 0.18 * g), A);
+  float kind = aMeta.x, r = length(p.xy);
+  float w = uOmega * (1.0 + step(3.5, kind) * 1.4 * exp(-r / 0.18));
+  float ang = uSpin + uTime * w * uMotion, c = cos(ang), sn = sin(ang);
+  p.xy = vec2(c * p.x - sn * p.y, sn * p.x + c * p.y) * (1.0 + uPulse * 0.04);
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mv;
+  float depth = max(0.05, -mv.z);
+  bool dust = role > 2.5;
+  float bright = dust ? 1.0 : mix(uGain, 1.0, aMeta.z) * (1.0 + boost * 0.5 * (1.0 - g));
+  float tw = aMeta.y > 0.0 ? 1.0 + uTwinkle * uMotion * 0.45 * sin(6.2831853 * uTime / aMeta.y + aMeta.y * 17.0) : 1.0;
+  float size = mix(preS, aSize * (dust ? 1.0 : mix(1.0, 1.35, aMeta.z)), A);
+  float px = size * uStar * uPx / depth * uDpr;
+  float alpha = uAlpha * mix(preA, dust ? aMeta.z : 1.0, A) * vis;
+  if (px < 1.5) { alpha *= px * px / 2.25; px = 1.5; }
+  gl_PointSize = min(px, 96.0);
+  vColor = mix(aPcol * preB, aColor * bright * tw, A);
+  vAlpha = alpha;
+}`;
 const GLOW_VS = /* glsl */ `varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const GLOW_FS = /* glsl */ `
 uniform vec3 uColor; uniform float uAlpha, uK; varying vec2 vUv;
@@ -86,9 +135,9 @@ void main() {
   gl_FragColor = vec4(uColor, pow(a, 2.2) / 0.6 * uAlpha);
 }`;
 
-export function pointMaterial(THREE: Three, shared: Shared, u: GalaxyUniforms, dust: boolean): T.ShaderMaterial {
+export function pointMaterial(THREE: Three, shared: Shared, u: GalaxyUniforms, dust: boolean, grow = false): T.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { ...shared, ...u }, vertexShader: POINT_VS, fragmentShader: POINT_FS, transparent: true, depthWrite: false, depthTest: false,
+    uniforms: { ...shared, ...u }, vertexShader: grow ? GROW_VS : POINT_VS, fragmentShader: POINT_FS, transparent: true, depthWrite: false, depthTest: false,
     blending: dust ? THREE.NormalBlending : THREE.AdditiveBlending,
   });
 }
@@ -97,11 +146,11 @@ const lin = (c: number) => Math.pow(c / 255, 2.2);
 
 export class GalaxyMesh {
   /** 세계 자리 · 크기(반지름 = 1 은하 단위). */ readonly root: T.Group;
-  readonly u: GalaxyUniforms;
+  readonly u: GrowUniforms;
   readonly params: GalaxyParams;
   private readonly orient: T.Group;
-  private readonly L: Particles;
-  private readonly D: Particles;
+  private readonly L: GrowthParticles;
+  private readonly D: GrowthParticles;
   private readonly light: T.Points;
   private readonly dust: T.Points;
   private readonly glows: T.Mesh[] = [];
@@ -109,26 +158,30 @@ export class GalaxyMesh {
   private halo: T.Points | null = null;
   private filled = 0;
   private draw: number;
-  private fraction = 1;
-  readonly stage: number;
+  /** 사다리 답 수(0~85, 소수 가능 — 늘어난 입자가 0.3초 동안 나타나게). */ n: number;
+  private st: GrowthState;
+  private glowK = 1;
+  /** 보조 층(타원 구상성단 · 가까이 본 별의 코로나)의 밝기 배율 — 그 층이 보이는 단계에서만. */
+  private auxOuter = 1; private auxClose = 1;
 
   /**
-   * rich = 가운데 내 은하(타원이면 7.5의 헤일로 · 구상성단 · 껍질을 더한다). 1 · 2단계(별 · 성단)는 돌지 않고(성단 별에 십자가 붙어 있다),
-   * 밝기는 입자 수 보정 없이 입자 값 그대로(입자 값이 이미 수로 나눠져 있다), 은하 빛번짐 판도 없다.
+   * growth(seed, n) 하나로 그린다(REDESIGN-01 15.1): n = 0~85(기본 85 = 완성 은하). rich = 가운데 내 은하(타원이면 7.5의 헤일로 · 구상성단 · 껍질을 더한다 — 팔 단계부터 보인다).
+   * 입자는 완성 기준 count개 + 먼지. 앞 n에 맞는 역할만 그린다(growthDraw).
    */
-  constructor(private readonly THREE: Three, shared: Shared, p: GalaxyParams, o: { count: number; stage?: number; halo?: boolean; rich?: boolean; /** 탭해서 가까이 볼 때(진짜 입자) — 1단계면 코로나 · 동반성(7.10). */ close?: boolean }) {
-    this.params = p; this.stage = o.stage ?? 5;
-    const nl = lightCount(o.count, this.stage), nd = dustCount(p, o.count, this.stage), pre = this.stage <= 2;
-    this.L = makeParticles(nl); this.D = makeParticles(nd); this.draw = nl;
-    this.u = { uGather: { value: 1 }, uSpin: { value: p.spin }, uOmega: { value: pre ? 0 : OMEGA * (p.kind === "elliptical" ? 0.3 : p.kind === "irregular" ? 0.5 : 1) }, uGain: { value: this.gainFor(nl) }, uAlpha: { value: 1 }, uPulse: { value: 0 }, uStar: { value: 0.018 } };
+  constructor(private readonly THREE: Three, shared: Shared, p: GalaxyParams, o: { count: number; n?: number; halo?: boolean; rich?: boolean; /** 탭해서 가까이 볼 때(진짜 입자) — 별 단계면 코로나 · 동반성(7.10). */ close?: boolean }) {
+    this.params = p; this.n = o.n ?? 85; this.st = growthState(this.n);
+    const nl = Math.max(1, o.count), nd = dustCount(p, o.count, 5);
+    this.L = makeGrowth(nl); this.D = makeGrowth(nd); this.draw = nl;
+    this.u = { uGather: { value: 1 }, uSpin: { value: p.spin }, uOmega: { value: OMEGA * (p.kind === "elliptical" ? 0.3 : p.kind === "irregular" ? 0.5 : 1) }, uGain: { value: this.gainFor(nl) }, uAlpha: { value: 1 }, uPulse: { value: 0 }, uStar: { value: 0.018 },
+      uGrow: { value: new THREE.Vector4() }, uGrow2: { value: new THREE.Vector3() }, uCore: { value: 1 } };
     this.root = new THREE.Group(); this.orient = new THREE.Group(); this.root.add(this.orient);
     // 은하 좌표 → 세계: 기울기(x축) 다음 화면 회전각(z축). 원반 안 회전(spin)은 셰이더가 시간과 함께 건다.
     this.orient.rotation.set(0, 0, 0); this.orient.rotateZ(p.pa); this.orient.rotateX(p.tilt);
-    this.light = this.points(this.L, pointMaterial(THREE, shared, this.u, false), 2);
-    this.dust = this.points(this.D, pointMaterial(THREE, shared, this.u, true), 3);
-    // 중심 빛번짐(galaxyGlow, 2D · SVG와 같은 값): 원반 면에 놓아 기울기만큼 눌린다. 타원은 바깥 헤일로 한 겹 더.
+    this.light = this.points(this.L, pointMaterial(THREE, shared, this.u, false, true), 2);
+    this.dust = this.points(this.D, pointMaterial(THREE, shared, this.u, true, true), 3);
+    // 중심 빛번짐(galaxyGlow, 2D · SVG와 같은 값): 원반 면에 놓아 기울기만큼 눌린다. 타원은 바깥 헤일로 한 겹 더. 세기는 사다리(growthGlow)를 따른다.
     const g = galaxyGlow(p);
-    for (const layer of pre ? [] : [g.outer, g]) {
+    for (const layer of [g.outer, g]) {
       if (!layer) continue;
       const m = new THREE.ShaderMaterial({ uniforms: { uColor: { value: new THREE.Color(lin(layer.rgb[0]), lin(layer.rgb[1]), lin(layer.rgb[2])) }, uAlpha: { value: layer.alpha * (p.kind === "elliptical" ? 0.18 : 0.3) }, uK: { value: layer === g ? 6 : 3 }, uBase: { value: layer.alpha * (p.kind === "elliptical" ? 0.18 : 0.3) } },
         vertexShader: GLOW_VS, fragmentShader: GLOW_FS, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
@@ -137,8 +190,14 @@ export class GalaxyMesh {
       this.orient.add(mesh); this.glows.push(mesh); this.glowMats.push(m);
     }
     if (o.halo) this.setHalo(shared);
-    if (o.rich && p.kind === "elliptical" && !pre) this.setOuter(shared);
-    if (o.close && this.stage <= 1) this.setClose(shared);
+    if (o.rich && p.kind === "elliptical") this.setOuter(shared);
+    if (o.close) this.setClose(shared);
+    this.setN(this.n);
+  }
+  /** 보조 층 재질 값: 밝기만 그 층 배율을 곱한 값(나머지는 은하와 같은 값을 같이 쓴다). */
+  private auxU(k: () => number): GalaxyUniforms {
+    const u = this.u;
+    return { ...u, uAlpha: { get value() { return u.uAlpha.value * k(); }, set value(_v: number) { /* 은하 값을 따른다 */ } } };
   }
   /**
    * 1단계 별을 가까이서 볼 때만(7.10): 그 친구 색의 얇은 코로나(구 껍질 — 화면에서는 가장자리가 조금 밝은 원) + 동반성 3~5개(시드).
@@ -160,12 +219,12 @@ export class GalaxyMesh {
         buf.pos.set(at, j * 3); buf.cloud.set(at, j * 3); buf.col.set(col.map(c => c * bright), j * 3); buf.size[j] = size; buf.meta.set([kind, kind === PK.star ? 3 + r() * 4 : 0, kind === PK.star ? 1 : 0], j * 3);
       }
     }
-    const pts = this.points(buf, pointMaterial(this.THREE, shared, this.u, false), 2);
+    const pts = this.points(buf, pointMaterial(this.THREE, shared, this.auxU(() => this.auxClose), false), 2);
     pts.geometry.setDrawRange(0, ring + mates * 2); this.closeUp = pts;
   }
   private closeUp: T.Points | null = null;
-  /** 입자 수 보정(이 수일 때 밝기 1). 타원은 0.4배 — 빽빽한 가운데가 블룸으로 하늘 전체를 회색으로 덮지 않게(측정: 블룸이 둘레 밝기를 17 → 68로). */
-  private gainFor(n: number) { return this.stage <= 2 ? 1 : Math.min(6, GAIN_REF / n) * (this.params.kind === "elliptical" ? 0.4 : 1); }
+  /** 입자 수 보정(이 수일 때 밝기 1). 타원은 0.4배 — 빽빽한 가운데가 블룸으로 하늘 전체를 회색으로 덮지 않게(측정: 블룸이 둘레 밝기를 17 → 68로). 이전 자리 색(별 · 성운)은 보정하지 않는다. */
+  private gainFor(n: number) { return Math.min(6, GAIN_REF / n) * (this.params.kind === "elliptical" ? 0.4 : 1); }
   /**
    * 타원 내 은하(7.5): 헤일로(반지름 2.5배, r⁻²) · 껍질 2~3겹(한쪽으로 치우친 얇은 호, 각도 90~160°, 알파 0.06~0.10) 판 하나 +
    * 구상성단 8~14개(헤일로 안, 시드): 하나마다 밝은 점(하늘 기본 틀에서 2~4px) + 작은 후광.
@@ -187,14 +246,15 @@ export class GalaxyMesh {
         buf.size[j] = size; buf.meta.set([kind, 0, kind ? 0 : 1], j * 3);
       }
     }
-    const gc = this.points(buf, pointMaterial(THREE, shared, this.u, false), 2);
+    const gc = this.points(buf, pointMaterial(THREE, shared, this.auxU(() => this.auxOuter), false), 2);
     gc.geometry.setDrawRange(0, n * 2); this.outer = gc;
   }
   private outer: T.Points | null = null;
-  private points(buf: Particles, mat: T.ShaderMaterial, order: number): T.Points {
+  private points(buf: Particles | GrowthParticles, mat: T.ShaderMaterial, order: number): T.Points {
     const THREE = this.THREE, geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(buf.pos, 3)); geo.setAttribute("aCloud", new THREE.BufferAttribute(buf.cloud, 3));
     geo.setAttribute("aColor", new THREE.BufferAttribute(buf.col, 3)); geo.setAttribute("aSize", new THREE.BufferAttribute(buf.size, 1)); geo.setAttribute("aMeta", new THREE.BufferAttribute(buf.meta, 3));
+    if ("role" in buf) { geo.setAttribute("aPcol", new THREE.BufferAttribute(buf.pcol, 3)); geo.setAttribute("aPsize", new THREE.BufferAttribute(buf.psize, 1)); geo.setAttribute("aRole", new THREE.BufferAttribute(buf.role, 3)); }
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.8); geo.setDrawRange(0, 0);
     const pts = new THREE.Points(geo, mat); pts.renderOrder = order; pts.frustumCulled = false;
     this.orient.add(pts); return pts;
@@ -228,37 +288,44 @@ export class GalaxyMesh {
   private haloU: GalaxyUniforms | null = null;
   setHaloAlpha(a: number) { if (this.haloU) this.haloU.uAlpha.value = a; }
 
-  /** 아직 안 채운 입자를 until(performance.now 기준)까지 채운다. 다 채웠으면 true. */
+  /** 아직 안 채운 입자를 until(performance.now 기준)까지 채운다. 다 채웠으면 true. 지금 n에서 그리는 역할부터(기운 · 별은 앞 수백 개면 된다). */
   fill(until: number): boolean {
     const total = this.L.n + this.D.n;
     while (this.filled < total) {
       if (performance.now() > until) break;
       const from = this.filled, to = Math.min(total, from + 400);
-      if (from < this.L.n) { const b = Math.min(to, this.L.n); fillParticles(this.params, this.L, from, b, { stage: this.stage }); this.mark(this.light, from, b); this.filled = b; }
-      else { const a = from - this.L.n, b = to - this.L.n; fillParticles(this.params, this.D, a, b, { stage: this.stage, dust: true }); this.mark(this.dust, a, b); this.filled = to; }
+      if (from < this.L.n) { const b = Math.min(to, this.L.n); fillGrowth(this.params, this.L, from, b); this.mark(this.light, from, b); this.filled = b; }
+      else { const a = from - this.L.n, b = to - this.L.n; fillGrowth(this.params, this.D, a, b, { dust: true }); this.mark(this.dust, a, b); this.filled = to; }
     }
     this.applyRange();
     return this.filled >= total;
   }
   get ready(): boolean { return this.filled >= this.L.n + this.D.n; }
-  /** 채운 비율(0~1): 하늘을 열 때 늦게 채워진 은하가 서서히 나타나게. */
-  get progress(): number { const t = this.L.n + this.D.n; return t ? this.filled / t : 1; }
+  /** 채운 비율(0~1): 하늘을 열 때 늦게 채워진 은하가 서서히 나타나게. 지금 n에서 그릴 입자를 다 채웠으면 1. */
+  get progress(): number { const need = this.n >= 51 ? this.L.n + this.D.n : growthDraw(this.n, this.L.n, this.draw); return need ? Math.min(1, this.filled / need) : 1; }
   private mark(p: T.Points, a: number, b: number) {
-    for (const [name, size] of [["position", 3], ["aCloud", 3], ["aColor", 3], ["aSize", 1], ["aMeta", 3]] as const) {
+    for (const [name, size] of [["position", 3], ["aCloud", 3], ["aColor", 3], ["aSize", 1], ["aMeta", 3], ["aPcol", 3], ["aPsize", 1], ["aRole", 3]] as const) {
       const attr = p.geometry.getAttribute(name) as T.BufferAttribute;
       attr.addUpdateRange(a * size, (b - a) * size); attr.needsUpdate = true;
     }
   }
   private applyRange() {
-    const nl = Math.min(this.draw, this.filled), shown = Math.max(0, Math.round(nl * this.fraction));
-    this.light.geometry.setDrawRange(0, this.fraction < 1 ? Math.max(Math.min(6, nl), shown) : nl);
-    this.dust.geometry.setDrawRange(0, Math.max(0, this.filled - this.L.n) * (this.fraction >= 1 ? 1 : 0));
+    this.light.geometry.setDrawRange(0, Math.min(this.filled, growthDraw(this.n, this.L.n, this.draw)));
+    this.dust.geometry.setDrawRange(0, this.n >= 51 ? Math.max(0, this.filled - this.L.n) : 0);
   }
-  /** 품질 단계를 내릴 때: 앞 n개만 그리고 밝기를 그만큼 올린다. */
-  limit(count: number) { this.draw = Math.min(this.L.n, lightCount(count, this.stage)); this.u.uGain.value = this.gainFor(this.draw); this.applyRange(); }
-  /** 설문 중: 답한 만큼만 빛이 모여 있다(0~1). */
-  setFraction(f: number) { this.fraction = Math.max(0, Math.min(1, f)); this.applyRange(); }
-  setGlow(k: number) { this.glowMats.forEach(m => { m.uniforms.uAlpha.value = m.uniforms.uBase.value * k; }); }
+  /** 품질 단계를 내릴 때: 앞 count개만 그리고 밝기를 그만큼 올린다. */
+  limit(count: number) { this.draw = Math.min(this.L.n, Math.max(1, count)); this.u.uGain.value = this.gainFor(this.draw); this.applyRange(); }
+  /** 사다리 답 수(0~85, 소수 가능). boost = 큰 순간 밝기 더함(0~1). */
+  setN(n: number, boost = this.u.uGrow2.value.z) {
+    this.n = Math.max(0, Math.min(85, n)); const st = growthState(this.n); this.st = st;
+    this.u.uGrow.value.set(st.e, st.s, st.m, st.a); this.u.uGrow2.value.set(st.g, st.b, boost);
+    const A = st.a * st.a * (3 - 2 * st.a);
+    this.auxOuter = A; this.auxClose = st.b * (1 - A);
+    this.applyRange(); this.applyGlow();
+  }
+  setBoost(b: number) { this.u.uGrow2.value.z = b; }
+  setGlow(k: number) { this.glowK = k; this.applyGlow(); }
+  private applyGlow() { const k = this.glowK * growthGlow(this.st); this.glowMats.forEach(m => { m.uniforms.uAlpha.value = m.uniforms.uBase.value * k; }); }
   dispose() {
     for (const p of [this.light, this.dust, this.halo, this.outer, this.closeUp]) if (p) { p.geometry.dispose(); (p.material as T.Material).dispose(); }
     for (const g of this.glows) g.geometry.dispose();

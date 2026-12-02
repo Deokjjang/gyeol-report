@@ -5,12 +5,13 @@
  * 하늘 캔버스(SkyCanvas — WebGL 장면 하나) 하나가 모든 화면 뒤에 있고, 화면 전환은 그 장면의 카메라로 만든다. 공유는 하늘의 「물어보기」 하나(보고서 안 공유 없음, 11.10).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MAIN_QUESTIONS } from "../../data/mirror/questions";
+import { FACETS, MAIN_QUESTIONS, QUESTIONS } from "../../data/mirror/questions";
+import { DEMO_SKY, NEBULA_SPOT } from "../../lib/mirror/growth";
 import { inAppBrowser } from "../../lib/account/inAppBrowser";
 import { hiddenOrder, nameOf, selfOrder, selfScores, SELF_MAIN_COUNT, type Level } from "../../lib/mirror/measure";
 import type { CardState } from "../../lib/mirror/card";
 import { mirrorApi, toSelfAnswers, useHideSiteFooter, type Member, type SessionView } from "./client";
-import { BirthName, FirstLight, HiddenOffer, IntroScreen, Layer, LoginScreen, MILESTONES, QuizScreen, SignupScreen, SkyScreen, takeRelogin, WordsScreen } from "./screens";
+import { BirthName, FirstLight, HIDDEN_OPENED, HiddenOffer, IntroScreen, Layer, LoginScreen, MILESTONES, QuizScreen, SignupScreen, SkyScreen, takeRelogin, WordsScreen } from "./screens";
 import type { SkyPhase } from "./sky/Sky";
 import { SkyCanvas, type SkyCanvasHandle } from "./sky/SkyCanvas";
 import type { SkyGalaxy } from "../../lib/mirror/render/scene";
@@ -26,6 +27,11 @@ const STORY_HINT = "스토리에 올리면 더 많은 별이 와요";
 /** 하늘 아래 안내 한 줄(5.4): 친구 답 17개 전까지만(서버 skyGuide와 같은 말). */
 const GUIDE_ZERO = "많이 받을수록 더 정확해져요";
 type Picked = { stageName: string; agree: number | null; line: string | null };
+/** 진동(9.5): 안드로이드만 — 답 8 · 이정표 [12, 40, 18]. */
+const buzz = (p: number | number[]) => { try { if (/Android/i.test(navigator.userAgent)) navigator.vibrate?.(p); } catch { /* 없음 */ } };
+const FACET_INDEX = new Map<string, number>(FACETS.map((f, i) => [f.id, i]));
+/** 면 하나의 문항(9.2 면 완료 별 — 그 면 5문항을 다 답하면). */
+const FACET_QS = FACETS.map(f => QUESTIONS.filter(q => q.facet === f.id).map(q => q.id));
 const local = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* 저장소 없음 */ } } };
 
 function phaseFor(view: SessionView): Phase {
@@ -47,6 +53,10 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
   const finished = useRef(false);
   /** 계정 「나만 아는 나」로 들어와 15개를 다 답해 둔 사람: 빈 문항이 아니라 처음부터 차례로 다시 답한다. */
   const [walk, setWalk] = useState(false);
+  /** 뒤로 간 걸음(9.2 — 자라는 은하에서 그만큼 뺀다) · 마지막 답을 보낸 뒤 저장을 기다리는 중. */
+  const [backN, setBackN] = useState(0), [ending, setEnding] = useState(false);
+  /** 답 저장 줄(차례대로): 입력은 막지 않고 저장만 뒤에서 하나씩 — 실패하면 그 답을 되돌리고 그 문항으로 돌아간다. */
+  const saving = useRef<Promise<boolean>>(Promise.resolve(true)), nextTimer = useRef(0);
   const sky = useRef<SkyCanvasHandle>(null), toastTimer = useRef(0), mileTimer = useRef(0);
   const reduce = typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   useHideSiteFooter();
@@ -88,54 +98,57 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
   const name = useMemo(() => nameOf(selfScores(toSelfAnswers(answers)), seed)?.text ?? "", [answers, seed]);
   const firstOpen = (list: typeof order, a: Record<string, Level>) => { const i = list.findIndex(q => a[q.id] === undefined); return i < 0 ? list.length : i; };
 
-  /** 빛 한 줄기: 누른 점에서 가운데로 모인다. 확실히(큰 점)는 굵고 밝게, 조금은 가늘게. 0.4초. */
-  function beam(from: HTMLElement, strong: boolean, onHit: () => void) {
-    const r = from.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, [x1, y1] = sky.current?.core() ?? [innerWidth / 2, innerHeight * .3];
-    const count = strong ? 6 : 3, dur = reduce ? 120 : 400;
-    for (let k = 0; k < count; k++) {
-      const el = document.createElement("span"); el.className = s.beam;
-      const sz = (strong ? 3 : 2) * (1 - k * .12);
-      el.style.width = el.style.height = `${sz}px`; el.style.margin = `${-sz / 2}px 0 0 ${-sz / 2}px`; el.style.background = `rgba(255,255,255,${strong ? .95 : .7})`;
-      document.body.appendChild(el);
-      const a = el.animate([{ transform: `translate(${x0}px,${y0}px)`, opacity: 0 }, { transform: `translate(${(x0 + x1) / 2}px,${(y0 + y1) / 2}px)`, opacity: 1, offset: .4 }, { transform: `translate(${x1}px,${y1}px)`, opacity: .9 }],
-        { duration: dur, delay: k * 22, easing: "cubic-bezier(.5,0,.75,.3)", fill: "forwards" });
-      a.onfinish = () => { el.remove(); if (k === 0) onHit(); };
-    }
-  }
-
-  async function pick(level: Level, el: HTMLElement) {
-    if (busy || !member) return;
+  /**
+   * 답 한 번(9.2 · 9.5): 누른 그 프레임에 알갱이가 날고(장면), 다음 문항은 180ms 뒤 — 저장은 뒤에서 차례대로(입력은 막지 않는다).
+   * 마지막 문항이면 저장이 다 끝난 뒤 끝내기. 저장이 실패하면 그 답만 되돌리고 그 문항으로 돌아간다.
+   */
+  function pick(level: Level, el: HTMLElement) {
+    if (!member || ending) return;
     const q = order[qi], prev = answers[q.id], before = done;
     const next = { ...answers, [q.id]: level };
     const after = order.filter(x => next[x.id] !== undefined).length;
-    setBusy(true); setAnswers(next);
-    try { navigator.vibrate?.(8); } catch { /* 진동 없는 기기 */ }
-    const strong = level === 0 || level === 3;
-    beam(el, strong, () => {
-      sky.current?.pulse(strong);
-      if (!hiddenMode && !fixMode && after > before && MILESTONES[after]) { setMilestone(MILESTONES[after]); clearTimeout(mileTimer.current); mileTimer.current = window.setTimeout(() => setMilestone(null), 1800); }
-    });
-    const [saved] = await Promise.all([mirrorApi("answer", { method: "POST", body: { questionId: q.id, version: q.version, level } }), new Promise(r => setTimeout(r, reduce ? 60 : 380))]);
-    if (!saved.ok) {
+    setAnswers(a => ({ ...a, [q.id]: level })); setBackN(b => Math.max(0, b - 1));
+    buzz(8);
+    const strong = level === 0 || level === 3, r = el.getBoundingClientRect();
+    sky.current?.emit(r.left + r.width / 2, r.top + r.height / 2, { strong, facet: FACET_INDEX.get(q.facet) ?? null, gold: hiddenMode });
+    // 이정표(15.3): 알갱이가 닿을 때(0.42초) 1.4초 동안.
+    if (!hiddenMode && !fixMode && after > before && MILESTONES[after]) {
+      clearTimeout(mileTimer.current);
+      mileTimer.current = window.setTimeout(() => { setMilestone(MILESTONES[after]); buzz([12, 40, 18]); mileTimer.current = window.setTimeout(() => setMilestone(null), 1400); }, reduce ? 0 : 420);
+    }
+    // 15번째(9.3): 핵의 빛 고리(장면)와 함께 「나만 아는 나가 열렸어요」 — 처음 다 답했을 때만(다시 답하기는 이미 열려 있다).
+    const hiddenOpened = hiddenMode && before < order.length && after === order.length;
+    if (hiddenOpened) { clearTimeout(mileTimer.current); setMilestone(HIDDEN_OPENED); buzz([12, 40, 18]); }
+    const saved = saving.current.then(() => mirrorApi("answer", { method: "POST", body: { questionId: q.id, version: q.version, level } })).then(res => {
+      if (res.ok) return true;
       setAnswers(a => { const b = { ...a }; if (prev === undefined) delete b[q.id]; else b[q.id] = prev; return b; });
-      say(saved.data.error ?? "저장하지 못했어요. 다시 눌러 주세요."); setBusy(false); return;
-    }
+      clearTimeout(nextTimer.current); setEnding(false); setQi(order.findIndex(x => x.id === q.id));
+      say(res.data.error ?? "저장하지 못했어요. 다시 눌러 주세요."); return false;
+    }, () => false);
+    saving.current = saved;
     const open = walk && hiddenMode ? qi + 1 : firstOpen(order, next);
+    clearTimeout(nextTimer.current);
     if (open >= order.length) {
-      if (hiddenMode) { setBusy(false); setWalk(false); setPhase("sky"); return; }
-      // 바뀐 질문을 다 답하면 하늘로(수치 · 일치율을 새로 받아 온다).
-      if (fixMode) { const r = await mirrorApi<SessionView>("session"); setBusy(false); if (r.ok) apply(r.data); setPhase("sky"); return; }
-      await finishMain(); return;
+      // 마지막: 저장이 다 끝나면 — 15문항은 하늘로(15번째 고리는 장면이), 바뀐 질문은 새 값을 받아 하늘로, 85번째는 최종 섬광(1.4초)을 본 뒤 끝내기.
+      setEnding(true);
+      // 「열렸어요」는 동작 줄이기여도 1.4초 읽을 시간을 둔다(글자이지 움직임이 아니다).
+      void Promise.all([saved, new Promise(res => setTimeout(res, hiddenOpened ? 1400 : reduce ? 0 : hiddenMode ? 1300 : fixMode ? 0 : 2000))]).then(async ([ok]) => {
+        if (!ok) return;
+        if (hiddenMode) { setMilestone(null); setEnding(false); setWalk(false); setPhase("sky"); return; }
+        if (fixMode) { const v = await mirrorApi<SessionView>("session"); setEnding(false); if (v.ok) apply(v.data); setPhase("sky"); return; }
+        await finishMain();
+      });
+      return;
     }
-    setQi(open); setBusy(false);
+    nextTimer.current = window.setTimeout(() => setQi(open), 180);
   }
   function back() {
-    if (busy || qi === 0) return;
-    sky.current?.unpulse(); setQi(i => Math.max(0, i - 1));
+    if (ending || qi === 0) return;
+    clearTimeout(nextTimer.current); setBackN(b => b + 1); setQi(i => Math.max(0, i - 1));
   }
   async function finishMain() {
     const r = await mirrorApi<SessionView>("complete", { method: "POST", body: {} });
-    setBusy(false);
+    setBusy(false); setEnding(false);
     if (!r.ok) { say(r.data.error ?? "저장하지 못했어요. 다시 시도해 주세요."); return; }
     apply(r.data); setPhase("words");
   }
@@ -192,19 +205,27 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
   const closeFriendCard = useCallback(() => { setFriendCard(null); sky.current?.focus(null); }, []);
 
   const skyPhase: SkyPhase = phase === "boot" || phase === "login" || phase === "profile" ? "dark"
-    : phase === "light" || phase === "intro" ? "light" : phase === "quiz" ? "build" : phase === "fix" || phase === "refix" ? "home" : phase === "words" || phase === "birth" ? "birth" : "home";
+    : phase === "light" || phase === "intro" ? "light" : phase === "quiz" || phase === "hidden" || phase === "refix" ? "build" : phase === "fix" ? "home" : phase === "words" || phase === "birth" ? "birth" : "home";
   const handle = member?.profile?.handle ?? "";
+  // 면 완료 별(9.2): 그 면 문항을 다 답한 면 번호(85 → 17개, 15까지 → 20개).
+  const facets = useMemo(() => FACET_QS.flatMap((ids, i) => ids.every(id => answers[id] !== undefined) ? [i] : []), [answers]);
+  const hiddenCount = hidOrder.filter(q => answers[q.id] !== undefined).length;
+  // 화면별 하늘(9.1): 로그인 = 데모 하늘(떠다님), 가입 = 성운이 짙은 빈 자리(거의 멈춤), 그 밖은 내 은하.
+  const demo = phase === "login", nebula = phase === "profile";
   const liveCard: CardState = member?.card ?? { selfName: name || null, othersName: null, agreement: null, friends: 0 };
-  return <div className={s.root} data-mirror-phase={phase}>
-    <SkyCanvas ref={sky} mode={phase === "sky" ? "sky" : "self"} phase={skyPhase} center={mySeed === null ? null : { seed: mySeed, halo: hiddenDone }}
-      answered={phase === "quiz" || phase === "intro" ? mainDone : SELF_MAIN_COUNT} friends={skyFriends} onTap={phase === "sky" && !overlay && !sheet ? tapGalaxy : undefined} dim={sheet}
-      band={phase === "words" ? "words" : null} />
+  return <div className={`${s.root} ${s.backed}`} data-mirror-phase={phase}>
+    <SkyCanvas ref={sky} mode={phase === "sky" || demo ? "sky" : "self"} phase={skyPhase}
+      center={demo ? { seed: DEMO_SKY.seed, halo: false } : nebula ? { seed: NEBULA_SPOT.seed, halo: false } : mySeed === null ? null : { seed: mySeed, halo: hiddenDone }}
+      answered={phase === "quiz" || phase === "intro" || phase === "light" ? Math.max(0, mainDone - (phase === "quiz" ? backN : 0)) : SELF_MAIN_COUNT} friends={demo ? DEMO_SKY.friends : skyFriends}
+      onTap={phase === "sky" && !overlay && !sheet ? tapGalaxy : undefined} dim={sheet} band={phase === "words" ? "words" : null}
+      facets={phase === "sky" || nebula ? undefined : facets} drift={demo ? true : nebula ? "still" : undefined} centerN={nebula ? NEBULA_SPOT.n : undefined} nebulaOnly={nebula}
+      coreGlow={phase === "hidden" ? hiddenCount / hidOrder.length : undefined} />
     {phase === "login" ? <LoginScreen next={appPath} /> : null}
     {phase === "profile" && member ? <SignupScreen session={member} onSaved={view => { apply(view); const p = phaseFor(view); setPhase(p === "intro" ? "light" : p); }} /> : null}
     {phase === "light" ? <FirstLight handle={handle} onDone={() => setPhase("intro")} /> : null}
     {phase === "intro" ? <IntroScreen kind="main" answered={mainDone} onStart={() => { setQi(firstOpen(mainOrder, answers) % mainOrder.length); setPhase("quiz"); }} /> : null}
     {phase === "fix" && member ? <IntroScreen kind="fix" count={staleIds(member).length} answered={0} onStart={() => { const ids = staleIds(member); setFixIds(ids); setQi(0); setPhase("refix"); }} /> : null}
-    {(phase === "quiz" || phase === "hidden" || phase === "refix") && order[qi] ? <QuizScreen q={order[qi]} seed={seed} done={done} total={order.length} at={qi + 1} picked={answers[order[qi].id]} milestone={milestone} busy={busy}
+    {(phase === "quiz" || phase === "hidden" || phase === "refix") && order[qi] ? <QuizScreen q={order[qi]} seed={seed} done={done} total={order.length} at={qi + 1} picked={answers[order[qi].id]} milestone={milestone} busy={ending}
       onPick={pick} canBack={qi > 0} onBack={back} /> : null}
     {phase === "words" ? <WordsScreen title="나를 잘 나타내는 말 3개를 골라 주세요" seed={seed} initial={member?.self.words} button="다음" busy={busy} onSubmit={w => void submitWords(w)} /> : null}
     {phase === "birth" ? <div className={s.skipArea} onClick={() => sky.current?.skip()} data-birth-skip /> : null}

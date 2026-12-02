@@ -6,13 +6,14 @@
  * 동작 줄이기에서는 같은 배치를 정지로 그린다.
  */
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
-import { galaxyParams, galaxyStars, innerHalo, paintGlow, paintStars, SKY_DRAW_MAX } from "../../../lib/mirror/galaxy";
+import { galaxyParams, innerHalo, paintGlow, paintStars, SKY_DRAW_MAX } from "../../../lib/mirror/galaxy";
+import { growthGlowAlpha, growthStars, stageN } from "../../../lib/mirror/growth";
 import { hash32, seededRandom } from "../../../lib/mirror/hash";
 import { ME_RADIUS, skyCoreY, skyLayout } from "../../../lib/mirror/render/layout";
 import s from "../mirror.module.css";
 
 /** 은하 하나. center = 가운데(주인), 그 밖은 도착 순서. stage 1~5. group · agree = 무리 배치(layout.ts). */
-export type FieldGalaxy = { key: string; seed: number; stage: number; center?: boolean; halo?: boolean; group?: number | null; agree?: number | null; answered?: number | null };
+export type FieldGalaxy = { key: string; seed: number; stage: number; center?: boolean; halo?: boolean; group?: number | null; agree?: number | null; answered?: number | null; /** 자라는 몫의 사다리 n(15.1). */ n?: number };
 export type FieldHandle = {
   /** 이 은하가 화면 가운데 크게에서 제자리로 날아가 앉는다(ms). */ settle(key: string, ms: number, onDone?: () => void): void;
   /** 마지막 방문 뒤 온 은하들: 0.3초 간격 · 최대 5개만 날아온다. */ arrive(keys: readonly string[]): void;
@@ -50,15 +51,15 @@ export const SkyField = forwardRef<FieldHandle, Props>(function SkyField({ galax
   }, [solo, places, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const spriteOf = (g: FieldGalaxy, until: number | null, first: boolean): Sprite | null => {
-    const big = g.center ? 1.9 : 1, id = `${g.seed}:${g.stage}:${g.halo ? 1 : 0}:${big}`;
+    const big = g.center ? 1.9 : 1, n = Math.round(g.n ?? stageN(g.stage)), id = `${g.seed}:${n}:${g.halo ? 1 : 0}:${big}`;
     let sp = sprites.current.get(id);
     if (!sp) {
       if (until !== null && performance.now() > until) return null;
       const d = Math.min(2, devicePixelRatio || 1) * 2, size = Math.ceil(SPRITE_R * 2.4 * d * big), c = document.createElement("canvas");
       c.width = c.height = size;
       const ctx = c.getContext("2d")!, p = galaxyParams(g.seed);
-      paintStars(ctx, galaxyStars(p, g.stage, big > 1 ? 1800 : 900), { x: size / 2, y: size / 2, radius: SPRITE_R * d * big, dpr: d * (g.stage <= 2 ? 1.5 : 1) });
-      paintGlow(ctx, p, { x: size / 2, y: size / 2, radius: SPRITE_R * d * big, alpha: g.stage >= 4 ? 1 : g.stage * 0.2 });
+      paintStars(ctx, growthStars(p, n, big > 1 ? 1800 : 900), { x: size / 2, y: size / 2, radius: SPRITE_R * d * big, dpr: d * (n < 51 ? 1.5 : 1) });
+      paintGlow(ctx, p, { x: size / 2, y: size / 2, radius: SPRITE_R * d * big, alpha: growthGlowAlpha(n) });
       if (g.halo) paintStars(ctx, innerHalo(p, 420), { x: size / 2, y: size / 2, radius: SPRITE_R * d * big, dpr: d * 0.9 });
       sp = { canvas: c, size, at: first ? 0 : performance.now() }; sprites.current.set(id, sp);
     }

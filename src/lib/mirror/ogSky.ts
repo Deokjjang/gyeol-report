@@ -40,18 +40,18 @@ export function skySvg(o: { galaxySeed: number; halo?: boolean; friends: readonl
     const x = +(r() * W).toFixed(1), y = +(r() * H).toFixed(1), rx = +(1.6 + r() * 3).toFixed(1), ry = +(rx * (0.3 + r() * 0.7)).toFixed(1), c = FAR[Math.floor(r() * 4)];
     parts.push(`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#${paint.grad(c, true)})" opacity="${(0.35 + r() * 0.35).toFixed(2)}" transform="rotate(${Math.round(r() * 180)} ${x} ${y})"/>`); elements++;
   }
-  // 친구 은하(뒤 → 앞, 깊이 순): 3단계 이상 = 작은 흐린 타원 + 심, 1단계 = 흰 심 + 색 후광 + 십자(가는 타원 네 개), 2단계 = 성단 빛무리 + 심.
+  // 친구 몫(뒤 → 앞, 깊이 순, 15.1 사다리): 1 별 = 흰 심 + 색 후광 + 십자(가는 타원 네 개), 2 큰 별 = 더 큰 후광 · 더 밝게, 3 성운 = 색 가스 빛무리 + 심, 4 · 5 은하 = 흐린 타원 + 심.
   const order = L.friends.map((f, i) => ({ f, g: list[i] })).sort((a, c) => a.f.z - c.f.z);
   for (const { f, g } of order) {
     const p = galaxyParams(g.seed), x = +(ox + f.x * s).toFixed(1), y = +(oy - f.y * s).toFixed(1), R = Math.max(f.ratio * ME_RADIUS * K * s, MIN_R);
-    if (g.stage <= 1) {
-      const v = preGalaxy(p).vivid, c = css(v.map(enc));
-      parts.push(`<circle cx="${x}" cy="${y}" r="${(R * 0.42).toFixed(1)}" fill="url(#${paint.grad(c, true)})" opacity="0.55"/>`);
-      for (const [deg, len, w] of [[90, 1, 1], [30, 1, 1], [150, 1, 1], [0, 0.42, 0.85]] as const) parts.push(`<ellipse cx="${x}" cy="${y}" rx="${(R * len).toFixed(1)}" ry="${(1.1 * w).toFixed(2)}" fill="url(#${paint.grad("rgb(240,244,255)", true)})" opacity="0.8" transform="rotate(${deg} ${x} ${y})"/>`);
-      parts.push(`<circle cx="${x}" cy="${y}" r="${Math.max(1.6, R * 0.09).toFixed(1)}" fill="url(#${paint.grad("rgb(255,255,255)")})"/>`); elements += 6;
-    } else if (g.stage === 2) {
-      const c = css(preGalaxy(p).vivid.map(enc));
-      parts.push(`<circle cx="${x}" cy="${y}" r="${(R * 0.8).toFixed(1)}" fill="url(#${paint.grad(c, true)})" opacity="0.6"/><circle cx="${x}" cy="${y}" r="${Math.max(1.4, R * 0.14).toFixed(1)}" fill="url(#${paint.grad("rgb(255,246,230)")})"/>`); elements += 2;
+    if (g.stage <= 2) {
+      const v = preGalaxy(p).vivid, c = css(v.map(enc)), big = g.stage === 2;
+      parts.push(`<circle cx="${x}" cy="${y}" r="${(R * (big ? 0.56 : 0.42)).toFixed(1)}" fill="url(#${paint.grad(c, true)})" opacity="${big ? 0.7 : 0.55}"/>`);
+      for (const [deg, len, w] of [[90, 1, 1], [30, 1, 1], [150, 1, 1], [0, 0.42, 0.85]] as const) parts.push(`<ellipse cx="${x}" cy="${y}" rx="${(R * len).toFixed(1)}" ry="${(1.1 * w * (big ? 1.25 : 1)).toFixed(2)}" fill="url(#${paint.grad("rgb(240,244,255)", true)})" opacity="${big ? 0.9 : 0.8}" transform="rotate(${deg} ${x} ${y})"/>`);
+      parts.push(`<circle cx="${x}" cy="${y}" r="${Math.max(1.6, R * (big ? 0.12 : 0.09)).toFixed(1)}" fill="url(#${paint.grad("rgb(255,255,255)")})"/>`); elements += 6;
+    } else if (g.stage === 3) {
+      const gl = galaxyGlow(p), c = css(preGalaxy(p).vivid.map(enc));
+      parts.push(`<circle cx="${x}" cy="${y}" r="${(R * 0.9).toFixed(1)}" fill="url(#${paint.grad(css(gl.rgb), true)})" opacity="0.5"/><circle cx="${(+x + R * 0.18).toFixed(1)}" cy="${(+y - R * 0.1).toFixed(1)}" r="${(R * 0.55).toFixed(1)}" fill="url(#${paint.grad(c, true)})" opacity="0.55"/><circle cx="${x}" cy="${y}" r="${Math.max(1.4, R * 0.1).toFixed(1)}" fill="url(#${paint.grad("rgb(255,250,240)")})"/>`); elements += 3;
     } else {
       const gl = galaxyGlow(p), rx = +(R * 0.95).toFixed(1), ry = +(rx * Math.max(0.3, gl.axis)).toFixed(1), deg = +(p.pa * 180 / Math.PI).toFixed(1);
       parts.push(`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#${paint.grad(css(gl.rgb), true)})" opacity="0.75" transform="rotate(${deg} ${x} ${y})"/><circle cx="${x}" cy="${y}" r="${Math.max(1.2, R * 0.12).toFixed(1)}" fill="url(#${paint.grad("rgb(255,244,226)")})"/>`); elements += 2;

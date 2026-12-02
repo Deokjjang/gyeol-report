@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { NAME_DICT, WORDS } from "../../../src/data/mirror/names";
+import { NAME_AVOID, NAME_DICT, WORDS } from "../../../src/data/mirror/names";
 import { BASE_FACETS, FACETS, HIDDEN_QUESTIONS, MAIN_FACETS, QUESTIONS, QUESTION_BY_ID, questionsOf, type FacetId } from "../../../src/data/mirror/questions";
 import { seededRandom, hash32 } from "../../../src/lib/mirror/hash";
 import {
   attachment, buildSnapshot, canAskMore, friendsSplitAmong, readSnapshot, focusType, friendStage, humorStyle, itemAgreement, levelOf, mbtiFromFacets, nameOf, openState, optionOrder,
   othersScores, overallAgreement, personAgreement, pickOf, pickRound, remainingToFull, selfOrder, hiddenOrder, selfScores, selfStage, answerCounts,
-  validWords, wordFrequency, wordOrder, band,
+  validWords, wordFrequency, wordOrder, band, leanOf, poleOf,
   type Answer, type Closeness, type FriendSession, type Level, type SelfAnswers,
 } from "../../../src/lib/mirror/measure";
 
@@ -130,14 +130,32 @@ describe("단계 · 지도 · 이름 · MBTI · 단어", () => {
   it("단계 이름 번호", () => {
     expect([0, 16, 17, 34, 51, 68, 85].map(selfStage)).toEqual([0, 0, 1, 2, 3, 4, 5]);
     expect([17, 34, 85].map(friendStage)).toEqual([1, 2, 5]);
-    expect([0, 19, 20, 59, 60, 80, 100].map(band)).toEqual([0, 0, 1, 2, 3, 4, 4]);
+    expect([0, 19, 20, 21, 40, 41, 59, 60, 79, 80, 100].map(band)).toEqual([0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
   });
-  it("지도 4유형(2.2 v3): 60 이상 H · 39 이하 L · 하나가 40~59면 H가 아닌 것으로 세고 「~에 가까움」 · 둘 다면 가운데 · 유머 대표", () => {
+  it("구간 함수 하나(REDESIGN-03 v4 1장): 기운 쪽 % 50~59 균형 · 60~79 조금 · 80~100 뚜렷, 0~100 거울", () => {
+    const at = (v: number) => { const l = leanOf(v); return `${l.high ? "H" : "L"}${l.pct}:${l.band}`; };
+    expect([40, 41, 59, 60, 20, 21, 79, 80].map(at)).toEqual(["L60:slight", "L59:balance", "H59:balance", "H60:slight", "L80:clear", "L79:slight", "H79:slight", "H80:clear"]);
+    expect([40, 41, 59, 60, 20, 21, 79, 80].map(poleOf)).toEqual(["L", "M", "M", "H", "L", "L", "H", "H"]);
+    const mirrorPole = { H: "L", L: "H", M: "M" } as const;
+    for (let v = 0; v <= 100; v++) {
+      const a = leanOf(v), b = leanOf(100 - v);
+      // 거울: 기운 쪽 % · 구간이 같고 쪽만 반대(50은 둘 다 50% 균형).
+      expect(a.pct).toBe(b.pct); expect(a.band).toBe(b.band);
+      if (v !== 50) expect(a.high).toBe(!b.high);
+      expect(poleOf(100 - v)).toBe(mirrorPole[poleOf(v)]);
+      expect(band(100 - v)).toBe(4 - band(v));
+    }
+  });
+  it("지도 4유형(2.2 v4): 60 이상 H · 40 이하 L · 하나가 41~59면 H가 아닌 것으로 세고 「~에 가까움」 · 둘 다면 가운데 · 유머 대표", () => {
     expect(attachment(30, 30)).toEqual({ type: "secure", near: false });
     expect(attachment(70, 30).type).toBe("anxious");
     expect(attachment(30, 70).type).toBe("avoidant");
     expect(attachment(70, 55)).toEqual({ type: "anxious", near: true });
-    expect(attachment(33, 40)).toEqual({ type: "secure", near: true });
+    expect(attachment(33, 47)).toEqual({ type: "secure", near: true });
+    expect(attachment(33, 40)).toEqual({ type: "secure", near: false }); // v4: 거리 40은 L
+    expect(attachment(33, 41)).toEqual({ type: "secure", near: true });
+    expect(attachment(60, 40)).toEqual({ type: "anxious", near: false });
+    expect(attachment(59, 41)).toEqual({ type: null, near: false });
     expect(attachment(55, 45)).toEqual({ type: null, near: false });
     expect(attachment(70, 70).type).toBe("fearful");
     expect([focusType(70, 30), focusType(30, 70), focusType(70, 70), focusType(30, 30)].map(x => x.type)).toEqual(["attack", "defend", "allround", "easy"]);
@@ -164,6 +182,24 @@ describe("단계 · 지도 · 이름 · MBTI · 단어", () => {
       for (const ps of ["high", "low"] as const) for (const ph of NAME_DICT[pf]![ps].phrases) all.add(`${ph} ${NAME_DICT[nf]![ns].noun}`);
     }
     expect(all.size).toBe(720);
+  });
+  it("어색한 3쌍(R4 답 1)은 같은 면 · 같은 쪽의 다른 구절로: 어떤 사람에게도 나오지 않는다", () => {
+    const banned = new Set(["내일의 나를 믿는 믿음꾼", "계획표는 사흘 가는 완주자", "남 얘기에 같이 우는 포커페이스"]);
+    const got = new Map<string, Set<string>>();
+    for (const nf of BASE_FACETS) for (const ns of ["high", "low"] as const) for (const pf of BASE_FACETS) {
+      if (pf === nf) continue;
+      for (const ps of ["high", "low"] as const) for (let i = 0; i < 24; i++) {
+        const scores: Partial<Record<FacetId, number>> = { ...Object.fromEntries(BASE_FACETS.map(f => [f, 50])), [nf]: ns === "high" ? 95 : 5, [pf]: ps === "high" ? 80 : 20 };
+        const n = nameOf(scores, `s${i}`)!;
+        expect(banned.has(n.text)).toBe(false);
+        const k = `${pf}.${ps}>${nf}.${ns}`; got.set(k, (got.get(k) ?? new Set()).add(n.text));
+      }
+    }
+    expect(got.get("drive.low>trust.high")).toEqual(new Set(["마감 전날 각성하는 믿음꾼"]));
+    expect(got.get("plan.low>drive.high")).toEqual(new Set(["가서 정하는 완주자"]));
+    expect(got.get("emp.high>emo.low")).toEqual(new Set(["괜찮냐부터 묻는 포커페이스"]));
+    // 그 밖의 조합은 ① · ② 둘 다 그대로 나온다(717쌍 × 2 = 1,434 중 위 3쌍만 하나로).
+    expect([...got.values()].reduce((n, x) => n + x.size, 0)).toBe(720 - NAME_AVOID.length);
   });
   it("MBTI 글자(3D): 설계본 예 — 내 답 INFJ · 친구 ISFJ", () => {
     expect(mbtiFromFacets({ soc: 41, imag: 92, emp: 80, plan: 58 })).toBe("INFJ");

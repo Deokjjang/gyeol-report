@@ -110,6 +110,14 @@ export const compareSelf = (self: SelfState): Map<string, Answer> => new Map((se
  * 돌려주는 결과지에는 반영본(친구별 답)을 넣지 않는다.
  */
 export async function reflectSheet(store: MirrorStore, userId: string, profile: MirrorProfile, self: SelfState, board: readonly BoardSession[], now: Date): Promise<ResultSheet | null> {
+  return (await reflectNow(store, userId, profile, self, board, now))?.sheet ?? null;
+}
+/**
+ * 반영(4.1 · 5장)을 한 곳에서: 결과지 · 하늘 · 공유 카드 · 링크 미리보기가 모두 이 반영본을 쓴다(R4 답 4 — 싱크로율처럼 친구 답에서 나온 값은 어디서든 같은 값).
+ * 어느 화면이 먼저 열려도 반영이 일어나면 그때 기록해 둔다 — 기록 없이 화면마다 따로 셈하면, 기록 전에 한 친구가 더 와서 그 한 명의 몫이 따로 드러날 수 있다.
+ * sessions = 반영본 친구 세션(친구별 답, 응답에는 넣지 않는다).
+ */
+export async function reflectNow(store: MirrorStore, userId: string, profile: MirrorProfile, self: SelfState, board: readonly BoardSession[], now: Date): Promise<{ sheet: ResultSheet; sessions: ReturnType<typeof reflectedSessions>; pending: number } | null> {
   const done = self.done;
   if (!done) return null;
   const last = await store.lastIssue(userId), lastSheet = last && isSheet(last.report) ? (last.report as StoredSheet) : null;
@@ -118,14 +126,14 @@ export async function reflectSheet(store: MirrorStore, userId: string, profile: 
     seed: personSeed(userId), name: profile.name, attempt: done.attempt, date: now.toISOString(), mbti: profile.mbti, pending: r.pending,
     self: compareSelf(self), selfWords: done.words, sessions,
   });
-  if (!recordDue(lastSheet, sheet, r.reflected)) return sheet;
+  if (!recordDue(lastSheet, sheet, r.reflected)) return { sheet, sessions, pending: r.pending };
   const snapshot = buildSnapshot({
     userId, attempt: done.attempt, measuredAt: now.toISOString(), self: compareSelf(self), sessions, selfWords: done.words,
     friendWords: sessions.map(x => ({ words: x.words ?? [] })), mbti: profile.mbti,
   });
   // 동시에 두 요청이 같은 번호를 내려 하면 DB가 하나만 받는다(번호 차례, 진 쪽은 스냅샷도 남지 않는다). 두 쪽 결과지는 같은 값이다.
   await store.publishIssue(userId, (last?.issueNo ?? 0) + 1, sheet.stage, { ...sheet, reflection: { v: 1, friends: r.friends } }, snapshot);
-  return sheet;
+  return { sheet, sessions, pending: r.pending };
 }
 
 export async function handleMirror(request: NextRequest, action: string, deps: MirrorDeps): Promise<NextResponse> {
@@ -202,11 +210,15 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       const prefill = profile ? null : (await store.contactName(user.id)) ?? snapshot.profile?.displayName ?? user.displayName;
       // 하늘: 85를 한 번이라도 끝낸 뒤에만(친구 은하 · 일치 · 안내 한 줄). 친구 답 원본 · 세션 id · 시각은 보내지 않는다.
       const board = profile && self.everCompleted ? await store.board(user.id) : null;
-      const sky = profile && board ? skyView(compareSelf(self), board, profile.skySeenAt, profile.receiving, profile.galaxySeed) : null;
+      // 싱크로율 · 열림 단계 · 남이 본 나 이름은 결과지와 같은 반영본(R4 답 4). 은하 수 · 친구 수는 지금 값.
+      const rv = profile && board && self.done ? await reflectNow(store, user.id, profile, self, board, now) : null;
+      const sky = profile && board ? skyView(compareSelf(self), board, profile.skySeenAt, profile.receiving, profile.galaxySeed, rv?.sessions) : null;
       // 공유 카드 숫자 · 이름: 보고서와 같은 계산(비교용 시도 기준). 링크 미리보기도 같은 함수(landing.ts).
-      const card: CardState | null = board && self.done ? cardState(compareSelf(self), board, personSeed(user.id)) : null;
+      const card: CardState | null = board && rv ? cardState(compareSelf(self), rv.sessions, personSeed(user.id), board) : null;
       return {
-        account: status, provider: user.provider, policy: ACCOUNT_POLICY_VERSIONS,
+        // returning = 가입 정보(이름 · 이메일)까지 있는 기존 결리포트 회원(v5 회원). 이 서비스 프로필이 없으면 새 가입 3단계 대신 빠진 칸(아이디)만 묻는다(R4 답 2).
+        // 가입 1단계에서 동의만 하고 나간 새 회원은 가입 정보가 없어 그대로 3단계다.
+        account: status, provider: user.provider, policy: ACCOUNT_POLICY_VERSIONS, returning: !!snapshot.profile && !!snapshot.contact,
         ...(prefill ? { prefillName: [...normalizeName(prefill)].slice(0, 10).join("") } : {}),
         profile: profile ? {
           name: profile.name, handle: profile.handle, mbti: profile.mbti, receiving: profile.receiving, reportCode: profile.reportCode, galaxySeed: profile.galaxySeed,

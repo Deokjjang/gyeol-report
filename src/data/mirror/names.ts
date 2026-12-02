@@ -19,6 +19,17 @@ export const NAME_DICT: Readonly<Partial<Record<FacetId, { high: NameEnd; low: N
   worry: { high: { noun: "예보관", phrases: ["우산을 두 개 챙기는", "플랜 B까지 있는"] }, low: { noun: "낙천가", phrases: ["걱정 없이 푹 자는", "일단 부딪히는"] } },
 };
 export const BALANCED_NAME = "어느 자리에도 잘 섞이는 균형가";
+/**
+ * 어색한 3쌍(R4 names-720 ✕ · 덕짱 R4 답 1): 이 구절(면 · 쪽 · ①0/②1) + 이 명사가 만나면 같은 면 · 같은 쪽의 다른 구절로 돌린다(measure.ts nameOf). 사전 · 명사 · 구조는 그대로.
+ *  - 「내일의 나를 믿는 믿음꾼」(겹말) → 「마감 전날 각성하는 믿음꾼」
+ *  - 「계획표는 사흘 가는 완주자」(뜻이 부딪힘) → 「가서 정하는 완주자」
+ *  - 「남 얘기에 같이 우는 포커페이스」(뜻이 부딪힘) → 「괜찮냐부터 묻는 포커페이스」
+ */
+export const NAME_AVOID: readonly { phrase: readonly [FacetId, "high" | "low", 0 | 1]; noun: readonly [FacetId, "high" | "low"] }[] = [
+  { phrase: ["drive", "low", 1], noun: ["trust", "high"] },
+  { phrase: ["plan", "low", 0], noun: ["drive", "high"] },
+  { phrase: ["emp", "high", 0], noun: ["emo", "low"] },
+];
 
 /** 조하리 단어 40개. 나도 친구도 정확히 3개. 칩 순서는 사람마다 섞는다. 순서를 바꾸지 않는다(번호로 저장). */
 export const WORDS = [

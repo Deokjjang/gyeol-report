@@ -2,7 +2,7 @@
  * 「남이 본 나」 v2 측정 엔진(docs/mirror/SPEC.md 「측정 설계」 · 「친구 흐름」 · 「기록과 결 보고서」 · 「이름 사전」). 순수 함수만 둔다.
  * 답은 레벨 0~3(그 면 100% 쪽으로 기운 정도)으로 저장한다. 점수 = 0 · 33 · 67 · 100. null = 「잘 모르겠어요」(친구만, 어디에도 넣지 않는다).
  */
-import { BALANCED_NAME, NAME_DICT, WORDS, WORD_PICK } from "../../data/mirror/names";
+import { BALANCED_NAME, NAME_AVOID, NAME_DICT, WORDS, WORD_PICK } from "../../data/mirror/names";
 import {
   BASE_FACETS, FACETS, FACET_BY_ID, HIDDEN_QUESTIONS, HUMOR_FACETS, MAIN_FACETS, QUESTIONS, QUESTION_BY_ID, questionsOf,
   type FacetId, type Question,
@@ -215,14 +215,27 @@ export const canAskMore = (asked: ReadonlySet<string>): boolean => asked.size < 
 /** 내 측정 중 17문항마다: 1 빛의 구름 · 2 빅뱅 · 3 첫 별들 · 4 성운 · 5 은하. 0은 아직. */
 export const SELF_STAGES = ["", "빛의 구름", "빅뱅", "첫 별들", "성운", "은하"] as const;
 export const selfStage = (answered: number): number => Math.min(5, Math.floor(answered / ROUND_SIZE));
-/** 친구 은하 단계: 받은 문항 17 별 · 34 성단 · 51 성운 · 68 은하 · 85 완성 은하. */
-export const FRIEND_STAGES = ["", "별", "성단", "성운", "은하", "완성 은하"] as const;
+/** 친구 몫 단계 이름(REDESIGN-01 15.1 사다리 — 7.3 「별 · 성단 · 은하」를 대신함, growth.ts LADDER와 같은 말). */
+export const FRIEND_STAGES = ["", "별", "큰 별", "성운", "은하", "거대 은하"] as const;
 export const friendStage = (asked: number): number => Math.min(5, Math.floor(asked / ROUND_SIZE));
 
 // ── 해석 ────────────────────────────────────────────────
 
-/** 5구간: 0 = 0~19 … 4 = 80~100. */
-export const band = (score: number): 0 | 1 | 2 | 3 | 4 => (score >= 80 ? 4 : score >= 60 ? 3 : score >= 40 ? 2 : score >= 20 ? 1 : 0);
+/**
+ * 구간 함수 하나(REDESIGN-03 v4 1장): 화면에 보이는 반올림 정수 x로 기운 쪽을 정한다 — x ≥ 50이면 높은 쪽 x%, 아니면 낮은 쪽 (100−x)%.
+ * 기운 쪽 % 50~59 = 균형(balance) · 60~79 = 조금(slight) · 80~100 = 뚜렷(clear). 거울값은 거울 구간이다(leanOf(v)와 leanOf(100−v)는 쪽만 반대).
+ * 균형 칩 · 유형 칩 · 2.2 H/L/M · 뱅크 5구간 · 대표 결 · MBTI 「약함」이 모두 이 함수를 쓴다.
+ */
+export type LeanBand = "balance" | "slight" | "clear";
+export function leanOf(v: number): { high: boolean; pct: number; band: LeanBand } {
+  const x = Math.round(v), high = x >= 50, pct = high ? x : 100 - x;
+  return { high, pct, band: pct >= 80 ? "clear" : pct >= 60 ? "slight" : "balance" };
+}
+/** 5구간(leanOf로): 0 = 낮은 쪽 뚜렷(0~20) · 1 = 낮은 쪽 조금(21~40) · 2 = 균형(41~59) · 3 = 높은 쪽 조금(60~79) · 4 = 높은 쪽 뚜렷(80~100). */
+export const band = (score: number): 0 | 1 | 2 | 3 | 4 => {
+  const l = leanOf(score);
+  return l.band === "balance" ? 2 : l.high ? (l.band === "clear" ? 4 : 3) : l.band === "clear" ? 0 : 1;
+};
 export const differs = (self: number, others: number): boolean => Math.abs(self - others) >= DIFF_POINTS;
 /** 「친구들 사이에서도 갈렸어요」(결정 37): 그 면에 3문항 이상 답한 친구가 2명 이상이고, 그들 점수(반올림) 사이가 25점 넘게 벌어졌을 때만. */
 export const SPLIT_MIN_ANSWERS = 3;
@@ -233,9 +246,9 @@ export function friendsSplitAmong(sessions: readonly FriendSession[], f: FacetId
 
 export type AttachmentType = "secure" | "anxious" | "avoidant" | "fearful";
 export const ATTACHMENT_LABEL: Readonly<Record<AttachmentType, string>> = { secure: "안정형", anxious: "불안형", avoidant: "회피형", fearful: "불안-회피형" };
-/** 지도 값 구분(REDESIGN-03 2.2, 반올림 값): H = 60 이상, L = 39 이하, M = 40~59. */
+/** 지도 값 구분(REDESIGN-03 v4 2.2 — leanOf 하나로, 반올림 값): H = 60 이상, L = 40 이하, M = 41~59(균형). */
 export type Pole = "H" | "M" | "L";
-export const poleOf = (v: number): Pole => { const r = Math.round(v); return r >= 60 ? "H" : r <= 39 ? "L" : "M"; };
+export const poleOf = (v: number): Pole => { const l = leanOf(v); return l.band === "balance" ? "M" : l.high ? "H" : "L"; };
 /** 지도 유형 판정. type null = 둘 다 M(「가운데」). near = 하나만 M(「~에 가까움」). */
 export type MapType<T extends string> = { type: T | null; near: boolean };
 /**
@@ -292,7 +305,10 @@ export function nameOf(scores: Partial<Record<FacetId, number | null>>, seed: st
   if (Math.abs(ranked[0].s! - 50) <= 15) return { text: BALANCED_NAME, noun: null, phrase: null };
   const side = (s: number): "high" | "low" => (s >= 50 ? "high" : "low");
   const n = ranked[0], p = ranked[1], nSide = side(n.s!), pSide = side(p.s!);
-  const pick = (hash32(`${seed}:phrase:${p.f}:${pSide}`) & 1) as 0 | 1;
+  const hashed = (hash32(`${seed}:phrase:${p.f}:${pSide}`) & 1) as 0 | 1;
+  // 어색한 3쌍(NAME_AVOID)은 같은 면 · 같은 쪽의 다른 구절로 돌린다(R4 답 1).
+  const avoid = NAME_AVOID.some(a => a.phrase[0] === p.f && a.phrase[1] === pSide && a.phrase[2] === hashed && a.noun[0] === n.f && a.noun[1] === nSide);
+  const pick = (avoid ? 1 - hashed : hashed) as 0 | 1;
   const text = `${NAME_DICT[p.f]![pSide].phrases[pick]} ${NAME_DICT[n.f]![nSide].noun}`;
   return { text, noun: { facet: n.f, side: nSide }, phrase: { facet: p.f, side: pSide, pick } };
 }

@@ -34,12 +34,13 @@ const make = (sessions: (FriendSession & { words: number[] | null })[], extra: P
   buildResultSheet({ seed: "u", name: "민지", date: D, mbti: "INFP", self: selfOf(base, "s"), selfWords: [0, 4, 26], sessions, ...extra });
 
 describe("1장 표기 · 2.1 유형 칩 · MBTI 글자", () => {
-  it("기운 쪽 + %: 50 이상 높은 쪽 v% · 50 미만 낮은 쪽 (100−v)% · 40~59 「균형」 · 반올림 값으로", () => {
+  it("기운 쪽 + %: 50 이상 높은 쪽 v% · 50 미만 낮은 쪽 (100−v)% · 기운 쪽 % 50~59 「균형」(v4) · 반올림 값으로", () => {
     expect(leanLabel("soc", 74)).toBe("사람 속에서 충전 74%");
     expect(leanLabel("soc", 26)).toBe("혼자서 충전 74%");
     expect(leanLabel("soc", 53)).toBe("균형 · 사람 속에서 충전 53%");
     expect(leanLabel("soc", 49.6)).toBe("균형 · 사람 속에서 충전 50%");
-    expect(leanLabel("soc", 40)).toBe("균형 · 혼자서 충전 60%");
+    expect(leanLabel("soc", 40)).toBe("혼자서 충전 60%");
+    expect(leanLabel("soc", 41)).toBe("균형 · 혼자서 충전 59%");
     expect(leanLabel("soc", 39)).toBe("혼자서 충전 61%");
     expect(leanLabel("soc", 59.4)).toBe("균형 · 사람 속에서 충전 59%");
     expect(leanLabel("soc", 60)).toBe("사람 속에서 충전 60%");
@@ -48,8 +49,8 @@ describe("1장 표기 · 2.1 유형 칩 · MBTI 글자", () => {
     expect(rawPercent("사교 26%")).toHaveLength(1);
     expect(rawPercent("사람 속에서 충전 74% · 싱크로율 68%")).toHaveLength(0);
   });
-  it("유형 칩: 60 이상 높은 쪽 · 39 이하 낮은 쪽 · 40~59 균형 · 이름 없는 면(확인 · 거리 · 유머 · 얻기 · 지키기)은 없음", () => {
-    expect([typeChip("soc", 60), typeChip("soc", 39), typeChip("soc", 59), typeChip("soc", 40), typeChip("adapt", 80), typeChip("sense", 10)]).toEqual(["사교형", "혼자 충전형", "균형", "균형", "카멜레온형", "무던형"]);
+  it("유형 칩(v4 구간 함수): 60 이상 높은 쪽 · 40 이하 낮은 쪽 · 41~59 균형 · 이름 없는 면(확인 · 거리 · 유머 · 얻기 · 지키기)은 없음", () => {
+    expect([typeChip("soc", 60), typeChip("soc", 39), typeChip("soc", 59), typeChip("soc", 40), typeChip("soc", 41), typeChip("adapt", 80), typeChip("sense", 10)]).toEqual(["사교형", "혼자 충전형", "균형", "혼자 충전형", "균형", "카멜레온형", "무던형"]);
     for (const f of ["check", "dist", "mood", "gain", "guard"] as const) expect(typeChip(f, 80)).toBeNull();
   });
   it("mbtiFromFacets: 사교 → E/I · 상상 → N/S · 공감 → F/T · 계획 → J/P, 50 이상 높은 쪽 · 하나라도 없으면 없음", () => {
@@ -59,19 +60,29 @@ describe("1장 표기 · 2.1 유형 칩 · MBTI 글자", () => {
   });
 });
 
-describe("2.2 지도 유형(v3: M은 H가 아닌 것으로 센다 · 유료 K6)", () => {
+describe("2.2 지도 유형(v4: L = 40 이하 · M은 H가 아닌 것으로 센다 · 유료 K6)", () => {
   const A = (x: number, y: number) => mapTypeLabel(attachment(x, y), ATTACHMENT_LABEL), F = (x: number, y: number) => mapTypeLabel(focusType(x, y), FOCUS_LABEL);
-  it("설계본 예: 확인 33 · 거리 40 → 안정형에 가까움 · 얻기 30 · 지키기 50 → 유유자적에 가까움 · 얻기 53 · 지키기 80 → 수비형에 가까움 · 확인 70 · 거리 55 → 불안형에 가까움", () => {
-    expect(A(33, 40)).toBe("안정형에 가까움"); expect(F(30, 50)).toBe("유유자적에 가까움"); expect(F(53, 80)).toBe("수비형에 가까움"); expect(A(70, 55)).toBe("불안형에 가까움");
+  it("설계본 예(v4): 확인 33 · 거리 47 → 안정형에 가까움 · 확인 33 · 거리 40 → 안정형 · 얻기 30 · 지키기 50 → 유유자적에 가까움 · 얻기 53 · 지키기 80 → 수비형에 가까움 · 확인 70 · 거리 55 → 불안형에 가까움", () => {
+    expect(A(33, 47)).toBe("안정형에 가까움"); expect(A(33, 40)).toBe("안정형");
+    expect(F(30, 50)).toBe("유유자적에 가까움"); expect(F(53, 80)).toBe("수비형에 가까움"); expect(A(70, 55)).toBe("불안형에 가까움");
   });
-  it("경계 39 · 40 · 59 · 60", () => {
-    expect([A(39, 39), A(60, 39), A(39, 60), A(60, 60)]).toEqual(["안정형", "불안형", "회피형", "불안-회피형"]);
-    expect([A(40, 40), A(40, 59), A(59, 40), A(59, 59)]).toEqual(["가운데", "가운데", "가운데", "가운데"]);
-    expect([A(39, 40), A(39, 59), A(40, 39), A(59, 39)]).toEqual(["안정형에 가까움", "안정형에 가까움", "안정형에 가까움", "안정형에 가까움"]);
-    expect([A(60, 40), A(60, 59), A(40, 60), A(59, 60)]).toEqual(["불안형에 가까움", "불안형에 가까움", "회피형에 가까움", "회피형에 가까움"]);
-    expect([F(60, 39), F(39, 60), F(60, 60), F(39, 39)]).toEqual(["공격형", "수비형", "전천후", "유유자적"]);
-    expect([F(60, 40), F(59, 39), F(40, 60), F(39, 59)]).toEqual(["공격형에 가까움", "유유자적에 가까움", "수비형에 가까움", "유유자적에 가까움"]);
+  it("경계 40 · 41 · 59 · 60 · 20 · 21 · 79 · 80", () => {
+    expect([A(40, 40), A(60, 40), A(40, 60), A(60, 60)]).toEqual(["안정형", "불안형", "회피형", "불안-회피형"]);
+    expect([A(20, 21), A(80, 21), A(21, 80), A(79, 79)]).toEqual(["안정형", "불안형", "회피형", "불안-회피형"]);
+    expect([A(41, 41), A(41, 59), A(59, 41), A(59, 59)]).toEqual(["가운데", "가운데", "가운데", "가운데"]);
+    expect([A(40, 41), A(40, 59), A(41, 40), A(59, 40)]).toEqual(["안정형에 가까움", "안정형에 가까움", "안정형에 가까움", "안정형에 가까움"]);
+    expect([A(60, 41), A(60, 59), A(41, 60), A(59, 60)]).toEqual(["불안형에 가까움", "불안형에 가까움", "회피형에 가까움", "회피형에 가까움"]);
+    expect([F(60, 40), F(40, 60), F(60, 60), F(40, 40)]).toEqual(["공격형", "수비형", "전천후", "유유자적"]);
+    expect([F(60, 41), F(59, 40), F(41, 60), F(40, 59)]).toEqual(["공격형에 가까움", "유유자적에 가까움", "수비형에 가까움", "유유자적에 가까움"]);
     expect(A(59.4, 60.4)).toBe("회피형에 가까움");
+  });
+  it("거울(0~100): H/L 구간이 거울이라, 둘 다 M이 아니면 두 값을 100에서 뺀 유형은 칸이 거울(안정 ↔ 불안-회피, 불안 ↔ 회피) · 둘 다 M이면 둘 다 가운데", () => {
+    const flip: Record<string, string> = { 안정형: "불안-회피형", "불안-회피형": "안정형", 불안형: "회피형", 회피형: "불안형", 가운데: "가운데" };
+    for (let x = 0; x <= 100; x += 1) for (const y of [0, 20, 21, 40, 41, 50, 59, 60, 79, 80, 100]) {
+      const a = A(x, y), b = A(100 - x, 100 - y);
+      if (a.endsWith("에 가까움")) continue; // 하나만 M: M은 H가 아닌 것으로 세므로(2.2) 거울이 아니다 — 설계 그대로.
+      expect(b).toBe(flip[a]);
+    }
   });
   it("유머: 가장 높은 면 · 가장 높은 값이 59 이하면 「골고루」 · 면이 비면 없음", () => {
     expect(humorLabel({ mood: 60, cope: 59, tease: 10, selfdp: 0 })).toBe("분위기형");
@@ -112,6 +123,21 @@ describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
       if (i.dist) expect(i.dist.reduce((a, b) => a + b, 0)).toBe(i.answered);
     }
     expect(items.some(i => i.dist && i.dist.includes(1))).toBe(true);
+  });
+  it("친구 사실 줄도 3명 규칙(5장 v4): 그 면에 답한 친구가 1~2명이면 막대만(사실 줄 없음) · 3명부터 사실 줄 · 어기면 점검이 잡는다", () => {
+    for (const n of [1, 2]) {
+      const s = make(friends(n, 5, seen, `fact${n}`));
+      expect(s.stage).toBe("full");
+      const open = s.indicators.filter(x => x.others !== null);
+      expect(open.length).toBeGreaterThan(0);
+      for (const x of open) { expect(x.friendPeople).toBe(n); expect(x.friendFact).toBeNull(); expect(x.othersLabel).not.toBeNull(); }
+      expect(sheetToText(s)).not.toMatch(/사실: 친구 답/);
+      expect(sheetProblems(s)).toEqual([]);
+    }
+    const s3 = make(friends(3, 5, seen, "fact3"));
+    for (const x of s3.indicators.filter(i => i.others !== null)) { expect(x.friendPeople).toBe(3); expect(x.friendFact).toMatch(/^친구 답 \d+개 중 \d+개가 '.+' 쪽$/); }
+    const s1 = make(friends(1, 5, seen, "fact1x")), bad = { ...s1, indicators: s1.indicators.map(x => (x.others !== null ? { ...x, friendFact: "친구 답 5개 중 5개가 '사람 속' 쪽" } : x)) };
+    expect(sheetProblems(bad).some(p => p.startsWith("3명 미만 친구 사실 줄"))).toBe(true);
   });
   it("해설 칸(scene · interpret · strength · direct · tip) 0 · 한 줄 뜻은 결론 칸만 · 지표당 최대 2줄", () => {
     for (const s of [make([]), make(friends(5, 5, seen, "c"))]) for (const x of s.indicators) {
@@ -246,7 +272,7 @@ describe("링크 미리보기 「내 하늘」 그림(REDESIGN-01 3장)", () => 
     expect(lb.friends.map(f => [f.x, f.y])).toEqual(la.friends.map(f => [f.x, f.y]));
     const pos = (svg: string) => [...svg.matchAll(/<ellipse cx="([\d.]+)" cy="([\d.]+)" rx="[\d.]+" ry="[\d.]+" fill="url\(#c\d+\)" opacity="0.75"/g)].map(m => [+m[1], +m[2]]).sort((p, q) => p[0] - q[0]);
     for (const [friends, L] of [[base, la], [next, lb]] as const) {
-      const pic = pos(skySvg({ galaxySeed: 9, friends }).svg), world = L.friends.filter((_, i) => friends[i].stage >= 3).map(f => [f.x, f.y]).sort((p, q) => p[0] - q[0]);
+      const pic = pos(skySvg({ galaxySeed: 9, friends }).svg), world = L.friends.filter((_, i) => friends[i].stage >= 4).map(f => [f.x, f.y]).sort((p, q) => p[0] - q[0]);
       expect(pic.length).toBe(world.length);
       expect(pic.length).toBeGreaterThan(2);
       const [p0, p1] = [pic[0], pic[pic.length - 1]], [w0, w1] = [world[0], world[world.length - 1]], s = (p1[0] - p0[0]) / (w1[0] - w0[0]);

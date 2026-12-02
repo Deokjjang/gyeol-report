@@ -23,6 +23,8 @@ import { rememberPopup } from "../../../lib/ops/comp/popupSelect";
 import { Footer } from "../Footer";
 import { displayLink, mirrorApi, useHideSiteFooter, type SessionView } from "../client";
 import { BackIcon, CheckField, LoginScreen, MBTI_ERROR, mbtiInput } from "../screens";
+import { SkyCanvas } from "../sky/SkyCanvas";
+import type { SkyGalaxy } from "../../../lib/mirror/render/scene";
 import s from "../mirror.module.css";
 import m from "./me.module.css";
 
@@ -103,7 +105,10 @@ export default function MeApp({ appPath, ticketShop }: { appPath: "/" | "/start"
     </Page>;
   }
 
+  // 9.1: 설정 · 프로필 편집 · 서재 뒤에 내 하늘을 밝기 0.3으로(화면 판이 검정 .7로 덮는다) — 0.6초 뒤 그리기를 멈추고 마지막 프레임을 둔다(배터리).
+  const sky = mirror?.profile ? { seed: mirror.profile.galaxySeed, halo: HIDDEN_QUESTIONS.every(q => mirror.self.answers[q.id] !== undefined), friends: (mirror.sky?.friends ?? []).map((f): SkyGalaxy => ({ key: f.key, seed: f.seed, stage: f.stage, group: f.group, agree: f.agree, answered: f.answered })) } : null;
   return <div className={cx(s.root, m.root)} data-me={view}>
+    {sky ? <SkyCanvas mode="sky" phase="home" center={{ seed: sky.seed, halo: sky.halo }} answered={85} friends={sky.friends} freeze /> : null}
     {body}
     {welcome ? <EventPopup id="signup" state={{ member: true, comp: null, event: welcome.gift.event, signup: { active: true, mine: { status: "available", expiresAt: welcome.gift.expiresAt } } }}
       onDone={() => leaveWelcome(welcome.to)} onPick={() => leaveWelcome(welcome.pick)} /> : null}
@@ -114,7 +119,7 @@ export default function MeApp({ appPath, ticketShop }: { appPath: "/" | "/start"
 
 /** 화면 틀: 위 왼쪽 뒤로(안쪽 화면) 또는 「‹ 하늘 · 결리포트」(첫 화면), 제목. foot = 맨 아래 푸터 칸이 있는 화면(본문이 짧아도 푸터가 바닥에 — 11.4). */
 function Page({ title, onBack, home, homeLabel, foot, children }: { title: string; onBack: (() => void) | null; home?: string; homeLabel?: string; foot?: boolean; children: ReactNode }) {
-  return <section className={cx(s.page, foot && s.pageFoot)} aria-label={title} data-me-page={title}><div className={cx(s.pg, foot && s.pgFoot)}>
+  return <section className={cx(s.page, foot && s.pageFoot)} style={{ background: "rgba(0, 0, 0, 0.7)" }} aria-label={title} data-me-page={title}><div className={cx(s.pg, foot && s.pgFoot)}>
     <div className={s.pghead}>
       {onBack ? <button className={cx(s.back, s.press)} type="button" onClick={onBack}><BackIcon />뒤로</button> : home ? <a className={cx(s.back, s.press)} href={home}><BackIcon />{homeLabel}</a> : null}
       <h2>{title}</h2>

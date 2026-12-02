@@ -11,26 +11,31 @@ import type { CardState } from "./card";
 import { hash32 } from "./hash";
 import {
   ATTACHMENT_LABEL, attachment, counted, FOCUS_LABEL, focusType, humorLabel, mapTypeLabel, MBTI_FACET_OF_ROW, MBTI_ROWS, mbtiFromFacets, mbtiLetter, nameOf, openState,
-  othersScoreMap, othersScores, overallAgreement, people, poleOf, ROUND_SIZE, selfScores, wordFrequency, type Closeness, type FriendSession, type Level, type Mbti, type SelfAnswers,
+  band, leanOf, othersScoreMap, othersScores, overallAgreement, people, poleOf, ROUND_SIZE, selfScores, wordFrequency, type Closeness, type FriendSession, type Level, type Mbti, type SelfAnswers,
 } from "./measure";
 
 export type Stage = "solo" | "words" | "domains" | "full";
 export const STAGE_RANK: Readonly<Record<Stage, number>> = { solo: 0, words: 1, domains: 2, full: 3 };
 const stageOf = (st: ReturnType<typeof openState>): Stage => (st.full ? "full" : st.domains.length ? "domains" : st.words ? "words" : "solo");
 
-export const band5 = (s: number): Band5 => (s < 20 ? "0-19" : s < 40 ? "20-39" : s < 60 ? "40-59" : s < 80 ? "60-79" : "80-100");
-/** 40~59(반올림 값) = 「균형」. */
-export const isMid = (s: number): boolean => { const r = Math.round(s); return r >= 40 && r <= 59; };
+/**
+ * 뱅크 5구간 칸(measure.ts band — 구간 함수 leanOf 하나, REDESIGN-03 v4 1장). 칸 이름은 뱅크 키 그대로지만 범위는 거울 구간이다:
+ * "0-19" = 0~20 · "20-39" = 21~40 · "40-59" = 41~59 · "60-79" = 60~79 · "80-100" = 80~100.
+ */
+const BAND5_KEYS: readonly Band5[] = ["0-19", "20-39", "40-59", "60-79", "80-100"];
+export const band5 = (s: number): Band5 => BAND5_KEYS[band(s)];
+/** 「균형」 = 기운 쪽 % 50~59(반올림 값 41~59, leanOf). */
+export const isMid = (s: number): boolean => leanOf(s).band === "balance";
 const DIFF = 20;
 const fname = (f: FacetId) => FACET_BY_ID.get(f)!.name;
 
 // ── 1장 표기 · 2.1 유형 칩 ─────────────────────────────────
 
 export type Lean = { text: string; balanced: boolean; high: boolean; pct: number };
-/** 기운 쪽 + %: v ≥ 50 → 높은 쪽 이름 v%, v < 50 → 낮은 쪽 이름 (100−v)%. 40~59는 balanced. */
+/** 기운 쪽 + %: v ≥ 50 → 높은 쪽 이름 v%, v < 50 → 낮은 쪽 이름 (100−v)%. 기운 쪽 % 50~59는 balanced(leanOf). */
 export function lean(f: FacetId, v: number): Lean {
-  const x = Math.round(v), facet = FACET_BY_ID.get(f)!, high = x >= 50, pct = high ? x : 100 - x;
-  return { text: `${high ? facet.high : facet.low} ${pct}%`, balanced: x >= 40 && x <= 59, high, pct };
+  const l = leanOf(v), facet = FACET_BY_ID.get(f)!;
+  return { text: `${l.high ? facet.high : facet.low} ${l.pct}%`, balanced: l.band === "balance", high: l.high, pct: l.pct };
 }
 /** 화면 · 카드 · 결과지의 유일한 숫자 표기(REDESIGN-03 1장): 「사람 속에서 충전 74%」 · 「균형 · 사람 속에서 충전 53%」. */
 export const leanLabel = (f: FacetId, v: number): string => { const l = lean(f, v); return l.balanced ? `균형 · ${l.text}` : l.text; };
@@ -40,11 +45,12 @@ export const TYPE_NAME: Readonly<Partial<Record<FacetId, readonly [string, strin
   soc: ["사교형", "혼자 충전형"], lead: ["리더형", "조력형"], emp: ["공감형", "해결형"], trust: ["믿음형", "확인형"], plan: ["계획형", "즉흥형"], drive: ["추진형", "여유형"],
   imag: ["상상형", "현실형"], inq: ["탐구형", "실전형"], emo: ["표현형", "차분형"], worry: ["대비형", "돌파형"], adapt: ["카멜레온형", "한결형"], sense: ["섬세형", "무던형"],
 };
-/** 유형 칩: 60 이상 높은 쪽 · 39 이하 낮은 쪽 · 40~59 「균형」. 이름이 없는 면은 null. */
+/** 유형 칩(leanOf): 기운 쪽 % 60 이상이면 그 쪽 이름(60 이상 높은 쪽 · 40 이하 낮은 쪽) · 41~59 「균형」. 이름이 없는 면은 null. */
 export function typeChip(f: FacetId, v: number): string | null {
   const n = TYPE_NAME[f];
   if (!n) return null;
-  return isMid(v) ? "균형" : Math.round(v) >= 60 ? n[0] : n[1];
+  const l = leanOf(v);
+  return l.band === "balance" ? "균형" : l.high ? n[0] : n[1];
 }
 
 // ── 결과지 모델 ────────────────────────────────────────────
@@ -58,6 +64,8 @@ export const HIDDEN_LOCKED = "나만 아는 15문항에 답하면 열려요.";
 export const PENDING_LINE = "1명이 새로 답했어요 · 1명 더 오면 함께 보여요";
 /** 문항별 친구 분포를 보이는 최소 인원(REDESIGN-03 5장). */
 export const ITEM_MIN_PEOPLE = 3;
+/** 친구 사실 줄(「친구 답 n개 중 m개가 '…' 쪽」)을 쓰는 최소 인원 — 그 면에 답한 친구 수(5장 v4). */
+export const FACT_MIN_PEOPLE = 3;
 
 export type MineItem = { situation: string; pick: string; strong: boolean };
 /** 친구 문항 하나: 4칸 = [확실히 A, 조금 A, 조금 B, 확실히 B]. 답한 친구가 3명 미만이면 dist = null(분포를 저장하지도 않는다). */
@@ -69,7 +77,8 @@ export type Indicator = {
   chip: string | null; othersChip: string | null;
   /** 한 줄 뜻(뱅크 결론 칸) + 20점 이상 차이면 차이 결론 한 줄. 최대 2줄. 내 점수가 없으면 안내 한 줄. */ lines: string[];
   mine: MineItem[]; mineFact: string | null;
-  /** 친구 값이 열린 면만. */ friends: FriendItem[] | null; friendFact: string | null;
+  /** 친구 값이 열린 면만. friendFact는 그 면에 답한 친구가 3명 이상일 때만(5장 v4 — 1~2명이면 막대만). friendPeople = 그 면에 답한 친구 수(친구 값이 열린 면만). */
+  friends: FriendItem[] | null; friendFact: string | null; friendPeople: number | null;
   /** 고른 뱅크 칸 「칸#번호」(자동 점검). */ picks: string[];
 };
 export type Chip = { label: string; count?: number; mine?: boolean };
@@ -143,14 +152,15 @@ const ko = (a: string, b: string) => a.localeCompare(b, "ko");
  * 공유 카드 · 링크 미리보기의 숫자 · 이름(src/lib/mirror/card.ts): 결과지 머리와 같은 계산(싱크로율은 친구 답 17개부터 · 남이 본 나 이름은 비교 분석이 열린 뒤).
  * 친구 수는 실제 답이 있는 사람(주인 기기 제외).
  */
-export function cardState(self: SelfAnswers, all: readonly FriendSession[], seed: string): CardState {
+export function cardState(self: SelfAnswers, all: readonly FriendSession[], seed: string, live?: readonly FriendSession[]): CardState {
   const sessions = counted(all), st = openState(sessions);
   const a = st.words ? overallAgreement(self, sessions) : null;
   return {
     selfName: nameOf(selfScores(self), seed)?.text ?? null,
     othersName: st.full ? nameOf(othersScoreMap(othersScores(sessions)), `${seed}:others`)?.text ?? null : null,
     agreement: a === null ? null : Math.round(a),
-    friends: people(sessions).total,
+    // R4 답 4: 친구 수는 지금 값(live — 하늘의 은하 수와 같게), 싱크로율 · 남이 본 나 이름은 반영본(all).
+    friends: people(counted(live ?? all)).total,
   };
 }
 
@@ -209,7 +219,8 @@ export function buildResultSheet(input: SheetInput): ResultSheet {
         }
         return { situation: sit(q.self.situation), a: q.self.a, b: q.self.b, answered: levels.length, dist };
       });
-      friendFact = `친구 답 ${total}개 중 ${toward}개가 '${o >= 50 ? f.high : f.low}' 쪽`;
+      // 친구 사실 줄도 3명 규칙(5장 v4): 1~2명이면 다 같은 쪽일 때 문항별 답이 그대로 드러나 분포의 3명 규칙을 우회한다 — 막대만 둔다.
+      if ((oFull[f.id]?.people ?? 0) >= FACT_MIN_PEOPLE) friendFact = `친구 답 ${total}개 중 ${toward}개가 '${o >= 50 ? f.high : f.low}' 쪽`;
     }
     const single = (oFull[f.id]?.people ?? 0) === 1;
     const lv = (x: number | null) => (x === null ? null : leanLabel(f.id, x));
@@ -217,7 +228,7 @@ export function buildResultSheet(input: SheetInput): ResultSheet {
       facet: f.id, name: f.name, group: f.group, low: f.low, high: f.high, self: s, others: o,
       selfLabel: lv(s), othersLabel: lv(o), selfBalanced: s !== null && isMid(s), othersBalanced: o !== null && isMid(o),
       chip: s === null ? null : typeChip(f.id, s), othersChip: o === null ? null : typeChip(f.id, o),
-      lines: (single ? lines.map(oneFriend) : lines).slice(0, 2), mine, mineFact, friends, friendFact, picks: P.reset(),
+      lines: (single ? lines.map(oneFriend) : lines).slice(0, 2), mine, mineFact, friends, friendFact, friendPeople: o === null ? null : oFull[f.id]?.people ?? 0, picks: P.reset(),
     };
   });
 
@@ -502,6 +513,7 @@ export function sheetProblems(s: ResultSheet): string[] {
       if (it.dist && it.answered < ITEM_MIN_PEOPLE) out.push(`3명 미만 분포(${x.name}): ${it.situation}`);
       if (it.dist && it.dist.reduce((a, b) => a + b, 0) !== it.answered) out.push(`분포 합 틀림(${x.name}): ${it.situation}`);
     }
+    if (x.friendFact && (x.friendPeople ?? 0) < FACT_MIN_PEOPLE) out.push(`3명 미만 친구 사실 줄(${x.name}): ${x.friendPeople}명`);
     for (const p of x.picks) if (!PICK_OK.test(p)) out.push(`해설 칸(${x.name}): ${p}`);
     for (const t of x.lines) {
       if (COMMENTARY.has(t)) out.push(`해설 문장(${x.name}): ${t}`);

@@ -1,5 +1,5 @@
 import "server-only";
-import { personSeed, compareSelf } from "./api";
+import { personSeed, compareSelf, reflectNow } from "./api";
 import { skyView } from "./friend";
 import type { OgFriend } from "./ogSky";
 import type { CardState } from "./card";
@@ -32,7 +32,9 @@ export async function previewData(handle: string): Promise<PreviewData | null> {
   if (found?.status !== "current") return null;
   const [p, self, board] = await Promise.all([store.profile(found.userId), store.selfState(found.userId), store.board(found.userId)]);
   if (!p) return null;
-  const state: CardState = self.done ? cardState(compareSelf(self), board, personSeed(found.userId)) : { selfName: null, othersName: null, agreement: null, friends: 0 };
-  const friends: OgFriend[] = self.everCompleted ? skyView(compareSelf(self), board, null, p.receiving, p.galaxySeed).friends.map(f => ({ key: f.key, seed: f.seed, stage: f.stage, group: f.group, agree: f.agree, answered: f.answered })) : [];
+  // 싱크로율 · 남이 본 나 이름은 결과지 · 하늘과 같은 반영본(R4 답 4 — 반영이 일어나면 여기서도 기록해 둔다), 친구 수 · 은하는 지금 값.
+  const rv = self.done ? await reflectNow(store, found.userId, p, self, board, new Date()) : null;
+  const state: CardState = rv ? cardState(compareSelf(self), rv.sessions, personSeed(found.userId), board) : { selfName: null, othersName: null, agreement: null, friends: 0 };
+  const friends: OgFriend[] = self.everCompleted ? skyView(compareSelf(self), board, null, p.receiving, p.galaxySeed, rv?.sessions).friends.map(f => ({ key: f.key, seed: f.seed, stage: f.stage, group: f.group, agree: f.agree, answered: f.answered })) : [];
   return { name: p.name, handle: p.handle, line: p.shareLine, galaxySeed: p.galaxySeed, receiving: p.receiving, showCount: p.shareShowCount, state, friends };
 }

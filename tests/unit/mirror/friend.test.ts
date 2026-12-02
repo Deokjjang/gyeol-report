@@ -1,10 +1,11 @@
 // 친구 흐름 서버(handleFriend): 랜딩 · 주인 기기 · 답 받기 꺼짐 · 시작(다양한 은하) · 한 번 17 · 잘 모르겠어요 · 85 상한 · 끝내기(일치) · 무효 · 다시 하기 · 익명.
-// 감사 01 반영: 낸 문항만 받기 · 일치율 12개부터 5단위 · 다시 하기 하루 3번 · 저장 때 무효 · 새 세션 상한 · 하늘 한 줄 3문항부터 방향만 · 랜딩 제한 · 빈 세션 하늘 제외.
+// 감사 01 반영: 낸 문항만 받기 · 일치율 12개부터 5단위 · 다시 하기 하루 3번 · 끝낼 때 무효 · 새 세션 상한 · 하늘 한 줄 3문항부터 방향만 · 랜딩 제한 · 빈 세션 하늘 제외.
+// R4 답 3: 답은 한 번(17문항)을 끝낼 때 friend-finish로 한꺼번에(끝내지 않은 답은 기기에만) · 답 시각은 서버가 회차를 낸 시각부터 받은 시각 사이로.
 import { NextResponse } from "next/server";
 import { describe, expect, it } from "vitest";
 import { MAIN_QUESTIONS, QUESTION_BY_ID, QUESTIONS } from "../../../src/data/mirror/questions";
 import {
-  diffLine, friendAgreement, handleFriend, keyedHex, LIMITED_MESSAGE, NEW_SESSION_LIMIT, RATE, rateKey, RESET_PER_DAY, skyView, skyGuide, tooFast,
+  diffLine, friendAgreement, handleFriend, keyedHex, LIMITED_MESSAGE, NEW_SESSION_LIMIT, RATE, rateKey, RESET_PER_DAY, roundAnswers, skyView, skyGuide, stampRound, tooFast,
   type BoardSession, type FriendRow, type FriendStore, type OwnerRow,
 } from "../../../src/lib/mirror/friend";
 import type { Answer, Closeness, Level } from "../../../src/lib/mirror/measure";
@@ -22,34 +23,36 @@ function fakeStore(opts: { receiving?: boolean; ownerDevices?: string[]; ownerLe
     ownerByHandle: async h => (h === owner.handle ? owner : null),
     deviceOwnedBy: async d => (opts.ownerDevices ?? []).includes(d),
     friendSession: async (_o, d, linked) => sessions.find(s => s.device === d) ?? (linked ? sessions.find(s => s.linked === linked) ?? null : null),
-    createFriendSession: async (_o, closeness, device, linked, galaxySeed) => { const id = `s${sessions.length + 1}`; sessions.push({ id, closeness, galaxySeed, words: null, endedAt: null, round: null, answers: [], device, linked, void: false }); return id; },
-    setRound: async (id, ids) => { sessions.find(x => x.id === id)!.round = ids; return true; },
-    saveFriendAnswer: async (id, qid, version, level) => {
-      const s = sessions.find(x => x.id === id)!; clock += step;
-      const i = s.answers.findIndex(a => a.questionId === qid), a = { questionId: qid, version, level, at: clock };
-      if (i >= 0) s.answers[i] = a; else s.answers.push(a);
-      return clock;
+    createFriendSession: async (_o, closeness, device, linked, galaxySeed) => { const id = `s${sessions.length + 1}`; sessions.push({ id, closeness, galaxySeed, words: null, endedAt: null, round: null, roundAt: null, answers: [], device, linked, void: false }); return id; },
+    setRound: async (id, ids) => { const s = sessions.find(x => x.id === id)!; s.round = ids; s.roundAt = clock; return true; },
+    saveFriendRound: async (id, list) => {
+      const s = sessions.find(x => x.id === id)!;
+      for (const a of list) { const i = s.answers.findIndex(x => x.questionId === a.questionId); if (i >= 0) s.answers[i] = { ...a }; else s.answers.push({ ...a }); }
+      return true;
     },
-    recentAnswerTimes: async (id, n) => real(sessions.find(x => x.id === id)!).sort((a, b) => b - a).slice(0, n),
     finishFriendSession: async (id, words) => { const s = sessions.find(x => x.id === id)!; s.words = words; s.endedAt = "2026-11-30T00:00:00Z"; return true; },
     // 무효 표시는 다시 하기로 지우지 않는다(저장소와 같게).
-    resetFriendSession: async (id, closeness) => { const s = sessions.find(x => x.id === id)!; s.answers = []; s.words = null; s.endedAt = null; s.round = null; s.closeness = closeness; return true; },
+    resetFriendSession: async (id, closeness) => { const s = sessions.find(x => x.id === id)!; s.answers = []; s.words = null; s.endedAt = null; s.round = null; s.roundAt = null; s.closeness = closeness; return true; },
     voidSession: async id => { sessions.find(x => x.id === id)!.void = true; },
     // 집계는 표시된 무효 + 답 시각으로 다시 거른다(mirror_owner_board와 같게).
     board: async (): Promise<BoardSession[]> => sessions.filter(s => !s.void && !tooFast(real(s))).map(s => ({ id: s.id, closeness: s.closeness, ownerDevice: false, galaxySeed: s.galaxySeed, words: s.words, endedAt: s.endedAt, asked: s.answers.length, answers: s.answers })),
     ownerSelf: async () => self,
     rateHit: async key => { const n = (hits.get(key) ?? 0) + 1; hits.set(key, n); return n; },
   };
-  return { store, sessions, self, speed: (ms: number) => { step = ms; } };
+  /** 사람이 17문항을 답하는 시간만큼 시계를 민다(한 문항 step ms). */
+  return { store, sessions, self, speed: (ms: number) => { step = ms; }, tick: () => { clock += step * 17; }, now: () => clock, step: () => step };
 }
 const json = (body: object, status = 200) => NextResponse.json(body, { status });
 type Who = { device?: string; userId?: string | null; ip?: string | null };
 const call = async (f: ReturnType<typeof fakeStore>, action: string, body: Record<string, unknown> = {}, who: Who = {}) => {
-  const r = await handleFriend({ body: { handle: "minji", ...body }, query: new URLSearchParams("handle=minji"), deviceHash: who.device ?? "d".repeat(64), ip: who.ip ?? null, userId: who.userId ?? null, store: f.store, json, withDevice: x => x }, action);
+  const r = await handleFriend({ body: { handle: "minji", ...body }, query: new URLSearchParams("handle=minji"), deviceHash: who.device ?? "d".repeat(64), ip: who.ip ?? null, userId: who.userId ?? null, store: f.store, json, withDevice: x => x, now: f.now }, action);
   return { status: r.status, body: await r.json() };
 };
-async function answerRound(f: ReturnType<typeof fakeStore>, round: { id: string; version: number }[], level: (i: number) => Level | null = () => 3, device?: string) {
-  for (const [i, q] of round.entries()) expect((await call(f, "friend-answer", { questionId: q.id, version: q.version, level: level(i) }, { device })).status).toBe(200);
+/** 한 번을 다 답하고 끝낸다(답은 끝낼 때 한꺼번에). words = 단어(첫 회차는 꼭). */
+async function finishRound(f: ReturnType<typeof fakeStore>, round: { id: string; version: number }[], level: (i: number) => Level | null = () => 3, device?: string, words: number[] | null = [5, 6, 7]) {
+  f.tick();
+  const answers = round.map((q, i) => ({ questionId: q.id, version: q.version, level: level(i), t: (i + 1) * f.step() }));
+  return call(f, "friend-finish", { answers, ...(words ? { words } : {}) }, { device });
 }
 const dev = (c: string) => c.repeat(64);
 
@@ -78,10 +81,17 @@ describe("친구 흐름", () => {
     expect(r.body.round[0].situation).toContain("민지");
     expect(r.body.round.every((q: { id: string }) => QUESTION_BY_ID.get(q.id)!.friend)).toBe(true);
     expect(f.sessions[0].round).toEqual(r.body.round.map((q: { id: string }) => q.id));
-    const again = await call(f, "friend-start", { closeness: 3 });
+    const again = await call(f, "friend-start", { closeness: 2 });
     expect(again.body.round).toBeUndefined();
     expect(again.body.session.closeness).toBe(2);
+    // 첫 회차를 끝내기 전(받은 답 0)에 관계를 다시 고르면 그 관계로 바뀌고 새 한 번이 온다(조용히 무시하지 않는다).
+    const changed = await call(f, "friend-start", { closeness: 3 });
+    expect(changed.body.round).toHaveLength(17);
+    expect(changed.body.session.closeness).toBe(3);
     expect(f.sessions).toHaveLength(1);
+    // 한 번이라도 끝낸 뒤에는 그대로(다시 하기로만 바꾼다).
+    await finishRound(f, changed.body.round);
+    expect((await call(f, "friend-start", { closeness: 1 })).body.session.closeness).toBe(3);
   });
   it("두 번째 친구의 은하는 첫 친구 · 주인과 다른 색 · 모양 쪽으로", async () => {
     const f = fakeStore();
@@ -90,52 +100,76 @@ describe("친구 흐름", () => {
     const [a, b] = f.sessions.map(s => s.galaxySeed);
     expect(a).not.toBe(b);
   });
-  it("답: 잘 모르겠어요(null)는 점수에서 빠지고 · 나만 아는 문항은 거절 · ← 고치기는 덮어쓰기", async () => {
+  it("끝내기: 낸 한 번의 문항을 빠짐없이 한 번씩만(빠짐 · 남음 · 겹침 · 버전 · 나만 아는 문항 · 범위 밖 답은 거절) · 잘 모르겠어요(null)는 점수에서 빠진다", async () => {
     const f = fakeStore();
     const { body } = await call(f, "friend-start", { closeness: 1 });
-    expect((await call(f, "friend-answer", { questionId: "gain-1", version: 1, level: 3 })).status).toBe(400);
-    expect((await call(f, "friend-answer", { questionId: body.round[0].id, version: 1, level: 5 })).status).toBe(400);
-    await answerRound(f, body.round, i => (i < 5 ? null : 2));
-    await call(f, "friend-answer", { questionId: body.round[5].id, version: 1, level: 0 });
+    const ok = body.round.map((q: { id: string; version: number }) => ({ questionId: q.id, version: q.version, level: 2 }));
+    const bad = async (answers: unknown) => (await call(f, "friend-finish", { answers, words: [1, 2, 3] })).status;
+    expect(await bad(ok.slice(1))).toBe(400);
+    expect(await bad([...ok, { questionId: "gain-1", version: 1, level: 3 }])).toBe(400);
+    expect(await bad([ok[0], ...ok.slice(0, 16)])).toBe(400);
+    expect(await bad(ok.map((a: object, i: number) => (i ? a : { ...a, version: 9 })))).toBe(400);
+    expect(await bad(ok.map((a: object, i: number) => (i ? a : { ...a, level: 5 })))).toBe(400);
+    expect(await bad(ok.map((a: object, i: number) => (i ? a : { ...a, questionId: "gain-1" })))).toBe(400);
+    // 단어는 첫 회차에 꼭.
+    expect((await call(f, "friend-finish", { answers: ok })).status).toBe(400);
+    expect(f.sessions[0].answers).toHaveLength(0);
+    expect((await finishRound(f, body.round, i => (i < 5 ? null : 2))).status).toBe(200);
     expect(f.sessions[0].answers).toHaveLength(17);
     expect((await call(f, "friend")).body.remaining).toBe(85 - 12);
   });
-  it("답 하나 저장은 주인 하늘 전체(board)를 읽지 않는다(감사 R6) · 답 받기가 꺼지면 안내 문구와 함께 409", async () => {
+  it("끝내지 않은 답은 서버에 없다: 이어서 하기는 같은 한 번 전체 · 끝낸 뒤 같은 끝내기를 다시 보내도 그대로 · 답 받기가 꺼지면 409", async () => {
     const f = fakeStore();
     const { body } = await call(f, "friend-start", { closeness: 2 });
-    let boards = 0, sessions = 0;
-    const board = f.store.board, friendSession = f.store.friendSession;
-    f.store.board = async o => { boards++; return board(o); };
-    f.store.friendSession = async (...a) => { sessions++; return friendSession(...a); };
-    await answerRound(f, body.round.slice(0, 16));
-    expect(boards).toBe(0);
-    expect(sessions).toBe(16);
-    expect(f.sessions[0].answers).toHaveLength(16);
+    expect(f.sessions[0].answers).toHaveLength(0);
+    const resume = (await call(f, "friend-round")).body.round.map((q: { id: string }) => q.id);
+    expect(resume).toEqual(body.round.map((q: { id: string }) => q.id));
+    const first = await finishRound(f, body.round);
+    expect(first.status).toBe(200);
+    const again = await finishRound(f, body.round);
+    expect(again.status).toBe(200);
+    expect(again.body.agreement).toBe(first.body.agreement);
+    expect(f.sessions[0].answers).toHaveLength(17);
     const off = fakeStore();
     const started = await call(off, "friend-start", { closeness: 2 });
     (await off.store.ownerByHandle("minji"))!.receiving = false;
-    const r = await call(off, "friend-answer", { questionId: started.body.round[0].id, version: 1, level: 2 });
+    const r = await finishRound(off, started.body.round);
     expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ code: "NOT_RECEIVING", error: "지금은 답을 받지 않고 있어요." });
+    expect(r.body).toMatchObject({ code: "NOT_RECEIVING" });
+    expect(off.sessions[0].answers).toHaveLength(0);
   });
-  it("서버가 낸 한 번의 문항만 받는다(감사 B1) · 이어서 하기는 같은 한 번의 남은 문항부터", async () => {
+  it("서버가 낸 한 번의 문항만 받는다(감사 B1) · 다음 한 번은 새 문항 · 두 번째부터 단어는 처음 고른 그대로", async () => {
     const f = fakeStore();
     const { body } = await call(f, "friend-start", { closeness: 2 });
     const issued = new Set(body.round.map((q: { id: string }) => q.id));
     const other = MAIN_QUESTIONS.find(q => !issued.has(q.id))!;
-    expect((await call(f, "friend-answer", { questionId: other.id, version: other.version, level: 0 })).status).toBe(400);
-    await answerRound(f, body.round.slice(0, 10));
-    const resume = (await call(f, "friend-round")).body.round.map((q: { id: string }) => q.id);
-    expect(resume).toEqual(body.round.slice(10).map((q: { id: string }) => q.id));
-    await answerRound(f, body.round.slice(10));
+    const swapped = body.round.map((q: { id: string; version: number }, i: number) => (i ? { questionId: q.id, version: q.version, level: 0 } : { questionId: other.id, version: other.version, level: 0 }));
+    expect((await call(f, "friend-finish", { answers: swapped, words: [1, 2, 3] })).status).toBe(400);
+    await finishRound(f, body.round, () => 3, undefined, [1, 2, 3]);
     const next = (await call(f, "friend-round")).body.round;
     expect(next).toHaveLength(17);
     expect(next.some((q: { id: string }) => issued.has(q.id))).toBe(false);
+    expect((await finishRound(f, next, () => 3, undefined, null)).status).toBe(200);
+    expect(f.sessions[0]).toMatchObject({ words: [1, 2, 3] });
+    expect(f.sessions[0].answers).toHaveLength(34);
   });
-  it("한 사람 최대 85(다섯 번), 그 뒤 새 문항은 거절", async () => {
+  it("답 시각: 회차를 낸 시각부터 받은 시각 사이 — 기기가 보낸 간격이 그 창보다 길면 줄이고, 없으면 고르게", () => {
+    const list = Array.from({ length: 17 }, (_, i) => ({ questionId: `q${i}`, t: (i + 1) * 60_000 }));
+    const at = stampRound(list, 1000, 9000).map(a => a.at);
+    expect(Math.max(...at)).toBe(9000);
+    expect(at.every((x, i) => x >= 1000 && (i === 0 || x >= at[i - 1]))).toBe(true);
+    expect(tooFast(at)).toBe(true);
+    const even = stampRound(list.map(x => ({ ...x, t: null })), 0, 17_000).map(a => a.at);
+    expect(even[0]).toBe(1000);
+    expect(even[16]).toBe(17_000);
+    const honest = stampRound(list.map((x, i) => ({ ...x, t: i * 1500 })), 0, 60_000).map(a => a.at);
+    expect(honest[16]).toBe(24_000);
+    expect(roundAnswers([{ questionId: "soc-1", version: 1, level: 3, t: -5 }], ["soc-1"])).toEqual([{ questionId: "soc-1", version: 1, level: 3, t: null }]);
+  });
+  it("한 사람 최대 85(다섯 번), 그 뒤 새 문항은 없다", async () => {
     const f = fakeStore();
     let { body } = await call(f, "friend-start", { closeness: 3 });
-    for (let k = 0; k < 5; k++) { await answerRound(f, body.round); body = (await call(f, "friend-round")).body; }
+    for (let k = 0; k < 5; k++) { await finishRound(f, body.round); body = (await call(f, "friend-round")).body; }
     expect(body.round).toEqual([]);
     expect(f.sessions[0].answers).toHaveLength(85);
     expect((await call(f, "friend")).body).toMatchObject({ remaining: 0, full: true, session: { asked: 85, stage: 5, canMore: false } });
@@ -143,11 +177,10 @@ describe("친구 흐름", () => {
   it("끝내기: 단어 3개 · 일치율 하나만(5단위, 주인 답 없음) · 하늘의 다른 은하는 익명", async () => {
     const f = fakeStore();
     const other = (await call(f, "friend-start", { closeness: 2 }, { device: dev("x") })).body;
-    await answerRound(f, other.round, () => 3, dev("x"));
+    await finishRound(f, other.round, () => 3, dev("x"));
     const { body } = await call(f, "friend-start", { closeness: 2 });
-    await answerRound(f, body.round, i => (i % 2 ? 3 : 2));
-    expect((await call(f, "friend-finish", { words: [1, 2] })).status).toBe(400);
-    const done = (await call(f, "friend-finish", { words: [5, 6, 7] })).body;
+    expect((await call(f, "friend-finish", { answers: [], words: [1, 2] })).status).toBe(400);
+    const done = (await finishRound(f, body.round, i => (i % 2 ? 3 : 2))).body;
     expect(done.agreement % 5).toBe(0);
     expect(done.agreement).toBeGreaterThan(80);
     expect(done.agreement).toBeLessThan(100);
@@ -159,8 +192,7 @@ describe("친구 흐름", () => {
     let { body } = await call(f, "friend-start", { closeness: 1 });
     for (let k = 0; k < RESET_PER_DAY; k++) {
       // 한 문항만 답하고(나머지 잘 모르겠어요) 끝내기 → 일치율을 보내지 않는다.
-      await answerRound(f, body.round, i => (i === 0 ? 0 : null));
-      expect((await call(f, "friend-finish", { words: [5, 6, 7] })).body.agreement).toBeNull();
+      expect((await finishRound(f, body.round, i => (i === 0 ? 0 : null))).body.agreement).toBeNull();
       body = (await call(f, "friend-reset", { closeness: 1 })).body;
       expect(body.round).toHaveLength(17);
     }
@@ -170,16 +202,16 @@ describe("친구 흐름", () => {
     const exact = { id: "x", closeness: 2 as Closeness, answers: MAIN_QUESTIONS.slice(0, 17).map(q => ({ questionId: q.id, version: q.version, level: (q.id.endsWith("-1") ? 2 : 2) as Level })) };
     expect(friendAgreement(f.self, exact)! % 5).toBe(0);
   });
-  it("사람이 불가능한 속도: 답을 저장할 때 무효 — 끝내기를 안 불러도, 다시 하기로도 안 풀린다(감사 B2)", async () => {
+  it("사람이 불가능한 속도: 끝낼 때 무효 — 서버가 회차를 낸 뒤 8초 안에 17개가 오면, 다시 하기로도 안 풀린다(감사 B2)", async () => {
     const f = fakeStore();
     const { body } = await call(f, "friend-start", { closeness: 2 });
     f.speed(100);
-    await answerRound(f, body.round);
+    await finishRound(f, body.round);
     expect(f.sessions[0].void).toBe(true);
     expect((await call(f, "friend", {}, { device: dev("z") })).body).toMatchObject({ remaining: 85, sky: { others: [] } });
     const again = await call(f, "friend-reset", { closeness: 2 });
     f.speed(2000);
-    await answerRound(f, again.body.round);
+    await finishRound(f, again.body.round);
     expect(f.sessions[0].void).toBe(true);
     expect((await call(f, "friend", {}, { device: dev("z") })).body.remaining).toBe(85);
   });
@@ -192,8 +224,7 @@ describe("친구 흐름", () => {
   it("다시 하기: 이전 답 · 단어를 지우고 같은 은하로 처음부터, 친밀도 다시", async () => {
     const f = fakeStore();
     const { body } = await call(f, "friend-start", { closeness: 1 });
-    await answerRound(f, body.round);
-    await call(f, "friend-finish", { words: [1, 2, 3] });
+    await finishRound(f, body.round, () => 3, undefined, [1, 2, 3]);
     const seed = f.sessions[0].galaxySeed;
     const r = await call(f, "friend-reset", { closeness: 3 });
     expect(r.body.round).toHaveLength(17);
@@ -207,8 +238,9 @@ describe("친구 흐름", () => {
   it("폭주 제한: 한 기기 · 한 IP 횟수를 넘으면 429(남에게 피해 가는 폭주만)", async () => {
     const f = fakeStore();
     const { body } = await call(f, "friend-start", { closeness: 2 });
-    for (let i = 0; i < RATE.answer.dev; i++) await f.store.rateHit(rateKey("answer", "dev", dev("d")), 3600);
-    expect((await call(f, "friend-answer", { questionId: body.round[0].id, version: 1, level: 2 })).status).toBe(429);
+    for (let i = 0; i < RATE.finish.dev; i++) await f.store.rateHit(rateKey("finish", "dev", dev("d")), 3600);
+    expect((await finishRound(f, body.round)).status).toBe(429);
+    expect(f.sessions[0].answers).toHaveLength(0);
     const g = fakeStore();
     for (let i = 0; i < RATE.start.ip; i++) await g.store.rateHit(rateKey("start", "ip", "1.2.3.4"), 3600);
     expect((await call(g, "friend-start", { closeness: 2 }, { device: dev("n"), ip: "1.2.3.4" })).status).toBe(429);
@@ -258,7 +290,7 @@ describe("친구 흐름", () => {
     expect(v.friends).toHaveLength(2);
     // 실제 답 10개 · 5개 → 친구별 일치 없음, 합 15개 → 전체 일치 없음(덕짱 3 답: 모든 화면이 같은 시점에 연다).
     expect(v.friends[0]).toMatchObject({ seed: 5, stage: 1, stageName: "별", agree: null, line: "사교를 나보다 높게 봤어요", arrived: false });
-    expect(v.friends[1]).toMatchObject({ stageName: "성단", agree: null, line: null, arrived: true });
+    expect(v.friends[1]).toMatchObject({ stageName: "큰 별", agree: null, line: null, arrived: true });
     expect(v.agreement).toBeNull();
     expect(JSON.stringify(v)).not.toMatch(/secret|closeness|2026-|\d+점/);
     expect(v.guide).toBe("많이 받을수록 더 정확해져요"); // 친구 답 10개(17개 전)
