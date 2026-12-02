@@ -15,7 +15,7 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P4 종합 회차 | r4 끝 — S4-r4 답: 종합 PARTIAL(차단 K1~K6 · 다듬기 D1~D7) → S5-A에서 고침, B(r5 P4)는 답 뒤 | 25cd5555 · 44e9a8be · c5cedd10 · 4e6fcd92(r4 생성) · 126bb1fb | S4-r4 `S4-r4.md` · 답 `S4-r4-answer.md` |
 | P5 상품 확장 | C c1 3권 → G1~G7(호출 0) → C2 c2 3권 → S5-C2 답(궁합 PASS · 세운 · 대운 PARTIAL) → H1~H6(호출 0) → C3 c3 2권(세운 P2 2027 $0.3134 · 대운 P4 $0.3453, 차단 0) → S5-C3 답(세운 · 대운 PASS) | … · 3e0e6012(G) · 89541811(127K) · 95213a21(C2) · a23d24d2(H1~H6) · (S5-C3 커밋) | S5-C2 `S5-C2.md` · 답 `S5-C2-answer.md` · S5-C3 `S5-C3.md` · 답 `S5-C3-answer.md` |
 | P-1 본문 마감(PAID-PLAN) | S5-C3 답 반영(호출 0) · 지도 경계 시험(유료 · 무료 같음) → E e1 2권 effort medium(종합 P4 $0.4751 · 세운 P2 2027 $0.1959, 차단 0) → S5-E 답(effort 6종 high) → 1 · 2장 반영(호출 0) | 65710b1d · 6c0e9dad · 5514620b | S5-E `S5-E.md` · 답 `S5-E-answer.md` |
-| P-2 남은 경우 | 판독본(호출 0) 경우 21권 · 궁합 7유형 표 · 연인 밖 궁합 「사랑」 영역 말 뺌 → P2-A 답 기다림 | 2b72d289 · (이 커밋) | P2-A `P2-A.md` · 판독본 `P2-A/preview/` |
+| P-2 남은 경우 | 판독본(호출 0) 경우 21권 · 궁합 7유형 표 · 연인 밖 궁합 「사랑」 영역 말 뺌 → P2-A 답 → P2-B(호출 0) 답 2 · 3 · 4 · 5 · 8 · 검수 목록 · 판독본 넷 → 검수 · P2-B 답 기다림 | 2b72d289 · 789f969f · (P2-B 커밋 둘) | P2-A `P2-A.md` · P2-B `P2-B.md` · 판독본 `P2-B/preview/` · 검수 `P2-review-list.md` |
 
 ## P0에서 알아낸 것 (P1 출발점)
 
@@ -180,10 +180,22 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 다시 검사 r1~e1 29권: 후보 832 → 883(C24 0 → 36 · C35 0 → 7 · C36 0 → 8, 나머지 같음). e1-P4 지침 노출 4곳은 겹침 5~10자라 C36(12자)에 안 잡힘 — 원천(지침 문구)을 고침.
 - P-2 판독본: PAID-PLAN 「P-2 경우 목록」대로 21권(궁합 6유형 · 시간 모름 6종 · 여성 연애 · 출생지 둘 · 친구 0 · 부족 · 시진 경계 둘 · 상대 측정 없음 · MBTI 없음) + 궁합 7유형 표. 고친 것: 궁합 장면 카드가 scenes.love로 넘어가 연인 밖 6유형에도 area 「사랑」이 붙던 것(연인 · 종합 입력 해시 그대로). 경우 인물 P1b · P2b(시진 경계 — P2 23:40은 모든 방식이 자시라 줄이 안 붙음).
 
+### 2026-12-03 P2-A 답 → P2-B(호출 0)
+- 1: P2-C는 2권(단계 $2.00) — 궁합 부모-자녀 K1 측정 없음(MBTI 구매자 입력 ESFJ) × P1 B + 연애 P1(여성). 검수 뒤에 만든다. 연애 P3은 판독본만.
+- 2: 카드도 판정도 없는 장은 계획에서 뺀다(6종 공통, 1장 「한눈에」는 남김) — `edit.ts` finalizePlan = dropEmptyChapters(번호 다시 매김) → withScenePlaces. 빠지는 책은 지금 연애 P3 하나(「나를 지키는 사랑」).
+- 3: 연인 · 부부 밖 궁합은 일주 뜻 「속마음과 배우자 자리」 → 「속마음 자리」, 좋은 면 · 과사용의 배우자 · 남편 · 아내 · 연인 · 애인 · 연애 줄은 뺌(`compat.ts` forType). 장면 장소는 COMPAT_PLACES(동료 · 상사 · 사업 = 일터 · 모임 · 온라인, 친구 = 모임 · 이동 · 온라인, 부모-자녀 = 집 · 가족 · 이동). 장소가 다 찬 장은 여는 꼴 「장면부터」를 고르지 않는다(판독본에서 찾은 모순).
+- 4: PaidPerson.mbti(구매자 입력) · inputMbti. 한쪽이라도 측정 없음 → 주제 점수 = 다른 MBTI 글자 축 수 + 이어진 원국 관계 수(v5 relation dimensionTags |값| ≥ 0.5가 장면 차원에 있음) → 유형 필수 → 장면 DB 순서. 측정 있는 쌍도 마지막 동점은 DB 순서(영문 키 순 없앰 — 연인 밖 5유형 주제가 바뀜). 「누가 어느 쪽」은 측정 없는 쪽은 MBTI 글자 네 축만. 경우 인물 K1nm(새) · P2nm(ISTJ).
+- 5: 「내 답으로 계산한 유형」(`measure/mbti.ts`, 무료 거울 규칙)은 MBTI 장 글감에만(장면 없음 · 근거 줄 표시 · 장 노트 · 결과지 줄), 판정 렌즈 · 작가 입력 사람 칸 · 궁합 맞는 곳 장에는 안 씀.
+- 6 시진 경계 그대로 · 9 C36 12자 그대로.
+- 7: 검수 목록 `~/Desktop/gyeol-review/paid-01/P2-review-list.md`(키 5 + mbti-strengths 11유형 + 그 밖 검수 전 키 9). reviewed.json은 그대로.
+- 8: ① 「친구 1명이 고른 단어」 ② 시간 모름 대운: 표 연도만(「甲午 2003~2013」) + 표 아래 「태어난 시간을 몰라 대운이 바뀌는 달은 3~7월 사이로만 알 수 있어요.」 + 노트 · 카드 「2033년 3~7월 사이」.
+- 다시 검사 r1~e1 29권: 후보 883 → 883(11개 검사 모두 같음). 작가 입력: 표준 22권 중 20권 해시 같음(연애 · 대운 P3만 바뀜).
+
 ## 남은 것
 - **유료 완성 순서: `~/Desktop/gyeol-review/paid-01/PAID-PLAN.md`**(P-1 본문 마감 → P-2 남은 경우 → P-3 저장 · 발행 → P-4 화면 · U1 → P-5 약관 → P-6 서비스 상태 시험 → U2 → P-7 출시). 다음 단계는 이 표를 따른다.
-- P2-A 답 기다림(P-2): ① 1권 만들 경우(추천 궁합 부모-자녀 K1×P1 B + 연애 P1, 최악 $1.711 ≤ $2.00) ② 연애 P3 빈 상담 장 ③ 연인 밖 궁합의 「배우자 자리」 ④ 상대 측정 없음 — MBTI 칸 · 주제 고르기 ⑤ MBTI 없음(결정 7) ⑥ 시진 경계 작가 노트 ⑦ 검수 키 5 ⑧ 작은 표기 둘 ⑨ C36 문턱. 보고 `~/Desktop/gyeol-review/paid-01/P2-A.md`.
-- P-2 도구(호출 0): 판독본 `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/p2-preview.ts 2026-12-02 <폴더>` · 다시 검사 `recheck-all.ts <폴더> --before <json> --guidance <json> --ids C2,C6,C11,C22,C24,C26,C29,C33,C34,C35,C36`(지침 원문은 책마다 versions.code의 코드로 다시 만든 것 — run.ts가 이제 `<bookId>.system.txt`를 남긴다).
+- 검수 · P2-B 답 기다림(P-2): ① 검수(설계 · 검수 창이 P2-review-list를 읽고 통과 키를 알림 — P2-C 두 권이 쓰는 검수 전 키 4: measure-lines cope:high · dist:low · mood:high · mbti-strengths ESFJ) ② 측정 없음 주제 고르기의 건너뛰기 규칙(필수 주제 「연락과 기다림」이 건너뛰어짐) ③ 장소 3곳 유형의 남는 상담 장(첫 장면 없이) ④ 연애 P3 「아이가 생긴다면」(이름 · 근거 줄 카드 1장). 그다음 P2-C(K1nm×P1 B + 연애 P1, 최악 $0.841 + $0.867 = $1.708 ≤ $2.00, 차단 갈래에 걸리면 다음 권 안 부름). 보고 `~/Desktop/gyeol-review/paid-01/P2-B.md`.
+- (끝) P2-A 답: 위 「2026-12-03 P2-A 답 → P2-B」.
+- P-2 도구(호출 0): 판독본 `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/p2-preview.ts 2026-12-02 <폴더> [전 스냅 json]`(P2-B 폴더면 경우 넷 + 상담 주제 순위 표) · 전후 스냅 `tools/paid/book-snap.ts <출력 json> 2026-12-02 <명세…>`(P2-A 코드 스냅 `~/Desktop/gyeol-review/paid-01/P2-B/snap/P2-A-789f969f.json`) · 검수 목록 `tools/paid/p2-review-list.ts 2026-12-02` · 다시 검사 `recheck-all.ts <폴더> --before <json> --guidance <json> --ids C2,C6,C11,C22,C24,C26,C29,C33,C34,C35,C36`(지침 원문은 책마다 versions.code의 코드로 다시 만든 것 — run.ts가 이제 `<bookId>.system.txt`를 남긴다).
 - (끝) S5-E 답 기다림(P-1): ① E e1(effort medium) 판정 → effort 기본값(6종 medium / 4종 high · 기간 2종 medium / 그대로) ② 종합 C26 「이 사람」 4(r5 0) ③ 세운 C6 3 = 영역 말 「형제」(오탐?) ④ 세운 달 장 7/13 소제목 1개 ⑤ C33 · C34 후보로 둘지. 보고 `~/Desktop/gyeol-review/paid-01/S5-E.md`.
 - E(e1) 끝: 23:51~23:58, 종합 P4 $0.4751(입력 29,738 · 출력 41,567 중 생각 27,908 · 290초) · 세운 P2 2027 $0.1959(21,533 · 15,284 중 6,722 · 104초), complete 둘 · 차단 0 · 재시도 · 거절 0. high 대비 비용 −26.9% · −37.5%(지침 v6 · v9 → v10도 섞임).
 - E(e1) 실행: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round e1 --budget 1.6 --as-of 2026-12-02 --effort medium --book P4:C4 --product annual:P2:2027`(최악 $0.871 + $0.690 = $1.560). 보고 거들기 `s5c3-report.ts <회차> <폴더> --from c3`(재료 표 · 쓰인 근거 표 · 넘기는 줄 전후) · `recheck-all.ts S5-E --before <떠 둔 json>`.
@@ -231,3 +243,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P5 C3 c3 (범위 paid-v1) | $0.6587 (세운 P2 2027 $0.3134 · 대운 P4 $0.3453) · 새 충전 뒤 누적 $4.8096 | $11.1131 | 단계 $1.40 · 전체 $25 |
 | P-1 E e1 (범위 paid-v1, effort medium) | $0.6711 (종합 P4 $0.4751 · 세운 P2 2027 $0.1959) · 새 충전 뒤 누적 $5.4806 | $11.7842 | 단계 $1.60 · 전체 $25 |
 | P-1 마무리 · P-2 판독본 (호출 0) | $0 · 새 충전 뒤 누적 $5.4806 | $11.7842 | — |
+| P-2 P2-B (호출 0) | $0 · 새 충전 뒤 누적 $5.4806 | $11.7842 | — |
