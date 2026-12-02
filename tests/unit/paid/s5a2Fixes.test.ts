@@ -28,10 +28,11 @@ describe("검수 반영(S5-A 답 3)", () => {
     const gz = (PERIOD as unknown as { items: { tenGod: string; annual: { periodScenes: Record<string, { text: string }[]> } }[] }).items.find(x => x.tenGod === "劫財")!;
     expect(gz.annual.periodScenes.alone[1].text).toBe("혼자 있을 때 지난 다툼을 곱씹기 쉬워, 그날 일은 그날 적어 두고 덮는 습관이 도움이 됩니다.");
   });
-  it("P4 다음 대운 경신(편재) 카드 · 공격형 지도 카드가 이제 draft가 아니다(작가에게 글감까지 간다)", () => {
+  it("P4 다음 대운 경신(편재) 카드는 이제 draft가 아니다(작가에게 글감까지 간다) — 지도는 「공격형에 가까움」이라 P2-B 답 1장의 가운데 면 뺀 초안(검수 전)", () => {
     const m = assemblePerson(P("P4"), AS_OF, kv);
     const next = m.cards.find(c => c.key.startsWith("dayun:next:"))!, focus = m.cards.find(c => c.key === "map:focus")!;
-    expect([Boolean(next.draft), Boolean(focus.draft)]).toEqual([false, false]);
+    expect([Boolean(next.draft), Boolean(focus.draft)]).toEqual([false, true]);
+    expect(focus.review).toEqual(["paid:map-near:focus.aggressive.guard-mid"]);
     expect(next.scenes && Object.keys(next.scenes).length).toBeGreaterThan(0);
   });
 });

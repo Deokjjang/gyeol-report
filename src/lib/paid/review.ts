@@ -4,6 +4,7 @@
  * TEXT_FIXES: 검수에서 고친 문장(v5 지식 파일은 고치지 않는다 — 유료 카드 층에서만 바꿔 끼운다). 각 「고칠 문장」은 원천에 꼭 있어야 한다(시험).
  */
 import REVIEWED from "@/data/paid/reviewed.json";
+import STRENGTHS_HAEYO from "@/data/paid/mbti-strengths-haeyo.json";
 
 export const REVIEWED_KEYS: ReadonlySet<string> = new Set((REVIEWED as { keys: string[] }).keys);
 export const isDraft = (keys: readonly string[] | undefined): boolean => Boolean(keys?.length && keys.some(k => !REVIEWED_KEYS.has(k)));
@@ -13,6 +14,8 @@ export const TEXT_FIXES: readonly { readonly where: string; readonly from: strin
   { where: "knowledge-v5/mbti/ISTJ signals.relationships", from: "15년 된 친구가 셋 있습니다.", to: "오래된 친구 몇 명이 있습니다." },
   { where: "knowledge-v5/mbti/ISTJ signals.money", from: "매달 25일 밤", to: "월급날 밤" },
   { where: "knowledge-v5/mbti/INFJ signals.relationships", from: "연락처를 정리하듯 관계를 끊습니다.", to: "관계를 끊어 버리기도 합니다." },
+  // P2-B 답 1장(2026-12-03): MBTI 강점(paid:mbti-strengths) 16유형을 해요체로 — 강점 한 칸 전체를 바꿔 끼운다(원천 파일은 그대로).
+  ...(STRENGTHS_HAEYO as { items: { type: string; i: number; from: string; to: string }[] }).items.map(x => ({ where: `paid/knowledge/mbti-strengths ${x.type}[${x.i}]`, from: x.from, to: x.to })),
 ];
 export const fixText = (s: string): string => TEXT_FIXES.reduce((a, f) => a.split(f.from).join(f.to), s);
 /**

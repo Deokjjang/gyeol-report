@@ -19,7 +19,7 @@ import { LENS_PREFIX, type Area, type CardDraft, type Lens, type PaidCard } from
 import { MEASURE_AXES, axisOfDim } from "./crosswalk";
 import { judge, type Judgement } from "./judge";
 import { loadPaidKnowledge } from "./knowledge";
-import { poleOf, readSnapshot, type MeasureReading } from "./measure/read";
+import { leanBand, poleOf, readSnapshot, type MeasureReading } from "./measure/read";
 import { FACET_TEXT, type FacetId } from "./measure/snapshot";
 import { inputMbti, type PaidPerson } from "./people";
 import { bookMbti } from "./measure/mbti";
@@ -140,8 +140,10 @@ export type PersonMaterial = {
 const KO_CHAR: Readonly<Record<string, string>> = Object.fromEntries([..."甲乙丙丁戊己庚辛壬癸"].map((c, i) => [c, "갑을병정무기경신임계"[i]]).concat([..."子丑寅卯辰巳午未申酉戌亥"].map((c, i) => [c, "자축인묘진사오미신유술해"[i]])));
 const GROUP_GODS: Readonly<Record<string, readonly TenGod[]>> = { PEER: ["比肩", "劫財"], OUTPUT: ["食神", "傷官"], WEALTH: ["偏財", "正財"], OFFICER: ["偏官", "正官"], RESOURCE: ["偏印", "正印"] };
 const FACET_AREA: Readonly<Record<string, Area>> = { 에너지: "rel", 관계: "rel", 일: "work", 생각: "mind", 마음: "mind", "가까운 관계": "love", 유머: "rel", 맞춤: "rel", "나만 아는 나": "mind" };
-type Line = { facet: FacetId; pole: "low" | "high"; meaning: string; good: string; overuse: string; scene: string; tip?: string };
+type Line = { facet: FacetId; pole: "low" | "high"; meaning: string; good: string; overuse: string; scene: string | null; tip?: string };
 const LINES = new Map((MEASURE_LINES as { lines: Line[] }).lines.map(l => [`${l.facet}:${l.pole}`, l]));
+/** P2-B 답 0장: 기운 쪽 60~79%(「조금」, leanBand slight)는 bank-v2 「조금」 구간 글감(mild) — 양 끝 글감(lines)은 80% 이상(뚜렷)에만. 키 measure-lines:{면}:{low|high}:mild. */
+const MILD_LINES = new Map(((MEASURE_LINES as unknown as { mild?: Line[] }).mild ?? []).map(l => [`${l.facet}:${l.pole}`, l]));
 const OTHER_LINES = new Map(((MEASURE_LINES as unknown as { others?: { facet: string; kind: string; text: string; from: string }[] }).others ?? []).map(l => [`${l.facet}:${l.kind}`, { text: l.text, from: l.from }]));
 const MIDS = new Map(((MEASURE_LINES as unknown as { mids?: { facet: string; text: string; from: string }[] }).mids ?? []).map(l => [l.facet, l]));
 /** 남 카드 글감: 나와 같은 쪽이면 agree, 20점 넘게 다르면 gap(방향 · 크기), 그 밖에는 없음(같은 문장을 되풀이하지 않는다). */
@@ -266,7 +268,7 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
   const othersPicked = [...md.others.filter(c => !c.key.startsWith("map:") || (opts.maps ?? ["map:attachment", "map:focus"]).includes("map:attachment")), ...[...cited].filter(key => key.endsWith(":others") && !md.others.some(c => c.key === key)).map(key => othersCard(key, measure!, person.snapshot!.id))];
   const drafts: CardDraft[] = [...selfPicked, ...othersPicked, ...pickedM, ...zDrafts, ...bDrafts].map(c => genderScenes(finalize(withSupplement(c, pk)), person.gender));
   const cards = assignIds(drafts, trimmed);
-  return { person, asOf, time, saju, ziwei, measure, cards, judgements: renameCards(trimmed, cards), versions: { knowledge: knowledgeVersion, ziweiDb: zk.files.length ? `ziwei-db:${zk.files.length}files` : "none", measureLines: "paid-measure-lines-v1" } };
+  return { person, asOf, time, saju, ziwei, measure, cards, judgements: renameCards(trimmed, cards), versions: { knowledge: knowledgeVersion, ziweiDb: zk.files.length ? `ziwei-db:${zk.files.length}files` : "none", measureLines: (MEASURE_LINES as { version: string }).version } };
 }
 
 /** 계산한 유형 카드(P2-A 답 5): 근거 줄에 계산한 유형이라고 적고, 장면은 뗀다(MBTI 장 글감에만). */
@@ -332,9 +334,10 @@ function withSupplement(c: CardDraft, pk: ReturnType<typeof loadPaidKnowledge>):
     const f = String(c.basis.facet) as FacetId, pct = Number(c.basis.pct);
     // S3 답 A: 가운데(v4 — 41~59, S5-E 답 N5)는 극 글감을 쓰지 않는다 — 그 면의 가운데 결론 한 줄만.
     if (isMidPct(pct)) { const mid = MIDS.get(f); return { ...c, meaning: mid?.text ?? "", good: [], overuse: [], scenes: {}, review: mid ? [`bank:${mid.from}`] : [] }; }
-    const pole = poleOf(pct) === "+" ? "high" : "low", line = LINES.get(`${f}:${pole}`);
+    // P2-B 답 0장: 구간은 leanBand 하나(v4) — 뚜렷(80 이상)은 양 끝 글감, 조금(60~79)은 mild 글감.
+    const pole = poleOf(pct) === "+" ? "high" : "low", mild = leanBand(pct) === "slight", line = (mild ? MILD_LINES : LINES).get(`${f}:${pole}`);
     if (!line) return { ...c, review: [] };
-    return { ...c, meaning: line.meaning, good: [line.good], overuse: [line.overuse], scenes: { [FACET_AREA[FACET_TEXT[f].group] ?? "mind"]: [{ text: line.scene }] }, review: [`measure-lines:${f}:${pole}`] };
+    return { ...c, meaning: line.meaning, good: [line.good], overuse: [line.overuse], scenes: line.scene ? { [FACET_AREA[FACET_TEXT[f].group] ?? "mind"]: [{ text: line.scene }] } : {}, review: [`measure-lines:${f}:${pole}${mild ? ":mild" : ""}`] };
   }
   if (c.lens === "mbti" && !c.key.includes(":fn:")) {
     const s = pk.mbtiStrengths.get(c.key);

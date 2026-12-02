@@ -15,6 +15,7 @@ import { leanBand, poleOf, type MeasureReading } from "../measure/read";
 import type { Area, CardDraft, CardScene, Strength } from "./types";
 import { withJosa } from "../josa";
 import MEASURE_LINES from "@/data/paid/measure-lines.json";
+import MAP_NEAR from "@/data/paid/map-near.json";
 
 /** S5-E 답 1장 3: 형제궁은 궁 이름(「형제궁」)만 그대로 두고, 작가에게 넘기는 쉬운 뜻에서 「형제」를 뺀다(고객에게 형제가 있는지는 입력에 없다). 자미 DB · ids는 그대로. */
 export const palaceEasy = (id: string, easy: string): string => (id === "hyeongje" ? easy.replace(/^형제와 /, "") : easy);
@@ -134,6 +135,13 @@ const focusKey = (g: number, k: number) => (HIGH(g) ? (HIGH(k) ? "allround" : "a
 /** D6 바로잡음(S5-A 답): 가까운 관계 4유형 이름은 뱅크 이름 그대로(안정형 · 불안형 · 회피형 · 불안-회피형, 무료 REDESIGN-03 2.2). 이름은 근거(확인 · 거리 값)와 함께 — 이름만 선 문장은 쓰지 않는다. */
 const mapState = (a: number, b: number) => (isMidPct(a) && isMidPct(b) ? "mid" : isMidPct(a) || isMidPct(b) ? "near" : "full");
 /**
+ * P2-B 답 1장 · 덕짱 AskUserQuestion (가)(2026-12-03): 「~에 가까움」(하나가 가운데)은 유형 문장 전체 대신 가운데 면을 단정하는 문장을 뺀 글(src/data/paid/map-near.json).
+ * 어느 면이 가운데인지에 따라 글이 다르다. 검수 키 paid:map-near:<지도>.<유형>.<면>-mid — 글이 없으면 이름 · 근거 줄만(키가 reviewed.json에 없어 draft).
+ */
+type NearText = { readonly text: string };
+const NEAR = MAP_NEAR as unknown as { attach: Record<string, Record<string, NearText>>; focus: Record<string, Record<string, NearText>> };
+const nearText = (sec: "attach" | "focus", type: string, midFacet: FacetId) => { const key = `paid:map-near:${sec}.${type}.${midFacet}-mid`; return { text: NEAR[sec][type]?.[`${midFacet}-mid`]?.text ?? "", review: [key] }; };
+/**
  * 측정 지도(S3 답 5 · E): 무료 뱅크 「가까운 관계 4유형」(나 · 남 · 둘이 다름) · 「얻기·지키기 4칸」, 무료 규칙 그대로(mirror/01 report.ts 0555aa19):
  * 두 값이 다 41~59(v4)면 유형 없이 가운데 한 줄, 하나만 41~59면 「~에 가까워요」 머리줄만, 아니면 유형 + 문장. 친구 쪽은 남 렌즈(답 5개 이상)가 확인 · 거리 둘 다 있을 때만.
  */
@@ -144,10 +152,11 @@ export function mapDrafts(r: MeasureReading, src: { db: string; version: string 
   const c = S("check"), d = S("dist");
   if (c !== null && d !== null) {
     const k = attachKey(c, d), st = mapState(c, d), A = MAPS.attach[k];
-    // D6: 「~형에 가까워요」처럼 유형 이름만 선 문장은 쓰지 않는다 — 하나가 가운데여도 그 유형의 장면 문장(뱅크)을 쓰고, 「가까움」은 이름 · 근거 줄에만.
+    // D6: 「~형에 가까워요」처럼 유형 이름만 선 문장은 쓰지 않는다 — 「가까움」은 이름 · 근거 줄에만. 하나가 가운데면 가운데 면 문장을 뺀 글(P2-B 답 1장, nearText).
     const text = st === "mid" ? { text: MAPS.middle.attach, from: "mirror:MIDDLE_LINE.attach" } : A.self;
+    const near = st === "near" ? nearText("attach", k, isMidPct(c) ? "check" : "dist") : null;
     self.push({ ...base, lens: "measureSelf", key: "map:attachment", name: `가까운 관계 지도: ${st === "mid" ? "가운데" : st === "near" ? `${A.name}에 가까움` : A.name}`, where: `확인 ${c}% · 거리 ${d}%${st === "mid" ? "(둘 다 가운데)" : st === "near" ? "(하나가 가운데 — 60 이상만 높음으로 봄)" : ""}`,
-      basis: { check: c, dist: d, type: st === "mid" ? null : k, state: st }, salience: 1.2, meaning: text?.text ?? "", review: text?.from ? [text.from.startsWith("mirror:") ? text.from : `bank:${text.from}`] : [] });
+      basis: { check: c, dist: d, type: st === "mid" ? null : k, state: st }, salience: 1.2, meaning: near ? near.text : text?.text ?? "", review: near ? near.review : text?.from ? [text.from.startsWith("mirror:") ? text.from : `bank:${text.from}`] : [] });
     const oc = r.facets.check.others?.pct ?? null, od = r.facets.dist.others?.pct ?? null;
     if (oc !== null && od !== null) {
       const ok = attachKey(oc, od), ost = mapState(oc, od), O = MAPS.attach[ok];
@@ -162,8 +171,9 @@ export function mapDrafts(r: MeasureReading, src: { db: string; version: string 
     const k = focusKey(g, kk), st = mapState(g, kk), F = MAPS.focus[k];
     // D6 · REDESIGN-02 5.2: 「얻기와 지키기로 보면 ~예요」처럼 면 이름 · 유형 이름만 선 문장은 쓰지 않는다 — 그 유형 장면 문장(뱅크)만.
     const text = st === "mid" ? { text: MAPS.middle.focus, from: "mirror:MIDDLE_LINE.focus" } : F.text ? { text: F.text.text, from: F.text.from } : null;
+    const near = st === "near" ? nearText("focus", k, isMidPct(g) ? "gain" : "guard") : null;
     self.push({ ...base, lens: "measureSelf", key: "map:focus", name: `나만 아는 나 지도: ${st === "mid" ? "가운데" : st === "near" ? `${F.name}에 가까움` : F.name}`, where: `얻기 ${g}% · 지키기 ${kk}%${st === "mid" ? "(둘 다 가운데)" : st === "near" ? "(하나가 가운데 — 60 이상만 높음으로 봄)" : ""}`,
-      basis: { gain: g, guard: kk, type: st === "mid" ? null : k, state: st }, salience: 1.1, meaning: text?.text ?? "", review: text?.from ? [text.from.startsWith("mirror:") ? text.from : `bank:${text.from}`] : [] });
+      basis: { gain: g, guard: kk, type: st === "mid" ? null : k, state: st }, salience: 1.1, meaning: near ? near.text : text?.text ?? "", review: near ? near.review : text?.from ? [text.from.startsWith("mirror:") ? text.from : `bank:${text.from}`] : [] });
   }
   return { self, others };
 }

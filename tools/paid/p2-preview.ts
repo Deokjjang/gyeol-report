@@ -135,7 +135,8 @@ const P2A_CASES: Case[] = [
 function skipWhy(r: NonNullable<ProductBook["topicRank"]>, i: number): string {
   const ev = (x: (typeof r)[number]) => [...x.axes, ...x.relations], inside = (x: (typeof r)[number], y: (typeof r)[number]) => ev(x).length > 0 && ev(x).every(f => ev(y).includes(f));
   const first: (typeof r)[number][] = [];
-  for (const x of r) { if (first.length >= 4) break; if (!first.some(y => inside(x, y))) first.push(x); }
+  // P2-B 답 2장 2 (가): 유형 필수 주제는 건너뛰지 않는다(compat.ts와 같은 셈).
+  for (const x of r) { if (first.length >= 4) break; if (x.must || !first.some(y => inside(x, y))) first.push(x); }
   const x = r[i], host = first.find(y => r.indexOf(y) < i && inside(x, y));
   if (x.picked) return first.includes(x) ? "**뽑힘**" : `**뽑힘(채움)** — 근거가 「${host?.label}」 안에 다 들어 첫 회에 건너뛰었다가 4개를 채우려 순위대로 넣음`;
   return host && i < r.reduce((a, y, j) => (y.picked ? j : a), -1) ? `건너뜀(근거가 「${host.label}」 안에 다 듦)` : "";

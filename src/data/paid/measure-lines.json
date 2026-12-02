@@ -1,14 +1,19 @@
 {
- "version": "paid-measure-lines-v1",
- "status": "검수 전(덕짱 S3 검수 뒤 생성에 씀)",
+ "version": "paid-measure-lines-v2",
+ "status": "검수 상태는 키마다 src/data/paid/reviewed.json(여기 없는 키는 이름 · 근거 줄만)",
  "source": {
   "bank": "credit-1130/report-bank/bank.json",
   "bankGeneratedAt": "2026-11-30 06:15:23",
   "bankModel": "claude-opus-5-5 (effort low)",
   "bankStatus": "초안(사람 검수 전)",
-  "rule": "양 끝 구간(낮음 0-19 · 높음 80-100) 문장에서 고름, 자리표 · 문장 검사 걸린 변형 건너뜀"
+  "rule": "양 끝 구간(낮음 0-19 · 높음 80-100) 문장에서 고름, 자리표 · 문장 검사 걸린 변형 건너뜀",
+  "bankV2": "credit-1130/report-bank/bank-v2.json",
+  "bankV2GeneratedAt": "2026-11-30 07:28:37",
+  "bankV2Model": "claude-opus-5-5 (effort high)",
+  "bankV2Status": "결 보고서 문장 뱅크 v2 — 정비본(사람 검수 전)",
+  "mildRule": "기운 쪽 60~79%(「조금」) = bank-v2 낮음 20-39 · 높음 60-79 구간에서 고름. 칸 대응 · 자리표 · 문장 검사는 lines와 같음. 〔친구〕 변형은 늘 거르고 〔dup〕은 같은 칸에서 이미 고른 변형과 겹칠 때만 거름. dist 20-39 direct[0]은 뺌(P2-B 답 1장)"
  },
- "review": "덕짱 S3 검수 2026-11-30: 측정 글감 · 남 카드 통과(「이 사람」 → 2인칭), 가운데 줄 · 지도는 S3 답 A · 5로 채움",
+ "review": "덕짱 S3 검수 2026-11-30: 측정 글감 · 남 카드 통과(「이 사람」 → 2인칭), 가운데 줄 · 지도는 S3 답 A · 5로 채움. P2-B 답 0장(2026-12-03): lines는 기운 쪽 80% 이상(뚜렷)에만, 60~79%는 mild",
  "lines": [
   {
    "facet": "soc",
@@ -1534,5 +1539,725 @@
    "attachOthers": "친구들은 가까운 사이의 나를 어느 쪽으로도 기울지 않게 봤어요.",
    "from": "mirror/01 src/data/mirror/reportBank.ts MIDDLE_LINE (0555aa19)"
   }
- }
+ },
+ "mild": [
+  {
+   "facet": "soc",
+   "pole": "low",
+   "band": "20-39",
+   "side": "혼자서 충전",
+   "meaning": "사람도 좋지만, 충전은 혼자가 조금 더 편해요.",
+   "good": "모임에서는 잘 어울리고, 집에 와서는 스스로를 잘 다독여요. 그 균형 덕에 오래 지치지 않아요.",
+   "overuse": "단톡방에선 조용해서 존재감이 흐려지곤 해요. 할 말이 없는 게 아니라 타이밍을 고르는 중인데도요.",
+   "scene": "가까운 몇 사람에게 들이는 정성이 커요. 넓게 아는 사람보다 깊게 아는 사람이 많은 편이에요.",
+   "tip": "모임 다음 날 '어제 재밌었어' 한 줄만 보내도 쉬는 시간이 오해로 바뀌지 않아요.",
+   "from": [
+    "facets.soc.bands.20-39.conclusion[0]",
+    "facets.soc.bands.20-39.strength[0]",
+    "facets.soc.bands.20-39.strength[1]",
+    "facets.soc.bands.20-39.direct[2]",
+    "facets.soc.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "soc",
+   "pole": "high",
+   "band": "60-79",
+   "side": "사람 속에서 충전",
+   "meaning": "혼자도 괜찮지만, 사람 속에서 기운이 조금 더 나요.",
+   "good": "낯선 자리에서도 금세 말을 붙여요. 덕분에 어색한 첫 만남이 빨리 풀려요.",
+   "overuse": "혼자 있는 시간이 길어지면 슬쩍 심심해져요. 그 심심함 때문에 안 해도 될 약속을 잡기도 해요.",
+   "scene": "단톡방이 조용하면 먼저 말을 꺼내 줘요. 흩어진 모임이 내 덕에 다시 모여요.",
+   "tip": "약속이 연달아 있는 주엔 하루만 비워 둬도 다음 모임이 더 즐거워요.",
+   "from": [
+    "facets.soc.bands.60-79.conclusion[0]",
+    "facets.soc.bands.60-79.strength[0]",
+    "facets.soc.bands.60-79.strength[1]",
+    "facets.soc.bands.60-79.direct[1]",
+    "facets.soc.bands.60-79.tip[1]"
+   ]
+  },
+  {
+   "facet": "lead",
+   "pole": "low",
+   "band": "20-39",
+   "side": "뒤에서 받쳐 줌",
+   "meaning": "앞장설 수는 있지만, 옆에서 돕는 자리가 조금 더 편한 쪽이에요.",
+   "good": "새 무리에 들어가면 비어 있는 역할을 먼저 살피는 편이에요. 그래서 어느 팀에서든 쓸모가 빨리 보여요.",
+   "overuse": "좋은 생각이 있어도 누가 먼저 말해 주길 기다릴 때가 많아요. 그사이 비슷한 말을 남이 먼저 해 버려요.",
+   "scene": "정하는 사람을 도울 때 손이 빨라요. 결정이 실제 일로 바뀌는 속도가 이쪽 덕에 붙어요.",
+   "tip": "역할을 나눌 때 하고 싶은 몫 하나만 먼저 손들어 보세요.",
+   "from": [
+    "facets.lead.bands.20-39.conclusion[0]",
+    "facets.lead.bands.20-39.strength[0]",
+    "facets.lead.bands.20-39.strength[1]",
+    "facets.lead.bands.20-39.direct[0]",
+    "facets.lead.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "lead",
+   "pole": "high",
+   "band": "60-79",
+   "side": "앞에서 이끔",
+   "meaning": "앞에서 흐름을 잡는 쪽이 조금 더 편한 사람이에요.",
+   "good": "회의가 겉돌 때 먼저 의견을 던져 흐름을 붙잡는 편이에요. 덕분에 대화가 결론까지 가요.",
+   "overuse": "먼저 정하는 습관 때문에 조용한 사람의 의견이 나오기 전에 판이 끝날 때가 있어요.",
+   "scene": "일을 시작할 때 역할부터 정리하자고 나설 때가 많아요. 팀이 헤매는 시간이 줄어요.",
+   "tip": "의견을 꺼내기 전에 한 사람에게 먼저 '넌 어때?'라고 물어보세요.",
+   "from": [
+    "facets.lead.bands.60-79.conclusion[0]",
+    "facets.lead.bands.60-79.strength[0]",
+    "facets.lead.bands.60-79.strength[1]",
+    "facets.lead.bands.60-79.direct[0]",
+    "facets.lead.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "emp",
+   "pole": "low",
+   "band": "20-39",
+   "side": "해결부터",
+   "meaning": "마음도 챙기지만, 손은 해결 쪽으로 조금 더 빨리 가요.",
+   "good": "실수한 사람에게 괜찮냐고 짧게 묻고, 바로 수습을 도와요. 위로와 해결을 한 번에 건네는 셈이에요.",
+   "overuse": "공감 단계가 짧아서, 상대는 \"벌써 해결로 가?\" 하고 서운할 때가 있어요. 마음을 알아준 건 맞는데 그 시간이 눈에 잘 안 띄어요.",
+   "scene": "감정에 휩쓸리지 않으니 판단이 흐려지지 않아요. 복잡한 다툼에서도 균형 잡힌 말을 해 줄 때가 많아요.",
+   "tip": "조언 끝에 \"근데 너 진짜 고생했다\"를 붙이면 순서가 바뀐 것만큼 효과가 있어요.",
+   "from": [
+    "facets.emp.bands.20-39.conclusion[0]",
+    "facets.emp.bands.20-39.strength[1]",
+    "facets.emp.bands.20-39.strength[2]",
+    "facets.emp.bands.20-39.direct[0]",
+    "facets.emp.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "emp",
+   "pole": "high",
+   "band": "60-79",
+   "side": "마음부터",
+   "meaning": "해결책보다 \"괜찮아?\"가 조금 더 먼저 나와요.",
+   "good": "서운함을 각각 들어 주니 다툰 두 사람 모두 편이 생긴 기분이 들어요. 화해의 문이 거기서 열려요.",
+   "overuse": "남의 서운함에 깊이 들어가다 보면 객관적인 판단이 조금 늦어져요. 다툼에서 누가 맞는지 말하기 어려워하는 편이에요.",
+   "scene": null,
+   "tip": "충분히 들어 준 뒤 \"내가 뭐 도와줄까?\" 한마디만 붙여 보세요. 위로가 행동까지 이어져요.",
+   "from": [
+    "facets.emp.bands.60-79.conclusion[0]",
+    "facets.emp.bands.60-79.strength[2]",
+    "facets.emp.bands.60-79.direct[2]",
+    "facets.emp.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "trust",
+   "pole": "low",
+   "band": "20-39",
+   "side": "확인하고 믿음",
+   "meaning": "믿는 편이지만, 한 번쯤은 확인하고 넘어가요.",
+   "good": "거래나 예약 앞에서 후기를 한 번 훑고 가요. 큰 실수 없이 일이 굴러가요.",
+   "overuse": "칭찬을 받아도 속으로 한 번 따져 보는 쪽이에요. 진짜 칭찬까지 덜 누리고 지나가요.",
+   "scene": "남에게 일을 맡겨도 중간에 슬쩍 확인해요. 그래서 마감 직전에 놀랄 일이 적어요.",
+   "tip": "칭찬엔 따지기 전에 \"고마워\"부터 말해 보세요.",
+   "from": [
+    "facets.trust.bands.20-39.conclusion[0]",
+    "facets.trust.bands.20-39.strength[0]",
+    "facets.trust.bands.20-39.strength[1]",
+    "facets.trust.bands.20-39.direct[0]",
+    "facets.trust.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "trust",
+   "pole": "high",
+   "band": "60-79",
+   "side": "일단 믿고 봄",
+   "meaning": "확인보다 믿는 쪽이 조금 더 편해요.",
+   "good": "\"내가 할게\"라는 말을 들으면 대체로 맡겨요. 맡겨진 사람은 신나서 더 잘해요.",
+   "overuse": "솔깃한 얘기에 확인보다 반응이 먼저 나갈 때가 많아요. 나중에 \"아 그거 아니었어?\"가 종종 나와요.",
+   "scene": "처음 만난 사람의 친절을 그대로 받아요. 첫 대화가 금방 편해져요.",
+   "tip": "돈이 드는 일만은 결제 전에 후기 세 개를 읽어 보세요.",
+   "from": [
+    "facets.trust.bands.60-79.conclusion[0]",
+    "facets.trust.bands.60-79.strength[0]",
+    "facets.trust.bands.60-79.strength[1]",
+    "facets.trust.bands.60-79.direct[0]",
+    "facets.trust.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "plan",
+   "pole": "low",
+   "band": "20-39",
+   "side": "흐름 따라",
+   "meaning": "큰 틀만 잡고, 나머지는 흐름에 맡기는 편이에요.",
+   "good": "일정이 틀어져도 금방 다른 방법을 꺼내요. 덕분에 같이 있는 사람도 덜 당황해요.",
+   "overuse": "큰 틀만 잡고 세부는 당일로 넘기는 편이에요. 그런데 그날의 내가 늘 여유로운 건 아니에요.",
+   "scene": "쇼핑하다 마음에 드는 걸 알아보는 눈이 있어요. 목록에 없던 좋은 걸 데려올 때가 많아요.",
+   "tip": "하루 시작에 오늘 끝낼 일 세 개만 골라 두면 흐름을 타면서도 길을 잃지 않아요.",
+   "from": [
+    "facets.plan.bands.20-39.conclusion[0]",
+    "facets.plan.bands.20-39.strength[0]",
+    "facets.plan.bands.20-39.strength[1]",
+    "facets.plan.bands.20-39.direct[0]",
+    "facets.plan.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "plan",
+   "pole": "high",
+   "band": "60-79",
+   "side": "계획대로",
+   "meaning": "정해 두고 움직일 때 마음이 조금 더 편해요.",
+   "good": "할 일이 몰려도 목록을 만들어 하나씩 지워 가요. 바쁜 날에도 빠뜨리는 게 적어요.",
+   "overuse": "일정이 갑자기 바뀌면 겉으론 괜찮아도 속으로 계획을 다시 고치고 있을 때가 많아요.",
+   "scene": "같이 가는 날 동선을 대충이라도 챙겨 와서, 일행이 길에서 헤매는 시간이 줄어요.",
+   "tip": "계획 안에 이름 없는 빈칸을 한 시간쯤 넣어 두면 갑작스러운 변화도 덜 흔들려요.",
+   "from": [
+    "facets.plan.bands.60-79.conclusion[0]",
+    "facets.plan.bands.60-79.strength[0]",
+    "facets.plan.bands.60-79.strength[1]",
+    "facets.plan.bands.60-79.direct[0]",
+    "facets.plan.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "drive",
+   "pole": "low",
+   "band": "20-39",
+   "side": "여유를 즐김",
+   "meaning": "해낼 건 해내지만, 쉬어 가는 쪽이 조금 더 편해요.",
+   "good": "막히면 잠깐 손을 떼요. 돌아와서 더 쉽게 푸는 일이 많아요.",
+   "overuse": "새 목표는 반짝 시작했다가 쉬는 날이 길어질 때가 많아요.",
+   "scene": "지는 판에도 웃을 줄 알아요. 승부가 놀이로 남아요.",
+   "tip": "쉬기 전에 다음에 할 첫 동작 하나만 메모해 두세요. 돌아오기가 쉬워져요.",
+   "from": [
+    "facets.drive.bands.20-39.conclusion[0]",
+    "facets.drive.bands.20-39.strength[0]",
+    "facets.drive.bands.20-39.strength[1]",
+    "facets.drive.bands.20-39.direct[0]",
+    "facets.drive.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "drive",
+   "pole": "high",
+   "band": "60-79",
+   "side": "끝까지 밀어붙임",
+   "meaning": "한번 잡은 일은 놓기 싫어하는 쪽이 조금 더 강해요.",
+   "good": "마감 전에 일을 끝내 놓을 때가 많아요. 같이 하는 사람이 든든해해요.",
+   "overuse": "쉬는 날에도 뭔가 해 놔야 편해요. 진짜 쉬는 날이 드물어요.",
+   "scene": "목표가 생기면 바로 시작해요. 시작이 빠르니 결과도 빨라요.",
+   "tip": "막힌 지 30분이 넘으면 일어나서 물 한 잔 마셔 보세요.",
+   "from": [
+    "facets.drive.bands.60-79.conclusion[0]",
+    "facets.drive.bands.60-79.strength[0]",
+    "facets.drive.bands.60-79.strength[1]",
+    "facets.drive.bands.60-79.direct[0]",
+    "facets.drive.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "imag",
+   "pole": "low",
+   "band": "20-39",
+   "side": "현실과 감각",
+   "meaning": "상상도 하지만, 발은 땅에 붙어 있는 편이에요.",
+   "good": "들뜬 대화가 길어지면 현실 쪽으로 슬쩍 방향을 잡아 줘요. 덕분에 얘기가 실제 계획이 돼요.",
+   "overuse": "'만약에' 얘기가 길어지면 슬쩍 현실 질문으로 돌아오는 쪽이에요. 신나던 쪽은 바람 빠진 풍선처럼 조용해지기도 해요.",
+   "scene": "이야기를 할 때 생생한 디테일이 살아 있어요. 들은 사람이 그 장면을 그대로 그릴 수 있어요.",
+   "tip": "'만약에' 질문을 받으면 바로 답하지 말고 한 번 더 부풀려 돌려줘 보세요.",
+   "from": [
+    "facets.imag.bands.20-39.conclusion[0]",
+    "facets.imag.bands.20-39.strength[0]",
+    "facets.imag.bands.20-39.strength[1]",
+    "facets.imag.bands.20-39.direct[1]",
+    "facets.imag.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "imag",
+   "pole": "high",
+   "band": "60-79",
+   "side": "상상과 감성",
+   "meaning": "사실보다 느낌이 먼저 와닿는 편이에요.",
+   "good": "평범한 하루 얘기도 비유 하나로 재밌게 바꿔요. 듣는 사람이 웃다가 그 장면에 들어가요.",
+   "overuse": "이야기에 양념이 붙어서 듣는 쪽이 어디까지가 실제인지 헷갈려요. 재미는 확실한데 기록으로는 아쉬워요.",
+   "scene": "선물에 이야기를 담을 줄 알아요. 값보다 고른 이유가 더 오래 기억돼요.",
+   "tip": "추천할 땐 느낌 한 줄 뒤에 주소 한 줄을 붙여 보세요. 완벽한 소개가 돼요.",
+   "from": [
+    "facets.imag.bands.60-79.conclusion[0]",
+    "facets.imag.bands.60-79.strength[0]",
+    "facets.imag.bands.60-79.strength[1]",
+    "facets.imag.bands.60-79.direct[1]",
+    "facets.imag.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "inq",
+   "pole": "low",
+   "band": "20-39",
+   "side": "바로 해 봄",
+   "meaning": "대체로 해 보면서 배우는 쪽이 조금 더 편해요.",
+   "good": "실용 감각이 좋아요. 새로운 걸 보면 어디에 쓸지부터 떠올려서 금방 내 것으로 만들어요.",
+   "overuse": "처음 방법이 통하면 왜 통했는지는 그냥 넘기는 편이에요. 그래서 상황이 조금만 바뀌어도 다시 헤맬 때가 있어요.",
+   "scene": "말보다 손이 빠른데, 꼭 필요한 대목에서는 멈춰서 확인할 줄도 알아요.",
+   "tip": "자주 쓰는 도구 하나만 골라 원리를 한 번 들여다보세요. 나머지는 지금처럼 해도 충분해요.",
+   "from": [
+    "facets.inq.bands.20-39.conclusion[0]",
+    "facets.inq.bands.20-39.strength[0]",
+    "facets.inq.bands.20-39.strength[1]",
+    "facets.inq.bands.20-39.direct[0]",
+    "facets.inq.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "inq",
+   "pole": "high",
+   "band": "60-79",
+   "side": "원리를 파고듦",
+   "meaning": "해 보기 전에 왜 그런지 조금은 알고 싶어해요.",
+   "good": "한 번 이해한 건 오래 가요. 비슷한 문제가 다른 모양으로 와도 금방 알아봐요.",
+   "overuse": "다들 일단 시작할 때 혼자 이유를 찾고 있어서 출발이 한 박자 늦을 때가 많아요.",
+   "scene": "설명을 잘해요. 이유부터 차근차근 짚어 줘서 듣는 사람이 고개를 끄덕여요.",
+   "tip": "급한 일은 '일단 해 보고 나중에 이유 찾기' 순서로 바꿔 보세요. 이해는 사라지지 않아요.",
+   "from": [
+    "facets.inq.bands.60-79.conclusion[0]",
+    "facets.inq.bands.60-79.strength[0]",
+    "facets.inq.bands.60-79.strength[1]",
+    "facets.inq.bands.60-79.direct[0]",
+    "facets.inq.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "emo",
+   "pole": "low",
+   "band": "20-39",
+   "side": "차분히 다룸",
+   "meaning": "감정을 한 번 걸러서 내보내는 쪽이 조금 더 편해요.",
+   "good": "화가 나도 한숨 돌리고 말할 때가 많아서 말이 날카롭지 않아요. 덕분에 다투고 나서도 관계가 잘 안 상해요.",
+   "overuse": "정리하고 말하려다 타이밍을 놓칠 때가 있어요. 다음 날 꺼낸 서운함은 상대에게 갑작스럽게 들려요.",
+   "scene": "기분이 크게 흔들리지 않아서 같이 일하는 사람들이 예측하기 쉬워요. 급한 부탁도 나에게 먼저 올 수 있어요.",
+   "tip": "한숨 돌린 뒤엔 그날 안에 꺼내 보세요. 하루만 넘겨도 말이 무거워져요.",
+   "from": [
+    "facets.emo.bands.20-39.conclusion[0]",
+    "facets.emo.bands.20-39.strength[0]",
+    "facets.emo.bands.20-39.strength[1]",
+    "facets.emo.bands.20-39.direct[1]",
+    "facets.emo.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "emo",
+   "pole": "high",
+   "band": "60-79",
+   "side": "바로 드러남",
+   "meaning": "기분이 얼굴로 먼저 출근하는 쪽이 조금 더 편해요.",
+   "good": "좋은 일이 생기면 주변까지 덩달아 신나요. 축하받을 사람보다 더 기뻐해 주는 친구가 되기도 해요.",
+   "overuse": "속상한 날은 말 안 해도 다 티가 나요. 괜찮다고 해도 표정이 먼저 대답해 버릴 수 있어요.",
+   "scene": "서운한 게 생기면 그 자리에서 풀어서 뒤끝이 적어요. 다음 날이면 아무 일 없던 사이로 돌아와요.",
+   "tip": "욱하는 순간엔 물 한 모금 마시고 말해 보세요. 할 말은 그대로고 말투만 부드러워져요.",
+   "from": [
+    "facets.emo.bands.60-79.conclusion[0]",
+    "facets.emo.bands.60-79.strength[0]",
+    "facets.emo.bands.60-79.strength[1]",
+    "facets.emo.bands.60-79.direct[0]",
+    "facets.emo.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "worry",
+   "pole": "low",
+   "band": "20-39",
+   "side": "일단 부딪힘",
+   "meaning": "부딪히는 쪽이 조금 더 편해요. 그래도 최소한의 대비는 챙겨요.",
+   "good": "새 일을 맡으면 완벽히 준비될 때까지 미루지 않아요. 해 보면서 고칠 줄 알아서 멈춤이 적어요.",
+   "overuse": "'이 정도면 됐지'의 선이 남보다 조금 앞에 있어요. 꼼꼼한 사람과 같이 일하면 그 선 때문에 부딪힐 때가 있어요.",
+   "scene": "결과를 기다리는 시간에 할 일을 그대로 해요. 덕분에 기다림이 일상을 잡아먹지 않아요.",
+   "tip": "출발 전에 '혹시'를 딱 한 번만 떠올려 보세요. 나머지는 지금처럼 부딪혀도 돼요.",
+   "from": [
+    "facets.worry.bands.20-39.conclusion[0]",
+    "facets.worry.bands.20-39.strength[0]",
+    "facets.worry.bands.20-39.strength[1]",
+    "facets.worry.bands.20-39.direct[0]",
+    "facets.worry.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "worry",
+   "pole": "high",
+   "band": "60-79",
+   "side": "미리 대비",
+   "meaning": "부딪히기 전에 한 번 더 살펴보는 쪽이에요.",
+   "good": "여행 가방에서 반창고가 나오는 쪽이에요. 누가 다쳐도 일행이 당황하지 않아요.",
+   "overuse": "준비가 덜 됐다는 느낌에 시작이 하루씩 밀릴 때가 있어요. 그 사이 다른 사람이 먼저 해 보기도 해요.",
+   "scene": "중요한 일 앞에 '안 되면 이렇게'를 하나쯤 쥐고 들어가요. 그래서 변수 앞에서 덜 흔들려요.",
+   "tip": "대비 목록에 마감 시간을 붙여 보세요. 그 시간이 지나면 준비 끝, 출발이에요.",
+   "from": [
+    "facets.worry.bands.60-79.conclusion[0]",
+    "facets.worry.bands.60-79.strength[0]",
+    "facets.worry.bands.60-79.strength[1]",
+    "facets.worry.bands.60-79.direct[0]",
+    "facets.worry.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "check",
+   "pole": "low",
+   "band": "20-39",
+   "side": "믿고 기다림",
+   "meaning": "대체로 믿고 기다리지만, 아주 가끔은 확인하고 싶어지는 쪽이에요.",
+   "good": "답장이 늦으면 \"바쁜가 보다\"가 먼저 떠올라요. 덕분에 상대가 부담 없이 기대요.",
+   "overuse": "괜찮은 척 기다리다가 속으로 한참 곱씹을 때가 있어요. 그 시간이 길어지면 혼자 지쳐요.",
+   "scene": "표현을 자주 받지 않아도 한 번 들은 말을 소중히 간직해요.",
+   "tip": "궁금해진 순간엔 참지 말고 짧게 물어보세요. 한 줄이면 충분해요.",
+   "from": [
+    "facets.check.bands.20-39.conclusion[0]",
+    "facets.check.bands.20-39.strength[0]",
+    "facets.check.bands.20-39.strength[2]",
+    "facets.check.bands.20-39.direct[0]",
+    "facets.check.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "check",
+   "pole": "high",
+   "band": "60-79",
+   "side": "자주 확인하고 싶음",
+   "meaning": "가까운 사람의 마음을 조금 더 자주 확인하고 싶어 하는 쪽이에요.",
+   "good": "다툰 뒤 먼저 말을 거는 용기가 있어요. 냉전이 길어지지 않아요.",
+   "overuse": "답장이 늦으면 한 번 더 보내고 싶어지는 쪽이에요. 상대에게는 가끔 재촉으로 느껴질 수 있어요.",
+   "scene": "좋아하는 마음을 표현받고 싶은 만큼 먼저 표현도 잘해요. 관계에 온기가 돌아요.",
+   "tip": "한 번 더 보내기 전에 십 분만 다른 일을 해 보세요. 그사이 답이 오는 날이 꽤 많아요.",
+   "from": [
+    "facets.check.bands.60-79.conclusion[0]",
+    "facets.check.bands.60-79.strength[1]",
+    "facets.check.bands.60-79.strength[2]",
+    "facets.check.bands.60-79.direct[0]",
+    "facets.check.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "dist",
+   "pole": "low",
+   "band": "20-39",
+   "side": "가까이 기댐",
+   "meaning": "혼자 버티기보다 같이 나누는 쪽이 조금 더 편해요.",
+   "good": "도움을 받을 때 고마움을 숨기지 않아요. 그래서 주고받는 관계가 오래 가요.",
+   "overuse": "편한 사람 앞에서는 금방 기대지만, 덜 친한 자리에서는 괜찮은 척이 길어지는 쪽이에요.",
+   "scene": "가까운 사람의 응원을 연료로 쓸 줄 알아요. 혼자일 때보다 덜 지쳐요.",
+   "tip": "고민을 꺼낼 때 위로가 필요한지 조언이 필요한지 먼저 말해 보세요.",
+   "from": [
+    "facets.dist.bands.20-39.conclusion[0]",
+    "facets.dist.bands.20-39.strength[0]",
+    "facets.dist.bands.20-39.strength[1]",
+    "facets.dist.bands.20-39.direct[1]",
+    "facets.dist.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "dist",
+   "pole": "high",
+   "band": "60-79",
+   "side": "혼자 해결",
+   "meaning": "힘든 일은 먼저 혼자 정리하고, 그다음에 꺼내는 쪽이에요.",
+   "good": "감정이 정리된 다음에 말하니, 대화가 차분하고 핵심이 분명해요.",
+   "overuse": "같이 나서 주는 손길을 사양하는 일이 반복되면, 상대는 거절당했다고 느끼기 쉬워요.",
+   "scene": "스스로 일어서는 힘이 있어요. 위기에서도 옆 사람을 덜 흔들어요.",
+   "tip": "정리가 끝나기 전에 \"요즘 좀 복잡해\" 한 줄만 먼저 보내 보세요.",
+   "from": [
+    "facets.dist.bands.60-79.conclusion[0]",
+    "facets.dist.bands.60-79.strength[0]",
+    "facets.dist.bands.60-79.strength[1]",
+    "facets.dist.bands.60-79.direct[1]",
+    "facets.dist.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "mood",
+   "pole": "low",
+   "band": "20-39",
+   "side": "웃음을 받아 줌",
+   "meaning": "웃음을 만들기보다 받아 주는 쪽이 조금 더 편해요.",
+   "good": "수다가 쏟아지는 자리에서 옆 사람과 조곤조곤 따로 대화를 나눌 때가 많아요. 그 덕에 소외되는 사람이 줄어요.",
+   "overuse": "웃긴 생각이 떠올라도 속으로 삼킬 때가 많아요. 그 한마디가 제일 웃겼을 수 있어요.",
+   "scene": "웃길 타이밍을 고르는 편이라, 가끔 던지는 한마디가 더 세게 터져요.",
+   "tip": "떠오른 드립을 한 번에 하나만 입 밖으로 내 보세요. 반응이 생각보다 좋아요.",
+   "from": [
+    "facets.mood.bands.20-39.conclusion[0]",
+    "facets.mood.bands.20-39.strength[0]",
+    "facets.mood.bands.20-39.strength[1]",
+    "facets.mood.bands.20-39.direct[0]",
+    "facets.mood.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "mood",
+   "pole": "high",
+   "band": "60-79",
+   "side": "웃음으로 자리를 띄움",
+   "meaning": "받아 주기보다 먼저 웃기는 쪽이 조금 더 편해요.",
+   "good": "어제 있었던 일을 실감 나게 재연할 줄 알아요. 들은 사람들은 그 자리에 있었던 것처럼 웃어요.",
+   "overuse": "조용한 순간을 못 견디고 먼저 얘기를 꺼낼 때가 있어요. 그 침묵이 편했던 사람도 있었을 수 있어요.",
+   "scene": "처음 만난 사람과 어색할 때 가벼운 농담으로 벽을 낮추는 편이에요. 상대가 먼저 편해져요.",
+   "tip": "웃긴 얘기를 하고 나서 \"너는 그런 적 없어?\"로 마이크를 넘겨 보세요.",
+   "from": [
+    "facets.mood.bands.60-79.conclusion[0]",
+    "facets.mood.bands.60-79.strength[0]",
+    "facets.mood.bands.60-79.strength[1]",
+    "facets.mood.bands.60-79.direct[0]",
+    "facets.mood.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "cope",
+   "pole": "low",
+   "band": "20-39",
+   "side": "힘들면 진지하게 마주함",
+   "meaning": "힘들 땐 웃기보다 먼저 정리하는 쪽이 조금 더 편해요.",
+   "good": "정리할 건 정리하고 나서 웃을 줄 알아요. 그래서 웃음이 도망이 아니라 마침표가 돼요.",
+   "overuse": "웃을 타이밍을 늘 정리 뒤로 미루다 보니, 웃을 기회를 그냥 놓칠 때가 있어요.",
+   "scene": "피곤한 날엔 조용히 버티다가도 필요한 순간엔 가볍게 넘길 줄 알아요. 무게 조절이 꽤 섬세해요.",
+   "tip": "정리가 반쯤 됐을 때 웃긴 영상 하나를 틀어 보세요. 순서를 살짝 당기는 연습이에요.",
+   "from": [
+    "facets.cope.bands.20-39.conclusion[0]",
+    "facets.cope.bands.20-39.strength[0]",
+    "facets.cope.bands.20-39.strength[1]",
+    "facets.cope.bands.20-39.direct[0]",
+    "facets.cope.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "cope",
+   "pole": "high",
+   "band": "60-79",
+   "side": "힘들 때 웃을 거리를 찾음",
+   "meaning": "힘든 날엔 웃을 거리부터 찾는 쪽이 조금 더 편해요.",
+   "good": "결과가 아쉬워도 \"다음 판!\"으로 털고 일어나는 쪽이에요. 회복 속도가 눈에 띄게 빨라요.",
+   "overuse": "웃고 넘긴 일 중에 사실 다시 봐야 했던 것도 섞여 있을 수 있어요. \"다음 판\"을 외치는 속도가 조금 빠를 때가 있어요.",
+   "scene": "피곤한 날 혼잣말 드립 하나로 버티는 힘이 있어요. 옆 사람까지 덩달아 숨통이 트여요.",
+   "tip": "웃고 털어낸 뒤 한 줄만 적어 보세요. \"다음엔 이것만 바꾸자\" 정도면 충분해요.",
+   "from": [
+    "facets.cope.bands.60-79.conclusion[0]",
+    "facets.cope.bands.60-79.strength[0]",
+    "facets.cope.bands.60-79.strength[1]",
+    "facets.cope.bands.60-79.direct[0]",
+    "facets.cope.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "tease",
+   "pole": "low",
+   "band": "20-39",
+   "side": "아무도 안 걸리는 농담",
+   "meaning": "웃길 때는 누구도 안 걸리는 쪽을 조금 더 편하게 골라요.",
+   "good": "유행 얘기가 나오면 흉보다 재밌는 점을 먼저 찾을 때가 많아요. 대화가 밝게 굴러가요.",
+   "overuse": "분위기를 살피다 웃음 타이밍을 놓치는 일이 생겨요. 생각해 둔 한마디가 집에 가서야 나올 수 있어요.",
+   "scene": "언제 멈출지 아는 장난이라 처음 보는 사람도 편하게 웃어요.",
+   "tip": "아껴 둔 한 줄 평은 아주 친한 몇 명 앞에서만 꺼내 보세요. 거기선 웃음이 크게 터질 때가 많아요.",
+   "from": [
+    "facets.tease.bands.20-39.conclusion[0]",
+    "facets.tease.bands.20-39.strength[1]",
+    "facets.tease.bands.20-39.strength[2]",
+    "facets.tease.bands.20-39.direct[1]",
+    "facets.tease.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "tease",
+   "pole": "high",
+   "band": "60-79",
+   "side": "콕 찌르는 농담",
+   "meaning": "웃음에 살짝 가시가 있는 걸 즐기는 쪽이에요.",
+   "good": "연예인 얘기에 한 줄 평을 툭 던지는 쪽이에요. 그 한 줄이 대화의 하이라이트가 돼요.",
+   "overuse": "놀림이 애정이라는 걸 다들 알지만, 처음 만난 사람은 아직 몰라요.",
+   "scene": null,
+   "tip": "같은 놀림은 세 번이면 은퇴시켜 주세요. 새 소재가 더 웃겨요.",
+   "from": [
+    "facets.tease.bands.60-79.conclusion[0]",
+    "facets.tease.bands.60-79.strength[1]",
+    "facets.tease.bands.60-79.direct[2]",
+    "facets.tease.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "selfdp",
+   "pole": "low",
+   "band": "20-39",
+   "side": "나를 소재로 잘 안 씀",
+   "meaning": "나를 웃음 소재로 쓰는 건 가끔, 대부분은 담백하게 넘겨요.",
+   "good": "가끔 나오는 자기 농담이라 오히려 잘 터져요. 평소엔 안 하던 사람이 하니까 다들 더 크게 웃어요.",
+   "overuse": "분위기가 처질 땐 남에게 질문을 넘길 때가 많아요. 좋은 배려지만, 가끔은 내 망한 얘기 하나가 더 빨리 풀어 줘요.",
+   "scene": "실수하면 웃으며 인정하고 금방 다음으로 넘어가요. 일이 길게 늘어지지 않아요.",
+   "tip": "이미 다 지난 웃긴 실수 하나를 비상용으로 챙겨 둬요. 어색할 때 꺼내기 좋아요.",
+   "from": [
+    "facets.selfdp.bands.20-39.conclusion[0]",
+    "facets.selfdp.bands.20-39.strength[0]",
+    "facets.selfdp.bands.20-39.strength[1]",
+    "facets.selfdp.bands.20-39.direct[1]",
+    "facets.selfdp.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "selfdp",
+   "pole": "high",
+   "band": "60-79",
+   "side": "나를 낮춰 웃김",
+   "meaning": "웃길 일이 생기면 내 실수부터 무대에 올리는 편이에요.",
+   "good": "실수하면 먼저 나를 놀려 웃기는 쪽이에요. 옆 사람이 민망해할 틈을 먼저 없애 줘요.",
+   "overuse": "실수마다 농담으로 넘기다 보면, 정작 사과가 필요한 순간에도 장난처럼 들릴 수 있어요.",
+   "scene": "분위기가 처지면 내 망한 얘기 하나로 다시 띄울 때가 많아요. 아무도 다치지 않는 웃음이라 다들 편하게 웃어요.",
+   "tip": "칭찬을 받으면 받아치기 전에 \"고마워\" 한마디만 먼저 해 봐요.",
+   "from": [
+    "facets.selfdp.bands.60-79.conclusion[0]",
+    "facets.selfdp.bands.60-79.strength[0]",
+    "facets.selfdp.bands.60-79.strength[1]",
+    "facets.selfdp.bands.60-79.direct[0]",
+    "facets.selfdp.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "adapt",
+   "pole": "low",
+   "band": "20-39",
+   "side": "어디서나 같음",
+   "meaning": "대체로 어디서나 비슷한 모습이고, 꼭 필요할 때만 살짝 맞춰요.",
+   "good": "자리가 낯설어도 본래 말투를 지키는 쪽이라, 사람들이 금방 내 결을 알아봐요.",
+   "overuse": "맞추는 게 귀찮아서 그냥 평소대로 갈 때가 있어요. 그 차이를 상대는 은근히 알아채요.",
+   "scene": "필요하면 톤을 한 단계 낮출 줄도 알아서, 솔직하면서도 크게 부딪히지 않아요.",
+   "tip": "맞춰야 하는 자리 하나만 정해 두고, 거기서만 톤을 바꿔 봐요. 나머지는 그대로 두고요.",
+   "from": [
+    "facets.adapt.bands.20-39.conclusion[0]",
+    "facets.adapt.bands.20-39.strength[0]",
+    "facets.adapt.bands.20-39.strength[1]",
+    "facets.adapt.bands.20-39.direct[0]",
+    "facets.adapt.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "adapt",
+   "pole": "high",
+   "band": "60-79",
+   "side": "자리마다 바뀜",
+   "meaning": "자리에 맞춰 조금씩 모습을 바꾸는 쪽이 더 편해요.",
+   "good": "상대에 따라 주제와 텐션을 바꿔서, 처음 만난 사람도 금방 편하게 만들어요.",
+   "overuse": "분위기를 보다가 할 말을 넘길 때가 있어요. 나중에 \"그때 말할걸\" 하는 순간이 쌓여요.",
+   "scene": "분위기가 어색하면 먼저 말투를 풀어서 자리를 부드럽게 해요. 모임에서 은근히 고마운 사람이에요.",
+   "tip": "맞춘 자리에서 돌아오면 오늘 못 한 말 하나를 메모해 두면 좋아요. 다음에 꺼낼 재료가 돼요.",
+   "from": [
+    "facets.adapt.bands.60-79.conclusion[0]",
+    "facets.adapt.bands.60-79.strength[0]",
+    "facets.adapt.bands.60-79.strength[1]",
+    "facets.adapt.bands.60-79.direct[0]",
+    "facets.adapt.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "gain",
+   "pole": "low",
+   "band": "20-39",
+   "side": "지금으로 충분",
+   "meaning": "더 나아가기보다 지금을 지키며 누리는 쪽이 조금 더 편해요.",
+   "good": "무리한 목표에 휘둘리지 않아서 페이스가 꾸준해요.",
+   "overuse": "'나중에 해도 되지' 하다가 마음에 있던 기회를 놓칠 때가 있어요.",
+   "scene": "좋은 기회와 그냥 반짝이는 기회를 차분히 가려내요.",
+   "tip": "목표를 세울 때 딱 한 칸만 더 위로 올려 적어 보세요.",
+   "from": [
+    "facets.gain.bands.20-39.conclusion[0]",
+    "facets.gain.bands.20-39.strength[0]",
+    "facets.gain.bands.20-39.strength[1]",
+    "facets.gain.bands.20-39.direct[0]",
+    "facets.gain.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "gain",
+   "pole": "high",
+   "band": "60-79",
+   "side": "더 나아질 기회를 쫓음",
+   "meaning": "지금에 머물기보다 한 걸음 더 나아가는 쪽이 조금 더 편해요.",
+   "good": "일이 무난하게 굴러갈 때도 키울 방법을 찾아내요.",
+   "overuse": "좋은 상태에서도 '더'를 찾다 보니, 지금의 성과를 즐길 틈이 짧아요.",
+   "scene": "목표를 조금 높게 잡아서, 결과가 늘 예상보다 커지는 쪽이에요.",
+   "tip": "목표를 이루면 다음 목표 전에 하루쯤은 축하만 해 보세요.",
+   "from": [
+    "facets.gain.bands.60-79.conclusion[0]",
+    "facets.gain.bands.60-79.strength[0]",
+    "facets.gain.bands.60-79.strength[1]",
+    "facets.gain.bands.60-79.direct[0]",
+    "facets.gain.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "guard",
+   "pole": "low",
+   "band": "20-39",
+   "side": "잃어도 다시 하면 됨",
+   "meaning": "지키는 것보다 다시 해 보는 쪽이 조금 더 편해요.",
+   "good": "실수가 나와도 금방 수습하고 다음으로 넘어가요. 옆 사람까지 덜 무겁게 만들어 줘요.",
+   "overuse": "백업은 해야지 하다가 미룰 때가 있어요. 꼭 그런 날에 파일이 날아갔을 수 있어요.",
+   "scene": "득과 실을 같이 보지만, 결정은 얻을 쪽으로 기울 때가 많아요. 그래서 기회를 덜 놓쳐요.",
+   "tip": "제출 전에 딱 1분만 틀린 곳 찾기를 해 보세요. 속도는 거의 그대로예요.",
+   "from": [
+    "facets.guard.bands.20-39.conclusion[0]",
+    "facets.guard.bands.20-39.strength[0]",
+    "facets.guard.bands.20-39.strength[1]",
+    "facets.guard.bands.20-39.direct[0]",
+    "facets.guard.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "guard",
+   "pole": "high",
+   "band": "60-79",
+   "side": "잃지 않게 지킴",
+   "meaning": "얻는 것보다 잃지 않는 쪽이 조금 더 신경 쓰여요.",
+   "good": "중요한 자료는 따로 챙겨 두는 편이라, 급할 때 다들 나를 찾으러 왔을 수 있어요.",
+   "overuse": "손해 볼 가능성부터 따지느라 좋은 기회 앞에서 한 박자 늦을 때가 있어요.",
+   "scene": "맡은 일에서 실수가 적어요. 믿고 맡겨도 되는 사람이라는 말을 들을 때가 많아요.",
+   "tip": "결정 앞에서 얻을 것 하나도 같이 적어 보세요. 저울이 덜 기울어요.",
+   "from": [
+    "facets.guard.bands.60-79.conclusion[0]",
+    "facets.guard.bands.60-79.strength[0]",
+    "facets.guard.bands.60-79.strength[1]",
+    "facets.guard.bands.60-79.direct[0]",
+    "facets.guard.bands.60-79.tip[0]"
+   ]
+  },
+  {
+   "facet": "sense",
+   "pole": "low",
+   "band": "20-39",
+   "side": "자극에 무던함",
+   "meaning": "자극에는 꽤 무던한 편이고, 가끔만 걸려요.",
+   "good": "시끌벅적한 회식에서도 기운이 오래 가요. 2차까지 가도 대화의 끈을 놓치지 않아요.",
+   "overuse": "분위기는 말을 나눠 본 뒤에 읽는 때가 많아요. 그래서 첫마디가 타이밍을 살짝 비껴갈 수 있어요.",
+   "scene": "갑작스러운 소리에도 빨리 제자리로 돌아와요. 당황한 사람 옆에서 먼저 정신을 차리는 쪽이에요.",
+   "tip": "긴 모임 중간에 잠깐 바람 쐬는 틈을 끼워 봐요.",
+   "from": [
+    "facets.sense.bands.20-39.conclusion[0]",
+    "facets.sense.bands.20-39.strength[0]",
+    "facets.sense.bands.20-39.strength[1]",
+    "facets.sense.bands.20-39.direct[0]",
+    "facets.sense.bands.20-39.tip[0]"
+   ]
+  },
+  {
+   "facet": "sense",
+   "pole": "high",
+   "band": "60-79",
+   "side": "자극을 깊게 받아들임",
+   "meaning": "작은 변화를 남보다 먼저 알아채는 쪽이에요.",
+   "good": "향, 조명, 음악이 맞는 곳을 귀신같이 골라요. 같이 가면 실패가 적어요.",
+   "overuse": "남이 못 느낀 걸 느껴서 \"별것 아니야\" 소리를 듣기 쉬워요. 그 말에 괜히 머쓱해질 수 있어요.",
+   "scene": "분위기가 굳기 전에 먼저 감지하고 화제를 돌려요. 그래서 자리가 덜 어색해져요.",
+   "tip": "긴 약속 뒤에는 조용한 한 시간을 미리 비워 두세요.",
+   "from": [
+    "facets.sense.bands.60-79.conclusion[0]",
+    "facets.sense.bands.60-79.strength[1]",
+    "facets.sense.bands.60-79.strength[2]",
+    "facets.sense.bands.60-79.direct[0]",
+    "facets.sense.bands.60-79.tip[0]"
+   ]
+  }
+ ]
 }

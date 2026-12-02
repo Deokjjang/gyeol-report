@@ -125,9 +125,10 @@ export function compatBook(a: PaidPerson, b: PaidPerson, receiver: "A" | "B", ca
     : dbTopics.map(t => { const e = evidenceOf(t); return { t, facets: e.axes, gap: e.score, hit: 0, rel: e.relKeys }; })
       .sort((x, y) => y.gap - x.gap || Number(y.t.key === must) - Number(x.t.key === must) || dbIndex(x.t.key) - dbIndex(y.t.key));
   // 축이 이미 고른 주제와 같은(또는 그 안에 드는) 주제는 건너뛴다 — 같은 차이를 두 장에서 되풀이하지 않게(사진과 SNS = 친구 모임과 같은 사교 · 분위기).
+  // P2-B 답 2장 2 (가): 유형 필수 주제(연인 · 부부 「연락과 기다림」)는 건너뛰지 않는다.
   const topics: typeof ranked = [];
   const evKeys = (x: (typeof ranked)[number]) => [...x.facets, ...x.rel];
-  for (const x of ranked) { if (topics.length >= TOPIC_COUNT) break; if (evKeys(x).length && topics.some(y => evKeys(x).every(f => evKeys(y).includes(f)))) continue; topics.push(x); }
+  for (const x of ranked) { if (topics.length >= TOPIC_COUNT) break; if (x.t.key !== must && evKeys(x).length && topics.some(y => evKeys(x).every(f => evKeys(y).includes(f)))) continue; topics.push(x); }
   for (const x of ranked) { if (topics.length >= TOPIC_COUNT) break; if (!topics.includes(x)) topics.push(x); }
   const sideOf = (f: FacetId, x: number) => { const p = poleOf(x); return p === "+" ? FACET_TEXT[f].high : p === "-" ? FACET_TEXT[f].low : "가운데"; };
   const mapName = (mm: PersonMaterial) => mm.cards.find(c => c.key === "map:attachment")?.name.replace(/^가까운 관계 지도: /, "") ?? null;
