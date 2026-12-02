@@ -13,7 +13,7 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P2 엔진 보완 | 끝 | 7335e82e · dbd0a870 | — |
 | P3 파이프라인 | 끝 — S3 답 받음 | 6d8ad383 · 4ca04800 · 13762f24 · (S3 고침 커밋) | S3 `~/Desktop/gyeol-review/paid-01/S3-report.md` |
 | P4 종합 회차 | r4 끝 — S4-r4 답: 종합 PARTIAL(차단 K1~K6 · 다듬기 D1~D7) → S5-A에서 고침, B(r5 P4)는 답 뒤 | 25cd5555 · 44e9a8be · c5cedd10 · 4e6fcd92(r4 생성) · 126bb1fb | S4-r4 `S4-r4.md` · 답 `S4-r4-answer.md` |
-| P5 상품 확장 | S5-A PASS(답 2026-12-02) → A2(호출 0) 끝 → B 종합 r5 P4 1권(상한 $0.87) → S5-B 멈춤 · C는 답 뒤 | f946b2bb · ecd38932 · (A2 커밋) | S5-A `S5-A.md` · 답 `S5-A-answer.md` · S5-B `S5-B.md` |
+| P5 상품 확장 | S5-A PASS → A2(호출 0) 끝 → B 종합 r5 P4 끝 18:17 $0.6498 · 후보 1(C6 「기준일」) → S5-B 답 기다림 · C는 답 뒤 | f946b2bb · ecd38932 · 6aead81b(A2) · (보고 커밋) | S5-A `S5-A.md` · 답 `S5-A-answer.md` · S5-B `S5-B.md` |
 
 ## P0에서 알아낸 것 (P1 출발점)
 
@@ -142,6 +142,8 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - A2에서 같이 고침: 세운 · 대운 표 「원국과 관계」 조사(「시주과」 → 「시주와」).
 
 ## 남은 것
+- S5-B 답 기다림: ① 종합 r5 P4 판정 ② 판독본 5권(S5-B/preview) → C ③ C6 「기준일부터 약 N개월」 → 「지금부터」? ④ 같은 장면 · 비유 되풀이 검사(C23 후보)?
+- B(r5) 끝: 18:10~18:17, C4 P4 $0.6498(입력 28,792 · 출력 59,224 중 생각 44,413 — r4보다 생각 +15,682), complete, 재시도 · 거절 0, 후보 1(C6). G1 · G2 0. C 전에 run.ts 상품 갈래 붙이기(호출 0).
 - B(r5) 실행: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round r5 --budget 0.87 --book P4:C4 --as-of 2026-12-02`(최악 $0.869). 다시 검사 · 판독본: `recheck-all.ts S5-B` · `p5-preview.ts 2026-12-02 S5-B`.
 - (끝) S5-A 답: ① K4 승인 ② 겹침 규칙 승인(「확실한」 말 금지) ③ 검수 통과 ④ A2 → B ⑤ 상품 설정 연도.
 - S5-A 도구(호출 0): 새 검사 r1~r4 `tools/paid/recheck-all.ts` · K4 점검표 `k4-mbti-check.ts` · K3 후보 `k3-gender-scan.py` · 판독본 `p5-preview.ts [기준일]` · 검수 목록 `s5a-review-list.ts`(모두 NODE_PATH=tools/llm/shim pnpm exec tsx). 상품 코드 `src/lib/paid/products/`(person · compat · timeline · common).
@@ -172,3 +174,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P4 r2 (범위 paid-v1) | $2.4457 (C4 4권 $1.7673 · A 4권 $0.6784) | $4.6857 | 회차 $3.50 · 전체 $25 |
 | P4 r3 (범위 paid-v1) | $1.6179 (C4 3권: P3 $0.4778 · P1 $0.5960 · P4 $0.5441, P2 안 부름) | $6.3036 | 회차 $2.50 · 전체 $25 |
 | P4 r4 (범위 paid-v1) | $0.9572 (C4 2권: P2 $0.4596 · P4 $0.4976) | $7.2608 | 회차 $2.00 · 전체 $25 |
+| P5 B r5 (범위 paid-v1) | $0.6498 (C4 P4 — 생각 $0.4441) · 새 충전 뒤 누적 $1.6070 | $7.9106 | 단계 $0.87 · 전체 $25 |
