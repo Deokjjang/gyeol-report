@@ -25,7 +25,7 @@ export const CAREER_SPEC: BookSpec = {
   titles: { measure: "측정으로 본 일하는 나", myeongri: "명리로 본 일하는 나", ziwei: "자미두수로 본 일하는 나", mbti: "MBTI로 본 일하는 나", cross: "일에서 결이 겹치는 곳, 갈리는 곳" },
   lensQuestions: {
     measure: (_m, has) => ["계획 · 추진 · 주도 · 탐구 가운데 일할 때 가장 뚜렷한 결은?", has(c => c.key === "map:focus") && "얻기와 지키기 지도는 일에서 어떻게 나타나나?", has(c => c.lens === "measureOthers" && c.key.startsWith("facet:")) && "친구들이 본 일하는 나는 어디가 다른가?"],
-    myeongri: (m, has) => ["관성 · 재성 · 식상(책임 · 돈 · 표현)의 자리는 어떤가?(묶음 상태는 카드 그대로)", has(c => c.key.startsWith("dayun:")) && (m.cards.some(c => c.key.startsWith("dayun:next:")) ? "지금 대운이 끝나 가는 결과 다음 대운의 결은 일에서 어떻게 보이나?(두 대운을 같은 무게로, 전환 날짜는 notes 그대로)" : "지금 대운의 결은 일에서 어떻게 보이나?")],
+    myeongri: (m, has) => ["관성 · 재성 · 식상(책임 · 돈 · 표현)의 자리는 어떤가?(묶음 상태는 카드 그대로)", has(c => c.key.startsWith("dayun:")) && (m.cards.some(c => c.key.startsWith("dayun:next:")) ? "지금 대운이 끝나 가는 결과 다음 대운의 결은 일에서 어떻게 보이나?(두 대운에 비슷한 분량, 전환 날짜는 notes 그대로)" : "지금 대운의 결은 일에서 어떻게 보이나?")],
     ziwei: (_m, has) => [has(c => c.key === "zw:palace:gwanrok") && "관록궁(일하는 방식)은?", has(c => c.key === "zw:palace:jaebaek") && "재백궁(돈 버는 방식)은?", has(c => c.key === "zw:palace:cheoni") && "천이궁(바깥에서 움직이는 나)은?(deep 글감 없음 — 별의 궁 뜻과 궁 장면만)"],
     mbti: (_m, has) => ["유형의 일하는 결은?", has(c => c.basis.family === "mbtiJobs") && "흔히 맞는 직군(예시로만)은?"],
   },
@@ -38,7 +38,7 @@ export const CAREER_SPEC: BookSpec = {
 };
 const CAREER_ADDENDUM = `
 # 이 책: 커리어 · 돈 · 공부
-- 이 사람의 직업 · 직급 · 회사는 입력에 없다. 「~하는 일이라면」「일을 맡으면」처럼 가정으로 쓴다. 지금 직업을 단정하거나 이직 · 승진 · 합격 시기를 말하지 않는다.
+- 독자의 직업 · 직급 · 회사는 입력에 없다. 「~하는 일이라면」「일을 맡으면」처럼 가정으로 쓴다. 지금 직업을 단정하거나 이직 · 승진 · 합격 시기를 말하지 않는다.
 - 직군 카드의 직업 이름은 「이 결과 맞는 일의 예」로만 쓴다. 「당신은 ○○가 되어야 한다」처럼 추천을 단정하지 않는다.
 - 관성 · 재성 · 식상 묶음 상태(있음 · 숨어 있음 · 없음)는 카드 이름 그대로 쓴다. 없음을 「일을 못 한다」「돈을 못 번다」로 쓰지 않는다.`;
 

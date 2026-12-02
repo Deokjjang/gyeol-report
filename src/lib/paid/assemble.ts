@@ -19,14 +19,14 @@ import { LENS_PREFIX, type Area, type CardDraft, type Lens, type PaidCard } from
 import { MEASURE_AXES, axisOfDim } from "./crosswalk";
 import { judge, type Judgement } from "./judge";
 import { loadPaidKnowledge } from "./knowledge";
-import { readSnapshot, type MeasureReading } from "./measure/read";
+import { poleOf, readSnapshot, type MeasureReading } from "./measure/read";
 import { FACET_TEXT, type FacetId } from "./measure/snapshot";
 import type { PaidPerson } from "./people";
 import { paidSaju } from "./saju";
 import { resolvePaidBirthTime, type PaidBirthTime } from "./time/resolve";
 import { getTenGod } from "@/lib/saju/tenGods";
 import type { HeavenlyStem } from "@/lib/saju/types";
-import { dayunOf } from "./sheet";
+import { cycleSpanKo, cycleStartKo, dayunOf } from "./sheet";
 import { HIDDEN_STEMS } from "@/lib/saju/constants";
 import type { EarthlyBranch } from "@/lib/saju/types";
 import { groupElements, type TenGodGroupKey } from "@/lib/saju/groupStrength";
@@ -62,10 +62,11 @@ export function dayunDrafts(m: Pick<PersonMaterial, "time" | "saju" | "person" |
   const card = (c: typeof cur, role: "current" | "next"): CardDraft => {
     const p = periodCard(dm, c.ganji, k, pk);
     const name = role === "current" ? `지금 대운 ${p.nm}(${TEN_GOD_KO[p.tg]} · ${TEN_GOD_KO[p.btg]})` : `다음 대운 ${p.nm}(${TEN_GOD_KO[p.tg]} · ${TEN_GOD_KO[p.btg]})`;
-    const span = role === "current" ? `${c.startYear}~${c.endYear}년 대운 ${p.nm}${dy.transition ? `(${when(dy.transition.next)}에 끝남)` : ""}` : `${when(c)}부터 대운 ${p.nm}`;
+    // S5-E 답 N4: 기간은 실제 전환 연 · 월(「2017년 5월~2027년 5월」) — 엔진 startYear · endYear(「2017~2026」)와 전환 날짜가 어긋나 보이지 않게.
+    const span = role === "current" ? `${cycleSpanKo(dy.cycles, c)} 대운 ${p.nm}${dy.transition ? `(${when(dy.transition.next)}에 끝남)` : ""}` : `${when(c)}부터 대운 ${p.nm}`;
     return { lens: "myeongri", key: role === "current" ? `dayun:${c.ganji}` : `dayun:next:${c.ganji}`, name, where: `${span} — 일간에게 천간 ${p.nm[0]}${eunNeun(p.nm[0])} ${TEN_GOD_KO[p.tg]}, 지지 ${p.nm[1]}(본기)${eunNeun(p.nm[1])} ${TEN_GOD_KO[p.btg]}`,
       basis: { ganji: c.ganji, role, tenGod: p.tg, branchMainStem: p.mainStem, branchTenGod: p.btg, startYear: c.startYear, endYear: c.endYear, ...(role === "current" && dy.transition ? { transition: { next: dy.transition.next.ganji, at: dy.transition.at, range: dy.transition.range, daysLeft: dy.transition.daysLeft } } : {}),
-        ...(role === "current" && next && !dy.transition ? { next: { ganji: next.ganji, name: k.ganji.get(next.ganji)?.name ?? next.ganji, tenGod: TEN_GOD_KO[getTenGod(dm, next.ganji[0] as HeavenlyStem)], startYear: next.startYear } } : {}) },
+        ...(role === "current" && next && !dy.transition ? { next: { ganji: next.ganji, name: k.ganji.get(next.ganji)?.name ?? next.ganji, tenGod: TEN_GOD_KO[getTenGod(dm, next.ganji[0] as HeavenlyStem)], start: cycleStartKo(next) } } : {}) },
       tags: {}, strength: "medium", salience: 1.8, meaning: (p.g?.imageLine ?? "").replace(/해$/, "시기"), image: p.g?.image ?? null, good: [], overuse: p.sup ? [p.sup.major.periodShadow] : [], scenes: p.scenes, ...(p.sup ? { review: [`paid:period:${p.tg}`] } : {}), source: { db: "knowledge-v5/timeline + paid/knowledge(period)", version: "paid-knowledge-v1" } };
   };
   return [card(cur, "current"), ...(dy.transition ? [card(dy.transition.next, "next")] : forceNext && next ? [card(next, "next")] : [])];
@@ -143,7 +144,7 @@ const OTHER_LINES = new Map(((MEASURE_LINES as unknown as { others?: { facet: st
 const MIDS = new Map(((MEASURE_LINES as unknown as { mids?: { facet: string; text: string; from: string }[] }).mids ?? []).map(l => [l.facet, l]));
 /** 남 카드 글감: 나와 같은 쪽이면 agree, 20점 넘게 다르면 gap(방향 · 크기), 그 밖에는 없음(같은 문장을 되풀이하지 않는다). */
 function othersLine(f: FacetId, selfPct: number | null, othersPct: number): { text: string; from: string } | null {
-  const side = (x: number) => (x >= 60 ? "high" : x <= 39 ? "low" : "mid");
+  const side = (x: number) => { const p = poleOf(x); return p === "+" ? "high" : p === "-" ? "low" : "mid"; };
   if (selfPct !== null && Math.abs(othersPct - selfPct) >= 20) return OTHER_LINES.get(`${f}:gap-${othersPct > selfPct ? "higher" : "lower"}-${Math.abs(othersPct - selfPct) >= 40 ? "40" : "20"}`) ?? null;
   if (selfPct !== null && side(selfPct) !== "mid" && side(selfPct) === side(othersPct)) return OTHER_LINES.get(`${f}:agree-${side(othersPct)}`) ?? null;
   return null;
@@ -166,7 +167,9 @@ export function groupNoneDrafts(saju: SajuCalcResult): CardDraft[] {
     const hiddenIn = saju.tenGods.hiddenStems.filter(h => h.tenGod && GROUP_GODS[g].includes(h.tenGod)).map(h => `${h.branch}:${h.stem}`);
     const hidden = hiddenIn.length > 0;
     const ko = (x: string) => KO_CHAR[x] ?? x;
-    const hiddenKo = hidden ? `${[...new Set(hiddenIn.map(x => ko(x.split(":")[0])))].join(" · ")} 속 ${[...new Set(hiddenIn.map(x => ko(x.split(":")[1])))].join(" · ")}` : "";
+    // S5-E 답 N3: 숨은 글자마다 실제 십성을 붙인다(「진 속 계(정관)」) — 묶음 이름만 주면 작가가 묶음의 십성 둘 다 숨어 있다고 쓴다(e1 「편관과 정관은 … 진 속 계에 숨어 있어요」).
+    const tgOf = new Map(saju.tenGods.hiddenStems.filter(h => h.tenGod).map(h => [`${h.branch}:${h.stem}`, TEN_GOD_KO[h.tenGod!] ?? h.tenGod!]));
+    const hiddenKo = hidden ? [...new Set(hiddenIn)].map(x => { const [b, st] = x.split(":"); return `${ko(b)} 속 ${ko(st)}(${tgOf.get(x)})`; }).join(" · ") : "";
     const label = e.name.replace(/\s?\([^)]*\)/, "").replace(/ 없음$/, "");
     // S4 답 E3: 숨어 있음 / 완전 없음 문장을 나눈다. 이번에는 뜻 · 좋은 면 · 숨음 줄만(과사용 · 장면은 다른 시선과 부딪쳐 싣지 않음).
     const definition = splitSentences(fixNone(e.meaning))[0] ?? fixNone(e.meaning);
@@ -262,12 +265,12 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
 }
 
 function facetSelfCard(f: FacetId, pct: number, snapshotId: string): CardDraft {
-  return { lens: "measureSelf", key: `facet:${f}`, name: `${FACET_TEXT[f].name} ${pct}%`, where: `스스로 답한 ${FACET_TEXT[f].name} ${pct}%(${isMidPct(pct) ? "가운데" : `${pct >= 60 ? FACET_TEXT[f].high : FACET_TEXT[f].low} 쪽`})`, basis: { facet: f, pct }, tags: { [`facet:${f}`]: (pct - 50) / 50 },
+  return { lens: "measureSelf", key: `facet:${f}`, name: `${FACET_TEXT[f].name} ${pct}%`, where: `스스로 답한 ${FACET_TEXT[f].name} ${pct}%(${isMidPct(pct) ? "가운데" : `${poleOf(pct) === "+" ? FACET_TEXT[f].high : FACET_TEXT[f].low} 쪽`})`, basis: { facet: f, pct }, tags: { [`facet:${f}`]: (pct - 50) / 50 },
     strength: Math.abs(pct - 50) >= 30 ? "strong" : Math.abs(pct - 50) >= 15 ? "medium" : "weak", salience: Math.abs(pct - 50) / 15, meaning: `${FACET_TEXT[f].low} ↔ ${FACET_TEXT[f].high}`, image: null, good: [], overuse: [], scenes: {}, draft: true, source: { db: "measure-snapshot", version: snapshotId } };
 }
 function othersCard(key: string, m: MeasureReading, snapshotId: string): CardDraft {
   const f = key.split(":")[1] as FacetId, o = m.facets[f].others!;
-  return { lens: "measureOthers", key, name: `${FACET_TEXT[f].name} ${o.pct}%(친구들)`, where: `친구들이 답한 ${FACET_TEXT[f].name} ${o.pct}%(${isMidPct(o.pct) ? "가운데" : `${o.pct >= 60 ? FACET_TEXT[f].high : FACET_TEXT[f].low} 쪽`})`, basis: { facet: f, pct: o.pct, answers: o.answers, selfPct: m.facets[f].self?.pct ?? null }, tags: { [`facet:${f}`]: (o.pct - 50) / 50 },
+  return { lens: "measureOthers", key, name: `${FACET_TEXT[f].name} ${o.pct}%(친구들)`, where: `친구들이 답한 ${FACET_TEXT[f].name} ${o.pct}%(${isMidPct(o.pct) ? "가운데" : `${poleOf(o.pct) === "+" ? FACET_TEXT[f].high : FACET_TEXT[f].low} 쪽`})`, basis: { facet: f, pct: o.pct, answers: o.answers, selfPct: m.facets[f].self?.pct ?? null }, tags: { [`facet:${f}`]: (o.pct - 50) / 50 },
     strength: "medium", salience: Math.abs(o.pct - 50) / 15, meaning: `${FACET_TEXT[f].low} ↔ ${FACET_TEXT[f].high}`, image: null, good: [], overuse: [], scenes: {}, draft: true, source: { db: "measure-snapshot", version: snapshotId } };
 }
 
@@ -322,7 +325,7 @@ function withSupplement(c: CardDraft, pk: ReturnType<typeof loadPaidKnowledge>):
     const f = String(c.basis.facet) as FacetId, pct = Number(c.basis.pct);
     // S3 답 A: 40~59(가운데)는 극 글감을 쓰지 않는다 — 그 면의 40-59 결론 한 줄만.
     if (isMidPct(pct)) { const mid = MIDS.get(f); return { ...c, meaning: mid?.text ?? "", good: [], overuse: [], scenes: {}, review: mid ? [`bank:${mid.from}`] : [] }; }
-    const pole = pct >= 60 ? "high" : "low", line = LINES.get(`${f}:${pole}`);
+    const pole = poleOf(pct) === "+" ? "high" : "low", line = LINES.get(`${f}:${pole}`);
     if (!line) return { ...c, review: [] };
     return { ...c, meaning: line.meaning, good: [line.good], overuse: [line.overuse], scenes: { [FACET_AREA[FACET_TEXT[f].group] ?? "mind"]: [{ text: line.scene }] }, review: [`measure-lines:${f}:${pole}`] };
   }

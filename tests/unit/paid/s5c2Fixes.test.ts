@@ -36,11 +36,13 @@ describe("H1 달 · 해 재료(원국 관계 · 내 결 · 대운 겹침 · 그�
     expect(linesOf(apr.c)[0]).toBe("원국 관계: 월주 · 충");
     expect(linesOf(dec.c)[0]).toBe("원국 관계: 일주 · 충");
   });
-  it("내 결: 십성 묶음의 측정 면 가운데 뚜렷한 극(가운데 40~59 뺌) — 민재 겁재 달 = 추진(87, 주도 40은 가운데)", () => {
+  it("내 결: 십성 묶음의 측정 면 가운데 뚜렷한 극(가운데 41~59 뺌) — 민재 겁재 달 = 추진(87) · S5-E 답 N5(v4): 주도 40은 이제 극", () => {
     const jan = units(annual).find(u => u.p.title.startsWith("1월"))!;
     // S5-C3 답 2-2: 측정 사실로만(「계획 87%(계획대로)」) — % 는 내 결 줄에만.
     expect(linesOf(jan.c).find(l => l.startsWith("내 결:"))).toBe("내 결: 추진 87%(끝까지 밀어붙임)");
-    for (const { c } of units(annual)) expect(linesOf(c).join(" ")).not.toMatch(/주도|얻기|섬세|회복|풍자/);
+    // v4: 40 이하는 − — 민재 주도 40이 11월(겁재) 내 결에 처음 나온다. 얻기 · 섬세 · 회복 · 풍자(가운데)는 여전히 없다.
+    expect(linesOf(units(annual).find(u => u.p.title.startsWith("11월"))!.c).find(l => l.startsWith("내 결:"))).toBe("내 결: 주도 40%(뒤에서 받쳐 줌)");
+    for (const { c } of units(annual)) expect(linesOf(c).join(" ")).not.toMatch(/얻기|섬세|회복|풍자/);
     for (const b of [annual, major]) for (const { c } of units(b)) expect(linesOf(c).filter(l => !l.startsWith("내 결:")).join(" ")).not.toMatch(/\d+%/);
   });
   it("대운 겹침: 같은 십성일 때만 · 전환 해(2027 경신)는 전환 줄", () => {

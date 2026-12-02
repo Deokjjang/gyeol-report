@@ -16,7 +16,7 @@ import { STANDARD_PEOPLE } from "@/lib/paid/people";
 import { compatBook } from "@/lib/paid/products/compat";
 import { CHILD_GROUP, SPOUSE_GROUP, careerBook, loveBook } from "@/lib/paid/products/person";
 import { annualBook, majorBook } from "@/lib/paid/products/timeline";
-import { dayunOf, resultSheet } from "@/lib/paid/sheet";
+import { cycleSpan, dayunOf, resultSheet } from "@/lib/paid/sheet";
 import { writerKnowledge } from "@/lib/writer/publish";
 import { mockManuscript } from "../../../tools/paid/run";
 
@@ -34,10 +34,17 @@ describe("결과지 = 엔진", () => {
       const dy = dayunOf(m, AS_OF);
       expect(dy.ok).toBe(true);
       if (!dy.ok) continue;
-      for (const c of dy.cycles) expect(md).toContain(`${c.ganji} ${c.startYear}~${c.endYear}`);
+      // S5-E 답 N4: 기간은 실제 전환 연 · 월(엔진 startKst · 범위) — 끝은 다음 대운의 전환.
+      dy.cycles.forEach((c, i) => {
+        const ym = (x: (typeof dy.cycles)[number]) => (x.startKst ?? x.startRange!.earliestKst).slice(0, 7).replace("-", ".");
+        expect(md).toContain(`${c.ganji} ${ym(c)}`);
+        if (dy.cycles[i + 1]) expect(md).toContain(`${c.ganji} ${cycleSpan(dy.cycles, c)}`);
+        if (dy.cycles[i + 1] && c.startKst) expect(cycleSpan(dy.cycles, c)).toBe(`${ym(c)}~${ym(dy.cycles[i + 1])}`);
+      });
       const at = Date.parse(`${AS_OF}T12:00:00+09:00`);
       const cur = [...dy.cycles].reverse().find(c => Date.parse(c.startKst ?? c.startRange!.latestKst) <= at)!;
-      expect(md).toContain(`${cur.ganji} ${cur.startYear}~${cur.endYear}(지금)`);
+      expect(md).toContain(`${cur.ganji} ${cycleSpan(dy.cycles, cur)}(지금)`);
+      expect(md).not.toMatch(new RegExp(`${cur.ganji} ${cur.startYear}~${cur.endYear}\\b`));
     }
   });
   it("대운 목록은 운영 엔진(calculateCustomerDayun)과 같다(국내 출생 P1)", () => {

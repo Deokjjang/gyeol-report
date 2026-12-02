@@ -7,6 +7,7 @@ import { calculateCustomerDayun } from "@/lib/saju/customerDayun";
 import { FIVE_CLASS_INFO, PALACE_NAMES, STAR_NAMES } from "@/lib/ziwei/ids";
 import type { PersonMaterial } from "./assemble";
 import { FACET_IDS, FACET_TEXT, HIDDEN_FACETS, type FacetId } from "./measure/snapshot";
+import { poleOf } from "./measure/read";
 
 const EL: Readonly<Record<string, string>> = { WOOD: "목", FIRE: "화", EARTH: "토", METAL: "금", WATER: "수" };
 const MUT: Readonly<Record<string, string>> = { rok: "화록", gwon: "화권", gwa: "화과", gi: "화기" };
@@ -22,6 +23,30 @@ function seoulCivil(utcMs: number): { date: string; time: string } {
 /** 대운 전환이 이 기간 안에 있으면 「지금 대운의 끝 + 다음 대운」을 같은 무게로 다룬다(S4-r4 답 K5). */
 export const DAYUN_TRANSITION_DAYS = 365;
 export type DayunCycleLite = { readonly ganji: string; readonly startYear: number; readonly endYear: number; readonly startKst: string | null; readonly startRange: { readonly earliestKst: string; readonly latestKst: string } | null };
+/**
+ * S5-E 답 N4: 대운 기간 표기 — 엔진 값(startYear · endYear · 전환 시각)은 그대로, 결과지 표 · 사실 줄의 기간만 실제 전환 연 · 월로 쓴다(「己未 2017.05~2027.05」).
+ * 끝 = 다음 대운의 전환(마지막 대운은 전환 + 10년 — 엔진의 대운 간격). 시간 모름이면 전환이 범위라 달도 범위(「2023.03–07」).
+ */
+const shiftIso = (iso: string, years: number) => `${Number(iso.slice(0, 4)) + years}${iso.slice(4)}`;
+const nextOrShifted = (cycles: readonly DayunCycleLite[], c: DayunCycleLite): DayunCycleLite =>
+  cycles[cycles.indexOf(c) + 1] ?? { ...c, startKst: c.startKst ? shiftIso(c.startKst, 10) : null, startRange: c.startRange ? { earliestKst: shiftIso(c.startRange.earliestKst, 10), latestKst: shiftIso(c.startRange.latestKst, 10) } : null };
+const ymOf = (iso: string) => ({ y: iso.slice(0, 4), m: iso.slice(5, 7) });
+export function cycleStartYm(c: DayunCycleLite): string {
+  if (c.startKst) { const a = ymOf(c.startKst); return `${a.y}.${a.m}`; }
+  const a = ymOf(c.startRange!.earliestKst), b = ymOf(c.startRange!.latestKst);
+  return a.y === b.y && a.m === b.m ? `${a.y}.${a.m}` : a.y === b.y ? `${a.y}.${a.m}–${b.m}` : `${a.y}.${a.m}–${b.y}.${b.m}`;
+}
+export const cycleSpan = (cycles: readonly DayunCycleLite[], c: DayunCycleLite): string => `${cycleStartYm(c)}~${cycleStartYm(nextOrShifted(cycles, c))}`;
+/** 사실 줄(작가 입력)용 — 「2017년 5월~2027년 5월」, 시간 모름이면 「2023년 3~7월 사이 시작 · 2033년 3~7월 사이 끝」. */
+export function cycleStartKo(c: DayunCycleLite): string {
+  if (c.startKst) { const a = ymOf(c.startKst); return `${a.y}년 ${Number(a.m)}월`; }
+  const a = ymOf(c.startRange!.earliestKst), b = ymOf(c.startRange!.latestKst);
+  return a.y === b.y && a.m === b.m ? `${a.y}년 ${Number(a.m)}월` : a.y === b.y ? `${a.y}년 ${Number(a.m)}~${Number(b.m)}월 사이` : `${a.y}년 ${Number(a.m)}월~${b.y}년 ${Number(b.m)}월 사이`;
+}
+export function cycleSpanKo(cycles: readonly DayunCycleLite[], c: DayunCycleLite): string {
+  const n = nextOrShifted(cycles, c);
+  return c.startKst ? `${cycleStartKo(c)}~${cycleStartKo(n)}` : `${cycleStartKo(c)} 시작 · ${cycleStartKo(n)} 끝`;
+}
 /**
  * 대운 목록과 「지금 대운」(K5): 엔진(calculateCustomerDayun)의 전환 시각(startSolarKst, 시간 모름이면 범위)으로 고른다 — 해(연도)만 보지 않는다.
  * 기준 시각 asOf(KST 날짜 또는 시각)에 가장 최근 시작한 대운이 지금 대운. 범위 안이면 앞 대운을 지금으로 두고 전환은 범위로 적는다.
@@ -53,7 +78,7 @@ export function resultSheet(m: PersonMaterial, asOf: string | number = m.asOf) {
   const self = m.measure ? FACET_IDS.filter(f => m.measure!.facets[f].self).map(f => ({ f, pct: m.measure!.facets[f].self!.pct })).sort((a, b) => Math.abs(b.pct - 50) - Math.abs(a.pct - 50)).slice(0, 3) : [];
   const dy = dayunOf(m, asOf);
   md.push("## 1. 요약 결과지 (코드 표)", "", "| 렌즈 | 핵심 |", "| --- | --- |");
-  if (self.length) md.push(`| 내가 본 나(측정) | ${self.map(x => `${FACET_TEXT[x.f].name} ${x.pct}%(${x.pct >= 40 && x.pct <= 59 ? "가운데" : x.pct >= 60 ? FACET_TEXT[x.f].high : FACET_TEXT[x.f].low})`).join(" · ")} |`);
+  if (self.length) md.push(`| 내가 본 나(측정) | ${self.map(x => `${FACET_TEXT[x.f].name} ${x.pct}%(${poleOf(x.pct) === "mid" ? "가운데" : poleOf(x.pct) === "+" ? FACET_TEXT[x.f].high : FACET_TEXT[x.f].low})`).join(" · ")} |`);
   md.push(`| 남이 본 나 | ${m.measure && m.measure.people ? `친구 ${m.measure.people}명${Object.values(m.measure.facets).some(f => f.others) ? "" : " · 면마다 답이 5개 미만이라 비교는 아직"}` : "아직 친구 답 없음"} |`);
   md.push(`| 명리 | 원국 ${four} · 오행 ${elements} |`);
   md.push(`| 자미두수 | ${m.ziwei && lifeStars ? `명궁(${m.ziwei.lifePalace.branch}) ${lifeStars} · ${FIVE_CLASS_INFO[m.ziwei.fiveClass.id].ko}` : "태어난 시간을 알면 자미두수 장이 더해져요."} |`);
@@ -62,7 +87,7 @@ export function resultSheet(m: PersonMaterial, asOf: string | number = m.asOf) {
     `| 천간 | ${POS.map(p => s.pillars[p]?.stem ?? "—").join(" | ")} |`, `| 지지 | ${POS.map(p => s.pillars[p]?.branch ?? "—").join(" | ")} |`,
     `| 천간 십성 | ${POS.map(p => (p === "day" ? "나(일간)" : (s.tenGods.stems as Record<string, string>)[p] ?? "—")).join(" | ")} |`, "",
     `- 오행(드러난 글자): ${elements}`, `- 신살: ${[...new Set(s.shinsal.map(x => `${x.labelKo}(${x.positions.map(p => POS_KO[p]).join("·")})`))].join(" · ") || "없음"}`,
-    `- 대운: ${dy.ok ? dy.cycles.map(c => `${c.ganji} ${c.startYear}~${c.endYear}${dy.current === c ? "(지금)" : ""}`).join(" · ") : `계산 안 됨(${dy.error})`}`,
+    `- 대운: ${dy.ok ? dy.cycles.map(c => `${c.ganji} ${cycleSpan(dy.cycles, c)}${dy.current === c ? "(지금)" : ""}`).join(" · ") : `계산 안 됨(${dy.error})`}`,
     ...(dy.ok && dy.transition ? [`- 대운 전환: ${dy.current?.ganji ?? "첫 대운 전"} → ${dy.transition.next.ganji}, ${dy.transition.at ? dy.transition.at.slice(0, 16).replace("T", " ") : `${dy.transition.range!.earliestKst.slice(0, 10)}~${dy.transition.range!.latestKst.slice(0, 10)}`}(엔진 계산 시각)`] : []), "");
   for (const line of m.time.chartLines) md.push(`> ${line}`);
   if (m.time.chartLines.length) md.push("");

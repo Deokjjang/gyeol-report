@@ -9,6 +9,7 @@ import { AREA_NAME, type Area, type PaidCard } from "./cards/types";
 import { MEASURE_AXES, axisOfDim } from "./crosswalk";
 import type { Judgement } from "./judge";
 import { judgementCardIds } from "./judgeWords";
+import { leanBand } from "./measure/read";
 import { FACET_TEXT } from "./measure/snapshot";
 import { koDate } from "./textChecks";
 
@@ -16,7 +17,7 @@ export type PartRef = { readonly ref: string; readonly card: string; readonly pa
 /** E1(S4 답): 확실한 결(일치 · 출처 묶음 2 이상)과 반대 쪽 태그(|값| ≥ 0.4)를 가진 카드 — 컨설팅 장면 · 과사용을 싣지 않는다(뜻은 렌즈 장에 남김). */
 export type Contra = { readonly card: string; readonly judgement: string; readonly topic: string; readonly firm: string; readonly cardSide: string; readonly tag: number };
 export const CONTRA_TAG = 0.4;
-/** 측정 가운데(40~59) 면 ↔ 행동 차원(대응표 보류 셋 포함 — 가운데 축 표시에만 쓴다, 판정에는 안 씀). */
+/** 측정 가운데(41~59, leanBand 균형) 면 ↔ 행동 차원(대응표 보류 셋 포함 — 가운데 축 표시에만 쓴다, 판정에는 안 씀). */
 const MID_DIMS: Readonly<Record<string, readonly [string, 1 | -1]>> = { lead: ["controlNeed", 1], dist: ["independence", 1], worry: ["riskTaking", -1] };
 export type ChapterPlan = {
   readonly n: number; readonly id: string; readonly title: string;
@@ -69,9 +70,8 @@ export function contraCards(m: PersonMaterial): Contra[] {
   }
   return out;
 }
-/** G3(S4-r3 답): 단독 판정인데 근거가 측정-나의 강한 값(80 이상 · 20 이하)이면 「스스로 가장 뚜렷하게 답한 결」 — 조심할 주제로 깎지 않는다. */
-export const STRONG_SELF = 30;
-export const strongSelf = (j: Judgement) => j.kind === "solo" && j.lenses.length === 1 && j.lenses[0].lens === "measureSelf" && Math.abs(j.lenses[0].value - 50) >= STRONG_SELF;
+/** G3(S4-r3 답): 단독 판정인데 근거가 측정-나의 강한 값(뚜렷 구간 — 기운 쪽 80% 이상, leanBand)이면 「스스로 가장 뚜렷하게 답한 결」 — 조심할 주제로 깎지 않는다. */
+export const strongSelf = (j: Judgement) => j.kind === "solo" && j.lenses.length === 1 && j.lenses[0].lens === "measureSelf" && leanBand(j.lenses[0].value) === "clear";
 /** E2(S4 답): 조심할 주제 — 갈림 · 단독 판정 축, 측정-나가 가운데인 면(보류 셋은 그 차원으로도). 작가는 출처 단서 · 극단 표현 금지 · 컨설팅에서 단정 금지. */
 export type Careful = { readonly topic: string; readonly why: "갈림" | "한 시선만" | "측정 가운데"; readonly dims: readonly string[] };
 export function carefulTopics(m: PersonMaterial): Careful[] {
@@ -86,17 +86,17 @@ export function carefulTopics(m: PersonMaterial): Careful[] {
   return out;
 }
 
-/** K5: 대운 전환이 12개월 안이면 지금 대운의 끝과 다음 대운을 같은 무게로 묻는다(전환 날짜는 notes 사실 줄 그대로). */
+/** K5: 대운 전환이 12개월 안이면 지금 대운의 끝과 다음 대운을 비슷한 분량으로 묻는다(S5-E 답 N1 — 「같은 무게로」는 원고에 그대로 샜다)(전환 날짜는 notes 사실 줄 그대로). */
 export function dayunQuestions(m: PersonMaterial): string[] {
   const cur = m.cards.find(c => c.key.startsWith("dayun:") && c.basis.role === "current"), next = m.cards.find(c => c.key.startsWith("dayun:next:"));
   if (!cur) return [];
-  return next ? ["지금 대운이 끝나 가는 결과 곧 시작하는 다음 대운의 결은?(두 대운을 같은 무게로, 전환 날짜는 notes 그대로, 사건 단정 없이)"] : ["지금 대운의 결은?(다음 대운은 한 문장, 시기 단정 없이)"];
+  return next ? ["지금 대운이 끝나 가는 결과 곧 시작하는 다음 대운의 결은?(두 대운에 비슷한 분량, 전환 날짜는 notes 그대로, 사건 단정 없이)"] : ["지금 대운의 결은?(다음 대운은 한 문장, 시기 단정 없이)"];
 }
 /** K1 · K5 사실 줄: 결과지와 같은 오행 수 · 세기 순서, 대운 전환 날짜(엔진). F3(S5-B 답): 상대 시간(「약 N개월」) · 시 · 분은 넘기지 않는다 — 책은 계속 열람되고, 시각은 결과지 표에만. */
 export function myeongriNotes(m: PersonMaterial): string[] {
   const f = elementFacts(m.saju), out = [`사실: ${f.countLine}${f.tieLine ? ` — ${f.tieLine}` : ""}. ${f.strengthOrder}. 「가장 많다 · 가장 적다 · 없다」는 드러난 글자 수 그대로, 「가장 강하다」는 세기 순서 그대로 쓴다.`];
   const cur = m.cards.find(c => c.key.startsWith("dayun:") && c.basis.role === "current"), tr = cur?.basis.transition as { next: string; at: string | null; range: { earliestKst: string; latestKst: string } | null; daysLeft: number } | undefined;
-  if (cur && tr) out.push(`사실: 지금 대운은 ${tr.at ? koDate(tr.at) : `${koDate(tr.range!.earliestKst)}~${koDate(tr.range!.latestKst, false)} 사이`}에 끝나고 다음 대운이 시작한다(엔진 계산). 두 대운을 같은 무게로 다룬다.`);
+  if (cur && tr) out.push(`사실: 지금 대운은 ${tr.at ? koDate(tr.at) : `${koDate(tr.range!.earliestKst)}~${koDate(tr.range!.latestKst, false)} 사이`}에 끝나고 다음 대운이 시작한다(엔진 계산). 두 대운에 비슷한 분량을 쓴다.`);
   return out;
 }
 

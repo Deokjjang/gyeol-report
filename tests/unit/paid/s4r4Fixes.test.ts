@@ -92,7 +92,7 @@ describe("K5 대운 전환", () => {
     expect(dy.ok && dy.transition?.at).toBe("2027-05-10T12:10:00+09:00");
     const cur = P4.cards.find(c => c.key === "dayun:己未")!, next = P4.cards.find(c => c.key === "dayun:next:庚申")!;
     expect(next.salience).toBe(cur.salience);
-    expect(plans[3].find(ch => ch.id === "myeongri")!.questions.join(" ")).toContain("두 대운을 같은 무게로");
+    expect(plans[3].find(ch => ch.id === "myeongri")!.questions.join(" ")).toContain("두 대운에 비슷한 분량");
     // F3(S5-B 답): 작가 notes에는 날짜만(시 · 분 · 상대 시간 없음) — 시각은 결과지 표에만.
     expect(plans[3].find(ch => ch.id === "myeongri")!.notes.join(" ")).toContain("2027년 5월 10일에 끝나고");
     expect(plans[3].find(ch => ch.id === "myeongri")!.notes.join(" ")).not.toMatch(/12:10|기준일|약 \d+개월/);

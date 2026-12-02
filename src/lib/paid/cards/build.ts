@@ -11,11 +11,13 @@ import type { ZiweiChart } from "@/lib/ziwei/types";
 import { PALACE_NAMES, STAR_NAMES } from "@/lib/ziwei/ids";
 import { plainGrade } from "@/lib/brief/cards/features";
 import { FACET_TEXT, FACET_IDS, WORDS, type FacetId } from "../measure/snapshot";
-import type { MeasureReading } from "../measure/read";
+import { leanBand, poleOf, type MeasureReading } from "../measure/read";
 import type { Area, CardDraft, CardScene, Strength } from "./types";
 import { withJosa } from "../josa";
 import MEASURE_LINES from "@/data/paid/measure-lines.json";
 
+/** S5-E 답 1장 3: 형제궁은 궁 이름(「형제궁」)만 그대로 두고, 작가에게 넘기는 쉬운 뜻에서 「형제」를 뺀다(고객에게 형제가 있는지는 입력에 없다). 자미 DB · ids는 그대로. */
+export const palaceEasy = (id: string, easy: string): string => (id === "hyeongje" ? easy.replace(/^형제와 /, "") : easy);
 const AREA_OF: Readonly<Partial<Record<Domain, Area>>> = { work: "work", money: "money", love: "love", relationships: "rel", alone: "mind" };
 const anyScene = (s: { requires: { relationship: string; children: string; job: string } }) => s.requires.relationship === "any" && s.requires.children === "any" && s.requires.job === "any";
 function scenesOf(scenes: Readonly<Partial<Record<Domain, readonly (SceneItem | { text: string; broad: string; requires: SceneItem["requires"] })[]>>>): Partial<Record<Area, CardScene[]>> {
@@ -92,7 +94,7 @@ export function ziweiDrafts(chart: ZiweiChart, zk: ZiweiKnowledge, version: stri
     const e = zk.mutagens.get(mu.mutagen), p = zk.palaces.get(mu.palace);
     if (!e) continue;
     out.push({
-      lens: "ziwei", key: `zw:mutagen:${mu.mutagen}:${mu.palace}`, name: `${e.easyName} · ${p?.easyName ?? PALACE_NAMES[mu.palace].ko}`,
+      lens: "ziwei", key: `zw:mutagen:${mu.mutagen}:${mu.palace}`, name: `${e.easyName} · ${p?.easyName ? palaceEasy(mu.palace, p.easyName) : PALACE_NAMES[mu.palace].ko}`,
       where: `태어난 해의 ${withJosa(e.easyName, "이/가")} ${PALACE_NAMES[mu.palace].ko}(${STAR_NAMES[mu.star].ko})에`, basis: { mutagen: mu.mutagen, star: mu.star, palace: mu.palace, schoolVariant: mu.schoolVariant },
       tags: {}, strength: "medium", salience: 1.5, meaning: e.meaning, image: e.image, good: [e.forYou.base, ...e.strengths].slice(0, 3), overuse: [...e.overuse].slice(0, 2),
       scenes: {}, source: { db: "knowledge-v5/ziwei", version },
@@ -116,14 +118,17 @@ export function mbtiDrafts(type: string, k: Knowledge, version: string): CardDra
 }
 
 // ── 측정 ────────────────────────────────────────────
-/** 40~59는 어느 쪽도 아닌 「가운데」(S3 답 A — 카드 · 판정 모두). */
-export const isMidPct = (pct: number) => pct >= 40 && pct <= 59;
-const sideText = (f: FacetId, pct: number) => (isMidPct(pct) ? "가운데" : `${pct >= 60 ? FACET_TEXT[f].high : FACET_TEXT[f].low} 쪽`);
+/** 균형(기운 쪽 59% 이하 = 41~59)은 어느 쪽도 아닌 「가운데」(S3 답 A — 카드 · 판정 모두). 구간은 measure/read.ts leanBand 하나(REDESIGN-03 v4 · S5-E 답 N5). */
+export const isMidPct = (pct: number) => leanBand(pct) === "balance";
+const sideText = (f: FacetId, pct: number) => (isMidPct(pct) ? "가운데" : `${poleOf(pct) === "+" ? FACET_TEXT[f].high : FACET_TEXT[f].low} 쪽`);
 
 type MapText = { readonly text: string; readonly from: string } | null;
 const MAPS = (MEASURE_LINES as unknown as { maps: { attach: Record<string, { name: string; self: MapText; others: MapText; differ: MapText }>; focus: Record<string, { name: string; text: MapText }>; middle: { attach: string; focus: string; attachOthers: string } } }).maps;
-/** K6(S4-r4 답): 지도 유형은 극 기준 — 60 이상만 「높음」. 가운데(40~59)는 높음이 아니다((가운데, 80) = 수비형 쪽). 무료 attachment() · focusType()도 지금 같은 규칙(REDESIGN-03 2.2 v3 — mirror/02 0fe36889, S5-E 경계 시험 24/24 같음). */
-const HIGH = (x: number) => x >= 60;
+/**
+ * K6(S4-r4 답): 지도 유형은 극 기준 — H(60 이상)만 「높음」. M(41~59)은 높음이 아니다((가운데, 80) = 수비형 쪽).
+ * REDESIGN-03 v4 2.2: H 60 이상 · L 40 이하 · M 41~59(leanBand). v3까지는 L이 39 이하였다 — 무료 attachment() · focusType()은 무료 창이 v4로 맞춘다(S5-E 경계 시험은 v3 기준 24/24 같음).
+ */
+const HIGH = (x: number) => poleOf(x) === "+";
 const attachKey = (c: number, d: number) => (HIGH(c) ? (HIGH(d) ? "fearful" : "anxious") : HIGH(d) ? "avoidant" : "secure");
 const focusKey = (g: number, k: number) => (HIGH(g) ? (HIGH(k) ? "allround" : "aggressive") : HIGH(k) ? "defensive" : "easygoing");
 /** D6 바로잡음(S5-A 답): 가까운 관계 4유형 이름은 뱅크 이름 그대로(안정형 · 불안형 · 회피형 · 불안-회피형, 무료 REDESIGN-03 2.2). 이름은 근거(확인 · 거리 값)와 함께 — 이름만 선 문장은 쓰지 않는다. */
@@ -175,9 +180,10 @@ export function measureDrafts(r: MeasureReading, selfWords: readonly number[], f
     .sort((a, b) => Math.abs(r.facets[b].self!.pct - 50) - Math.abs(r.facets[a].self!.pct - 50)).slice(0, MEASURE_SELF_MAX - 2);
   const self: CardDraft[] = selfFacets.map(f => facetCard(f, r.facets[f].self!.pct, "measureSelf"));
   self.push(...mapDrafts(r, src).self);
-  if (selfWords.length) self.push({ lens: "measureSelf", key: "words:self", name: `내가 고른 단어: ${selfWords.map(i => WORDS[i]).join(" · ")}`, where: "스스로 고른 단어 셋", basis: { words: selfWords }, tags: {}, strength: "weak", salience: 0.8, meaning: "", image: null, good: [], overuse: [], scenes: {}, source: src });
+  // S5-E 답 N2: 단어는 「」로 감싸 넘긴다(관형형 낱말 뒤에 조사를 바로 붙인 「카리스마 있는이에요」를 막는다 — 지침 「단어는 「」 그대로」 · C24).
+  if (selfWords.length) self.push({ lens: "measureSelf", key: "words:self", name: `내가 고른 단어: ${selfWords.map(i => `「${WORDS[i]}」`).join(" · ")}`, where: "스스로 고른 단어 셋", basis: { words: selfWords }, tags: {}, strength: "weak", salience: 0.8, meaning: "", image: null, good: [], overuse: [], scenes: {}, source: src });
   const others: CardDraft[] = FACET_IDS.filter(f => r.facets[f].gap).map(f => facetCard(f, r.facets[f].others!.pct, "measureOthers", { selfPct: r.facets[f].self!.pct, gap: r.facets[f].gap }));
   others.push(...mapDrafts(r, src).others);
-  if (friendWords.length && r.people > 0) others.push({ lens: "measureOthers", key: "words:friends", name: `친구들이 고른 단어: ${friendWords.slice(0, 3).map(w => `${WORDS[w.word]}(${w.count})`).join(" · ")}`, where: `친구 ${r.people}명이 고른 단어`, basis: { words: friendWords }, tags: {}, strength: "weak", salience: 0.9, meaning: "", image: null, good: [], overuse: [], scenes: {}, source: src });
+  if (friendWords.length && r.people > 0) others.push({ lens: "measureOthers", key: "words:friends", name: `친구들이 고른 단어: ${friendWords.slice(0, 3).map(w => `「${WORDS[w.word]}」 ${w.count}명`).join(" · ")}`, where: `친구 ${r.people}명이 고른 단어`, basis: { words: friendWords }, tags: {}, strength: "weak", salience: 0.9, meaning: "", image: null, good: [], overuse: [], scenes: {}, source: src });
   return { self, others };
 }

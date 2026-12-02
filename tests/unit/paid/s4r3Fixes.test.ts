@@ -77,7 +77,9 @@ describe("G3 단독 · 측정-나 강한 값", () => {
     expect(carefulTopics(m).some(t => t.topic === "추진")).toBe(false);
     const w = JSON.stringify(buildWriterInput(m, plans[P4], { useDraft: false }).payload);
     expect(w).toContain("스스로 가장 뚜렷하게 답한 결(93%)");
-    expect(PAID_WRITER_SYSTEM).toContain("「단정하지 않는 게 좋아요」");
+    // S5-E 답 N1: 깎는 말의 예시를 고객 문장 꼴로 두지 않는다(그대로 옮겨 적힐 수 있다) — 지시형만.
+    expect(PAID_WRITER_SYSTEM).toContain("단정을 피하라는 말이나 참고로만 보라는 말을 덧붙여 깎지 않는다");
+    expect(PAID_WRITER_SYSTEM).not.toContain("「단정하지 않는 게 좋아요」");
   });
   it("측정이 아닌 단독 · 약한 측정 단독은 그대로 조심할 주제", () => {
     for (const m of mats) for (const j of m.judgements.filter(x => x.kind === "solo" && !strongSelf(x))) expect(carefulTopics(m).some(t => t.topic === j.axisName)).toBe(true);

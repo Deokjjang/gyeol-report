@@ -24,11 +24,12 @@ import { getTenGod } from "@/lib/saju/tenGods";
 import type { EarthlyBranch, HeavenlyStem } from "@/lib/saju/types";
 import { FACET_TEXT, type FacetId } from "../measure/snapshot";
 import { assemblePerson, dayunDrafts, genderScenes, type PersonMaterial } from "../assemble";
+import { palaceEasy } from "../cards/build";
 import type { Area, CardDraft, PaidCard } from "../cards/types";
 import { withScenePlaces, type ChapterPlan } from "../edit";
 import { loadPaidKnowledge } from "../knowledge";
 import type { PaidPerson } from "../people";
-import { dayunOf } from "../sheet";
+import { cycleSpan, cycleStartKo, dayunOf } from "../sheet";
 import { GROUP_GODS, GROUP_KO, TEN_GOD_KO } from "./common";
 import { josa, withJosa } from "../josa";
 import { koDate } from "../textChecks";
@@ -65,7 +66,8 @@ function incoming(m: PersonMaterial, position: "annual" | "monthly", pillar: Pil
 
 // ── H1(S5-C2 답): 달 · 해의 「나에게 걸리는 것」 뜻 줄 ───────────
 /** 궁위 영역(연 · 월 · 일 · 시주)과 관계 뜻 — 답 2장 H1 세부 그대로. 합 · 충은 좋다 · 나쁘다가 아니라 그 자리가 묶이는지 · 흔들리는지다. */
-const POS_AREA: Readonly<Record<string, string>> = { year: "집안 · 윗사람 · 바깥 평판", month: "일터 · 사회 · 형제", day: "나 · 배우자", hour: "자녀 · 후배 · 앞날" };
+// S5-E 답 1장 3: 고객에게 형제가 있는지는 입력에 없다 → 작가에게 넘기는 영역 말에서 「형제」를 뺀다(월주 = 일터 · 사회, 비겁 = 동료 · 친구). 자미 형제궁은 궁 이름 그대로.
+const POS_AREA: Readonly<Record<string, string>> = { year: "집안 · 윗사람 · 바깥 평판", month: "일터 · 사회", day: "나 · 배우자", hour: "자녀 · 후배 · 앞날" };
 const REL_MEANING: Readonly<Record<string, string>> = { STEM_HAP: "묶임 · 끌림", YUKHAP: "묶임 · 끌림", SAMHAP: "묶임 · 끌림", BANGHAP: "묶임 · 끌림", CHUNG: "흔들림 · 이동 · 바뀜", STEM_CHUNG: "흔들림 · 이동 · 바뀜", HYEONG: "마찰 · 조정", HAE: "서운함 · 틈", PA: "계획 어긋남", WONJIN: "미묘한 불편" };
 const KIND_RANK: Readonly<Record<string, number>> = { CHUNG: 0, STEM_CHUNG: 0, STEM_HAP: 1, YUKHAP: 1, SAMHAP: 1, BANGHAP: 1, HYEONG: 2, HAE: 3, PA: 4, WONJIN: 5 };
 const POS_RANK: Readonly<Record<string, number>> = { day: 0, month: 1, year: 2, hour: 3 };
@@ -84,9 +86,9 @@ function relLines(rels: readonly Rel[], timeKnown: boolean, seen: Set<string>): 
   return { lines: picked.map(({ r }) => `원국 관계: ${r.positions.map(p => POS_KO[p]).join("·")} · ${REL_KO[r.kind] ?? r.kind}`), positions: [...new Set(picked.flatMap(({ r }) => r.positions))] };
 }
 /** S5-C3 답 2-2: 달 · 해에 쓰는 영역 하나 — 천간 십성 묶음별 후보(답 표). */
-const GROUP_PICK_AREA: Readonly<Record<string, readonly [string, string]>> = { WEALTH: ["돈", "일터"], OFFICER: ["일터", "윗사람"], OUTPUT: ["표현", "후배"], RESOURCE: ["배움", "윗사람"], PEER: ["동료", "형제"] };
+const GROUP_PICK_AREA: Readonly<Record<string, readonly [string, string]>> = { WEALTH: ["돈", "일터"], OFFICER: ["일터", "윗사람"], OUTPUT: ["표현", "후배"], RESOURCE: ["배움", "윗사람"], PEER: ["동료", "친구"] };
 /**
- * 영역 고르기: 바로 앞 달 · 해와 같은 영역은 피하고(이웃끼리 돌림), 남은 후보 가운데 그 달 · 해 원국 관계 자리의 궁위 뜻에 든 말(월주 → 일터 · 형제, 연주 → 윗사람, 시주 → 후배)을 먼저,
+ * 영역 고르기: 바로 앞 달 · 해와 같은 영역은 피하고(이웃끼리 돌림), 남은 후보 가운데 그 달 · 해 원국 관계 자리의 궁위 뜻에 든 말(월주 → 일터, 연주 → 윗사람, 시주 → 후배)을 먼저,
  * 그다음 덜 쓴 것. 줄: 「영역: 일터(이 달 천간 편재 · 재성)」.
  */
 function areaPicker(unit: "달" | "해") {
@@ -103,7 +105,7 @@ function areaPicker(unit: "달" | "해") {
 /** 내 결: 십성 묶음 ↔ 측정 면(답 2장 H1 세부). */
 const GROUP_FACETS: Readonly<Record<string, readonly FacetId[]>> = { PEER: ["lead", "drive", "guard"], OUTPUT: ["emo", "imag", "mood"], WEALTH: ["gain", "guard", "plan"], OFFICER: ["worry", "plan", "trust"], RESOURCE: ["inq", "sense"] };
 /**
- * 그 달 · 해 천간 십성(없으면 지지 본기) 묶음의 측정 면 가운데 스스로 답한 값이 가장 뚜렷한 극(가운데 40~59는 뺌).
+ * 그 달 · 해 천간 십성(없으면 지지 본기) 묶음의 측정 면 가운데 스스로 답한 값이 가장 뚜렷한 극(가운데 41~59는 뺌 — leanBand).
  * 같은 묶음이 다시 나오면 다음으로 뚜렷한 면으로 돌린다(같은 결 문장이 달마다 되풀이되지 않게 — H2와 함께).
  */
 function grainPicker(m: PersonMaterial) {
@@ -134,7 +136,7 @@ const firstSentence = (t: string | undefined) => (t ?? "").split(/(?<=[.!?])\s+/
 const MUT_WORD: Readonly<Record<string, string>> = { rok: "순조 · 재물", gwon: "힘 · 주도", gwa: "이름 · 평판", gi: "마음이 묶임 · 공들임" };
 function ziweiLines(head: string, palace: PalaceId, mutagens: readonly { mutagen: MutagenId; star: string; palace: PalaceId }[]): string[] {
   const zk = loadZiweiKnowledge();
-  const pal = (id: PalaceId) => { const e = zk.palaces.get(id); return `${PALACE_NAMES[id].ko}(${e?.easyName ?? PALACE_NAMES[id].easy} — ${e?.oneLiner ?? ""})`; };
+  const pal = (id: PalaceId) => { const e = zk.palaces.get(id); return `${PALACE_NAMES[id].ko}(${palaceEasy(id, e?.easyName ?? PALACE_NAMES[id].easy)} — ${e?.oneLiner ?? ""})`; };
   const mut = (id: MutagenId) => { const e = zk.mutagens.get(id); return `${MUT_KO[id]}(${MUT_WORD[id]} — ${e?.oneLiner ?? ""})`; };
   return [`궁 뜻: ${head} ${pal(palace)}`, ...mutagens.map(x => `사화 → 궁: ${MUT_KO[x.mutagen]} ${STAR_NAMES[x.star as keyof typeof STAR_NAMES].ko} → ${PALACE_NAMES[x.palace].ko} — 궁 뜻 ${pal(x.palace)} × 사화 뜻 ${mut(x.mutagen)}`)];
 }
@@ -146,12 +148,13 @@ ${(["year", "month", "day", "hour"] as const).map(p => `  | ${POS_KO[p]} | ${POS
 /** 달 · 해 장 공통 지침(두 책 addendum 끝에 붙인다). */
 const UNIT_RULES = (u: "달" | "해") => `
 - ${u} 장의 재료는 카드 lines다: 원국 관계 > 영역 > 내 결 > 대운 겹침 > 그림 순으로 무게를 둔다. 그림(계절 · 자연)은 한 문장까지만 쓰고, 십성 일반론으로 채우지 않는다. 줄 이름(「원국 관계:」「영역:」「내 결:」)은 옮기지 않고 뜻을 문장으로 풀어 쓴다.
-- 원국 관계 줄은 자리 · 관계 이름뿐이다(「월주 · 충」). 자리 · 관계의 뜻은 아래 표로 읽고, 그 ${u}에 쓰는 영역은 「영역」 줄의 하나다 — 「일터 · 사회 · 형제 자리」「나와 배우자 자리」처럼 궁위 뜻을 한꺼번에 늘어놓지 않는다(책 전체 1번까지).
+- 원국 관계 줄은 자리 · 관계 이름뿐이다(「월주 · 충」). 자리 · 관계의 뜻은 아래 표로 읽고, 그 ${u}에 쓰는 영역은 「영역」 줄의 하나다 — 궁위 뜻을 한꺼번에 늘어놓지 않는다(자리 하나에 뜻 여럿을 잇는 나열은 책 전체 1번까지).
 ${POS_TABLE}
 - 원국 관계(합 · 충 · 형 · 해 · 파 · 원진)는 이 ${u}에 어느 자리가 묶이거나 흔들리기 쉬운지의 근거로만 쓴다. 합은 좋고 충은 나쁘다고 쓰지 않고, 성격을 말하는 근거로 쓰지 않는다. 「합은 좋은 일, 충은 나쁜 일이라는 뜻이 아니에요」 같은 해명은 책 전체 1번까지 — 처음 원국 관계를 말하는 곳(세운은 2장)에서 한 번만.
 - 내 결 줄은 측정 사실이다(「계획 87%(계획대로)」). 라벨로 말하지 말고 그 ${u}의 행동으로 보여 준다(「~결이 뚜렷한 당신」「~결이 뚜렷하다고 답했어요」는 책 전체 3번까지). 숫자(%)는 쓰지 않는다.
 - 대운 겹침 줄은 사실이다. 「10년 흐름의 결이 이 ${u}에 한 번 더 겹쳐요」 같은 문장은 책 전체 1번까지 — 그 밖의 ${u}에는 겹치는 십성이 이 ${u}에 무엇을 하는지로 쓴다.
-- 해 볼 것은 그 ${u}의 근거(원국 관계 · 영역 · 내 결 · 십성) 하나를 같은 절 안에서 이어 쓴다. 일찍 자기 · 물 마시기 · 걷기 · 햇볕 쬐기처럼 누구에게나 맞는 생활 팁은 쓰지 않는다.
+${u === "달" ? `- 달 장은 소제목 둘로 쓴다: 본문 소제목 하나(그 달의 결을 내용으로 — 「### ~한 달」) + 「### 해 볼 것: …」 하나. 본문을 소제목 없이 해 볼 것만 두지 않는다.
+` : ""}- 해 볼 것은 그 ${u}의 근거(원국 관계 · 영역 · 내 결 · 십성) 하나를 같은 절 안에서 이어 쓴다. 일찍 자기 · 물 마시기 · 걷기 · 햇볕 쬐기처럼 누구에게나 맞는 생활 팁은 쓰지 않는다.
 - 장면은 「~하는 날이 와요」「~할 때가 오기 쉬워요」처럼 가능성으로 쓴다. 앞날의 장면을 사실로 못 박지 않는다(「정리한 사람은 당신이에요」처럼 쓰지 않는다).
 - ${u === "달" ? "앞달과 견주는 문장(「앞달이 ~였다면」「앞달과 달리」)" : "앞 해와 견주는 문장(「앞 해가 ~였다면」「앞 해와 달리」)"}으로 열지 않는다(책 전체 2번까지). 여는 꼴은 장 notes대로.
 - notes에 「같은 십성」 줄이 있으면 그 십성 풀이는 앞 ${u}에서 이미 했다 — 그 줄의 문장 · 구절을 다시 쓰지 않고 이 ${u}의 원국 관계 · 영역 · 내 결 중심으로 쓴다.
@@ -287,7 +290,10 @@ export function majorBook(person: PaidPerson, asOf: string, kv: string): Timelin
   const m: PersonMaterial = { ...base, cards, judgements: [] };
   const tr = dy.transition;
   // F3(S5-B 답): 상대 시간 · 시 · 분 없이 날짜만(시각은 결과지 표에만).
-  const trLine = tr ? `사실: 지금 대운 ${withJosa(GANJI_KO(dy.current.ganji), "은/는")} ${tr.at ? koDate(tr.at) : `${koDate(tr.range!.earliestKst)}~${koDate(tr.range!.latestKst, false)} 사이`}에 끝나고 ${GANJI_KO(tr.next.ganji)} 대운이 시작한다(엔진) — 두 대운을 같은 무게로.` : next ? `사실: 다음 대운 ${withJosa(GANJI_KO(String(next.basis.ganji)), "은/는")} ${String(next.basis.startYear)}년에 시작한다.` : "";
+  // S5-E 답 N1: 사실 줄과 지시를 나눈다 — 결과지 표(facts)에는 사실만, 지시는 작가가 옮겨 적을 수 없는 꼴(「비슷한 분량을 쓴다」)로 notes에만.
+  // N4: 다음 대운 시작은 엔진 startYear가 아니라 전환 연 · 월.
+  const trFact = tr ? `지금 대운 ${withJosa(GANJI_KO(dy.current.ganji), "은/는")} ${tr.at ? koDate(tr.at) : `${koDate(tr.range!.earliestKst)}~${koDate(tr.range!.latestKst, false)} 사이`}에 끝나고 ${GANJI_KO(tr.next.ganji)} 대운이 시작한다(엔진)` : next && dy.next ? `다음 대운 ${withJosa(GANJI_KO(String(next.basis.ganji)), "은/는")} ${cycleStartKo(dy.next)}에 시작한다` : "";
+  const trLine = trFact ? `사실: ${trFact}.${tr ? " 두 대운에 비슷한 분량을 쓴다." : ""}` : "";
   const plan: ChapterPlan[] = [];
   let n = 1;
   plan.push({ n: n++, id: "summary", title: "한눈에 보는 10년", questions: ["한 줄로 말하면 앞으로 10년은 어떤 흐름인가?(`[결론]` 줄 하나만)"], parts: [refOf(cur), ...(next ? [refOf(next)] : [])], judgements: [], notes: trLine ? [trLine] : [] });
@@ -306,11 +312,11 @@ export function majorBook(person: PaidPerson, asOf: string, kv: string): Timelin
     if (parts.length) plan.push({ n: n++, id: `consult-${pair.join("-")}`, title: `10년 설계 — ${pair.map(a => AREA_KO[a]).join(" · ")}`, questions: pair.map(a => `${AREA_KO[a]}에서 10년을 어떻게 설계하면 되나?(절 하나에 영역 하나, 지금 대운의 끝과 다음 대운을 이어서, 날짜 · 사건 단정 없이)`), parts, judgements: [], notes: ["근거 설명은 앞 장에서 끝났다. 장면과 행동만."] });
   }
   const table = yearCards.map(yc => ({ 해: String(yc.basis.year), 세운: GANJI_KO(String(yc.basis.ganji)), 천간: TEN_GOD_KO[String(yc.basis.tenGod)], 지지: TEN_GOD_KO[String(yc.basis.branchTenGod)], 대운: yc.basis.dayun ? String(yc.basis.dayunCell) : "—", 전환: yc.basis.shift ? `${GANJI_KO(String(yc.basis.shift))} 시작` : "" }));
-  const facts = ["| 해 | 세운 | 천간 십성 | 지지 본기 십성 | 대운 | 전환 |", "| --- | --- | --- | --- | --- | --- |", ...table.map(r => `| ${r.해} | ${r.세운} | ${r.천간} | ${r.지지} | ${r.대운} | ${r.전환} |`), "", ...(trLine ? [`- ${trLine.replace(/^사실: /, "")}`] : []), ...(tr?.at ? [`- 대운 전환(엔진 계산 시각): ${GANJI_KO(dy.current.ganji)} → ${GANJI_KO(tr.next.ganji)}, ${tr.at.slice(0, 16).replace("T", " ")}`] : []), `- 대운: ${dy.cycles.slice(0, 8).map(c => `${GANJI_KO(c.ganji)} ${c.startYear}~${c.endYear}`).join(" · ")}`];
+  const facts = ["| 해 | 세운 | 천간 십성 | 지지 본기 십성 | 대운 | 전환 |", "| --- | --- | --- | --- | --- | --- |", ...table.map(r => `| ${r.해} | ${r.세운} | ${r.천간} | ${r.지지} | ${r.대운} | ${r.전환} |`), "", ...(trFact ? [`- ${trFact}.`] : []), ...(tr?.at ? [`- 대운 전환(엔진 계산 시각): ${GANJI_KO(dy.current.ganji)} → ${GANJI_KO(tr.next.ganji)}, ${tr.at.slice(0, 16).replace("T", " ")}`] : []), `- 대운: ${dy.cycles.slice(0, 8).map(c => `${GANJI_KO(c.ganji)} ${cycleSpan(dy.cycles, c)}`).join(" · ")}`];
   const addendum = `
 # 이 책: 대운(10년 설계)
 - 14해(올해 앞 3해 · 올해 · 뒤 10해)와 대운 전환 날짜는 카드 · notes 그대로 쓴다(엔진).
 - 사건 · 날짜를 확정하지 않는다(결혼 · 이직 · 병 · 이사). 「~하기 쉬운 해」처럼 결로 쓴다.
-- 대운이 곧 바뀌면 지금 대운의 끝과 다음 대운을 같은 무게로 쓴다.${UNIT_RULES("해")}`;
+- 대운이 곧 바뀌면 지금 대운의 끝과 다음 대운에 비슷한 분량을 쓴다.${UNIT_RULES("해")}`;
   return { product: "major_fortune", m, plan: withScenePlaces(plan), addendum, facts, table };
 }

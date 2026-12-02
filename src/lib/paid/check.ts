@@ -12,6 +12,7 @@
  * · C29 달 · 해 사이 같은 구절 8자 이상(H2) · C30 해석을 독자에게 넘기는 말(H4) · C31 근거 없는 생활 팁 책 전체 3개 이상(H5) · C32 합 · 충 좋다 · 나쁘다 단정 · 성격 근거(꼭 지킬 것). 모두 후보만.
  * S5-C3 답: C2 해 장에 그 해가 속한 대운 카드(이름 · 근거만, brief — 불러도 되고 카드 사용 횟수에는 안 셈) · C6 자미 궁 쉬운 이름(「형제와 곁의 동료」)은 가족 전제가 아님 · C22 예외 「작고 확실한」 · C32 부정문(「~라는 뜻이 아니고」) 뺌
  * · C33 책 전체 횟수 상한(「결이 뚜렷」 3 · 궁위 나열 1 · 「10년 흐름 … 겹쳐」 1 · 「~나쁘다는 뜻이 아니」 해명 1) · C34 달 · 해 장 해 볼 것이 그 장 근거에 이어지지 않음. 모두 후보만.
+ * S5-E 답: C24에 관형형 낱말 + 조사(「카리스마 있는이에요」 — N2, 차단 갈래) · C35 본문 소제목 없는 달 장(1장 4) · C36 지침 · 노트 원문 12자 이상 되풀이(N1, opts.guidance가 있을 때). C35 · C36은 후보만.
  * 차단 갈래(S5-B 답 3-2): C8 엔진 대조 · C14 사실 · C21 성별 · C24 조사 · C25 확실한 결 반대 — 걸리면 다음 권을 부르지 않는다(BLOCKING_IDS).
  * 판정 컨설팅 재사용(S4-r3 답 G1): id 표시 · 그 판정 카드 인용 · 핵심어(극 이름 · 카드 이름, judgeWords.ts)가 나온 컨설팅 장을 합쳐 2곳까지. C9 깨진 문장 · C10 구조(장 · 결론 줄 · 빈 장) · C11 카드 재사용(컨설팅 2곳 · 책 3번 · 같은 장면/근거 문장 되풀이) · 판정 재사용(설명 1곳 · 컨설팅 2곳, 1장 한 줄은 세지 않음). S1 문체 수치(기록만).
  */
@@ -25,7 +26,7 @@ import type { PersonMaterial } from "./assemble";
 import type { ChapterPlan } from "./edit";
 import { judgementCardIds, judgementMatcher } from "./judgeWords";
 import { FACET_IDS } from "./measure/snapshot";
-import { BASIS_WORD, C22_OK, contraHit, DELEGATE, firmContra, ganjiJosaErrors, GENERIC_TIP, GENERIC_TIP_MAX, JUDGE_HEADING, LIMIT_PATTERNS, limitCounts, REL_NEGATED, REL_VALUE, repeats, samePhrases, SCORE_WORD, THIRD_PERSON, timeWordHits, tryLinked } from "./textChecks";
+import { adnominalJosaErrors, BASIS_WORD, C22_OK, contraHit, DELEGATE, echoIndex, firmContra, ganjiJosaErrors, guidanceEcho, type GuidanceSources, monthWithoutBodyHeading, GENERIC_TIP, GENERIC_TIP_MAX, JUDGE_HEADING, LIMIT_PATTERNS, limitCounts, REL_NEGATED, REL_VALUE, repeats, samePhrases, SCORE_WORD, THIRD_PERSON, timeWordHits, tryLinked } from "./textChecks";
 
 export type Paragraph = { readonly text: string; readonly cards: readonly string[]; readonly judgements: readonly string[]; readonly conclusion: boolean };
 export type ParsedChapter = { readonly n: number; readonly title: string; readonly paragraphs: readonly Paragraph[] };
@@ -154,8 +155,10 @@ const PALACE_EASY = Object.values(PALACE_NAMES).map(p => p.easy).filter(e => /�
 const FACT_SENT = /(친구들(이|은|도)|스스로(는)?|당신(이|은) 직접)[^.?!]{0,40}(골랐|고른|답했|답한|매겼|매긴|찍었|찍은|봤어요|봤습니다)/;
 const SRC_WORDS = /(스스로|직접 답한|친구들|MBTI|[EI][NS][TF][JP]|명리|자미두수|사주)/g;
 
-export function checkBook(raw: string, m: PersonMaterial, plan: readonly ChapterPlan[]): CheckResult {
+/** opts.guidance: 작가가 받은 지침 · 노트 원문 줄(textChecks.guidanceSources) — 있으면 C36(지침 되풀이, 후보)을 본다. */
+export function checkBook(raw: string, m: PersonMaterial, plan: readonly ChapterPlan[], opts: { readonly guidance?: GuidanceSources } = {}): CheckResult {
   const chapters = parseManuscript(raw), flags: Flag[] = [];
+  const echo = opts.guidance ? echoIndex(opts.guidance) : null;
   const add = (id: string, ch: number, p: number, text: string, detail: string) => flags.push({ id, chapter: ch, paragraph: p, text: text.slice(0, 160), detail });
   const cardById = new Map(m.cards.map(c => [c.id, c]));
   const timeKnown = m.time.precision === "exact";
@@ -259,6 +262,7 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
         if (REL_VALUE.test(s) && !REL_NEGATED.test(s)) where("C32", `합 · 충을 좋다 · 나쁘다로 · 성격 근거로 「${s.match(REL_VALUE)![0]}」: ${s}`);
         if (periodBook && /확실/.test(s.replace(C22_OK, ""))) where("C22", `시기 책에서 「확실」(「두 체계가 같은 곳을 가리키는 해」로): ${s}`);
         for (const e of ganjiJosaErrors(s)) where("C24", `간지 조사 「${e}」: ${s}`);
+        for (const e of adnominalJosaErrors(s)) where("C24", `관형형 조사 「${e}」: ${s}`);
         { const h = contraHit(s, fc); if (h) where("C25", `확실한 결(${h.fc.topic}: ${h.fc.firm})의 반대 극 「${h.word}」: ${s}`); }
         for (const t of timeWordHits(s)) where("C6", `F3 ${t}: ${s}`);
         const b = brokenSentence(s); if (b) where("C9", `${b.kind}: ${s}`);
@@ -291,7 +295,11 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
     if (tips.length > GENERIC_TIP_MAX) for (const t of tips) add("C31", t.n, 0, t.s, `근거 없는 생활 팁 ${tips.length}개(책 전체 ${GENERIC_TIP_MAX}개까지): ${t.s}`);
     // S5-C3 답 0장 · 2-5 · C34(후보): 해 볼 것 절이 같은 장의 근거에 이어지지 않음(절 전체 · 같은 장 근거 말까지 본다).
     const secs = raw.split(/\n(?=## \d+\. )/);
-    for (const u of units) { const r = secs.find(s => s.startsWith(`## ${u.n}. `)); if (r && tryLinked(r) === false) add("C34", u.n, 0, "", "해 볼 것이 이 장의 근거(원국 관계 · 영역 · 내 결 · 십성)에 이어지지 않음"); } }
+    for (const u of units) { const r = secs.find(s => s.startsWith(`## ${u.n}. `)); if (r && tryLinked(r) === false) add("C34", u.n, 0, "", "해 볼 것이 이 장의 근거(원국 관계 · 영역 · 내 결 · 십성)에 이어지지 않음"); }
+    // S5-E 답 1장 4 · C35(후보): 달 장은 본문 소제목 하나 + 해 볼 것 — 본문 소제목이 없는 달 장.
+    chapters.forEach((c, i) => { if (!/^month-/.test(plan[i]?.id ?? "")) return; const r = secs.find(s => s.startsWith(`## ${c.n}. `)); if (r && monthWithoutBodyHeading(r)) add("C35", c.n, 0, "", "달 장에 본문 소제목이 없음(해 볼 것 소제목만)"); }); }
+  // S5-E 답 N1 · C36(후보): 지침 · 노트 원문과 ECHO_MIN자(띄어쓰기 · 문장부호 빼고) 이상 같은 구절.
+  if (echo) for (const c of chapters) c.paragraphs.forEach((p, pi) => { for (const ph of guidanceEcho(p.text, echo)) add("C36", c.n, pi + 1, p.text, `지침 · 노트 원문 되풀이 「${ph}」`); });
   // S5-C3 답 1장 · 2-2 · C33(후보): 책 전체 횟수 상한.
   { const n = limitCounts(raw); for (const p of LIMIT_PATTERNS) if (n[p.name] > p.max) add("C33", 0, 0, "", `「${p.name}」 책 전체 ${n[p.name]}번(${p.max}번까지)`); }
   // G4 · C28: 소제목에 판정 이름 · 번호.

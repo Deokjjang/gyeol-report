@@ -8,6 +8,7 @@
 import type { PersonMaterial } from "./assemble";
 import { JUDGE_WORDS } from "./judgeWords";
 import { josa, type JosaPair } from "./josa";
+import { WORDS } from "./measure/snapshot";
 
 // ── C24 ─────────────────────────────────────────────
 const STEMS = "갑을병정무기경신임계", BRANCHES = "자축인묘진사오미신유술해";
@@ -21,6 +22,18 @@ export function ganjiJosaErrors(text: string): string[] {
   for (const m of text.matchAll(GANJI_JOSA)) { const want = josa(m[1], JOSA_PAIR[m[3]]); if (want !== m[3]) out.push(`${m[0]} → ${m[1]}${m[2]}${want}`); }
   for (const m of text.matchAll(SINGLE_JOSA)) { const want = josa(m[2], JOSA_PAIR[m[4]]); if (want !== m[4]) out.push(`${m[0]} → ${m[1]} ${m[2]}${m[3]}${want}`); }
   return out;
+}
+
+/**
+ * S5-E 답 N2 · C24 꼴 하나 더: 관형형(~ㄴ · ~는 · ~한 · ~인)으로 끝난 낱말 바로 뒤 「이에요 · 이 두 번 · 과 · 이」(「카리스마 있는이에요」「솔직한과」).
+ * 원고에서 같은 꼴로 은 · 을 · 도 · 만(「배려 깊은은」「카리스마 있는을」)도 나와 같이 본다.
+ * 낱말은 측정 단어 40개(모두 관형형)와 「있는 · 없는 · 적인 · 많은 · 좋은 · 깊은 · 빠른」으로 끝나는 말만 — 「본인이」「확인이」 같은 명사는 보지 않는다.
+ * 「」로 감싼 낱말(「솔직한」과)은 걸리지 않는다.
+ */
+const ADN_WORDS = [...new Set([...WORDS, "있는", "없는", "적인", "많은", "좋은", "깊은", "빠른"])].sort((a, b) => b.length - a.length);
+const ADN_JOSA = new RegExp(`(${ADN_WORDS.join("|")})(이에요|이었|이라|이 (?:한|두|세|네) 번|이|과|은|을|도|만)(?![가-힣])`, "g");
+export function adnominalJosaErrors(text: string): string[] {
+  return [...text.matchAll(ADN_JOSA)].filter(m => m.index === 0 || !/[가-힣]/.test(text[m.index! - 1]) || /(있는|없는|적인|많은|좋은|깊은|빠른)$/.test(m[1])).map(m => `${m[0]} → 「${m[1]}」${m[2]}`);
 }
 
 // ── C25 · F2 ────────────────────────────────────────
@@ -216,6 +229,7 @@ export function inputChecks(payload: unknown, fc: readonly FirmContra[]): InputF
   const walk = (v: unknown, path: string, cardText: boolean) => {
     if (typeof v === "string") {
       for (const e of ganjiJosaErrors(v)) out.push({ id: "C24", path, detail: e });
+      for (const e of adnominalJosaErrors(v)) out.push({ id: "C24", path, detail: `관형형 조사 ${e}` });
       for (const t of timeWordHits(v)) out.push({ id: "C6", path, detail: `F3 ${t}` });
       for (const t of v.match(THIRD_PERSON) ?? []) out.push({ id: "C26", path, detail: `3인칭 「${t}」` });
       { const sw = SCORE_WORD.exec(v); if (sw) out.push({ id: "C27", path, detail: `점수 말 「${sw[0]}」` }); }
@@ -239,3 +253,43 @@ export const toSecondPerson = (text: string, who: string) => text.replace(THIRD_
 export const SCORE_WORD = /점수(가|는|를|도)? ?기준보다|기준보다 (낮|높|크게|많)/;
 /** 소제목에 판정 이름 · 번호(「확실한 결 하나」「갈리는 지점 둘」「~: 」 앞 번호). */
 export const JUDGE_HEADING = /확실한 결|(결|지점|곳|갈림|일치|단독)\s*(하나|둘|셋|넷|다섯)|(하나|둘|셋|넷|다섯)\s*[:：]/;
+
+// ── S5-E 답 N1 · C36(후보): 지침 · 노트 원문 되풀이 ─────────
+/** 비교 꼴: 한글 · 영문 · 숫자만(띄어쓰기 · 문장부호 무시). */
+const norm = (s: string) => s.replace(/[^가-힣A-Za-z0-9]/g, "");
+export const ECHO_MIN = 12;
+/**
+ * 지침 · 노트에서 되풀이를 볼 원문 줄. 「」 안(예시 · 정해 준 말 · 피할 문장)은 원문에서 빼고, 그 말은 allow로 따로 둔다 —
+ * 정해 준 말(「두 체계가 같은 곳을 가리키는 해」)은 질문 등에 「」 없이 나와도 되풀이로 세지 않는다.
+ * 노트의 사실 문장(「사실:」로 시작 · 숫자가 든 문장)도 뺀다 — 날짜 · 간지 사실은 그대로 쓰는 재료다.
+ */
+export type GuidanceSources = { readonly sources: readonly string[]; readonly allow: readonly string[] };
+export function guidanceSources(system: string, plan: readonly { readonly questions: readonly string[]; readonly notes: readonly string[] }[], directives: readonly string[]): GuidanceSources {
+  const all = [system, ...plan.flatMap(p => [...p.questions, ...p.notes]), ...directives];
+  const allow = all.flatMap(s => [...s.matchAll(/「([^」]*)」/g)].map(m => m[1]));
+  const unquote = (s: string) => s.replace(/「[^」]*」/g, " ");
+  const notes = plan.flatMap(p => p.notes).flatMap(n => unquote(n).split(SENTENCE_SPLIT)).filter(x => !/^사실:/.test(x.trim()) && !/\d/.test(x));
+  return { sources: [system, ...plan.flatMap(p => p.questions), ...directives].map(unquote).concat(notes), allow };
+}
+export type EchoIndex = { readonly grams: ReadonlySet<string>; readonly min: number };
+export function echoIndex(g: GuidanceSources, min = ECHO_MIN): EchoIndex {
+  const gramsOf = (xs: readonly string[]) => { const out = new Set<string>(); for (const s of xs) for (const line of s.split(/\n|(?<=[.!?。])\s+/)) { const t = norm(line); for (let i = 0; i + min <= t.length; i++) out.add(t.slice(i, i + min)); } return out; };
+  const allowed = gramsOf(g.allow), grams = new Set([...gramsOf(g.sources)].filter(x => !allowed.has(x)));
+  return { grams, min };
+}
+/** 원고 글에서 지침 · 노트와 min자(비교 꼴) 이상 같은 구절 — 이어진 구간 하나를 원문 그대로 돌려준다. */
+export function guidanceEcho(text: string, ix: EchoIndex): string[] {
+  const pos: number[] = []; let t = "";
+  for (let i = 0; i < text.length; i++) if (/[가-힣A-Za-z0-9]/.test(text[i])) { pos.push(i); t += text[i]; }
+  const out: string[] = []; let i = 0;
+  while (i + ix.min <= t.length) {
+    if (!ix.grams.has(t.slice(i, i + ix.min))) { i++; continue; }
+    let j = i + ix.min; while (j < t.length && ix.grams.has(t.slice(j - ix.min + 1, j + 1))) j++;
+    out.push(text.slice(pos[i], pos[j - 1] + 1)); i = j;
+  }
+  return out;
+}
+
+// ── S5-E 답 1장 4 · C35(후보): 소제목 없는 달 장 ─────────
+/** 달 장(본문 소제목 하나 + 해 볼 것): 「### 해 볼 것」 말고 본문 소제목이 하나도 없으면 true. */
+export const monthWithoutBodyHeading = (chapterRaw: string): boolean => !chapterRaw.split("\n").some(l => /^###\s/.test(l.trim()) && !/^###\s*해 볼 것/.test(l.trim()));

@@ -11,13 +11,14 @@ import { AREA_NAME, type PaidCard } from "../cards/types";
 import { MEASURE_AXES } from "../crosswalk";
 import { withScenePlaces, type ChapterPlan } from "../edit";
 import { FACET_TEXT, type FacetId } from "../measure/snapshot";
+import { poleOf } from "../measure/read";
 import { josa, withJosa } from "../josa";
 import type { PaidPerson } from "../people";
 
 const POS_KO: Readonly<Record<string, string>> = { year: "연주", month: "월주", day: "일주", hour: "시주" };
 const STEM_KO: Readonly<Record<string, string>> = Object.fromEntries([..."甲乙丙丁戊己庚辛壬癸"].map((c, i) => [c, ["갑목", "을목", "병화", "정화", "무토", "기토", "경금", "신금", "임수", "계수"][i]]));
 export const COMPAT_TYPE_KO: Readonly<Record<CompatCategory, string>> = { love: "연인", marriage: "부부", parentChild: "부모와 자녀", coworker: "동료", managerReport: "상사와 팀원", businessPartner: "사업 파트너", friendship: "친구" };
-const pole = (x: number) => (x >= 60 ? "+" : x <= 39 ? "-" : "mid");
+const pole = (x: number) => poleOf(x);
 const card = (c: Pick<PaidCard, "id" | "lens" | "key" | "name" | "where" | "basis"> & Partial<PaidCard>): PaidCard => ({ tags: {}, strength: "medium", salience: 1, meaning: "", image: null, good: [], overuse: [], scenes: {}, source: { db: "engine(compat)", version: "p5-v1" }, ...c } as PaidCard);
 /**
  * G6(S5-C 답): 관계 유형 장면 주제의 측정 면 축 태그(유료 쪽 — v5 scenes.json은 그대로). 장면 dims와 별개로 「두 사람 값 차이」를 재는 면.
@@ -88,7 +89,7 @@ export function compatBook(a: PaidPerson, b: PaidPerson, receiver: "A" | "B", ca
   const topics: typeof ranked = [];
   for (const x of ranked) { if (topics.length >= TOPIC_COUNT) break; if (x.facets.length && topics.some(y => x.facets.every(f => y.facets.includes(f)))) continue; topics.push(x); }
   for (const x of ranked) { if (topics.length >= TOPIC_COUNT) break; if (!topics.includes(x)) topics.push(x); }
-  const sideOf = (f: FacetId, x: number) => (x >= 60 ? FACET_TEXT[f].high : x <= 39 ? FACET_TEXT[f].low : "가운데");
+  const sideOf = (f: FacetId, x: number) => { const p = poleOf(x); return p === "+" ? FACET_TEXT[f].high : p === "-" ? FACET_TEXT[f].low : "가운데"; };
   const mapName = (mm: PersonMaterial) => mm.cards.find(c => c.key === "map:attachment")?.name.replace(/^가까운 관계 지도: /, "") ?? null;
   // G7: 주제마다 「누가 어느 쪽」 줄(측정 값 근거) — 작가가 「한쪽은 / 다른 쪽은」 대신 「당신 / 상대 이름」으로 쓰게.
   const whoLines = (fs: readonly FacetId[], key: string) => [

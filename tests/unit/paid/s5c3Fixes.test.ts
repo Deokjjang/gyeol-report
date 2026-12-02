@@ -1,4 +1,4 @@
-/** S5-C3 답(2026-12-02) 다듬기 · 지도 경계(REDESIGN-03 2.2 v3) — 호출 0. 엔진 값은 그대로, 글에 넘기는 재료 · 지침 · 검사만 본다. */
+/** S5-C3 답(2026-12-02) 다듬기 · 지도 경계(REDESIGN-03 2.2 — S5-E 답 N5로 v4 구간) — 호출 0. 엔진 값은 그대로, 글에 넘기는 재료 · 지침 · 검사만 본다. */
 import { describe, expect, it } from "vitest";
 import { loadKnowledge } from "@/lib/brief/knowledge";
 import { SETTINGS } from "@/lib/paid/book";
@@ -25,22 +25,24 @@ type PCard = { id: string; name?: string; where?: string; meaning?: string; line
 const payloadChapters = (b: ReturnType<typeof B>) => (b.input.payload as { chapters: { n: number; cards: PCard[] }[] }).chapters;
 
 describe("2-2 뜻 줄: 「월주 · 충」 + 영역 하나 · 내 결 사실 · 대운 겹침 사실", () => {
-  const AREA: Record<string, readonly string[]> = { 재성: ["돈", "일터"], 관성: ["일터", "윗사람"], 식상: ["표현", "후배"], 인성: ["배움", "윗사람"], 비겁: ["동료", "형제"] };
+  const AREA: Record<string, readonly string[]> = { 재성: ["돈", "일터"], 관성: ["일터", "윗사람"], 식상: ["표현", "후배"], 인성: ["배움", "윗사람"], 비겁: ["동료", "친구"] }; // S5-E 답 3: 비겁 영역에서 형제를 뺀다
   it("달 · 해마다 영역 줄 하나 — 천간 십성 묶음의 후보(답 표)에서, 이웃한 달 · 해는 다른 영역", () => {
     for (const b of [annual, major]) {
       const areas = units(b).map(({ c }) => { const ls = linesOf(c).filter(l => l.startsWith("영역: ")); expect(ls.length, c.name).toBe(1); const m = /^영역: (\S+)\(이 (달|해) 천간 \S+ · (\S+)\)$/.exec(ls[0])!; expect(AREA[m[3]]).toContain(m[1]); return m[1]; });
       for (let i = 1; i < areas.length; i++) expect(areas[i], `${b.title} ${i}`).not.toBe(areas[i - 1]);
     }
   });
-  it("영역은 원국 관계 자리의 궁위 뜻에 든 말을 먼저(4월 갑진 편재 · 월주 충 → 일터, 1월 신축 겁재 · 월주 형 → 형제)", () => {
+  it("영역은 원국 관계 자리의 궁위 뜻에 든 말을 먼저(4월 갑진 편재 · 월주 충 → 일터) · S5-E 답 3: 1월 신축 겁재 · 월주 형은 형제 대신 동료", () => {
     const at = (t: string) => linesOf(units(annual).find(u => u.p.title.startsWith(t))!.c).find(l => l.startsWith("영역: "));
     expect(at("4월")).toBe("영역: 일터(이 달 천간 편재 · 재성)");
-    expect(at("1월")).toBe("영역: 형제(이 달 천간 겁재 · 비겁)");
+    expect(at("1월")).toBe("영역: 동료(이 달 천간 겁재 · 비겁)");
+    for (const b of [annual, major]) for (const { c } of units(b)) expect(linesOf(c).join(" "), c.name).not.toContain("형제");
   });
   it("줄에 궁위 뜻 · 관계 뜻 · 「뚜렷」 · 「10년 흐름」이 없다 — 궁위 · 관계 뜻은 지침 표에 한 번만", () => {
     for (const b of [annual, major]) {
       for (const { c } of units(b)) expect(linesOf(c).join(" / "), c.name).not.toMatch(/일터 · 사회|집안 · 윗사람|나 · 배우자|자녀 · 후배|묶임 · 끌림|흔들림 · 이동|뚜렷|10년 흐름|한 번 더 겹/);
-      expect(b.input.system.match(/\| 월주 \| 일터 · 사회 · 형제 \|/g)?.length).toBe(1);
+      expect(b.input.system.match(/\| 월주 \| 일터 · 사회 \|/g)?.length).toBe(1);
+      expect(b.input.system).not.toContain("형제");
       expect(b.input.system).toContain("충 · 천간충 = 흔들림 · 이동 · 바뀜");
       expect(b.input.system).toMatch(/결이 뚜렷[^\n]*책 전체 3번까지/);
       expect(b.input.system).toMatch(/한 번 더 겹쳐요[^\n]*책 전체 1번까지/);
@@ -117,28 +119,29 @@ describe("2-4 오탐 셋 · C33 · C34", () => {
   });
 });
 
-describe("4 지도 경계(REDESIGN-03 2.2 v3 — H 60 이상 · L 39 이하 · M 40~59, M은 H가 아님)", () => {
+describe("4 지도 경계(REDESIGN-03 2.2 v4 — H 60 이상 · L 40 이하 · M 41~59, M은 H가 아님)", () => {
   const reading = (v: Partial<Record<FacetId, number>>): MeasureReading => ({ snapshotId: "t", people: 0, schema: 2,
     facets: Object.fromEntries(FACET_IDS.map(f => [f, { facet: f, self: v[f] === undefined ? null : { pct: v[f]!, pole: poleOf(v[f]!) }, others: null, friendsSplit: false, gap: null }])) as MeasureReading["facets"] });
   const names = (v: Partial<Record<FacetId, number>>) => mapDrafts(reading(v), { db: "t", version: "t" }).self.map(c => c.name.replace(/^.*지도: /, ""));
-  it("답 시험값 넷", () => {
-    expect(names({ check: 33, dist: 40 })).toEqual(["안정형에 가까움"]);
+  it("답 시험값(v4 2.2)", () => {
+    expect(names({ check: 33, dist: 47 })).toEqual(["안정형에 가까움"]);
+    expect(names({ check: 33, dist: 40 })).toEqual(["안정형"]); // v4: 거리 40은 L
     expect(names({ gain: 30, guard: 50 })).toEqual(["유유자적에 가까움"]);
     expect(names({ gain: 53, guard: 80 })).toEqual(["수비형에 가까움"]);
     expect(names({ check: 70, dist: 55 })).toEqual(["불안형에 가까움"]);
   });
-  it("39 · 40 · 59 · 60 경계 — 가까운 관계", () => {
+  it("40 · 41 · 59 · 60 경계 — 가까운 관계", () => {
     const at = (c: number, d: number) => names({ check: c, dist: d })[0];
-    expect([at(39, 39), at(39, 60), at(60, 39), at(60, 60)]).toEqual(["안정형", "회피형", "불안형", "불안-회피형"]);
-    expect([at(40, 39), at(59, 39), at(39, 40), at(39, 59)]).toEqual(["안정형에 가까움", "안정형에 가까움", "안정형에 가까움", "안정형에 가까움"]);
-    expect([at(40, 60), at(59, 60), at(60, 40), at(60, 59)]).toEqual(["회피형에 가까움", "회피형에 가까움", "불안형에 가까움", "불안형에 가까움"]);
-    expect([at(40, 40), at(59, 59), at(40, 59)]).toEqual(["가운데", "가운데", "가운데"]);
+    expect([at(40, 40), at(40, 60), at(60, 40), at(60, 60)]).toEqual(["안정형", "회피형", "불안형", "불안-회피형"]);
+    expect([at(41, 40), at(59, 40), at(40, 41), at(40, 59)]).toEqual(["안정형에 가까움", "안정형에 가까움", "안정형에 가까움", "안정형에 가까움"]);
+    expect([at(41, 60), at(59, 60), at(60, 41), at(60, 59)]).toEqual(["회피형에 가까움", "회피형에 가까움", "불안형에 가까움", "불안형에 가까움"]);
+    expect([at(41, 41), at(59, 59), at(41, 59)]).toEqual(["가운데", "가운데", "가운데"]);
   });
-  it("39 · 40 · 59 · 60 경계 — 나만 아는 나(얻기 · 지키기)", () => {
+  it("40 · 41 · 59 · 60 경계 — 나만 아는 나(얻기 · 지키기)", () => {
     const at = (g: number, kk: number) => names({ gain: g, guard: kk })[0];
-    expect([at(39, 39), at(60, 39), at(39, 60), at(60, 60)]).toEqual(["유유자적", "공격형", "수비형", "전천후"]);
-    expect([at(40, 60), at(59, 60), at(60, 40), at(60, 59), at(40, 39), at(39, 59)]).toEqual(["수비형에 가까움", "수비형에 가까움", "공격형에 가까움", "공격형에 가까움", "유유자적에 가까움", "유유자적에 가까움"]);
-    expect([at(40, 40), at(59, 59)]).toEqual(["가운데", "가운데"]);
+    expect([at(40, 40), at(60, 40), at(40, 60), at(60, 60)]).toEqual(["유유자적", "공격형", "수비형", "전천후"]);
+    expect([at(41, 60), at(59, 60), at(60, 41), at(60, 59), at(41, 40), at(40, 59)]).toEqual(["수비형에 가까움", "수비형에 가까움", "공격형에 가까움", "공격형에 가까움", "유유자적에 가까움", "유유자적에 가까움"]);
+    expect([at(41, 41), at(59, 59)]).toEqual(["가운데", "가운데"]);
   });
 });
 

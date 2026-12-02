@@ -37,7 +37,7 @@ describe("A: 측정-나 40~59는 극 카드를 만들지 않는다", () => {
   it("모든 인물: 가운데 면 카드에 극 쪽 말이 없다", () => {
     for (const m of mats) for (const c of m.cards.filter(x => x.key.startsWith("facet:"))) {
       const pct = Number(c.basis.pct);
-      if (pct >= 40 && pct <= 59) expect(c.where, `${m.person.id} ${c.id}`).toContain("가운데");
+      if (pct >= 41 && pct <= 59) expect(c.where, `${m.person.id} ${c.id}`).toContain("가운데");
     }
   });
 });
@@ -80,11 +80,13 @@ describe("D: 판정 배치 — 설명 1곳 · 컨설팅 2곳(1장은 세지 않�
 describe("E: 측정 지도 유형(K6 극 기준 · 뱅크 이름 — D6 바로잡음, S5-A 답)", () => {
   it("사람마다 맞는 유형 · 가운데 규칙 — 60 이상만 높음, (가운데, 높음) = 높은 쪽 유형에 가까움", () => {
     const names = mats.map(m => m.cards.filter(c => c.key.startsWith("map:")).map(c => c.name));
-    expect(names[0]).toEqual(["가까운 관계 지도: 불안형", "나만 아는 나 지도: 공격형에 가까움", "가까운 관계 지도(친구들): 불안형"]);
+    // S5-E 답 N5(REDESIGN-03 v4): P1 지키기 40은 L — 얻기 80 · 지키기 40 = 공격형(전에는 「공격형에 가까움」).
+    expect(names[0]).toEqual(["가까운 관계 지도: 불안형", "나만 아는 나 지도: 공격형", "가까운 관계 지도(친구들): 불안형"]);
     // K6: P2 얻기 53(가운데) · 지키기 80 → 전천후가 아니라 수비형 쪽.
     expect(names[1]).toEqual(["가까운 관계 지도: 회피형", "나만 아는 나 지도: 수비형에 가까움", "가까운 관계 지도(친구들): 회피형"]);
     expect(names[2]).toEqual(["가까운 관계 지도: 가운데", "나만 아는 나 지도: 가운데"]);
-    expect(names[3]).toEqual(["가까운 관계 지도: 가운데", "나만 아는 나 지도: 공격형에 가까움"]);
+    // v4: P4 확인 40은 L · 거리 53은 M → 안정형에 가까움(전에는 둘 다 가운데).
+    expect(names[3]).toEqual(["가까운 관계 지도: 안정형에 가까움", "나만 아는 나 지도: 공격형에 가까움"]);
   });
 });
 
@@ -95,7 +97,8 @@ describe("F · 검수 키", () => {
     }
   });
   // S5-A 답 3(2026-12-02): 지도 문장 2칸 · period 6개 검수 통과 — 검수 대기 0.
-  const PENDING = new Set<string>();
+  // S5-E 답 N5: P4 지도가 「안정형에 가까움」이 되어 뱅크 안정형 문장이 처음 쓰인다 — 덕짱 검수 전(그때까지 이름 · 근거 줄만).
+  const PENDING = new Set<string>(["bank:attach.secure.self[0]"]);
   it("P1~P4 카드는 모두 검수 통과분(draft 0)", () => {
     for (const m of mats) for (const c of m.cards) {
       const open = (c.review ?? []).filter(k => !REVIEWED_KEYS.has(k));

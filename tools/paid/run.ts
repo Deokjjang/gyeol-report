@@ -2,6 +2,7 @@
  * paid v1 생성 회차(P4 · P5) — 책 1권 = 작가 1회, 재시도 없음. 모든 호출은 tools/llm/budget.ts 관문(범위 paid-v1, 회차 상한은 코드로).
  *   NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round r1 --budget 3 --book P1:A --book P2:A … [--use-draft] [--dry] [--effort medium]
  * --effort low|medium|high: C4 작가의 effort만 바꾼다(모델 · 출력 한도는 그대로 — S5-C3 답 3장 E). 원문 키에 effort가 들어가 high 책과 겹치지 않는다.
+ *   기본값은 6종 모두 high(book.ts SETTINGS.C4 — S5-E 답 0장 · 1: medium은 종합에서 지침이 본문에 샜다). --effort는 비교 시험 전용이다.
  * --dry: 가짜 작가(호출 0, 장마다 받은 id를 그대로 인용하는 문단)로 편집 · 프롬프트 · 검사 · 저장 흐름만 시험한다(원장은 LLM_CACHE_DIR 임시).
  * 저장: .cache/paid/books/<round>-<인물>-<설정>.json · ~/Desktop/gyeol-review/paid-01/<round>/<인물>-<설정>.md · .raw.json · LOG.md 한 줄.
  * 회차 상한(S2 결정 6): r1 $3.00 · 그 뒤 회차 $1.50(종합) · ROUND_CAP. 범위 paid-v1 전체 $25(B0 범위와 따로 · 합계는 PROGRESS에).
@@ -19,9 +20,9 @@ import { assemblePerson, type PersonMaterial } from "../../src/lib/paid/assemble
 import { buildBook, SETTINGS, type WriterRun, type WriterSetting } from "../../src/lib/paid/book";
 import { BLOCKING_IDS, checkBook } from "../../src/lib/paid/check";
 import { planComprehensive, type ChapterPlan } from "../../src/lib/paid/edit";
-import { buildWriterInput, type WriterInput } from "../../src/lib/paid/prompt";
+import { buildWriterInput, PAYLOAD_DIRECTIVES, type WriterInput } from "../../src/lib/paid/prompt";
 import { buildProductBook, parseProductSpec, type ProductSpec } from "../../src/lib/paid/products/books";
-import { firmContra, inputChecks } from "../../src/lib/paid/textChecks";
+import { firmContra, guidanceSources, inputChecks } from "../../src/lib/paid/textChecks";
 import { STANDARD_PEOPLE } from "../../src/lib/paid/people";
 import { loadKnowledge } from "../../src/lib/brief/knowledge";
 
@@ -113,7 +114,9 @@ async function main() {
     const t0 = Date.now(); let first: number | null = null;
     const r = await (gate.stream ?? streamCompletion)({ ...req, onText: () => { if (first === null) first = Date.now() - t0; } });
     const run: WriterRun = { text: r.text, finish: r.finishReason, usage: r.usage, ...(r.observed?.thinkingTokens !== undefined ? { thinkingTokens: r.observed.thinkingTokens } : {}), ...(r.observed?.sent ? { sent: r.observed.sent } : {}), costUsd: r.costUsd ?? 0, ms: Date.now() - t0, firstTextMs: r.observed?.firstTextMs ?? first, requestId: r.requestId ?? null, stop: r.observed?.stop ?? null };
-    const check = checkBook(r.text, m, plan);
+    // S5-E 답 N1: C36(지침 · 노트 되풀이)은 이 책이 받은 지침 원문으로 본다. 다시 검사용으로 지침 원문을 책 옆에 남긴다(Book 계약은 그대로).
+    const check = checkBook(r.text, m, plan, { guidance: guidanceSources(input.system, plan, PAYLOAD_DIRECTIVES) });
+    writeFileSync(join(ROOT, ".cache/paid/books", `${bookId}.system.txt`), input.system);
     const { json, md } = buildBook({ bookId, round, m, plan, input, setting: x.setting, run, check, codeSha, useDraft, ...(x.product ? { product: x.product, title: x.title, facts: x.facts } : {}) });
     writeFileSync(join(ROOT, ".cache/paid/books", `${bookId}.json`), JSON.stringify(json));
     writeFileSync(join(dir, `${x.file}.md`), md);

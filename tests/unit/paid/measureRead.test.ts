@@ -14,11 +14,12 @@ const blank = (over: Partial<MeasureSnapshotV1> = {}): { id: string; data: Measu
 
 describe("극(2a: 60 이상 + · 39 이하 − · 40~59 중간, 반올림 %)", () => {
   it("경계값", () => {
-    expect([39, 40, 59, 60].map(poleOf)).toEqual(["-", "mid", "mid", "+"]);
-    const r = readSnapshot(blank({ self: { ...blank().data.self, soc: 59.6, plan: 39.4, emp: 39.6 } }));
+    // S5-E 답 N5 · REDESIGN-03 v4: 40 이하 −(거울값 60 이상 +), 41~59 가운데.
+    expect([39, 40, 41, 59, 60].map(poleOf)).toEqual(["-", "-", "mid", "mid", "+"]);
+    const r = readSnapshot(blank({ self: { ...blank().data.self, soc: 59.6, plan: 40.4, emp: 40.6 } }));
     expect(r.facets.soc.self).toEqual({ pct: 60, pole: "+" });
-    expect(r.facets.plan.self).toEqual({ pct: 39, pole: "-" });
-    expect(r.facets.emp.self).toEqual({ pct: 40, pole: "mid" });
+    expect(r.facets.plan.self).toEqual({ pct: 40, pole: "-" });
+    expect(r.facets.emp.self).toEqual({ pct: 41, pole: "mid" });
   });
 });
 

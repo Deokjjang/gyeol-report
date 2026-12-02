@@ -26,18 +26,20 @@ export const PLACE_LA: BirthPlace = { kind: "abroad", id: 5368361, country: "US"
 const MEASURED_AT = "2026-11-30T00:00:00.000Z";
 const spec = (s: MeasureSpec) => buildFixtureSnapshot(s);
 
+const P1_MEASURE: MeasureSpec = {
+  userId: "P1", measuredAt: MEASURED_AT, mbti: "ENFP",
+  self: { soc: 87, lead: 53, emp: 73, trust: 53, plan: 20, drive: 47, imag: 93, inq: 47, emo: 53, worry: 47, check: 87, dist: 27, mood: 80, cope: 73, tease: 40, selfdp: 53, adapt: 53, gain: 80, guard: 40, sense: 73 },
+  others: { soc: 90, lead: 55, emp: 78, trust: 60, plan: 10, drive: 45, imag: 85, inq: 45, emo: 78, worry: 40, check: 78, dist: 25, mood: 85, cope: 75, tease: 40, selfdp: 55, adapt: 50 },
+  friends: [{ closeness: 3, rounds: 2, words: [0, 2, 3] }, { closeness: 3, rounds: 2, words: [0, 15, 3] }, { closeness: 2, rounds: 2, words: [0, 2, 4] }],
+  selfWords: [0, 4, 17],
+};
+
 export const STANDARD_PEOPLE: readonly PaidPerson[] = [
   {
     id: "P1", callName: "유나", gender: "FEMALE",
     birth: { date: "1999-03-14", calendar: "solar", time: "08:20", place: PLACE_SEOUL },
     note: "ENFP · 사교 높음 · 계획 낮음 · 상상 높음 · 확인 높음 · 친구 3명, 감정을 +25 높게 봄",
-    snapshot: spec({
-      userId: "P1", measuredAt: MEASURED_AT, mbti: "ENFP",
-      self: { soc: 87, lead: 53, emp: 73, trust: 53, plan: 20, drive: 47, imag: 93, inq: 47, emo: 53, worry: 47, check: 87, dist: 27, mood: 80, cope: 73, tease: 40, selfdp: 53, adapt: 53, gain: 80, guard: 40, sense: 73 },
-      others: { soc: 90, lead: 55, emp: 78, trust: 60, plan: 10, drive: 45, imag: 85, inq: 45, emo: 78, worry: 40, check: 78, dist: 25, mood: 85, cope: 75, tease: 40, selfdp: 55, adapt: 50 },
-      friends: [{ closeness: 3, rounds: 2, words: [0, 2, 3] }, { closeness: 3, rounds: 2, words: [0, 15, 3] }, { closeness: 2, rounds: 2, words: [0, 2, 4] }],
-      selfWords: [0, 4, 17],
-    }),
+    snapshot: spec(P1_MEASURE),
   },
   {
     id: "P2", callName: "민재", gender: "MALE",
@@ -80,3 +82,33 @@ export const TIME_TEST_PEOPLE: readonly PaidBirthInput[] = [
   { date: "1958-08-15", calendar: "solar", time: "06:50", place: PLACE_SEOUL },
   { date: "1987-07-01", calendar: "solar", time: "00:20", place: PLACE_SEOUL },
 ];
+
+/**
+ * P-2 경우 인물(PAID-PLAN v2 「P-2 경우 목록」, 2026-12-03). 표준 세트(STANDARD_PEOPLE)는 회차 비교용이라 그대로 두고, 경우마다 한 칸만 바꾼 변형을 따로 둔다.
+ * - P1u 출생지 모름(127.5° 기본 — 「−30분」) · P1f0 친구 답 0 · P1few 친구 답 부족(친구 1명 · 면마다 2개) · P1nm MBTI 입력 없음 — 나머지는 P1 그대로.
+ * - P2nm 측정 없음(궁합 상대 — 결정 2: 초대 · 허락이 없으면 상대 측정을 쓰지 않는다). 지금 PaidPerson에는 MBTI를 측정 스냅샷 밖에서 받을 칸이 없다.
+ * - K1 미경: 부모-자녀 궁합의 부모(A = 부모, compat score 계약). 측정은 초대 받은 회원으로 둔다(부모-자녀 유형만 보려고).
+ */
+const P1 = STANDARD_PEOPLE[0], P2 = STANDARD_PEOPLE[1];
+export const CASE_PEOPLE: readonly PaidPerson[] = [
+  { ...P1, id: "P1u", birth: { ...P1.birth, place: { kind: "unknown" } }, note: "P1 유나 · 출생지 모름(경도 127.5° 기본 정책)" },
+  { ...P1, id: "P1f0", snapshot: spec({ ...P1_MEASURE, userId: "P1f0", others: undefined, friends: [] }), note: "P1 유나 · 친구 답 0" },
+  { ...P1, id: "P1few", snapshot: spec({ ...P1_MEASURE, userId: "P1few", friends: [{ closeness: 2, rounds: 2, words: [0, 2, 3] }] }), note: "P1 유나 · 친구 1명 · 면마다 답 2개(남 렌즈 기준 5개 미만)" },
+  { ...P1, id: "P1nm", snapshot: spec({ ...P1_MEASURE, userId: "P1nm", mbti: null }), note: "P1 유나 · MBTI 입력 없음" },
+  { ...P2, id: "P2nm", snapshot: null, note: "P2 민재 · 측정 없음(궁합 상대 — 초대 · 허락 없음)" },
+  {
+    id: "K1", callName: "미경", gender: "FEMALE",
+    birth: { date: "1972-06-18", calendar: "solar", time: "10:30", place: PLACE_SEOUL },
+    note: "ESFJ · 부모-자녀 궁합의 부모(P1 유나의 부모 역) · 친구 3명",
+    snapshot: spec({
+      userId: "K1", measuredAt: MEASURED_AT, mbti: "ESFJ",
+      self: { soc: 67, lead: 60, emp: 80, trust: 60, plan: 73, drive: 53, imag: 40, inq: 47, emo: 67, worry: 73, check: 67, dist: 33, mood: 60, cope: 53, tease: 33, selfdp: 40, adapt: 60, gain: 47, guard: 73, sense: 67 },
+      others: { soc: 70, lead: 65, emp: 85, trust: 60, plan: 75, drive: 55, imag: 40, inq: 45, emo: 60, worry: 70, check: 60, dist: 30, mood: 65, cope: 55, tease: 35, selfdp: 40, adapt: 60 },
+      friends: [{ closeness: 3, rounds: 2, words: [2, 14, 10] }, { closeness: 2, rounds: 2, words: [2, 7, 18] }, { closeness: 2, rounds: 1, words: [14, 2, 19] }],
+      selfWords: [2, 18, 14],
+    }),
+  },
+];
+/** 표준 세트 + 경우 인물(명세 글 「love:P1nm」처럼 id로 찾는다). */
+export const ALL_PEOPLE: readonly PaidPerson[] = [...STANDARD_PEOPLE, ...CASE_PEOPLE];
+export const findPerson = (id: string): PaidPerson | undefined => ALL_PEOPLE.find(p => p.id === id);
