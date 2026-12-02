@@ -13,7 +13,7 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P2 엔진 보완 | 끝 | 7335e82e · dbd0a870 | — |
 | P3 파이프라인 | 끝 — S3 답 받음 | 6d8ad383 · 4ca04800 · 13762f24 · (S3 고침 커밋) | S3 `~/Desktop/gyeol-review/paid-01/S3-report.md` |
 | P4 종합 회차 | r4 끝 — S4-r4 답: 종합 PARTIAL(차단 K1~K6 · 다듬기 D1~D7) → S5-A에서 고침, B(r5 P4)는 답 뒤 | 25cd5555 · 44e9a8be · c5cedd10 · 4e6fcd92(r4 생성) · 126bb1fb | S4-r4 `S4-r4.md` · 답 `S4-r4-answer.md` |
-| P5 상품 확장 | B 통과(종합 r5) → F1~F5 → C c1: 커리어 · 연애 · 궁합 3권 $1.6217, 궁합 C8 차단(검사 오탐 — 상대 % 빠짐, 고침)에서 멈춤 · 세운 · 대운 안 부름 → S5-C 답 기다림 | f946b2bb · ecd38932 · 6aead81b · 1fddd939 · 9dc34ee0 · (S5-C 커밋) | S5-B `S5-B.md` · 답 `S5-B-answer.md` · S5-C `S5-C.md` |
+| P5 상품 확장 | C c1 3권 → G1~G7(호출 0) → C2 c2 3권(세운 P2 2027 $0.2296 · 대운 P4 $0.2788 · 궁합 P2 받음 $0.4138, 차단 0) → S5-C2 답 기다림 | … · 7cf011c6 · 3e0e6012(G) · 89541811(127K) · (S5-C2 커밋) | S5-C `S5-C.md` · 답 `S5-C-answer.md` · S5-C2 `S5-C2.md` |
 
 ## P0에서 알아낸 것 (P1 출발점)
 
@@ -154,7 +154,9 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - C2: 세운 P2 2027 → 대운 P4 → 궁합 love P2 받음, 상한 $3.48(회차 c2).
 
 ## 남은 것
-- S5-C 답 기다림: ① 세운 P2 2027 · 대운 P4 이어 부를까(최악 $2.635, 남은 $3.768) ② 커리어 · 연애 · 궁합 판정 ③ v5 전제 규칙 오탐(가정 자녀 장 · 연인 궁합) 뺄까 ④ 점수 말 · 3인칭 · 「확실한 결」 소제목 · C23 「시간」 검사 ⑤ 근거 표시 절 끝 한 번.
+- S5-C2 답 기다림: ① 세운 · 대운 · 궁합 P2 받음 판정 ② 검사 오탐 셋(C15 「두 체계」 · C23 달 장 날짜 줄 · C6 「해 볼 것은 하나예요」) ③ 「앞달/앞 해가 ~였다면」 틀 · 같은 십성 달 풀이 되풀이 ④ 세운 · 대운 한도 64K? ⑤ 분량.
+- C2(c2) 실행: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round c2 --budget 3.48 --as-of 2026-12-02 --product annual:P2:2027 --product major:P4 --product compat-love:P1:P2:B`. 보고 거들기 `s5c2-recheck.ts` · `s5c-report.ts c2 S5-C2 annual:P2:2027 major:P4 compat-love:P1:P2:B` · `p5-preview.ts 2026-12-02 S5-C2`.
+- (끝) S5-C 답 기다림: ① 세운 P2 2027 · 대운 P4 이어 부를까(최악 $2.635, 남은 $3.768) ② 커리어 · 연애 · 궁합 판정 ③ v5 전제 규칙 오탐(가정 자녀 장 · 연인 궁합) 뺄까 ④ 점수 말 · 3인칭 · 「확실한 결」 소제목 · C23 「시간」 검사 ⑤ 근거 표시 절 끝 한 번.
 - C(c1) 실행: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round c1 --budget 5.39 --as-of 2026-12-02 --product career:P1 --product love:P2 --product compat-love:P1:P2:A --product annual:P2:2027 --product major:P4`(이어 부를 때는 남은 두 권만, 회차 누적이 상한 계산에 들어감). 보고 거들기 `s5c-report.ts` · `s5c-verify.ts` · `recheck-all.ts S5-C` · `p5-preview.ts 2026-12-02 S5-C`.
 - (끝) S5-B 답 기다림: ① 종합 r5 P4 판정 ② 판독본 5권(S5-B/preview) → C ③ C6 「기준일부터 약 N개월」 → 「지금부터」? ④ 같은 장면 · 비유 되풀이 검사(C23 후보)?
 - B(r5) 끝: 18:10~18:17, C4 P4 $0.6498(입력 28,792 · 출력 59,224 중 생각 44,413 — r4보다 생각 +15,682), complete, 재시도 · 거절 0, 후보 1(C6). G1 · G2 0. C 전에 run.ts 상품 갈래 붙이기(호출 0).
@@ -190,3 +192,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P4 r4 (범위 paid-v1) | $0.9572 (C4 2권: P2 $0.4596 · P4 $0.4976) | $7.2608 | 회차 $2.00 · 전체 $25 |
 | P5 B r5 (범위 paid-v1) | $0.6498 (C4 P4 — 생각 $0.4441) · 새 충전 뒤 누적 $1.6070 | $7.9106 | 단계 $0.87 · 전체 $25 |
 | P5 C c1 (범위 paid-v1) | $1.6217 (커리어 P1 $0.6967 · 연애 P2 $0.6221 · 궁합 $0.3029, 세운 · 대운 안 부름) · 새 충전 뒤 누적 $3.2287 | $9.5322 | 단계 $5.39 · 전체 $25 |
+| P5 C2 c2 (범위 paid-v1) | $0.9222 (세운 $0.2296 · 대운 $0.2788 · 궁합 P2 받음 $0.4138) · 새 충전 뒤 누적 $4.1509 | $10.4544 | 단계 $3.48 · 전체 $25 |

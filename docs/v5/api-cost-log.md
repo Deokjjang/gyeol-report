@@ -835,7 +835,10 @@
 | 2026-12-02 18:52 | paid v1 c1 커리어 · 돈 · 공부 · P1 유나 · C4 repair | anthropic/claude-sonnet-5-5 | 32121 | 0 | 63241 | 0.69665200 | complete | req_011ChcgcTQhfjRsL4rer1q2N | 37.07462459 |
 | 2026-12-02 18:59 | paid v1 c1 연애 · 결혼 · 자녀 · P2 민재 · C4 repair | anthropic/claude-sonnet-5-5 | 26278 | 0 | 56954 | 0.62209600 | complete | req_011ChchC16sHMR8TSmHdCwXZ | 37.69672059 |
 | 2026-12-02 19:02 | paid v1 c1 궁합(love) · 받는 사람 P1 유나 · 상대 P2 민재 · C4 repair | anthropic/claude-sonnet-5-5 | 19408 | 0 | 26409 | 0.30290600 | complete | req_011ChchiQRQSPcDm1ZnQp8tz | 37.99962659 |
-누적 합계: **$37.99962659** (P0-2 점검 상한 $0.10, 개발 총 상한 $8)
+| 2026-12-02 20:58 | paid v1 c2 세운 2027 · P2 민재 · C4 repair | anthropic/claude-sonnet-5-5 | 16373 | 0 | 19682 | 0.22956600 | complete | req_011ChcremfHXrArtBz36Sj3B | 38.22919259 |
+| 2026-12-02 21:01 | paid v1 c2 대운 · P4 태오 · C4 repair | anthropic/claude-sonnet-5-5 | 15511 | 0 | 24781 | 0.27883200 | complete | req_011ChcrpfRWkbb4YErmBNKi4 | 38.50802459 |
+| 2026-12-02 21:05 | paid v1 c2 궁합(love) · 받는 사람 P2 민재 · 상대 P1 유나 · C4 repair | anthropic/claude-sonnet-5-5 | 20789 | 0 | 37226 | 0.41383800 | complete | req_011Chcs43iK6XVZPGiA4QYY2 | 38.92186259 |
+누적 합계: **$38.92186259** (P0-2 점검 상한 $0.10, 개발 총 상한 $8)
 | 2026-11-11 11:26 | AM 7부 | anthropic/claude-sonnet-5-5 | 42122 | 0 | 19660 | 0.28432700 | complete | req_011CgvM5ZBFdKp5YdoM4NezC | 12.65846340 |
 | 2026-11-11 11:27 | AM 7부 review | anthropic/claude-haiku-5-5 | 25575 | 0 | 8712 | 0.00696285 | complete | req_011CgvMFk95irBJ8oSpmjZ1g | 12.66542625 |
 | 2026-11-11 11:27 | AM 7부 repair | anthropic/claude-sonnet-5-5 | 10886 | 0 | 2557 | 0.04764100 | complete | req_011CgvMJiaeotwQMpXnL8Wk1 | 12.71306725 |
