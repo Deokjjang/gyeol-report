@@ -27,8 +27,8 @@ import { STANDARD_PEOPLE } from "../../src/lib/paid/people";
 import { loadKnowledge } from "../../src/lib/brief/knowledge";
 
 const SCOPE = "paid-v1", SCOPE_CAP = 25;
-/** r3(S4-r2 답, 2026-11-30): C4 4권(P1~P4) 상한 $2.50. r4(S4-r3 답): C4 2권(P2 · P4) 상한 $2.00. r5(S5-A 답 · 3장 B, 2026-12-02): 종합 C4 P4 1권 상한 $0.87. c1(S5-B 답 · 3장 C): P5 상품 5권(products/books.ts C_STAGE) 상한 $5.39. c2(S5-C 답): 세운 P2 2027 · 대운 P4 · 궁합 love P2 받음 상한 $3.48. c3(S5-C2 답 4장): 세운 P2 2027 · 대운 P4 상한 $1.40. e1(S5-C3 답 3장 · E 원가 시험): 종합 P4 → 세운 P2 2027, effort medium, 상한 $1.60. */
-export const ROUND_CAP: Readonly<Record<string, number>> = { r1: 3.0, r3: 2.5, r4: 2.0, r5: 0.87, c1: 5.39, c2: 3.48, c3: 1.4, e1: 1.6 };
+/** r3(S4-r2 답, 2026-11-30): C4 4권(P1~P4) 상한 $2.50. r4(S4-r3 답): C4 2권(P2 · P4) 상한 $2.00. r5(S5-A 답 · 3장 B, 2026-12-02): 종합 C4 P4 1권 상한 $0.87. c1(S5-B 답 · 3장 C): P5 상품 5권(products/books.ts C_STAGE) 상한 $5.39. c2(S5-C 답): 세운 P2 2027 · 대운 P4 · 궁합 love P2 받음 상한 $3.48. c3(S5-C2 답 4장): 세운 P2 2027 · 대운 P4 상한 $1.40. e1(S5-C3 답 3장 · E 원가 시험): 종합 P4 → 세운 P2 2027, effort medium, 상한 $1.60. c4(P2-A 답 1 · P2-B 답 3장 4 = P2-C): 궁합 부모-자녀 K1nm×P1 B → 연애 P1, 상한 $2.00. */
+export const ROUND_CAP: Readonly<Record<string, number>> = { r1: 3.0, r3: 2.5, r4: 2.0, r5: 0.87, c1: 5.39, c2: 3.48, c3: 1.4, e1: 1.6, c4: 2.0 };
 export const ROUND_CAP_DEFAULT = 1.5;
 /** r2(덕짱 S4 답 6, 2026-11-30): 첫 호출을 08:25 KST 전에 시작하면 $3.50(A 4권 + C4 P1~P4), 그 뒤면 $1.50(A 4권 + C4 P2만). 상한 · 구성은 시작 시각으로 코드가 정한다. */
 export function roundRule(round: string, now = new Date()): { cap: number; allowed: ((id: string, setting: string) => boolean) | null } {
