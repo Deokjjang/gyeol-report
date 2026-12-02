@@ -19,6 +19,18 @@ const STEM_KO: Readonly<Record<string, string>> = Object.fromEntries([..."甲乙
 export const COMPAT_TYPE_KO: Readonly<Record<CompatCategory, string>> = { love: "연인", marriage: "부부", parentChild: "부모와 자녀", coworker: "동료", managerReport: "상사와 팀원", businessPartner: "사업 파트너", friendship: "친구" };
 const pole = (x: number) => (x >= 60 ? "+" : x <= 39 ? "-" : "mid");
 const card = (c: Pick<PaidCard, "id" | "lens" | "key" | "name" | "where" | "basis"> & Partial<PaidCard>): PaidCard => ({ tags: {}, strength: "medium", salience: 1, meaning: "", image: null, good: [], overuse: [], scenes: {}, source: { db: "engine(compat)", version: "p5-v1" }, ...c } as PaidCard);
+/**
+ * G6(S5-C 답): 관계 유형 장면 주제의 측정 면 축 태그(유료 쪽 — v5 scenes.json은 그대로). 장면 dims와 별개로 「두 사람 값 차이」를 재는 면.
+ * 연인 · 부부만 붙였다. 다른 유형은 태그가 없어 전처럼 장면 dims로만 고른다.
+ */
+const TOPIC_FACETS: Partial<Record<CompatCategory, Record<string, readonly FacetId[]>>> = {
+  love: { contact: ["check", "dist"], afterFight: ["emo", "dist"], hurt: ["emo", "emp"], datePlan: ["plan", "imag"], anniversary: ["plan", "emo"], friendMeet: ["soc", "mood"], future: ["plan", "worry"], photoShare: ["soc", "mood"], dateCost: [] },
+  marriage: { aloneTime: ["dist", "check", "soc"], budget: ["plan"], chores: ["plan"], inLaws: ["soc"], bigSpend: ["worry"], weekend: ["soc", "plan"], sickDay: ["emp"], housing: ["plan", "worry"], meals: ["plan"], routine: ["plan"] },
+};
+/** 두 사람 가까운 관계 지도가 다 있으면 반드시 넣는 주제(연인 = 연락, 부부 = 혼자 시간 — 부부 장면 DB에 연락 주제가 없다). */
+const MUST_TOPIC: Partial<Record<CompatCategory, string>> = { love: "contact", marriage: "aloneTime" };
+const TOPIC_LABEL: Readonly<Record<string, string>> = { contact: "연락과 기다림" };
+export const TOPIC_COUNT = 4;
 /** 상대 카드 id: 앞에 p를 붙인다(m1 → pm1). */
 const partnerId = (id: string) => `p${id}`;
 
@@ -39,7 +51,7 @@ export function compatBook(a: PaidPerson, b: PaidPerson, receiver: "A" | "B", ca
   const pair: PaidCard[] = [];
   let q = 0;
   const qid = () => `q${++q}`;
-  pair.push(card({ id: qid(), lens: "myeongri", key: "compat:score", name: `궁합 점수 ${score.total}점(${COMPAT_TYPE_KO[category]})`, where: score.items.map(i => `${i.name} ${i.points}/${i.max}(${i.level})`).join(" · "), basis: { family: "compatScore", total: score.total, band: score.band, items: score.items, fromName: "두 사람" }, meaning: score.notice }));
+  pair.push(card({ id: qid(), lens: "myeongri", key: "compat:score", name: `궁합 점수 ${score.total}점(${COMPAT_TYPE_KO[category]})`, where: score.items.map(i => `${i.name} ${i.points}/${i.max}(${i.level})`).join(" · "), basis: { family: "compatScore", category, total: score.total, band: score.band, items: score.items, fromName: "두 사람" }, meaning: score.notice }));
   pair.push(card({ id: qid(), lens: "myeongri", key: "compat:direction:me", name: `${meName}에게 ${otherName}: ${dirMe.tenGod}`, where: `${STEM_KO[me.saju.dayMaster]}(${meName} 일간)에게 ${STEM_KO[other.saju.dayMaster]}(${otherName} 일간)${josa(STEM_KO[other.saju.dayMaster], "은/는")} ${dirMe.tenGod} — ${dirMe.role}${dirMe.gives ? ` · ${dirMe.gives}` : ""}`, basis: { family: "compatDirection", ...dirMe, fromName: "두 사람" } }));
   pair.push(card({ id: qid(), lens: "myeongri", key: "compat:direction:other", name: `${otherName}에게 ${meName}: ${dirOther.tenGod}`, where: `${STEM_KO[other.saju.dayMaster]}(${otherName} 일간)에게 ${STEM_KO[me.saju.dayMaster]}(${meName} 일간)${josa(STEM_KO[me.saju.dayMaster], "은/는")} ${dirOther.tenGod} — ${dirOther.role}${dirOther.gives ? ` · ${dirOther.gives}` : ""}`, basis: { family: "compatDirection", ...dirOther, fromName: "두 사람" } }));
   const rels = [...relations].sort((x, y) => y.impact - x.impact).slice(0, 4);
@@ -62,11 +74,28 @@ export function compatBook(a: PaidPerson, b: PaidPerson, receiver: "A" | "B", ca
     (px === py ? sameF : diffF).push(f);
     pair.push(card({ id: qid(), lens: "measureSelf", key: `compat:facet:${f}`, name: px === py ? `${t.name}: 둘 다 ${side(px)}` : `${t.name}: ${side(px)} ↔ ${side(py)}`, where: `스스로 답한 ${t.name} — ${meName} ${x}% · ${otherName} ${y}%`, basis: { family: "compatFacet", facet: f, same: px === py, fromName: "두 사람" } }));
   }
-  // 관계 유형 장면(compat/scenes.json): 다른 결인 축(차원)과 맞닿는 주제를 위에서 셋.
+  // G6(S5-C 답): 관계 유형 장면(compat/scenes.json) 주제 고르기 — 주제마다 측정 면 축 태그(TOPIC_FACETS, 유료 쪽)를 붙이고,
+  // 두 사람이 스스로 답한 값의 차이가 큰 축과 이어진 주제부터 4개. 연인 · 부부에서 두 사람 가까운 관계 지도(확인 · 거리)가 다 있으면 「연락과 기다림」을 반드시 넣는다.
   const types = (k as unknown as { compatScenes: { types: { type: string; topics: { key: string; label: string; scenes: { text: string; broad?: string; dims: Record<string, number> }[] }[] }[] } }).compatScenes.types;
   const diffDims = new Set(diffF.map(f => MEASURE_AXES.find(a => a.facet === f)?.dim).filter((x): x is string => Boolean(x)));
-  const topics = (types.find(t => t.type === category)?.topics ?? []).map(t => ({ t, hit: t.scenes.reduce((s, sc) => s + Object.keys(sc.dims).filter(d => diffDims.has(d)).length, 0) })).sort((x, y) => y.hit - x.hit || x.t.key.localeCompare(y.t.key)).slice(0, 3);
-  const topicCards = topics.map(({ t }) => card({ id: qid(), lens: "measureSelf", key: `compat:topic:${t.key}`, name: `${COMPAT_TYPE_KO[category]} 장면: ${t.label}`, where: `${COMPAT_TYPE_KO[category]} 사이의 ${t.label} 장면(관계 유형 장면 DB)`, basis: { family: "compatTopic", topic: t.key, fromName: "두 사람" }, scenes: { love: t.scenes.slice(0, 3).map(s => ({ text: s.text, ...(s.broad ? { broad: s.broad } : {}) })) } }));
+  const selfPct = (mm: PersonMaterial, f: FacetId) => mm.measure?.facets[f].self?.pct;
+  const gapOf = (fs: readonly FacetId[]) => fs.reduce((a, f) => { const x = selfPct(me, f), y = selfPct(other, f); return a + (x !== undefined && y !== undefined ? Math.abs(x - y) : 0); }, 0);
+  const tagged = TOPIC_FACETS[category] ?? {};
+  const must = MUST_TOPIC[category], mapsBoth = ["check", "dist"].every(f => selfPct(me, f as FacetId) !== undefined && selfPct(other, f as FacetId) !== undefined);
+  const ranked = (types.find(t => t.type === category)?.topics ?? []).map(t => ({ t, facets: tagged[t.key] ?? [], gap: gapOf(tagged[t.key] ?? []), hit: t.scenes.reduce((s, sc) => s + Object.keys(sc.dims).filter(d => diffDims.has(d)).length, 0) }))
+    .sort((x, y) => Number(mapsBoth && y.t.key === must) - Number(mapsBoth && x.t.key === must) || y.gap - x.gap || y.hit - x.hit || x.t.key.localeCompare(y.t.key));
+  // 축이 이미 고른 주제와 같은(또는 그 안에 드는) 주제는 건너뛴다 — 같은 차이를 두 장에서 되풀이하지 않게(사진과 SNS = 친구 모임과 같은 사교 · 분위기).
+  const topics: typeof ranked = [];
+  for (const x of ranked) { if (topics.length >= TOPIC_COUNT) break; if (x.facets.length && topics.some(y => x.facets.every(f => y.facets.includes(f)))) continue; topics.push(x); }
+  for (const x of ranked) { if (topics.length >= TOPIC_COUNT) break; if (!topics.includes(x)) topics.push(x); }
+  const sideOf = (f: FacetId, x: number) => (x >= 60 ? FACET_TEXT[f].high : x <= 39 ? FACET_TEXT[f].low : "가운데");
+  const mapName = (mm: PersonMaterial) => mm.cards.find(c => c.key === "map:attachment")?.name.replace(/^가까운 관계 지도: /, "") ?? null;
+  // G7: 주제마다 「누가 어느 쪽」 줄(측정 값 근거) — 작가가 「한쪽은 / 다른 쪽은」 대신 「당신 / 상대 이름」으로 쓰게.
+  const whoLines = (fs: readonly FacetId[], key: string) => [
+    ...fs.flatMap(f => { const x = selfPct(me, f), y = selfPct(other, f); return x !== undefined && y !== undefined ? [`누가 어느 쪽 — ${FACET_TEXT[f].name}: 당신 ${x}%(${sideOf(f, x)}) · ${otherName} ${y}%(${sideOf(f, y)})`] : []; }),
+    ...(key === must && mapsBoth && mapName(me) && mapName(other) ? [`누가 어느 쪽 — 가까운 관계 지도: 당신 ${mapName(me)}(확인 ${selfPct(me, "check")}% · 거리 ${selfPct(me, "dist")}%) · ${otherName} ${mapName(other)}(확인 ${selfPct(other, "check")}% · 거리 ${selfPct(other, "dist")}%)`] : []),
+  ];
+  const topicCards = topics.map(({ t, facets: fs, gap }) => { const label = TOPIC_LABEL[t.key] ?? t.label; return card({ id: qid(), lens: "measureSelf", key: `compat:topic:${t.key}`, name: `${COMPAT_TYPE_KO[category]} 장면: ${label}`, where: `${COMPAT_TYPE_KO[category]} 사이의 ${label} 장면(관계 유형 장면 DB)${fs.length ? ` — 축 ${fs.map(f => FACET_TEXT[f].name).join(" · ")}` : ""}`, basis: { family: "compatTopic", topic: t.key, facets: fs, gap, who: whoLines(fs, t.key), fromName: "두 사람" }, scenes: { love: t.scenes.slice(0, 3).map(s => ({ text: s.text, ...(s.broad ? { broad: s.broad } : {}) })) } }); });
   pair.push(...topicCards);
   const all = [...mine, ...theirs, ...pair];
   const m: PersonMaterial = { ...me, cards: all, judgements: [], partner: other };
@@ -81,7 +110,7 @@ export function compatBook(a: PaidPerson, b: PaidPerson, receiver: "A" | "B", ca
   if (me.ziwei && other.ziwei) plan.push({ n: n++, id: "ziwei", title: "자미두수로 본 두 사람", questions: ["두 사람의 명궁 별은 각각 어떤 결인가?(나란히만 — 둘을 잇는 판정은 없음)"], parts: [...mine, ...theirs].filter(c => c.lens === "ziwei").map(c => ref(c)), judgements: [], notes: ["사실: 두 명반을 잇는 엔진 · 글감은 없다. 각자 명궁 별을 나란히 놓고, 「잘 맞는 별」처럼 잇지 않는다."] });
   if (meT && otT) plan.push({ n: n++, id: "mbti", title: "MBTI로 본 두 사람", questions: ["두 유형의 조합은?(조합 카드 그대로)"], parts: [...mine, ...theirs].filter(c => c.lens === "mbti").map(c => ref(c)).concat(byKey(/^compat:mbti:/).map(c => ref(c))), judgements: [], notes: [] });
   plan.push({ n: n++, id: "cross", title: "맞는 곳, 부딪히는 곳", questions: ["여러 시선에서 두 사람이 맞는 곳은?", "부딪히기 쉬운 곳과 그게 무슨 뜻인지는?(갈림은 모순이 아니라 결의 차이)"], parts: [], judgements: [], notes: [`같은 쪽 면: ${sameF.map(f => FACET_TEXT[f].name).join(" · ") || "없음"} / 다른 쪽 면: ${diffF.map(f => FACET_TEXT[f].name).join(" · ") || "없음"} / 묶이는 관계 ${rels.filter(r => r.group === "hap").length} · 부딪는 관계 ${rels.filter(r => r.group === "friction").length}`, "앞 장 카드 id로 근거를 단다(새 사실 없음)."] });
-  for (const tc of topicCards) plan.push({ n: n++, id: `consult-${String(tc.basis.topic)}`, title: `${String(tc.name).replace(/^.*장면: /, "")}: 두 사람이 맞추는 법 · 부딪힐 때 · 이번 달 해 볼 것`, questions: ["두 사람의 결이 잘 맞는 장면은?", "부딪힐 때 당신이 해 볼 것은?(상대를 바꾸려 하지 않음)", "이번 달 해 볼 것 한 가지는?(날짜 · 결과 약속 없이)"], parts: [ref(tc, "love")], judgements: [], notes: ["근거 설명은 앞 장에서 끝났다. 장면과 행동만."] });
+  for (const tc of topicCards) plan.push({ n: n++, id: `consult-${String(tc.basis.topic)}`, title: `${String(tc.name).replace(/^.*장면: /, "")}: 두 사람이 맞추는 법 · 부딪힐 때 · 이번 달 해 볼 것`, questions: ["두 사람의 결이 잘 맞는 장면은?", "부딪힐 때 당신이 해 볼 것은?(상대를 바꾸려 하지 않음)", "이번 달 해 볼 것 한 가지는?(날짜 · 결과 약속 없이)"], parts: [ref(tc, "love")], judgements: [], notes: ["근거 설명은 앞 장에서 끝났다. 장면과 행동만.", ...(tc.basis.who as string[])] });
   // cross 장에 앞 장 카드를 근거로 쓸 수 있게 parts로 이름만 넘긴다(핵심 부분 아님 — 같은 카드 id).
   const crossCh = plan.find(c => c.id === "cross")!;
   (crossCh as { parts: unknown }).parts = [...byKey(/^compat:(facet|relation|mbti):/), pair[1], pair[2]].map(c => ref(c));
@@ -92,7 +121,8 @@ export function compatBook(a: PaidPerson, b: PaidPerson, receiver: "A" | "B", ca
 - 점수 · 항목 · 방향 줄은 카드 글 그대로 쓴다(숫자를 바꾸지 않는다). 점수로 관계의 앞날을 단정하지 않는다.
 - 상대의 속마음을 단정하지 않는다(「${withJosa(otherName, "은/는")} ~할 때가 많아요」처럼 그쪽 카드가 말하는 결로만).
 - 관계 유형(${COMPAT_TYPE_KO[category]}) 밖의 역할 말(상사 · 부모 · 동업자 등)을 쓰지 않는다.
-- 상대 카드(p로 시작하는 id)와 두 사람 카드(q로 시작하는 id)도 근거 표시에 그대로 쓴다.`;
+- 상대 카드(p로 시작하는 id)와 두 사람 카드(q로 시작하는 id)도 근거 표시에 그대로 쓴다.
+- 장 notes의 「누가 어느 쪽」 줄로 아는 쪽은 「한쪽은 · 다른 쪽은」이 아니라 「당신」「${otherName}」으로 쓴다. 값이 없는 장면만 「한쪽 · 다른 쪽」으로 쓴다.`;
   const extra = { pair: { type: COMPAT_TYPE_KO[category], me: { callName: me.person.callName, mbti: meT }, other: { callName: other.person.callName, mbti: otT } } };
   return { product: "saju_mbti_compatibility", m, plan: withScenePlaces(plan), addendum, facts, score, relations, receiver, extra };
 }

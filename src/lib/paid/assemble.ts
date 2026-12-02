@@ -31,7 +31,8 @@ import { HIDDEN_STEMS } from "@/lib/saju/constants";
 import type { EarthlyBranch } from "@/lib/saju/types";
 import { groupElements, type TenGodGroupKey } from "@/lib/saju/groupStrength";
 import { isMidPct } from "./cards/build";
-import { fixText, isDraft } from "./review";
+import { fixTags, fixText, isDraft } from "./review";
+import { GROUP_KO, groupPlaces } from "./products/common";
 import { splitSentences } from "@/lib/writer/safety/patterns";
 
 /** F1(S5-B 답): 조사는 josa.ts 한 곳에서(받침으로). */
@@ -206,7 +207,7 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
   // S4 답 4: 같은 묶음이면 「없음」만 쓰고 v5 「부족」(tenGodBalance:<묶음>:*)은 뺀다.
   const none = groupNoneDrafts(saju), noneGroups = new Set(none.map(c => String(c.basis.group)));
   const dmName = k.features.get(`dayMaster:${saju.dayMaster}`)?.name ? plainName(k.features.get(`dayMaster:${saju.dayMaster}`)!.name) : saju.dayMaster;
-  let v5 = myeongriDrafts(hits, k, knowledgeVersion).filter(c => !noneGroups.has(c.key.match(/^tenGodBalance:([A-Z]+):/)?.[1] ?? "")).map(c => fixElementCard(c, saju))
+  let v5 = myeongriDrafts(hits, k, knowledgeVersion).filter(c => !noneGroups.has(c.key.match(/^tenGodBalance:([A-Z]+):/)?.[1] ?? "")).map(c => fixElementCard(c, saju)).map(c => fixGroupScoreLine(c, saju))
     .map(c => { const gl = glyphs.get(c.key); return gl ? { ...c, where: `${c.where} — ${gl.map(x => `${x.pos} ${x.kind} ${x.char}`).join(" · ")}${eunNeun(gl[gl.length - 1].char)} ${dmName}에게 ${c.name}`, basis: { ...c.basis, glyphs: gl } } : c; });
   // R2(S4-r2 답): 없는 오행이 없는 십성 묶음과 같은 사실이면(庚의 목 = 재성) 오행 카드를 「없음」 카드에 합친다(오행 카드 태그는 합친 카드로).
   const els = groupElements(saju.dayMaster);
@@ -282,12 +283,34 @@ export function genderScenes<T extends CardDraft>(c: T, gender: "MALE" | "FEMALE
 }
 export const genderOnlyOf = (text: string) => GENDER_ONLY.get(text) ?? null;
 
+/**
+ * G2(S5-C 답): v5 십성 묶음 세기 카드(tenGodBalance:<묶음>:WEAK|STRONG)의 뜻 첫 줄 「~의 점수가 기준보다 낮아/크게 많아 …」는 내부 계산 말이라,
+ * 엔진이 센 드러난 자리 수(groupPlaces)로 쉬운 말로 바꿔 끼운다(v5 파일은 그대로). 예: 「관성은 있지만 드러난 자리가 한 곳뿐이라, 나를 묶는 규칙과 책임의 틀이 얇은 구성입니다.」
+ */
+const GROUP_CLAUSE: Readonly<Record<string, { weak: string; strong: string }>> = {
+  PEER: { weak: "나와 같은 편에서 받쳐 주는 힘이 얇은", strong: "나와 같은 편의 힘이 두터운" },
+  OUTPUT: { weak: "표현하고 만들어 내는 힘이 얇은", strong: "말과 손, 아이디어가 쉬지 않고 밖으로 나오는" },
+  WEALTH: { weak: "돈과 결과를 세는 감각이 옅은", strong: "돈과 성과, 현실의 일이 쉬지 않고 몰려오는" },
+  OFFICER: { weak: "나를 묶는 규칙과 책임의 틀이 얇은", strong: "지켜야 할 기준과 평가가 사방에서 오는" },
+  RESOURCE: { weak: "받쳐 주고 쉬게 하는 힘이 얇은", strong: "생각과 준비, 받는 힘이 넘치는" },
+};
+const NUM_KO = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟"];
+export function fixGroupScoreLine(c: CardDraft, saju: PersonMaterial["saju"]): CardDraft {
+  const mm = /^tenGodBalance:([A-Z]+):(WEAK|STRONG)$/.exec(c.key);
+  if (!mm || !/점수/.test(c.meaning)) return c;
+  const [, group, side] = mm, label = GROUP_KO[group], cl = GROUP_CLAUSE[group], g = groupPlaces(saju, group), n = g.shown.length;
+  const line = side === "WEAK"
+    ? `${label}${josa(label, "은/는")} ${n ? `있지만 드러난 자리가 ${NUM_KO[n] ?? n} 곳뿐이라` : g.hidden.length ? "드러난 글자에 없고 지장간에만 있어" : "드러난 글자에도 지장간에도 없어"}, ${cl.weak} 구성입니다.`
+    : `${label}${josa(label, "이/가")} ${n >= 2 ? `드러난 자리에 ${NUM_KO[n] ?? n} 곳이나 있어` : "숨은 글자까지 합치면 두텁게 있어"}, ${cl.strong} 구성입니다.`;
+  const sents = c.meaning.split(/(?<=[.!?])\s+/);
+  return { ...c, meaning: sents.map(s => (/점수/.test(s) ? line : s)).join(" "), basis: { ...c.basis, groupShown: g.shown, groupHidden: g.hidden } };
+}
 /** 카드 글을 검수 고침(TEXT_FIXES)으로 바꾸고, review 키로 draft를 정한다(S3 답). */
 function finalize(c: CardDraft): CardDraft {
   const f = fixText;
   const scenes = Object.fromEntries(Object.entries(c.scenes).map(([a, list]) => [a, (list ?? []).map(s => ({ ...s, text: f(s.text), ...(s.broad ? { broad: f(s.broad) } : {}) }))]));
   const { draft: _d, ...rest } = c; void _d;
-  return { ...rest, meaning: f(c.meaning), good: c.good.map(f), overuse: c.overuse.map(f), scenes, ...(isDraft(c.review) ? { draft: true } : {}) };
+  return { ...rest, tags: fixTags(c.key, c.tags), meaning: f(c.meaning), good: c.good.map(f), overuse: c.overuse.map(f), scenes, ...(isDraft(c.review) ? { draft: true } : {}) };
 }
 /** 보충 글감: 측정 면 40줄(가운데는 40-59 결론 한 줄) · 남 카드 문장 · MBTI 강점 · 합충 짝. review 키 = 뱅크 칸 경로 · 보충 파일 id. */
 function withSupplement(c: CardDraft, pk: ReturnType<typeof loadPaidKnowledge>): CardDraft {

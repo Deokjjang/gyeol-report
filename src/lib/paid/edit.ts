@@ -110,7 +110,7 @@ export type BookSpec = {
   /** 컨설팅 뒤에 붙는 장(직군 · 자녀 가정 등) — 그 장에 둘 카드 핵심 부분을 고른다. id는 consult-로 시작(컨설팅 규칙을 그대로 받음). */
   readonly extra?: readonly { readonly id: string; readonly title: string; readonly questions: readonly string[]; readonly cards: (m: PersonMaterial) => readonly PaidCard[]; readonly notes?: readonly string[]; /** 이 장에만 두는 카드(렌즈 장에서 뺀다). */ readonly exclusive?: boolean }[];
 };
-const CONSULT_Q = ["강점을 쓰는 법은?", "보완할 점은?(아픈 지적은 근거와 함께 하고 따뜻하게 끝냄)", "이번 달 해 볼 것 한 가지는?(날짜 · 결과 약속 없이)"];
+const CONSULT_Q = ["강점을 쓰는 법은?", "보완할 점은?(근거와 함께, 따뜻하게 끝냄)", "이번 달 해 볼 것 한 가지는?(날짜 · 결과 약속 없이)"];
 const CONSULT_NOTE = "근거 설명은 앞 렌즈 장에서 끝났다. 여기서는 장면과 행동만, 근거는 한 구절 이내로 가리킨다.";
 export const COMPREHENSIVE_SPEC: BookSpec = {
   summary: { title: "한눈에 보는 나", question: "한 줄로 말하면 어떤 사람인가?(`[결론]` 줄 하나만)" },
@@ -156,7 +156,7 @@ export function planPersonBook(m: PersonMaterial, dimDomains: ReadonlyMap<string
   if (hasZiwei) ch.push({ n: n++, id: "ziwei", title: spec.titles.ziwei, questions: LQ("ziwei", [has(c => c.lens === "ziwei" && String(c.basis.role).startsWith("life")) && "명궁 별이 말하는 기본 결은?", sameBody ? "타고난 결이 갈수록 더 짙어진다는 뜻은?" : has(c => c.basis.role === "body") && "갈수록 드러나는 나(신궁)는?", has(c => c.key.startsWith("zw:mutagen:")) && "잘 풀리는 칸(화록)과 마음 쓰이는 칸(화기)은?"]), parts: byLens("ziwei"), judgements: [], notes: LN("ziwei", sameBody ? ["사실: 신궁이 명궁과 같은 칸이다(명신동궁) — 명궁의 결이 갈수록 더 짙어진다고 읽는다."] : []) });
   if (m.cards.some(c => c.lens === "mbti")) ch.push({ n: n++, id: "mbti", title: spec.titles.mbti, questions: LQ("mbti", ["유형의 기본 결은?", has(c => c.lens === "mbti" && c.key.includes(":fn:")) && "주기능 · 부기능이 일하는 모습은?", has(c => c.lens === "mbti" && c.overuse.length > 0) && "그림자(과사용)는?"]), parts: byLens("mbti"), judgements: [], notes: LN("mbti", []) });
   const crossJ = [...cross, ...solos];
-  ch.push({ n: n++, id: "cross", title: spec.titles.cross, questions: q([crossJ.some(j => j.kind === "agree") && "확실한 결: 여러 출처가 같은 쪽을 가리킨 곳은?(출처마다 근거 이름 한 번, 앞 장 설명 되풀이 금지)", crossJ.some(j => j.kind === "split") && "갈리는 지점: 왜 갈리고, 어떻게 읽으면 되나?", solos.length > 0 && "한 렌즈만 말하는 결은?"]), parts: [], judgements: crossJ.map(j => j.id), notes: [] });
+  ch.push({ n: n++, id: "cross", title: spec.titles.cross, questions: q([crossJ.some(j => j.kind === "agree") && "여러 출처가 같은 쪽을 가리킨 곳은?(출처마다 근거 이름 한 번, 앞 장 설명 되풀이 금지, 소제목은 내용으로)", crossJ.some(j => j.kind === "split") && "갈리는 지점: 왜 갈리고, 어떻게 읽으면 되나?", solos.length > 0 && "한 렌즈만 말하는 결은?"]), parts: [], judgements: crossJ.map(j => j.id), notes: [] });
   // 컨설팅: 영역마다 그 영역 장면이 있는 카드(두드러진 순서, 카드당 컨설팅 2곳까지)와 그 영역에 걸린 판정.
   // G1: 책에 나오는 판정(교차 장 · 단독 · 나와 남 차이)마다 닿는 컨설팅 영역 = 판정이 놓인 영역 ∪ 그 판정 카드 장면이 놓인 영역 ≤ 2.
   const shown = [...crossJ, ...gaps];
@@ -194,19 +194,29 @@ export const SCENE_PLACE_MAX = 2;
 const PLACE_PREF: Readonly<Record<string, readonly string[]>> = {
   measure: ["혼자", "온라인"], myeongri: ["가족", "집"], ziwei: ["이동", "혼자"], mbti: ["회의", "일터"], cross: ["모임", "이동"],
   "consult-work": ["일터", "회의"], "consult-money": ["온라인", "집"], "consult-love": ["이동", "집"], "consult-rel": ["모임", "가족"], "consult-mind": ["혼자", "집"],
-  "consult-together": ["집", "이동"], "consult-child": ["가족", "집"], "consult-friendMeet": ["모임", "온라인", "이동"], "consult-anniversary": ["집", "이동"], "consult-datePlan": ["이동", "온라인"],
+  "consult-together": ["집", "이동"], "consult-child": ["가족", "집"], "consult-friendMeet": ["모임", "온라인", "이동"], "consult-contact": ["온라인", "이동"], "consult-afterFight": ["집", "혼자"], "consult-hurt": ["집", "혼자"], "consult-future": ["집", "이동"], "consult-photoShare": ["온라인"], "consult-dateCost": ["이동", "모임"], "consult-aloneTime": ["혼자", "집"], "consult-anniversary": ["집", "이동"], "consult-datePlan": ["이동", "온라인"],
   year: ["일터", "집"], "consult-year": ["일터", "모임"], "dayun-current": ["집", "혼자"], "dayun-next": ["이동", "일터"], "consult-work-money": ["일터", "온라인"], "consult-rel-mind": ["가족", "혼자"],
 };
 const TIME_UNIT = /^(month|year)-/;
+/**
+ * G3(S5-C 답): 장을 여는 꼴을 네 가지로 섞는다 — 「~사람이/상황이 있어요」 틀로만 여는 말버릇을 편집에서 막는다.
+ * 숫자부터는 값이 있는 장(측정 · 명리 · 교차 · 해 · 대운)에만(컨설팅 장은 숫자를 쓰지 않는다 — D1).
+ */
+export const OPENERS: Readonly<Record<string, string>> = { 장면부터: "첫 문장이 바로 장면(「~사람이/상황이 있어요」 틀 없이)", 결론부터: "첫 문장이 이 장의 결론", 숫자부터: "첫 문장이 이 장의 값 하나", 대비부터: "첫 문장이 두 결의 대비" };
+const NUMBER_OK = new Set(["measure", "myeongri", "cross", "year", "dayun-current", "dayun-next"]);
 export function withScenePlaces(plan: readonly ChapterPlan[]): ChapterPlan[] {
-  const used = new Map<string, number>();
-  let prev = "";
+  const used = new Map<string, number>(), opened = new Map<string, number>();
+  let prev = "", prevOpen = "";
   return plan.map(ch => {
     if (ch.id === "summary") return ch;
     if (TIME_UNIT.test(ch.id)) return { ...ch, notes: [...ch.notes, `첫 장면 없이 이 ${ch.id.startsWith("month-") ? "달" : "해"}의 결부터 짧게 쓴다(장면은 「해 볼 것」 한 줄 안에서만).`] };
+    const allowed = Object.keys(OPENERS).filter(o => o !== "숫자부터" || NUMBER_OK.has(ch.id));
+    const opener = [...allowed].sort((x, y) => (opened.get(x) ?? 0) - (opened.get(y) ?? 0)).find(o => o !== prevOpen) ?? allowed[0];
+    opened.set(opener, (opened.get(opener) ?? 0) + 1); prevOpen = opener;
+    const openLine = `여는 꼴: ${opener} — ${OPENERS[opener]}.`;
     const tag = [...(PLACE_PREF[ch.id] ?? []), ...SCENE_PLACES].find(t => (used.get(t) ?? 0) < SCENE_PLACE_MAX && t !== prev);
-    if (!tag) return { ...ch, notes: [...ch.notes, "첫 장면 없이 시작한다(장소가 다 찼다)."] };
+    if (!tag) return { ...ch, notes: [...ch.notes, openLine, "첫 장면 없이 시작한다(장소가 다 찼다)."] };
     used.set(tag, (used.get(tag) ?? 0) + 1); prev = tag;
-    return { ...ch, notes: [...ch.notes, `첫 장면 장소: ${tag} — 다른 장의 장면 · 대사 · 비유 명사를 다시 쓰지 않는다.`] };
+    return { ...ch, notes: [...ch.notes, openLine, `첫 장면 장소: ${tag} — 다른 장의 장면 · 대사 · 비유 명사를 다시 쓰지 않는다.`] };
   });
 }

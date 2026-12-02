@@ -15,3 +15,11 @@ export const TEXT_FIXES: readonly { readonly where: string; readonly from: strin
   { where: "knowledge-v5/mbti/INFJ signals.relationships", from: "연락처를 정리하듯 관계를 끊습니다.", to: "관계를 끊어 버리기도 합니다." },
 ];
 export const fixText = (s: string): string => TEXT_FIXES.reduce((a, f) => a.split(f.from).join(f.to), s);
+/**
+ * TAG_FIXES(S5-C 답 G5): 카드 차원 태그를 유료 카드 층에서만 덧붙인다(v5 지식 파일은 고치지 않는다). E1(확실한 결 반대 카드)이 이 태그로 거른다.
+ * 을축 일주: 일 장면 「아무도 안 하려는 엑셀 정리를 석 달 동안 조용히 끝내 놓고」가 계획(미리 · 정리) 쪽 — 확실한 결이 계획(흐름 따라)인 사람에게 컨설팅 장면으로 가지 않게.
+ */
+export const TAG_FIXES: readonly { readonly key: string; readonly dim: string; readonly value: number; readonly why: string }[] = [
+  { key: "dayPillar:乙丑", dim: "planning", value: 0.5, why: "S5-C 답 G5 — 커리어 P1 7장 「정리 일 … 석 달이 걸려도 끝내 놓는 쪽」의 출처 장면(엑셀 정리를 석 달 동안 조용히 끝내 놓고)" },
+];
+export const fixTags = (key: string, tags: Readonly<Record<string, number>>): Readonly<Record<string, number>> => TAG_FIXES.filter(t => t.key === key).reduce((a, t) => ({ ...a, [t.dim]: t.value }), tags);

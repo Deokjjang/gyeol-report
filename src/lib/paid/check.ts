@@ -7,6 +7,7 @@
  * · C17 컨설팅 절 하나에 판정 둘 이상(D2) · C18 장마다 비유 3개 이상(D4) · C19 이름에 「님」 없음(D5) · C20 「수 있어요」 12번 넘음 · 데이터 사실 문장에 씀(D7) · C21 성별과 맞지 않는 배우자 별 풀이(K3). D3 과정 말은 C6.
  * S5-A 답 2: C22 세운 · 대운 책에서 「확실」(확정 예언 금지 — 「두 체계가 같은 곳을 가리키는 해」로 쓴다).
  * S5-B 답: C23 장면 · 비유 · 여는 틀 되풀이(F4, 문체 — 후보만) · C24 간지 + 조사(F1) · C25 확실한 결 반대 극 문장(F2) · C6에 상대 시간 · 본문 시각 · 「기준일」(F3).
+ * S5-C 답: C1은 절(### 아래) 단위 — 절에 근거 표시가 하나도 없을 때만 · C6 자녀 · 연인 전제는 「(가정)」 장 · 연인/부부 궁합에서 빼고 · C26 3인칭 「이 사람」(G1) · C27 점수 말(G2) · C28 판정 이름 소제목(G4) · C23 넓힘(G3 · G7).
  * 차단 갈래(S5-B 답 3-2): C8 엔진 대조 · C14 사실 · C21 성별 · C24 조사 · C25 확실한 결 반대 — 걸리면 다음 권을 부르지 않는다(BLOCKING_IDS).
  * 판정 컨설팅 재사용(S4-r3 답 G1): id 표시 · 그 판정 카드 인용 · 핵심어(극 이름 · 카드 이름, judgeWords.ts)가 나온 컨설팅 장을 합쳐 2곳까지. C9 깨진 문장 · C10 구조(장 · 결론 줄 · 빈 장) · C11 카드 재사용(컨설팅 2곳 · 책 3번 · 같은 장면/근거 문장 되풀이) · 판정 재사용(설명 1곳 · 컨설팅 2곳, 1장 한 줄은 세지 않음). S1 문체 수치(기록만).
  */
@@ -20,7 +21,7 @@ import type { PersonMaterial } from "./assemble";
 import type { ChapterPlan } from "./edit";
 import { judgementCardIds, judgementMatcher } from "./judgeWords";
 import { FACET_IDS } from "./measure/snapshot";
-import { contraHit, firmContra, ganjiJosaErrors, repeats, timeWordHits } from "./textChecks";
+import { contraHit, firmContra, ganjiJosaErrors, JUDGE_HEADING, repeats, SCORE_WORD, THIRD_PERSON, timeWordHits } from "./textChecks";
 
 export type Paragraph = { readonly text: string; readonly cards: readonly string[]; readonly judgements: readonly string[]; readonly conclusion: boolean };
 export type ParsedChapter = { readonly n: number; readonly title: string; readonly paragraphs: readonly Paragraph[] };
@@ -155,6 +156,8 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   /** C22: 시기 상품(세운 해 카드 p5:year · 대운 해마다 카드 p5:y)인 책. */
   const periodBook = m.cards.some(c => c.key.startsWith("p5:year:") || c.key.startsWith("p5:y:"));
   const fc = firmContra(m);
+  const scoreCard = m.cards.find(c => c.key === "compat:score");
+  const coupleCompat = ["love", "marriage"].includes(String(scoreCard?.basis.category ?? "")) || /\((연인|부부)\)$/.test(String(scoreCard?.name ?? ""));
   const facts: SafetyFacts = { birthTimeKnown: timeKnown, mbti: m.person.snapshot?.data.mbti ?? null, relationship: "unknown", children: "unknown", job: "none" };
   // C10 구조
   if (chapters.length !== plan.length) add("C10", 0, 0, "", `장 수 ${chapters.length} ≠ 계획 ${plan.length}`);
@@ -198,7 +201,6 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
     const lens = p ? lensAt(p) : null;
     c.paragraphs.forEach((para, pi) => {
       const where = (id: string, d: string) => add(id, c.n, pi + 1, para.text, d);
-      if (!para.cards.length && !para.judgements.length) where("C1", "근거 표시 없음");
       for (const id of [...para.cards, ...para.judgements]) if (!allowed.has(id)) where("C2", `이 장에 없는 id ${id}`);
       // 1장 한 줄(결론)은 카드 사용 횟수에 세지 않는다(판정과 같은 기준 — S3 답 D).
       if (p?.id !== "summary") for (const id of para.cards.filter(x => parts.has(x))) { const base = id.split(".")[0]; (allUse.get(base) ?? allUse.set(base, new Set()).get(base)!).add(c.n); if (p?.id.startsWith("consult-")) (consultUse.get(base) ?? consultUse.set(base, new Set()).get(base)!).add(c.n); }
@@ -221,7 +223,14 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
         }
       }
       for (const s of splitSentences(para.text)) {
-        const v = sentenceViolation(s, facts); if (v && !(String(v).startsWith("fact_children") && fromCardImage(s))) where("C6", `${v}: ${s}`);
+        const v = sentenceViolation(s, facts), vs = String(v ?? "");
+        // S5-C 답 3: 「(가정)」 장(아이가 생긴다면 · 함께 산다면) 안 자녀 · 연인 문장, 연인 · 부부 궁합 안 「연인이」는 그 범위에서 맞는 말이다.
+        const hypo = Boolean(p && (/\(가정\)/.test(p.title) || p.id === "consult-child" || p.id === "consult-together"));
+        const scoped = (vs.startsWith("fact_children") && (fromCardImage(s) || hypo)) || (vs.startsWith("fact_partner") && (hypo || coupleCompat));
+        if (v && !scoped) where("C6", `${v}: ${s}`);
+        const noQuote = s.replace(/["“][^"”]*["”]|'[^']*'|‘[^’]*’/g, "");
+        for (const t of noQuote.match(THIRD_PERSON) ?? []) where("C26", `3인칭 「${t}」(당신 · 상대 이름으로): ${s}`);
+        { const sw = SCORE_WORD.exec(s); if (sw) where("C27", `점수 말 「${sw[0]}」: ${s}`); }
         for (const h of exposureHits(s)) where("C6", `등급 말 ${h.text}: ${s}`);
         const pi2 = s.match(PAID_INTERNAL); if (pi2) where("C6", `내부 말 「${pi2[0]}」: ${s}`);
         const life = s.match(PAID_LIFE); if (life) where("C6", `입력에 없는 생활 · 지침 말투 「${life[0]}」: ${s}`);
@@ -251,6 +260,18 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   });
   for (const c of chapters) { const n = c.paragraphs.reduce((a, p) => a + (p.text.match(METAPHOR)?.length ?? 0), 0); if (n > METAPHOR_MAX) add("C18", c.n, 0, "", `비유 표지 ${n}개(장마다 ${METAPHOR_MAX}개까지)`); }
   { const n = chapters.reduce((a, c) => a + c.paragraphs.reduce((b, p) => b + (p.text.match(MAYBE)?.length ?? 0), 0), 0); if (n > MAYBE_MAX) add("C20", 0, 0, "", `「수 있어요」 책 전체 ${n}번(${MAYBE_MAX}번까지)`); }
+  // S5-C 답 5: C1은 절 단위 — 절(### 아래, 장 첫머리 포함)에 근거 표시가 하나도 없으면 후보 하나.
+  { let ch = 0, sec = "", text = "", cited = false;
+    const flush = () => { if (ch && text.trim() && !cited) add("C1", ch, 0, sec.slice(0, 80), `절에 근거 표시 없음${sec ? `: ${sec}` : ""}`); text = ""; cited = false; };
+    for (const line of raw.split("\n")) {
+      const t = line.trim(), h = /^##\s+(\d+)\./.exec(t);
+      if (h) { flush(); ch = Number(h[1]); sec = ""; continue; }
+      if (/^###\s/.test(t)) { flush(); sec = t; continue; }
+      if (t) { text += ` ${t}`; if (/\[[cj]:/.test(t)) cited = true; }
+    }
+    flush(); }
+  // G4 · C28: 소제목에 판정 이름 · 번호.
+  for (const line of raw.split("\n")) { const t = line.trim(); if (/^###\s/.test(t) && JUDGE_HEADING.test(t)) add("C28", 0, 0, t, `판정 이름 · 번호 소제목: ${t}`); }
   // F4 · C23(문체, 후보만): 같은 대사 · 여는 장면 문구 · 비유 명사 · 여는 틀 되풀이.
   for (const r of repeats(readableText(raw))) add("C23", r.chapters[0] ?? 0, 0, "", `${r.kind}: ${r.detail}(${r.chapters.join(" · ")}장)`);
   // D1 · C16: 같은 판정의 「숫자 + 출처 둘 이상」 문단이 두 장 이상에 있으면.

@@ -68,12 +68,17 @@ export const koDate = (iso: string, withYear = true) => { const y = Number(iso.s
 
 // ── C23 · F4 ────────────────────────────────────────
 /** 비유로 자주 쓰이는 명사(작은 사전) — 「~처럼 · ~ 같은 · ~와 비슷해요 · ~로 치면」 앞말도 함께 센다. */
-export const METAPHOR_NOUNS: readonly string[] = ["연료", "엔진", "계기판", "충전소", "배터리", "나침반", "브레이크", "액셀", "가속 페달", "조명탑", "불씨", "등대", "닻", "스위치", "레이더", "안테나", "돋보기", "지렛대", "톱니바퀴", "만화경", "모기향", "멀티탭", "설계도", "지휘봉", "방패", "무기", "씨앗", "뿌리", "날개", "급행", "신호등", "온도계", "스펀지", "자석", "소방수", "해결사"];
-/** 사전 밖 비유 명사: 「X처럼 · X로 치면 · X와 비슷해요」의 X(흔한 말 · 출처 이름은 뺀다). 「같은」은 「같은 곳」(동일) 뜻이 많아 세지 않는다. */
-const MARKER_NOUN = /([가-힣]{2,6})(?:처럼|(?:와|과) 비슷해요|(?:와|과) 비슷합니다|(?:으로|로) 치면)/g;
-const NOUN_STOP = new Set(["사람", "친구", "친구들", "마음", "자미두수", "명리", "모두", "그것", "이것", "자리", "모습", "순간", "지금", "처음", "당신", "평소", "언제", "누구", "무엇"]);
-const JOSA_TAIL = /(이|가|은|는|을|를|의|에|과|와|도|만)$/;
-export const OPENING_FRAME = /(사람|장면|일|순간|때)이 있어요[.!]?$/;
+/** S5-C 답 4: 비유 명사는 정해 둔 목록으로만 센다(「X처럼」 앞말을 모으던 방식은 「시간」 같은 흔한 말을 잡았다). 「지도」는 측정 지도 이름(「관계 지도」「나 지도」)을 빼고 센다. */
+export const METAPHOR_NOUNS: readonly string[] = ["연료", "엔진", "지도", "나침반", "불씨", "배터리", "호수", "계기판", "충전소", "브레이크", "액셀", "조명탑", "등대", "닻", "스위치", "레이더", "안테나", "돋보기", "지렛대", "톱니바퀴", "만화경", "모기향", "멀티탭", "설계도", "지휘봉", "방패", "무기", "씨앗", "날개", "신호등", "온도계", "스펀지", "자석", "소방수", "해결사", "온천탕", "노을", "달빛", "덩굴", "나팔꽃"];
+/** G3(S5-C 답): 「~(사람 · 장면 · 상황 · 순간 · 일 · 때)이 있어요」로 여는 문단 — 책 전체 3번까지. */
+export const OPENING_FRAME = /(사람|장면|상황|순간|일|때)이 있어요[.!]?$/;
+export const OPENING_FRAME_MAX = 3;
+/** G3: 「아픈 얘기를 하나 하면 · 아픈 지적을 하나 하면 · 아픈 곳을 하나 짚으면」 말버릇 — 책 전체 2번까지. */
+export const PAIN_LEAD = /아픈 (얘기|이야기|지적|곳|점|지점|말)[^.?!]{0,8}하나/g;
+export const PAIN_LEAD_MAX = 2;
+/** G7: 「한쪽은 / 다른 쪽은」 — 책 전체 4번까지(궁합에서 누가 어느 쪽인지 흐리는 말). */
+export const ONE_SIDE = /(한쪽|다른 쪽)(은|이|도|에서는)/g;
+export const ONE_SIDE_MAX = 4;
 export type Section = { readonly chapter: number; readonly heading: string; readonly paragraphs: readonly string[] };
 /** 읽기본(근거 표시 지운 원고) → 장 · 절 단위 문단. */
 export function sectionsOf(readable: string): Section[] {
@@ -90,7 +95,7 @@ export function sectionsOf(readable: string): Section[] {
   flush();
   return out;
 }
-export type Repeat = { readonly kind: "장면" | "비유" | "여는 틀"; readonly detail: string; readonly chapters: readonly number[] };
+export type Repeat = { readonly kind: "장면" | "비유" | "여는 틀" | "말버릇" | "누구 쪽"; readonly detail: string; readonly chapters: readonly number[] };
 const nospace = (s: string) => s.replace(/[\s"“”'‘’「」.,!?·…]/g, "");
 /** C23. 장 1(한 줄 결론)은 뺀다. */
 export function repeats(readable: string): Repeat[] {
@@ -110,22 +115,25 @@ export function repeats(readable: string): Repeat[] {
   }
   // (나) 같은 비유 명사 — 책 전체 2번 넘게.
   const body = secs.flatMap(s => s.paragraphs.map(p => ({ ch: s.chapter, p })));
-  const nouns = new Set(METAPHOR_NOUNS);
-  for (const { p } of body) for (const m of p.matchAll(MARKER_NOUN)) { const w = m[1].replace(JOSA_TAIL, ""); if (w.length >= 2 && !NOUN_STOP.has(w)) nouns.add(w); }
-  for (const w of nouns) {
-    const re = new RegExp(`(?<![가-힣])${w}`, "g"), chs: number[] = [];
+  for (const w of METAPHOR_NOUNS) {
+    const re = new RegExp(`(?<![가-힣])${w === "지도" ? "(?<!(관계|나) )" : ""}${w}`, "g"), chs: number[] = [];
     let n = 0;
     for (const { ch, p } of body) { const k = p.match(re)?.length ?? 0; if (k) { n += k; chs.push(ch); } }
     if (n > 2) out.push({ kind: "비유", detail: `「${w}」 ${n}번`, chapters: [...new Set(chs)] });
   }
-  // (다) 여는 틀 — 장 · 절 첫 문단의 문장 중 「~이 있어요」로 끝나는 것이 책 전체 3번 넘게.
-  const frames = secs.flatMap(s => s.paragraphs[0].split(SENTENCE_SPLIT).filter(x => OPENING_FRAME.test(x.trim())).map(() => s.chapter));
-  if (frames.length > 3) out.push({ kind: "여는 틀", detail: `「~사람이/장면이/일이 있어요」로 여는 문장 ${frames.length}번`, chapters: [...new Set(frames)] });
+  // (다) 여는 틀(G3 넓힘) — 첫 문장이 「~(사람 · 장면 · 상황 · 순간 · 일 · 때)이 있어요」인 문단이 책 전체 3번 넘게.
+  const frames = secs.flatMap(s => s.paragraphs.filter(p => OPENING_FRAME.test((p.split(SENTENCE_SPLIT)[0] ?? "").trim())).map(() => s.chapter));
+  if (frames.length > OPENING_FRAME_MAX) out.push({ kind: "여는 틀", detail: `「~사람이/상황이/순간이 있어요」로 여는 문단 ${frames.length}번(${OPENING_FRAME_MAX}번까지)`, chapters: [...new Set(frames)] });
+  // (라) 「아픈 ~ 하나」 말버릇 2번 넘게 · (마) 「한쪽은 / 다른 쪽은」 4번 넘게.
+  const pain = body.flatMap(({ ch, p }) => [...p.matchAll(PAIN_LEAD)].map(() => ch));
+  if (pain.length > PAIN_LEAD_MAX) out.push({ kind: "말버릇", detail: `「아픈 ~ 하나」 ${pain.length}번(${PAIN_LEAD_MAX}번까지)`, chapters: [...new Set(pain)] });
+  const side = body.flatMap(({ ch, p }) => [...p.matchAll(ONE_SIDE)].map(() => ch));
+  if (side.length > ONE_SIDE_MAX) out.push({ kind: "누구 쪽", detail: `「한쪽은 / 다른 쪽은」 ${side.length}번(${ONE_SIDE_MAX}번까지)`, chapters: [...new Set(side)] });
   return out;
 }
 
 // ── 작가 입력 검사(부르기 전, run.ts · 판독본) ─────────────
-export type InputFlag = { readonly id: "C24" | "C25" | "C6"; readonly path: string; readonly detail: string };
+export type InputFlag = { readonly id: "C24" | "C25" | "C6" | "C26" | "C27"; readonly path: string; readonly detail: string };
 const CARD_TEXT_KEYS = new Set(["meaning", "image", "good", "overuse", "scenes"]);
 /** 작가에게 가는 재료(JSON) 안 모든 글: C24 간지 조사 · F3 상대 시간 · 시각(C6) · 카드 글 C25(확실한 결 반대 — F2 뒤에는 0이어야 한다). */
 export function inputChecks(payload: unknown, fc: readonly FirmContra[]): InputFlag[] {
@@ -134,6 +142,8 @@ export function inputChecks(payload: unknown, fc: readonly FirmContra[]): InputF
     if (typeof v === "string") {
       for (const e of ganjiJosaErrors(v)) out.push({ id: "C24", path, detail: e });
       for (const t of timeWordHits(v)) out.push({ id: "C6", path, detail: `F3 ${t}` });
+      for (const t of v.match(THIRD_PERSON) ?? []) out.push({ id: "C26", path, detail: `3인칭 「${t}」` });
+      { const sw = SCORE_WORD.exec(v); if (sw) out.push({ id: "C27", path, detail: `점수 말 「${sw[0]}」` }); }
       if (cardText) for (const s of v.split(SENTENCE_SPLIT)) { const h = contraHit(s, fc); if (h) out.push({ id: "C25", path, detail: `${h.fc.topic}(${h.fc.firm}) 반대 「${h.word}」: ${s}` }); }
       return;
     }
@@ -143,3 +153,14 @@ export function inputChecks(payload: unknown, fc: readonly FirmContra[]): InputF
   walk(payload, "", false);
   return out;
 }
+
+// ── G1 · C26 3인칭 ───────────────────────────────────
+/** 「이 사람(이/은/을/의/에게 …)」 — 낱말 앞이 한글이 아니고(「효율이 사람을」 아님) 「이 사람들」이 아닌 것. */
+export const THIRD_PERSON = /(?<![가-힣])이 사람(?!들)(이|은|을|의|에게|에게는|도|만|과|와|으로|이에요|이라)?(?![가-힣])/g;
+/** 카드 글의 「이 사람」을 「당신」(또는 궁합 상대 이름)으로 — 조사는 받침이 같아 그대로 둔다(사람 · 당신 · ○○님 모두 받침 있음). */
+export const toSecondPerson = (text: string, who: string) => text.replace(THIRD_PERSON, (_m, j: string | undefined) => `${who}${j ?? ""}`);
+
+// ── G2 · C27 점수 말 / G4 · C28 판정 이름 소제목 ─────────
+export const SCORE_WORD = /점수(가|는|를|도)? ?기준보다|기준보다 (낮|높|크게|많)/;
+/** 소제목에 판정 이름 · 번호(「확실한 결 하나」「갈리는 지점 둘」「~: 」 앞 번호). */
+export const JUDGE_HEADING = /확실한 결|(결|지점|곳|갈림|일치|단독)\s*(하나|둘|셋|넷|다섯)|(하나|둘|셋|넷|다섯)\s*[:：]/;

@@ -68,7 +68,7 @@ describe("검사", () => {
   it("후보를 잡는다: C1 · C2 · C3 · C6 · C8 · C10 · C11", () => {
     const m = mats[0], plan = plans[0];
     const good = mockManuscript(plan).split("\n\n## ");
-    const bad = [good[0], `2. ${plan[1].title}\n\n근거 없는 문단이에요.\n\n명리로 보면 이렇다는 말이에요. [c:s1]\n\n다른 장 카드를 인용해요. [c:m1]\n\n사교 42%라고 말해요. [c:s2]\n\n이 렌즈의 판정 결과는 이래요. [c:s3]\n\n같은 문장이 두 번 나오는지 보는 시험 문장이에요. [c:s4]\n\n같은 문장이 두 번 나오는지 보는 시험 문장이에요. [c:s5]\n\nINTJ처럼 보여요. [c:s1]`].join("\n\n## ");
+    const bad = [good[0], `2. ${plan[1].title}\n\n근거 없는 문단이에요.\n\n명리로 보면 이렇다는 말이에요. [c:s1]\n\n다른 장 카드를 인용해요. [c:m1]\n\n사교 42%라고 말해요. [c:s2]\n\n이 렌즈의 판정 결과는 이래요. [c:s3]\n\n같은 문장이 두 번 나오는지 보는 시험 문장이에요. [c:s4]\n\n같은 문장이 두 번 나오는지 보는 시험 문장이에요. [c:s5]\n\nINTJ처럼 보여요. [c:s1]\n\n### 근거 없는 절\n\n근거 표시가 하나도 없는 절이에요.`].join("\n\n## ");
     const ids = Object.keys(checkBook(bad, m, plan).byId).sort();
     expect(ids).toEqual(expect.arrayContaining(["C1", "C2", "C3", "C6", "C8", "C10", "C11"]));
   });

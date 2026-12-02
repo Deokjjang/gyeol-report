@@ -6,10 +6,10 @@ import { createHash } from "node:crypto";
 import type { PersonMaterial } from "./assemble";
 import { AREA_NAME, LENS_NAME, type PaidCard } from "./cards/types";
 import { CONTRA_TAG, carefulTopics, contraCards, firmJudgements, strongSelf, type ChapterPlan } from "./edit";
-import { contraHit, dropContra, firmContra } from "./textChecks";
+import { contraHit, dropContra, firmContra, SENTENCE_SPLIT, toSecondPerson } from "./textChecks";
 import type { Judgement } from "./judge";
 
-export const PAID_WRITER_PROMPT_VERSION = "paid-writer-v7";
+export const PAID_WRITER_PROMPT_VERSION = "paid-writer-v8";
 
 export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작가다. 입력은 사용자 메시지의 JSON 하나(이 사람 · 장 목록 · 장마다 질문 · 그 장 카드 · 그 장 판정)뿐이고, 입력에 없는 사실 · 연결은 만들지 않는다.
 
@@ -50,7 +50,8 @@ export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작�
 - 장 순서와 제목은 입력 그대로 "## N. 제목". 장 안 "### 소제목"은 그 장 질문의 답을 짧은 말로 네가 짓는다. 분량은 정하지 않는다 — 같은 말로 늘리지 말고 근거 · 이유 · 장면을 더한다.
 
 # 문체
-- 존댓말이되 가볍게, 직설 · 직관, 초 · 중등도 아는 쉬운 말, 짧은 문장. 장마다 생활 장면 1개 이상을 먼저 쓰고, 비유(「~로 치면」「~와 비슷해요」「~같아요」)는 장마다 2개까지. 아픈 지적은 근거와 함께 장마다 한 번까지, 따뜻하게 끝낸다.
+- 존댓말이되 가볍게, 직설 · 직관, 초 · 중등도 아는 쉬운 말, 짧은 문장. 장마다 생활 장면 1개 이상을 쓰고(장을 여는 꼴과 첫 장면 장소는 장 notes대로), 비유(「~로 치면」「~와 비슷해요」「~같아요」)는 장마다 2개까지. 보완할 점은 근거와 함께 장마다 한 번까지, 예고 없이 바로 쓰고 따뜻하게 끝낸다.
+- 소제목은 내용으로 쓴다. 판정 이름 · 번호(「확실한 결 하나」「갈리는 지점 둘」)를 소제목에 쓰지 않는다.
 - 이름은 늘 「{callName}님」으로 부른다(님 없이 부르지 않는다). 1장 · 가운데 장 · 마지막 장에서만 부르고, 그 밖엔 「당신」.
 - 「~수 있어요」는 책 전체에서 12번까지. 데이터 사실(친구들이 무엇을 골랐는지 · 어떻게 답했는지, 스스로 어떻게 답했는지)에는 쓰지 않고 그대로 말한다.
 - 측정 지도의 유형 이름(안정형 · 불안형 · 회피형 · 불안-회피형 · 수비형 등)은 근거(확인 · 거리, 얻기 · 지키기 값)와 함께 쓴다. 이름만 홀로 선 문장(「~형이에요」)은 쓰지 않고, 그 유형의 장면과 행동으로 쓴다.
@@ -65,7 +66,7 @@ export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작�
 - 입력에 없는 % · 숫자를 만들지 않는다.
 - 입력에 없는 생활을 전제하지 않는다: 연인 유무, 나이 · 연차(「10년째」), 사는 곳(「아파트 반상회」), 차, 시골 소품(곳간 · 쌀가마 · 대장간).
 - 한 절(### 소제목 아래) 안에서 같은 출처 이름표(「MBTI의 원칙의 기록자」 「명리의 비견」 같은)는 두 번까지만 쓴다. 그다음은 유형 글자(ISTJ)를 쓰거나 생략한다.
-- 글 쓰는 방식이나 판단 과정을 독자에게 말하지 않는다(「~까지만 말할게요」「이 장은 ~로 써요」「아픈 지적을 하나 드릴게요」「이 주제에서는 말이 없어요」).
+- 글 쓰는 방식이나 판단 과정을 독자에게 말하지 않는다(「~까지만 말할게요」「이 장은 ~로 써요」「이 주제에서는 말이 없어요」).
 - 합을 무조건 좋게, 충을 무조건 나쁘게 쓰지 않는다. 사주가 성격을 「결정한다」고 쓰지 않는다 — 시선은 나란히 놓고 보는 것이다.
 - 한자 대신 한글 이름(을목 · 을축 · 천동). 숫자 · 간지 · 별 이름은 입력에 있는 것만.
 - person.timeKnown이 false면 시주 · 태어난 시 · 자미두수 · 명반을 말하지 않는다.
@@ -77,7 +78,7 @@ type WCard = Record<string, unknown>;
 const KIND_KO: Readonly<Record<Judgement["kind"], string>> = { agree: "일치", split: "갈림", gap: "나와 남 차이", solo: "단독" };
 
 /** F2(S5-B 답): 확실한 결의 반대 극을 말하는 문장 · 항목은 카드 글(뜻 · 그림 · 좋은 면 · 과사용 · 장면)에서 뺀다. 뺀 것은 dropped에 남긴다. */
-type Clean = { readonly text: (s: string, where: string) => string; readonly keep: (s: string, where: string) => boolean };
+type Clean = { readonly text: (s: string, where: string) => string; readonly keep: (s: string, where: string) => boolean; readonly who: (s: string, cardId: string) => string };
 function cardFor(c: PaidCard, p: { part: "core" | string; omit?: readonly string[] }, useDraft: boolean, axisName: (axis: string) => string, notFor: readonly string[], careful: readonly string[], cl: Clean): WCard {
   const part = p.part, text = !c.draft || useDraft;
   const base: WCard = { id: part === "core" ? c.id : `${c.id}.${part}`, from: typeof c.basis.fromName === "string" ? c.basis.fromName : LENS_NAME[c.lens], name: c.name, where: c.where };
@@ -85,18 +86,18 @@ function cardFor(c: PaidCard, p: { part: "core" | string; omit?: readonly string
   if (avoid.length) base.avoid = avoid;
   if (careful.length) base.careful = careful;
   if (part === "core") {
-    if (text && c.meaning) { const t = cl.text(c.meaning, `${c.id} 뜻`); if (t) base.meaning = t; }
-    if (text && c.image && cl.keep(`${c.image.metaphor} ${c.image.visual}`, `${c.id} 그림`)) base.image = `${c.image.metaphor} / ${c.image.visual}`;
-    const good = (p.omit?.includes("noneLine") ? c.good.filter(g => g !== c.basis.noneLine) : c.good).filter(g => cl.keep(g, `${c.id} 좋은 면`));
+    if (text && c.meaning) { const t = cl.who(cl.text(c.meaning, `${c.id} 뜻`), c.id); if (t) base.meaning = t; }
+    if (text && c.image && cl.keep(`${c.image.metaphor} ${c.image.visual}`, `${c.id} 그림`)) base.image = cl.who(`${c.image.metaphor} / ${c.image.visual}`, c.id);
+    const good = (p.omit?.includes("noneLine") ? c.good.filter(g => g !== c.basis.noneLine) : c.good).filter(g => cl.keep(g, `${c.id} 좋은 면`)).map(g => cl.who(g, c.id));
     if (text && good.length) base.good = good;
     if (Array.isArray(c.basis.glyphs) && c.basis.glyphs.length) base.glyph = (c.basis.glyphs as { pos: string; kind: string; char: string; name: string; image: string | null }[]).map(g => `${g.pos} ${g.kind} ${g.name}${g.image ? `: ${g.image}` : ""}`);
-    const overuse = c.overuse.filter(o => cl.keep(o, `${c.id} 과사용`));
+    const overuse = c.overuse.filter(o => cl.keep(o, `${c.id} 과사용`)).map(o => cl.who(o, c.id));
     if (text && overuse.length && !p.omit?.includes("overuse")) base.overuse = overuse;
     if (c.key.startsWith("dayun:") && c.basis.next) base.next = c.basis.next;
     if (c.basis.hidden === true) base.hidden = String(c.basis.hiddenText ?? "드러난 글자에는 없고 지장간에 숨어 있음");
     return base;
   }
-  const scenes = (c.scenes[part as keyof PaidCard["scenes"]] ?? []).map(s => s.broad ?? s.text).filter(t => cl.keep(t, `${c.id}.${part} 장면`));
+  const scenes = (c.scenes[part as keyof PaidCard["scenes"]] ?? []).map(s => s.broad ?? s.text).filter(t => cl.keep(t, `${c.id}.${part} 장면`)).map(t => cl.who(t, c.id));
   if (text && scenes.length) base.scenes = scenes;
   base.area = AREA_NAME[part as keyof typeof AREA_NAME];
   return base;
@@ -133,7 +134,10 @@ export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[]
   const fc = firmContra(m), dropped: { where: string; topic: string; text: string }[] = [];
   const cl: Clean = {
     text: (t, where) => { const r = dropContra(t, fc); for (const d of r.dropped) dropped.push({ where, topic: contraHit(d, fc)!.fc.topic, text: d }); return r.text; },
-    keep: (t, where) => { const h = contraHit(t, fc); if (h) dropped.push({ where, topic: h.fc.topic, text: t }); return !h; },
+    // 항목 안 문장마다 본다(한 문장이 권하는 말이어도 다른 문장이 반대 극이면 그 항목을 뺀다 — 작가 입력 검사와 같은 단위).
+    keep: (t, where) => { const h = t.split(SENTENCE_SPLIT).map(x => contraHit(x, fc)).find(Boolean); if (h) dropped.push({ where, topic: h.fc.topic, text: t }); return !h; },
+    // G1(S5-C 답): 카드 · 뱅크 글의 「이 사람」은 독자다 → 「당신」. 궁합 상대 카드(p로 시작하는 id)는 상대 이름(「민재님」).
+    who: (t, id) => toSecondPerson(t, m.partner && /^p/.test(id) ? `${m.partner.person.callName}님` : "당신"),
   };
   const payload = {
     person: { callName: m.person.callName, gender: m.person.gender === "MALE" ? "남성" : "여성", mbti: m.person.snapshot?.data.mbti ?? null, timeKnown: m.time.precision === "exact" },
