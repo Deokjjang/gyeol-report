@@ -315,7 +315,7 @@ function finalize(c: CardDraft): CardDraft {
   const { draft: _d, ...rest } = c; void _d;
   return { ...rest, tags: fixTags(c.key, c.tags), meaning: f(c.meaning), good: c.good.map(f), overuse: c.overuse.map(f), scenes, ...(isDraft(c.review) ? { draft: true } : {}) };
 }
-/** 보충 글감: 측정 면 40줄(가운데는 40-59 결론 한 줄) · 남 카드 문장 · MBTI 강점 · 합충 짝. review 키 = 뱅크 칸 경로 · 보충 파일 id. */
+/** 보충 글감: 측정 면 40줄(가운데는 41~59 결론 한 줄, v4) · 남 카드 문장 · MBTI 강점 · 합충 짝. review 키 = 뱅크 칸 경로 · 보충 파일 id. */
 function withSupplement(c: CardDraft, pk: ReturnType<typeof loadPaidKnowledge>): CardDraft {
   if (c.lens === "measureOthers" && c.key.startsWith("facet:")) {
     const f = String(c.basis.facet) as FacetId, line = othersLine(f, typeof c.basis.selfPct === "number" ? c.basis.selfPct : null, Number(c.basis.pct));
@@ -323,7 +323,7 @@ function withSupplement(c: CardDraft, pk: ReturnType<typeof loadPaidKnowledge>):
   }
   if (c.lens === "measureSelf" && c.key.startsWith("facet:")) {
     const f = String(c.basis.facet) as FacetId, pct = Number(c.basis.pct);
-    // S3 답 A: 40~59(가운데)는 극 글감을 쓰지 않는다 — 그 면의 40-59 결론 한 줄만.
+    // S3 답 A: 가운데(v4 — 41~59, S5-E 답 N5)는 극 글감을 쓰지 않는다 — 그 면의 가운데 결론 한 줄만.
     if (isMidPct(pct)) { const mid = MIDS.get(f); return { ...c, meaning: mid?.text ?? "", good: [], overuse: [], scenes: {}, review: mid ? [`bank:${mid.from}`] : [] }; }
     const pole = poleOf(pct) === "+" ? "high" : "low", line = LINES.get(`${f}:${pole}`);
     if (!line) return { ...c, review: [] };

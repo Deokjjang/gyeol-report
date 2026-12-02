@@ -135,7 +135,7 @@ const focusKey = (g: number, k: number) => (HIGH(g) ? (HIGH(k) ? "allround" : "a
 const mapState = (a: number, b: number) => (isMidPct(a) && isMidPct(b) ? "mid" : isMidPct(a) || isMidPct(b) ? "near" : "full");
 /**
  * 측정 지도(S3 답 5 · E): 무료 뱅크 「가까운 관계 4유형」(나 · 남 · 둘이 다름) · 「얻기·지키기 4칸」, 무료 규칙 그대로(mirror/01 report.ts 0555aa19):
- * 두 값이 다 40~59면 유형 없이 가운데 한 줄, 하나만 40~59면 「~에 가까워요」 머리줄만, 아니면 유형 + 문장. 친구 쪽은 남 렌즈(답 5개 이상)가 확인 · 거리 둘 다 있을 때만.
+ * 두 값이 다 41~59(v4)면 유형 없이 가운데 한 줄, 하나만 41~59면 「~에 가까워요」 머리줄만, 아니면 유형 + 문장. 친구 쪽은 남 렌즈(답 5개 이상)가 확인 · 거리 둘 다 있을 때만.
  */
 export function mapDrafts(r: MeasureReading, src: { db: string; version: string }): { self: CardDraft[]; others: CardDraft[] } {
   const S = (f: FacetId) => r.facets[f].self?.pct ?? null;
