@@ -12,8 +12,10 @@
  *  - 자리 고정(7.10): 자리(x · y)는 도착 순서 · 시드 · 무리만으로 정한다. 순위 · 등급 · 싱크로율 · 답 수는 자리 계산에 들어가지 않는다.
  *    자리 잡을 때 쓰는 크기(slot)는 등급과 무관한 고정 값 — 도착 1~5번째 SLOT_EARLY · 6번째부터 SLOT_LATE(내 은하 지름 대비) — 이고, 깊이는 모두 같은 면으로 본다
  *    (자리 잡을 때는 1.1 × 반지름 합을 늘 지킨다). 그래서 앞 친구의 답 수 · 싱크로율이 바뀌어도 다른 친구의 자리는 0px 움직인다.
- *  - 간격(7.2, 3D로 판정): 그린 크기(등급)가 자리 크기보다 커져 겹치면 자리는 그대로 두고 깊이로 푼다(separate) — 작은 쪽을 큰 쪽보다 DEPTH_SEP 이상 뒤로.
- *    깊이 차가 1.0 이상이면 화면에서 작은 쪽 지름의 30%까지 겹쳐도 된다. 1.0 미만이면 1.1 × (두 반지름 합).
+ *  - 간격(7.2 · 11.0): 그린 크기(등급)가 자리 크기보다 커져 겹치면 자리는 그대로 두고(separate) ① 큰 은하부터 이웃과 작은 쪽 지름의 30% 넘게 겹치지 않는 데까지만
+ *    키운다(최소 = max(14px, 등급 하한 × 0.6) — 7.1 범위 밖, 덕짱 승인) ② 그래도 1.1 × (두 반지름 합)보다 가까우면 작은 쪽을 큰 쪽보다 DEPTH_SEP 이상 뒤로.
+ *    탭은 누른 점을 덮는 은하 중 가장 앞 것이 받는다(scene.ts). 늦게 온 친구의 자리 크기 하한(SLOT_LATE_MIN 0.10)은 A의 최소(0.192·D)가 가장 작은 두 자리 사이에
+ *    30% 안으로 들어가는 값이다(무작위 하늘 300개: 30% 넘는 쌍 중앙값 0 · 절반 넘게 가려짐 0 · CV 0.45 이상).
  *  - 깊이: 등급 범위 안에서 크기 · 싱크로율(높을수록 앞, 1.7) · 무리 깊이로. 깊이가 바뀌어도 화면 자리는 그대로다(scene.ts — 시선 위로만 옮긴다).
  *  - 결정론 · 안정: 도착 순서대로 놓고 앞에 놓인 은하만 피한다 — 뒤에 친구가 와도 앞 은하는 움직이지 않는다. 화면 안에서 순위가 바뀌면 크기 · 깊이만 0.6초 동안 바뀐다.
  */
@@ -47,10 +49,10 @@ export const GAP = 1.1, DEPTH_SEP = 1, OVERLAP = 0.3;
 /** 무리 안 퍼짐 σ = SIGMA × (0.6 + 0.12·√n) × (1 + SIZE_SIG × 자리 반지름) — 큰 은하일수록 넓게(작은 하늘의 큰 은하가 한 간격으로 붙지 않게). */ export const SIGMA = 0.8, SIZE_SIG = 5;
 /** 앞 은하 옆에 짝으로 붙을 확률. */ export const COMPANION = 0.8;
 /**
- * 자리 크기(7.10 자리 고정, 내 은하 지름 대비): 도착 1~SMALL_SKY번째는 SLOT_EARLY, 그 뒤는 시드로 SLOT_LATE 범위 안 한 값(SLOT_POW로 작은 쪽에 쏠림).
+ * 자리 크기(7.10 자리 고정, 내 은하 지름 대비): 도착 1~SMALL_SKY번째는 SLOT_EARLY, 그 뒤는 시드로 SLOT_LATE 범위 안 한 값(SLOT_POW로 작은 쪽에 쏠림 — 11.0에서 0.08 · 2 → 0.10 · 3).
  * 등급 · 순위와 무관하고 한 친구에게 한 번 정해지면 바뀌지 않는다(크기가 섞여야 간격이 고르지 않다 — CV).
  */
-export const SLOT_EARLY = 0.28, SLOT_LATE_MIN = 0.08, SLOT_LATE_MAX = 0.24, SLOT_POW = 2;
+export const SLOT_EARLY = 0.28, SLOT_LATE_MIN = 0.1, SLOT_LATE_MAX = 0.24, SLOT_POW = 3;
 /** 무리 안 안팎 쏠림(σ 배수, 시드): 무리 중심에서 내 은하 쪽(+) · 바깥(−)으로 — 예전의 싱크로율 쏠림 대신 시드로(7.10). */ export const PULL_IN = 0.9, PULL_OUT = -1.4;
 const TAIL = 0.6, CAP = 2.6, PAIR = 0.08, RETRY = 30;
 /**
@@ -123,25 +125,31 @@ export function tierDepth(tier: Tier, uSize: number, agree: number | null | unde
 export const minGap = (r1: number, z1: number, r2: number, z2: number): number =>
   Math.abs(z1 - z2) >= DEPTH_SEP ? r1 + r2 - 2 * OVERLAP * Math.min(r1, r2) : GAP * (r1 + r2);
 
+/** 겹침 줄이기의 최소(11.0): max(14px, 그 등급 하한 × SHRINK_MIN) — 7.1 등급 범위보다 작아질 수 있다(덕짱 승인). */
+export const SHRINK_MIN = 0.6;
+export const shrinkFloor = (tier: Tier): number => Math.max(TIER_SIZE[tier][0] * SHRINK_MIN * ME_RADIUS, C_MIN_PX / 2 / REF_PX);
 /** 자리 잡을 때의 반지름(7.10): 도착 순서(k, 0부터)와 시드(u, 0~1)로만. */
 export const slotRadius = (k: number, u: number): number => (k < SMALL_SKY ? SLOT_EARLY : SLOT_LATE_MIN + (SLOT_LATE_MAX - SLOT_LATE_MIN) * u ** SLOT_POW) * ME_RADIUS;
 
 /**
- * 겹침을 깊이로 푼다(7.2): 그린 반지름이 자리 반지름보다 커져 1.1 × 합보다 가까워진 두 은하는, 작은 쪽을 큰 쪽보다 DEPTH_SEP 이상 뒤로 민다.
- * 큰 은하부터 차례로(결정론). 자리 · 크기는 그대로, 깊이만 바뀐다. 남는 겹침(작은 쪽 지름 30% 넘게)은 그대로 둔다 — 보고 대상.
+ * 겹침 풀기(7.2 · 11.0): ① 크기 — 큰 은하부터, 30% 허용을 넘지 않는 데까지 줄인다(최소 shrinkFloor) ② 깊이 — 그래도 1.1 × 합보다 가까운 두 은하는
+ * 작은 쪽을 큰 쪽보다 DEPTH_SEP 이상 뒤로 민다. 결정론, 자리(x · y)는 그대로.
  */
 export function separate(friends: Placed[]): void {
-  // ① 크기: 깊이로 풀어도 7.2 허용(작은 쪽 지름의 30%)보다 더 겹칠 때만, 그 등급 범위 안에서 최소까지 줄인다(7.1 범위 그대로 · 작은 은하부터 지켜 준다).
-  const byR = friends.map((_, i) => i).sort((i, j) => friends[i].r - friends[j].r || i - j), k = 1 - 2 * OVERLAP;
-  for (const i of byR) {
-    const f = friends[i], [lo] = TIER_SIZE[f.tier], rLo = tierRadius(f.tier, lo);
-    let want = f.r;
-    for (const q of friends) if (q !== f) {
-      // 겹침 허용: d ≥ 큰 반지름 + k × 작은 반지름.
-      const d = Math.hypot(f.x - q.x, f.y - q.y), asBig = d - k * q.r, room = asBig >= q.r ? asBig : (d - q.r) / k;
-      if (room < want) want = room;
+  // ① 크기(11.0): 큰 은하부터 — 이웃과 작은 쪽 지름의 30% 넘게 겹치지 않는 데까지만 키운다. 최소 = shrinkFloor(등급 하한 × 0.6, 14px 이상).
+  const k = 1 - 2 * OVERLAP;
+  for (let pass = 0; pass < 2; pass++) {
+    const byR = friends.map((_, i) => i).sort((i, j) => friends[j].r - friends[i].r || i - j);
+    for (const i of byR) {
+      const f = friends[i], rMin = shrinkFloor(f.tier);
+      let want = f.r;
+      for (const q of friends) if (q !== f) {
+        // 겹침 허용: d ≥ 큰 반지름 + k × 작은 반지름.
+        const d = Math.hypot(f.x - q.x, f.y - q.y), asBig = d - k * q.r, room = asBig >= q.r ? asBig : (d - q.r) / k;
+        if (room < want) want = room;
+      }
+      if (want < f.r) { const r = Math.max(rMin, want); f.r = r; f.ratio = r / ME_RADIUS; }
     }
-    if (want < f.r) { const r = Math.max(rLo, want); f.r = r; f.ratio = Math.max(lo, (r / ME_RADIUS)); }
   }
   const order = friends.map((_, i) => i).sort((i, j) => friends[j].r - friends[i].r || i - j);
   for (let a = 0; a < order.length; a++) {

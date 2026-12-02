@@ -33,7 +33,15 @@ export type SceneInput = {
   /** 친구 은하(도착 순서). */ friends: readonly SkyGalaxy[];
   /** 이 은하만 화면 가운데 크게("center" = 가운데 은하). */ solo: string | null;
   dim: boolean;
+  /**
+   * 화면 띠(11.8 · 11.9): "words" = 단어 3개 화면 — 은하(내 측정 · 친구 화면의 solo)가 화면 위 20% 띠 가운데에 0.6배 · 밝기 0.35로, 0.8초 뒤 나타난다(글자가 먼저).
+   * "result" = 친구 결과 — 주인 하늘 전체(내 은하 + 친구 은하)를 화면 위 45% 띠 안에 담는다(아래 55%는 글자 블록).
+   */
+  band?: Band | null;
 };
+export type Band = "words" | "result";
+/** 띠(화면 높이 비율): 단어 = 위 20%, 친구 결과 = 위 45%. 단어 띠 은하 = 크기 0.6배 · 밝기 0.35 · 0.8초 뒤(0.5초 동안) 나타남. */
+export const BAND = { words: { top: 0, bottom: 0.2, scale: 0.6, alpha: 0.35, delay: 0.8, fade: 0.5 }, result: { top: 0, bottom: 0.45, margin: 0.06 } } as const;
 export type ShotFrame = "card" | "preview" | "galaxy";
 export type SceneStats = { tier: Tier; fps: number; friends: number; baked: number; real: number; frame: number };
 /** 카드 틀 결과(검사 · 보고용): 내 은하 지름 / 폭, 영역 밖 친구 수, 친구 화면 지름(px). */
@@ -114,7 +122,8 @@ export class SkyScene {
   private meDim = 1;
   private friends = new Map<string, Friend>();
   private order: string[] = [];
-  private input: SceneInput = { mode: "self", phase: "dark", center: null, answered: 0, total: 85, friends: [], solo: null, dim: false };
+  private input: SceneInput = { mode: "self", phase: "dark", center: null, answered: 0, total: 85, friends: [], solo: null, dim: false, band: null };
+  /** 지금 띠가 시작된 시각(단어 띠 은하가 0.8초 뒤 나타나게). */ private bandAt = 0;
   private tier: Tier;
   private readonly probe = new StartProbe();
   private readonly monitor = new FrameMonitor();
@@ -228,7 +237,8 @@ export class SkyScene {
     if ((input.phase === "light" || input.phase === "home") && this.self.light === 0) this.self.light = 0.0001;
     if (input.phase === "light" && prev.phase === "dark") this.self.light = 0.0001;
     this.syncFriends(input);
-    if (prev.solo !== input.solo || prev.mode !== input.mode) this.reframe(0.8);
+    if ((prev.band ?? null) !== (input.band ?? null)) this.bandAt = this.t;
+    if (prev.solo !== input.solo || prev.mode !== input.mode || (prev.band ?? null) !== (input.band ?? null)) this.reframe(input.band === "words" ? 0.01 : 0.8);
     else if (prev.phase !== input.phase) this.reframe(0.8);
   }
   /** 글자 · 버튼 금지 구역(7.4, 캔버스 기준 CSS px). 밝기 상위 5% 별과 장식 십자를 24px 넓힌 범위에서 지운다. */
@@ -319,14 +329,15 @@ export class SkyScene {
   private get unit() { return Math.min(this.W, this.H); }
   /** 지금 상태의 카메라 목표: 세계 점(x, y, z)이 화면 (가운데, coreY)에 크기 s(CSS px / 세계 단위)로. */
   private targetFrame(): { x: number; y: number; z: number; s: number; coreY: number } {
-    const I = this.input;
+    const I = this.input, words = I.band === "words" ? BAND.words : null, wordsY = (BAND.words.top + BAND.words.bottom) / 2;
     if (I.mode === "self" || !I.center) {
       const done = Math.min(1, I.answered / Math.max(1, I.total)), born = I.phase === "home" ? 1 : this.self.born;
       const px = this.unit * (I.phase === "home" ? 0.27 : I.phase === "dark" ? 0.2 : 0.12 + 0.12 * done + 0.06 * born);
-      return { x: 0, y: 0, z: 0, s: px / ME_RADIUS, coreY: coreYOf(I.phase) };
+      return { x: 0, y: 0, z: 0, s: (px * (words ? words.scale : 1)) / ME_RADIUS, coreY: words ? wordsY : coreYOf(I.phase) };
     }
     const solo = I.solo, f = solo && solo !== "center" ? this.friends.get(solo) : null;
-    if (f) return { x: f.place.x, y: f.place.y, z: f.place.z, s: (this.unit * 0.27) / f.place.r, coreY: 0.42 };
+    if (f) return { x: f.place.x, y: f.place.y, z: f.place.z, s: (this.unit * 0.27 * (words ? words.scale : 1)) / f.place.r, coreY: words ? wordsY : 0.42 };
+    if (I.band === "result") return this.resultFrame();
     if (solo === "center") return { x: 0, y: 0, z: 0, s: (this.unit * 0.27) / ME_RADIUS, coreY: 0.42 };
     const focus = this.focusKey ? (this.focusKey === "me" ? null : this.friends.get(this.focusKey)) : null;
     if (this.focusKey === "me") return { x: 0, y: 0, z: 0, s: (this.unit * 0.21 * 2.2) / ME_RADIUS, coreY: 0.44 };
@@ -338,6 +349,32 @@ export class SkyScene {
     const fit = this.skyFit();
     return { x: 0, y: 0, z: 0, s: (this.unit * fit.size) / 2 / ME_RADIUS, coreY: fit.coreY };
   }
+  /**
+   * 친구 결과 띠(11.9): 내 은하(빛번짐 둘레 1.3배) + 친구 은하 전부(1.15배 — 1단계 별은 등급 지름이 십자 끝에서 끝, 7.1)를 실제 원근으로 투영한 화면 상자가
+   * 위 45% 띠 안(여백 6%)에 들어가는 가장 큰 배율과, 상자가 띠 가운데에 오는 자리. 배율은 이분 탐색, 자리는 상자 중심을 세 번 맞춘다.
+   */
+  private resultFrame() {
+    const b = BAND.result, P = this.H / (2 * TAN), top = this.H * b.top, bot = this.H * b.bottom, coreY = (b.top + b.bottom) / 2;
+    const roomW = this.W * (1 - 2 * b.margin), roomH = (bot - top) * (1 - 2 * b.margin);
+    const items = [{ x: 0, y: 0, z: 0, r: ME_RADIUS * 1.3 }, ...[...this.friends.values()].map(f => ({ x: f.place.x, y: f.place.y, z: f.place.z, r: f.place.r * 1.15 }))];
+    const box = (cx: number, cy: number, sc: number) => {
+      const camZ = P / sc, camY = cy - ((0.5 - coreY) * this.H) / sc;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const it of items) { const k = P / Math.max(0.05, camZ - it.z), sx = this.W / 2 + (it.x - cx) * k, sy = this.H / 2 - (it.y - camY) * k, r = it.r * k; x0 = Math.min(x0, sx - r); x1 = Math.max(x1, sx + r); y0 = Math.min(y0, sy - r); y1 = Math.max(y1, sy + r); }
+      return { x0, x1, y0, y1 };
+    };
+    const centered = (sc: number) => {
+      let cx = 0, cy = 0;
+      for (let i = 0; i < 3; i++) { const q = box(cx, cy, sc); cx += ((q.x0 + q.x1) / 2 - this.W / 2) / sc; cy -= ((q.y0 + q.y1) / 2 - coreY * this.H) / sc; }
+      return { cx, cy, q: box(cx, cy, sc) };
+    };
+    let lo = 1, hi = this.unit;
+    for (let i = 0; i < 32; i++) { const mid = Math.sqrt(lo * hi), { q } = centered(mid); if (q.x1 - q.x0 <= roomW && q.y1 - q.y0 <= roomH) lo = mid; else hi = mid; }
+    const { cx, cy } = centered(lo);
+    return { x: cx, y: cy, z: 0, s: lo, coreY };
+  }
+  /** 단어 띠 은하 밝기(11.8): 띠가 시작되고 0.8초 뒤 0.5초 동안 0 → 0.35. 띠가 아니면 1. */
+  private bandAlpha() { const w = BAND.words; return this.input.band === "words" ? w.alpha * clamp01((this.t - this.bandAt - w.delay) / w.fade) : 1; }
   private get still() { return this.reduce || !TIERS[this.tier].motion; }
   /** 스프링 목표만 바꾼다(이어지는 따라가기 — 동작 줄이기 · low는 바로 그 자리). */
   private retarget(seconds: number) {
@@ -466,7 +503,7 @@ export class SkyScene {
     // 기울기 시차: 카메라만 살짝 옮긴다(보는 방향은 그대로) — 가까운 별 · 은하 · 먼 하늘이 층마다 다르게 밀린다.
     this.tilt.x += (this.tilt.tx - this.tilt.x) * Math.min(1, dt / 0.25); this.tilt.y += (this.tilt.ty - this.tilt.y) * Math.min(1, dt / 0.25);
     if (TIERS[this.tier].motion && (this.tilt.x || this.tilt.y)) { const k = 18 / Math.exp(c.s.x); this.camera.position.x += this.tilt.x * k; this.camera.position.y += this.tilt.y * k; }
-    if (this.fieldReady) { this.field.follow(this.camera, this.W / this.H); this.field.setAlpha(k.field); }
+    if (this.fieldReady) { this.field.follow(this.camera, this.W / this.H); this.field.setAlpha(this.fieldOff ? 0 : k.field); }
     const sky = I.mode === "sky", dimStep = (dt * (1 - DIM)) / DIM_S, dimTo = (v: number, to: number) => v + Math.max(-dimStep, Math.min(dimStep, to - v));
     // 나머지 은하 흐리게(은하 탭) — 내 은하도.
     this.meDim = dimTo(this.meDim, sky && this.focusKey && this.focusKey !== "me" && this.focusKey !== STRIP ? DIM : 1);
@@ -485,7 +522,7 @@ export class SkyScene {
       const soloOther = sky && I.solo && I.solo !== "center";
       // 카메라가 지금 보는 거리보다 훨씬 가까운 은하는 흐리게(친구 은하로 다가가거나 돌아오는 중에 내 은하가 화면 한쪽에 거대하게 번지지 않게 — 친구 은하와 같은 규칙).
       const meNear = nearFade(this.camera.position.z, 0, this.shared.uPx.value / Math.exp(c.s.x));
-      me.u.uAlpha.value = (hidden || soloOther ? 0 : 1) * meNear * this.meDim * (I.mode === "self" ? k.light : 1) * (sky && this.openedAt >= 0 ? clamp01((this.t - this.openedAt) / 0.4) : 1) * (I.mode === "self" && I.phase === "build" ? 0.75 + Math.max(-0.3, k.pulse) * 0.35 : 1) * me.progress;
+      me.u.uAlpha.value = (hidden || soloOther ? 0 : 1) * meNear * this.meDim * this.bandAlpha() * (I.mode === "self" ? k.light : 1) * (sky && this.openedAt >= 0 ? clamp01((this.t - this.openedAt) / 0.4) : 1) * (I.mode === "self" && I.phase === "build" ? 0.75 + Math.max(-0.3, k.pulse) * 0.35 : 1) * me.progress;
       me.setGlow((gather >= 1 ? 1 : easeInOut(Math.max(0, (gather - 0.4) / 0.6))) * me.u.uAlpha.value);
       me.setHaloAlpha(k.halo * me.u.uAlpha.value);
     }
@@ -532,7 +569,7 @@ export class SkyScene {
         const u = clamp01((this.t - this.settleAnim.start) / (this.settleAnim.ms / 1000));
         if (u >= 1) { const done = this.settleAnim.onDone; this.settleAnim = null; done?.(); }
       }
-      const alpha = appear * soloHide * near * f.dim;
+      const alpha = appear * soloHide * near * f.dim * (I.solo === f.key ? this.bandAlpha() : 1);
       f.alpha = alpha;
       // 화면 지름 → 진짜 입자로 바꾸기(0.3초 크로스페이드).
       const diam = 2 * f.place.r * pxAtDepth(f.place.z) * scale;
@@ -589,15 +626,19 @@ export class SkyScene {
     const d = this.down; this.down = null;
     if (!d || !this.onTap || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 || this.input.mode !== "sky") return;
     const r = this.canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, camZ = this.camera.position.z;
-    let best: string | null = null, bestD = Infinity;
+    // 탭(11.0): 누른 점을 실제로 덮는 은하 중 가장 앞(카메라에 가까운) 것 — 겹쳐서 뒤로 보낸 작은 은하는 보이는 쪽(덮이지 않은 곳)만 탭을 받는다.
+    // 덮는 은하가 없으면 지금처럼 최소 28px 안에서 중심이 가장 가까운 것.
+    let front: string | null = null, frontZ = -Infinity, best: string | null = null, bestD = Infinity;
     const test = (key: string, v: T.Vector3, rad: number) => {
       if (camZ <= v.z) return;
-      const [sx, sy] = this.project(v), R = Math.max(28, rad * (this.shared.uPx.value / (camZ - v.z))), dd = Math.hypot(x - sx, y - sy);
+      const [sx, sy] = this.project(v), r = rad * (this.shared.uPx.value / (camZ - v.z)), R = Math.max(28, r), dd = Math.hypot(x - sx, y - sy);
+      if (dd < r && v.z > frontZ) { front = key; frontZ = v.z; }
       if (dd < R && dd < bestD) { best = key; bestD = dd; }
     };
     test("me", new this.THREE.Vector3(0, 0, 0), ME_RADIUS * 0.8);
     for (const f of this.friends.values()) if (this.impostors.has(f.key)) test(f.key, new this.THREE.Vector3(f.place.x, f.place.y, f.place.z), f.place.r * 1.1);
-    if (best) this.onTap(best);
+    const hit = front ?? best;
+    if (hit) this.onTap(hit);
   };
 
   // ---------- 카드 렌더(2장 · 7.7) ----------
@@ -719,6 +760,21 @@ export class SkyScene {
     const camZ = this.camera.position.z, px = (z: number) => this.shared.uPx.value / Math.max(0.05, camZ - z);
     return { me: 2 * ME_RADIUS * px(0), friends: [...this.friends.values()].map(f => ({ key: f.key, tier: f.lay.tier, stage: f.stage, answered: f.answered ?? 0, agree: f.agree ?? null, z: +f.place.z.toFixed(2), px: 2 * f.place.r * px(f.place.z), xy: this.project(new this.THREE.Vector3(f.place.x, f.place.y, f.place.z)) })) };
   }
+  /**
+   * 검사(?probe, 11.8 · 11.9): 은하마다 지금 카메라의 화면 상자(CSS px, [x0, y0, x1, y1]) — 내 은하는 빛번짐 둘레까지(반지름 1.3배), 친구 은하는 1.15배(1단계 별도 등급 지름 = 십자 끝에서 끝).
+   * 보이는 것(알파 > 0.01)만. all = 전부를 감싸는 상자.
+   */
+  bandBoxes() {
+    const camZ = this.camera.position.z, px = (z: number) => this.shared.uPx.value / Math.max(0.05, camZ - z), out: { key: string; box: number[] }[] = [];
+    const add = (key: string, v: T.Vector3, r: number) => { const [x, y] = this.project(v); out.push({ key, box: [x - r, y - r, x + r, y + r].map(n => +n.toFixed(1)) }); };
+    if (this.me && this.me.u.uAlpha.value > 0.01) add("me", new this.THREE.Vector3(0, 0, 0), ME_RADIUS * 1.3 * px(0));
+    for (const f of this.friends.values()) if (f.alpha > 0.01) add(f.key, new this.THREE.Vector3(f.place.x, f.place.y, f.place.z), Math.max(C_MIN_PX / 2, f.place.r * px(f.place.z)) * 1.15);
+    const all = out.length ? [Math.min(...out.map(o => o.box[0])), Math.min(...out.map(o => o.box[1])), Math.max(...out.map(o => o.box[2])), Math.max(...out.map(o => o.box[3]))] : null;
+    return { boxes: out, all, meAlpha: this.me ? +this.me.u.uAlpha.value.toFixed(3) : 0, band: this.input.band ?? null };
+  }
+  /** 검사(?probe): 먼 하늘(배경 별)을 끄고 켠다 — 은하 빛만의 픽셀 상자를 재려고. */
+  fieldVisible(on: boolean) { if (this.fieldReady) this.field.setAlpha(on ? 1 : 0); this.fieldOff = !on; }
+  private fieldOff = false;
   /** 검사(?probe): 금지 구역 안에 보이는 밝은 별 · 십자 수(셰이더와 같은 판정 — 24px 넓힌 사각형 안의 점). */
   avoidCheck() {
     if (!this.fieldReady) return null;

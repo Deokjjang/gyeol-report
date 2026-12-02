@@ -5,7 +5,7 @@
  * WebGL 컨텍스트가 끊기면 그동안 2D를 덮어 보여 주고, 되살아나면 장면을 다시 만든다(예전 mirror/01 Sky.tsx 방식). ?sky=2d로 2D를 직접 볼 수 있다.
  */
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import type { SceneInput, ShotFrame, SkyGalaxy, SkyScene } from "../../../lib/mirror/render/scene";
+import type { Band, SceneInput, ShotFrame, SkyGalaxy, SkyScene } from "../../../lib/mirror/render/scene";
 import type { AvoidRect } from "../../../lib/mirror/render/starfield";
 import { Sky, type SkyHandle, type SkyPhase } from "./Sky";
 import { SkyField, type FieldGalaxy, type FieldHandle } from "./SkyField";
@@ -19,6 +19,7 @@ export type SkyCanvasHandle = SkyHandle & FieldHandle & {
 type Props = {
   mode: "self" | "sky"; phase: SkyPhase; center: { seed: number; halo: boolean } | null; answered: number; total?: number;
   friends?: readonly SkyGalaxy[]; solo?: string | null; dim?: boolean; onTap?: (key: string) => void;
+  /** 화면 띠(11.8 단어 · 11.9 친구 결과) — scene.ts BAND. */ band?: Band | null;
 };
 
 const nextFrame = () => new Promise<void>(r => requestAnimationFrame(() => r()));
@@ -31,7 +32,7 @@ export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p
   const flatSky = useRef<SkyHandle>(null), flatField = useRef<FieldHandle>(null);
   const [mode, setMode] = useState<"pending" | "3d" | "2d">("pending"), [lost, setLost] = useState(false), [gen, setGen] = useState(0);
   const latest = useRef(p); latest.current = p;
-  const input = (x: Props): SceneInput => ({ mode: x.mode, phase: x.phase, center: x.center, answered: x.answered, total: x.total ?? 85, friends: x.friends ?? [], solo: x.solo ?? null, dim: !!x.dim });
+  const input = (x: Props): SceneInput => ({ mode: x.mode, phase: x.phase, center: x.center, answered: x.answered, total: x.total ?? 85, friends: x.friends ?? [], solo: x.solo ?? null, dim: !!x.dim, band: x.band ?? null });
 
   useEffect(() => {
     let cancelled = false;
@@ -68,7 +69,7 @@ export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p
     return () => { cancelled = true; el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onRestored); scene.current?.dispose(); scene.current = null; };
   }, [gen]);
 
-  useEffect(() => { scene.current?.set(input(p)); }, [p.mode, p.phase, p.center?.seed, p.center?.halo, p.answered, p.total, p.friends, p.solo, p.dim, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { scene.current?.set(input(p)); }, [p.mode, p.phase, p.center?.seed, p.center?.halo, p.answered, p.total, p.friends, p.solo, p.dim, p.band, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 금지 구역(7.4): 하늘 위 글자 · 버튼([data-sky-avoid], 보이는 것만)의 사각형을 장면에 준다 — 크기가 바뀔 때와 1초마다(글자가 바뀌어도 따라가게).
   useEffect(() => {

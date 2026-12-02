@@ -50,3 +50,5 @@
 .danger.ink b{font-size:15px}
 .danger.ink ul{padding-left:16px;margin:8px 0;font-size:13px;line-height:1.6;color:var(--mist,rgba(255,255,255,.62))}
 .danger.ink .actions{gap:8px;margin-top:16px}
+.ink .form select,.ink .form textarea{color:var(--pearl,#F2F2F2);background:var(--ink,#000);border:1px solid var(--line,rgba(255,255,255,.12));border-radius:16px;padding:8px 16px}
+.ink legend{font-size:13px;color:var(--mist,rgba(255,255,255,.62))}

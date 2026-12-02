@@ -49,8 +49,9 @@ export function ProfileForm({ base = "/auth", onSaved, tone = "paper" }: { base?
         {prefill.emailNotice ? <p className={s.hint}>{prefill.emailNotice}</p> : null}
       </>}
       <label>휴대폰(선택)<input type="tel" inputMode="numeric" value={v.phone} maxLength={13} placeholder="010-0000-0000" autoComplete="tel" onChange={e => setV({ ...v, phone: e.target.value })} /></label>
-      <label className={s.check}><input type="checkbox" checked={v.marketing} onChange={e => setV({ ...v, marketing: e.target.checked })} />{MARKETING_CONSENT_LABEL}</label>
-      <p className={s.hint}>이름·이메일·휴대폰은 회원 확인, 주문 확인, 환불 안내, 서비스 공지에 씁니다. 마케팅 소식은 따로 동의한 경우에만 보냅니다. <a className={s.link} href="/privacy" target="_blank" rel="noopener">개인정보처리방침 보기</a></p>
+      {/* 혜택 알림(REDESIGN-01 11.3): 「남이 본 나」 /me(tone ink)에서는 두지 않는다 — 화면에서만 뺀다(저장 값은 false, DB 칸 · 저장 함수는 그대로). */}
+      {tone !== "ink" ? <label className={s.check}><input type="checkbox" checked={v.marketing} onChange={e => setV({ ...v, marketing: e.target.checked })} />{MARKETING_CONSENT_LABEL}</label> : null}
+      <p className={s.hint}>이름·이메일·휴대폰은 회원 확인, 주문 확인, 환불 안내, 서비스 공지에 씁니다.{tone !== "ink" ? " 마케팅 소식은 따로 동의한 경우에만 보냅니다." : ""} <a className={s.link} href="/privacy" target="_blank" rel="noopener">개인정보처리방침 보기</a></p>
       <button type="button" className={`${s.button} ${s.dark}`} disabled={busy} onClick={() => void submit()}>저장하고 계속하기 →</button>
     </div> : null}
     {error ? <p className={s.message} role="alert">{error}</p> : null}

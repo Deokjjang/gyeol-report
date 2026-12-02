@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
 import {
   BOUND_X, BOUND_Y, C_MIN_PX, cardFit, clusterCenters, CLUSTER_GAP, friendRanks, GAP, inBound, ME_GLOW, ME_RADIUS, mergeGroups, minGap, nnCV, REF_PX, RING_MAX, RING_MIN, RING_X,
-  skyLayout, slotRadius, SLOT_EARLY, SLOT_LATE_MAX, SLOT_LATE_MIN, TIER_SIZE, TIER_Z, tierDepth, DEPTH_SEP, type LayoutFriend,
+  shrinkFloor, skyLayout, slotRadius, SLOT_EARLY, SLOT_LATE_MAX, SLOT_LATE_MIN, TIER_SIZE, TIER_Z, tierDepth, DEPTH_SEP, type LayoutFriend,
 } from "../../../src/lib/mirror/render/layout";
 import { FrameMonitor, guessTier, settleTier, StartProbe, TIERS } from "../../../src/lib/mirror/render/quality";
 import { cardText, friendsLine } from "../../../src/lib/mirror/card";
@@ -44,7 +44,7 @@ describe("하늘 배치(REDESIGN-01 1.7 · 7.1 · 7.2 · 7.10)", () => {
     const f = (answered: number, agree: number | null) => ({ key: "", seed: 1, answered, agree });
     expect(friendRanks([f(34, 50), f(51, null), f(34, 80), f(34, 50), f(17, 99)])).toEqual([2, 0, 1, 3, 4]);
   });
-  it("크기 등급(7.1): 5명 이하 전원 0.28~0.36·D, 아니면 상위 3명 A 0.32~0.40 · 4~15위 B 0.15~0.22 · 나머지 C 0.07~0.11(14px 이상), A는 앞 · C는 뒤", () => {
+  it("크기 등급(7.1 · 11.0): 5명 이하 전원 0.28~0.36·D, 아니면 상위 3명 A 0.32~0.40 · 4~15위 B 0.15~0.22 · 나머지 C 0.07~0.11(14px 이상) — 겹치면 max(14px, 하한 × 0.6)까지 줄어듦, A는 앞 · C는 뒤", () => {
     for (const n of [3, 5]) for (const p of skyLayout(7, sky(7, n)).friends) { expect(p.tier).toBe("S"); expect(p.ratio).toBeGreaterThanOrEqual(0.28); expect(p.ratio).toBeLessThanOrEqual(0.36); }
     for (let o = 0; o < 10; o++) {
       const f = sky(o, 40), L = skyLayout(hash32(`t${o}`), f), rank = friendRanks(f);
@@ -53,7 +53,8 @@ describe("하늘 배치(REDESIGN-01 1.7 · 7.1 · 7.2 · 7.10)", () => {
       L.friends.forEach((p, i) => {
         expect(p.tier).toBe(rank[i] < 3 ? "A" : rank[i] < 15 ? "B" : "C");
         const [lo, hi] = TIER_SIZE[p.tier], [, zh] = TIER_Z[p.tier];
-        expect(p.ratio).toBeGreaterThanOrEqual(lo); expect(p.ratio).toBeLessThanOrEqual(hi);
+        expect(p.ratio).toBeGreaterThanOrEqual(Math.min(lo, shrinkFloor(p.tier) / ME_RADIUS) - 1e-9); expect(p.ratio).toBeLessThanOrEqual(hi);
+        if (p.ratio < lo) expect(p.r).toBeGreaterThanOrEqual(shrinkFloor(p.tier) - 1e-9);
         expect(p.r).toBeCloseTo(Math.max(p.ratio * ME_RADIUS, p.tier === "C" ? C_MIN_PX / 2 / REF_PX : 0), 9);
         // 깊이는 등급 범위 위쪽을 넘지 않는다(겹침을 풀 때 작은 쪽을 뒤로만 민다).
         expect(p.z).toBeLessThanOrEqual(zh + 1e-9);
@@ -85,6 +86,25 @@ describe("하늘 배치(REDESIGN-01 1.7 · 7.1 · 7.2 · 7.10)", () => {
     }
     expect(pairs).toBeGreaterThan(0);
     expect(glowMiss).toBeLessThanOrEqual(3); // 하늘이 꽉 찼을 때만 내 은하 반지름까지로 푼다
+  });
+  it("겹침(11.0): 40 · 120명 하늘에서 작은 쪽 지름의 30% 넘게 겹치는 쌍의 중앙값 0 · 절반 넘게 가려지는 은하 0 — 최소 크기 max(14px, 등급 하한 × 0.6)", () => {
+    expect(shrinkFloor("A")).toBeCloseTo(0.32 * 0.6 * ME_RADIUS, 9);
+    expect(shrinkFloor("C")).toBeCloseTo(C_MIN_PX / 2 / REF_PX, 9);
+    expect(shrinkFloor("B")).toBeCloseTo(Math.max(0.15 * 0.6 * ME_RADIUS, C_MIN_PX / 2 / REF_PX), 9);
+    for (const n of [40, 120]) {
+      const pairs: number[] = [];
+      for (let o = 0; o < 40; o++) {
+        const L = skyLayout(hash32(`ov${o}`), sky(o, n).slice(0, 100));
+        let bad = 0;
+        L.friends.forEach((a, i) => L.friends.slice(0, i).forEach(b => {
+          const d = Math.hypot(a.x - b.x, a.y - b.y), small = a.r <= b.r ? a : b, big = small === a ? b : a, ov = (small.r + big.r - d) / (2 * small.r);
+          if (ov > 0.3 + 1e-9) bad++;
+          expect(d + small.r > big.r + 1e-9 && ov <= 0.5 + 1e-9).toBe(true);
+        }));
+        pairs.push(bad);
+      }
+      expect(pairs.sort((x, y) => x - y)[20]).toBe(0);
+    }
   });
   it("자리 크기(7.10): 도착 1~5번째 SLOT_EARLY, 그 뒤 시드로 SLOT_LATE 범위 — 등급과 무관", () => {
     for (let k = 0; k < 5; k++) expect(slotRadius(k, Math.random())).toBeCloseTo(SLOT_EARLY * ME_RADIUS, 9);

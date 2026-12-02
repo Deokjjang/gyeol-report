@@ -40,34 +40,6 @@ export async function copyText(text: string): Promise<boolean> {
   } catch { return false; }
 }
 
-/**
- * 혜택 알림(선택 동의 — 광고성 정보 수신, REDESIGN-01 5.2 · 5.3). 기존 가입 정보 길(/auth/profile)을 그대로 쓴다 — 동의 · 철회는 기존 동의 기록 표(account_consent_events)에 따로 남는다.
- *  - 가입 정보가 있으면 동의만 바꾼다(op marketing).
- *  - 없으면 켤 때만 가입 정보를 처음 저장한다(이름 = 프로필 이름, 이메일 = 로그인에서 받은 확인된 이메일 — 화면에서 묻지 않는다). 기존 규칙대로 이 첫 저장에서
- *    가입 이용권 지급(행사 기간) · 신규 가입 집계가 돈다(덕짱 결정 2026-12-01). 확인된 이메일이 없으면 needEmail — 그 줄 아래 이메일 칸 하나.
- */
-export type MarketingState = { agreed: boolean; contact: boolean; emailKnown: boolean };
-export async function marketingState(): Promise<MarketingState | null> {
-  try {
-    const r = await fetch("/auth/profile", { cache: "no-store" }), b = await r.json().catch(() => ({}));
-    return r.ok ? { agreed: !!b.marketing?.agreed, contact: !!b.contact, emailKnown: !!b.prefill?.emailLocked } : null;
-  } catch { return null; }
-}
-export async function setMarketing(on: boolean, o: { name: string; email?: string }): Promise<{ ok: true; agreed: boolean } | { ok: false; needEmail?: boolean; error: string }> {
-  const fail = { ok: false as const, error: "저장하지 못했어요. 다시 시도해 주세요." };
-  try {
-    const r = await fetch("/auth/profile", { cache: "no-store" }), b = await r.json().catch(() => ({}));
-    if (!r.ok) return { ok: false, error: b.error ?? fail.error };
-    const post = async (body: object) => { const x = await fetch("/auth/profile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, requestId: crypto.randomUUID() }) }); return { ok: x.ok, b: await x.json().catch(() => ({})) }; };
-    if (b.contact) { const x = await post({ op: "marketing", marketing: on }); return x.ok ? { ok: true, agreed: !!x.b.marketing?.agreed } : { ok: false, error: x.b.error ?? fail.error }; }
-    if (!on) return { ok: true, agreed: false };
-    const locked = !!b.prefill?.emailLocked, email = locked ? String(b.prefill.email) : (o.email ?? "").trim().toLowerCase();
-    if (!email) return { ok: false, needEmail: true, error: "혜택 알림을 받을 이메일을 적어 주세요." };
-    const x = await post({ name: o.name, email, emailConfirm: email, emailSource: locked ? "provider" : "typed", phone: "", marketing: true });
-    return x.ok ? { ok: true, agreed: true } : { ok: false, needEmail: !locked, error: x.b.error ?? fail.error };
-  } catch { return fail; }
-}
-
 /** 내 링크 주소: 운영은 gyeolreport.com, 로컬은 지금 주소. */
 export const myLink = (handle: string): string => `${location.hostname.endsWith("gyeolreport.com") ? "https://gyeolreport.com" : location.origin}/@${handle}`;
 /** 보이는 링크 글자 · 카드 주소의 호스트: 늘 gyeolreport.com, 로컬 시험 모드 터널 주소에서 열렸을 때만 그 주소(친구 폰에서 바로 열리게). */

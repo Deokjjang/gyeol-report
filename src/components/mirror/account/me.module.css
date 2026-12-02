@@ -6,11 +6,15 @@
 .confirm > span:first-child { flex: 1 1 100%; line-height: 1.6; }
 .confirmBtns { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .small { width: auto; padding: 0 24px; }
-.emailRow { gap: 8px; padding: 8px 0 16px; }
-.emailRow .small { flex: none; }
-.quiet { color: var(--faint); }
-.withdraw { padding: 16px 0; border-bottom: 1px solid var(--line); }
-/* 서재 안 책 목록: v5 Book 부품(LibraryHome)이라 원래 흰 바탕 모양 그대로 둔다(건드리지 않음 — 토큰 검사 예외, 보고서 참고). */
-.paper { border-radius: var(--r-card); background: #FFFFFF; color: #111111; padding: 16px; color-scheme: light; font-family: var(--font); }
-.paper a { color: #111111; }
-.paperLink { margin: 8px 0 0; font-size: 15px; }
+/* 로그인 계정 줄(11.5): 로고 24px + 「카카오 계정」. */
+.provider { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--mist); }
+.provider img, .provider svg { flex: none; width: 24px; height: 24px; border-radius: 0; }
+/* 로그아웃(텍스트 버튼) · 탈퇴(맨 아래, 흐린 작은 텍스트 버튼). */
+.leave { display: grid; justify-items: start; gap: 0; }
+.leave > button:first-child { margin-left: -16px; color: var(--pearl) !important; }
+.withdrawBtn { min-height: 48px; padding: 0; border: 0; background: transparent; font-size: 13px; color: var(--faint); cursor: pointer; }
+.withdraw { width: 100%; padding: 16px 0; }
+/* 내 리포트 목록: 기존 서재 부품(LibraryHome tone="ink") — 검정 바탕. */
+.library { display: grid; gap: 8px; font-family: var(--font); }
+.paperLink { margin: 0; font-size: 15px; }
+.paperLink a { color: var(--mist); }

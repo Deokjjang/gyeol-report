@@ -51,3 +51,30 @@ li[data-state=refunded] .cover,li[data-state=returned] .cover{opacity:.45}
 .sheetMessage{font-size:13px!important;border-left:2px solid #111;padding-left:10px}
 .sheetStats{font-size:12px!important;color:#888;margin-top:6px!important}
 @media(min-width:768px){.shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:36px}.shelf li[data-asking]>.card{max-width:calc((100% - 72px) / 3)}.cover{padding:18px}.cover strong{font-size:29px}.backdrop{align-items:center}.sheet{padding:32px 28px}}
+/* tone="ink"(REDESIGN-01 11.4): /me 「내 리포트」 목록 — 「남이 본 나」 토큰(검정 · 표면 #0B0B0D · 선 · 글자 13/15/17 · 둥근 16/20). 책 표지 색은 그대로. */
+.ink{color:var(--pearl,#F2F2F2)}
+.ink .ticketWrap{margin:0 0 40px}
+.ink .card{border-radius:0}
+.ink .ticket{gap:8px;min-height:56px;padding:8px 16px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:16px;background:var(--surface,#0B0B0D);font-size:15px}
+.ink .ticket::before,.ink .ticket::after{display:none}
+.ink .ticket p{font-size:15px;line-height:1.6}.ink .ticket span{color:var(--mist,rgba(255,255,255,.62))}
+.ink .ticket button{border-left:1px solid var(--line,rgba(255,255,255,.12))!important;padding:8px 0 8px 16px!important;font-size:13px!important;color:var(--pearl,#F2F2F2)}
+.ink .ticketNote{margin:8px 0 0;font-size:13px!important;color:var(--faint,rgba(255,255,255,.38))}
+.ink .shelfSection{border-top:1px solid var(--line,rgba(255,255,255,.12));padding-top:16px}
+.ink .shelfTitle{font-size:13px;font-weight:600;letter-spacing:0;color:var(--mist,rgba(255,255,255,.62));border-top:1px solid var(--line,rgba(255,255,255,.12));padding-top:16px;margin:0}
+.ink .shelfSection .shelfTitle{border-top:0;padding-top:0}
+.ink .shelf{gap:32px 24px;margin:24px 0 40px}
+.ink .card:focus-visible{outline-color:var(--pearl,#F2F2F2)}
+.ink .meta{gap:0;margin-top:8px;font-size:13px;color:var(--mist,rgba(255,255,255,.62))}
+.ink .meta b{font-size:15px;font-weight:500;color:var(--pearl,#F2F2F2)}
+.ink .meta [data-state=making],.ink .meta [data-state=attention],.ink .meta [data-state=refunding],.ink .meta [data-state=returned]{color:var(--pearl,#F2F2F2)}
+.ink .small{gap:0 8px;margin-top:8px;font-size:13px;color:var(--faint,rgba(255,255,255,.38))}
+.ink .textLink{font-size:13px!important;color:var(--mist,rgba(255,255,255,.62))!important}
+.ink .textLink:disabled{color:var(--pearl,#F2F2F2)!important}
+.ink .small .halfLink{font-size:13px;color:var(--pearl,#F2F2F2)}
+.ink .small .halfClosed{font-size:13px;color:var(--mist,rgba(255,255,255,.62))}
+.ink .result,.ink .result a{font-size:13px;color:var(--pearl,#F2F2F2);border-left-color:var(--pearl,#F2F2F2)}
+.ink .empty{padding:24px 0 56px;font-size:15px}.ink .empty p{margin:0 0 8px}.ink .empty a{font-size:13px;color:var(--mist,rgba(255,255,255,.62));border-bottom-color:var(--line,rgba(255,255,255,.12))}
+.ink .error{font-size:13px;border-left-color:var(--pearl,#F2F2F2)}
+.ink .bone{background:var(--surface,#0B0B0D)!important;border-color:var(--surface,#0B0B0D)!important}
+.ink .boneLine{background:var(--surface,#0B0B0D)}

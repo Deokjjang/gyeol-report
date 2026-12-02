@@ -119,7 +119,7 @@ describe("세션 · 프로필", () => {
     const f = fakes();
     expect(await (await run(f, "handle", { query: "?value=@Minji.K" })).json()).toEqual({ handle: "minji.k", available: true });
     expect(await (await run(f, "handle", { query: "?value=taken.one" })).json()).toMatchObject({ available: false, message: "이미 있는 아이디예요" });
-    expect(await (await run(f, "handle", { query: "?value=.m" })).json()).toMatchObject({ available: false, message: "영문 소문자·숫자·.·_ 3~20자" });
+    expect(await (await run(f, "handle", { query: "?value=.m" })).json()).toMatchObject({ available: false, message: "영문 소문자 · 숫자 · . · _ 3~20자만 쓸 수 있어요" });
   });
 });
 

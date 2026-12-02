@@ -10,6 +10,7 @@ import { OrderRequestForm } from "../ops/OrderParts";
 import { GiftSheet } from "./GiftSheet";
 import { webEvent } from "../../lib/analytics/web";
 import s from "./libraryHome.module.css";
+import o from "../ops/ops.module.css";
 
 export type LibraryHomeData = { ok: true; books: ShelfBook[]; wallet: TicketWallet | null; event: { during: boolean; endsAt: string | null } };
 type Result = { status: number; data: LibraryHomeData | null };
@@ -31,7 +32,12 @@ const kst = (iso: string | null, withYear = true) => {
   return withYear ? `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일` : `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
 };
 
-export function LibraryHome() {
+/** tone="ink": 「남이 본 나」 /me 「내 리포트」 목록(REDESIGN-01 11.4) — 검정 바탕 토큰 모양. 기본(흰) 모양 · 내용 · 동작은 그대로. 문의 창(ops 부품)도 같은 어두운 모양(ops .ink). */
+export function LibraryHome({ tone }: { tone?: "ink" } = {}) {
+  const view = <LibraryView />;
+  return tone === "ink" ? <div className={`${s.ink} ${o.ink}`} data-library-tone="ink">{view}</div> : view;
+}
+function LibraryView() {
   const [result, setResult] = useState<Result | null>(null), [gift, setGift] = useState(false);
   const alive = useRef(true);
   // 미리 받은 결과가 회원 아님(401)이면 — 같은 화면에서 동의·로그인을 마친 뒤 — 새로 받는다.
@@ -75,7 +81,7 @@ function TicketLine({ wallet, eventDuring, eventEndsAt, onGift }: { wallet: Tick
 
 export function ShelfCard({ book, onChanged }: { book: ShelfBook; onChanged: () => void }) {
   const [ask, setAsk] = useState(false), [sent, setSent] = useState(false);
-  const cover = <div className={s.cover} style={{ background: book.coverColor, color: book.ink }}><small>결리포트</small><strong>{book.title}</strong><span>{book.displayName}</span><small>PERSONAL EDITION</small></div>;
+  const cover = <div className={s.cover} style={{ background: book.coverColor, color: book.ink }} data-token-skip="book-cover"><small>결리포트</small><strong>{book.title}</strong><span>{book.displayName}</span><small>PERSONAL EDITION</small></div>;
   const when = book.state === "making" ? "만드는 중" : book.state === "attention" ? "결과를 확인하고 있어요" : book.state === "refunding" ? "결제 취소 중"
     : book.state === "refunded" ? "환불된 주문" : book.state === "returned" ? "이용권을 돌려드렸어요"
     : `${kst(book.publishedAt)} 발행 · ${book.openEnded ? "언제든 다시 읽을 수 있어요" : `${kst(book.expiresAt)}까지 열람`}`;

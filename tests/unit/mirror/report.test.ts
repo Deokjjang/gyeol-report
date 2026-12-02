@@ -7,6 +7,7 @@ import { answerCounts, pickRound, type Answer, type Closeness, type FriendSessio
 import { cardFace, previewPath, previewVersion, sceneText, type CardState } from "../../../src/lib/mirror/card";
 import { galaxySvg } from "../../../src/lib/mirror/galaxy";
 import { skySvg } from "../../../src/lib/mirror/ogSky";
+import { skyLayout } from "../../../src/lib/mirror/render/layout";
 import { buildReport, cardState, fixQuoteJosa, overlap, relOf, issueDue, issueHead, reportLines, reportProblems, reportToText, slotPath, STALE_LINE, type Report } from "../../../src/lib/mirror/report";
 
 type P = Partial<Record<FacetId, number>>;
@@ -303,10 +304,22 @@ describe("링크 미리보기 「내 하늘」 그림(REDESIGN-01 3장)", () => 
       expect(skySvg({ galaxySeed: 4242, friends: sky(n) }).svg).toBe(svg);
     }
   });
-  it("친구 은하는 하늘과 같은 배치(skyLayout) — 앞 친구 값이 바뀌어도 그림 속 다른 친구 자리는 그대로", () => {
-    const a = skySvg({ galaxySeed: 9, friends: sky(12) }).svg, b = skySvg({ galaxySeed: 9, friends: sky(12).map((f, i) => (i === 0 ? { ...f, answered: 85, agree: 99 } : f)) }).svg;
-    const pos = (svg: string) => [...svg.matchAll(/<ellipse cx="([\d.]+)" cy="([\d.]+)" rx="[\d.]+" ry="[\d.]+" fill="url\(#c\d+\)" opacity="0.75"/g)].map(m => `${m[1]},${m[2]}`).sort();
-    expect(pos(a).length).toBeGreaterThan(0);
-    expect(pos(b)).toEqual(pos(a));
+  it("친구 은하는 하늘과 같은 배치(skyLayout) — 앞 친구 값이 바뀌어도 다른 친구 자리는 그대로(그림은 같은 배치를 배율 · 이동만 맞춤)", () => {
+    // 11.0 겹침 규칙으로 이웃끼리 크기가 서로 묶여(커진 은하 옆은 덜 커짐) 그림 상자 맞춤 배율이 1px 안팎 달라질 수 있다 — 세계 자리(x · y)는 그대로여야 하고,
+    // 그림 속 자리는 그 세계 자리를 한 배율 · 한 이동으로 옮긴 것이어야 한다(다른 친구가 움직이지 않음).
+    const base = sky(12), next = base.map((f, i) => (i === 0 ? { ...f, answered: 85, agree: 99 } : f));
+    const la = skyLayout(9, base), lb = skyLayout(9, next);
+    expect(lb.friends.map(f => [f.x, f.y])).toEqual(la.friends.map(f => [f.x, f.y]));
+    const pos = (svg: string) => [...svg.matchAll(/<ellipse cx="([\d.]+)" cy="([\d.]+)" rx="[\d.]+" ry="[\d.]+" fill="url\(#c\d+\)" opacity="0.75"/g)].map(m => [+m[1], +m[2]]).sort((p, q) => p[0] - q[0]);
+    for (const [friends, L] of [[base, la], [next, lb]] as const) {
+      const pic = pos(skySvg({ galaxySeed: 9, friends }).svg), world = L.friends.filter((_, i) => friends[i].stage >= 3).map(f => [f.x, f.y]).sort((p, q) => p[0] - q[0]);
+      expect(pic.length).toBe(world.length);
+      expect(pic.length).toBeGreaterThan(2);
+      const [p0, p1] = [pic[0], pic[pic.length - 1]], [w0, w1] = [world[0], world[world.length - 1]], s = (p1[0] - p0[0]) / (w1[0] - w0[0]);
+      for (let i = 0; i < pic.length; i++) {
+        expect(Math.abs(pic[i][0] - (p0[0] + (world[i][0] - w0[0]) * s))).toBeLessThan(0.3);
+        expect(Math.abs(pic[i][1] - (p0[1] - (world[i][1] - w0[1]) * s))).toBeLessThan(0.3);
+      }
+    }
   });
 });

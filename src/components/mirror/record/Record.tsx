@@ -1,11 +1,10 @@
 "use client";
 /**
  * 기록(SPEC 「기록과 결 보고서」): 위에서 아래로 내려 읽는 결과지. 맨 위 진행 고리(비교 분석이 열리면 사라짐) → 호 머리 · 이름 두 개 → 10꼭지 → 근거 모두 보기 → 선반.
- * 수치(진행 고리 · 싱크로율)는 지금 값, 글은 고른 호에 고정된 값. 글자 · 문장은 보고서 그대로(8.3) — 이 화면은 보이는 모양(글자 단계 28 / 17 / 15 · 줄간격 1.6 · 단락 24 · 표 칸 12)만 정한다. 선반 = 결 보고서 묶음 + 기존 서재 책(원본 · 주소 · 권한 그대로, 표지는 임시 단색 카드).
+ * 수치(진행 고리 · 싱크로율)는 지금 값, 글은 고른 호에 고정된 값. 보고서 안 공유(요약 · 장면 카드)와 맨 아래 「물어보기」는 뺐다(11.10 — 공유는 하늘의 「물어보기」 하나). 글자 · 문장은 보고서 그대로(8.3) — 이 화면은 보이는 모양(글자 단계 28 / 17 / 15 · 줄간격 1.6 · 단락 24 · 표 칸 12)만 정한다. 선반 = 결 보고서 묶음 + 기존 서재 책(원본 · 주소 · 권한 그대로, 표지는 임시 단색 카드).
  */
 import { startTransition, useEffect, useState } from "react";
 import type { ShelfBook } from "../../../lib/library/shelf";
-import { sceneText, type CardState } from "../../../lib/mirror/card";
 import type { Report, Section } from "../../../lib/mirror/report";
 import { startLibraryHome } from "../../account/LibraryHome";
 import { mirrorApi } from "../client";
@@ -16,9 +15,7 @@ type RecordData = { issues: { no: number; date: string; stage: string }[]; repor
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 const ymd = (iso: string) => { const d = new Date(Date.parse(iso) + 9 * 3_600_000); return `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, "0")}.${String(d.getUTCDate()).padStart(2, "0")}`; };
 
-type Share = (state: CardState | null, scene: { count: string; text: string } | null) => void;
-/** owner: 장면 카드 문장의 주어(친구에게 보인 문장 그대로). onShare: 보고서 요약(그 호의 이름 · 싱크로율) · 장면 하나를 공유 시트로. */
-export function Record({ owner, onAsk, onShare }: { owner: string; onAsk: () => void; onShare: Share }) {
+export function Record() {
   const [data, setData] = useState<RecordData | null>(null), [no, setNo] = useState<number | null>(null), [error, setError] = useState(""), [books, setBooks] = useState<ShelfBook[] | null>(null), [retry, setRetry] = useState(0);
   useEffect(() => {
     let live = true;
@@ -42,9 +39,8 @@ export function Record({ owner, onAsk, onShare }: { owner: string; onAsk: () => 
           <p><small>내가 본 나</small><b data-name-self>{rep.names.self}</b></p>
           <p><small>남이 본 나</small>{rep.names.others ? <b data-name-others>{rep.names.others}</b> : <span>친구 답이 85개 모이면 열려요.</span>}</p>
         </div>
-        {rep.names.self ? <button type="button" className={r.shareBtn} onClick={() => onShare({ selfName: rep.names.self, othersName: rep.names.others, agreement: rep.agreement, friends: rep.people }, null)} data-share-summary>공유</button> : null}
       </header>
-      {rep.sections.map(s => <SectionView key={s.key} s={s} owner={owner} onShare={onShare} />)}
+      {rep.sections.map(s => <SectionView key={s.key} s={s} />)}
       {rep.held.length ? <p className={r.held} data-held>지난 호와 같음 · {rep.held.join(" · ")}</p> : null}
       <details className={r.evidence} data-evidence>
         <summary>근거 모두 보기</summary>
@@ -61,12 +57,10 @@ export function Record({ owner, onAsk, onShare }: { owner: string; onAsk: () => 
       </div>
       <a className={r.deeper} href="/products" data-deeper>더 깊은 리포트 ›</a>
     </section>
-    {!L.full ? <button type="button" className={r.ask} onClick={onAsk} data-record-ask>물어보기</button> : null}
   </div>;
 }
 
-function SectionView({ s, owner, onShare }: { s: Section; owner: string; onShare: Share }) {
-  const scene = s.share && owner ? sceneText(s.share, owner) : null;
+function SectionView({ s }: { s: Section }) {
   return <section className={r.section} data-section={s.key}>
     <h3>{s.title}{s.label ? <em>{s.label}</em> : null}</h3>
     {s.bars ? <div className={r.bars}>{s.bars.map(b => <div key={b.name} className={r.bar}>
@@ -79,7 +73,6 @@ function SectionView({ s, owner, onShare }: { s: Section; owner: string; onShare
     </div>)}</div> : null}
     {s.head ? <p className={r.lead}>{s.head}</p> : null}
     {s.scenes?.map(x => <p key={x} className={r.scene}>{x}</p>)}
-    {scene ? <button type="button" className={r.shareBtn} onClick={() => onShare(null, scene)} data-share-scene={s.key}>이 장면 공유</button> : null}
     {s.body?.map(x => <p key={x} className={r.body}>{x}</p>)}
     {s.rows ? <table className={r.table}><tbody>{s.rows.map((row, i) => <tr key={i}>{row.cells.map((c, j) => i === 0 ? <th key={j}>{c}</th> : <td key={j}>{c}</td>)}</tr>)}</tbody></table> : null}
     {s.lists?.map(l => <p key={l.label} className={r.item}><b>{l.label}</b>{l.text ? ` ${l.text}` : ""}</p>)}
