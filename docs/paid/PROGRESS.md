@@ -15,7 +15,7 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P4 종합 회차 | r4 끝 — S4-r4 답: 종합 PARTIAL(차단 K1~K6 · 다듬기 D1~D7) → S5-A에서 고침, B(r5 P4)는 답 뒤 | 25cd5555 · 44e9a8be · c5cedd10 · 4e6fcd92(r4 생성) · 126bb1fb | S4-r4 `S4-r4.md` · 답 `S4-r4-answer.md` |
 | P5 상품 확장 | C c1 3권 → G1~G7(호출 0) → C2 c2 3권 → S5-C2 답(궁합 PASS · 세운 · 대운 PARTIAL) → H1~H6(호출 0) → C3 c3 2권(세운 P2 2027 $0.3134 · 대운 P4 $0.3453, 차단 0) → S5-C3 답(세운 · 대운 PASS) | … · 3e0e6012(G) · 89541811(127K) · 95213a21(C2) · a23d24d2(H1~H6) · (S5-C3 커밋) | S5-C2 `S5-C2.md` · 답 `S5-C2-answer.md` · S5-C3 `S5-C3.md` · 답 `S5-C3-answer.md` |
 | P-1 본문 마감(PAID-PLAN) | S5-C3 답 반영(호출 0) · 지도 경계 시험(유료 · 무료 같음) → E e1 2권 effort medium(종합 P4 $0.4751 · 세운 P2 2027 $0.1959, 차단 0) → S5-E 답(effort 6종 high) → 1 · 2장 반영(호출 0) | 65710b1d · 6c0e9dad · 5514620b | S5-E `S5-E.md` · 답 `S5-E-answer.md` |
-| P-2 남은 경우 | 판독본(호출 0) 경우 21권 · 궁합 7유형 표 · 연인 밖 궁합 「사랑」 영역 말 뺌 → P2-A 답 → P2-B(호출 0) 답 2 · 3 · 4 · 5 · 8 · 검수 목록 · 판독본 넷 → P2-B 답 → 고치기(호출 0) 0장 · 1장 · 2장 2 → P2-C 입력 확인에서 멈춤(연애 P1 공감 mild 검수 전, 호출 0) | 2b72d289 · 789f969f · d0669b94 · 92e2eab9 · (P2-C 커밋) | P2-A `P2-A.md` · P2-B `P2-B.md` · P2-C `P2-C.md` · 입력 확인 `P2-C/input.md` · 검수 `P2-review-list.md` |
+| P-2 남은 경우 | 판독본(호출 0) 경우 21권 · 궁합 7유형 표 · 연인 밖 궁합 「사랑」 영역 말 뺌 → P2-A 답 → P2-B(호출 0) 답 2 · 3 · 4 · 5 · 8 · 검수 목록 · 판독본 넷 → P2-B 답 → 고치기(호출 0) 0장 · 1장 · 2장 2 → P2-C 입력 확인에서 멈춤(연애 P1 공감 mild 검수 전, 호출 0) → P2-C 답 → 검수 반영(호출 0) → P2-C K1nm × P1 B 1권($0.3846, 차단 C24 1건 — 검사 오탐) → 연애 P1 안 부름 | 2b72d289 · 789f969f · d0669b94 · 92e2eab9 · f1e46836 · 17523258 · 6f558a44 · (보고 커밋) | P2-A `P2-A.md` · P2-B `P2-B.md` · P2-C `P2-C.md` · 입력 확인 `P2-C/input.md` · 검수 `P2-review-list.md` |
 
 ## P0에서 알아낸 것 (P1 출발점)
 
@@ -200,10 +200,19 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 다시 검사 r1~e1 29권(--guidance): 후보 883 → 883, 후보 줄 29권 모두 같음.
 - P2-C 입력 확인(`tools/paid/p2c-input.ts 2026-12-03 <md>`): 작가 입력 검사 0 · 0, 거리 · 회복 mild 글 OK, **연애 P1 s5 공감 74% = `measure-lines:emp:high:mild` 검수 전(draft)** → 지시대로 두 권 다 부르지 않음. run.ts 회차 c4(상한 $2.00) 붙여 둠.
 
+### 2026-12-03 P2-C 답 → 검수 반영(호출 0) → P2-C 1권 · 차단 C24로 멈춤
+- 1장: mild 40줄 · 나 쪽 「~에 가까움」 7칸 통과 — reviewed.json 45키(83 → 128). 표의 고침 6칸 · mild 1인칭 정리 10칸은 `src/data/paid/measure-fixes.json` → review.ts TEXT_FIXES(칸 전체 글 바꿔 끼움, 원천 그대로). 「"내가 할게"」(남의 말)는 그대로. 가까움 · 불안형 고침은 가까움 글 전체를 from으로 — 뚜렷한 불안형 지도(뱅크 `attach.anxious.self[0]`)의 같은 「내 마음을」은 안 바뀜(P2-C 보고 질문 2).
+- 2장 4 · 덕짱 AskUserQuestion (가): 친구 지도가 「가까움」이면 내 유형과 상관없이 친구 문장에서 친구의 가운데 면 문장을 뺀 초안(`map-near.json` attachOthers 4칸, 키 `paid:map-near:attachOthers.*` — P-6 전 검수, 그때까지 이름 · 근거 줄만). 「둘이 다름」은 두 지도가 다 뚜렷할 때만, 내가 가까움 · 가운데면 친구 문장. 지금 인물 중 걸리는 사람 0.
+- 입력 확인 걸림 0(K1nm × P1 B 검수 키 2 · 연애 P1 14 모두 통과, draft 0, 거리 · 회복 mild) → c4 `run.ts --round c4 --budget 2 --as-of 2026-12-03`.
+- K1nm × P1 B: $0.3846 · 6,216자 · 247초 · 후보 5(C24 1 · C28 2 · C23 2) · **차단 1(C24 2장 「일간 사이 → 일간 사가」)** → run.ts 종료 6, 연애 P1 안 부름. C24 SINGLE_JOSA가 「일간」 뒤 한 글자를 천간 · 지지 구분 없이 봐서 「사이」를 사(巳) + 이로 읽은 것 — 「~간 뒤 천간만 · ~지 뒤 지지만」으로 좁히면 저장 31권 C24 1 → 0(빠지는 건 이 건뿐, 호출 0 계산 · 코드는 안 바꿈).
+- 검증: paid 295 통과(새 p2c2Fixes 8) · tsc 0 · lint 0 · typecheck:all 25 · 전체 8파일 14건(기준선 그대로).
+- 남은 검수 전 측정 칸(지금 인물에게 안 나옴): 뚜렷 글감 12 · 가운데 줄 19 · 남 카드 문장 87 · 지도 9 · 친구 쪽 가까움 4. mild 밖 1인칭: 뚜렷 4줄 · 남 카드 74줄 · 가운데 1 · 뚜렷한 불안형 지도.
+
 ## 남은 것
 - **유료 완성 순서: `~/Desktop/gyeol-review/paid-01/PAID-PLAN.md`**(P-1 본문 마감 → P-2 남은 경우 → P-3 저장 · 발행 → P-4 화면 · U1 → P-5 약관 → P-6 서비스 상태 시험 → U2 → P-7 출시). 다음 단계는 이 표를 따른다.
-- P2-C 답 기다림(P-2): 입력 확인에서 멈춤 — 연애 P1의 공감 74%가 0장 구간 함수로 mild 키(`measure-lines:emp:high:mild`, 검수 전)가 됨. ① 이 키 검수(보고 P2-C.md 3장에 원문) 뒤 P2-C 두 권 ② 또는 s5를 이름 · 근거 줄로 두고 부르기. 실행(답 뒤): `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round c4 --budget 2 --as-of <날> --product compat-parentChild:K1nm:P1:B --product love:P1`(최악 $0.842 + $0.868 = $1.710, 그 전에 `p2c-input.ts` 걸림 0). 보고 `~/Desktop/gyeol-review/paid-01/P2-C.md`.
+- P2-C 답 기다림(P-2): K1nm × P1 B 1권 끝($0.3846), 차단 갈래 C24 1건(검사 오탐 — 「일간 사이」)으로 연애 P1 안 부름. 보고 `~/Desktop/gyeol-review/paid-01/P2-C.md` 질문 1~3: ① C24 좁히기 뒤 연애 P1(최악 $0.869, c4 남은 상한 $1.6154 — `run.ts --round c4 --budget <남은> --as-of <날> --product love:P1`, 그 전에 `p2c-input.ts` 걸림 0) ② mild 밖 1인칭 정리 ③ 지금 인물에게 안 나오는 검수 전 측정 칸을 P-6 전 검수에 넣을지.
 - (끝) 검수 · P2-B 답: 위 「2026-12-03 P2-B 답 → 고치기 → P2-C 입력 확인에서 멈춤」.
+- (끝) P2-C 답: 위 「2026-12-03 P2-C 답 → 검수 반영 → P2-C 1권 · 차단 C24로 멈춤」.
 - (끝) P2-A 답: 위 「2026-12-03 P2-A 답 → P2-B」.
 - P-2 도구(호출 0): 판독본 `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/p2-preview.ts 2026-12-02 <폴더> [전 스냅 json]`(P2-B 폴더면 경우 넷 + 상담 주제 순위 표) · 전후 스냅 `tools/paid/book-snap.ts <출력 json> 2026-12-02 <명세…>`(P2-A 코드 스냅 `~/Desktop/gyeol-review/paid-01/P2-B/snap/P2-A-789f969f.json`) · 검수 목록 `tools/paid/p2-review-list.ts 2026-12-02` · 다시 검사 `recheck-all.ts <폴더> --before <json> --guidance <json> --ids C2,C6,C11,C22,C24,C26,C29,C33,C34,C35,C36`(지침 원문은 책마다 versions.code의 코드로 다시 만든 것 — run.ts가 이제 `<bookId>.system.txt`를 남긴다).
 - (끝) S5-E 답 기다림(P-1): ① E e1(effort medium) 판정 → effort 기본값(6종 medium / 4종 high · 기간 2종 medium / 그대로) ② 종합 C26 「이 사람」 4(r5 0) ③ 세운 C6 3 = 영역 말 「형제」(오탐?) ④ 세운 달 장 7/13 소제목 1개 ⑤ C33 · C34 후보로 둘지. 보고 `~/Desktop/gyeol-review/paid-01/S5-E.md`.
@@ -255,3 +264,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P-1 마무리 · P-2 판독본 (호출 0) | $0 · 새 충전 뒤 누적 $5.4806 | $11.7842 | — |
 | P-2 P2-B (호출 0) | $0 · 새 충전 뒤 누적 $5.4806 | $11.7842 | — |
 | P-2 P2-C 고치기 · 입력 확인 (호출 0, 입력 확인에서 멈춤) | $0 · 새 충전 뒤 누적 $5.4806 | $11.7842 | 단계 $2.00(안 씀) |
+| P-2 P2-C c4 (범위 paid-v1) | $0.3846 (궁합 부모-자녀 K1nm × P1 B — 생각 $0.2677, 연애 P1 안 부름 · 차단 C24) · 새 충전 뒤 누적 $5.8652 | $12.1688 | 단계 $2.00 · 전체 $25 |

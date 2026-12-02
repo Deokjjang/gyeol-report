@@ -842,7 +842,8 @@
 | 2026-12-02 22:28 | paid v1 c3 대운 · P4 태오 · C4 repair | anthropic/claude-sonnet-5-5 | 23943 | 0 | 29742 | 0.34530600 | complete | req_011ChcyP52RhCSC5x8MvGVgm | 39.58051859 |
 | 2026-12-02 23:56 | paid v1 e1 종합 P4 · C4 · effort medium repair | anthropic/claude-sonnet-5-5 | 29738 | 0 | 41567 | 0.47514600 | complete | req_011Chd62jcPJBqefWL3kMG8r | 40.05566459 |
 | 2026-12-02 23:58 | paid v1 e1 세운 2027 · P2 민재 · C4 · effort medium repair | anthropic/claude-sonnet-5-5 | 21533 | 0 | 15284 | 0.19590600 | complete | req_011Chd6Q5scSSPBKzMdJQesm | 40.25157059 |
-누적 합계: **$40.25157059** (P0-2 점검 상한 $0.10, 개발 총 상한 $8)
+| 2026-12-03 03:28 | paid v1 c4 궁합(parentChild) · 받는 사람 P1 유나 · 상대 K1nm 미경 · C4 repair | anthropic/claude-sonnet-5-5 | 18416 | 0 | 34777 | 0.38460200 | complete | req_011ChdNHbmsh5cRwRrHzrt8j | 40.63617259 |
+누적 합계: **$40.63617259** (P0-2 점검 상한 $0.10, 개발 총 상한 $8)
 | 2026-11-11 11:26 | AM 7부 | anthropic/claude-sonnet-5-5 | 42122 | 0 | 19660 | 0.28432700 | complete | req_011CgvM5ZBFdKp5YdoM4NezC | 12.65846340 |
 | 2026-11-11 11:27 | AM 7부 review | anthropic/claude-haiku-5-5 | 25575 | 0 | 8712 | 0.00696285 | complete | req_011CgvMFk95irBJ8oSpmjZ1g | 12.66542625 |
 | 2026-11-11 11:27 | AM 7부 repair | anthropic/claude-sonnet-5-5 | 10886 | 0 | 2557 | 0.04764100 | complete | req_011CgvMJiaeotwQMpXnL8Wk1 | 12.71306725 |
