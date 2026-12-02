@@ -6,7 +6,7 @@
 import type { BirthPlace } from "./time/policy";
 import type { PaidBirthInput } from "./time/resolve";
 import { buildFixtureSnapshot, type MeasureSpec } from "./measure/fixture";
-import type { SnapshotRecord } from "./measure/snapshot";
+import type { Mbti, SnapshotRecord } from "./measure/snapshot";
 
 export type PaidPerson = {
   readonly id: string;
@@ -14,8 +14,15 @@ export type PaidPerson = {
   readonly gender: "MALE" | "FEMALE";
   readonly birth: PaidBirthInput;
   readonly snapshot: SnapshotRecord | null;
+  /**
+   * P2-A 답 4(결정 2 · 7): 구매자가 넣은 MBTI(결제 화면 · 궁합 상대 입력). 없으면 측정 스냅샷의 MBTI(무료 측정 때 넣은 값)를 쓴다 — inputMbti.
+   * 표준 세트는 스냅샷 값만 있다(회차 비교 — 작가 입력이 바뀌지 않게).
+   */
+  readonly mbti?: Mbti | null;
   readonly note: string;
 };
+/** 입력 MBTI: 구매자 입력 → 측정 스냅샷 입력. 판정 렌즈 · 궁합 점수는 이 값만 쓴다(계산한 유형은 MBTI 장 글감에만 — measure/mbti.ts bookMbti). */
+export const inputMbti = (p: PaidPerson): Mbti | null => p.mbti ?? p.snapshot?.data.mbti ?? null;
 
 // 좌표: GeoNames(CC BY 4.0). 국내는 P2에서 src/data/paid/places-kr.json으로 옮긴다.
 export const PLACE_SEOUL: BirthPlace = { kind: "kr", code: "11", sido: "서울", name: "서울특별시", lat: 37.566, lon: 126.9784 };
@@ -86,32 +93,35 @@ export const TIME_TEST_PEOPLE: readonly PaidBirthInput[] = [
 /**
  * P-2 경우 인물(PAID-PLAN v2 「P-2 경우 목록」, 2026-12-03). 표준 세트(STANDARD_PEOPLE)는 회차 비교용이라 그대로 두고, 경우마다 한 칸만 바꾼 변형을 따로 둔다.
  * - P1u 출생지 모름(127.5° 기본 — 「−30분」) · P1f0 친구 답 0 · P1few 친구 답 부족(친구 1명 · 면마다 2개) · P1nm MBTI 입력 없음 — 나머지는 P1 그대로.
- * - P2nm 측정 없음(궁합 상대 — 결정 2: 초대 · 허락이 없으면 상대 측정을 쓰지 않는다). 지금 PaidPerson에는 MBTI를 측정 스냅샷 밖에서 받을 칸이 없다.
- * - K1 미경: 부모-자녀 궁합의 부모(A = 부모, compat score 계약). 측정은 초대 받은 회원으로 둔다(부모-자녀 유형만 보려고).
+ * - P2nm 측정 없음(궁합 상대 — 결정 2: 초대 · 허락이 없으면 상대 측정을 쓰지 않는다). MBTI는 구매자가 넣은 값(P2-A 답 4 — PaidPerson.mbti).
+ * - K1 미경: 부모-자녀 궁합의 부모(A = 부모, compat score 계약). 측정은 초대 받은 회원으로 둔다(P2-A 판독본 1b).
+ * - K1nm: K1의 측정을 뺀 사람(P2-A 답 1 — 실제 판매에서 궁합 상대는 대부분 측정이 없다). MBTI는 구매자가 넣은 값(ESFJ).
  * - P1b 09:05(태양 시각 08:32 — 방식에 따라 시주만 갈림, 원국은 P1과 같다) · P2b 23:20(태양 시각 22:56 — 방식에 따라 일주 · 시주가 갈림): 시진 경계 안내 줄.
  *   P2 23:40은 태양 시각 23:16이라 모든 방식이 자시여서 경계 줄이 붙지 않는다.
  */
 const P1 = STANDARD_PEOPLE[0], P2 = STANDARD_PEOPLE[1];
+const K1: PaidPerson = {
+  id: "K1", callName: "미경", gender: "FEMALE",
+  birth: { date: "1972-06-18", calendar: "solar", time: "10:30", place: PLACE_SEOUL },
+  note: "ESFJ · 부모-자녀 궁합의 부모(P1 유나의 부모 역) · 친구 3명",
+  snapshot: spec({
+    userId: "K1", measuredAt: MEASURED_AT, mbti: "ESFJ",
+    self: { soc: 67, lead: 60, emp: 80, trust: 60, plan: 73, drive: 53, imag: 40, inq: 47, emo: 67, worry: 73, check: 67, dist: 33, mood: 60, cope: 53, tease: 33, selfdp: 40, adapt: 60, gain: 47, guard: 73, sense: 67 },
+    others: { soc: 70, lead: 65, emp: 85, trust: 60, plan: 75, drive: 55, imag: 40, inq: 45, emo: 60, worry: 70, check: 60, dist: 30, mood: 65, cope: 55, tease: 35, selfdp: 40, adapt: 60 },
+    friends: [{ closeness: 3, rounds: 2, words: [2, 14, 10] }, { closeness: 2, rounds: 2, words: [2, 7, 18] }, { closeness: 2, rounds: 1, words: [14, 2, 19] }],
+    selfWords: [2, 18, 14],
+  }),
+};
 export const CASE_PEOPLE: readonly PaidPerson[] = [
   { ...P1, id: "P1u", birth: { ...P1.birth, place: { kind: "unknown" } }, note: "P1 유나 · 출생지 모름(경도 127.5° 기본 정책)" },
   { ...P1, id: "P1f0", snapshot: spec({ ...P1_MEASURE, userId: "P1f0", others: undefined, friends: [] }), note: "P1 유나 · 친구 답 0" },
   { ...P1, id: "P1few", snapshot: spec({ ...P1_MEASURE, userId: "P1few", friends: [{ closeness: 2, rounds: 2, words: [0, 2, 3] }] }), note: "P1 유나 · 친구 1명 · 면마다 답 2개(남 렌즈 기준 5개 미만)" },
   { ...P1, id: "P1nm", snapshot: spec({ ...P1_MEASURE, userId: "P1nm", mbti: null }), note: "P1 유나 · MBTI 입력 없음" },
-  { ...P2, id: "P2nm", snapshot: null, note: "P2 민재 · 측정 없음(궁합 상대 — 초대 · 허락 없음)" },
+  { ...P2, id: "P2nm", snapshot: null, mbti: "ISTJ", note: "P2 민재 · 측정 없음(궁합 상대 — 초대 · 허락 없음) · MBTI는 구매자 입력(ISTJ)" },
   { ...P1, id: "P1b", birth: { ...P1.birth, time: "09:05" }, note: "P1 유나 · 09:05 시진 경계(시주만 갈림)" },
   { ...P2, id: "P2b", birth: { ...P2.birth, time: "23:20" }, note: "P2 민재 · 23:20 시진 경계(일주 · 시주가 갈림)" },
-  {
-    id: "K1", callName: "미경", gender: "FEMALE",
-    birth: { date: "1972-06-18", calendar: "solar", time: "10:30", place: PLACE_SEOUL },
-    note: "ESFJ · 부모-자녀 궁합의 부모(P1 유나의 부모 역) · 친구 3명",
-    snapshot: spec({
-      userId: "K1", measuredAt: MEASURED_AT, mbti: "ESFJ",
-      self: { soc: 67, lead: 60, emp: 80, trust: 60, plan: 73, drive: 53, imag: 40, inq: 47, emo: 67, worry: 73, check: 67, dist: 33, mood: 60, cope: 53, tease: 33, selfdp: 40, adapt: 60, gain: 47, guard: 73, sense: 67 },
-      others: { soc: 70, lead: 65, emp: 85, trust: 60, plan: 75, drive: 55, imag: 40, inq: 45, emo: 60, worry: 70, check: 60, dist: 30, mood: 65, cope: 55, tease: 35, selfdp: 40, adapt: 60 },
-      friends: [{ closeness: 3, rounds: 2, words: [2, 14, 10] }, { closeness: 2, rounds: 2, words: [2, 7, 18] }, { closeness: 2, rounds: 1, words: [14, 2, 19] }],
-      selfWords: [2, 18, 14],
-    }),
-  },
+  K1,
+  { ...K1, id: "K1nm", snapshot: null, mbti: "ESFJ", note: "K1 미경 · 측정 없음(궁합 상대 — 초대 · 허락 없음) · MBTI는 구매자 입력(ESFJ)" },
 ];
 /** 표준 세트 + 경우 인물(명세 글 「love:P1nm」처럼 id로 찾는다). */
 export const ALL_PEOPLE: readonly PaidPerson[] = [...STANDARD_PEOPLE, ...CASE_PEOPLE];

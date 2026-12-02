@@ -8,6 +8,7 @@ import { FIVE_CLASS_INFO, PALACE_NAMES, STAR_NAMES } from "@/lib/ziwei/ids";
 import type { PersonMaterial } from "./assemble";
 import { FACET_IDS, FACET_TEXT, HIDDEN_FACETS, type FacetId } from "./measure/snapshot";
 import { poleOf } from "./measure/read";
+import { bookMbti, COMPUTED_MBTI_NOTE } from "./measure/mbti";
 
 const EL: Readonly<Record<string, string>> = { WOOD: "목", FIRE: "화", EARTH: "토", METAL: "금", WATER: "수" };
 const MUT: Readonly<Record<string, string>> = { rok: "화록", gwon: "화권", gwa: "화과", gi: "화기" };
@@ -40,8 +41,26 @@ export const cycleSpan = (cycles: readonly DayunCycleLite[], c: DayunCycleLite):
 /** 사실 줄(작가 입력)용 — 「2017년 5월~2027년 5월」, 시간 모름이면 「2023년 3~7월 사이 시작 · 2033년 3~7월 사이 끝」. */
 export function cycleStartKo(c: DayunCycleLite): string {
   if (c.startKst) { const a = ymOf(c.startKst); return `${a.y}년 ${Number(a.m)}월`; }
-  const a = ymOf(c.startRange!.earliestKst), b = ymOf(c.startRange!.latestKst);
+  return ymRangeKo(c.startRange!);
+}
+/** P2-A 답 8 ②: 시간 모름 전환 범위는 연 · 달까지만(「2033년 3~7월 사이」). 작가 notes · 카드 근거 줄이 같은 함수를 쓴다. */
+export function ymRangeKo(r: { readonly earliestKst: string; readonly latestKst: string }): string {
+  const a = ymOf(r.earliestKst), b = ymOf(r.latestKst);
   return a.y === b.y && a.m === b.m ? `${a.y}년 ${Number(a.m)}월` : a.y === b.y ? `${a.y}년 ${Number(a.m)}~${Number(b.m)}월 사이` : `${a.y}년 ${Number(a.m)}월~${b.y}년 ${Number(b.m)}월 사이`;
+}
+/**
+ * P2-A 답 8 ②: 시간 모름이면 결과지 표의 대운 기간은 연도만(「甲午 2003~2013」 — 「2003.03–07」은 고객이 읽기 어렵다). 바뀌는 달은 표 아래 한 줄(dayunMonthLine).
+ * 연도는 전환 범위의 이른 끝 연도. 범위가 해를 넘으면(12~2월) 표 아래 줄이 「12월~다음 해 2월」로 알린다.
+ */
+export const cycleSpanYears = (cycles: readonly DayunCycleLite[], c: DayunCycleLite): string => `${(c.startKst ?? c.startRange!.earliestKst).slice(0, 4)}~${(() => { const n = nextOrShifted(cycles, c); return (n.startKst ?? n.startRange!.earliestKst).slice(0, 4); })()}`;
+/** 결과지 표 대운 칸: 시간을 알면 연 · 월, 모르면 연도만. */
+export const cycleSpanSheet = (cycles: readonly DayunCycleLite[], c: DayunCycleLite): string => (c.startKst ? cycleSpan(cycles, c) : cycleSpanYears(cycles, c));
+/** 시간 모름 표 아래 한 줄(P2-A 답 8 ②) — 대운 전환 범위의 달(엔진 범위 그대로, 대운마다 같은 달 폭). 시간을 알면 없음. */
+export function dayunMonthLine(cycles: readonly DayunCycleLite[]): string | null {
+  const r = cycles.find(c => c.startRange)?.startRange; if (!r) return null;
+  const a = ymOf(r.earliestKst), b = ymOf(r.latestKst);
+  const months = a.y === b.y && a.m === b.m ? `${Number(a.m)}월` : a.y === b.y ? `${Number(a.m)}~${Number(b.m)}월 사이` : `${Number(a.m)}월~다음 해 ${Number(b.m)}월 사이`;
+  return `태어난 시간을 몰라 대운이 바뀌는 달은 ${months}로만 알 수 있어요.`;
 }
 export function cycleSpanKo(cycles: readonly DayunCycleLite[], c: DayunCycleLite): string {
   const n = nextOrShifted(cycles, c);
@@ -82,13 +101,16 @@ export function resultSheet(m: PersonMaterial, asOf: string | number = m.asOf) {
   md.push(`| 남이 본 나 | ${m.measure && m.measure.people ? `친구 ${m.measure.people}명${Object.values(m.measure.facets).some(f => f.others) ? "" : " · 면마다 답이 5개 미만이라 비교는 아직"}` : "아직 친구 답 없음"} |`);
   md.push(`| 명리 | 원국 ${four} · 오행 ${elements} |`);
   md.push(`| 자미두수 | ${m.ziwei && lifeStars ? `명궁(${m.ziwei.lifePalace.branch}) ${lifeStars} · ${FIVE_CLASS_INFO[m.ziwei.fiveClass.id].ko}` : "태어난 시간을 알면 자미두수 장이 더해져요."} |`);
-  md.push(`| MBTI | ${m.person.snapshot?.data.mbti ?? "입력 없음"} |`, "");
+  // P2-A 답 4 · 5: 입력 MBTI(구매자 입력 → 측정 때 입력). 입력이 없으면 계산한 유형을 그렇다고 밝혀 적는다.
+  const bm = bookMbti(m.person);
+  md.push(`| MBTI | ${bm.type ? (bm.computed ? `입력 없음 · 내 답으로 계산한 유형 ${bm.type}` : bm.type) : "입력 없음"} |`, "");
   md.push("### 만세력 (명리)", "", `| | ${POS.map(p => POS_KO[p]).join(" | ")} |`, "| --- | --- | --- | --- | --- |",
     `| 천간 | ${POS.map(p => s.pillars[p]?.stem ?? "—").join(" | ")} |`, `| 지지 | ${POS.map(p => s.pillars[p]?.branch ?? "—").join(" | ")} |`,
     `| 천간 십성 | ${POS.map(p => (p === "day" ? "나(일간)" : (s.tenGods.stems as Record<string, string>)[p] ?? "—")).join(" | ")} |`, "",
     `- 오행(드러난 글자): ${elements}`, `- 신살: ${[...new Set(s.shinsal.map(x => `${x.labelKo}(${x.positions.map(p => POS_KO[p]).join("·")})`))].join(" · ") || "없음"}`,
-    `- 대운: ${dy.ok ? dy.cycles.map(c => `${c.ganji} ${cycleSpan(dy.cycles, c)}${dy.current === c ? "(지금)" : ""}`).join(" · ") : `계산 안 됨(${dy.error})`}`,
-    ...(dy.ok && dy.transition ? [`- 대운 전환: ${dy.current?.ganji ?? "첫 대운 전"} → ${dy.transition.next.ganji}, ${dy.transition.at ? dy.transition.at.slice(0, 16).replace("T", " ") : `${dy.transition.range!.earliestKst.slice(0, 10)}~${dy.transition.range!.latestKst.slice(0, 10)}`}(엔진 계산 시각)`] : []), "");
+    `- 대운: ${dy.ok ? dy.cycles.map(c => `${c.ganji} ${cycleSpanSheet(dy.cycles, c)}${dy.current === c ? "(지금)" : ""}`).join(" · ") : `계산 안 됨(${dy.error})`}`,
+    ...(dy.ok && dy.transition ? [`- 대운 전환: ${dy.current?.ganji ?? "첫 대운 전"} → ${dy.transition.next.ganji}, ${dy.transition.at ? `${dy.transition.at.slice(0, 16).replace("T", " ")}(엔진 계산 시각)` : ymRangeKo(dy.transition.range!)}`] : []),
+    ...(dy.ok && dayunMonthLine(dy.cycles) ? [`- ${dayunMonthLine(dy.cycles)}`] : []), "");
   for (const line of m.time.chartLines) md.push(`> ${line}`);
   if (m.time.chartLines.length) md.push("");
   if (m.ziwei) {
@@ -108,11 +130,12 @@ export function resultSheet(m: PersonMaterial, asOf: string | number = m.asOf) {
     }
     md.push("");
   }
-  const mbti = m.person.snapshot?.data.mbti;
+  const mbti = bm.type;
   if (mbti && m.measure) {
     const AX: Record<string, [string, boolean]> = { E: ["soc", true], I: ["soc", false], N: ["imag", true], S: ["imag", false], F: ["emp", true], T: ["emp", false], J: ["plan", true], P: ["plan", false] };
-    md.push("### MBTI와 측정 (글자 축)", "", "| 글자 | 면 | 나 | 남 |", "| --- | --- | --- | --- |");
+    md.push(bm.computed ? "### MBTI (내 답으로 계산한 유형)" : "### MBTI와 측정 (글자 축)", "", "| 글자 | 면 | 나 | 남 |", "| --- | --- | --- | --- |");
     for (const l of mbti) { const [f0, high] = AX[l]; const f = f0 as FacetId; const r = m.measure.facets[f]; md.push(`| ${l} | ${FACET_TEXT[f].name}(${high ? "높은 쪽" : "낮은 쪽"}) | ${r.self ? `${r.self.pct}%` : "—"} | ${r.others ? `${r.others.pct}%` : "—"} |`); }
+    if (bm.computed) md.push("", `> ${COMPUTED_MBTI_NOTE}`);
     md.push("");
   }
   return { markdown: md, dayun: dy, four, elements };

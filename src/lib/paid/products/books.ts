@@ -9,13 +9,13 @@ import { planComprehensive, type ChapterPlan } from "../edit";
 import { findPerson, type PaidPerson } from "../people";
 import { buildWriterInput, type WriterInput } from "../prompt";
 import { resultSheet } from "../sheet";
-import { compatBook } from "./compat";
+import { compatBook, type CompatBook } from "./compat";
 import { careerBook, loveBook } from "./person";
 import { annualBook, majorBook } from "./timeline";
 
 export type ProductKind = "comprehensive" | "career" | "love" | "compat" | "annual" | "major";
 export type ProductSpec = { readonly kind: ProductKind; readonly person: string; readonly partner?: string; readonly receiver?: "A" | "B"; readonly category?: CompatCategory; readonly year?: number };
-export type ProductBook = { readonly spec: ProductSpec; readonly slug: string; readonly product: string; readonly title: string; readonly m: PersonMaterial; readonly plan: readonly ChapterPlan[]; readonly input: WriterInput; readonly sheet: readonly string[]; readonly facts: readonly string[]; readonly maxTokens: number };
+export type ProductBook = { readonly spec: ProductSpec; readonly slug: string; readonly product: string; readonly title: string; readonly m: PersonMaterial; readonly plan: readonly ChapterPlan[]; readonly input: WriterInput; readonly sheet: readonly string[]; readonly facts: readonly string[]; readonly maxTokens: number; /** 판독본 전용(작가 입력 아님) — 궁합 상담 주제 순위. */ readonly topicRank?: CompatBook["topicRank"] };
 
 const PRODUCT_KEY: Readonly<Record<ProductKind, string>> = { comprehensive: "saju_mbti_full", career: "career_money_study", love: "love_marriage_child", compat: "saju_mbti_compatibility", annual: "annual_fortune", major: "major_fortune" };
 export const MAX_TOKENS: Readonly<Record<ProductKind, number>> = { comprehensive: 80_000, career: 80_000, love: 80_000, compat: 80_000, annual: 64_000, major: 64_000 };
@@ -42,7 +42,7 @@ export function buildProductBook(spec: ProductSpec, asOf: string, kv: string, di
     case "career": { const b = careerBook(P(spec.person), asOf, kv, dims); return { ...base, title: `커리어 · 돈 · 공부 · ${name(spec.person)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, addendum: b.addendum }), sheet: resultSheet(b.m).markdown, facts: [] }; }
     case "love": { const b = loveBook(P(spec.person), asOf, kv, dims); return { ...base, title: `연애 · 결혼 · 자녀 · ${name(spec.person)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, addendum: b.addendum }), sheet: resultSheet(b.m).markdown, facts: [] }; }
     case "compat": { const b = compatBook(P(spec.person), P(spec.partner!), spec.receiver!, spec.category!, asOf, kv), me = spec.receiver === "A" ? spec.person : spec.partner!, other = spec.receiver === "A" ? spec.partner! : spec.person;
-      return { ...base, title: `궁합(${spec.category}) · 받는 사람 ${name(me)} · 상대 ${name(other)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, addendum: b.addendum, extra: b.extra }), sheet: resultSheet(b.m).markdown, facts: b.facts }; }
+      return { ...base, title: `궁합(${spec.category}) · 받는 사람 ${name(me)} · 상대 ${name(other)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, addendum: b.addendum, extra: b.extra }), sheet: resultSheet(b.m).markdown, facts: b.facts, topicRank: b.topicRank }; }
     case "annual": { const b = annualBook(P(spec.person), spec.year!, asOf, kv); return { ...base, title: `세운 ${spec.year} · ${name(spec.person)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, addendum: b.addendum }), sheet: resultSheet(b.m).markdown, facts: b.facts }; }
     case "major": { const b = majorBook(P(spec.person), asOf, kv); return { ...base, title: `대운 · ${name(spec.person)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, addendum: b.addendum }), sheet: resultSheet(b.m).markdown, facts: b.facts }; }
   }

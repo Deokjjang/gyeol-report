@@ -21,12 +21,13 @@ import { judge, type Judgement } from "./judge";
 import { loadPaidKnowledge } from "./knowledge";
 import { poleOf, readSnapshot, type MeasureReading } from "./measure/read";
 import { FACET_TEXT, type FacetId } from "./measure/snapshot";
-import type { PaidPerson } from "./people";
+import { inputMbti, type PaidPerson } from "./people";
+import { bookMbti } from "./measure/mbti";
 import { paidSaju } from "./saju";
 import { resolvePaidBirthTime, type PaidBirthTime } from "./time/resolve";
 import { getTenGod } from "@/lib/saju/tenGods";
 import type { HeavenlyStem } from "@/lib/saju/types";
-import { cycleSpanKo, cycleStartKo, dayunOf } from "./sheet";
+import { cycleSpanKo, cycleStartKo, dayunOf, ymRangeKo } from "./sheet";
 import { HIDDEN_STEMS } from "@/lib/saju/constants";
 import type { EarthlyBranch } from "@/lib/saju/types";
 import { groupElements, type TenGodGroupKey } from "@/lib/saju/groupStrength";
@@ -58,12 +59,13 @@ export function dayunDrafts(m: Pick<PersonMaterial, "time" | "saju" | "person" |
   const cur = dy.current, next = dy.next;
   const dm = m.saju.pillars.day.stem as HeavenlyStem;
   // F3(S5-B 답): 작가에게 가는 날짜는 「2027년 5월 10일」까지(시 · 분은 결과지 표에만).
-  const when = (c: NonNullable<typeof next>) => (c.startKst ? koDate(c.startKst) : `${koDate(c.startRange!.earliestKst)}~${koDate(c.startRange!.latestKst, false)}`);
+  // P2-A 답 8 ②: 시간 모름이면 연 · 달 범위만(「2033년 3~7월 사이」).
+  const when = (c: NonNullable<typeof next>) => (c.startKst ? koDate(c.startKst) : ymRangeKo(c.startRange!));
   const card = (c: typeof cur, role: "current" | "next"): CardDraft => {
     const p = periodCard(dm, c.ganji, k, pk);
     const name = role === "current" ? `지금 대운 ${p.nm}(${TEN_GOD_KO[p.tg]} · ${TEN_GOD_KO[p.btg]})` : `다음 대운 ${p.nm}(${TEN_GOD_KO[p.tg]} · ${TEN_GOD_KO[p.btg]})`;
     // S5-E 답 N4: 기간은 실제 전환 연 · 월(「2017년 5월~2027년 5월」) — 엔진 startYear · endYear(「2017~2026」)와 전환 날짜가 어긋나 보이지 않게.
-    const span = role === "current" ? `${cycleSpanKo(dy.cycles, c)} 대운 ${p.nm}${dy.transition ? `(${when(dy.transition.next)}에 끝남)` : ""}` : `${when(c)}부터 대운 ${p.nm}`;
+    const span = role === "current" ? `${cycleSpanKo(dy.cycles, c)} 대운 ${p.nm}${dy.transition ? `(${when(dy.transition.next)}에 끝남)` : ""}` : `${c.startKst ? `${when(c)}부터` : `${when(c)}에 시작하는`} 대운 ${p.nm}`;
     return { lens: "myeongri", key: role === "current" ? `dayun:${c.ganji}` : `dayun:next:${c.ganji}`, name, where: `${span} — 일간에게 천간 ${p.nm[0]}${eunNeun(p.nm[0])} ${TEN_GOD_KO[p.tg]}, 지지 ${p.nm[1]}(본기)${eunNeun(p.nm[1])} ${TEN_GOD_KO[p.btg]}`,
       basis: { ganji: c.ganji, role, tenGod: p.tg, branchMainStem: p.mainStem, branchTenGod: p.btg, startYear: c.startYear, endYear: c.endYear, ...(role === "current" && dy.transition ? { transition: { next: dy.transition.next.ganji, at: dy.transition.at, range: dy.transition.range, daysLeft: dy.transition.daysLeft } } : {}),
         ...(role === "current" && next && !dy.transition ? { next: { ganji: next.ganji, name: k.ganji.get(next.ganji)?.name ?? next.ganji, tenGod: TEN_GOD_KO[getTenGod(dm, next.ganji[0] as HeavenlyStem)], start: cycleStartKo(next) } } : {}) },
@@ -229,8 +231,11 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
     ziwei = computeZiweiChart({ birthDate: time.solarDate, birthTime: time.input.time, birthTimeUnknown: false, gender: person.gender }, asOf, time.policy);
     zDrafts = [...ziweiDrafts(ziwei, zk, "ziwei-db"), ...(opts.extraZiwei ? opts.extraZiwei(ziwei, zk) : [])];
   }
-  const mbti = person.snapshot?.data.mbti ?? null;
-  const bDrafts = mbti ? [...mbtiDrafts(mbti, k, knowledgeVersion), ...(opts.extraMbti ? opts.extraMbti(mbti, k) : [])] : [];
+  // P2-A 답 5(결정 7): 판정 렌즈는 입력 MBTI만(구매자 입력 → 측정 때 입력). 입력이 없으면 「내 답으로 계산한 유형」을 MBTI 장 글감에만 —
+  // 장면을 떼어 컨설팅 장으로 가지 않게 하고(basis.computed), 판정에는 넘기지 않는다(같은 답에서 나온 값이라 일치가 저절로 생긴다).
+  const mbti = inputMbti(person), bm = bookMbti(person);
+  const bAll = bm.type ? [...mbtiDrafts(bm.type, k, knowledgeVersion), ...(opts.extraMbti ? opts.extraMbti(bm.type, k) : [])] : [];
+  const bDrafts = bm.computed ? bAll.map(computedMbtiCard) : bAll;
   const measure = person.snapshot ? readSnapshot(person.snapshot) : null;
   const md = measure && person.snapshot ? measureDrafts(measure, person.snapshot.data.selfWords, person.snapshot.data.friendWords, person.snapshot.id) : { self: [], others: [] };
   // 판정은 측정 면 카드 전부(극인 면)를 본다 — 고르기 전에.
@@ -238,7 +243,7 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
   const ziweiMbti = new Map([...zk.mbti.entries()].map(([key, r]) => [key, { id: r.id, kind: r.kind, dimension: r.dimension, why: r.why, ...(r.scene ? { scene: { text: r.scene.text } } : {}) }]));
   const dimPoles = new Map(k.ontology.dimensions.map(d => [d.id, { name: d.name, plus: d.poles.plus.label, minus: d.poles.minus.label }]));
   const mbtiLinks = new Map([...k.features.values()].map(f => [f.id, f.mbtiLinks]));
-  const judgements = judge({ measure, mbti, drafts: [...mDrafts, ...zDrafts, ...bDrafts, ...allSelfFacets, ...md.others], fusion: k.fusionByFeature, mbtiLinks, ziweiMbti, dimPoles }).filter(j => !opts.axis || opts.axis(j.axis));
+  const judgements = judge({ measure, mbti, drafts: [...mDrafts, ...zDrafts, ...(bm.computed ? [] : bDrafts), ...allSelfFacets, ...md.others], fusion: k.fusionByFeature, mbtiLinks, ziweiMbti, dimPoles }).filter(j => !opts.axis || opts.axis(j.axis));
   // 고르기(명리): 일주 · 일간을 먼저 넣고 두드러진 순서로 6장. 판정 근거는 고른 카드 안에서 찾고, 없으면 받쳐 주는 카드 1장을 더한다(최대 9장).
   // 「없음」 카드도 꼭 넣는다(S4 전 보충 2026-11-30: 전에는 두드러짐 순 6장 고르기에서 밀려 P1~P4 모두 빠졌다).
   const isCore = opts.core ?? ((c: CardDraft) => c.basis.family === "dayPillar" || c.basis.family === "dayMaster" || c.key.startsWith("dayun:") || c.key.startsWith("paid:tenGodBalance:"));
@@ -264,6 +269,8 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
   return { person, asOf, time, saju, ziwei, measure, cards, judgements: renameCards(trimmed, cards), versions: { knowledge: knowledgeVersion, ziweiDb: zk.files.length ? `ziwei-db:${zk.files.length}files` : "none", measureLines: "paid-measure-lines-v1" } };
 }
 
+/** 계산한 유형 카드(P2-A 답 5): 근거 줄에 계산한 유형이라고 적고, 장면은 뗀다(MBTI 장 글감에만). */
+export const computedMbtiCard = (c: CardDraft): CardDraft => ({ ...c, where: `${c.where}(MBTI 입력 없음 — 내 답으로 계산한 유형)`, basis: { ...c.basis, computed: true }, scenes: {} });
 function facetSelfCard(f: FacetId, pct: number, snapshotId: string): CardDraft {
   return { lens: "measureSelf", key: `facet:${f}`, name: `${FACET_TEXT[f].name} ${pct}%`, where: `스스로 답한 ${FACET_TEXT[f].name} ${pct}%(${isMidPct(pct) ? "가운데" : `${poleOf(pct) === "+" ? FACET_TEXT[f].high : FACET_TEXT[f].low} 쪽`})`, basis: { facet: f, pct }, tags: { [`facet:${f}`]: (pct - 50) / 50 },
     strength: Math.abs(pct - 50) >= 30 ? "strong" : Math.abs(pct - 50) >= 15 ? "medium" : "weak", salience: Math.abs(pct - 50) / 15, meaning: `${FACET_TEXT[f].low} ↔ ${FACET_TEXT[f].high}`, image: null, good: [], overuse: [], scenes: {}, draft: true, source: { db: "measure-snapshot", version: snapshotId } };

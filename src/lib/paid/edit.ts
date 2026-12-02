@@ -11,6 +11,8 @@ import type { Judgement } from "./judge";
 import { judgementCardIds } from "./judgeWords";
 import { leanBand } from "./measure/read";
 import { FACET_TEXT } from "./measure/snapshot";
+import { COMPUTED_MBTI_NOTE } from "./measure/mbti";
+import { ymRangeKo } from "./sheet";
 import { koDate } from "./textChecks";
 
 export type PartRef = { readonly ref: string; readonly card: string; readonly part: "core" | Area; readonly omit?: readonly ("overuse" | "noneLine")[]; /** S5-C3 답 2-3: 이름 · 근거 줄만(해 장에 붙이는 그 해의 대운 카드 — 뜻은 다시 넘기지 않음). */ readonly brief?: true };
@@ -96,8 +98,19 @@ export function dayunQuestions(m: PersonMaterial): string[] {
 export function myeongriNotes(m: PersonMaterial): string[] {
   const f = elementFacts(m.saju), out = [`사실: ${f.countLine}${f.tieLine ? ` — ${f.tieLine}` : ""}. ${f.strengthOrder}. 「가장 많다 · 가장 적다 · 없다」는 드러난 글자 수 그대로, 「가장 강하다」는 세기 순서 그대로 쓴다.`];
   const cur = m.cards.find(c => c.key.startsWith("dayun:") && c.basis.role === "current"), tr = cur?.basis.transition as { next: string; at: string | null; range: { earliestKst: string; latestKst: string } | null; daysLeft: number } | undefined;
-  if (cur && tr) out.push(`사실: 지금 대운은 ${tr.at ? koDate(tr.at) : `${koDate(tr.range!.earliestKst)}~${koDate(tr.range!.latestKst, false)} 사이`}에 끝나고 다음 대운이 시작한다(엔진 계산). 두 대운에 비슷한 분량을 쓴다.`);
+  // P2-A 답 8 ②: 시간 모름이면 전환은 연 · 달 범위만(「2033년 3~7월 사이」 — 날짜 범위는 쓰지 않는다).
+  if (cur && tr) out.push(`사실: 지금 대운은 ${tr.at ? koDate(tr.at) : ymRangeKo(tr.range!)}에 끝나고 다음 대운이 시작한다(엔진 계산). 두 대운에 비슷한 분량을 쓴다.`);
   return out;
+}
+
+/**
+ * P2-A 답 5(결정 7): MBTI 입력이 없어 「내 답으로 계산한 유형」으로 MBTI 장을 쓰면 그 장 notes에 밝힐 줄을 준다.
+ * 판정에는 세지 않았으므로(assemble) 교차 · 컨설팅 장에는 MBTI가 없다 — 이 장 밖에서 유형으로 근거를 대지 않게.
+ */
+export function computedMbtiNotes(m: PersonMaterial, who = ""): string[] {
+  const c = m.cards.find(x => x.lens === "mbti" && x.basis.computed === true && !String(x.key).includes(":"));
+  if (!c) return [];
+  return [`사실: ${who}MBTI를 입력하지 않아 이 장의 유형 ${String(c.basis.type)}은 측정 답으로 계산한 유형이다 — ${COMPUTED_MBTI_NOTE}`, "이 장 첫머리에 계산한 유형이고 공식 검사 결과가 아니라고 한 번 밝힌다. 다른 장에서는 이 유형을 근거로 쓰지 않는다."];
 }
 
 /** 성향 상품 한 권의 편집 명세(P5): 장 제목 · 질문 · 컨설팅 영역 · 덧붙이는 장. 편집 규칙(G1 배정 · E1 거름 · 질문 빼기)은 함께 쓴다. */
@@ -156,7 +169,7 @@ export function planPersonBook(m: PersonMaterial, dimDomains: ReadonlyMap<string
   // 질문 답 1(S4-r2): 신궁이 명궁과 같은 칸(명신동궁)이면 사실 줄을 주고 질문을 바꾼다.
   const sameBody = Boolean(m.ziwei && (m.ziwei as unknown as { bodyPalace?: { palace?: string } }).bodyPalace?.palace === "myeong");
   if (hasZiwei) ch.push({ n: n++, id: "ziwei", title: spec.titles.ziwei, questions: LQ("ziwei", [has(c => c.lens === "ziwei" && String(c.basis.role).startsWith("life")) && "명궁 별이 말하는 기본 결은?", sameBody ? "타고난 결이 갈수록 더 짙어진다는 뜻은?" : has(c => c.basis.role === "body") && "갈수록 드러나는 나(신궁)는?", has(c => c.key.startsWith("zw:mutagen:")) && "잘 풀리는 칸(화록)과 마음 쓰이는 칸(화기)은?"]), parts: byLens("ziwei"), judgements: [], notes: LN("ziwei", sameBody ? ["사실: 신궁이 명궁과 같은 칸이다(명신동궁) — 명궁의 결이 갈수록 더 짙어진다고 읽는다."] : []) });
-  if (m.cards.some(c => c.lens === "mbti")) ch.push({ n: n++, id: "mbti", title: spec.titles.mbti, questions: LQ("mbti", ["유형의 기본 결은?", has(c => c.lens === "mbti" && c.key.includes(":fn:")) && "주기능 · 부기능이 일하는 모습은?", has(c => c.lens === "mbti" && c.overuse.length > 0) && "그림자(과사용)는?"]), parts: byLens("mbti"), judgements: [], notes: LN("mbti", []) });
+  if (m.cards.some(c => c.lens === "mbti")) ch.push({ n: n++, id: "mbti", title: spec.titles.mbti, questions: LQ("mbti", ["유형의 기본 결은?", has(c => c.lens === "mbti" && c.key.includes(":fn:")) && "주기능 · 부기능이 일하는 모습은?", has(c => c.lens === "mbti" && c.overuse.length > 0) && "그림자(과사용)는?"]), parts: byLens("mbti"), judgements: [], notes: LN("mbti", computedMbtiNotes(m)) });
   const crossJ = [...cross, ...solos];
   ch.push({ n: n++, id: "cross", title: spec.titles.cross, questions: q([crossJ.some(j => j.kind === "agree") && "여러 출처가 같은 쪽을 가리킨 곳은?(출처마다 근거 이름 한 번, 앞 장 설명 되풀이 금지, 소제목은 내용으로)", crossJ.some(j => j.kind === "split") && "갈리는 지점: 왜 갈리고, 어떻게 읽으면 되나?", solos.length > 0 && "한 렌즈만 말하는 결은?"]), parts: [], judgements: crossJ.map(j => j.id), notes: [] });
   // 컨설팅: 영역마다 그 영역 장면이 있는 카드(두드러진 순서, 카드당 컨설팅 2곳까지)와 그 영역에 걸린 판정.
@@ -183,7 +196,18 @@ export function planPersonBook(m: PersonMaterial, dimDomains: ReadonlyMap<string
     ch.push({ n: n++, id: `consult-${area}`, title: cs.title, questions: cs.questions ?? CONSULT_Q, parts, judgements: js, notes: [CONSULT_NOTE, ...(cs.notes ?? [])] });
   }
   for (const x of spec.extra ?? []) ch.push({ n: n++, id: x.id, title: x.title, questions: x.questions, parts: x.cards(m).map(c => ({ ref: c.id, card: c.id, part: "core" as const })), judgements: [], notes: [CONSULT_NOTE, ...(x.notes ?? [])] });
-  return withScenePlaces(ch);
+  return finalizePlan(ch);
+}
+
+/**
+ * P2-A 답 2(6종 공통): 카드도 판정도 없는 장은 계획에서 뺀다(1장 「한눈에」는 남긴다). 장 번호는 빠진 장 없이 1부터 다시 매긴다.
+ * 그다음 장마다 여는 꼴 · 첫 장면 장소를 놓는다(빠진 장에 장소를 쓰지 않게 — 순서가 중요하다).
+ */
+export function dropEmptyChapters(plan: readonly ChapterPlan[]): ChapterPlan[] {
+  return plan.filter(ch => ch.id === "summary" || ch.parts.length > 0 || ch.judgements.length > 0).map((ch, i) => ({ ...ch, n: i + 1 }));
+}
+export function finalizePlan(plan: readonly ChapterPlan[], places: readonly string[] = SCENE_PLACES): ChapterPlan[] {
+  return withScenePlaces(dropEmptyChapters(plan), places);
 }
 
 /**
@@ -217,7 +241,8 @@ export const TIME_OPENERS: Readonly<Record<string, string>> = {
   장면부터: "첫 문장이 바로 장면(「~사람이/상황이 있어요」 틀 없이). 장면은 「~하는 날이 와요」처럼 가능성으로 쓰고, 앞날의 장면을 사실로 못 박지 않는다(「정리한 사람은 당신이에요」처럼 쓰지 않는다)",
   계절부터: "첫 문장이 {u}의 그림 한 문장(그 뒤로는 그림을 더 쓰지 않는다)",
 };
-export function withScenePlaces(plan: readonly ChapterPlan[]): ChapterPlan[] {
+/** places: 이 책에서 쓸 장소(P2-A 답 3 — 궁합은 관계 유형에 맞는 장소만, products/compat.ts COMPAT_PLACES). 기본은 8곳 모두. */
+export function withScenePlaces(plan: readonly ChapterPlan[], places: readonly string[] = SCENE_PLACES): ChapterPlan[] {
   const used = new Map<string, number>(), opened = new Map<string, number>(), openedT = new Map<string, number>();
   let prev = "", prevOpen = "", prevT = "", last = "";
   return plan.map(ch => {
@@ -225,7 +250,7 @@ export function withScenePlaces(plan: readonly ChapterPlan[]): ChapterPlan[] {
     if (TIME_UNIT.test(ch.id) && !ch.openers?.length) return { ...ch, notes: [...ch.notes, `첫 장면 없이 이 ${ch.id.startsWith("month-") ? "달" : "해"}의 결부터 짧게 쓴다(장면은 「해 볼 것」 한 줄 안에서만).`] };
     if (TIME_UNIT.test(ch.id)) {
       const u = ch.id.startsWith("month-") ? "달" : "해";
-      const tag = SCENE_PLACES.find(t => (used.get(t) ?? 0) < SCENE_PLACE_MAX && t !== prev);
+      const tag = places.find(t => (used.get(t) ?? 0) < SCENE_PLACE_MAX && t !== prev);
       const allowed = ch.openers!.filter(o => TIME_OPENERS[o] && (o !== "장면부터" || tag));
       const opener = [...allowed].sort((x, y) => (openedT.get(x) ?? 0) - (openedT.get(y) ?? 0)).find(o => o !== prevT && o !== last) ?? allowed[0] ?? "결론부터";
       openedT.set(opener, (openedT.get(opener) ?? 0) + 1); prevT = opener; last = opener;
@@ -234,11 +259,12 @@ export function withScenePlaces(plan: readonly ChapterPlan[]): ChapterPlan[] {
       used.set(tag, (used.get(tag) ?? 0) + 1); prev = tag;
       return { ...ch, notes: [...ch.notes, openLine, `첫 장면 장소: ${tag} — 다른 장의 장면 · 대사 · 비유 명사를 다시 쓰지 않는다.`] };
     }
-    const allowed = Object.keys(OPENERS).filter(o => o !== "숫자부터" || NUMBER_OK.has(ch.id));
+    // 장소부터 본다: 장소가 다 찼으면 「장면부터」를 고르지 않는다(달 · 해 장과 같은 규칙). 장소 3곳뿐인 궁합 유형(P2-A 답 3)에서 「장면부터」와 「첫 장면 없이」가 한 장에 같이 붙던 것을 막는다.
+    const tag = [...(PLACE_PREF[ch.id] ?? []), ...places].find(t => places.includes(t) && (used.get(t) ?? 0) < SCENE_PLACE_MAX && t !== prev);
+    const allowed = Object.keys(OPENERS).filter(o => (o !== "숫자부터" || NUMBER_OK.has(ch.id)) && (o !== "장면부터" || tag));
     const opener = [...allowed].sort((x, y) => (opened.get(x) ?? 0) - (opened.get(y) ?? 0)).find(o => o !== prevOpen && o !== last) ?? allowed[0];
     opened.set(opener, (opened.get(opener) ?? 0) + 1); prevOpen = opener; last = opener;
     const openLine = `여는 꼴: ${opener} — ${OPENERS[opener]}.`;
-    const tag = [...(PLACE_PREF[ch.id] ?? []), ...SCENE_PLACES].find(t => (used.get(t) ?? 0) < SCENE_PLACE_MAX && t !== prev);
     if (!tag) return { ...ch, notes: [...ch.notes, openLine, "첫 장면 없이 시작한다(장소가 다 찼다)."] };
     used.set(tag, (used.get(tag) ?? 0) + 1); prev = tag;
     return { ...ch, notes: [...ch.notes, openLine, `첫 장면 장소: ${tag} — 다른 장의 장면 · 대사 · 비유 명사를 다시 쓰지 않는다.`] };

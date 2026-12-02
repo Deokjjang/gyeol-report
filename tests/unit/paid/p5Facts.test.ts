@@ -16,7 +16,7 @@ import { STANDARD_PEOPLE } from "@/lib/paid/people";
 import { compatBook } from "@/lib/paid/products/compat";
 import { CHILD_GROUP, SPOUSE_GROUP, careerBook, loveBook } from "@/lib/paid/products/person";
 import { annualBook, majorBook } from "@/lib/paid/products/timeline";
-import { cycleSpan, dayunOf, resultSheet } from "@/lib/paid/sheet";
+import { cycleSpan, cycleSpanSheet, dayunOf, resultSheet } from "@/lib/paid/sheet";
 import { writerKnowledge } from "@/lib/writer/publish";
 import { mockManuscript } from "../../../tools/paid/run";
 
@@ -34,16 +34,20 @@ describe("결과지 = 엔진", () => {
       const dy = dayunOf(m, AS_OF);
       expect(dy.ok).toBe(true);
       if (!dy.ok) continue;
-      // S5-E 답 N4: 기간은 실제 전환 연 · 월(엔진 startKst · 범위) — 끝은 다음 대운의 전환.
+      // S5-E 답 N4: 기간은 실제 전환 연 · 월(엔진 startKst) — 끝은 다음 대운의 전환. P2-A 답 8 ②: 시간 모름이면 연도만 + 표 아래 한 줄.
       dy.cycles.forEach((c, i) => {
         const ym = (x: (typeof dy.cycles)[number]) => (x.startKst ?? x.startRange!.earliestKst).slice(0, 7).replace("-", ".");
-        expect(md).toContain(`${c.ganji} ${ym(c)}`);
-        if (dy.cycles[i + 1]) expect(md).toContain(`${c.ganji} ${cycleSpan(dy.cycles, c)}`);
+        const y = (x: (typeof dy.cycles)[number]) => (x.startKst ?? x.startRange!.earliestKst).slice(0, 4);
+        expect(md).toContain(`${c.ganji} ${c.startKst ? ym(c) : y(c)}`);
+        if (dy.cycles[i + 1]) expect(md).toContain(`${c.ganji} ${cycleSpanSheet(dy.cycles, c)}`);
         if (dy.cycles[i + 1] && c.startKst) expect(cycleSpan(dy.cycles, c)).toBe(`${ym(c)}~${ym(dy.cycles[i + 1])}`);
+        if (dy.cycles[i + 1] && !c.startKst) expect(cycleSpanSheet(dy.cycles, c)).toBe(`${y(c)}~${y(dy.cycles[i + 1])}`);
       });
+      expect(md.includes("태어난 시간을 몰라 대운이 바뀌는 달은")).toBe(dy.cycles.some(c => !c.startKst));
+      expect(md).not.toMatch(/\d{4}\.\d{2}–\d{2}/);
       const at = Date.parse(`${AS_OF}T12:00:00+09:00`);
       const cur = [...dy.cycles].reverse().find(c => Date.parse(c.startKst ?? c.startRange!.latestKst) <= at)!;
-      expect(md).toContain(`${cur.ganji} ${cycleSpan(dy.cycles, cur)}(지금)`);
+      expect(md).toContain(`${cur.ganji} ${cycleSpanSheet(dy.cycles, cur)}(지금)`);
       expect(md).not.toMatch(new RegExp(`${cur.ganji} ${cur.startYear}~${cur.endYear}\\b`));
     }
   });

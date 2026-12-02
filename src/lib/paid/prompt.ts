@@ -8,6 +8,7 @@ import { AREA_NAME, LENS_NAME, type PaidCard } from "./cards/types";
 import { CONTRA_TAG, carefulTopics, contraCards, firmJudgements, strongSelf, type ChapterPlan } from "./edit";
 import { contraHit, dropContra, firmContra, SENTENCE_SPLIT, toSecondPerson } from "./textChecks";
 import type { Judgement } from "./judge";
+import { inputMbti } from "./people";
 
 export const PAID_WRITER_PROMPT_VERSION = "paid-writer-v11";
 
@@ -152,7 +153,8 @@ export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[]
     who: (t, id) => toSecondPerson(t, m.partner && /^p/.test(id) ? `${m.partner.person.callName}님` : "당신"),
   };
   const payload = {
-    person: { callName: m.person.callName, gender: m.person.gender === "MALE" ? "남성" : "여성", mbti: m.person.snapshot?.data.mbti ?? null, timeKnown: m.time.precision === "exact" },
+    // P2-A 답 4 · 5: 입력 MBTI만(구매자 입력 → 측정 때 입력). 계산한 유형은 MBTI 장 카드 · notes에만 있다.
+    person: { callName: m.person.callName, gender: m.person.gender === "MALE" ? "남성" : "여성", mbti: inputMbti(m.person), timeKnown: m.time.precision === "exact" },
     firm: firm.map(j => ({ id: j.id, topic: j.axisName, side: j.poleText[j.lenses[0].pole === "+" ? "+" : "-"] })),
     careful: careful.map(t => ({ topic: t.topic, why: t.why })),
     chapters: plan.map(ch => ({

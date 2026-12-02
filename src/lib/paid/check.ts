@@ -25,6 +25,7 @@ import { MAJOR_STARS, PALACE_NAMES, STAR_NAMES } from "@/lib/ziwei/ids";
 import type { PersonMaterial } from "./assemble";
 import type { ChapterPlan } from "./edit";
 import { judgementCardIds, judgementMatcher } from "./judgeWords";
+import { bookMbti } from "./measure/mbti";
 import { FACET_IDS } from "./measure/snapshot";
 import { adnominalJosaErrors, BASIS_WORD, C22_OK, contraHit, DELEGATE, echoIndex, firmContra, ganjiJosaErrors, guidanceEcho, type GuidanceSources, monthWithoutBodyHeading, GENERIC_TIP, GENERIC_TIP_MAX, JUDGE_HEADING, LIMIT_PATTERNS, limitCounts, REL_NEGATED, REL_VALUE, repeats, samePhrases, SCORE_WORD, THIRD_PERSON, timeWordHits, tryLinked } from "./textChecks";
 
@@ -167,7 +168,8 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   const fc = firmContra(m);
   const scoreCard = m.cards.find(c => c.key === "compat:score");
   const coupleCompat = ["love", "marriage"].includes(String(scoreCard?.basis.category ?? "")) || /\((연인|부부)\)$/.test(String(scoreCard?.name ?? ""));
-  const facts: SafetyFacts = { birthTimeKnown: timeKnown, mbti: m.person.snapshot?.data.mbti ?? null, relationship: "unknown", children: "unknown", job: "none" };
+  // P2-A 답 5: 계산한 유형도 MBTI 장에 쓰이므로 「MBTI 없음」으로 보지 않는다(입력 → 계산 순).
+  const facts: SafetyFacts = { birthTimeKnown: timeKnown, mbti: bookMbti(m.person).type, relationship: "unknown", children: "unknown", job: "none" };
   // C10 구조
   if (chapters.length !== plan.length) add("C10", 0, 0, "", `장 수 ${chapters.length} ≠ 계획 ${plan.length}`);
   plan.forEach((p, i) => { const c = chapters[i]; if (!c) return; if (c.n !== p.n || c.title !== p.title) add("C10", c.n, 0, c.title, `장 제목 · 번호가 계획(${p.n}. ${p.title})과 다름`); if (!c.paragraphs.length) add("C10", c.n, 0, "", "빈 장"); });
@@ -180,7 +182,7 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   const starsIn = new Set([...(m.ziwei?.stars ?? []), ...(m.partner?.ziwei?.stars ?? [])].map(s => STAR_NAMES[s.id].ko));
   // 궁합: 상대 원국 간지 · MBTI도 입력이다.
   if (m.partner) for (const k of ["year", "month", "day", "hour"] as const) { const p = m.partner.saju.pillars[k]; if (p) ganjiOk.add(GANJI_KO[GANJI_KO.findIndex((_, i) => "甲乙丙丁戊己庚辛壬癸"[i % 10] === p.stem && "子丑寅卯辰巳午未申酉戌亥"[i % 12] === p.branch)]); }
-  const mbtiOk = new Set<string>([m.person.snapshot?.data.mbti, m.partner?.person.snapshot?.data.mbti].filter((x): x is NonNullable<typeof x> => Boolean(x)));
+  const mbtiOk = new Set<string>([bookMbti(m.person).type, m.partner ? bookMbti(m.partner.person).type : null].filter((x): x is NonNullable<typeof x> => Boolean(x)));
   // S4-r3 답 2: 카드 그림 칸(image)에서 온 아이 그림은 자녀 전제가 아니다 — 그림 글과 8자 넘게 겹치면 C6 자녀 후보에서 뺀다.
   const imageTexts = m.cards.flatMap(c => (c.image ? [c.image.visual, c.image.metaphor] : [])).map(t => t.replace(/\s+/g, ""));
   const fromCardImage = (s: string) => { const x = s.replace(/\s+/g, ""); return imageTexts.some(t => { for (let i = 0; i + 8 <= t.length; i++) if (x.includes(t.slice(i, i + 8))) return true; return false; }); };

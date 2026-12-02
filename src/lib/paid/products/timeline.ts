@@ -26,10 +26,10 @@ import { FACET_TEXT, type FacetId } from "../measure/snapshot";
 import { assemblePerson, dayunDrafts, genderScenes, type PersonMaterial } from "../assemble";
 import { palaceEasy } from "../cards/build";
 import type { Area, CardDraft, PaidCard } from "../cards/types";
-import { withScenePlaces, type ChapterPlan } from "../edit";
+import { finalizePlan, type ChapterPlan } from "../edit";
 import { loadPaidKnowledge } from "../knowledge";
 import type { PaidPerson } from "../people";
-import { cycleSpan, cycleStartKo, dayunOf } from "../sheet";
+import { cycleSpanSheet, cycleStartKo, dayunMonthLine, dayunOf, ymRangeKo } from "../sheet";
 import { GROUP_GODS, GROUP_KO, TEN_GOD_KO } from "./common";
 import { josa, withJosa } from "../josa";
 import { koDate } from "../textChecks";
@@ -199,7 +199,7 @@ export function annualBook(person: PaidPerson, year: number, asOf: string, kv: s
     const gr = grain(inc.tg, inc.btg), season = firstSentence(gm?.month.mood);
     const rl = relLines(inc.relList, timeKnown, relSeen);
     const lines = [...rl.lines, area(inc.tg, rl.positions), ...(gr ? [gr.line] : []),
-      ...(shift ? [`대운 겹침: 이 달 안 ${shift.startKst ? koDate(shift.startKst) : `${koDate(shift.startRange!.earliestKst)}~${koDate(shift.startRange!.latestKst, false)} 사이`}에 ${prevC ? `${GANJI_KO(prevC.ganji)} 대운이 끝나고 ` : ""}${GANJI_KO(shift.ganji)} 대운이 시작한다 — 대운 전환 달`] : []),
+      ...(shift ? [`대운 겹침: 이 달 안 ${shift.startKst ? koDate(shift.startKst) : ymRangeKo(shift.startRange!)}에 ${prevC ? `${GANJI_KO(prevC.ganji)} 대운이 끝나고 ` : ""}${GANJI_KO(shift.ganji)} 대운이 시작한다 — 대운 전환 달`] : []),
       ...(cyc ? [sameGodLine("달", inc.tg, inc.btg, dm, cyc.ganji)].filter((x): x is string => Boolean(x)) : []),
       ...(season ? [`그림(계절, 한 문장까지): ${season}`] : [])];
     return pc({ lens: "myeongri", key: `p5:month:${idx}`, name: `${calY !== year ? `${calY}년 ` : ""}${calM}월 · ${GANJI_KO(g)}월(${TEN_GOD_KO[inc.tg]} · ${TEN_GOD_KO[inc.btg]})${idx === 0 ? ` — ${year - 1}년 ${GANJI_KO(`${getAnnualPillar(year - 1).stem}${getAnnualPillar(year - 1).branch}`)}년 마지막 달` : ""}`,
@@ -241,7 +241,7 @@ export function annualBook(person: PaidPerson, year: number, asOf: string, kv: s
 - 사건 · 날짜를 확정하지 않는다(합격 · 이직 · 연애 시작 · 이별 · 사고 · 병). 「~하기 쉬운 달」「~할 일이 늘기 쉬운 때」처럼 결로 쓴다.
 - 「확실한」「확실히」라는 말은 쓰지 않는다(확정 예언 금지). 두 체계가 겹치는 영역은 해 단위에서만, notes 줄이 있을 때만 「두 체계가 같은 곳을 가리키는 해」「두 체계가 이 영역을 함께 가리킨다」로 쓴다. 「이 영역에 일이 생긴다」처럼 쓰지 않고, 달마다 붙이지 않는다.
 ${UNIT_RULES("달")}`;
-  return { product: "annual_fortune", m, plan: withScenePlaces(plan), addendum, facts, table };
+  return { product: "annual_fortune", m, plan: finalizePlan(plan), addendum, facts, table };
 }
 
 // ── 대운 ─────────────────────────────────────────────
@@ -268,11 +268,11 @@ export function majorBook(person: PaidPerson, asOf: string, kv: string): Timelin
     const gr = grain(inc.tg, inc.btg), picture = firstSentence(gk?.year.mood);
     const rl = relLines(inc.relList, timeKnown, relSeen);
     const lines = [...rl.lines, area(inc.tg, rl.positions), ...(gr ? [gr.line] : []),
-      ...(shift ? [`대운 겹침: 대운 전환 해 — ${shift.startKst ? koDate(shift.startKst) : `${koDate(shift.startRange!.earliestKst)}~${koDate(shift.startRange!.latestKst, false)} 사이`}에 ${prev ? `${GANJI_KO(prev.ganji)} 대운이 끝나고 ` : ""}${GANJI_KO(shift.ganji)} 대운이 시작한다`] : []),
+      ...(shift ? [`대운 겹침: 대운 전환 해 — ${shift.startKst ? koDate(shift.startKst) : ymRangeKo(shift.startRange!)}에 ${prev ? `${GANJI_KO(prev.ganji)} 대운이 끝나고 ` : ""}${GANJI_KO(shift.ganji)} 대운이 시작한다`] : []),
       ...[...new Set([prev?.ganji, cyc?.ganji].filter((x): x is string => Boolean(x)))].map(gz => sameGodLine("해", inc.tg, inc.btg, dm, gz)).filter((x): x is string => Boolean(x)),
       ...(picture ? [`그림(자연, 한 문장까지): ${picture}`] : [])];
     return pc({ lens: "myeongri", key: `p5:y:${y}`, name: `${y} ${GANJI_KO(g)}년(${TEN_GOD_KO[inc.tg]} · ${TEN_GOD_KO[inc.btg]})${y === thisYear ? " — 올해" : ""}`,
-      where: `${y}년 세운 ${GANJI_KO(g)} — 일간에게 천간 ${TEN_GOD_KO[inc.tg]}, 지지 본기 ${TEN_GOD_KO[inc.btg]} · 대운 ${dayunCell}${shift ? ` · 이 해 ${shift.startKst ? koDate(shift.startKst) : `${koDate(shift.startRange!.earliestKst)}~${koDate(shift.startRange!.latestKst, false)}`}에 대운 ${GANJI_KO(shift.ganji)} 시작` : ""}${inc.rels.length ? ` · 원국 ${inc.rels.join(" · ")}` : ""}`,
+      where: `${y}년 세운 ${GANJI_KO(g)} — 일간에게 천간 ${TEN_GOD_KO[inc.tg]}, 지지 본기 ${TEN_GOD_KO[inc.btg]} · 대운 ${dayunCell}${shift ? ` · 이 해 ${shift.startKst ? koDate(shift.startKst) : ymRangeKo(shift.startRange!)}에 대운 ${GANJI_KO(shift.ganji)} 시작` : ""}${inc.rels.length ? ` · 원국 ${inc.rels.join(" · ")}` : ""}`,
       basis: { family: "seun", year: y, ganji: g, tenGod: inc.tg, branchTenGod: inc.btg, dayun: cyc?.ganji ?? null, shift: shift?.ganji ?? null, dayunCell, lines, grain: gr?.facet ?? null, ...(first ? { repeatOf: first.label, repeatText: first.text } : {}) }, tags: {}, strength: "medium", salience: 1, meaning: first ? "" : tgText, image: null, good: fixKeywords(gk?.year.keywords ?? [], [groupOf(inc.tg), groupOf(inc.btg)]), overuse: [], scenes: {}, source: SRC }, `y${i + 1}`);
   });
   // 자미 대한(시간 앎만): 지금 · 다음 대한 궁 · 주성 · 대한 사화. 대한 글감은 없어 사실 줄만(Q4-5).
@@ -292,7 +292,7 @@ export function majorBook(person: PaidPerson, asOf: string, kv: string): Timelin
   // F3(S5-B 답): 상대 시간 · 시 · 분 없이 날짜만(시각은 결과지 표에만).
   // S5-E 답 N1: 사실 줄과 지시를 나눈다 — 결과지 표(facts)에는 사실만, 지시는 작가가 옮겨 적을 수 없는 꼴(「비슷한 분량을 쓴다」)로 notes에만.
   // N4: 다음 대운 시작은 엔진 startYear가 아니라 전환 연 · 월.
-  const trFact = tr ? `지금 대운 ${withJosa(GANJI_KO(dy.current.ganji), "은/는")} ${tr.at ? koDate(tr.at) : `${koDate(tr.range!.earliestKst)}~${koDate(tr.range!.latestKst, false)} 사이`}에 끝나고 ${GANJI_KO(tr.next.ganji)} 대운이 시작한다(엔진)` : next && dy.next ? `다음 대운 ${withJosa(GANJI_KO(String(next.basis.ganji)), "은/는")} ${cycleStartKo(dy.next)}에 시작한다` : "";
+  const trFact = tr ? `지금 대운 ${withJosa(GANJI_KO(dy.current.ganji), "은/는")} ${tr.at ? koDate(tr.at) : ymRangeKo(tr.range!)}에 끝나고 ${GANJI_KO(tr.next.ganji)} 대운이 시작한다(엔진)` : next && dy.next ? `다음 대운 ${withJosa(GANJI_KO(String(next.basis.ganji)), "은/는")} ${cycleStartKo(dy.next)}에 시작한다` : "";
   const trLine = trFact ? `사실: ${trFact}.${tr ? " 두 대운에 비슷한 분량을 쓴다." : ""}` : "";
   const plan: ChapterPlan[] = [];
   let n = 1;
@@ -312,11 +312,11 @@ export function majorBook(person: PaidPerson, asOf: string, kv: string): Timelin
     if (parts.length) plan.push({ n: n++, id: `consult-${pair.join("-")}`, title: `10년 설계 — ${pair.map(a => AREA_KO[a]).join(" · ")}`, questions: pair.map(a => `${AREA_KO[a]}에서 10년을 어떻게 설계하면 되나?(절 하나에 영역 하나, 지금 대운의 끝과 다음 대운을 이어서, 날짜 · 사건 단정 없이)`), parts, judgements: [], notes: ["근거 설명은 앞 장에서 끝났다. 장면과 행동만."] });
   }
   const table = yearCards.map(yc => ({ 해: String(yc.basis.year), 세운: GANJI_KO(String(yc.basis.ganji)), 천간: TEN_GOD_KO[String(yc.basis.tenGod)], 지지: TEN_GOD_KO[String(yc.basis.branchTenGod)], 대운: yc.basis.dayun ? String(yc.basis.dayunCell) : "—", 전환: yc.basis.shift ? `${GANJI_KO(String(yc.basis.shift))} 시작` : "" }));
-  const facts = ["| 해 | 세운 | 천간 십성 | 지지 본기 십성 | 대운 | 전환 |", "| --- | --- | --- | --- | --- | --- |", ...table.map(r => `| ${r.해} | ${r.세운} | ${r.천간} | ${r.지지} | ${r.대운} | ${r.전환} |`), "", ...(trFact ? [`- ${trFact}.`] : []), ...(tr?.at ? [`- 대운 전환(엔진 계산 시각): ${GANJI_KO(dy.current.ganji)} → ${GANJI_KO(tr.next.ganji)}, ${tr.at.slice(0, 16).replace("T", " ")}`] : []), `- 대운: ${dy.cycles.slice(0, 8).map(c => `${GANJI_KO(c.ganji)} ${cycleSpan(dy.cycles, c)}`).join(" · ")}`];
+  const facts = ["| 해 | 세운 | 천간 십성 | 지지 본기 십성 | 대운 | 전환 |", "| --- | --- | --- | --- | --- | --- |", ...table.map(r => `| ${r.해} | ${r.세운} | ${r.천간} | ${r.지지} | ${r.대운} | ${r.전환} |`), "", ...(trFact ? [`- ${trFact}.`] : []), ...(tr?.at ? [`- 대운 전환(엔진 계산 시각): ${GANJI_KO(dy.current.ganji)} → ${GANJI_KO(tr.next.ganji)}, ${tr.at.slice(0, 16).replace("T", " ")}`] : []), `- 대운: ${dy.cycles.slice(0, 8).map(c => `${GANJI_KO(c.ganji)} ${cycleSpanSheet(dy.cycles, c)}`).join(" · ")}`, ...(dayunMonthLine(dy.cycles) ? [`- ${dayunMonthLine(dy.cycles)}`] : [])];
   const addendum = `
 # 이 책: 대운(10년 설계)
 - 14해(올해 앞 3해 · 올해 · 뒤 10해)와 대운 전환 날짜는 카드 · notes 그대로 쓴다(엔진).
 - 사건 · 날짜를 확정하지 않는다(결혼 · 이직 · 병 · 이사). 「~하기 쉬운 해」처럼 결로 쓴다.
 - 대운이 곧 바뀌면 지금 대운의 끝과 다음 대운에 비슷한 분량을 쓴다.${UNIT_RULES("해")}`;
-  return { product: "major_fortune", m, plan: withScenePlaces(plan), addendum, facts, table };
+  return { product: "major_fortune", m, plan: finalizePlan(plan), addendum, facts, table };
 }

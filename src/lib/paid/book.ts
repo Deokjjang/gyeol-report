@@ -10,6 +10,8 @@ import type { WriterInput } from "./prompt";
 import { PAID_WRITER_PROMPT_VERSION } from "./prompt";
 import { resultSheet } from "./sheet";
 import { CROSSWALK_VERSION } from "./crosswalk";
+import { bookMbti } from "./measure/mbti";
+import { inputMbti } from "./people";
 
 export const PAID_BOOK_FORMAT = "paid-book-v1";
 export type WriterSetting = { readonly name: "A" | "C4"; readonly model: string; readonly thinking: string; readonly effort: string | null; readonly maxTokens: number };
@@ -27,12 +29,13 @@ export function buildBook(a: { bookId: string; round: string; m: PersonMaterial;
   const { m } = a;
   const json = {
     format: PAID_BOOK_FORMAT, bookId: a.bookId, round: a.round, product: a.product ?? "comprehensive", ...(a.title ? { title: a.title } : {}), createdAt: new Date().toISOString(),
-    person: { id: m.person.id, callName: m.person.callName, gender: m.person.gender, birth: m.person.birth, mbti: m.person.snapshot?.data.mbti ?? null },
+    // P2-A 답 4 · 5: mbti = 입력(구매자 → 측정 때), mbtiComputed = 입력이 없어 내 답으로 계산한 유형(MBTI 장 글감에만 씀).
+    person: { id: m.person.id, callName: m.person.callName, gender: m.person.gender, birth: m.person.birth, mbti: inputMbti(m.person), ...(bookMbti(m.person).computed ? { mbtiComputed: bookMbti(m.person).type } : {}) },
     time: { policy: m.time.policy, pillars: m.time.pillars, methods: m.time.methods ?? null, chartLines: m.time.chartLines, notes: m.time.notes },
     snapshot: m.person.snapshot ? { id: m.person.snapshot.id, schema: m.person.snapshot.data.schema, data: m.person.snapshot.data } : null,
     engines: { saju: { calendarVersion: m.saju.calculationVersion, pillars: m.saju.pillars }, ziwei: m.ziwei ? { calcVersion: m.ziwei.calcVersion, lifePalace: m.ziwei.lifePalace, fiveClass: m.ziwei.fiveClass } : null },
     versions: { ...m.versions, crosswalk: CROSSWALK_VERSION, prompt: PAID_WRITER_PROMPT_VERSION, code: a.codeSha, useDraft: a.useDraft },
-    ...(m.partner ? { partner: { id: m.partner.person.id, callName: m.partner.person.callName, gender: m.partner.person.gender, mbti: m.partner.person.snapshot?.data.mbti ?? null } } : {}),
+    ...(m.partner ? { partner: { id: m.partner.person.id, callName: m.partner.person.callName, gender: m.partner.person.gender, mbti: inputMbti(m.partner.person), measured: Boolean(m.partner.person.snapshot) } } : {}),
     cards: m.cards, judgements: m.judgements, plan: a.plan, ...(a.facts?.length ? { facts: a.facts } : {}), ...(a.input.dropped.length ? { dropped: a.input.dropped } : {}),
     writer: a.setting, prompt: { inputHash: a.input.hash, systemChars: a.input.system.length, userChars: a.input.user.length },
     usage: { inputTokens: a.run.usage.inputTokens, cachedInputTokens: a.run.usage.cachedInputTokens, outputTokens: a.run.usage.outputTokens, thinkingTokens: a.run.thinkingTokens ?? null, costUsd: a.run.costUsd, totalMs: a.run.ms, firstTextMs: a.run.firstTextMs, finish: a.run.finish, stop: a.run.stop ?? null, requestId: a.run.requestId, sent: a.run.sent ?? null },

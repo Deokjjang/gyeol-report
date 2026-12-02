@@ -184,6 +184,8 @@ export function measureDrafts(r: MeasureReading, selfWords: readonly number[], f
   if (selfWords.length) self.push({ lens: "measureSelf", key: "words:self", name: `내가 고른 단어: ${selfWords.map(i => `「${WORDS[i]}」`).join(" · ")}`, where: "스스로 고른 단어 셋", basis: { words: selfWords }, tags: {}, strength: "weak", salience: 0.8, meaning: "", image: null, good: [], overuse: [], scenes: {}, source: src });
   const others: CardDraft[] = FACET_IDS.filter(f => r.facets[f].gap).map(f => facetCard(f, r.facets[f].others!.pct, "measureOthers", { selfPct: r.facets[f].self!.pct, gap: r.facets[f].gap }));
   others.push(...mapDrafts(r, src).others);
-  if (friendWords.length && r.people > 0) others.push({ lens: "measureOthers", key: "words:friends", name: `친구들이 고른 단어: ${friendWords.slice(0, 3).map(w => `「${WORDS[w.word]}」 ${w.count}명`).join(" · ")}`, where: `친구 ${r.people}명이 고른 단어`, basis: { words: friendWords }, tags: {}, strength: "weak", salience: 0.9, meaning: "", image: null, good: [], overuse: [], scenes: {}, source: src });
+  // P2-A 답 8 ①: 친구가 1명이면 「친구 1명이 고른 단어」(「친구들이」 복수 표기 · 낱말마다 「1명」을 쓰지 않는다).
+  const one = r.people === 1;
+  if (friendWords.length && r.people > 0) others.push({ lens: "measureOthers", key: "words:friends", name: one ? `친구 1명이 고른 단어: ${friendWords.slice(0, 3).map(w => `「${WORDS[w.word]}」`).join(" · ")}` : `친구들이 고른 단어: ${friendWords.slice(0, 3).map(w => `「${WORDS[w.word]}」 ${w.count}명`).join(" · ")}`, where: `친구 ${r.people}명이 고른 단어`, basis: { words: friendWords }, tags: {}, strength: "weak", salience: 0.9, meaning: "", image: null, good: [], overuse: [], scenes: {}, source: src });
   return { self, others };
 }
