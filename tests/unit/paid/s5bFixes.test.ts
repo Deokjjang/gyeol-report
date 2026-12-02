@@ -121,9 +121,9 @@ describe("run.ts 상품 갈래", () => {
     expect(() => parseProductSpec("annual:P2")).toThrow();
     expect(() => parseProductSpec("compat-love:P1:P9:A")).toThrow();
   });
-  it("C 다섯 권: 출력 한도(세운 · 대운 128K) · 가짜 원고 차단 갈래 0", () => {
+  it("C 다섯 권: 출력 한도(세운 · 대운 127K — C2 상한 답) · 가짜 원고 차단 갈래 0", () => {
     const c = books.slice(1);
-    expect(c.map(b => b.maxTokens)).toEqual([80_000, 80_000, 80_000, 128_000, 128_000]);
+    expect(c.map(b => b.maxTokens)).toEqual([80_000, 80_000, 80_000, 127_000, 127_000]);
     for (const b of c) { const r = checkBook(mockManuscript(b.plan), b.m, b.plan); expect({ s: b.slug, hard: r.hard, flags: r.flags.map(f => f.id) }).toEqual({ s: b.slug, hard: 0, flags: [] }); }
   });
   it("차단 갈래 = C8 · C14 · C21 · C24 · C25", () => expect(BLOCKING_IDS).toEqual(["C8", "C14", "C21", "C24", "C25"]));

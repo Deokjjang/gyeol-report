@@ -20,6 +20,7 @@ import { buildWriterInput } from "@/lib/paid/prompt";
 import { resultSheet } from "@/lib/paid/sheet";
 import { writerKnowledge } from "@/lib/writer/publish";
 import { mockManuscript } from "./run";
+import { MAX_TOKENS } from "@/lib/paid/products/books";
 import { firmContra, inputChecks } from "@/lib/paid/textChecks";
 import { worstCost } from "../llm/budget";
 
@@ -97,9 +98,9 @@ write("4b-궁합-love-P2받음.md", "궁합(연인) · 받는 사람 P2 민재 �
   writeFileSync(join(OUT, "4c-궁합-두방향-비교.md"), L.join("\n") + "\n");
 }
 // 5 세운 P2 2027
-{ const b = annualBook(P("P2"), 2027, asOf, kv); write("5-세운-2027-P2.md", "세운 2027 정미 · P2 민재", b.m, b.plan, buildWriterInput(b.m, b.plan, { useDraft: false, addendum: b.addendum }), b.facts, 128_000); }
+{ const b = annualBook(P("P2"), 2027, asOf, kv); write("5-세운-2027-P2.md", "세운 2027 정미 · P2 민재", b.m, b.plan, buildWriterInput(b.m, b.plan, { useDraft: false, addendum: b.addendum }), b.facts, MAX_TOKENS.annual); }
 // 6 대운 P4
-{ const b = majorBook(P("P4"), asOf, kv); write("6-대운-P4.md", "대운 · P4 태오", b.m, b.plan, buildWriterInput(b.m, b.plan, { useDraft: false, addendum: b.addendum }), b.facts, 128_000); }
+{ const b = majorBook(P("P4"), asOf, kv); write("6-대운-P4.md", "대운 · P4 태오", b.m, b.plan, buildWriterInput(b.m, b.plan, { useDraft: false, addendum: b.addendum }), b.facts, MAX_TOKENS.annual); }
 const idx = [`# ${STAGE} 미리보기 판독본 (호출 0)`, "", `기준일 ${asOf}. 작가에게 실제로 가는 입력을 풀어 쓴 것이다. 검수 전 글감(draft)은 이름 · 근거 줄만 간다.`, "", "| 파일 | 책 | 장 | 권당 최악 |", "| --- | --- | --- | --- |", ...out.map(o => `| ${o.file} | ${o.title} | ${o.chapters} | $${o.worst.toFixed(3)} |`), "", "- 4c-궁합-두방향-비교.md: 받는 사람을 바꿨을 때 달라지는 칸", ""];
 writeFileSync(join(OUT, "README.md"), idx.join("\n"));
 console.log(idx.join("\n"));
