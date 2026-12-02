@@ -107,7 +107,8 @@ describe("Q1 — 부모-자녀 자녀 나이 태그(주제 + 장면, AskUserQues
     expect(topics).not.toContain("houseRule");
     const lines = topicScenes(b).map(x => x.line).join("\n");
     expect(lines).not.toMatch(/학원|숙제|용돈 기입장|운동화|세배/);
-    expect(b.topicRank.map(x => x.key)).not.toContain("houseRule");
+    expect(b.topicRank).toBeDefined();
+    expect(b.topicRank!.map(x => x.key)).not.toContain("houseRule");
   }, 120_000);
   it("자녀가 18세 이하면 18세 이하 · 모두 주제만, 진로 · 용돈은 「공부와 진로」 · 「용돈」", () => {
     const P1 = findPerson("P1")!, K1 = findPerson("K1")!, kid = { ...P1, id: "Kid", birth: { ...P1.birth, date: "2012-05-01" } };

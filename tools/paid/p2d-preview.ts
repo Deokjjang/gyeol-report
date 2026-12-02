@@ -43,8 +43,8 @@ const scene = (spec: string, who: string) => {
 const k1 = buildProductBook(parseProductSpec("compat-parentChild:K1nm:P1:B"), asOf, kv, dims);
 L.push("## 1. 궁합 부모-자녀 K1nm × P1 B (미경 = 부모 · 측정 없음, 유나 = 자녀 · 받는 사람 · 27세)", "",
   "### 상담 주제 순위(후 — 자녀 19세 이상 주제만)", "", "| 순위 | 주제 | 나이 태그 | 근거 점수 | 글자 축 | 원국 관계 | DB 순서 | 고름 |", "| --- | --- | --- | --- | --- | --- | --- | --- |",
-  ...k1.topicRank.map((x, i) => `| ${i + 1} | ${x.label}(${x.key}) | ${BAND_KO[AGE_TAGS[x.key]?.band ?? ""] ?? "없음"} | ${x.score} | ${x.axes.join(" · ") || "—"} | ${x.relations.join(" · ") || "—"} | ${x.db} | ${x.picked ? "**고름**" : ""} |`),
-  "", `- 빠진 주제(자녀 나이에 안 맞음): ${DB.find(t => t.type === "parentChild")!.topics.filter(t => !k1.topicRank.some(x => x.key === t.key)).map(t => `${t.label}(${t.key}, ${BAND_KO[AGE_TAGS[t.key].band]})`).join(" · ")}`, "",
+  ...(k1.topicRank ?? []).map((x, i) => `| ${i + 1} | ${x.label}(${x.key}) | ${BAND_KO[AGE_TAGS[x.key]?.band ?? ""] ?? "없음"} | ${x.score} | ${x.axes.join(" · ") || "—"} | ${x.relations.join(" · ") || "—"} | ${x.db} | ${x.picked ? "**고름**" : ""} |`),
+  "", `- 빠진 주제(자녀 나이에 안 맞음): ${DB.find(t => t.type === "parentChild")!.topics.filter(t => !(k1.topicRank ?? []).some(x => x.key === t.key)).map(t => `${t.label}(${t.key}, ${BAND_KO[AGE_TAGS[t.key].band]})`).join(" · ")}`, "",
   "### 장면 줄", "", ...scene("compat-parentChild:K1nm:P1:B", "미경님"));
 L.push("## 2. 궁합 상사-팀원 P4 × P2 B (태오 = 상사, 민재 = 팀원 · 받는 사람)", "", ...scene("compat-managerReport:P4:P2:B", "태오님"));
 L.push("## 3. (참고) 상사-팀원 P4 × P2 A (받는 사람 = 상사 태오 — 「당신」이 상사 쪽으로 가는지)", "", ...scene("compat-managerReport:P4:P2:A", "민재님"));

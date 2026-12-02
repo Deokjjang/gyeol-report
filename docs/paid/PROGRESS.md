@@ -208,11 +208,23 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 검증: paid 295 통과(새 p2c2Fixes 8) · tsc 0 · lint 0 · typecheck:all 25 · 전체 8파일 14건(기준선 그대로).
 - 남은 검수 전 측정 칸(지금 인물에게 안 나옴): 뚜렷 글감 12 · 가운데 줄 19 · 남 카드 문장 87 · 지도 9 · 친구 쪽 가까움 4. mild 밖 1인칭: 뚜렷 4줄 · 남 카드 74줄 · 가운데 1 · 뚜렷한 불안형 지도.
 
+### 2026-12-03 P2-C2 답 → 고치기(호출 0) → 판독본 → P2-D 1권(연애 P1)
+- 1장 1 · Q4: C24를 「~간」 뒤 천간만 · 「~지」 뒤 지지만으로 좁힘(textChecks STEM_JOSA · BRANCH_JOSA). 저장 30권 다시 검사 후보 888 → 887(c4 K1nm C24 1 → 0만).
+- 1장 2: mild 밖 1인칭 81칸(뚜렷 5 — emp:high 과사용 「나까지」 포함 · 친구 쪽 74 · 가운데 1 · 뚜렷 불안형 지도 1) → `measure-fixes.json` v2 kind 「1인칭(P2-C2)」 → TEXT_FIXES(84 → 166). 측정 글감 전체 1인칭 0(시험). 검수 키 128 그대로.
+- 1장 3: `tools/paid/p2-review-list-2.ts` → `P2-review-list-2.md`(뚜렷 12 · 가운데 19 · 남 카드 87 · 지도 9 · 친구 쪽 가까움 4, 1인칭 고친 68칸은 고치기 전 글 함께). P-6 전 검수.
+- Q1(AskUserQuestion 「주제 + 장면」): `src/data/paid/compat-scenes.json` age — 자녀(B) 기준일 만 나이 18 이하 / 19 이상, 주제 · 장면 태그, 태그 없는 주제는 안 씀, 진로 · 용돈은 나이별 장 이름. K1nm × P1 B 6~9장 독립 · 명절 · 진로 · 용돈 → 명절 · 독립 · 연락과 안부 · 돌봄 역전.
+- Q2(AskUserQuestion 「장면별 역할 표」): 같은 파일 roles(부모-자녀 41줄 · 상사-팀원 52줄, 구체 글 기준) → compat.ts sceneLine · nameRoles가 이름(「당신」 · 「상대님」)으로. 지침 paid-writer-v12(「한쪽 · 다른 쪽」 안 씀 + 장면 몫이 notes 「누가 어느 쪽」과 어긋나면 notes를 따름). C23 「한쪽은 / 다른 쪽은」 역할 유형은 2번까지. 장면 줄 「한쪽」 K1nm 1 → 0 · K1 6 → 0 · P4×P2 B 11 → 0.
+- Q3: 장면 DB allowance[2] 「~면 ~면」 1줄 TEXT_FIXES(궁합 장면도 fixText). DB 전체 겹침 꼴 38(따옴표 밖 17) — 나머지 16줄은 보고 부록 2.
+- 입력 확인 ④ 측정 카드 1인칭 0(입력 전체 1인칭 38은 참고) → 걸림 0 → c4 `run.ts --round c4 --budget 2 --as-of 2026-12-03 --product love:P1`.
+- 연애 P1: $0.6750 · 8,970자 · 438초 · 후보 6(C6 1 「'등산 모임 언니'」 가족 말 · C1 3 · C23 1 · C11 1) · 차단 0. 원고 본문 1인칭 2문장(7장 b1 MBTI 강점 · 11장 z5 v5 자미 자녀궁 — 측정 밖 카드 글).
+- 검증: paid 312 통과(새 p2dFixes 17) · tsc 0 · lint 0 · typecheck:all 25 · 전체 8파일 14건(기준선 그대로).
+
 ## 남은 것
 - **유료 완성 순서: `~/Desktop/gyeol-review/paid-01/PAID-PLAN.md`**(P-1 본문 마감 → P-2 남은 경우 → P-3 저장 · 발행 → P-4 화면 · U1 → P-5 약관 → P-6 서비스 상태 시험 → U2 → P-7 출시). 다음 단계는 이 표를 따른다.
-- P2-C 답 기다림(P-2): K1nm × P1 B 1권 끝($0.3846), 차단 갈래 C24 1건(검사 오탐 — 「일간 사이」)으로 연애 P1 안 부름. 보고 `~/Desktop/gyeol-review/paid-01/P2-C.md` 질문 1~3: ① C24 좁히기 뒤 연애 P1(최악 $0.869, c4 남은 상한 $1.6154 — `run.ts --round c4 --budget <남은> --as-of <날> --product love:P1`, 그 전에 `p2c-input.ts` 걸림 0) ② mild 밖 1인칭 정리 ③ 지금 인물에게 안 나오는 검수 전 측정 칸을 P-6 전 검수에 넣을지.
+- P2-D 답 기다림(P-2): 연애 P1 1권 끝($0.6750, 차단 0). 보고 `~/Desktop/gyeol-review/paid-01/P2-D.md` 질문 1~4: ① 측정 밖 1인칭(입력 38곳 · 원고 2문장 · 장 제목 6 · 코드 표 이름표)의 범위 ② C6 「'등산 모임 언니'」 가족 말 ③ Q3 나머지 16줄 ④ 다음 회차 범위(c4 남은 $0.9404).
 - (끝) 검수 · P2-B 답: 위 「2026-12-03 P2-B 답 → 고치기 → P2-C 입력 확인에서 멈춤」.
 - (끝) P2-C 답: 위 「2026-12-03 P2-C 답 → 검수 반영 → P2-C 1권 · 차단 C24로 멈춤」.
+- (끝) P2-C2 답: 위 「2026-12-03 P2-C2 답 → 고치기 → 판독본 → P2-D 1권(연애 P1)」.
 - (끝) P2-A 답: 위 「2026-12-03 P2-A 답 → P2-B」.
 - P-2 도구(호출 0): 판독본 `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/p2-preview.ts 2026-12-02 <폴더> [전 스냅 json]`(P2-B 폴더면 경우 넷 + 상담 주제 순위 표) · 전후 스냅 `tools/paid/book-snap.ts <출력 json> 2026-12-02 <명세…>`(P2-A 코드 스냅 `~/Desktop/gyeol-review/paid-01/P2-B/snap/P2-A-789f969f.json`) · 검수 목록 `tools/paid/p2-review-list.ts 2026-12-02` · 다시 검사 `recheck-all.ts <폴더> --before <json> --guidance <json> --ids C2,C6,C11,C22,C24,C26,C29,C33,C34,C35,C36`(지침 원문은 책마다 versions.code의 코드로 다시 만든 것 — run.ts가 이제 `<bookId>.system.txt`를 남긴다).
 - (끝) S5-E 답 기다림(P-1): ① E e1(effort medium) 판정 → effort 기본값(6종 medium / 4종 high · 기간 2종 medium / 그대로) ② 종합 C26 「이 사람」 4(r5 0) ③ 세운 C6 3 = 영역 말 「형제」(오탐?) ④ 세운 달 장 7/13 소제목 1개 ⑤ C33 · C34 후보로 둘지. 보고 `~/Desktop/gyeol-review/paid-01/S5-E.md`.
@@ -265,3 +277,5 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P-2 P2-B (호출 0) | $0 · 새 충전 뒤 누적 $5.4806 | $11.7842 | — |
 | P-2 P2-C 고치기 · 입력 확인 (호출 0, 입력 확인에서 멈춤) | $0 · 새 충전 뒤 누적 $5.4806 | $11.7842 | 단계 $2.00(안 씀) |
 | P-2 P2-C c4 (범위 paid-v1) | $0.3846 (궁합 부모-자녀 K1nm × P1 B — 생각 $0.2677, 연애 P1 안 부름 · 차단 C24) · 새 충전 뒤 누적 $5.8652 | $12.1688 | 단계 $2.00 · 전체 $25 |
+| P-2 P2-D 고치기 · 판독본 · 입력 확인 (호출 0) | $0 · 새 충전 뒤 누적 $5.8652 | $12.1688 | — |
+| P-2 P2-D c4 (범위 paid-v1) | $0.6750 (연애 P1 — 생각 $0.5048, 차단 0) · c4 회차 $1.0596 · 새 충전 뒤 누적 $6.5402 | $12.8438 | 단계 $2.00(남은 $0.9404) · 전체 $25 |

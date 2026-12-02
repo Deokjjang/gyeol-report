@@ -37,7 +37,7 @@ const mids = L.mids.filter(x => !REVIEWED_KEYS.has(`bank:${x.from}`));
 const others = L.others.filter(x => !REVIEWED_KEYS.has(`bank:${x.from}`));
 type MapRow = { key: string; where: string; name: string; text: string };
 const maps: MapRow[] = [
-  ...Object.entries(L.maps.attach).flatMap(([t, v]) => (["self", "others", "differ"] as const).flatMap(s => (v[s] ? [{ key: `bank:${v[s]!.from}`, where: `가까운 관계 지도 ${v.name} · ${s === "self" ? "나" : s === "others" ? "친구들" : "둘이 다름"}`, name: v.name, text: v[s]!.text }] : []))),
+  ...Object.values(L.maps.attach).flatMap(v => (["self", "others", "differ"] as const).flatMap(s => (v[s] ? [{ key: `bank:${v[s]!.from}`, where: `가까운 관계 지도 ${v.name} · ${s === "self" ? "나" : s === "others" ? "친구들" : "둘이 다름"}`, name: v.name, text: v[s]!.text }] : []))),
   ...Object.entries(L.maps.focus).flatMap(([, v]) => (v.text ? [{ key: `bank:${v.text.from}`, where: `얻기 · 지키기 지도 ${v.name}`, name: v.name, text: v.text.text }] : [])),
 ].filter(x => !REVIEWED_KEYS.has(x.key));
 const near = Object.entries(NEAR.attachOthers).flatMap(([t, v]) => Object.entries(v).map(([m, x]) => ({ key: `paid:map-near:attachOthers.${t}.${m}`, type: t, mid: m, ...x }))).filter(x => !REVIEWED_KEYS.has(x.key));
