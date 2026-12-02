@@ -13,7 +13,8 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P2 엔진 보완 | 끝 | 7335e82e · dbd0a870 | — |
 | P3 파이프라인 | 끝 — S3 답 받음 | 6d8ad383 · 4ca04800 · 13762f24 · (S3 고침 커밋) | S3 `~/Desktop/gyeol-review/paid-01/S3-report.md` |
 | P4 종합 회차 | r4 끝 — S4-r4 답: 종합 PARTIAL(차단 K1~K6 · 다듬기 D1~D7) → S5-A에서 고침, B(r5 P4)는 답 뒤 | 25cd5555 · 44e9a8be · c5cedd10 · 4e6fcd92(r4 생성) · 126bb1fb | S4-r4 `S4-r4.md` · 답 `S4-r4-answer.md` |
-| P5 상품 확장 | C c1 3권 → G1~G7(호출 0) → C2 c2 3권 → S5-C2 답(궁합 PASS · 세운 · 대운 PARTIAL) → H1~H6(호출 0) → C3 c3 2권(세운 P2 2027 $0.3134 · 대운 P4 $0.3453, 차단 0) → S5-C3 답 기다림 | … · 3e0e6012(G) · 89541811(127K) · 95213a21(C2) · a23d24d2(H1~H6) · (S5-C3 커밋) | S5-C2 `S5-C2.md` · 답 `S5-C2-answer.md` · S5-C3 `S5-C3.md` |
+| P5 상품 확장 | C c1 3권 → G1~G7(호출 0) → C2 c2 3권 → S5-C2 답(궁합 PASS · 세운 · 대운 PARTIAL) → H1~H6(호출 0) → C3 c3 2권(세운 P2 2027 $0.3134 · 대운 P4 $0.3453, 차단 0) → S5-C3 답(세운 · 대운 PASS) | … · 3e0e6012(G) · 89541811(127K) · 95213a21(C2) · a23d24d2(H1~H6) · (S5-C3 커밋) | S5-C2 `S5-C2.md` · 답 `S5-C2-answer.md` · S5-C3 `S5-C3.md` · 답 `S5-C3-answer.md` |
+| P-1 본문 마감(PAID-PLAN) | S5-C3 답 반영(호출 0) · 지도 경계 시험(유료 · 무료 같음) → E e1 2권 effort medium(종합 P4 $0.4751 · 세운 P2 2027 $0.1959, 차단 0) → S5-E 답 기다림 | 65710b1d · (S5-E 커밋) | S5-E `S5-E.md` |
 
 ## P0에서 알아낸 것 (P1 출발점)
 
@@ -173,7 +174,8 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 
 ## 남은 것
 - **유료 완성 순서: `~/Desktop/gyeol-review/paid-01/PAID-PLAN.md`**(P-1 본문 마감 → P-2 남은 경우 → P-3 저장 · 발행 → P-4 화면 · U1 → P-5 약관 → P-6 서비스 상태 시험 → U2 → P-7 출시). 다음 단계는 이 표를 따른다.
-- S5-E 답 기다림(P-1): E e1(effort medium) 판정 · 상품별 effort 기본값(4종 · 기간 2종 따로) · 새 후보 검사 C33 · C34. 보고 `~/Desktop/gyeol-review/paid-01/S5-E.md`.
+- S5-E 답 기다림(P-1): ① E e1(effort medium) 판정 → effort 기본값(6종 medium / 4종 high · 기간 2종 medium / 그대로) ② 종합 C26 「이 사람」 4(r5 0) ③ 세운 C6 3 = 영역 말 「형제」(오탐?) ④ 세운 달 장 7/13 소제목 1개 ⑤ C33 · C34 후보로 둘지. 보고 `~/Desktop/gyeol-review/paid-01/S5-E.md`.
+- E(e1) 끝: 23:51~23:58, 종합 P4 $0.4751(입력 29,738 · 출력 41,567 중 생각 27,908 · 290초) · 세운 P2 2027 $0.1959(21,533 · 15,284 중 6,722 · 104초), complete 둘 · 차단 0 · 재시도 · 거절 0. high 대비 비용 −26.9% · −37.5%(지침 v6 · v9 → v10도 섞임).
 - E(e1) 실행: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round e1 --budget 1.6 --as-of 2026-12-02 --effort medium --book P4:C4 --product annual:P2:2027`(최악 $0.871 + $0.690 = $1.560). 보고 거들기 `s5c3-report.ts <회차> <폴더> --from c3`(재료 표 · 쓰인 근거 표 · 넘기는 줄 전후) · `recheck-all.ts S5-E --before <떠 둔 json>`.
 - (끝) S5-C3 답 기다림: ① 세운 P2 2027 · 대운 P4 판정 ② 뜻 줄 말 되풀이(C29 131 · 134 · 대운 C11) — 줄에서 궁위 뜻 빼기 / 「뚜렷함」 빼기 / C29 차단? ③ 대운 C2 7(d1 · d2를 해 장에 줄지) ④ 오탐 후보 C32 부정문 · C6 「형제와 곁의 동료」 · C22 「작고 확실한 돈」(v5 정재 달 풀이) ⑤ 해 볼 것 근거(기계 2/13 · 7/14) ⑥ 분량 ⑦ E(비용 시험, 노력 medium, 1권)로 갈지 — 시작 안 함.
 - C3(c3) 실행: `NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round c3 --budget 1.4 --as-of 2026-12-02 --product annual:P2:2027 --product major:P4`. 보고 거들기 `s5c-report.ts c3 S5-C3 annual:P2:2027 major:P4` · `s5c3-report.ts c3 S5-C3`(H1 재료 표 · 쓰인 근거 표) · `p5-preview.ts 2026-12-02 S5-C3`.
@@ -217,3 +219,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P5 C c1 (범위 paid-v1) | $1.6217 (커리어 P1 $0.6967 · 연애 P2 $0.6221 · 궁합 $0.3029, 세운 · 대운 안 부름) · 새 충전 뒤 누적 $3.2287 | $9.5322 | 단계 $5.39 · 전체 $25 |
 | P5 C2 c2 (범위 paid-v1) | $0.9222 (세운 $0.2296 · 대운 $0.2788 · 궁합 P2 받음 $0.4138) · 새 충전 뒤 누적 $4.1509 | $10.4544 | 단계 $3.48 · 전체 $25 |
 | P5 C3 c3 (범위 paid-v1) | $0.6587 (세운 P2 2027 $0.3134 · 대운 P4 $0.3453) · 새 충전 뒤 누적 $4.8096 | $11.1131 | 단계 $1.40 · 전체 $25 |
+| P-1 E e1 (범위 paid-v1, effort medium) | $0.6711 (종합 P4 $0.4751 · 세운 P2 2027 $0.1959) · 새 충전 뒤 누적 $5.4806 | $11.7842 | 단계 $1.60 · 전체 $25 |
