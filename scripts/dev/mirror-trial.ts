@@ -12,10 +12,11 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { assertEnvFileLocal, assertLocal, localSupabase, psql, readEnvFile, ROOT } from "./local";
+import { startTrialTools, TRIAL_TOOL_PATH } from "./mirror-trial-tools";
 import { prepareLocalDb } from "./v5-db";
 import { mirrorTrialCaddyfile } from "../../src/lib/mirror/trial";
 
-const APP_PORT = 3460, PROXY_PORT = 3461, USER = "gyeol";
+const APP_PORT = 3460, PROXY_PORT = 3461, TOOL_PORT = 3462, USER = "gyeol";
 const EXCLUDE = "realtime,storage-api,imgproxy,mailpit,studio,edge-runtime,logflare,vector,supavisor,postgres-meta";
 /** 시험 서버 프로세스에서 빈 값으로 덮는 변수: 유료 · 외부 호출 키(작가 · 알림 · 카카오 관리 · 메타 전환). */
 const BLANK = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY", "XAI_API_KEY", "LLM_API_KEY",
@@ -108,13 +109,15 @@ async function main() {
   run("pnpm", ["exec", "next", "start", "-p", String(APP_PORT), "-H", "127.0.0.1"], { ...base, NODE_ENV: "production", MIRROR_TRIAL_ORIGIN: origin, NODE_OPTIONS: `--import ${join(ROOT, "tools/p6d/toss-mock.mjs")}` }, "서버");
   for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://127.0.0.1:${APP_PORT}/start`, { redirect: "manual" })).status < 500) break; } catch { /* 아직 */ } await sleep(500); }
   console.log(`5/6 서버: 127.0.0.1:${APP_PORT}`);
+  // 단계 건너뛰기 도구(16.4): 앱 밖 작은 서버 — 프록시가 /__trial만 보낸다(배포 빌드에는 없다).
+  startTrialTools({ port: TOOL_PORT, app: `http://127.0.0.1:${APP_PORT}`, origin });
 
   // 6) 프록시: 주인 쪽만 기본 인증(비밀번호 1개, bcrypt 해시만 임시 파일에) — 친구 쪽 경로(MIRROR_TRIAL_OPEN_PATHS)는 비밀번호 없이(덕짱 5 답 2).
   //    서버가 낸 localhost 이동 주소는 터널 주소로 바꾼다.
   //    X-Forwarded-Proto는 http로 고정한다 — 터널이 넣은 https가 넘어가면 next start가 /@아이디 → /u/아이디 다시 쓰기를 https://localhost:포트로 보내 TLS 오류(500)가 난다.
   const password = randomBytes(9).toString("base64url");
   const hash = execFileSync("caddy", ["hash-password", "--plaintext", password], { encoding: "utf8" }).trim();
-  writeFileSync(join(tmp, "Caddyfile"), mirrorTrialCaddyfile({ port: PROXY_PORT, appPort: APP_PORT, user: USER, hash, origin }), { mode: 0o600 });
+  writeFileSync(join(tmp, "Caddyfile"), mirrorTrialCaddyfile({ port: PROXY_PORT, appPort: APP_PORT, tool: { port: TOOL_PORT, path: TRIAL_TOOL_PATH }, user: USER, hash, origin }), { mode: 0o600 });
   run("caddy", ["run", "--config", join(tmp, "Caddyfile"), "--adapter", "caddyfile"], { ...process.env, HOME: tmp, XDG_DATA_HOME: tmp, XDG_CONFIG_HOME: tmp }, "프록시");
   const auth = `Basic ${Buffer.from(`${USER}:${password}`).toString("base64")}`;
   let ok = false;
@@ -130,6 +133,7 @@ async function main() {
  문항 통계(운영자만 — 시험하는 분께 알리지 마세요)  ${origin}/dev/v5-login?as=ops&next=%2Fadmin%2Fmirror-items
    운영자 비밀번호  ${opsPassword}
  로그인 화면 위 「시험 서버예요」 칸에서 시험 계정을 고르세요(시험하는 분은 「새 계정으로 처음부터」).
+ 단계 건너뛰기 도구(가짜 친구 넣고 빼기)  ${origin}${TRIAL_TOOL_PATH}  (로그인한 폰에서)
  끄기: 이 창에서 Ctrl+C (맥이 잠자기에 들어가면 연결이 끊겨요)
 ────────────────────────────────────────`);
   await new Promise(() => { /* Ctrl+C까지 */ });

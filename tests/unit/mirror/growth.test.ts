@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fillParticles, galaxyParams, makeParticles } from "../../../src/lib/mirror/galaxy";
-import { CORE, DEMO_SKY, fillGrowth, gasCount, GROWTH_SHAPES, growthCross, growthDraw, growthGlowAlpha, growthPoint, growthStars, growthState, LADDER, ladderAt, makeGrowth, nextLabel, stageN, startLine } from "../../../src/lib/mirror/growth";
+import { CORE, fillGrowth, gasCount, GROWTH_SHAPES, growthCross, growthDraw, growthGlowAlpha, growthPoint, growthStars, growthState, LADDER, ladderAt, makeGrowth, stageN } from "../../../src/lib/mirror/growth";
 import { FRIEND_STAGES } from "../../../src/lib/mirror/measure";
 
 const SEEDS = [11, 2024, 77777, 123456789, 4242];
@@ -12,14 +12,6 @@ describe("즉시 보상 사다리 growth(seed, n) (15.1)", () => {
     expect(stageN(1)).toBe(17); expect(stageN(5)).toBe(85); expect(stageN(9)).toBe(85);
     // 하늘 단계 이름(측정 쪽)과 사다리 이름이 같다 — 「성단」은 없다.
     expect([...FRIEND_STAGES]).toEqual([...GROWTH_SHAPES]);
-  });
-  it("라운드 시작 줄 · 결과 「다음: …」", () => {
-    expect(startLine(0)).toBe("17개 답하면 별이 태어나요");
-    expect(startLine(17)).toBe("17개 더 답하면 별이 더 커져요");
-    expect(startLine(34)).toBe("17개 더 답하면 성운이 생겨요");
-    expect(startLine(40)).toBe("11개 더 답하면 성운이 생겨요");
-    expect(startLine(85)).toBeNull();
-    expect(nextLabel(34)).toBe("다음: 성운"); expect(nextLabel(68)).toBe("다음: 거대 은하"); expect(nextLabel(85)).toBeNull();
   });
   it("단계 값: 16까지 별 없음(b = 0) · 17에 별(b = 1) · 단계마다 0 → 1", () => {
     expect(growthState(16).b).toBe(0); expect(growthState(17).b).toBe(1);
@@ -63,9 +55,12 @@ describe("즉시 보상 사다리 growth(seed, n) (15.1)", () => {
     expect(growthCross(p, 16)).toBeNull(); expect(growthCross(p, 17)?.len).toBeCloseTo(0.7, 5); expect(growthCross(p, 34)?.len).toBeCloseTo(1, 5); expect(growthCross(p, 85)).toBeNull();
     expect(growthGlowAlpha(17)).toBe(0); expect(growthGlowAlpha(51)).toBeGreaterThan(0.3); expect(growthGlowAlpha(85)).toBe(1);
   });
-  it("데모 하늘은 만든 값 16개(별 · 큰 별 · 성운 14 + 은하 2), 답 수 = 단계 × 17", () => {
-    expect(DEMO_SKY.friends).toHaveLength(16);
-    expect(DEMO_SKY.friends.filter(f => f.stage <= 3)).toHaveLength(14);
-    for (const f of DEMO_SKY.friends) expect(f.answered).toBe(stageN(f.stage));
+  it("n = 0은 가운데 흰 점 하나(18.4 — 내 첫 문항이 뜨는 순간)", () => {
+    for (const seed of [1001, 1002, 1009]) {
+      const dots = growthStars(galaxyParams(seed), 0, 900);
+      expect(dots).toHaveLength(1);
+      expect(dots[0].css).toBe("rgb(255,255,255)");
+      expect(Math.hypot(dots[0].x, dots[0].y)).toBeLessThan(1e-9);
+    }
   });
 });

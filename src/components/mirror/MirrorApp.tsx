@@ -6,7 +6,6 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FACETS, MAIN_QUESTIONS, QUESTIONS } from "../../data/mirror/questions";
-import { DEMO_SKY, NEBULA_SPOT } from "../../lib/mirror/growth";
 import { inAppBrowser } from "../../lib/account/inAppBrowser";
 import { hiddenOrder, nameOf, selfOrder, selfScores, SELF_MAIN_COUNT, type Level } from "../../lib/mirror/measure";
 import type { CardState } from "../../lib/mirror/card";
@@ -30,7 +29,7 @@ type Picked = { stageName: string; agree: number | null; line: string | null };
 /** 진동(9.5): 안드로이드만 — 답 8 · 이정표 [12, 40, 18]. */
 const buzz = (p: number | number[]) => { try { if (/Android/i.test(navigator.userAgent)) navigator.vibrate?.(p); } catch { /* 없음 */ } };
 const FACET_INDEX = new Map<string, number>(FACETS.map((f, i) => [f.id, i]));
-/** 면 하나의 문항(9.2 면 완료 별 — 그 면 5문항을 다 답하면). */
+/** 면 하나의 문항(18.1 면 완료 불꽃 — 그 면 문항을 이번 답으로 다 답하면). */
 const FACET_QS = FACETS.map(f => QUESTIONS.filter(q => q.facet === f.id).map(q => q.id));
 const local = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* 저장소 없음 */ } } };
 
@@ -110,7 +109,9 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
     setAnswers(a => ({ ...a, [q.id]: level })); setBackN(b => Math.max(0, b - 1));
     buzz(8);
     const strong = level === 0 || level === 3, r = el.getBoundingClientRect();
-    sky.current?.emit(r.left + r.width / 2, r.top + r.height / 2, { strong, facet: FACET_INDEX.get(q.facet) ?? null, gold: hiddenMode });
+    // 면 하나를 이번 답으로 다 끝냄(18.1): 그 면 색 불꽃 하나가 핵으로 날아가 흡수된다(0.6초, 남는 별 없음). 85문항만(15문항은 금빛 알갱이).
+    const fi = FACET_INDEX.get(q.facet) ?? -1, faceDone = !hiddenMode && fi >= 0 && prev === undefined && FACET_QS[fi].every(id => next[id] !== undefined);
+    sky.current?.emit(r.left + r.width / 2, r.top + r.height / 2, { strong, facet: fi >= 0 ? fi : null, gold: hiddenMode, spark: faceDone });
     // 이정표(15.3): 알갱이가 닿을 때(0.42초) 1.4초 동안.
     if (!hiddenMode && !fixMode && after > before && MILESTONES[after]) {
       clearTimeout(mileTimer.current);
@@ -207,18 +208,12 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
   const skyPhase: SkyPhase = phase === "boot" || phase === "login" || phase === "profile" ? "dark"
     : phase === "light" || phase === "intro" ? "light" : phase === "quiz" || phase === "hidden" || phase === "refix" ? "build" : phase === "fix" ? "home" : phase === "words" || phase === "birth" ? "birth" : "home";
   const handle = member?.profile?.handle ?? "";
-  // 면 완료 별(9.2): 그 면 문항을 다 답한 면 번호(85 → 17개, 15까지 → 20개).
-  const facets = useMemo(() => FACET_QS.flatMap((ids, i) => ids.every(id => answers[id] !== undefined) ? [i] : []), [answers]);
   const hiddenCount = hidOrder.filter(q => answers[q.id] !== undefined).length;
-  // 화면별 하늘(9.1): 로그인 = 데모 하늘(떠다님), 가입 = 성운이 짙은 빈 자리(거의 멈춤), 그 밖은 내 은하.
-  const demo = phase === "login", nebula = phase === "profile";
   const liveCard: CardState = member?.card ?? { selfName: name || null, othersName: null, agreement: null, friends: 0 };
   return <div className={`${s.root} ${s.backed}`} data-mirror-phase={phase}>
-    <SkyCanvas ref={sky} mode={phase === "sky" || demo ? "sky" : "self"} phase={skyPhase}
-      center={demo ? { seed: DEMO_SKY.seed, halo: false } : nebula ? { seed: NEBULA_SPOT.seed, halo: false } : mySeed === null ? null : { seed: mySeed, halo: hiddenDone }}
-      answered={phase === "quiz" || phase === "intro" || phase === "light" ? Math.max(0, mainDone - (phase === "quiz" ? backN : 0)) : SELF_MAIN_COUNT} friends={demo ? DEMO_SKY.friends : skyFriends}
+    <SkyCanvas ref={sky} mode={phase === "sky" ? "sky" : "self"} phase={skyPhase} center={mySeed === null ? null : { seed: mySeed, halo: hiddenDone }}
+      answered={phase === "quiz" || phase === "intro" || phase === "light" ? Math.max(0, mainDone - (phase === "quiz" ? backN : 0)) : SELF_MAIN_COUNT} friends={skyFriends}
       onTap={phase === "sky" && !overlay && !sheet ? tapGalaxy : undefined} dim={sheet} band={phase === "words" ? "words" : null}
-      facets={phase === "sky" || nebula ? undefined : facets} drift={demo ? true : nebula ? "still" : undefined} centerN={nebula ? NEBULA_SPOT.n : undefined} nebulaOnly={nebula}
       coreGlow={phase === "hidden" ? hiddenCount / hidOrder.length : undefined} />
     {phase === "login" ? <LoginScreen next={appPath} /> : null}
     {phase === "profile" && member ? <SignupScreen session={member} onSaved={view => { apply(view); const p = phaseFor(view); setPhase(p === "intro" ? "light" : p); }} /> : null}

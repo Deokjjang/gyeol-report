@@ -63,8 +63,12 @@ export const MIRROR_TRIAL_OPEN_PATHS: readonly string[] = [
   // 친구 화면이 같이 부르는 것(배포 빌드에서 기록, 11-30): 공용 그림 · 아이콘 · 방문 퍼널 기록 · Vercel 분석 스크립트(Vercel 밖은 404). 401이면 브라우저가 비밀번호 창을 띄울 수 있다.
   "/brand/*", "/favicon.ico", "/icon.svg", "/apple-icon.png", "/api/funnel", "/_vercel/insights/*",
 ];
-/** 시험 서버 프록시 설정(scripts/dev/mirror-trial.ts가 임시 파일로 쓴다). hash = caddy hash-password 결과(bcrypt). */
-export function mirrorTrialCaddyfile(o: { port: number; appPort: number; user: string; hash: string; origin: string }): string {
+/**
+ * 시험 서버 프록시 설정(scripts/dev/mirror-trial.ts가 임시 파일로 쓴다). hash = caddy hash-password 결과(bcrypt).
+ * tool: 단계 건너뛰기 도구(16.4, scripts/dev의 작은 서버 — 앱 밖)의 포트 · 경로. 그 경로만 도구로 보낸다. 주인 쪽이라 기본 인증을 거친다.
+ * 경로는 스크립트가 넘긴다 — 앱 코드(src)에는 도구 주소조차 없다.
+ */
+export function mirrorTrialCaddyfile(o: { port: number; appPort: number; tool: { port: number; path: string }; user: string; hash: string; origin: string }): string {
   return `{
 \tadmin off
 \tauto_https off
@@ -76,9 +80,14 @@ http://:${o.port} {
 \tbasic_auth @owner {
 \t\t${o.user} ${o.hash}
 \t}
-\treverse_proxy 127.0.0.1:${o.appPort} {
-\t\theader_up X-Forwarded-Proto http
-\t\theader_down Location "^https?://(localhost|127\\.0\\.0\\.1):${o.appPort}" "${o.origin}"
+\thandle ${o.tool.path}* {
+\t\treverse_proxy 127.0.0.1:${o.tool.port}
+\t}
+\thandle {
+\t\treverse_proxy 127.0.0.1:${o.appPort} {
+\t\t\theader_up X-Forwarded-Proto http
+\t\t\theader_down Location "^https?://(localhost|127\\.0\\.0\\.1):${o.appPort}" "${o.origin}"
+\t\t}
 \t}
 }
 `;

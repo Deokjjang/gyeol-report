@@ -11,13 +11,13 @@ import { fillParticles, makeParticles, PALETTE, preGalaxy, projector, type Galax
 import { hash32, seededRandom } from "./hash";
 
 export const GROWTH_MAX = 85;
-/** 사다리(15.1 표): 라운드 끝 답 수 · 그때 모양 이름 · 큰 순간 · 연출 길이(ms) · 다음 모양 예고 말(라운드 시작 줄). */
+/** 사다리(15.1 표): 라운드 끝 답 수 · 그때 모양 이름 · 큰 순간 · 연출 길이(ms). 다음 단계 예고 글은 없다(18.3 — 보상은 연출이 말한다). */
 export const LADDER = [
-  { at: 17, shape: "별", moment: "bigbang", ms: 1200, verb: "별이 태어나요" },
-  { at: 34, shape: "큰 별", moment: "pulse", ms: 800, verb: "별이 더 커져요" },
-  { at: 51, shape: "성운", moment: "bloom", ms: 1000, verb: "성운이 생겨요" },
-  { at: 68, shape: "은하", moment: "arms", ms: 1000, verb: "은하가 생겨요" },
-  { at: 85, shape: "거대 은하", moment: "final", ms: 1400, verb: "거대 은하가 돼요" },
+  { at: 17, shape: "별", moment: "bigbang", ms: 1200 },
+  { at: 34, shape: "큰 별", moment: "pulse", ms: 800 },
+  { at: 51, shape: "성운", moment: "bloom", ms: 1000 },
+  { at: 68, shape: "은하", moment: "arms", ms: 1000 },
+  { at: 85, shape: "거대 은하", moment: "final", ms: 1400 },
 ] as const;
 export type LadderStep = typeof LADDER[number];
 export type Moment = LadderStep["moment"];
@@ -26,27 +26,6 @@ export const ladderAt = (n: number): LadderStep | null => LADDER.find(x => x.at 
 export const stageN = (stage: number): number => Math.max(0, Math.min(5, Math.round(stage))) * 17;
 /** 하늘 친구 은하 단계 이름(7.3 「별 · 성단 · 은하」를 대신함). 0은 아직 없음. */
 export const GROWTH_SHAPES = ["", ...LADDER.map(x => x.shape)] as const;
-/** 다음 모양까지(라운드 시작 줄 · 결과 화면 「다음: 성운」). 85 이상이면 null. */
-export function nextStep(n: number): { left: number; step: LadderStep } | null {
-  const step = LADDER.find(x => x.at > n);
-  return step ? { left: step.at - n, step } : null;
-}
-/** 라운드 시작 줄(15.1): 0 → 「17개 답하면 별이 태어나요」, 그 뒤 → 「17개 더 답하면 성운이 생겨요」(이어서 하기는 남은 수). */
-export function startLine(n: number): string | null {
-  const x = nextStep(n);
-  return x ? `${x.left}개 ${n > 0 ? "더 " : ""}답하면 ${x.step.verb}` : null;
-}
-/**
- * 데모 하늘(9.1 첫 화면 · 로그인): 고정 시드 나선 은하 하나 + 친구 몫 14개(별 · 큰 별 · 성운) + 작은 은하 2개 — 만든 값(실제 사용자 아님).
- */
-export const DEMO_SKY = {
-  seed: 20251203,
-  friends: Array.from({ length: 16 }, (_, i) => ({ key: `demo${i}`, seed: hash32(`demo-sky:${i}`), stage: i < 14 ? 1 + (i % 3) : 4 + (i - 14), group: i % 3, agree: 40 + ((i * 37) % 55), answered: (i < 14 ? 1 + (i % 3) : 4 + (i - 14)) * 17 })),
-} as const;
-/** 가입 화면 「성운이 짙은 빈 자리」(9.1): 별 심 없이 성운만(사다리 44). */
-export const NEBULA_SPOT = { seed: 20251204, n: 44 } as const;
-/** 결과 화면 「17개 더 답하기」 아래 작은 글자(15.1). */
-export const nextLabel = (n: number): string | null => { const x = nextStep(n); return x ? `다음: ${x.step.shape}` : null; };
 
 /** 단계 값(0~1): e 기운 · s 별 자람 · m 성운 · a 팔(은하) · g 거대 은하 · b 별 탄생(16.6~17 사이 0 → 1, 알갱이 → 별). */
 export type GrowthState = { n: number; e: number; s: number; m: number; a: number; g: number; b: number };
@@ -138,8 +117,9 @@ export function growthPoint(gp: GrowthParticles, i: number, st: GrowthState, gai
   const pr = gp.pcol[j], pg = gp.pcol[j + 1], pb = gp.pcol[j + 2];
   if (role < 0.5) {
     const k = 1 + 0.8 * s + 0.25 * m; qx *= k; qy *= k; qz *= k;
-    preA = b + (1 - b) * (pflag > 1.5 ? 0.3 + 0.6 * e : pflag > 0.5 ? 0.6 * e : 0.55 * e);
-    preS *= 1 + 0.5 * s + 0.2 * m; preB = (1 + 0.6 * s) * (1 - 0.3 * m) * (1 + boost);
+    // 흰 심(18.4): n = 0부터 또렷한 흰 점 하나(밝기 0.85 · 크기 1.6배) — 빅뱅(17)에 제 크기로.
+    preA = b + (1 - b) * (pflag > 1.5 ? 0.85 + 0.15 * e : pflag > 0.5 ? 0.6 * e : 0.55 * e);
+    preS *= (1 + 0.5 * s + 0.2 * m) * (pflag > 1.5 ? 1 + 0.6 * (1 - b) : 1); preB = (1 + 0.6 * s) * (1 - 0.3 * m) * (1 + boost);
   } else if (role < 1.5) {
     const kg = 2 - 1.85 * e, kn = 0.4 + 0.6 * m, k = kg + (kn - kg) * b; qx *= k; qy *= k; qz *= k;
     const grain = (0.5 + 0.4 * e) * smooth(0, 0.2, e) * (ord <= 0.25 ? 1 : 0) * (1 - b), neb = smooth(ord * 0.9, ord * 0.9 + 0.1, m) * b;

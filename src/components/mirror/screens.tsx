@@ -8,7 +8,6 @@ import { externalBrowserUrl, IN_APP_MENU_HINT, inAppBrowser, type InAppKind } fr
 import { WORDS } from "../../data/mirror/names";
 import type { Question } from "../../data/mirror/questions";
 import { levelOf, MBTI_TYPES, optionOrder, pickOf, wordOrder, type Level, type Mbti } from "../../lib/mirror/measure";
-import { startLine } from "../../lib/mirror/growth";
 import { handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "../../lib/mirror/profileRules";
 import { copyText, mirrorApi, type Member, type SessionView } from "./client";
 import { MIRROR_TRIAL_ACCOUNTS, onTrialHost } from "../../lib/mirror/trial";
@@ -90,10 +89,8 @@ export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/m
   const kakaoIcon = <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="currentColor"><path d="M12 3C6.5 3 2 6.5 2 10.8c0 2.7 1.8 5 4.5 6.5L5.4 21l4.4-2.5c.7.1 1.4.2 2.2.2 5.5 0 10-3.5 10-7.9S17.5 3 12 3Z" /></svg>;
   return <section className={cx(s.scene, s.loginScene)} data-mirror-screen="login"><div className={s.wrap}>
     <div className={s.loginMain}>
-      <div className={s.brandBlock}>
-        <div className={s.logoIn} data-sky-avoid><Wordmark size="lg" sweep /></div>
-        <p className={s.tagline} data-sky-avoid>나의 모든 결</p>
-      </div>
+      <div className={s.logoIn}><Wordmark size="lg" sweep /></div>
+      <p className={s.tagline}>나의 모든 결</p>
       <div className={s.auth}>
         {again ? <div className={s.authNote} role="status" data-handoff-relogin><p><b>로그인해서 이어 하기</b></p><p>이 브라우저로는 바로 이어지지 않았어요. 같은 계정으로 로그인하면 그대로 이어져요.</p></div> : null}
         {trial && trialMain ? <>
@@ -110,7 +107,7 @@ export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/m
         </div> : <button className={cx(s.btn2, s.google, s.press)} type="button" disabled={busy || trial} aria-disabled={trial || undefined} onClick={() => start("google")} data-login="google"><GoogleMark />Google로 시작하기</button>}
         {message ? <p className={s.error} role="status">{message}</p> : null}
         {extra}
-        {process.env.NODE_ENV === "development" ? <p className={s.fine} data-sky-avoid><a href={`/dev/v5-login?next=${encodeURIComponent(next)}`} data-dev-login>로컬 검수 계정으로 들어가기</a></p> : null}
+        {process.env.NODE_ENV === "development" ? <p className={s.fine}><a href={`/dev/v5-login?next=${encodeURIComponent(next)}`} data-dev-login>로컬 검수 계정으로 들어가기</a></p> : null}
       </div>
     </div>
     <Footer kind="full" />
@@ -342,14 +339,11 @@ export function FirstLight({ handle, onDone }: { handle: string; onDone: () => v
 /* ---------- 내 측정 시작 ---------- */
 /** kind "fix": 문항 버전이 바뀌어 지금 버전 답이 없는 질문만 다시(감사 F3). */
 export function IntroScreen({ kind, answered, onStart, count = 0 }: { kind: "main" | "hidden" | "fix"; answered: number; onStart: () => void; count?: number }) {
-  // 다음 모양 예고(15.1): 라운드 시작 화면에 한 줄 — 「17개 답하면 별이 태어나요」 · 이어서 하면 「5개 더 답하면 성운이 생겨요」.
-  const line = kind === "main" ? startLine(answered) : null;
   return <section className={s.scene} data-mirror-screen={kind === "fix" ? "fix" : "intro"}><div className={cx(s.wrap, s.intro)}>
     <div className={s.space} />
     <div className={s.textBlock}>
       <h1 className={s.qtitle}>{kind === "main" ? "나에 대한 질문 85개 · 약 11분" : kind === "fix" ? `바뀐 질문 ${count}개` : "나만 아는 나 · 15문항 · 약 2분"}</h1>
       <p className={s.sub}>둘 다 좋은 답이에요. 끌리는 쪽으로, 끌리는 만큼 누르세요.</p>
-      {line ? <p className={s.ladderLine} data-ladder-line>{line}</p> : null}
       <button className={cx(s.cta, s.press)} type="button" onClick={onStart} data-start>{answered > 0 ? "이어서 하기" : "시작"}</button>
     </div>
   </div></section>;

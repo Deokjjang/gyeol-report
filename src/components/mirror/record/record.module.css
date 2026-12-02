@@ -85,8 +85,8 @@
 /* E. 지도 · 유머 */
 .map { display: grid; gap: 8px; }
 .plane { position: relative; aspect-ratio: 1 / 1; max-width: 320px; width: 100%; justify-self: center; border: 1px solid var(--line); border-radius: var(--r-input); overflow: hidden; }
-.bandX { position: absolute; left: 40%; width: 20%; top: 0; bottom: 0; background: var(--line); }
-.bandY { position: absolute; top: 40%; height: 20%; left: 0; right: 0; background: var(--line); }
+.bandX { position: absolute; left: 41%; width: 18%; top: 0; bottom: 0; background: var(--line); }
+.bandY { position: absolute; top: 41%; height: 18%; left: 0; right: 0; background: var(--line); }
 .q { position: absolute; font-size: 13px; color: var(--mist); }
 .qLH { left: 12px; top: 8px; } .qHH { right: 12px; top: 8px; text-align: right; } .qLL { left: 12px; bottom: 8px; } .qHL { right: 12px; bottom: 8px; text-align: right; }
 .axis { margin: 0; display: grid; gap: 0; font-size: 13px; color: var(--faint); }

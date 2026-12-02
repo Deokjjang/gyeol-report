@@ -13,7 +13,7 @@ import s from "../mirror.module.css";
 
 export type SkyCanvasHandle = SkyHandle & Omit<FieldHandle, "settle"> & {
   /** 하늘 열기(먼 곳에서 1.6초 dolly-in, 친구 은하는 거리 순으로). */ open(): void;
-  /** 답 한 번의 빛 알갱이(9.2): 누른 점(화면 CSS px)에서 자라는 은하로. */ emit(x: number, y: number, o: { strong: boolean; facet?: number | null; gold?: boolean }): void;
+  /** 답 한 번의 빛 알갱이(9.2): 누른 점(화면 CSS px)에서 자라는 은하로. spark = 면 하나를 다 답함(18.1 — 면 색 불꽃 하나 0.6초). */ emit(x: number, y: number, o: { strong: boolean; facet?: number | null; gold?: boolean; spark?: boolean }): void;
   /** 단어 3개를 다 고름 — 별이 한 번 맥동(9.4). */ beat(): void;
   /** 날아가 박히기(15.4) — onText = 결과 글자를 띄울 때. 2D 대체는 예전 자리 잡기. */ embed(key: string, o: { fly: boolean; onText: () => void }): void;
   /** 박히기를 끝으로(탭). */ skipEmbed(): void;
@@ -25,7 +25,7 @@ type Props = {
   mode: "self" | "sky"; phase: SkyPhase; center: { seed: number; halo: boolean } | null; answered: number; total?: number;
   friends?: readonly SkyGalaxy[]; solo?: string | null; dim?: boolean; onTap?: (key: string) => void;
   /** 화면 띠(11.8 단어 · 11.9 친구 결과) — scene.ts BAND. */ band?: Band | null;
-} & Pick<SceneInput, "facets" | "drift" | "freeze" | "keepSky" | "centerN" | "centerAlpha" | "nebulaOnly" | "coreGlow">;
+} & Pick<SceneInput, "drift" | "freeze" | "keepSky" | "coreGlow">;
 
 const nextFrame = () => new Promise<void>(r => requestAnimationFrame(() => r()));
 export function webglAvailable(): boolean {
@@ -38,7 +38,7 @@ export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p
   const [mode, setMode] = useState<"pending" | "3d" | "2d">("pending"), [lost, setLost] = useState(false), [gen, setGen] = useState(0);
   const latest = useRef(p); latest.current = p;
   const input = (x: Props): SceneInput => ({ mode: x.mode, phase: x.phase, center: x.center, answered: x.answered, total: x.total ?? 85, friends: x.friends ?? [], solo: x.solo ?? null, dim: !!x.dim, band: x.band ?? null,
-    facets: x.facets, drift: x.drift, freeze: x.freeze, keepSky: x.keepSky, centerN: x.centerN, centerAlpha: x.centerAlpha, nebulaOnly: x.nebulaOnly, coreGlow: x.coreGlow });
+    drift: x.drift, freeze: x.freeze, keepSky: x.keepSky, coreGlow: x.coreGlow });
 
   useEffect(() => {
     let cancelled = false;
@@ -75,8 +75,7 @@ export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p
     return () => { cancelled = true; el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onRestored); scene.current?.dispose(); scene.current = null; };
   }, [gen]);
 
-  const facetKey = (p.facets ?? []).join(",");
-  useEffect(() => { scene.current?.set(input(p)); }, [p.mode, p.phase, p.center?.seed, p.center?.halo, p.answered, p.total, p.friends, p.solo, p.dim, p.band, facetKey, p.drift, p.freeze, p.keepSky, p.centerN, p.centerAlpha, p.nebulaOnly, p.coreGlow, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { scene.current?.set(input(p)); }, [p.mode, p.phase, p.center?.seed, p.center?.halo, p.answered, p.total, p.friends, p.solo, p.dim, p.band, p.drift, p.freeze, p.keepSky, p.coreGlow, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 금지 구역(7.4): 하늘 위 글자 · 버튼([data-sky-avoid], 보이는 것만)의 사각형을 장면에 준다 — 크기가 바뀔 때와 1초마다(글자가 바뀌어도 따라가게).
   useEffect(() => {

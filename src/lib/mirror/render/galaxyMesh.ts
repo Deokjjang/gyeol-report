@@ -18,7 +18,7 @@ export type Shared = { uTime: T.IUniform<number>; uPx: T.IUniform<number>; uDpr:
 /** 은하 하나의 값. */
 export type GalaxyUniforms = { uGather: T.IUniform<number>; uSpin: T.IUniform<number>; uOmega: T.IUniform<number>; uGain: T.IUniform<number>; uAlpha: T.IUniform<number>; uPulse: T.IUniform<number>; uStar: T.IUniform<number> };
 /** 사다리 값(growth.ts growthState): uGrow = (e 기운, s 별 자람, m 성운, a 팔), uGrow2 = (g 거대 은하, b 별 탄생, 큰 순간 밝기 더함). */
-export type GrowUniforms = GalaxyUniforms & { uGrow: T.IUniform<T.Vector4>; uGrow2: T.IUniform<T.Vector3>; /** 별 심 밝기 배율(가입 화면 성운 자리 = 0). */ uCore: T.IUniform<number> };
+export type GrowUniforms = GalaxyUniforms & { uGrow: T.IUniform<T.Vector4>; uGrow2: T.IUniform<T.Vector3> };
 
 /** 나선 한 바퀴 약 120초. */
 export const OMEGA = (Math.PI * 2) / 120;
@@ -70,7 +70,7 @@ void main() {
 export const GROW_VS = /* glsl */ `
 attribute vec3 aCloud; attribute vec3 aColor; attribute float aSize; attribute vec3 aMeta; attribute vec3 aPcol; attribute float aPsize; attribute vec3 aRole;
 uniform float uTime, uPx, uDpr, uTwinkle, uMotion, uSpin, uOmega, uGain, uAlpha, uPulse, uStar;
-uniform vec4 uGrow; uniform vec3 uGrow2; uniform float uCore;
+uniform vec4 uGrow; uniform vec3 uGrow2;
 varying vec3 vColor; varying float vAlpha;
 void main() {
   float e = uGrow.x, s = uGrow.y, m = uGrow.z, a = uGrow.w, g = uGrow2.x, b = uGrow2.y, boost = uGrow2.z;
@@ -78,8 +78,8 @@ void main() {
   vec3 q = aCloud; float preA = 1.0, preS = aPsize, preB = 1.0;
   if (role < 0.5) {
     q *= 1.0 + 0.8 * s + 0.25 * m;
-    preA = b + (1.0 - b) * (pf > 1.5 ? 0.3 + 0.6 * e : pf > 0.5 ? 0.6 * e : 0.55 * e);
-    preS *= 1.0 + 0.5 * s + 0.2 * m; preB = (1.0 + 0.6 * s) * (1.0 - 0.3 * m) * (1.0 + boost); preA *= uCore;
+    preA = b + (1.0 - b) * (pf > 1.5 ? 0.85 + 0.15 * e : pf > 0.5 ? 0.6 * e : 0.55 * e);
+    preS *= (1.0 + 0.5 * s + 0.2 * m) * (pf > 1.5 ? 1.0 + 0.6 * (1.0 - b) : 1.0); preB = (1.0 + 0.6 * s) * (1.0 - 0.3 * m) * (1.0 + boost);
   } else if (role < 1.5) {
     q *= mix(2.0 - 1.85 * e, 0.4 + 0.6 * m, b);
     float grain = (0.5 + 0.4 * e) * smoothstep(0.0, 0.2, e) * step(ord, 0.25) * (1.0 - b);
@@ -173,7 +173,7 @@ export class GalaxyMesh {
     const nl = Math.max(1, o.count), nd = dustCount(p, o.count, 5);
     this.L = makeGrowth(nl); this.D = makeGrowth(nd); this.draw = nl;
     this.u = { uGather: { value: 1 }, uSpin: { value: p.spin }, uOmega: { value: OMEGA * (p.kind === "elliptical" ? 0.3 : p.kind === "irregular" ? 0.5 : 1) }, uGain: { value: this.gainFor(nl) }, uAlpha: { value: 1 }, uPulse: { value: 0 }, uStar: { value: 0.018 },
-      uGrow: { value: new THREE.Vector4() }, uGrow2: { value: new THREE.Vector3() }, uCore: { value: 1 } };
+      uGrow: { value: new THREE.Vector4() }, uGrow2: { value: new THREE.Vector3() } };
     this.root = new THREE.Group(); this.orient = new THREE.Group(); this.root.add(this.orient);
     // 은하 좌표 → 세계: 기울기(x축) 다음 화면 회전각(z축). 원반 안 회전(spin)은 셰이더가 시간과 함께 건다.
     this.orient.rotation.set(0, 0, 0); this.orient.rotateZ(p.pa); this.orient.rotateX(p.tilt);

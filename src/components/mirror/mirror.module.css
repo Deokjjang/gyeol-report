@@ -8,7 +8,7 @@
  */
 .root {
   --ink: #000000; --surface: #0B0B0D; --line: rgba(255, 255, 255, 0.12);
-  --pearl: #F2F2F2; --mist: rgba(255, 255, 255, 0.62); --faint: rgba(255, 255, 255, 0.38);
+  --pearl: #F2F2F2; --mist: rgba(255, 255, 255, 0.62); --faint: rgba(255, 255, 255, 0.5);
   --r-card: 20px; --r-input: 16px; --r-btn: 999px; --side: 24px; --max: 440px;
   --kakao: #FEE500; --ok: #4D8DFF; --bad: #FF5C5C; --chip: rgba(11, 11, 13, 0.85);
   --font: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
@@ -57,7 +57,7 @@
 /* ---------- 버튼 ---------- */
 .cta { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 56px; flex: none; box-sizing: border-box; border: 0; border-radius: var(--r-btn); background: var(--pearl); color: var(--ink) !important; font-size: 17px; font-weight: 600; text-decoration: none; cursor: pointer; }
 .cta[disabled], .cta[aria-disabled="true"] { opacity: .38; cursor: default; }
-.btn2 { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; flex: none; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--chip); color: var(--pearl) !important; font-size: 15px; font-weight: 500; text-decoration: none; cursor: pointer; }
+.btn2 { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; flex: none; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-btn); background: transparent; color: var(--pearl) !important; font-size: 15px; font-weight: 500; text-decoration: none; cursor: pointer; }
 .btn2[disabled] { opacity: .38; cursor: default; }
 .root .link { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 16px; border: 0; background: transparent; color: var(--mist) !important; font-size: 15px; text-decoration: none; cursor: pointer; }
 .root .link[disabled] { opacity: .38; pointer-events: none; }
@@ -79,7 +79,7 @@
 .loginMain { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 0 48px; }
 .logoIn { animation: up 1.6s .2s var(--ease) both; }
 .tagline { margin: 16px 0 0; font-size: 15px; color: var(--mist); animation: up 1.2s .9s var(--ease) both; }
-.auth { margin-top: 148px; width: 100%; display: grid; gap: 8px; animation: up 1.1s 1.4s var(--ease) both; }
+.auth { margin-top: 56px; width: 100%; display: grid; gap: 8px; animation: up 1.1s 1.4s var(--ease) both; }
 .kakao { display: flex; align-items: center; justify-content: center; gap: 8px; height: 56px; border: 0; border-radius: var(--r-btn); background: var(--kakao); color: rgba(0, 0, 0, 0.85) !important; font-size: 17px; font-weight: 600; cursor: pointer; }
 .kakao svg { width: 20px; height: 20px; fill: rgba(0, 0, 0, 0.85); }
 .google svg { width: 18px; height: 18px; }
@@ -188,9 +188,8 @@ select.input { appearance: none; -webkit-appearance: none; }
 .engrave { margin: 0; font-size: 15px; letter-spacing: .04em; color: var(--mist); font-variant-numeric: tabular-nums; position: relative; top: 18vh; }
 .engrave span { display: inline-block; animation: up .5s var(--ease) both; }
 .intro { justify-content: flex-end; gap: 16px; }
-/* 첫 화면 · 상태 화면의 글자 묶음(13.5 · 9.1): 은하가 가운데 배경이라 표면색 바탕 한 판(.backed)으로 묶는다. */
+/* 첫 화면 · 상태 화면의 글자 묶음(13.5): 은하가 가운데 배경일 때 표면색 바탕 한 판(.backed)으로 묶는다. */
 .textBlock { display: flex; flex-direction: column; gap: 16px; }
-.brandBlock { display: flex; flex-direction: column; align-items: center; align-self: stretch; }
 .birth { justify-content: flex-end; align-items: center; text-align: center; gap: 8px; padding-bottom: 96px; }
 .gname { margin: 0; font-size: 28px; font-weight: 500; letter-spacing: -.02em; line-height: 1.4; text-wrap: balance; }
 .gname span { display: inline-block; white-space: pre; animation: up .6s var(--ease) both; }
@@ -228,17 +227,15 @@ select.input { appearance: none; -webkit-appearance: none; }
 /*
  * 13.5 글자 층 바탕(관계 · 17문항 · 단어): 별은 화면 가운데 배경(scene.ts BAND.back). 글자 묶음 뒤에 표면색(.85) 판을 화면 끝까지 깔아 별 · 배경 별빛과 떨어뜨린다.
  * 판의 위아래 24px는 흐리게 사라진다(별빛이 판 끝에서 딱 끊기지 않게). 칩 · 관계 줄은 원래 표면색 바탕이다.
+ * 문항 머리(.qhead)는 문항 화면에서만 — 가입 단계 점(같은 머리)은 은하가 없는 R3a 그대로(18.4).
  */
-.backed .qhead, .backed .qin, .backed .wordHead, .backed [data-friend-screen=closeness] .title, .backed .resultBlock, .backed .textBlock, .backed .brandBlock, .backed .signForm { position: relative; isolation: isolate; }
-.backed .qhead::before, .backed .qin::before, .backed .wordHead::before, .backed [data-friend-screen=closeness] .title::before, .backed .resultBlock::before, .backed .textBlock::before, .backed .brandBlock::before, .backed .signForm::before {
+.backed [data-mirror-screen=quiz] .qhead, .backed .qin, .backed .wordHead, .backed [data-friend-screen=closeness] .title, .backed .resultBlock, .backed .textBlock { position: relative; isolation: isolate; }
+.backed [data-mirror-screen=quiz] .qhead::before, .backed .qin::before, .backed .wordHead::before, .backed [data-friend-screen=closeness] .title::before, .backed .resultBlock::before, .backed .textBlock::before {
   content: ""; position: absolute; z-index: -1; inset: -24px calc(-1 * var(--side)); background: var(--chip); pointer-events: none;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent);
 }
-/* 이정표 · 라운드 시작 줄(15.1 · 15.3): 은하 앞이라 표면색 알약 바탕. */
+/* 이정표(15.3): 은하 앞이라 표면색 알약 바탕. */
 .backed .mileOn { width: fit-content; margin-inline: auto; padding: 2px 12px; border-radius: 999px; background: var(--chip); }
-.ladderLine { margin: 0; font-size: 15px; color: var(--pearl); }
-.nextHint { margin: 8px 0 0; font-size: 13px; color: var(--mist); text-align: center; }
-.moreWrap { display: grid; width: 100%; }
 /* 「여기 있어요」(15.4): 박힌 내 몫 아래 작은 글자(2초). */
 .here { position: fixed; z-index: 3; transform: translateX(-50%); margin: 0; padding: 2px 10px; border-radius: 999px; background: var(--chip); font-size: 13px; color: var(--pearl); pointer-events: none; animation: fadeIn .3s var(--ease) both; }
 .closeList { display: grid; gap: 8px; margin-top: 24px; }

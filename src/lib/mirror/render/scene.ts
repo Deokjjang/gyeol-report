@@ -33,30 +33,30 @@ export type SceneInput = {
   /** 가운데 은하(주인). 없으면 어둠만. */ center: { seed: number; halo: boolean } | null;
   answered: number; total: number;
   /** 친구 은하(도착 순서). */ friends: readonly SkyGalaxy[];
-  /** 이 은하만 화면 가운데 크게("center" = 가운데 은하). */ solo: string | null;
+  /** 이 은하만 화면 가운데 크게("center" = 가운데 은하, "none" = 은하 없이 먼 별만 — 친구 관계 고르기 18.4, 카메라는 가운데 은하 자리). */ solo: string | null;
   dim: boolean;
   /**
-   * 화면 띠(11.8 · 11.9 · REDESIGN-01 13.5): "words" = 내 측정 단어 3개 화면 — 내 은하가 화면 위 20% 띠 가운데에 0.6배 · 밝기 0.35로, 0.8초 뒤 나타난다(글자가 먼저).
-   * "back" = 친구 화면(관계 · 17문항 · 단어) — solo 은하(보낼 별)를 화면 세로 가운데(50%)에 0.8배 · 밝기 0.35로 글자 뒤 배경에 둔다(밝기는 0.5초 동안 1 → 0.35).
+   * 화면 띠(11.8 · 11.9 · REDESIGN-01 13.5 · 18.4): "words" = 내 측정 단어 3개 화면 — 내 은하가 화면 위 20% 띠 가운데에 0.6배 · 밝기 0.35로, 0.8초 뒤 나타난다(글자가 먼저).
+   * "back" = 친구 화면(관계 · 17문항 · 단어) — solo 은하(보낼 별)를 화면 세로 가운데(50%)에 0.8배 · 밝기 0.7로 글자 뒤 배경에 둔다(밝기는 0.5초 동안 1 → 0.7).
    * "result" = 친구 결과 — 주인 하늘 전체(내 은하 + 친구 은하)를 화면 위 45% 띠 안에 담는다(아래 55%는 글자 블록).
    */
   band?: Band | null;
-  /** 내 측정 면 완료(9.2): 끝낸 면 번호(0~19) — 은하 둘레에 그 면 색의 작은 별. */ facets?: readonly number[];
-  /** 데모 · 친구 첫 화면 하늘(9.1): 천천히 떠다님(초당 0.4°) + 시차. "still" = 거의 멈춘 떠다님(가입). */ drift?: boolean | "still";
+  /** 친구 첫 화면 하늘(9.1): 천천히 떠다님(초당 0.4°) + 시차. */ drift?: boolean;
   /** 설정 · 프로필 · 서재 · 오류(9.1): 0.6초 뒤 그리기를 멈추고 마지막 프레임 유지. */ freeze?: boolean;
   /** 친구 2라운드부터(15.2): 별을 가운데 배경에 두되 주인 하늘의 다른 은하도 그대로 보인다. */ keepSky?: boolean;
-  /** 가운데 은하 사다리 답 수 고정(가입 화면 성운 자리 = 44) · 밝기 배율 · 별 심 숨김. */ centerN?: number; centerAlpha?: number; nebulaOnly?: boolean;
   /** 15문항 진행(0~1, 9.3): 답마다 핵이 조금씩 밝아진다. */ coreGlow?: number;
 };
 export type Band = "words" | "back" | "result";
-/** 띠(화면 높이 비율): 단어 = 위 20%, 친구 배경 = 가운데 50%, 친구 결과 = 위 45%. 단어 띠 은하 = 크기 0.6배 · 밝기 0.35 · 0.8초 뒤(0.5초 동안) 나타남. */
+/** 띠(화면 높이 비율): 단어 = 위 20%, 친구 배경 = 가운데 50%(밝기 0.7 — 18.4 「늘 보임」), 친구 결과 = 가운데. 단어 띠 은하 = 크기 0.6배 · 밝기 0.35 · 0.8초 뒤(0.5초 동안) 나타남. */
 export const BAND = {
   words: { top: 0, bottom: 0.2, scale: 0.6, alpha: 0.35, delay: 0.8, fade: 0.5 },
-  back: { y: 0.5, scale: 0.8, alpha: 0.35, fade: 0.5 },
+  back: { y: 0.5, scale: 0.8, alpha: 0.7, fade: 0.5 },
   result: { y: 0.5, margin: 0.06 },
 } as const;
-/** 내 측정 중 은하(15.3): 화면 가운데 배경, 반지름 = 짧은 변의 BUILD_R, 평소 밝기 0.45 · 큰 순간 1.2초 동안 1.0. */
-const BUILD_R = 0.3, BUILD_ALPHA = 0.45, MOMENT_S = 1.2;
+/** 내 측정 중 은하(15.3 · 18.4): 화면 가운데 배경, 반지름 = 짧은 변의 BUILD_R, 평소 밝기 0.7(만들어지는 몫이 늘 보이게) · 큰 순간 1.2초 동안 1.0. */
+const BUILD_R = 0.3, BUILD_ALPHA = 0.7, MOMENT_S = 1.2;
+/** 면 완료 불꽃(18.1): 날아가는 시간(초) · 크기(px) — 남는 별 없이 핵에 흡수된다. */
+const SPARK_S = 0.6, SPARK_PX = 14;
 /** 큰 순간 길이(초, 15.1 표). */
 const MOMENT_MS: Record<Moment, number> = { bigbang: 1.2, pulse: 0.8, bloom: 1.0, arms: 1.0, final: 1.4 };
 export type ShotFrame = "card" | "preview" | "galaxy";
@@ -104,7 +104,7 @@ function crossesOf(p: GalaxyParams, n: number): CrossOf[] {
 }
 /** 사다리 답 수: 자라는 몫은 n, 그 밖은 단계 × 17. */
 const nOf = (g: SkyGalaxy) => g.n ?? stageN(g.stage);
-/** 면 완료 별 색(9.2): 면 색이 없으므로 은하 팔레트를 면 번호로 돌려 쓴다(선형). */
+/** 면 색(9.2 알갱이 · 18.1 불꽃): 면 색이 없으므로 은하 팔레트를 면 번호로 돌려 쓴다(선형). */
 const facetColor = (base: number, i: number): [number, number, number] => { const c = PALETTE[(base + i * 5) % 12]; return [Math.pow(c[0] / 255, 2.2), Math.pow(c[1] / 255, 2.2), Math.pow(c[2] / 255, 2.2)]; };
 /** 자라는 은하 하나의 상태(내 은하 또는 친구 몫): 보이는 n(0.3초 동안 따라감) · 흡수 대기 · 큰 순간 · 쌓인 회전. */
 type Grow = { key: string; shown: number; goal: number; target: number; queue: { at: number; n: number }[]; absorbs: number[]; moment: { kind: Moment; start: number } | null; spin: number; flash: number; beat: number };
@@ -137,8 +137,6 @@ export class SkyScene {
   private rings: Rings;
   /** 지금 자라는 은하(내 측정 = "me", 친구 흐름 = 그 몫의 key). */
   private grow: Grow = { key: "", shown: 0, goal: 0, target: 0, queue: [], absorbs: [], moment: null, spin: 0, flash: 0, beat: 0 };
-  /** 면 완료 별(9.2): 면 번호 → 켜진 시각(반짝임 0.6초, 처음부터 있던 것은 -1). */
-  private facetOn = new Map<number, number>();
   /** 날아가 박히기(15.4). */
   private embedAnim: { key: string; start: number; fly: boolean; impact: number; textAt: number; onText: (() => void) | null; S: T.Vector3; C: T.Vector3; r0k: number; hit: boolean; cut: boolean } | null = null;
   private freezeAt = -1;
@@ -260,17 +258,13 @@ export class SkyScene {
     const seed = input.center?.seed ?? null;
     if (seed !== this.meSeed) { this.me?.dispose(); this.me = null; this.meSeed = seed; if (seed !== null) this.buildMe(); }
     if (input.phase === "home") this.self.born = 1;
-    // 첫 화면 없이 바로 문항으로 들어와도(계정 「테스트 · 15문항」 = 처음 그릴 때부터 build) 내 은하가 켜진다.
-    if ((input.phase === "light" || input.phase === "home" || input.phase === "build") && this.self.light === 0) this.self.light = 0.0001;
-    if (input.phase === "light" && prev.phase === "dark") this.self.light = 0.0001;
+    // 기운이 보이는 때(18.4): 내 첫 문항이 뜨는 순간(build) 가운데 흰 점이 생긴다 — 첫 빛 · 시작 화면(light)은 이어서 하기(답 1개 이상)일 때만 그 n 모습.
+    //  첫 화면 없이 바로 문항으로 들어와도(계정 「테스트 · 15문항」 = 처음 그릴 때부터 build) 켜진다.
+    if ((input.phase === "build" || input.phase === "home" || (input.phase === "light" && input.answered > 0)) && this.self.light === 0) this.self.light = 0.0001;
     // 15번째(9.3): 핵에서 빛 고리 하나(1.0초).
     if (input.mode === "self" && input.center?.halo && prev.center && !prev.center.halo && this.frames > 0 && !this.reduce) this.rings.add({ at: [0, 0, 0], start: this.t, dur: 1.0, r0: 0.08 * ME_RADIUS, r1: 1.3 * ME_RADIUS, width: 0.035 * ME_RADIUS, col: [1.6, 1.1, 0.5] });
     this.syncFriends(input);
     this.syncGrow(input, prev);
-    // 면 완료 별: 새로 끝난 면만 반짝인다(다시 열면 연출 없이 그대로).
-    const facets = new Set(input.facets ?? []), live = input.mode === "self" && input.phase === "build" && this.frames > 0;
-    for (const i of facets) if (!this.facetOn.has(i)) this.facetOn.set(i, live ? this.t + (this.reduce ? 0 : FLY_S) : -1);
-    for (const i of [...this.facetOn.keys()]) if (!facets.has(i)) this.facetOn.delete(i);
     if (!input.freeze) this.freezeAt = -1;
     if ((prev.band ?? null) !== (input.band ?? null)) this.bandAt = this.t;
     if (this.embedAnim) return;
@@ -278,12 +272,12 @@ export class SkyScene {
     else if (prev.phase !== input.phase) this.reframe(0.8);
   }
   /**
-   * 자라는 은하의 답 수(15.1): 내 측정 = answered(가입 성운 자리는 centerN), 친구 흐름 = n을 가진 몫. 답이 늘면 알갱이가 닿는 0.42초 뒤 0.3초 동안 따라가고,
+   * 자라는 은하의 답 수(15.1): 내 측정 = answered, 친구 흐름 = n을 가진 몫. 답이 늘면 알갱이가 닿는 0.42초 뒤 0.3초 동안 따라가고,
    * 줄면(뒤로) 바로 줄며 알갱이가 흩어진다. 화면이 바뀌거나 다시 열면 연출 없이 그 n으로(9.2).
    */
   private syncGrow(input: SceneInput, prev: SceneInput) {
     const gf = input.mode === "sky" ? input.friends.find(f => f.n !== undefined) : undefined;
-    const key = input.mode === "self" ? "me" : gf?.key ?? "", target = input.mode === "self" ? input.centerN ?? input.answered : gf?.n ?? 0, G = this.grow;
+    const key = input.mode === "self" ? "me" : gf?.key ?? "", target = input.mode === "self" ? input.answered : gf?.n ?? 0, G = this.grow;
     if (key !== G.key) { Object.assign(G, { key, shown: target, goal: target, target, queue: [], absorbs: [], moment: null, flash: 0, beat: 0 }); return; }
     if (target === G.target) return;
     const live = this.frames > 0 && (input.mode === "self" ? input.phase === "build" && prev.phase === "build" : input.band === "back");
@@ -300,10 +294,11 @@ export class SkyScene {
     return f ? { ...this.drawPos(f), r: f.place.r } : null;
   }
   /**
-   * 답 한 번의 빛 알갱이(9.2 · 9.4): 누른 점(CSS px) → 자라는 은하. strong = 큰 동그라미(24개, 아니면 14개), facet = 면 번호(색), gold = 15문항(핵으로).
+   * 답 한 번의 빛 알갱이(9.2 · 9.4): 누른 점(CSS px) → 자라는 은하. strong = 큰 동그라미(24개, 아니면 14개), facet = 면 번호(색), gold = 15문항(핵으로),
+   * spark = 이 답으로 면 하나를 다 답함(18.1) — 면 색 불꽃 하나가 0.6초 동안 핵으로 날아가 흡수된다(남는 별 없음).
    * 품질 low는 절반, 동작 줄이기는 날지 않는다(밝기 · 입자 수만 0.2초). 입력은 막지 않는다 — 고리 버퍼라 빨리 눌러도 쌓여서 난다.
    */
-  emit(x: number, y: number, o: { strong: boolean; facet?: number | null; gold?: boolean }) {
+  emit(x: number, y: number, o: { strong: boolean; facet?: number | null; gold?: boolean; spark?: boolean }) {
     const at = this.growAt();
     if (!at || this.reduce) return;
     const n = Math.round((o.strong ? 24 : 14) * (this.tier === "low" ? 0.5 : 1)), cam = this.camera.position;
@@ -319,8 +314,14 @@ export class SkyScene {
       const r = (Math.random() * 6 + 2) / pxPerWorld;
       list.push({ from: [from[0] + (Math.random() - 0.5) * r * 3, from[1] + (Math.random() - 0.5) * r * 3, from[2]], to: [at.x + (Math.random() - 0.5) * at.r * 0.06, at.y + (Math.random() - 0.5) * at.r * 0.06, at.z], ctrl: [mx + nx * bend, my + ny * bend, at.z], at: this.t + Math.random() * FLY_JITTER, dur: FLY_S + (Math.random() - 0.5) * FLY_JITTER, size: (o.strong ? 3.4 : 2.6) * (0.7 + Math.random() * 0.6), col: c });
     }
+    if (o.spark && col) {
+      // 면 완료 불꽃(18.1): 알갱이보다 크고 밝은 한 점, 조금 더 크게 휘어 0.6초 — 핵에 닿으면 흡수(남는 별 없음).
+      const bend = (Math.random() < 0.5 ? -1 : 1) * 0.45 * span, mx = (from[0] + at.x) / 2, my = (from[1] + at.y) / 2, nx = -(at.y - from[1]) / (span || 1), ny = (at.x - from[0]) / (span || 1);
+      list.push({ from, to: [at.x, at.y, at.z], ctrl: [mx + nx * bend, my + ny * bend, at.z], at: this.t, dur: SPARK_S, size: SPARK_PX * (this.tier === "low" ? 0.8 : 1), col: col.map(c => c * 1.6) });
+    }
     this.flyers.shoot(list);
     this.grow.absorbs.push(this.t + FLY_S);
+    if (o.spark) this.grow.absorbs.push(this.t + SPARK_S);
   }
   /** 뒤로 가기(9.2): 알갱이가 은하에서 빠져나와 흩어진다(0.3초). */
   private scatter() {
@@ -443,7 +444,7 @@ export class SkyScene {
     const solo = I.solo, f = solo && solo !== "center" ? this.friends.get(solo) : null;
     if (f) return { x: f.place.x, y: f.place.y, z: f.place.z, s: (this.unit * 0.27 * k) / f.place.r, coreY: bandY ?? 0.42 };
     if (I.band === "result" || this.embedAnim) return this.resultFrame();
-    if (solo === "center") return { x: 0, y: 0, z: 0, s: (this.unit * 0.27 * k) / ME_RADIUS, coreY: bandY ?? 0.42 };
+    if (solo === "center" || solo === "none") return { x: 0, y: 0, z: 0, s: (this.unit * 0.27 * k) / ME_RADIUS, coreY: bandY ?? 0.42 };
     const focus = this.focusKey ? (this.focusKey === "me" ? null : this.friends.get(this.focusKey)) : null;
     if (this.focusKey === "me") return { x: 0, y: 0, z: 0, s: (this.unit * 0.21 * 2.2) / ME_RADIUS, coreY: 0.44 };
     // 기록 맨 위 내 은하 띠(8.3): 하늘을 열 때처럼 내 은하로 다가가, 지름 = 짧은 변의 STRIP_SIZE로 화면 위 띠(높이 STRIP_PX) 가운데에.
@@ -640,7 +641,7 @@ export class SkyScene {
     k.flash = Math.max(0, k.flash - dt / 0.42);
     k.halo += ((I.center?.halo ? 1 : I.mode === "self" ? I.coreGlow ?? 0 : 0) - k.halo) * Math.min(1, dt / 0.4);
     k.dim += ((I.dim ? 0.55 : 1) - k.dim) * Math.min(1, dt / 0.3);
-    k.field += ((I.mode === "self" && I.phase === "dark" && I.centerN === undefined ? 0.25 : 1) - k.field) * Math.min(1, dt / 0.8);
+    k.field += ((I.mode === "self" && I.phase === "dark" ? 0.25 : 1) - k.field) * Math.min(1, dt / 0.8);
     if (k.onBorn && k.birthStart) {
       k.born = Math.min(1, (this.t - k.birthStart) / k.birthDur);
       if (k.born >= 1) { const f = k.onBorn; k.onBorn = null; k.birthStart = 0; f(); }
@@ -703,7 +704,7 @@ export class SkyScene {
     this.placeCamera(this.camera, this.W, this.H, { x: c.x.x, y: c.y.x, z: c.z.x, s: Math.exp(c.s.x), coreY: c.coreY.x });
     // 떠다님(9.1): 보는 점을 중심으로 카메라가 천천히 돈다(가장 빠를 때 초당 0.4°) — 깊이가 다른 은하 · 별이 서로 어긋나 보인다(시차).
     if (I.drift && !this.still) {
-      const A = ((I.drift === "still" ? 1 : 5.7) * Math.PI) / 180, w = (2 * Math.PI) / 90, th = A * Math.sin(w * this.t), ph = A * 0.45 * Math.sin(w * 0.7 * this.t + 1);
+      const A = (5.7 * Math.PI) / 180, w = (2 * Math.PI) / 90, th = A * Math.sin(w * this.t), ph = A * 0.45 * Math.sin(w * 0.7 * this.t + 1);
       const cam = this.camera, D = cam.position.z - c.z.x, L = new this.THREE.Vector3(cam.position.x, cam.position.y, c.z.x);
       cam.position.set(L.x + D * Math.sin(th) * Math.cos(ph), L.y - D * Math.sin(ph), L.z + D * Math.cos(th) * Math.cos(ph)); cam.lookAt(L);
     }
@@ -721,30 +722,22 @@ export class SkyScene {
       if (!me.ready) me.fill(until);
       const grows = !sky && G.key === "me", meN = grows ? G.shown : 85, born = I.phase === "home" || sky ? 1 : k.born;
       me.setN(meN, grows ? boost : 0);
-      me.u.uCore.value = I.nebulaOnly ? 0 : 1;
       me.u.uPulse.value = Math.max(0, k.pulse) + (grows ? mPulse : 0);
       me.u.uSpin.value = me.params.spin + (grows ? spin : 0);
-      const hidden = I.mode === "self" && I.phase === "dark" && I.centerN === undefined;
+      const hidden = I.mode === "self" && I.phase === "dark";
       const soloOther = sky && I.solo && I.solo !== "center" && !I.keepSky;
       // 카메라가 지금 보는 거리보다 훨씬 가까운 은하는 흐리게(친구 은하로 다가가거나 돌아오는 중에 내 은하가 화면 한쪽에 거대하게 번지지 않게 — 친구 은하와 같은 규칙).
       const meNear = nearFade(this.camera.position.z, 0, this.shared.uPx.value / Math.exp(c.s.x));
-      // 내 측정 중(15.3): 가운데 배경 밝기 0.45, 큰 순간에만 1.2초 동안 1.0.
+      // 내 측정 중(15.3 · 18.4): 가운데 배경 밝기 0.7, 큰 순간에만 1.2초 동안 1.0.
       const back = I.mode === "self" && (I.phase === "build" || I.phase === "light") ? BUILD_ALPHA + (1 - BUILD_ALPHA) * this.momentEnv() : 1;
-      const lightK = I.mode === "self" ? (I.centerN !== undefined ? 1 : k.light) : 1;
-      me.u.uAlpha.value = (hidden || soloOther ? 0 : 1) * meNear * this.meDim * this.bandAlpha() * lightK * back * (I.keepSky && I.band === "back" ? 0.5 : 1) * (I.centerAlpha ?? 1) * (sky && this.openedAt >= 0 ? clamp01((this.t - this.openedAt) / 0.4) : 1) * me.progress;
+      const lightK = I.mode === "self" ? k.light : 1;
+      me.u.uAlpha.value = (hidden || soloOther ? 0 : 1) * meNear * this.meDim * this.bandAlpha() * lightK * back * (I.keepSky && I.band === "back" ? 0.5 : 1) * (sky && this.openedAt >= 0 ? clamp01((this.t - this.openedAt) / 0.4) : 1) * me.progress;
       const birthGlow = !sky && k.onBorn ? 1 + 1.5 * Math.sin(Math.PI * born) : 1;
       me.setGlow((grows ? glowK : 1) * birthGlow * me.u.uAlpha.value);
       me.setHaloAlpha(k.halo * me.u.uAlpha.value);
-      // 별 단계 십자(17~51) · 면 완료 별(9.2, 은하 둘레 반지름 1.25에 면 번호 순서로).
+      // 별 단계 십자(17~51). 은하 둘레 면 완료 별은 없다(18.1 — 하늘에는 내 은하와 친구 몫만).
       const ma = me.u.uAlpha.value;
-      if (ma > 0.002) {
-        if (!I.nebulaOnly) for (const x of crossesOf(me.params, meN)) crossList.push({ x: 0, y: 0, z: 0, size: x.size * ME_RADIUS, r: x.col[0] * x.gain * (1 + boost), g: x.col[1] * x.gain * (1 + boost), b: x.col[2] * x.gain * (1 + boost), period: x.period, alpha: ma * x.alpha, len: x.len });
-        if (I.mode === "self") for (const [i, t0] of this.facetOn) {
-          if (t0 > this.t) continue;
-          const a = -Math.PI / 2 + (i / 20) * Math.PI * 2, u = t0 < 0 ? 1 : (this.t - t0) / 0.6, sp = u < 1 ? Math.sin(Math.PI * u) : 0, col = facetColor(me.params.color, i);
-          crossList.push({ x: Math.cos(a) * 1.25 * ME_RADIUS, y: Math.sin(a) * 1.25 * ME_RADIUS, z: 0, size: (0.16 + 0.1 * sp) * ME_RADIUS, r: col[0] * (1 + 2.5 * sp), g: col[1] * (1 + 2.5 * sp), b: col[2] * (1 + 2.5 * sp), period: 0, alpha: Math.min(1, ma / BUILD_ALPHA) * 0.9, len: 0.45 + 0.55 * sp });
-        }
-      }
+      if (ma > 0.002) for (const x of crossesOf(me.params, meN)) crossList.push({ x: 0, y: 0, z: 0, size: x.size * ME_RADIUS, r: x.col[0] * x.gain * (1 + boost), g: x.col[1] * x.gain * (1 + boost), b: x.col[2] * x.gain * (1 + boost), period: x.period, alpha: ma * x.alpha, len: x.len });
     }
     // 친구 은하: 크기 · 깊이 전환(0.6초) → 세계 자리.
     for (const f of this.friends.values()) {

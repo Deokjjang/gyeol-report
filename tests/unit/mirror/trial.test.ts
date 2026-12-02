@@ -8,6 +8,13 @@ import { mirrorRootEnabled, mirrorRoutesEnabled } from "../../../src/lib/mirror/
 import { isPublicSameOrigin, publicRequestOrigin } from "../../../src/lib/account/origin";
 import { opsOriginAllowed, opsSameOrigin } from "../../../src/lib/ops/origin";
 import { proxy } from "../../../src/proxy";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { MAIN_QUESTIONS } from "../../../src/data/mirror/questions";
+import { seededRandom } from "../../../src/lib/mirror/hash";
+import type { Level } from "../../../src/lib/mirror/measure";
+import { tooFast } from "../../../src/lib/mirror/friend";
+import { FAKE_PREFIX, fakeFriends, TRIAL_PRESETS, TRIAL_TOOL_PATH } from "../../../scripts/dev/mirror-trial-tools";
 
 const LOCAL = "http://127.0.0.1:54321", PROD = "https://abcdefgh.supabase.co", TUNNEL = "https://quiet-river-1234.trycloudflare.com";
 const ON = { MIRROR_LOCAL_TRIAL: "1", NEXT_PUBLIC_SUPABASE_URL: LOCAL, MIRROR_TRIAL_ORIGIN: TUNNEL, NODE_ENV: "production" };
@@ -90,12 +97,43 @@ describe("시험 서버 비밀번호는 주인 쪽에만(덕짱 5 답 2)", () =>
       "/api/mirror/answer", "/api/mirror/share", "/api/mirror/handoff", "/api/mirror/friendx", "/api/account/x", "/auth/start", "/_next/image", "/u", "/api/funnelx", "/api/analytics/meta", "/favicon.ico.bak"]) expect(open(p)).toBe(false);
   });
   it("프록시 설정: 주인 쪽 매처에만 기본 인증, 이동 주소는 터널 주소로", () => {
-    const c = mirrorTrialCaddyfile({ port: 3461, appPort: 3460, user: "gyeol", hash: "$2a$14$x", origin: TUNNEL });
+    const c = mirrorTrialCaddyfile({ port: 3461, appPort: 3460, tool: { port: 3462, path: TRIAL_TOOL_PATH }, user: "gyeol", hash: "$2a$14$x", origin: TUNNEL });
     expect(c).toContain(`@owner not path ${MIRROR_TRIAL_OPEN_PATHS.join(" ")}`);
     expect(c).toMatch(/basic_auth @owner \{\n\t\tgyeol \$2a\$14\$x\n\t\}/);
     expect(c.match(/basic_auth/g)).toHaveLength(1);
     expect(c).toContain(`header_down Location "^https?://(localhost|127\\.0\\.0\\.1):3460" "${TUNNEL}"`);
     expect(c).toContain("bind 127.0.0.1");
+    // 단계 건너뛰기 도구(16.4): /__trial만 도구 서버로 · 나머지는 앱으로. 기본 인증은 그 앞(주인 쪽).
+    expect(c).toMatch(/\thandle \/__trial\* \{\n\t\treverse_proxy 127\.0\.0\.1:3462\n\t\}\n\thandle \{\n\t\treverse_proxy 127\.0\.0\.1:3460 \{/);
+    expect(c.indexOf("basic_auth")).toBeLessThan(c.indexOf("handle /__trial"));
+    expect(open(TRIAL_TOOL_PATH)).toBe(false); expect(open(`${TRIAL_TOOL_PATH}/api`)).toBe(false);
+  });
+});
+
+describe("단계 건너뛰기 도구(16.4) — 앱 밖(scripts/dev)에만", () => {
+  it("버튼 = 혼자 · 17 · 34 · 51 · 85 · 친구 3명 · 친구 9명(숫자 = 친구 1명의 답 수)", () => {
+    expect(TRIAL_PRESETS.map(p => p.label)).toEqual(["혼자", "17", "34", "51", "85", "친구 3명", "친구 9명"]);
+    expect(TRIAL_PRESETS.map(p => p.counts.length)).toEqual([0, 1, 1, 1, 1, 3, 9]);
+  });
+  it("가짜 친구: 표지 기기 해시 · 답 수 그대로 · 주인 답 근처 · 6초 간격(너무 빠른 세션 규칙 밖) · 시드는 서로 다르다", () => {
+    const self = new Map<string, Level>(MAIN_QUESTIONS.map((q, i) => [q.id, (i % 4) as Level]));
+    const list = fakeFriends({ ownerId: "00000000-0000-4000-8000-000000000001", ownerSeed: 12345, self, seeds: [777], counts: [17, 34, 51, 68, 85], now: Date.parse("2026-12-03T00:00:00Z"), rand: seededRandom(7) });
+    expect(list.map(s => s.answers.length)).toEqual([17, 34, 51, 68, 85]);
+    expect(list.map(s => s.rounds)).toEqual([1, 2, 3, 4, 5]);
+    for (const s of list) {
+      expect(s.device).toMatch(new RegExp(`^${FAKE_PREFIX}[0-9a-f]{58}$`));
+      expect(new Set(s.answers.map(a => a.questionId)).size).toBe(s.answers.length);
+      expect(s.answers.every((a, i) => i === 0 || a.at - s.answers[i - 1].at === 6000)).toBe(true);
+      expect(tooFast(s.answers.map(a => a.at))).toBe(false);
+      expect(s.words).toHaveLength(3); expect(s.end).toBeLessThan(Date.parse("2026-12-03T00:00:00Z"));
+    }
+    const near = list.flatMap(s => s.answers).filter(a => a.level !== null && Math.abs(a.level - self.get(a.questionId)!) <= 1).length / list.flatMap(s => s.answers).filter(a => a.level !== null).length;
+    expect(near).toBeGreaterThan(0.6);
+    expect(new Set([12345, 777, ...list.map(s => s.seed)]).size).toBe(7);
+  });
+  it("배포 빌드에 들어가는 코드(src)에는 도구가 없다", () => {
+    const files = (dir: string): string[] => readdirSync(dir).flatMap(n => { const p = join(dir, n); return statSync(p).isDirectory() ? files(p) : [p]; });
+    expect(files("src").filter(f => /__trial\b|mirror-trial-tools|fa4e00/.test(readFileSync(f, "utf8")))).toEqual([]);
   });
 });
 

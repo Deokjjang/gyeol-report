@@ -30,7 +30,7 @@ export const Sky = forwardRef<SkyHandle, Props>(function Sky({ phase, seed, answ
   const stars = useMemo<Dot[]>(() => growthStars(params, n, 1100), [params, n]);
   const haloDots = useMemo<Dot[]>(() => innerHalo(params), [params]);
   const field = useMemo(() => { const r = seededRandom(hash32("mirror-field")); return Array.from({ length: 260 }, () => ({ x: r(), y: r(), a: 0.15 + r() * 0.5, w: r() < 0.08 ? 1.2 : 0.7, tw: r() * 6.28 })); }, []);
-  const st = useRef({ phase, answered, total, halo, pulse: 0, born: phase === "home" ? 1 : 0, birthStart: 0, birthDur: 3600, onBorn: null as null | (() => void), haloA: halo ? 1 : 0, light: phase === "dark" ? 0 : 1, flash: 0, lastStage: Math.floor(answered / 17) });
+  const st = useRef({ phase, answered, total, halo, pulse: 0, born: phase === "home" ? 1 : 0, birthStart: 0, birthDur: 3600, onBorn: null as null | (() => void), haloA: halo ? 1 : 0, light: phase === "dark" || (phase === "light" && answered === 0) ? 0 : 1, flash: 0, lastStage: Math.floor(answered / 17) });
   const reduce = typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   useEffect(() => {
@@ -39,8 +39,9 @@ export const Sky = forwardRef<SkyHandle, Props>(function Sky({ phase, seed, answ
     if (stage === 1 && k.lastStage === 0 && phase === "build") k.flash = 1;
     Object.assign(k, { phase, answered, total, halo, lastStage: stage });
     if (phase === "home") k.born = 1;
-    // 어둠(첫 그림)에서 곧바로 은하가 있는 화면으로 오면(계정 → 15문항 · 바뀐 질문) 빛을 켠다 — 없으면 은하가 안 그려진다.
-    if ((phase === "light" || phase === "home" || phase === "build") && k.light === 0) k.light = 0.0001;
+    // 기운이 보이는 때(18.4, scene.ts와 같음): 내 첫 문항(build)에서 가운데 흰 점이 생긴다 — 첫 빛 · 시작 화면은 이어서 하기(답 1개 이상)일 때만.
+    //  어둠(첫 그림)에서 곧바로 은하가 있는 화면으로 와도(계정 → 15문항 · 바뀐 질문) 켜진다.
+    if ((phase === "build" || phase === "home" || (phase === "light" && answered > 0)) && k.light === 0) k.light = 0.0001;
   }, [phase, answered, total, halo]);
 
   useImperativeHandle(ref, () => ({
@@ -84,14 +85,17 @@ export const Sky = forwardRef<SkyHandle, Props>(function Sky({ phase, seed, answ
     };
     const drawGalaxy = (c: CanvasRenderingContext2D, k: typeof st.current, W: number, H: number, now: number) => {
       const cx = W / 2, cy = H * coreY(k.phase), unit = Math.min(W, H), born = k.phase === "home" ? 1 : k.born;
-      // 내 측정 중(15.3): 화면 가운데 배경 밝기 0.45. 탄생은 다가갔다가 돌아온다.
-      const back = k.phase === "build" || k.phase === "light" ? 0.45 : 1, spin = reduce ? 0 : now / 90000;
+      // 내 측정 중(15.3 · 18.4): 화면 가운데 배경 밝기 0.7. 탄생은 다가갔다가 돌아온다.
+      const back = k.phase === "build" || k.phase === "light" ? 0.7 : 1, spin = reduce ? 0 : now / 90000;
       const radius = unit * (k.phase === "home" ? 0.27 : k.phase === "birth" ? 0.3 + 0.12 * Math.sin(Math.PI * born) : 0.3) * (1 + Math.max(0, k.pulse) * 0.04);
-      const cs = Math.cos(spin), sn = Math.sin(spin);
+      const cs = Math.cos(spin), sn = Math.sin(spin), grain = n < 51 ? 1.5 : 1;
+      // 18.4: WebGL처럼 빛을 더해 그린다(겹칠수록 밝게) — 덮어 그리면 은하(68~85)의 가운데가 흐려진다. 점 크기는 SkyField(친구 하늘 2D)와 같은 배율.
+      c.globalCompositeOperation = "lighter";
       for (const p of stars) {
         c.globalAlpha = Math.min(1, p.alpha * back * k.light); c.fillStyle = p.css;
-        dot(c, cx + (p.x * cs - p.y * sn) * radius, cy + (p.x * sn + p.y * cs) * radius, p.size);
+        dot(c, cx + (p.x * cs - p.y * sn) * radius, cy + (p.x * sn + p.y * cs) * radius, p.size * grain);
       }
+      c.globalCompositeOperation = "source-over";
       paintGlow(c, params, { x: cx, y: cy, radius, alpha: growthGlowAlpha(n) * back * k.light });
       // 별 단계(17~51, 15.1): 흰 심 + 색 빛무리 + 회절 십자 — WebGL 십자(growthCross)와 같은 값.
       const x = growthCross(params, n);
