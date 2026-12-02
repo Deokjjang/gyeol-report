@@ -79,6 +79,11 @@ export const PAIN_LEAD_MAX = 2;
 /** G7: 「한쪽은 / 다른 쪽은」 — 책 전체 4번까지(궁합에서 누가 어느 쪽인지 흐리는 말). */
 export const ONE_SIDE = /(한쪽|다른 쪽)(은|이|도|에서는)/g;
 export const ONE_SIDE_MAX = 4;
+/** H3(S5-C2 답): 「앞달 / 앞 해」와 견주며 여는 문장(「앞달이 ~였다면」「앞 해의 ~과 달리」「지난달」) — 책 전체 2번까지. */
+export const PREV_FRAME = /^(앞\s?(달|해)|지난\s?(달|해))/;
+export const PREV_FRAME_MAX = 2;
+/** S5-C2 답 3-2: 달 · 해 장의 사실 문장(「1월 5일 절입부터 2월 4일 절입 전까지가 신축월」 · 「천간은 겁재, 지지 본기는 정인」)은 여는 장면 문구가 아니다. */
+export const UNIT_FACT = /(\d{1,2}월\s?\d{1,2}일|절입|천간|지지 본기|지지는|마지막 달|대운이 (시작|끝|바뀌))/;
 export type Section = { readonly chapter: number; readonly heading: string; readonly paragraphs: readonly string[] };
 /** 읽기본(근거 표시 지운 원고) → 장 · 절 단위 문단. */
 export function sectionsOf(readable: string): Section[] {
@@ -106,7 +111,7 @@ export function repeats(readable: string): Repeat[] {
   for (const s of secs) for (const p of s.paragraphs) for (const q of p.matchAll(/["“]([^"”]{2,40})["”]/g)) { const k = nospace(q[1]); if (k.length >= 4) (quotes.get(k) ?? quotes.set(k, new Set()).get(k)!).add(s.chapter); }
   for (const [k, chs] of quotes) if (chs.size >= 2) out.push({ kind: "장면", detail: `같은 대사 「${k}」`, chapters: [...chs] });
   // 여는 문장의 끝 틀(「~때가 있지 않나요」「~사람이 있어요」)은 (다)에서 세므로 떼고, 숫자 · 출처 이름이 든 조각은 장면이 아니라 근거라 뺀다.
-  const openings = secs.map(s => ({ ch: s.chapter, first: nospace((s.paragraphs[0].split(SENTENCE_SPLIT)[0] ?? "").replace(/(는|은|던|할|한)?\s?(때가|일이|사람이|장면이|순간이|때) 있(지 않나요|어요|습니다)[.?!]?$/, "")) }));
+  const openings = secs.map(s => ({ ch: s.chapter, first: nospace((s.paragraphs[0].split(SENTENCE_SPLIT).find(x => !UNIT_FACT.test(x)) ?? "").replace(/(는|은|던|할|한)?\s?(때가|일이|사람이|장면이|순간이|때) 있(지 않나요|어요|습니다)[.?!]?$/, "")) }));
   const NOT_SCENE = /\d|%|BTI|MB|명리|자미두수|스스로|친구들|대운|세운/;
   const seenPair = new Set<string>();
   for (let i = 0; i < openings.length; i++) for (let j = i + 1; j < openings.length; j++) {
@@ -129,12 +134,48 @@ export function repeats(readable: string): Repeat[] {
   if (pain.length > PAIN_LEAD_MAX) out.push({ kind: "말버릇", detail: `「아픈 ~ 하나」 ${pain.length}번(${PAIN_LEAD_MAX}번까지)`, chapters: [...new Set(pain)] });
   const side = body.flatMap(({ ch, p }) => [...p.matchAll(ONE_SIDE)].map(() => ch));
   if (side.length > ONE_SIDE_MAX) out.push({ kind: "누구 쪽", detail: `「한쪽은 / 다른 쪽은」 ${side.length}번(${ONE_SIDE_MAX}번까지)`, chapters: [...new Set(side)] });
+  // (바) H3: 「앞달 / 앞 해」로 여는 문장 — 책 전체 2번 넘게.
+  const prev = body.flatMap(({ ch, p }) => p.split(SENTENCE_SPLIT).filter(x => PREV_FRAME.test(x.trim())).map(() => ch));
+  if (prev.length > PREV_FRAME_MAX) out.push({ kind: "여는 틀", detail: `「앞달 / 앞 해」로 여는 문장 ${prev.length}번(${PREV_FRAME_MAX}번까지)`, chapters: [...new Set(prev)] });
   return out;
 }
 
+// ── H2 · C29 달 · 해 사이 같은 구절 ──────────────────────
+/** H2(S5-C2 답): 달 · 해 장 사이에 공백 뺀 8자 이상 같은 구절(날짜 · 숫자 조각은 뺀다). 목표 0 — 후보만. */
+export const SAME_PHRASE_MIN = 8;
+/** 사실 문장(UNIT_FACT — 날짜 · 절입 · 천간 · 지지 본기 십성 · 「~년의 마지막 달」 · 대운 시작 · 끝)은 카드 그대로 쓰는 줄이라 되풀이로 세지 않는다. */
+export function samePhrases(chapters: readonly { readonly n: number; readonly text: string }[]): { readonly a: number; readonly b: number; readonly phrase: string }[] {
+  const norm = (t: string) => t.split(SENTENCE_SPLIT).filter(x => !UNIT_FACT.test(x)).map(x => nospace(x.replace(/(\d{4}년\s?)?\d{1,2}월(\s?\d{1,2}일)?/g, " "))).filter(x => x.length >= SAME_PHRASE_MIN);
+  const grams = (ss: readonly string[]) => { const g = new Set<string>(); for (const x of ss) for (let i = 0; i + SAME_PHRASE_MIN <= x.length; i++) { const k = x.slice(i, i + SAME_PHRASE_MIN); if (!/\d/.test(k)) g.add(k); } return g; };
+  const cs = chapters.map(c => ({ n: c.n, ss: norm(c.text) })).map(c => ({ ...c, g: grams(c.ss) }));
+  const out: { a: number; b: number; phrase: string }[] = [];
+  for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
+    const seen = new Set<string>();
+    for (const x of cs[i].ss) {
+      let start = -1;
+      for (let p = 0; p + SAME_PHRASE_MIN <= x.length + 1; p++) {
+        const hit = p + SAME_PHRASE_MIN <= x.length && cs[j].g.has(x.slice(p, p + SAME_PHRASE_MIN));
+        if (hit && start < 0) start = p;
+        if (!hit && start >= 0) { const ph = x.slice(start, p - 1 + SAME_PHRASE_MIN); if (!seen.has(ph)) { seen.add(ph); out.push({ a: cs[i].n, b: cs[j].n, phrase: ph }); } start = -1; }
+      }
+    }
+  }
+  return out;
+}
+
+// ── H4 · C30 떠넘기는 말 / H5 · C31 근거 없는 생활 팁 / C32 합 · 충 좋다 · 나쁘다 ──
+/** H4: 해석을 독자에게 넘기는 말(「스스로 대 보세요」「어느 자리에 해당하는지」). */
+export const DELEGATE = /(스스로|직접|각자|혼자서?)\s?(대\s?(어\s?)?보|짚어\s?보|견주어\s?보|비춰\s?보|해석해\s?보|풀어\s?보)|(어디|어느 (자리|칸|쪽|영역))에 해당하는지/;
+/** H5: 누구에게나 맞는 생활 팁(일찍 자기 · 물 마시기 · 걷기 · 햇볕 …). 그 문장에 그 달 · 해 근거 말(BASIS_WORD)이 없으면 후보 — 책 전체 2개까지. */
+export const GENERIC_TIP = /(일찍 (자|잠|눕|일어나)|잠자리에 (일찍 )?(드|들)|(물|따뜻한 물|따뜻한 차)(을|를)? ?(한 잔|자주|충분히|많이|챙겨)|산책|걷기|(가볍게|천천히|매일|하루) ?걷|햇볕|햇빛|스트레칭|명상|반신욕|족욕|일기를|\d+분 (일찍|먼저|동안|씩))/;
+export const GENERIC_TIP_MAX = 2;
+export const BASIS_WORD = /(원국|연주|월주|일주|시주|천간|지지|천간합|육합|삼합|방합|원진|(?<![가-힣])(충|합|형|파)(이|은|을|과|으로)|비견|겁재|식신|상관|편재|정재|편관|정관|편인|정인|대운|주도|추진|밀어붙|지키|잃지 않|감정|상상|분위기|얻기|기회를 쫓|계획|걱정|미리 대비|신뢰|확인하고 믿|탐구|파고|섬세)/;
+/** 「합은 좋고 충은 나쁘다」식 단정 · 합 · 충으로 성격을 말함(꼭 지킬 것 — 시기 · 관계 근거로만). */
+export const REL_VALUE = /(?<![가-힣])(천간합|육합|삼합|방합|합|천간충|충|형|원진)(이|은|는|가|이라|이니|이라서)[^.?!]{0,16}(좋은 (달|해|일|운)|좋아요|좋습니다|나쁜|나빠|길한|흉|불길|위험|탈이)|(?<![가-힣])(천간합|육합|삼합|방합|충|원진)[^.?!]{0,20}(성격|기질|성향)/;
+
 // ── 작가 입력 검사(부르기 전, run.ts · 판독본) ─────────────
 export type InputFlag = { readonly id: "C24" | "C25" | "C6" | "C26" | "C27"; readonly path: string; readonly detail: string };
-const CARD_TEXT_KEYS = new Set(["meaning", "image", "good", "overuse", "scenes"]);
+const CARD_TEXT_KEYS = new Set(["meaning", "image", "good", "overuse", "scenes", "lines"]);
 /** 작가에게 가는 재료(JSON) 안 모든 글: C24 간지 조사 · F3 상대 시간 · 시각(C6) · 카드 글 C25(확실한 결 반대 — F2 뒤에는 0이어야 한다). */
 export function inputChecks(payload: unknown, fc: readonly FirmContra[]): InputFlag[] {
   const out: InputFlag[] = [];

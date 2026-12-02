@@ -25,6 +25,8 @@ export type ChapterPlan = {
   readonly judgements: readonly string[];
   /** 작가에게 주는 안내(표 · 시간 줄 등 사실 한 줄). */
   readonly notes: readonly string[];
+  /** H3(S5-C2 답): 달 · 해 장에서 고를 수 있는 여는 꼴(TIME_OPENERS 열쇠 — 그 장 재료가 있는 것만). 없으면 옛 안내(첫 장면 없이). */
+  readonly openers?: readonly string[];
 };
 export const CONSULT_AREAS: readonly Area[] = ["work", "money", "love", "rel", "mind"];
 export const CARD_CONSULT_MAX = 2;
@@ -204,15 +206,37 @@ const TIME_UNIT = /^(month|year)-/;
  */
 export const OPENERS: Readonly<Record<string, string>> = { 장면부터: "첫 문장이 바로 장면(「~사람이/상황이 있어요」 틀 없이)", 결론부터: "첫 문장이 이 장의 결론", 숫자부터: "첫 문장이 이 장의 값 하나", 대비부터: "첫 문장이 두 결의 대비" };
 const NUMBER_OK = new Set(["measure", "myeongri", "cross", "year", "dayun-current", "dayun-next"]);
+/**
+ * H3(S5-C2 답): 달 · 해 장(세운 month-* · 대운 year-*)의 여는 꼴 — 장면 · 결론 · 원국 관계 · 내 결 · 계절(자연 그림). 이웃한 달 · 해는 다른 꼴.
+ * 장면부터는 첫 장면 장소가 남아 있을 때만(장소 8곳 × 2장 — 다른 장과 함께 센다). 「{u}」는 달 · 해.
+ */
+export const TIME_OPENERS: Readonly<Record<string, string>> = {
+  "원국 관계부터": "첫 문장이 이 {u}의 원국 관계(원국의 어느 자리가 어떻게 움직이기 쉬운지)",
+  "내 결부터": "첫 문장이 내 결(이 {u}의 십성이 당신의 어느 결을 건드리는지)",
+  결론부터: "첫 문장이 이 {u}의 결론 한 문장",
+  장면부터: "첫 문장이 바로 장면(「~사람이/상황이 있어요」 틀 없이)",
+  계절부터: "첫 문장이 {u}의 그림 한 문장(그 뒤로는 그림을 더 쓰지 않는다)",
+};
 export function withScenePlaces(plan: readonly ChapterPlan[]): ChapterPlan[] {
-  const used = new Map<string, number>(), opened = new Map<string, number>();
-  let prev = "", prevOpen = "";
+  const used = new Map<string, number>(), opened = new Map<string, number>(), openedT = new Map<string, number>();
+  let prev = "", prevOpen = "", prevT = "", last = "";
   return plan.map(ch => {
     if (ch.id === "summary") return ch;
-    if (TIME_UNIT.test(ch.id)) return { ...ch, notes: [...ch.notes, `첫 장면 없이 이 ${ch.id.startsWith("month-") ? "달" : "해"}의 결부터 짧게 쓴다(장면은 「해 볼 것」 한 줄 안에서만).`] };
+    if (TIME_UNIT.test(ch.id) && !ch.openers?.length) return { ...ch, notes: [...ch.notes, `첫 장면 없이 이 ${ch.id.startsWith("month-") ? "달" : "해"}의 결부터 짧게 쓴다(장면은 「해 볼 것」 한 줄 안에서만).`] };
+    if (TIME_UNIT.test(ch.id)) {
+      const u = ch.id.startsWith("month-") ? "달" : "해";
+      const tag = SCENE_PLACES.find(t => (used.get(t) ?? 0) < SCENE_PLACE_MAX && t !== prev);
+      const allowed = ch.openers!.filter(o => TIME_OPENERS[o] && (o !== "장면부터" || tag));
+      const opener = [...allowed].sort((x, y) => (openedT.get(x) ?? 0) - (openedT.get(y) ?? 0)).find(o => o !== prevT && o !== last) ?? allowed[0] ?? "결론부터";
+      openedT.set(opener, (openedT.get(opener) ?? 0) + 1); prevT = opener; last = opener;
+      const openLine = `여는 꼴: ${opener} — ${TIME_OPENERS[opener].replaceAll("{u}", u)}.`;
+      if (opener !== "장면부터" || !tag) return { ...ch, notes: [...ch.notes, openLine, `첫 장면 없이 시작한다(장면은 「해 볼 것」 안에서만).`] };
+      used.set(tag, (used.get(tag) ?? 0) + 1); prev = tag;
+      return { ...ch, notes: [...ch.notes, openLine, `첫 장면 장소: ${tag} — 다른 장의 장면 · 대사 · 비유 명사를 다시 쓰지 않는다.`] };
+    }
     const allowed = Object.keys(OPENERS).filter(o => o !== "숫자부터" || NUMBER_OK.has(ch.id));
-    const opener = [...allowed].sort((x, y) => (opened.get(x) ?? 0) - (opened.get(y) ?? 0)).find(o => o !== prevOpen) ?? allowed[0];
-    opened.set(opener, (opened.get(opener) ?? 0) + 1); prevOpen = opener;
+    const opener = [...allowed].sort((x, y) => (opened.get(x) ?? 0) - (opened.get(y) ?? 0)).find(o => o !== prevOpen && o !== last) ?? allowed[0];
+    opened.set(opener, (opened.get(opener) ?? 0) + 1); prevOpen = opener; last = opener;
     const openLine = `여는 꼴: ${opener} — ${OPENERS[opener]}.`;
     const tag = [...(PLACE_PREF[ch.id] ?? []), ...SCENE_PLACES].find(t => (used.get(t) ?? 0) < SCENE_PLACE_MAX && t !== prev);
     if (!tag) return { ...ch, notes: [...ch.notes, openLine, "첫 장면 없이 시작한다(장소가 다 찼다)."] };

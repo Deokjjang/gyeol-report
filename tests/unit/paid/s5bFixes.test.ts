@@ -87,13 +87,16 @@ describe("F3 상대 시간 · 분 단위 시각 · 「기준일」", () => {
 });
 
 describe("F4 첫 장면 장소 · C23 되풀이", () => {
-  it("장마다 장소 하나, 같은 장소는 책 전체 2장까지, 이웃한 장은 다른 장소 · 달 · 해 장은 첫 장면 없이", () => {
+  it("장마다 장소 하나, 같은 장소는 책 전체 2장까지, 이웃한 장은 다른 장소 · 달 · 해 장은 여는 꼴이 장면부터일 때만 장소(H3)", () => {
     for (const b of books) {
       const tags = b.plan.map(c => c.notes.find(n => n.startsWith("첫 장면 장소: "))?.slice(9).split(" ")[0] ?? null);
       const count = new Map<string, number>(); for (const t of tags) if (t) count.set(t, (count.get(t) ?? 0) + 1);
       expect(Math.max(...count.values()), b.slug).toBeLessThanOrEqual(SCENE_PLACE_MAX);
       tags.forEach((t, i) => { if (t && i > 0) expect(t, `${b.slug} ${i}`).not.toBe(tags[i - 1]); });
-      b.plan.forEach((c, i) => { if (/^(month|year)-/.test(c.id)) expect(c.notes.some(n => n.startsWith("첫 장면 없이")), c.id).toBe(true); else if (c.id !== "summary") expect(tags[i], `${b.slug} ${c.id}`).not.toBeNull(); });
+      b.plan.forEach((c, i) => {
+        if (/^(month|year)-/.test(c.id)) { const scene = c.notes.some(n => n.startsWith("여는 꼴: 장면부터")); expect(Boolean(tags[i]), c.id).toBe(scene); expect(c.notes.some(n => n.startsWith("첫 장면 없이")), c.id).toBe(!scene); }
+        else if (c.id !== "summary") expect(tags[i], `${b.slug} ${c.id}`).not.toBeNull();
+      });
     }
   });
   it("C23: r5 꼴(같은 대사 두 장 · 「연료」 3번 넘게 · 「~사람이 있어요」로 여는 문장 4번 넘게)을 후보로", () => {
@@ -121,9 +124,9 @@ describe("run.ts 상품 갈래", () => {
     expect(() => parseProductSpec("annual:P2")).toThrow();
     expect(() => parseProductSpec("compat-love:P1:P9:A")).toThrow();
   });
-  it("C 다섯 권: 출력 한도(세운 · 대운 127K — C2 상한 답) · 가짜 원고 차단 갈래 0", () => {
+  it("C 다섯 권: 출력 한도(세운 · 대운 64K — S5-C2 답 3-4) · 가짜 원고 차단 갈래 0", () => {
     const c = books.slice(1);
-    expect(c.map(b => b.maxTokens)).toEqual([80_000, 80_000, 80_000, 127_000, 127_000]);
+    expect(c.map(b => b.maxTokens)).toEqual([80_000, 80_000, 80_000, 64_000, 64_000]);
     for (const b of c) { const r = checkBook(mockManuscript(b.plan), b.m, b.plan); expect({ s: b.slug, hard: r.hard, flags: r.flags.map(f => f.id) }).toEqual({ s: b.slug, hard: 0, flags: [] }); }
   });
   it("차단 갈래 = C8 · C14 · C21 · C24 · C25", () => expect(BLOCKING_IDS).toEqual(["C8", "C14", "C21", "C24", "C25"]));

@@ -4,6 +4,10 @@
  * 세운 해: 시험 회차는 2027 정미(S4-r4 답 Q4-1). 운영 계약 = 상품 설정 연도(annualProductYear(), S5-A 답 5). 두 체계 겹침은 해 단위만(Q4-4 — 자미 월운 엔진 없음).
  * 겹침 규칙(S5-A 보고 · S5-A 답 2 승인): 명리 세운 천간 · 지지(본기) 십성 묶음이 가리키는 영역과 자미 유년 명궁 · 유년 사화(록 · 권 · 과 · 기) 궁의 영역이 겹치는 영역.
  * S5-A 답 2: 화면 · 글에서 「확실한」이라는 말은 쓰지 않는다(확정 예언 금지) — 「두 체계가 같은 곳을 가리키는 해」, 작가에게는 「이 영역에 일이 생긴다」가 아니라 「두 체계가 이 영역을 함께 가리킨다」로 넘긴다(검사 C22).
+ * S5-C2 답(H1~H6): 달 · 해 카드에 「나에게 걸리는 것」 뜻 줄(lines) — 원국 관계(궁위 영역 × 관계 뜻, 일주 · 월주의 충 · 합 · 형 먼저) > 내 결(십성 묶음 × 측정 면의 뚜렷한 극) > 대운 겹침(같은 십성 · 전환) > 그림 한 문장.
+ *   같은 천간 십성이 두 번째인 달 · 해는 십성 풀이 글을 다시 넘기지 않고 피할 문장으로(H2). 달 · 해마다 여는 꼴 배정(H3, edit.ts TIME_OPENERS). 자미 대한 · 유년 카드에 궁 뜻 × 사화 뜻 줄(H4, 검수된 v5 궁 · 사화 한 줄).
+ *   해 볼 것은 그 달 · 해 근거 하나를 이어 쓴다 — 누구에게나 맞는 생활 팁(달 카드의 v5 월 행동 문장)은 넘기지 않는다(H5). 목표 글자 수는 주지 않는다(H6).
+ *   엔진 값(간지 · 십성 · 합충 · 대운 · 절입 · 명반)은 그대로 — 글에 넘기는 재료만 바꾼다.
  */
 import { loadKnowledge } from "@/lib/brief/knowledge";
 import { sajuYearAt } from "@/lib/brief/chart";
@@ -11,14 +15,19 @@ import { analyzeIncoming } from "@/lib/saju/detections/analyze";
 import { getAnnualPillar, getMonthlyPillars } from "@/lib/saju/detections/timeline";
 import type { Pillar, TenGod } from "@/lib/saju/types";
 import { annualFlow, decadalMutagens } from "@/lib/ziwei/horoscope";
-import { PALACE_NAMES, STAR_NAMES, type PalaceId } from "@/lib/ziwei/ids";
+import { PALACE_NAMES, STAR_NAMES, type MutagenId, type PalaceId } from "@/lib/ziwei/ids";
+import { loadZiweiKnowledge } from "@/lib/ziwei/knowledge";
+import { HIDDEN_STEMS } from "@/lib/saju/constants";
+import { getTenGod } from "@/lib/saju/tenGods";
+import type { EarthlyBranch, HeavenlyStem } from "@/lib/saju/types";
+import { FACET_TEXT, type FacetId } from "../measure/snapshot";
 import { assemblePerson, dayunDrafts, genderScenes, type PersonMaterial } from "../assemble";
 import type { Area, CardDraft, PaidCard } from "../cards/types";
 import { withScenePlaces, type ChapterPlan } from "../edit";
 import { loadPaidKnowledge } from "../knowledge";
 import type { PaidPerson } from "../people";
 import { dayunOf } from "../sheet";
-import { GROUP_GODS, TEN_GOD_KO } from "./common";
+import { GROUP_GODS, GROUP_KO, TEN_GOD_KO } from "./common";
 import { josa, withJosa } from "../josa";
 import { koDate } from "../textChecks";
 
@@ -41,12 +50,82 @@ function dayunCellOf(cyc: CycleLite | null, shift: CycleLite | undefined, prev: 
 }
 const SRC = { db: "engine(saju) + knowledge-v5/timeline + paid/knowledge(period)", version: "p5-v1" };
 
-type Incoming = { pillar: Pillar; tg: TenGod; btg: TenGod; rels: string[]; stage: string; gongmang: boolean };
+type Rel = { readonly kind: string; readonly positions: readonly string[] };
+type Incoming = { pillar: Pillar; tg: TenGod; btg: TenGod; rels: string[]; relList: Rel[]; stage: string; gongmang: boolean };
 function incoming(m: PersonMaterial, position: "annual" | "monthly", pillar: Pillar): Incoming {
   const r = analyzeIncoming(m.saju, position, pillar);
-  const rels = r.relations.map(x => `${x.members.filter(mm => mm.position !== position).map(mm => POS_KO[mm.position as string] ?? String(mm.position)).join("·")}와 ${REL_KO[x.kind] ?? x.kind}`);
-  return { pillar, tg: r.stemTenGod, btg: r.branchTenGod, rels: [...new Set(rels)], stage: String(r.twelveStage), gongmang: r.gongmang };
+  const relList = r.relations.map(x => ({ kind: String(x.kind), positions: x.members.filter(mm => mm.position !== position).map(mm => String(mm.position)) }));
+  const rels = relList.map(x => `${x.positions.map(p => POS_KO[p] ?? p).join("·")}와 ${REL_KO[x.kind] ?? x.kind}`);
+  const uniq = [...new Map(relList.map(x => [`${x.kind}:${x.positions.join(",")}`, x])).values()];
+  return { pillar, tg: r.stemTenGod, btg: r.branchTenGod, rels: [...new Set(rels)], relList: uniq, stage: String(r.twelveStage), gongmang: r.gongmang };
 }
+
+// ── H1(S5-C2 답): 달 · 해의 「나에게 걸리는 것」 뜻 줄 ───────────
+/** 궁위 영역(연 · 월 · 일 · 시주)과 관계 뜻 — 답 2장 H1 세부 그대로. 합 · 충은 좋다 · 나쁘다가 아니라 그 자리가 묶이는지 · 흔들리는지다. */
+const POS_AREA: Readonly<Record<string, string>> = { year: "집안 · 윗사람 · 바깥 평판", month: "일터 · 사회 · 형제", day: "나 · 배우자", hour: "자녀 · 후배 · 앞날" };
+const REL_MEANING: Readonly<Record<string, string>> = { STEM_HAP: "묶임 · 끌림", YUKHAP: "묶임 · 끌림", SAMHAP: "묶임 · 끌림", BANGHAP: "묶임 · 끌림", CHUNG: "흔들림 · 이동 · 바뀜", STEM_CHUNG: "흔들림 · 이동 · 바뀜", HYEONG: "마찰 · 조정", HAE: "서운함 · 틈", PA: "계획 어긋남", WONJIN: "미묘한 불편" };
+const KIND_RANK: Readonly<Record<string, number>> = { CHUNG: 0, STEM_CHUNG: 0, STEM_HAP: 1, YUKHAP: 1, SAMHAP: 1, BANGHAP: 1, HYEONG: 2, HAE: 3, PA: 4, WONJIN: 5 };
+const POS_RANK: Readonly<Record<string, number>> = { day: 0, month: 1, year: 2, hour: 3 };
+export const REL_LINES_MAX = 2;
+/**
+ * 원국 관계 줄: 일주 · 월주와의 충 · 합 · 형 먼저, 그다음 관계 종류 · 자리 순. 시간을 모르면 시주는 없다. 앞에서 REL_LINES_MAX개.
+ * 같은 무리 안에서는 앞 달 · 해에 이미 넘긴 줄(seen)을 뒤로 — 같은 줄이 여러 달에 가면 같은 문장이 되풀이되기 쉽다(H2).
+ */
+function relLines(rels: readonly Rel[], timeKnown: boolean, seen: Set<string>): string[] {
+  const keyOf = (r: Rel) => `${r.kind}:${r.positions.join(",")}`;
+  const rank = (r: Rel) => { const pr = Math.min(...r.positions.map(p => POS_RANK[p] ?? 9)), kr = KIND_RANK[r.kind] ?? 9; return [pr <= 1 && kr <= 2 ? 0 : 1, seen.has(keyOf(r)) ? 1 : 0, kr, pr]; };
+  const cmp = (a: number[], b: number[]) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3];
+  const picked = rels.filter(r => r.positions.length && (timeKnown || !r.positions.includes("hour"))).map(r => ({ r, k: rank(r) })).sort((a, b) => cmp(a.k, b.k)).slice(0, REL_LINES_MAX);
+  for (const { r } of picked) seen.add(keyOf(r));
+  return picked.map(({ r }) => { const rel = REL_KO[r.kind] ?? r.kind; return `원국 관계: ${r.positions.map(p => POS_KO[p]).join("·")}와 ${rel} — ${r.positions.map(p => `${withJosa(POS_KO[p], "은/는")} ${POS_AREA[p]} 자리`).join(", ")}, ${withJosa(rel, "은/는")} ${REL_MEANING[r.kind] ?? ""}`; });
+}
+/** 내 결: 십성 묶음 ↔ 측정 면(답 2장 H1 세부). */
+const GROUP_FACETS: Readonly<Record<string, readonly FacetId[]>> = { PEER: ["lead", "drive", "guard"], OUTPUT: ["emo", "imag", "mood"], WEALTH: ["gain", "guard", "plan"], OFFICER: ["worry", "plan", "trust"], RESOURCE: ["inq", "sense"] };
+/**
+ * 그 달 · 해 천간 십성(없으면 지지 본기) 묶음의 측정 면 가운데 스스로 답한 값이 가장 뚜렷한 극(가운데 40~59는 뺌).
+ * 같은 묶음이 다시 나오면 다음으로 뚜렷한 면으로 돌린다(같은 결 문장이 달마다 되풀이되지 않게 — H2와 함께).
+ */
+function grainPicker(m: PersonMaterial, unit: "달" | "해") {
+  const used = new Map<string, number>();
+  return (tg: TenGod, btg: TenGod): { line: string; facet: FacetId } | null => {
+    if (!m.measure) return null;
+    for (const [t, where] of [[tg, "천간"], [btg, "지지 본기"]] as const) {
+      const g = groupOf(t), cands = GROUP_FACETS[g].map(f => ({ f, s: m.measure!.facets[f].self })).filter(x => x.s && x.s.pole !== "mid").sort((a, b) => Math.abs(b.s!.pct - 50) - Math.abs(a.s!.pct - 50));
+      if (!cands.length) continue;
+      const n = used.get(g) ?? 0; used.set(g, n + 1);
+      const c = cands[n % cands.length];
+      return { facet: c.f, line: `내 결: 이 ${unit} ${where} ${TEN_GOD_KO[t]}(${GROUP_KO[g]}) × 스스로 답한 ${FACET_TEXT[c.f].name} — ${c.s!.pole === "+" ? FACET_TEXT[c.f].high : FACET_TEXT[c.f].low} 쪽이 뚜렷함` };
+    }
+    return null;
+  };
+}
+const ganjiTenGods = (dm: HeavenlyStem, ganji: string) => ({ tg: getTenGod(dm, ganji[0] as HeavenlyStem), btg: getTenGod(dm, HIDDEN_STEMS[ganji[1] as EarthlyBranch].find(h => h.kind === "MAIN")!.stem as HeavenlyStem) });
+/** 대운 겹침: 그 달 · 해 십성이 그때 대운과 같은 십성일 때(천간 · 지지 본기 어느 쪽이든). */
+function sameGodLine(unit: "달" | "해", tg: TenGod, btg: TenGod, dm: HeavenlyStem, dayunGanji: string): string | null {
+  const d = ganjiTenGods(dm, dayunGanji), hits = [["천간", tg], ["지지 본기", btg]].filter(([, t]) => t === d.tg || t === d.btg);
+  if (!hits.length) return null;
+  return `대운 겹침: 이 ${unit} ${hits.map(([w, t]) => `${w} ${TEN_GOD_KO[t]}`).join(" · ")}${josa(TEN_GOD_KO[hits[hits.length - 1][1]], "이/가")} 대운 ${GANJI_KO(dayunGanji)}(${TEN_GOD_KO[d.tg]} · ${TEN_GOD_KO[d.btg]})${josa(GANJI_KO(dayunGanji), "과/와")} 같은 십성 — 10년 흐름의 결이 이 ${unit}에 한 번 더 겹친다`;
+}
+const firstSentence = (t: string | undefined) => (t ?? "").split(/(?<=[.!?])\s+/)[0]?.trim() ?? "";
+/** H4: 자미 궁 뜻 · 사화 뜻(검수된 v5 한 줄 그대로 — zw:palace · zw:mutagen의 easyName · oneLiner). 사화 낱말은 답 2장 H4. */
+const MUT_WORD: Readonly<Record<string, string>> = { rok: "순조 · 재물", gwon: "힘 · 주도", gwa: "이름 · 평판", gi: "마음이 묶임 · 공들임" };
+function ziweiLines(head: string, palace: PalaceId, mutagens: readonly { mutagen: MutagenId; star: string; palace: PalaceId }[]): string[] {
+  const zk = loadZiweiKnowledge();
+  const pal = (id: PalaceId) => { const e = zk.palaces.get(id); return `${PALACE_NAMES[id].ko}(${e?.easyName ?? PALACE_NAMES[id].easy} — ${e?.oneLiner ?? ""})`; };
+  const mut = (id: MutagenId) => { const e = zk.mutagens.get(id); return `${MUT_KO[id]}(${MUT_WORD[id]} — ${e?.oneLiner ?? ""})`; };
+  return [`궁 뜻: ${head} ${pal(palace)}`, ...mutagens.map(x => `사화 → 궁: ${MUT_KO[x.mutagen]} ${STAR_NAMES[x.star as keyof typeof STAR_NAMES].ko} → ${PALACE_NAMES[x.palace].ko} — 궁 뜻 ${pal(x.palace)} × 사화 뜻 ${mut(x.mutagen)}`)];
+}
+/** 달 · 해 장 공통 지침(두 책 addendum 끝에 붙인다). */
+const UNIT_RULES = (u: "달" | "해") => `
+- ${u} 장의 재료는 카드 lines다: 원국 관계 > 내 결 > 대운 겹침 > 그림 순으로 무게를 둔다. 그림(계절 · 자연)은 한 문장까지만 쓰고, 십성 일반론으로 채우지 않는다. 줄 이름(「원국 관계:」「내 결:」)은 옮기지 않고 뜻을 문장으로 풀어 쓴다.
+- 원국 관계(합 · 충 · 형 · 해 · 파 · 원진)는 이 ${u}에 원국의 어느 자리(나 · 배우자 자리, 일터 · 사회 · 형제 등)가 묶이거나 흔들리기 쉬운지의 근거로만 쓴다. 합은 좋고 충은 나쁘다고 쓰지 않고, 성격을 말하는 근거로 쓰지 않는다.
+- 내 결은 이 ${u}의 십성이 당신의 그 결을 어떻게 건드리는지로 쓴다(예: 잃지 않게 지키는 결이 뚜렷한 사람에게 겁재 ${withJosa(u, "은/는")} 그 지키는 힘이 시험받는 때). 숫자(%)는 쓰지 않는다.
+- 해 볼 것은 그 ${u}의 근거(원국 관계 · 내 결 · 십성) 하나를 같은 문장 안에서 이어 쓴다. 일찍 자기 · 물 마시기 · 걷기 · 햇볕 쬐기처럼 누구에게나 맞는 생활 팁은 쓰지 않는다.
+- ${u === "달" ? "앞달과 견주는 문장(「앞달이 ~였다면」「앞달과 달리」)" : "앞 해와 견주는 문장(「앞 해가 ~였다면」「앞 해와 달리」)"}으로 열지 않는다(책 전체 2번까지). 여는 꼴은 장 notes대로.
+- notes에 「같은 십성」 줄이 있으면 그 십성 풀이는 앞 ${u}에서 이미 했다 — 그 줄의 문장 · 구절을 다시 쓰지 않고 이 ${u}의 원국 관계와 내 결 중심으로 쓴다.
+- 자미 카드 lines(궁 뜻 × 사화 뜻)는 줄마다 한 문장씩 「그 궁 뜻 × 사화 뜻」으로 풀어 쓴다(사건 단정 없이). 궁 이름만 늘어놓거나 「스스로 대 보세요」「어느 자리에 해당하는지 짚어 보세요」처럼 해석을 독자에게 넘기지 않는다.`;
+const UNIT_Q = (u: "달" | "해") => [`이 ${u}의 결은?(월주 · 간지 · 십성 · 날짜는 카드 그대로. 카드 lines의 원국 관계 · 내 결 · 대운 겹침으로 쓰고, 그림은 한 문장까지)`, `이 ${u}에 해 볼 것 한 가지는?(이 ${u}의 근거 — 원국 관계 · 내 결 · 십성 — 하나를 같은 문장 안에서 이어 쓴다. 누구에게나 맞는 생활 팁 없이, 날짜 · 결과 약속 없이)`];
+const openersOf = (lines: readonly string[]) => [...(lines.some(l => l.startsWith("원국 관계:")) ? ["원국 관계부터"] : []), ...(lines.some(l => l.startsWith("내 결:")) ? ["내 결부터"] : []), "결론부터", "장면부터", ...(lines.some(l => l.startsWith("그림")) ? ["계절부터"] : [])];
 function periodScenes(tg: TenGod, layer: "annual" | "major"): Partial<Record<Area, { text: string }[]>> {
   const pk = loadPaidKnowledge(), sup = pk.period.get(tg), out: Partial<Record<Area, { text: string }[]>> = {};
   for (const [d, list] of Object.entries(sup?.[layer].periodScenes ?? {})) { const a = DOMAIN_AREA[d]; if (a) out[a] = (list ?? []).filter(x => x.requires.relationship === "any" && x.requires.children === "any" && x.requires.job === "any").map(x => ({ text: x.text })).slice(0, 2); }
@@ -69,19 +148,33 @@ export function annualBook(person: PaidPerson, year: number, asOf: string, kv: s
   const bridge = getMonthlyPillars(year - 1)[11], months = getMonthlyPillars(year);
   const monthList = [{ m: bridge, idx: 0 }, ...months.map((mm, i) => ({ m: mm, idx: i + 1 }))];
   const ends = [...months.map(x => x.startKst), getMonthlyPillars(year + 1)[0].startKst];
+  // H1: 달마다 원국 관계 · 내 결 · 대운 겹침 · 계절 그림 한 문장(lines). H2: 같은 천간 십성이 두 번째인 달은 십성 풀이 글 없이(repeatOf · 피할 문장은 장 notes).
+  const dm = base.saju.pillars.day.stem as HeavenlyStem, timeKnown = base.time.precision === "exact";
+  const dyA = dayunOf(base, asOf), cycles = dyA.ok ? dyA.cycles : [];
+  const startOf = (c: (typeof cycles)[number], edge: "early" | "late") => Date.parse(c.startKst ?? (edge === "early" ? c.startRange!.earliestKst : c.startRange!.latestKst));
+  const grain = grainPicker(base, "달"), firstTg = new Map<string, { label: string; text: string }>(), relSeen = new Set<string>();
   const monthCards = monthList.map(({ m: mm, idx }) => {
     const inc = incoming(base, "monthly", mm.pillar), g = `${mm.pillar.stem}${mm.pillar.branch}`, gm = k.ganji.get(g), tpm = k.tenGodPeriod.get(inc.tg as never) as unknown as { month?: { meaning: string } } | undefined;
     const calM = Number(mm.startKst.slice(5, 7)), calY = Number(mm.startKst.slice(0, 4));
+    const label = `${calY !== year ? `${calY}년 ` : ""}${calM}월`, tgText = tpm?.month?.meaning ?? "", first = firstTg.get(inc.tg);
+    if (!first && tgText) firstTg.set(inc.tg, { label, text: tgText });
+    const cyc = [...cycles].reverse().find(c => startOf(c, "late") <= Date.parse(mm.startKst)) ?? null;
+    const shift = cycles.find(c => { const t = startOf(c, "early"); return t >= Date.parse(mm.startKst) && t < Date.parse(ends[idx]); }), prevC = shift ? cycles[cycles.indexOf(shift) - 1] ?? null : null;
+    const gr = grain(inc.tg, inc.btg), season = firstSentence(gm?.month.mood);
+    const lines = [...relLines(inc.relList, timeKnown, relSeen), ...(gr ? [gr.line] : []),
+      ...(shift ? [`대운 겹침: 이 달 안 ${shift.startKst ? koDate(shift.startKst) : `${koDate(shift.startRange!.earliestKst)}~${koDate(shift.startRange!.latestKst, false)} 사이`}에 ${prevC ? `${GANJI_KO(prevC.ganji)} 대운이 끝나고 ` : ""}${GANJI_KO(shift.ganji)} 대운이 시작한다 — 대운 전환 달`] : []),
+      ...(cyc ? [sameGodLine("달", inc.tg, inc.btg, dm, cyc.ganji)].filter((x): x is string => Boolean(x)) : []),
+      ...(season ? [`그림(계절, 한 문장까지): ${season}`] : [])];
     return pc({ lens: "myeongri", key: `p5:month:${idx}`, name: `${calY !== year ? `${calY}년 ` : ""}${calM}월 · ${GANJI_KO(g)}월(${TEN_GOD_KO[inc.tg]} · ${TEN_GOD_KO[inc.btg]})${idx === 0 ? ` — ${year - 1}년 ${GANJI_KO(`${getAnnualPillar(year - 1).stem}${getAnnualPillar(year - 1).branch}`)}년 마지막 달` : ""}`,
       where: `${koDate(mm.startKst)} 절입부터 ${koDate(ends[idx])} 절입 전까지 — 일간에게 천간 ${TEN_GOD_KO[inc.tg]}, 지지 본기 ${TEN_GOD_KO[inc.btg]}${inc.rels.length ? ` · 원국 ${inc.rels.join(" · ")}` : ""}`,
-      basis: { family: "wolun", index: idx, ganji: g, tenGod: inc.tg, branchTenGod: inc.btg, startKst: mm.startKst, endKst: ends[idx] }, tags: {}, strength: "medium", salience: 1, meaning: [gm?.month.mood, tpm?.month?.meaning].filter(Boolean).join(" "), image: null, good: gm?.month.action ? [gm.month.action] : [], overuse: [], scenes: {}, source: SRC }, `mo${idx}`);
+      basis: { family: "wolun", index: idx, ganji: g, tenGod: inc.tg, branchTenGod: inc.btg, startKst: mm.startKst, endKst: ends[idx], lines, grain: gr?.facet ?? null, ...(first ? { repeatOf: first.label, repeatText: first.text } : {}) }, tags: {}, strength: "medium", salience: 1, meaning: first ? "" : tgText, image: null, good: [], overuse: [], scenes: {}, source: SRC }, `mo${idx}`);
   });
   // 자미 유년(시간 앎만): 유년 명궁 · 유년 사화 궁. 글감(유년 사화 × 궁)은 없어 사실 줄만(Q4-5).
   let zwCard: PaidCard | null = null, sure: Area[] = [];
   if (base.ziwei) {
     const f = annualFlow(base.ziwei, year), life = base.ziwei.palaces.find(p => p.id === f.lifePalace)!;
     zwCard = pc({ lens: "ziwei", key: `p5:zwyear:${year}`, name: `${year} 유년: 유년 명궁 ${PALACE_NAMES[f.lifePalace].ko}`, where: `유년 명궁 ${PALACE_NAMES[f.lifePalace].ko}(${life.branch}) 주성 ${life.majors.map(s => STAR_NAMES[s].ko).join(" · ") || "없음"} · ${f.mutagens.map(x => `${MUT_KO[x.mutagen]} ${STAR_NAMES[x.star].ko} → ${PALACE_NAMES[x.palace].ko}`).join(" · ")}`,
-      basis: { family: "yunyeon", lifePalace: f.lifePalace, mutagens: f.mutagens }, tags: {}, strength: "medium", salience: 2, meaning: "", image: null, good: [], overuse: [], scenes: {}, source: { db: "engine(ziwei annualFlow)", version: "p5-v1" } }, "zy1");
+      basis: { family: "yunyeon", lifePalace: f.lifePalace, mutagens: f.mutagens, lines: ziweiLines("유년 명궁", f.lifePalace, f.mutagens) }, tags: {}, strength: "medium", salience: 2, meaning: "", image: null, good: [], overuse: [], scenes: {}, source: { db: "engine(ziwei annualFlow)", version: "p5-v1" } }, "zy1");
     const mArea = new Set([GROUP_AREA[groupOf(yi.tg)], GROUP_AREA[groupOf(yi.btg)]]);
     const zArea = new Set([PALACE_AREA[f.lifePalace], ...f.mutagens.map(x => PALACE_AREA[x.palace])].filter((x): x is Area => Boolean(x)));
     sure = [...mArea].filter(a => zArea.has(a));
@@ -95,12 +188,14 @@ export function annualBook(person: PaidPerson, year: number, asOf: string, kv: s
   const plan: ChapterPlan[] = [];
   let n = 1;
   plan.push({ n: n++, id: "summary", title: `한눈에 보는 ${year}년`, questions: [`한 줄로 말하면 ${year}년은 어떤 해인가?(\`[결론]\` 줄 하나만)`], parts: [refOf(yearCard)], judgements: [], notes: [] });
-  plan.push({ n: n++, id: "year", title: `${year}년의 결`, questions: ["올해 세운의 결은?(세운 카드 그대로)", ...(zwCard ? ["자미 유년은?(사실 줄만 — 유년 사화 × 궁 글감 없음)"] : []), "두 체계가 같은 곳을 가리키는 영역은?(notes 「두 체계」 줄 그대로 — 일이 생긴다고 쓰지 않음, 줄이 없으면 쓰지 않음)"], parts: [refOf(yearCard), ...(zwCard ? [refOf(zwCard)] : [])], judgements: [], notes: [sureLine, ...(zwCard ? ["사실: 자미 유년은 양력 해 간지 기준이라 1월~입춘 전은 명리 해와 다를 수 있다."] : [])] });
+  plan.push({ n: n++, id: "year", title: `${year}년의 결`, questions: ["올해 세운의 결은?(세운 카드 그대로)", ...(zwCard ? ["자미 유년은?(카드 lines의 궁 뜻 × 사화 뜻으로 줄마다 한 문장씩 — 유년 명궁은 이 해에 무게가 실리는 칸, 사건 단정 없이)"] : []), "두 체계가 같은 곳을 가리키는 영역은?(notes 「두 체계」 줄 그대로 — 일이 생긴다고 쓰지 않음, 줄이 없으면 쓰지 않음)"], parts: [refOf(yearCard), ...(zwCard ? [refOf(zwCard)] : [])], judgements: [], notes: [sureLine, ...(zwCard ? ["사실: 자미 유년은 양력 해 간지 기준이라 1월~입춘 전은 명리 해와 다를 수 있다."] : [])] });
   const areas = (Object.keys(yearCard.scenes) as Area[]).filter(a => yearCard.scenes[a]?.length);
   if (areas.length) plan.push({ n: n++, id: "consult-year", title: `${year}년 영역별 흐름`, questions: ["영역마다 올해 생기기 쉬운 장면과 해 볼 것은?(절 하나에 영역 하나, 날짜 · 사건 단정 없이)"], parts: areas.map(a => refOf(yearCard, a)), judgements: [], notes: ["근거 설명은 앞 장에서 끝났다. 장면과 행동만."] });
   const selfCards = keep.filter(c => c.lens === "measureSelf");
   if (selfCards.length) plan.push({ n: n++, id: "measure", title: `${year}년을 맞는 나의 방식`, questions: ["얻기 · 지키기 · 걱정으로 본 나는 이 해를 어떻게 맞나?"], parts: selfCards.map(c => refOf(c)), judgements: [], notes: ["다른 렌즈는 이 장에서 말하지 않는다."] });
-  for (const mc of monthCards) plan.push({ n: n++, id: `month-${String(mc.basis.index)}`, title: mc.name.replace(/\(.*$/, "").replace(/ — .*$/, ""), questions: ["이 달의 결은?(월주 · 십성 · 시작 날짜는 카드 그대로)", "이 달에 해 볼 것 한 가지는?(날짜 · 결과 약속 없이)"], parts: [refOf(mc)], judgements: [], notes: [`사실: 이 달은 ${koDate(String(mc.basis.startKst))}(절입)부터 ${koDate(String(mc.basis.endKst))} 절입 전까지(엔진).`] });
+  for (const mc of monthCards) plan.push({ n: n++, id: `month-${String(mc.basis.index)}`, title: mc.name.replace(/\(.*$/, "").replace(/ — .*$/, ""), questions: UNIT_Q("달"), parts: [refOf(mc)], judgements: [],
+    notes: [`사실: 이 달은 ${koDate(String(mc.basis.startKst))}(절입)부터 ${koDate(String(mc.basis.endKst))} 절입 전까지(엔진).`, ...(mc.basis.repeatOf ? [`같은 십성: 이 달 천간 ${TEN_GOD_KO[String(mc.basis.tenGod)]} 풀이는 ${String(mc.basis.repeatOf)}에 이미 넘겼다 — 피할 문장: 「${String(mc.basis.repeatText)}」`] : [])],
+    openers: openersOf(mc.basis.lines as string[]) });
   const table = monthCards.map(mc => ({ 달: mc.name.replace(/\(.*$/, ""), 시작: String(mc.basis.startKst).slice(0, 16).replace("T", " "), 월주: GANJI_KO(String(mc.basis.ganji)), 천간: TEN_GOD_KO[String(mc.basis.tenGod)], 지지: TEN_GOD_KO[String(mc.basis.branchTenGod)], 원국: mc.where.includes("원국") ? mc.where.split("원국 ")[1] : "—" }));
   const facts = ["| 달 | 시작(절입, KST) | 월주 | 천간 십성 | 지지 본기 십성 | 원국과 관계 |", "| --- | --- | --- | --- | --- | --- |", ...table.map(r => `| ${r.달} | ${r.시작} | ${r.월주} | ${r.천간} | ${r.지지} | ${r.원국} |`), "", `- ${yearCard.where}`, `- ${sureScreen}`];
   const addendum = `
@@ -108,7 +203,7 @@ export function annualBook(person: PaidPerson, year: number, asOf: string, kv: s
 - 「올해」는 ${year}년 ${GANJI_KO(yg)}년이다(입춘 기준). 달은 절입으로 나뉜다 — 달 장의 시작 · 끝 날짜와 월주는 notes · 카드 그대로 쓴다.
 - 사건 · 날짜를 확정하지 않는다(합격 · 이직 · 연애 시작 · 이별 · 사고 · 병). 「~하기 쉬운 달」「~할 일이 늘기 쉬운 때」처럼 결로 쓴다.
 - 「확실한」「확실히」라는 말은 쓰지 않는다(확정 예언 금지). 두 체계가 겹치는 영역은 해 단위에서만, notes 줄이 있을 때만 「두 체계가 같은 곳을 가리키는 해」「두 체계가 이 영역을 함께 가리킨다」로 쓴다. 「이 영역에 일이 생긴다」처럼 쓰지 않고, 달마다 붙이지 않는다.
-- 달 장은 짧게(그 달의 결 · 해 볼 것). 앞달과 같은 말을 되풀이하지 말고 앞달과 달라지는 점을 쓴다.`;
+${UNIT_RULES("달")}`;
   return { product: "annual_fortune", m, plan: withScenePlaces(plan), addendum, facts, table };
 }
 
@@ -124,13 +219,23 @@ export function majorBook(person: PaidPerson, asOf: string, kv: string): Timelin
   const keep = base.cards.filter(c => c.basis.family === "dayMaster" || c.basis.family === "dayPillar" || (c.lens === "mbti" && !c.key.includes(":")));
   const years = Array.from({ length: 14 }, (_, i) => thisYear - 3 + i);
   const cycleOf = (y: number) => dy.cycles.find(c => c.startYear <= y && y <= c.endYear) ?? null;
+  // H1 · H2: 해마다 원국 관계 · 내 결 · 대운 겹침 · 자연 그림 한 문장(lines). 같은 천간 십성이 두 번째인 해는 십성 풀이 글 없이.
+  const dm = base.saju.pillars.day.stem as HeavenlyStem, timeKnown = base.time.precision === "exact";
+  const grain = grainPicker(base, "해"), firstTg = new Map<string, { label: string; text: string }>(), relSeen = new Set<string>();
   const yearCards = years.map((y, i) => {
     const p = getAnnualPillar(y), inc = incoming(base, "annual", p), g = `${p.stem}${p.branch}`, gk = k.ganji.get(g), cyc = cycleOf(y), shift = dy.cycles.find(c => c.startYear === y);
     const prev = shift ? dy.cycles[dy.cycles.indexOf(shift) - 1] ?? null : null, dayunCell = dayunCellOf(cyc, shift, prev);
     const tp = k.tenGodPeriod.get(inc.tg as never) as unknown as { year: { meaning: string } } | undefined;
+    const tgText = tp?.year.meaning ?? "", first = firstTg.get(inc.tg);
+    if (!first && tgText) firstTg.set(inc.tg, { label: `${y}년`, text: tgText });
+    const gr = grain(inc.tg, inc.btg), picture = firstSentence(gk?.year.mood);
+    const lines = [...relLines(inc.relList, timeKnown, relSeen), ...(gr ? [gr.line] : []),
+      ...(shift ? [`대운 겹침: 대운 전환 해 — ${shift.startKst ? koDate(shift.startKst) : `${koDate(shift.startRange!.earliestKst)}~${koDate(shift.startRange!.latestKst, false)} 사이`}에 ${prev ? `${GANJI_KO(prev.ganji)} 대운이 끝나고 ` : ""}${GANJI_KO(shift.ganji)} 대운이 시작한다`] : []),
+      ...[...new Set([prev?.ganji, cyc?.ganji].filter((x): x is string => Boolean(x)))].map(gz => sameGodLine("해", inc.tg, inc.btg, dm, gz)).filter((x): x is string => Boolean(x)),
+      ...(picture ? [`그림(자연, 한 문장까지): ${picture}`] : [])];
     return pc({ lens: "myeongri", key: `p5:y:${y}`, name: `${y} ${GANJI_KO(g)}년(${TEN_GOD_KO[inc.tg]} · ${TEN_GOD_KO[inc.btg]})${y === thisYear ? " — 올해" : ""}`,
       where: `${y}년 세운 ${GANJI_KO(g)} — 일간에게 천간 ${TEN_GOD_KO[inc.tg]}, 지지 본기 ${TEN_GOD_KO[inc.btg]} · 대운 ${dayunCell}${shift ? ` · 이 해 ${shift.startKst ? koDate(shift.startKst) : `${koDate(shift.startRange!.earliestKst)}~${koDate(shift.startRange!.latestKst, false)}`}에 대운 ${GANJI_KO(shift.ganji)} 시작` : ""}${inc.rels.length ? ` · 원국 ${inc.rels.join(" · ")}` : ""}`,
-      basis: { family: "seun", year: y, ganji: g, tenGod: inc.tg, branchTenGod: inc.btg, dayun: cyc?.ganji ?? null, shift: shift?.ganji ?? null, dayunCell }, tags: {}, strength: "medium", salience: 1, meaning: [gk?.year.mood?.split(/(?<=[.!?])\s+/)[0], tp?.year.meaning?.split(/(?<=[.!?])\s+/)[0]].filter(Boolean).join(" "), image: null, good: gk?.year.keywords ?? [], overuse: [], scenes: {}, source: SRC }, `y${i + 1}`);
+      basis: { family: "seun", year: y, ganji: g, tenGod: inc.tg, branchTenGod: inc.btg, dayun: cyc?.ganji ?? null, shift: shift?.ganji ?? null, dayunCell, lines, grain: gr?.facet ?? null, ...(first ? { repeatOf: first.label, repeatText: first.text } : {}) }, tags: {}, strength: "medium", salience: 1, meaning: first ? "" : tgText, image: null, good: gk?.year.keywords ?? [], overuse: [], scenes: {}, source: SRC }, `y${i + 1}`);
   });
   // 자미 대한(시간 앎만): 지금 · 다음 대한 궁 · 주성 · 대한 사화. 대한 글감은 없어 사실 줄만(Q4-5).
   const zw: PaidCard[] = [];
@@ -140,7 +245,7 @@ export function majorBook(person: PaidPerson, asOf: string, kv: string): Timelin
       const d = base.ziwei.decadals.find(x => x.index === i); if (!d) continue;
       const pal = base.ziwei.palaces.find(p => p.id === d.palace)!, muts = decadalMutagens(base.ziwei, d);
       zw.push(pc({ lens: "ziwei", key: `p5:decadal:${i}`, name: `${role} 대한: ${PALACE_NAMES[d.palace].ko}`, where: `${role} 대한 ${PALACE_NAMES[d.palace].ko}(${d.branch}) 주성 ${pal.majors.map(s => STAR_NAMES[s].ko).join(" · ") || "없음"} · 대한 사화 ${muts.map(x => `${MUT_KO[x.mutagen]} ${STAR_NAMES[x.star].ko} → ${PALACE_NAMES[x.palace].ko}`).join(" · ")}`,
-        basis: { family: "decadal", index: i, palace: d.palace }, tags: {}, strength: "medium", salience: 1.5, meaning: "", image: null, good: [], overuse: [], scenes: {}, source: { db: "engine(ziwei decadals · decadalMutagens)", version: "p5-v1" } }, `zd${zw.length + 1}`));
+        basis: { family: "decadal", index: i, palace: d.palace, lines: ziweiLines(`${role} 대한 궁`, d.palace, muts) }, tags: {}, strength: "medium", salience: 1.5, meaning: "", image: null, good: [], overuse: [], scenes: {}, source: { db: "engine(ziwei decadals · decadalMutagens)", version: "p5-v1" } }, `zd${zw.length + 1}`));
     }
   }
   const cards = [...keep, cur, ...(next ? [next] : []), ...zw, ...yearCards];
@@ -153,8 +258,10 @@ export function majorBook(person: PaidPerson, asOf: string, kv: string): Timelin
   plan.push({ n: n++, id: "summary", title: "한눈에 보는 10년", questions: ["한 줄로 말하면 앞으로 10년은 어떤 흐름인가?(`[결론]` 줄 하나만)"], parts: [refOf(cur), ...(next ? [refOf(next)] : [])], judgements: [], notes: trLine ? [trLine] : [] });
   plan.push({ n: n++, id: "dayun-current", title: `지금 대운 ${GANJI_KO(dy.current.ganji)}`, questions: [tr ? "끝나 가는 지금 대운의 결과, 끝을 어떻게 정리하면 되나?" : "지금 대운의 결은?"], parts: [refOf(cur)], judgements: [], notes: trLine ? [trLine] : [] });
   if (next) plan.push({ n: n++, id: "dayun-next", title: `다음 대운 ${GANJI_KO(String(next.basis.ganji))}`, questions: ["다음 대운의 결은?(시기 · 사건 단정 없이)"], parts: [refOf(next)], judgements: [], notes: trLine ? [trLine] : [] });
-  if (zw.length) plan.push({ n: n++, id: "ziwei", title: "자미두수로 본 10년(대한)", questions: ["지금 대한과 다음 대한의 궁은?(사실 줄만 — 대한 글감 없음)"], parts: zw.map(c => refOf(c)), judgements: [], notes: ["사실: 대한 × 궁 글감은 없다. 궁 이름 · 주성 · 대한 사화 자리만 쓴다."] });
-  for (const yc of yearCards) plan.push({ n: n++, id: `year-${String(yc.basis.year)}`, title: yc.name.replace(/\(.*$/, ""), questions: ["이 해의 결은?(세운 · 대운 카드 그대로)", "이 해에 해 볼 것 한 가지는?(날짜 · 결과 약속 없이)"], parts: [refOf(yc)], judgements: [], notes: yc.basis.shift ? [`사실: ${yc.where.match(/이 해 [^·]+시작/)?.[0] ?? ""}(엔진).`] : [] });
+  if (zw.length) plan.push({ n: n++, id: "ziwei", title: "자미두수로 본 10년(대한)", questions: ["지금 대한과 다음 대한은?(카드 lines의 궁 뜻 × 사화 뜻으로 줄마다 한 문장씩 — 대한 궁은 그 10년에 무게가 실리는 칸, 사건 단정 없이)"], parts: zw.map(c => refOf(c)), judgements: [], notes: ["사실: 궁 이름 · 주성 · 대한 사화 자리는 카드 그대로. 해석을 독자에게 넘기는 말(「스스로 대 보세요」)은 쓰지 않는다."] });
+  for (const yc of yearCards) plan.push({ n: n++, id: `year-${String(yc.basis.year)}`, title: yc.name.replace(/\(.*$/, ""), questions: UNIT_Q("해"), parts: [refOf(yc)], judgements: [],
+    notes: [...(yc.basis.shift ? [`사실: ${yc.where.match(/이 해 [^·]+시작/)?.[0] ?? ""}(엔진).`] : []), ...(yc.basis.repeatOf ? [`같은 십성: 이 해 천간 ${TEN_GOD_KO[String(yc.basis.tenGod)]} 풀이는 ${String(yc.basis.repeatOf)}에 이미 넘겼다 — 피할 문장: 「${String(yc.basis.repeatText)}」`] : [])],
+    openers: openersOf(yc.basis.lines as string[]) });
   // 10년 설계: 카드 한 장은 컨설팅 2곳까지라 영역 둘씩 묶는다(일 · 돈 / 관계 · 마음).
   for (const pair of [["work", "money"], ["rel", "mind"]] as const) {
     const parts = pair.flatMap(area => [cur, ...(next ? [next] : [])].filter(c => c.scenes[area]?.length).map(c => refOf(c, area)));
@@ -164,8 +271,8 @@ export function majorBook(person: PaidPerson, asOf: string, kv: string): Timelin
   const facts = ["| 해 | 세운 | 천간 십성 | 지지 본기 십성 | 대운 | 전환 |", "| --- | --- | --- | --- | --- | --- |", ...table.map(r => `| ${r.해} | ${r.세운} | ${r.천간} | ${r.지지} | ${r.대운} | ${r.전환} |`), "", ...(trLine ? [`- ${trLine.replace(/^사실: /, "")}`] : []), ...(tr?.at ? [`- 대운 전환(엔진 계산 시각): ${GANJI_KO(dy.current.ganji)} → ${GANJI_KO(tr.next.ganji)}, ${tr.at.slice(0, 16).replace("T", " ")}`] : []), `- 대운: ${dy.cycles.slice(0, 8).map(c => `${GANJI_KO(c.ganji)} ${c.startYear}~${c.endYear}`).join(" · ")}`];
   const addendum = `
 # 이 책: 대운(10년 설계)
-- 14해(올해 앞 3해 · 올해 · 뒤 10해)와 대운 전환 날짜는 카드 · notes 그대로 쓴다(엔진). 해마다 장은 짧게, 앞 해와 달라지는 점을 쓴다.
+- 14해(올해 앞 3해 · 올해 · 뒤 10해)와 대운 전환 날짜는 카드 · notes 그대로 쓴다(엔진).
 - 사건 · 날짜를 확정하지 않는다(결혼 · 이직 · 병 · 이사). 「~하기 쉬운 해」처럼 결로 쓴다.
-- 대운이 곧 바뀌면 지금 대운의 끝과 다음 대운을 같은 무게로 쓴다.`;
+- 대운이 곧 바뀌면 지금 대운의 끝과 다음 대운을 같은 무게로 쓴다.${UNIT_RULES("해")}`;
   return { product: "major_fortune", m, plan: withScenePlaces(plan), addendum, facts, table };
 }

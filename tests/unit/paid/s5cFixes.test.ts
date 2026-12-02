@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { loadKnowledge } from "@/lib/brief/knowledge";
 import { checkBook } from "@/lib/paid/check";
-import { OPENERS } from "@/lib/paid/edit";
+import { OPENERS, TIME_OPENERS } from "@/lib/paid/edit";
 import { STANDARD_PEOPLE } from "@/lib/paid/people";
 import { buildProductBook, parseProductSpec } from "@/lib/paid/products/books";
 import { TOPIC_COUNT } from "@/lib/paid/products/compat";
@@ -56,9 +56,11 @@ describe("G3 말버릇 · 여는 꼴", () => {
   });
   it("장마다 여는 꼴(네 가지) — 이웃한 장은 다르고, 숫자부터는 컨설팅 장에 없다", () => {
     for (const b of all) {
-      const op = b.plan.map(c => c.notes.find(n => n.startsWith("여는 꼴: "))?.slice(6).split(" ")[0] ?? null);
+      const op = b.plan.map(c => c.notes.find(n => n.startsWith("여는 꼴: "))?.slice(6).split(" — ")[0] ?? null);
       b.plan.forEach((c, i) => {
-        if (c.id === "summary" || /^(month|year)-/.test(c.id)) { expect(op[i], `${b.slug} ${c.id}`).toBeNull(); return; }
+        if (c.id === "summary") { expect(op[i], `${b.slug} ${c.id}`).toBeNull(); return; }
+        // S5-C2 답 H3: 달 · 해 장은 TIME_OPENERS(다섯 가지) — s5c2Fixes에서 본다.
+        if (/^(month|year)-/.test(c.id)) { expect(Object.keys(TIME_OPENERS)).toContain(op[i]); return; }
         expect(Object.keys(OPENERS)).toContain(op[i]);
         if (c.id.startsWith("consult-")) expect(op[i]).not.toBe("숫자부터");
         if (i > 0 && op[i - 1]) expect(op[i], `${b.slug} ${c.id}`).not.toBe(op[i - 1]);

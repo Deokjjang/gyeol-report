@@ -1,7 +1,7 @@
 /**
  * P5 상품 책 한 권의 재료(S5-B 답 2 — run.ts 상품 갈래 · 판독본이 같은 함수를 쓴다). 호출 0.
  * 명세 글: comprehensive:P4 · career:P1 · love:P2 · compat-love:P1:P2:A(받는 사람 A = 앞 사람) · annual:P2:2027 · major:P4.
- * 출력 한도: 종합 · 커리어 · 연애 · 궁합 80K, 세운 · 대운 127K(S4-r4 답 3장 C는 128K — C2 단계 상한 $3.48 안에 들게 1K 낮춤, 덕짱 AskUserQuestion 답 2026-12-02. 실측해서 다음 한도를 정한다).
+ * 출력 한도: 종합 · 커리어 · 연애 · 궁합 80K, 세운 · 대운 64K(S5-C2 답 3-4 — c2 실측 출력 20K~25K, 권당 최악 약 $0.67. 그 전 127K는 C2 상한 맞춤).
  */
 import type { CompatCategory } from "@/lib/compat/score";
 import { assemblePerson, type PersonMaterial } from "../assemble";
@@ -18,7 +18,7 @@ export type ProductSpec = { readonly kind: ProductKind; readonly person: string;
 export type ProductBook = { readonly spec: ProductSpec; readonly slug: string; readonly product: string; readonly title: string; readonly m: PersonMaterial; readonly plan: readonly ChapterPlan[]; readonly input: WriterInput; readonly sheet: readonly string[]; readonly facts: readonly string[]; readonly maxTokens: number };
 
 const PRODUCT_KEY: Readonly<Record<ProductKind, string>> = { comprehensive: "saju_mbti_full", career: "career_money_study", love: "love_marriage_child", compat: "saju_mbti_compatibility", annual: "annual_fortune", major: "major_fortune" };
-export const MAX_TOKENS: Readonly<Record<ProductKind, number>> = { comprehensive: 80_000, career: 80_000, love: 80_000, compat: 80_000, annual: 127_000, major: 127_000 };
+export const MAX_TOKENS: Readonly<Record<ProductKind, number>> = { comprehensive: 80_000, career: 80_000, love: 80_000, compat: 80_000, annual: 64_000, major: 64_000 };
 
 /** 「career:P1」 같은 명세 글 → 명세. */
 export function parseProductSpec(s: string): ProductSpec {

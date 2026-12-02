@@ -9,7 +9,7 @@ import { CONTRA_TAG, carefulTopics, contraCards, firmJudgements, strongSelf, typ
 import { contraHit, dropContra, firmContra, SENTENCE_SPLIT, toSecondPerson } from "./textChecks";
 import type { Judgement } from "./judge";
 
-export const PAID_WRITER_PROMPT_VERSION = "paid-writer-v8";
+export const PAID_WRITER_PROMPT_VERSION = "paid-writer-v9";
 
 export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작가다. 입력은 사용자 메시지의 JSON 하나(이 사람 · 장 목록 · 장마다 질문 · 그 장 카드 · 그 장 판정)뿐이고, 입력에 없는 사실 · 연결은 만들지 않는다.
 
@@ -93,6 +93,8 @@ function cardFor(c: PaidCard, p: { part: "core" | string; omit?: readonly string
     if (Array.isArray(c.basis.glyphs) && c.basis.glyphs.length) base.glyph = (c.basis.glyphs as { pos: string; kind: string; char: string; name: string; image: string | null }[]).map(g => `${g.pos} ${g.kind} ${g.name}${g.image ? `: ${g.image}` : ""}`);
     const overuse = c.overuse.filter(o => cl.keep(o, `${c.id} 과사용`)).map(o => cl.who(o, c.id));
     if (text && overuse.length && !p.omit?.includes("overuse")) base.overuse = overuse;
+    // H1 · H4(S5-C2 답): 편집이 붙인 뜻 줄(달 · 해 카드의 원국 관계 · 내 결 · 대운 겹침 · 그림, 자미 카드의 궁 뜻 × 사화 뜻).
+    if (Array.isArray(c.basis.lines) && c.basis.lines.length) base.lines = (c.basis.lines as string[]).map(t => cl.who(t, c.id));
     if (c.key.startsWith("dayun:") && c.basis.next) base.next = c.basis.next;
     if (c.basis.hidden === true) base.hidden = String(c.basis.hiddenText ?? "드러난 글자에는 없고 지장간에 숨어 있음");
     return base;

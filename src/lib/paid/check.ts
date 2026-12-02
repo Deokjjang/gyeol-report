@@ -8,6 +8,8 @@
  * S5-A 답 2: C22 세운 · 대운 책에서 「확실」(확정 예언 금지 — 「두 체계가 같은 곳을 가리키는 해」로 쓴다).
  * S5-B 답: C23 장면 · 비유 · 여는 틀 되풀이(F4, 문체 — 후보만) · C24 간지 + 조사(F1) · C25 확실한 결 반대 극 문장(F2) · C6에 상대 시간 · 본문 시각 · 「기준일」(F3).
  * S5-C 답: C1은 절(### 아래) 단위 — 절에 근거 표시가 하나도 없을 때만 · C6 자녀 · 연인 전제는 「(가정)」 장 · 연인/부부 궁합에서 빼고 · C26 3인칭 「이 사람」(G1) · C27 점수 말(G2) · C28 판정 이름 소제목(G4) · C23 넓힘(G3 · G7).
+ * S5-C2 답: C15 시기 책 고정 문구 「두 체계가 같은 곳을 가리키는 해」 · C6 「해 볼 것은 하나예요」 · C23 달 장 날짜 사실 문장은 뺀다. C23에 「앞달 / 앞 해」로 여는 문장(H3)
+ * · C29 달 · 해 사이 같은 구절 8자 이상(H2) · C30 해석을 독자에게 넘기는 말(H4) · C31 근거 없는 생활 팁 책 전체 3개 이상(H5) · C32 합 · 충 좋다 · 나쁘다 단정 · 성격 근거(꼭 지킬 것). 모두 후보만.
  * 차단 갈래(S5-B 답 3-2): C8 엔진 대조 · C14 사실 · C21 성별 · C24 조사 · C25 확실한 결 반대 — 걸리면 다음 권을 부르지 않는다(BLOCKING_IDS).
  * 판정 컨설팅 재사용(S4-r3 답 G1): id 표시 · 그 판정 카드 인용 · 핵심어(극 이름 · 카드 이름, judgeWords.ts)가 나온 컨설팅 장을 합쳐 2곳까지. C9 깨진 문장 · C10 구조(장 · 결론 줄 · 빈 장) · C11 카드 재사용(컨설팅 2곳 · 책 3번 · 같은 장면/근거 문장 되풀이) · 판정 재사용(설명 1곳 · 컨설팅 2곳, 1장 한 줄은 세지 않음). S1 문체 수치(기록만).
  */
@@ -15,13 +17,13 @@ import { brokenSentence } from "@/lib/writer/safety/broken";
 import { exposureHits } from "@/lib/writer/safety/exposure";
 import { fragmentSentence } from "@/lib/writer/safety/p6d";
 import { splitSentences } from "@/lib/writer/safety/patterns";
-import { sentenceViolation, type SafetyFacts } from "@/lib/writer/safety/sentences";
+import { INTERNAL, sentenceViolation, type SafetyFacts } from "@/lib/writer/safety/sentences";
 import { STAR_NAMES, MAJOR_STARS } from "@/lib/ziwei/ids";
 import type { PersonMaterial } from "./assemble";
 import type { ChapterPlan } from "./edit";
 import { judgementCardIds, judgementMatcher } from "./judgeWords";
 import { FACET_IDS } from "./measure/snapshot";
-import { contraHit, firmContra, ganjiJosaErrors, JUDGE_HEADING, repeats, SCORE_WORD, THIRD_PERSON, timeWordHits } from "./textChecks";
+import { BASIS_WORD, contraHit, DELEGATE, firmContra, ganjiJosaErrors, GENERIC_TIP, GENERIC_TIP_MAX, JUDGE_HEADING, REL_VALUE, repeats, samePhrases, SCORE_WORD, THIRD_PERSON, timeWordHits } from "./textChecks";
 
 export type Paragraph = { readonly text: string; readonly cards: readonly string[]; readonly judgements: readonly string[]; readonly conclusion: boolean };
 export type ParsedChapter = { readonly n: number; readonly title: string; readonly paragraphs: readonly Paragraph[] };
@@ -227,7 +229,9 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
         // S5-C 답 3: 「(가정)」 장(아이가 생긴다면 · 함께 산다면) 안 자녀 · 연인 문장, 연인 · 부부 궁합 안 「연인이」는 그 범위에서 맞는 말이다.
         const hypo = Boolean(p && (/\(가정\)/.test(p.title) || p.id === "consult-child" || p.id === "consult-together"));
         const scoped = (vs.startsWith("fact_children") && (fromCardImage(s) || hypo)) || (vs.startsWith("fact_partner") && (hypo || coupleCompat));
-        if (v && !scoped) where("C6", `${v}: ${s}`);
+        // S5-C2 답 3-2: 「해 볼 것은 하나예요」(v5 작가 지시 말 목록)는 유료 달 · 해 장의 자연스러운 말이다 — 그 구절만으로 걸리면 뺀다.
+        const tryOnly = vs === "internal_term" && !INTERNAL.test(s.replace(/해 볼 (것|일)은 (하나|한 가지)/g, ""));
+        if (v && !scoped && !tryOnly) where("C6", `${v}: ${s}`);
         const noQuote = s.replace(/["“][^"”]*["”]|'[^']*'|‘[^’]*’/g, "");
         for (const t of noQuote.match(THIRD_PERSON) ?? []) where("C26", `3인칭 「${t}」(당신 · 상대 이름으로): ${s}`);
         { const sw = SCORE_WORD.exec(s); if (sw) where("C27", `점수 말 「${sw[0]}」: ${s}`); }
@@ -235,7 +239,8 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
         const pi2 = s.match(PAID_INTERNAL); if (pi2) where("C6", `내부 말 「${pi2[0]}」: ${s}`);
         const life = s.match(PAID_LIFE); if (life) where("C6", `입력에 없는 생활 · 지침 말투 「${life[0]}」: ${s}`);
         for (const e of elementClaims(s, m.saju)) where("C14", `${e}: ${s}`);
-        const sc = s.match(SOURCE_COUNT); if (sc) where("C15", `출처 수를 숫자로 「${sc[0].slice(0, 30)}」: ${s}`);
+        // S5-C2 답 3-2: 시기 책의 고정 문구(S5-A 답 2 — 「두 체계가 같은 곳을 가리키는 해」 · 「두 체계가 이 영역을 함께 가리킨다」)는 출처 수 말이 아니다.
+        const sc = (periodBook ? s.replace(/두 체계가 [^.?!]{0,24}?(같은 곳을 가리키는 해|함께 가리)/g, "") : s).match(SOURCE_COUNT); if (sc) where("C15", `출처 수를 숫자로 「${sc[0].slice(0, 30)}」: ${s}`);
         for (const nm of [m.person.callName, m.partner?.person.callName].filter((x): x is string => Boolean(x))) if (new RegExp(`${nm}(?!님)`).test(s.replace(/["“][^"”]*["”]/g, ""))) where("C19", `「${nm}님」이 아닌 호칭: ${s}`);
         if (FACT_SENT.test(s) && /수 있/.test(s)) where("C20", `데이터 사실 문장에 「수 있어요」: ${s}`);
         if (ATTRACT.test(s)) {
@@ -243,6 +248,8 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
           const dayunWrong = /(대운|세운)/.test(s) && m.cards.some(c => c.key.startsWith("dayun:") && (male ? /^(偏官|正官)$/ : /^(偏財|正財)$/).test(String(c.basis.tenGod)));
           if (wrong.test(s) || dayunWrong) where("C21", `${male ? "남성인데 관성" : "여성인데 재성"}으로 상대 · 끌림을 말함: ${s}`);
         }
+        if (DELEGATE.test(s)) where("C30", `해석을 독자에게 넘기는 말 「${s.match(DELEGATE)![0]}」: ${s}`);
+        if (REL_VALUE.test(s)) where("C32", `합 · 충을 좋다 · 나쁘다로 · 성격 근거로 「${s.match(REL_VALUE)![0]}」: ${s}`);
         if (periodBook && /확실/.test(s)) where("C22", `시기 책에서 「확실」(「두 체계가 같은 곳을 가리키는 해」로): ${s}`);
         for (const e of ganjiJosaErrors(s)) where("C24", `간지 조사 「${e}」: ${s}`);
         { const h = contraHit(s, fc); if (h) where("C25", `확실한 결(${h.fc.topic}: ${h.fc.firm})의 반대 극 「${h.word}」: ${s}`); }
@@ -270,6 +277,11 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
       if (t) { text += ` ${t}`; if (/\[[cj]:/.test(t)) cited = true; }
     }
     flush(); }
+  // H2 · C29(후보): 달 · 해 장(month-* · year-*) 사이 같은 구절 8자 이상. H5 · C31(후보): 근거 없는 생활 팁이 책 전체 GENERIC_TIP_MAX 넘게.
+  { const units = chapters.filter((_, i) => /^(month|year)-/.test(plan[i]?.id ?? "")).map(c => ({ n: c.n, text: c.paragraphs.map(x => x.text).join(" ") }));
+    for (const r of samePhrases(units)) add("C29", r.a, 0, "", `달 · 해 사이 같은 구절 「${r.phrase}」(${r.a} · ${r.b}장)`);
+    const tips = units.flatMap(u => splitSentences(u.text).filter(x => GENERIC_TIP.test(x) && !BASIS_WORD.test(x)).map(x => ({ n: u.n, s: x })));
+    if (tips.length > GENERIC_TIP_MAX) for (const t of tips) add("C31", t.n, 0, t.s, `근거 없는 생활 팁 ${tips.length}개(책 전체 ${GENERIC_TIP_MAX}개까지): ${t.s}`); }
   // G4 · C28: 소제목에 판정 이름 · 번호.
   for (const line of raw.split("\n")) { const t = line.trim(); if (/^###\s/.test(t) && JUDGE_HEADING.test(t)) add("C28", 0, 0, t, `판정 이름 · 번호 소제목: ${t}`); }
   // F4 · C23(문체, 후보만): 같은 대사 · 여는 장면 문구 · 비유 명사 · 여는 틀 되풀이.

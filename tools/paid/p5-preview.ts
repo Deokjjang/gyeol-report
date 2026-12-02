@@ -30,7 +30,7 @@ mkdirSync(OUT, { recursive: true });
 const k = loadKnowledge(), kv = writerKnowledge().version;
 const dims = new Map(k.ontology.dimensions.map(d => [d.id, d.domains as readonly string[]]));
 const P = (id: string) => STANDARD_PEOPLE.find(p => p.id === id)!;
-type W = { id: string; from: string; name: string; where: string; meaning?: string; image?: string; good?: string[]; overuse?: string[]; scenes?: string[]; area?: string; avoid?: string[]; careful?: string[]; hidden?: string; glyph?: string[]; next?: unknown };
+type W = { id: string; from: string; name: string; where: string; meaning?: string; image?: string; good?: string[]; overuse?: string[]; scenes?: string[]; area?: string; avoid?: string[]; careful?: string[]; hidden?: string; glyph?: string[]; next?: unknown; lines?: string[] };
 type Payload = { person: Record<string, unknown>; firm: { topic: string; side: string }[]; careful: { topic: string; why: string }[]; chapters: { n: number; title: string; questions: string[]; notes?: string[]; cards: W[]; judgements: Record<string, unknown>[] }[] };
 
 function render(title: string, m: PersonMaterial, plan: readonly ChapterPlan[], input: ReturnType<typeof buildWriterInput>, facts: readonly string[], maxTokens: number): string {
@@ -55,9 +55,10 @@ function render(title: string, m: PersonMaterial, plan: readonly ChapterPlan[], 
       for (const g of c.good ?? []) L.push(`- 좋은 면: ${g}`);
       for (const o of c.overuse ?? []) L.push(`- 과사용: ${o}`);
       for (const s of c.scenes ?? []) L.push(`- 장면(${c.area}): ${s}`);
+      for (const l of c.lines ?? []) L.push(`- 뜻 줄: ${l}`);
       if (c.avoid?.length) L.push(`- 피할 주제(avoid): ${c.avoid.join(" · ")}`);
       if (c.careful?.length) L.push(`- 조심할 주제: ${c.careful.join(" · ")}`);
-      if (!c.meaning && !c.good?.length && !c.scenes?.length) L.push("- (글감 없음 — 이름 · 근거 줄만)");
+      if (!c.meaning && !c.good?.length && !c.scenes?.length && !c.lines?.length) L.push("- (글감 없음 — 이름 · 근거 줄만)");
       L.push("");
     }
   }

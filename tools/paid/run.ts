@@ -25,8 +25,8 @@ import { STANDARD_PEOPLE } from "../../src/lib/paid/people";
 import { loadKnowledge } from "../../src/lib/brief/knowledge";
 
 const SCOPE = "paid-v1", SCOPE_CAP = 25;
-/** r3(S4-r2 답, 2026-11-30): C4 4권(P1~P4) 상한 $2.50. r4(S4-r3 답): C4 2권(P2 · P4) 상한 $2.00. r5(S5-A 답 · 3장 B, 2026-12-02): 종합 C4 P4 1권 상한 $0.87. c1(S5-B 답 · 3장 C): P5 상품 5권(products/books.ts C_STAGE) 상한 $5.39. c2(S5-C 답): 세운 P2 2027 · 대운 P4 · 궁합 love P2 받음 상한 $3.48. */
-export const ROUND_CAP: Readonly<Record<string, number>> = { r1: 3.0, r3: 2.5, r4: 2.0, r5: 0.87, c1: 5.39, c2: 3.48 };
+/** r3(S4-r2 답, 2026-11-30): C4 4권(P1~P4) 상한 $2.50. r4(S4-r3 답): C4 2권(P2 · P4) 상한 $2.00. r5(S5-A 답 · 3장 B, 2026-12-02): 종합 C4 P4 1권 상한 $0.87. c1(S5-B 답 · 3장 C): P5 상품 5권(products/books.ts C_STAGE) 상한 $5.39. c2(S5-C 답): 세운 P2 2027 · 대운 P4 · 궁합 love P2 받음 상한 $3.48. c3(S5-C2 답 4장): 세운 P2 2027 · 대운 P4 상한 $1.40. */
+export const ROUND_CAP: Readonly<Record<string, number>> = { r1: 3.0, r3: 2.5, r4: 2.0, r5: 0.87, c1: 5.39, c2: 3.48, c3: 1.4 };
 export const ROUND_CAP_DEFAULT = 1.5;
 /** r2(덕짱 S4 답 6, 2026-11-30): 첫 호출을 08:25 KST 전에 시작하면 $3.50(A 4권 + C4 P1~P4), 그 뒤면 $1.50(A 4권 + C4 P2만). 상한 · 구성은 시작 시각으로 코드가 정한다. */
 export function roundRule(round: string, now = new Date()): { cap: number; allowed: ((id: string, setting: string) => boolean) | null } {
@@ -43,7 +43,8 @@ export function mockManuscript(plan: readonly ChapterPlan[]): string {
   return plan.map(ch => {
     const ids = [...ch.parts.map(p => p.ref), ...ch.judgements];
     if (ch.id === "summary") return `## ${ch.n}. ${ch.title}\n\n[결론] 가짜 원고의 한 줄 결론이에요. ${ch.judgements.length ? `[j:${ch.judgements.join(",")}]` : `[c:${ch.parts.map(p => p.ref).join(",") || "x"}]`}`;
-    const paras = (ids.length ? ids : ["x"]).map((id, i) => `가짜 문단 ${i + 1}이에요. 이 문단은 근거 하나를 가리켜요. [${id.startsWith("j") ? "j" : "c"}:${id}]`);
+    // S5-C2 답 H2 · C29(달 · 해 사이 같은 구절): 둘째 문장은 장마다 다르게.
+    const paras = (ids.length ? ids : ["x"]).map((id, i) => `가짜 문단 ${i + 1}이에요. ${ch.n}장 근거예요. [${id.startsWith("j") ? "j" : "c"}:${id}]`);
     // 컨설팅 장은 판정마다 절을 나눈다(D2 · C17: 절 하나에 판정 하나).
     if (ch.id.startsWith("consult-")) { const cards = paras.filter((_, i) => !ids[i]?.startsWith("j")), js = paras.filter((_, i) => ids[i]?.startsWith("j")); return [`## ${ch.n}. ${ch.title}`, "", "### 가짜 소제목", ...cards.flatMap(x => [x, ""]), ...js.flatMap((x, i) => [`### 가짜 판정 절 ${i + 1}`, x, ""])].join("\n").trim(); }
     return `## ${ch.n}. ${ch.title}\n\n### 가짜 소제목\n${paras.join("\n\n")}`;
