@@ -244,9 +244,17 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 검증: p37a 14 · paid 37파일 394 통과 · tsc 0 · lint 0 · typecheck:all 25 · 전체 8파일 14건(기준선 그대로) · 다시 검사 31권 후보 1,118 → 1,118(책마다 같음).
 - 보고 `~/Desktop/gyeol-review/paid-01/P3-7a.md`.
 
+### 2026-12-03 P3-7a 답 → P3-7b 1권(종합 P1 · v14 · summarized) → 「P3-7b」에서 멈춤
+- 답(`~/Desktop/gyeol-review/paid-01/P3-7a-answer.md`): 7a PASS · 뺀 줄 18 되살림 없음 · notes (다)(v14만 「다른 장의 장면 · 대사 · 비유 명사를 다시 쓰지 않는다」 뺌) · 7b · 7c 생각 표시 summarized · 감시 안 · 15자 줄은 7b 뒤. 7c는 하지 않음.
+- 준비 bfee4346(호출 0): `edit.ts SCENE_NO_REPEAT` · `prompt.ts guideNote`(v14 입력에서만 「첫 장면 장소: X.」) · `LlmThinkingSetting.display` · `thinkingKey` 끝 「:summarized」(표시 없는 키 그대로) · 스트림 `thinkingText`(저장은 run.ts 개발 책 json `thinkingSummary`만) · `run.ts --guide v13|v14 --thinking-display summarized` · `writerRequest` · r6 상한 $1.00. 시험 p37b 10(v13 P1 원문 키 ad71eea9 고정). 종합 P1 v14 입력: 금지 0 · 1인칭 0(이름표 34 빼고) · 지침 2,331 · 입력 13,761(notes 685 → 509).
+- 7b r6-P1-C4(23:33~23:41 KST, 기준일 2026-12-03): complete · $0.7162 · 입력 31,428 · 출력 65,336(생각 50,581 · 본문 14,755) · 첫 글 368초 · 451초 · 11,617자 · 후보 13(C37 4 · C23 5 · C16 2 · C17 2) · 차단 0 · 원장 종류 「paid」 · 원문 키 979c06fb. 생각 요약 46,910자(영어, 문단 202). 통과 기준 중 출력 60K 이하 미충족(65,336).
+- 다시 검사(--guidance): 31권 1,118 그대로 + r6 13 = 1,131. 1,000자당 r6 1.12 · r5 1.53.
+- 보고 `~/Desktop/gyeol-review/paid-01/P3-7b.md`, 원고 `~/Desktop/gyeol-review/paid-01/r6/P1-C4.md`(+ 같은 책 json `.raw.json`).
+
 ## 남은 것
 - **유료 완성 순서: `~/Desktop/gyeol-review/paid-01/PAID-PLAN.md`**(P-1 본문 마감 → P-2 남은 경우 → P-3 저장 · 발행 → P-4 화면 · U1 → P-5 약관 → P-6 서비스 상태 시험 → U2 → P-7 출시). 다음 단계는 이 표를 따른다.
-- **P3-7a 답 기다림(P-3):** `~/Desktop/gyeol-review/paid-01/P3-7a.md` — 설계 · 검수 창이 v14 뺀 줄을 보고 7b 지침을 정한다(7b 종합 P1 1권 상한 $1.00 · 7c 이어 쓰기 배관 $1.10은 그 뒤).
+- **P3-7b 답 기다림(P-3):** `~/Desktop/gyeol-review/paid-01/P3-7b.md` — 설계 · 검수 창 원문 판정과 v14 채택 · 되살릴 줄 · 7c(이어 쓰기 배관 $1.10) 여부.
+- (끝) P3-7a 답: 위 「2026-12-03 P3-7a 답 → P3-7b」.
 - (끝) P3 답(P3.md 질문 1~4): 위 「2026-12-03 P3 답 2 → P3-7a」.
 - (끝) P3-설계 답: 위 「2026-12-03 P3-설계 답 → P3-1~P3-5 → P3-6 FAIL」.
 - (끝) P2-D 답: 위 「2026-12-03 P2-D 답 → P2-E 고침 → P-3 설계안」.
@@ -310,3 +318,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P-2 P2-E 고침 · P-3 설계 (호출 0) | $0 · c4 닫음($1.0596 / $2.00) · 새 충전 뒤 누적 $6.5402 | $12.8438 | — |
 | P-3 P3-6 (범위 paid-v1) | $1.1761 (1차 $0.8617 · 이어 쓰기 $0.3144, FAIL · 재시도 0) · 새 충전 뒤 누적 $7.7163 | $14.0199 | 단계 $1.20 · 전체 $25 |
 | P-3 P3-7a | $0 (호출 0) | $14.0199 | — |
+| P-3 P3-7b (r6 종합 P1 · v14 · summarized) | $0.7162 (1회, 재시도 0) | $14.7361 | 단계 $1.00 · 전체 $25 |
