@@ -7,7 +7,7 @@ import type { ReliabilityResult } from "../../payment/paidReportReliabilityStore
 import { PUBLISH_GATE_VERSION } from "../../report-generation/productPublishGate";
 import type { ReportInputPayload } from "../../report-generation/reportInputTypes";
 import { opsChapterSink, opsRawCache, type OpsStore } from "./sinks";
-import { superviseQueueJob, type GenerationEnv } from "./supervisor";
+import { superviseQueueJob, type BuildFn, type Decision, type GenerationEnv } from "./supervisor";
 
 /** W3 P2: 30분 결론 — 시작(결제 확정) + 30분 안에 못 만들면 자동 전액 환불. */
 export const AUTO_REFUND_REASON = "30분 안에 책을 완성하지 못해 자동 환불";
@@ -57,12 +57,24 @@ async function liveRefundNow(ops: import("../store").OpsStores, paymentOrderId: 
   return processRefunds({ order: ops.order, audit: e => ops.audit(e) }, createTossRefundProvider(secret, fetch), { paymentOrderId, maxJobs: 1 });
 }
 
-export async function runPaidV5Job(job: { payload: unknown; report_id: string; job_id: string; lease_token: string; order_id: string; policyAt: string; budgetMs?: number; created_at?: string; attempt?: number },
-  finish: (data: Record<string, unknown>) => Promise<ReliabilityResult>, opts: { ops?: PaidJobOps; env?: Omit<GenerationEnv, "store"> } = {}): Promise<ReliabilityResult> {
+export type PaidQueueJob = { payload: unknown; report_id: string; job_id: string; lease_token: string; order_id: string; policyAt: string; budgetMs?: number; created_at?: string; attempt?: number };
+export type PaidJobOpts = { ops?: PaidJobOps; env?: Omit<GenerationEnv, "store"> };
+/**
+ * P3-4: 결제 큐 작업 몸통(v5 · paid-v1 공통). 감독 · 정산(발행 = finish_job, 보류 = paid_defer, 결론 = paid_give_up + 자동 환불)은 그대로이고 빌드 함수만 바꿔 끼운다.
+ * - build: 빌드 함수(없으면 v5 buildV5Snapshot). prior: 같은 고객 이전 책(v5 원장)을 볼지(기본 본다, paid-v1은 보지 않는다).
+ * - after: 정산 뒤 한 번(paid-v1 운영 알림). 실패는 무시한다.
+ */
+export type QueueJobHooks = { readonly build?: BuildFn; readonly prior?: boolean; readonly after?: (d: Decision, settled: ReliabilityResult) => Promise<unknown> };
+
+export async function runPaidV5Job(job: PaidQueueJob, finish: (data: Record<string, unknown>) => Promise<ReliabilityResult>, opts: PaidJobOpts = {}): Promise<ReliabilityResult> {
+  return runQueueJob(job, finish, opts);
+}
+
+export async function runQueueJob(job: PaidQueueJob, finish: (data: Record<string, unknown>) => Promise<ReliabilityResult>, opts: PaidJobOpts = {}, hooks: QueueJobHooks = {}): Promise<ReliabilityResult> {
   const ops = opts.ops ?? (await import("../store")).createOpsStores();
   let last: ReliabilityResult = { ok: false, code: "STALE_LEASE" };
   // 최종판2 1-1: 결제 책도 같은 고객(구매자 계정)의 이전 책을 본다 — 이미지·각도·장면을 겹치지 않게(이용권 레인과 같은 규칙).
-  const prior = ops.db ? await (await import("./paidPrior")).paidPriorBooks(ops.db, job.order_id, job.report_id, job.payload) : undefined;
+  const prior = hooks.prior !== false && ops.db ? await (await import("./paidPrior")).paidPriorBooks(ops.db, job.order_id, job.report_id, job.payload) : undefined;
   const budgetMs = job.budgetMs ? await paidWriterBudget(ops.db, job, job.budgetMs) : undefined;
   const live = opts.ops ? null : ops as import("../store").OpsStores;
   const concluded = opts.ops?.concluded ?? (live?.db ? async (n: import("./alerts").ConclusionNote) => { const m = await import("./alerts"); return m.conclusionAlert(live.db!, await m.opsBotSender(), n); } : null);
@@ -70,7 +82,7 @@ export async function runPaidV5Job(job: { payload: unknown; report_id: string; j
   // W3 P2: 30분 결론의 시작 = 결제 확정(작업이 만들어진 때). 정산 없이 끝난 claim(함수 죽음)은 시도 한 번으로 센다(paid_defer가 attempt_count를 0으로 되돌린다).
   const { decision } = await superviseQueueJob({ reportId: job.report_id, origin: "paid", originRef: job.order_id, payload: job.payload as ReportInputPayload, policyAt: job.policyAt,
     ...(job.created_at ? { originAt: job.created_at } : {}), ...(typeof job.attempt === "number" && job.attempt > 1 ? { priorClaims: job.attempt - 1 } : {}),
-    sink: opsChapterSink(ops.generation, job.report_id, job.lease_token), ...(ops.raw ? { raw: opsRawCache(ops.raw, job.report_id, job.lease_token) } : {}), ...(budgetMs ? { budgetMs } : {}), ...(prior?.books ? { prior } : {}) }, { ...opts.env, store: ops.generation, ...(live ? { creditAlert: (code: string) => live.signup.call("credit_alert", { code }), ...(await liveAlerts(live.db, live.signup)) } : {}) }, async d => {
+    sink: opsChapterSink(ops.generation, job.report_id, job.lease_token), ...(ops.raw ? { raw: opsRawCache(ops.raw, job.report_id, job.lease_token) } : {}), ...(budgetMs ? { budgetMs } : {}), ...(prior?.books ? { prior } : {}) }, { ...opts.env, ...(hooks.build ? { build: hooks.build } : {}), store: ops.generation, ...(live ? { creditAlert: (code: string) => live.signup.call("credit_alert", { code }), ...(await liveAlerts(live.db, live.signup)) } : {}) }, async d => {
     if (d.kind === "publish") last = await finish({ success: true, snapshot: d.snapshot, gateVersion: PUBLISH_GATE_VERSION });
     else if (d.kind === "defer") last = await ops.generation.call("paid_defer", { jobId: job.job_id, token: job.lease_token, until: d.until, code: "V5_DEFERRED" }) as ReliabilityResult;
     else if (d.kind === "give_up") {
@@ -83,6 +95,7 @@ export async function runPaidV5Job(job: { payload: unknown; report_id: string; j
         if (concluded) { try { await concluded({ origin: "paid", reportId: job.report_id, paymentOrderId: job.order_id, product: productOfPayload(job.payload), cls: d.cls ?? null, spentUsd: d.spentUsd ?? 0, reason: d.reason }); } catch { /* 알림 실패는 무시 */ } }
       }
     }
+    if (hooks.after) { try { await hooks.after(d, last); } catch { /* 알림 실패는 무시 */ } }
     return { ok: last.ok === true, ...(last.code ? { code: String(last.code) } : {}) };
   });
   if (decision.kind === "stale") return { ok: false, code: "STALE_LEASE" };

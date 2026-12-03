@@ -7,6 +7,8 @@ import { generateProductReport } from "../report-generation/generateProductRepor
 import { isRecord, validateNewProductPublication } from "../report-generation/productPublishGate";
 import { getAnnualPurchasePolicyDate } from "../payment/annualPurchasePolicy";
 import { writerV5Products } from "../writer/flags";
+import { PAID_V1_BINDING } from "../paid/flags";
+import { readPaidV1Input } from "../paid/order/input";
 
 /**
  * v5 작가 시간 예산(결제 경로). HOTFIX-W1(추가 지시 6): 작업이 자기 lease를 15분으로 늘린 뒤(paidJob.paidWriterBudget) 680초 —
@@ -17,9 +19,13 @@ export const PAID_V5_WRITER_BUDGET_MS = 680_000;
 
 // Public worker wiring only. Existing claims, leases, payment validation,
 // publication and recovery stay in runPaidReportJob. Old purchases stay V3.
-export async function runPublicPaidReportJob(store: ReliabilityStore, runtime: NoWriterRuntime) {
+/** P3-4 시험 · 배관 도구 주입(운영 호출은 넘기지 않는다): paid-v1 작업의 ops · env · 알림. */
+export type PublicPaidJobInject = { readonly paidV1?: import("../paid/order/job").PaidV1JobOpts };
+export async function runPublicPaidReportJob(store: ReliabilityStore, runtime: NoWriterRuntime, inject: PublicPaidJobInject = {}) {
   if (!bookExperiencePublicEnabled()) return runPaidReportJob(store, runtime);
   let evaluatedAt: string | null = null;
+  // P3-4: paid-v1 묶음 주문(결제 준비가 PAID_V1_PRODUCTS 상품에만 묶는다)의 입력. 있으면 paid 빌더로만 간다(옛 경로 · v5로 가지 않는다).
+  let paidV1: import("../paid/order/input").PaidV1Input | null = null;
   const boundStore: ReliabilityStore = { async call(action, data) {
     const result = await store.call(action, data);
     if (action !== "claim_job" || !result.ok || !isRecord(result.job)) return result;
@@ -29,7 +35,11 @@ export async function runPublicPaidReportJob(store: ReliabilityStore, runtime: N
     const input = isRecord(order.input_snapshot) ? order.input_snapshot : null;
     const binding = input?.bookGeneration;
     if (binding !== undefined) {
-      if (!isRecord(binding) || binding.version !== "v4" || typeof binding.evaluatedAt !== "string" || !Number.isFinite(Date.parse(binding.evaluatedAt))) return { ok: false, code: "PURCHASE_CONTEXT_INVALID" };
+      if (!isRecord(binding) || (binding.version !== "v4" && binding.version !== PAID_V1_BINDING) || typeof binding.evaluatedAt !== "string" || !Number.isFinite(Date.parse(binding.evaluatedAt))) return { ok: false, code: "PURCHASE_CONTEXT_INVALID" };
+      if (binding.version === PAID_V1_BINDING) {
+        paidV1 = readPaidV1Input(input?.paidV1);
+        if (!paidV1) return { ok: false, code: "PURCHASE_CONTEXT_INVALID" };
+      }
       evaluatedAt = binding.evaluatedAt;
     }
     return result;
@@ -50,6 +60,14 @@ export async function runPublicPaidReportJob(store: ReliabilityStore, runtime: N
     const { runPaidV5Job } = await import("../ops/generation/paidJob");
     return { settled: await runPaidV5Job({ ...job, payload: job.payload, policyAt: new Date(evaluatedAt ?? job.created_at).toISOString(), budgetMs: PAID_V5_WRITER_BUDGET_MS }, finish) };
   } : undefined;
+  // P3-4: paid-v1 묶음이면 paid 작업(감독 · 정산 같음, 빌더만 paid). 작가 시간 예산은 v5와 같다(lease 15분으로 늘렸을 때 680초).
+  // 묶음이 없거나 v4 묶음이면 v5 훅 그대로, v5 훅이 없으면 null(= 훅 없음과 같은 옛 경로). paid 묶음은 claim 뒤에야 알므로 훅은 늘 넘긴다.
+  const hook: PaidV5Builder = async (job, finish) => {
+    if (!paidV1) return v5 ? v5(job, finish) : null;
+    if (!isRecord(job.payload)) return { settled: await finish({ success: false, stage: "validation", code: "PAID_V1_PAYLOAD_INVALID", errors: ["PAID_V1_PAYLOAD_INVALID"] }) };
+    const { runPaidV1Job } = await import("../paid/order/job");
+    return { settled: await runPaidV1Job({ ...job, payload: job.payload, policyAt: new Date(evaluatedAt ?? job.created_at).toISOString(), budgetMs: PAID_V5_WRITER_BUDGET_MS }, paidV1, finish, inject.paidV1) };
+  };
   return runPaidReportJob(boundStore, runtime, generate, (product, draft, evidence) =>
-    evaluatedAt ? validateV4Publication(product, draft, evidence) : validateNewProductPublication(product, draft, evidence), v5);
+    evaluatedAt ? validateV4Publication(product, draft, evidence) : validateNewProductPublication(product, draft, evidence), hook);
 }

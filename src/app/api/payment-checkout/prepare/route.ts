@@ -10,6 +10,7 @@ import { isPublicSameOrigin } from "../../../../lib/account/origin";
 import { bookExperiencePublicEnabled } from "../../../../lib/book/publicGate";
 import { productOnSale, SALES_CLOSED_CODE, SALES_CLOSED_MESSAGE, SALES_PAUSED_CODE } from "../../../../lib/ops/config";
 import { salesPauseNotice } from "../../../../lib/ops/salesPause";
+import { isPaidV1Product, PAID_V1_BINDING } from "../../../../lib/paid/flags";
 
 import type { PaymentCheckoutSessionDraft } from "../../../../lib/payment/paymentCheckoutSessionTypes";
 import { preparePaymentCheckoutSession } from "../../../../lib/payment/paymentCheckoutSessionBoundary";
@@ -392,6 +393,9 @@ export async function POST(request: Request): Promise<NextResponse> {
   // be selected by a query, cookie or caller-provided snapshot field.
   delete inputSnapshot.bookGeneration;
   if (bookExperiencePublicEnabled()) inputSnapshot.bookGeneration = { version: "v4", evaluatedAt: acceptedAt.toISOString() };
+  // P3-4: paid v1 상품(코드 상수 PAID_V1_PRODUCTS — 지금 빈 배열이라 운영에서는 늘 false)만 아래 paid 갈래를 지난다.
+  const paidV1Product = isPaidV1Product(String(json.productType ?? defaultProductType));
+  const paidClaim = paidV1Product && isJsonObject(json.paid) ? json.paid : null;
   // Production must reject unfulfillable inputs before any payment is launched.
   {
     const normalized = normalizeReportInputPayload(inputSnapshot.reportInputPayload, { now: () => acceptedAt });
@@ -402,7 +406,8 @@ export async function POST(request: Request): Promise<NextResponse> {
       return createErrorResponse("PAYMENT_CHECKOUT_INVALID_REQUEST", message, 400);
     }
     // Age follows the existing UI's purchaser basis: person / compatibility person A.
-    const birthDate = normalized.value.kind === "compatibility" ? normalized.value.personA.birthDate : normalized.value.person.birthDate;
+    // P3 답 6(paid v1만): 받는 사람(구매자) 기준 — 궁합에서 받는 사람이 B면 B의 생년월일. 만 19세는 paid 입력 검사가 다시 센다.
+    const birthDate = normalized.value.kind === "compatibility" ? (paidClaim?.receiver === "B" ? normalized.value.personB.birthDate : normalized.value.personA.birthDate) : normalized.value.person.birthDate;
     const consentEvidence = createCheckoutConsentEvidence(json.consent, birthDate, acceptedAt);
     if (!consentEvidence) return createErrorResponse("PAYMENT_CHECKOUT_INVALID_REQUEST", "필수 항목을 확인해 주세요.", 400);
     inputSnapshot.consentEvidence = consentEvidence;
@@ -454,6 +459,15 @@ export async function POST(request: Request): Promise<NextResponse> {
   // 화면이 반값을 보여 주고 보낸 주문(discountFrom)인데 지금 자격이 없으면 정가로 바꾸지 않고 알린다(화면 금액과 다른 결제창을 열지 않는다).
   let discountAmount: number | undefined;
   let orderRecord = readyOrderRecordResult.record;
+  // P3-4 paid v1: 측정 · 출생지 · 초대 · 만 19세 · 미리 검사(답 5, 호출 0)를 지나야 주문을 쓴다. 주문 묶음은 서버가 정한다(bookGeneration "paid-v1" + paidV1).
+  let paidV1Input: import("../../../../lib/paid/order/input").PaidV1Input | null = null;
+  if (paidV1Product) {
+    const { preparePaidV1 } = await import("../../../../lib/paid/order/prepare");
+    const r = await preparePaidV1({ claim: paidClaim, payload: inputSnapshot.reportInputPayload as import("../../../../lib/report-generation/reportInputTypes").ReportInputPayload, buyerId: buyer.userId, at: acceptedAt, db: ops.db });
+    if (!r.ok) return createErrorResponse(r.code as CheckoutPrepareRouteErrorCode, r.message, r.status);
+    paidV1Input = r.paidV1;
+    orderRecord = { ...orderRecord, inputSnapshot: { ...orderRecord.inputSnapshot, paidV1: r.paidV1, bookGeneration: { version: PAID_V1_BINDING, evaluatedAt: acceptedAt.toISOString() } } };
+  }
   if ((json.productType ?? defaultProductType) === "major_fortune" && buyer.userId) {
     const { createHalfPort, quoteHalf } = await import("../../../../lib/payment/majorDiscount");
     const q = await quoteHalf(createHalfPort(ops.db), { userId: buyer.userId, from: typeof json.discountFrom === "string" ? json.discountFrom : null });
@@ -472,6 +486,13 @@ export async function POST(request: Request): Promise<NextResponse> {
       createFailedMessage,
       500,
     );
+  }
+
+  // P3-4 paid v1 궁합: 초대를 이 주문에 묶는다(used). 묶지 못하면 결제창을 열지 않는다(주문은 결제 전 상태로 남는다).
+  if (paidV1Input?.partner) {
+    const { bindPaidInvite, PAID_INVITE_MESSAGE } = await import("../../../../lib/paid/order/prepare");
+    const bound = await bindPaidInvite(ops.db, { input: paidV1Input, paymentOrderId: createOrderResult.value.paymentOrderId });
+    if (!bound.ok) return createErrorResponse(bound.code as CheckoutPrepareRouteErrorCode, PAID_INVITE_MESSAGE, 409);
   }
 
   const readyOrder = mapRecordToReadyOrderView(createOrderResult.value);

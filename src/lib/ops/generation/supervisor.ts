@@ -12,7 +12,8 @@ import type { ReportInputPayload } from "../../report-generation/reportInputType
 import type { WriterMeta } from "../../writer/book";
 import type { PriorBooks } from "../../writer/prior";
 import type { buildV5Snapshot, V5BuildDeps } from "../../writer/publish";
-import type { ChapterSink } from "../../writer/runner";
+import type { ChapterSink, WriterRun } from "../../writer/runner";
+import type { ProductPreviewSnapshot } from "../../report-generation/productPreviewSnapshot";
 import type { RawEntry, WriterCache } from "../../writer/runner";
 import { attemptBudgetMs, failClassOf, judgeBuild, ladderOf, MAX_ATTEMPTS, nextAfterFailure, nextRetryAt, OFFICIAL_TARGET, orderCostCap, runSummary, spentOf, type BuildVerdict, type FailClass } from "./policy";
 import { writerModeOf } from "../../writer/mode";
@@ -29,7 +30,8 @@ export type GenerationEnv = {
   readonly deps?: V5BuildDeps;
   /** 옛 임시본(OpenAI) 경로의 키 — 쓰지 않는다(W3 P2 · AM2-9 2부). 시험 주입 호환으로만 남는다. */
   readonly openAiKey?: string | null;
-  readonly build?: typeof buildV5Snapshot;
+  /** P3-4: 빌드 함수 주입점(v5 = buildV5Snapshot, paid-v1 = buildPaidV1Snapshot 묶음). 같은 꼴이면 감독 · 판정은 그대로다. */
+  readonly build?: BuildFn;
   /** 최종판3 6: 호출 원문 저장소(ops_writer_raw RPC). 교체 레인이 lease 토큰으로 쓴다. */
   readonly raw?: OpsStore;
   /** F: 작가 호출이 잔액 부족·결제 문제로 실패했을 때 처리 봇 경보(ops_signup 'credit_alert', SQL이 1시간 1번만). 시험 주입이면 없음. */
@@ -52,12 +54,14 @@ export type Decision =
  */
 export type QueueJob = { readonly reportId: string; readonly origin: "paid" | "ticket"; readonly originRef: string; readonly payload: ReportInputPayload; readonly policyAt: string; readonly sink: ChapterSink; readonly prior?: PriorBooks; readonly budgetMs?: number ; readonly raw?: WriterCache | null;
   readonly originAt?: string | null; readonly priorClaims?: number };
-type Built = Awaited<ReturnType<typeof buildV5Snapshot>>;
+/** P3-4: buildV5Snapshot과 같은 꼴의 빌드 함수(인자 · 결과). paid-v1 빌더도 이 꼴이라 judgeBuild · runSummary가 그대로 읽는다. */
+export type BuildFn = (a: Parameters<typeof buildV5Snapshot>[0]) => Promise<{ snapshot: ProductPreviewSnapshot; meta: WriterMeta; run: WriterRun | null }>;
+type Built = Awaited<ReturnType<BuildFn>>;
 
 const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) : NaN);
 const iso = (t: number) => new Date(t).toISOString();
 
-async function loadBuild(env: GenerationEnv) { return env.build ?? (await import("../../writer/publish")).buildV5Snapshot; }
+async function loadBuild(env: GenerationEnv): Promise<BuildFn> { return env.build ?? (await import("../../writer/publish")).buildV5Snapshot; }
 
 /** 저장된 원문(meta.raw)을 읽기 전용 저장소로(교체 레인·재생성: 같은 입력이면 다시 부르지 않는다). */
 export function rawCache(raw: readonly RawEntry[] | undefined, next?: WriterCache | null): WriterCache | null {

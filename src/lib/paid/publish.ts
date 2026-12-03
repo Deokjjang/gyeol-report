@@ -207,7 +207,7 @@ export async function buildPaidV1Snapshot(a: PaidBuildArgs): Promise<PaidBuilt> 
   // 1. 측정 스냅샷 → 재료
   if (!a.order.self || a.order.loadError) {
     const code = a.order.loadError ?? "MEASURE_MISSING";
-    pseudo("first", `measure:${code}`, code === "MEASURE_UNAVAILABLE" ? "connection" : "other");
+    pseudo("first", `measure:${code}`, code.endsWith("UNAVAILABLE") ? "connection" : "other");
     return pack({ pb: null, chapters: [{ n: 1, id: "measure", title: "", source: "deterministic", reason: `measure:${code}`, chars: 0, evidence: [] }], final: [] });
   }
   const { spec, find } = paidPeopleOf(a.payload, a.order.input, { self: a.order.self, partner: a.order.partner ?? null });
