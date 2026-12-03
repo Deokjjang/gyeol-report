@@ -175,3 +175,25 @@ export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[]
   const hash = createHash("sha256").update(`${PAID_WRITER_PROMPT_VERSION}\n${system}\n${user}`).digest("hex").slice(0, 32);
   return { system, user, hash, payload: full, dropped: [...new Map(dropped.map(d => [`${d.where}|${d.text}`, d])).values()] };
 }
+
+/**
+ * 이어 쓰기 1회(P3 설계 6절 · 답 4): 같은 지침 · 같은 입력 + 이미 쓴 1~k장 원문(근거 표시 포함). 쓰다 만 장은 버렸으므로 k+1장부터 끝 장까지만 쓴다.
+ * 지침은 원래 지침 뒤에 덧붙이고(출력 규칙만 이 호출에서 바꾼다), 입력 JSON에 continuation 칸을 더한다. 원래 입력의 해시 · 지침은 그대로다.
+ */
+export const PAID_CONTINUATION_VERSION = "paid-continue-v1";
+export const continuationAddendum = (from: number, last: number) => `
+# 이어 쓰기(이 호출만 — 위 「출력」 대신 이것을 따른다)
+- 이 책은 앞에서 1~${from - 1}장까지 썼다. 그 원문이 입력 JSON의 continuation.written에 있다(근거 표시 포함).
+- 그 장들은 다시 쓰지 않는다. "## ${from}. …"부터 "## ${last}. …"까지, chapters에 있는 장 번호 · 제목 그대로 쓴다. 앞뒤 설명 없이 마크다운만.
+- 앞 장에 쓴 문장 · 장면 · 비유 · 여는 말을 되풀이하지 않는다. 호칭 · 말투 · 근거 표시 방식은 앞 장과 같게 잇는다.
+- 앞 장을 요약하거나 「앞에서 말했듯」으로 장을 열지 않는다.`;
+export function buildContinuationInput(input: WriterInput, plan: readonly ChapterPlan[], done: readonly { readonly n: number; readonly title: string; readonly text: string }[]): WriterInput {
+  if (!done.length || done.some((c, i) => c.n !== i + 1)) throw new Error("이어 쓰기: 저장된 장은 1장부터 빠짐없이");
+  const from = done.length + 1, last = plan[plan.length - 1]?.n ?? from;
+  if (from > last) throw new Error("이어 쓰기: 남은 장 없음");
+  const system = `${input.system}\n${continuationAddendum(from, last)}`;
+  const payload = { ...(input.payload as Record<string, unknown>), continuation: { from, written: done.map(c => `## ${c.n}. ${c.title}\n\n${c.text}`).join("\n\n") } };
+  const user = JSON.stringify(payload);
+  const hash = createHash("sha256").update(`${PAID_CONTINUATION_VERSION}\n${system}\n${user}`).digest("hex").slice(0, 32);
+  return { system, user, hash, payload, dropped: input.dropped };
+}

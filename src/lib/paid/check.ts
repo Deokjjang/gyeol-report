@@ -41,7 +41,7 @@ export const BLOCKING_IDS: readonly string[] = ["C8", "C14", "C21", "C24", "C25"
  * 근거 표시: 문단 안 어디에 있든, 순서(c · j) · 구분자(쉼표 · 띄어쓰기)와 관계없이 모두 읽는다(1회차 원고에 [j:… c:…] · [c:s5,j:j6] · 목록 줄마다 붙은 표시가 나왔다).
  * 접두 없는 id는 앞 접두를 따른다. 읽기본에서는 모두 지운다.
  */
-const CITE_ANY = /\s*\[(?:[cj]:[^\]\n]*)\]/g;
+export const CITE_ANY = /\s*\[(?:[cj]:[^\]\n]*)\]/g;
 function citeIds(marker: string): { cards: string[]; judgements: string[] } {
   const cards: string[] = [], judgements: string[] = [];
   let mode: "c" | "j" = "c";
