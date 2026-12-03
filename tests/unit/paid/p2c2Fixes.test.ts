@@ -59,8 +59,10 @@ describe("P2-C 답 1장 — 측정 mild 40줄 · 가까움 7칸 통과", () => {
     for (const spec of ["compat-parentChild:K1nm:P1:B", "love:P1"]) {
       const b = buildProductBook(parseProductSpec(spec), AS_OF, kv, dims), byId = new Map(b.m.cards.map(c => [c.id, c]));
       const used = [...new Set(b.plan.flatMap(ch => ch.parts.map(p => p.card)))].map(id => byId.get(id)!);
-      expect(used.filter(c => c.draft).map(c => c.id), spec).toEqual([]);
-      for (const c of used) for (const key of c.review ?? []) expect(REVIEWED_KEYS.has(key), `${spec} ${c.id} ${key}`).toBe(true);
+      // P2-D 답 R1: 연애 P1은 거리 일치 판정의 친구 쪽 거리 카드(bank:facets.dist.agree.low[0], 검수 전)만 draft — 다음 답에서 검수.
+      const R1_NEW = new Set(["bank:facets.dist.agree.low[0]"]);
+      expect(used.filter(c => c.draft && !(c.review ?? []).every(k => R1_NEW.has(k))).map(c => c.id), spec).toEqual([]);
+      for (const c of used) for (const key of c.review ?? []) expect(REVIEWED_KEYS.has(key) || R1_NEW.has(key), `${spec} ${c.id} ${key}`).toBe(true);
     }
   }, 120_000);
 });

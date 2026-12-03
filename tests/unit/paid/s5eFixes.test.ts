@@ -50,8 +50,8 @@ describe("N5 구간 함수 하나(REDESIGN-03 v4 1장) — 50~59 균형 · 60~79
 describe("N2 단어 목록 「」 · C24 관형형 뒤 조사", () => {
   it("측정 단어 카드 · 친구 단어는 「」로 감싸서 넘기고, 지침에 「」 그대로 쓰라고 한다", () => {
     const pl = payloadText(B("comprehensive:P4"));
-    expect(pl).toContain("내가 고른 단어: 「당당한」 · 「열정적인」 · 「카리스마 있는」");
-    expect(pl).not.toMatch(/내가 고른 단어: [^「]/);
+    expect(pl).toContain("스스로 고른 단어: 「당당한」 · 「열정적인」 · 「카리스마 있는」"); // P2-D 답 1장 1: 「내가 고른 단어」 → 「스스로 고른 단어」
+    expect(pl).not.toMatch(/고른 단어: [^「]/);
     expect(PAID_WRITER_SYSTEM).toContain("단어 카드(「」로 감싼 낱말)는 낱말을 「」 그대로 쓰고");
   });
   it("관형형으로 끝난 말 바로 뒤 「이에요 · 이 두 번 · 과 · 이」(+ 은 · 을 · 도 · 만)를 잡는다", () => {
@@ -96,7 +96,7 @@ describe("N4 결과지 · 사실 줄의 대운 기간은 실제 전환 연 · �
 
 describe("1장 2 · 3 · N1 — 작가 입력의 「이 사람」 · 「형제」 · 고객 문장 꼴 지침", () => {
   it("v11 · effort high(6종 같은 C4 설정)", () => {
-    expect(PAID_WRITER_PROMPT_VERSION).toBe("paid-writer-v12"); // P2-C2 답 Q2: 역할이 정해진 궁합 유형 지침 줄(v11 → v12)
+    expect(PAID_WRITER_PROMPT_VERSION).toBe("paid-writer-v13"); // P2-C2 답 Q2(v11 → v12) · P2-D 답 R2 · R3 · 1장 1 지침 줄(v12 → v13)
     expect(SETTINGS.C4.effort).toBe("high");
   });
   it("G1 변환 뒤 작가 입력(카드 · 뱅크 글)에 「이 사람」 0 — 지침의 금지 예시 줄은 둘", () => {

@@ -22,6 +22,15 @@ export const TEXT_FIXES: readonly { readonly where: string; readonly from: strin
   ...(MEASURE_FIXES as { items: { where: string; from: string; to: string }[] }).items.map(x => ({ where: x.where, from: x.from, to: x.to })),
   // P2-C2 답 1장 2(2026-12-03): mild 밖 1인칭(뚜렷 5 · 남 카드 74 · 가운데 1 · 뚜렷 불안형 지도)도 같은 파일(kind 「1인칭(P2-C2)」). Q3: 궁합 장면 DB 「~면 ~면」 겹침 문장(compat-scenes.json fixes).
   ...(COMPAT_SCENES as { fixes: { where: string; from: string; to: string }[] }).fixes.map(x => ({ where: x.where, from: x.from, to: x.to })),
+  // P2-D 답 1장 3(2026-12-03): 「~면 ~면」 겹침 나머지 16줄 중 유료 작가 입력에 실리고 실제로 어색한 자미 글 2줄(궁합 장면 3줄은 compat-scenes.json fixes).
+  { where: "knowledge-v5/ziwei/stars-helper-a5 [1].forYou.base", from: "이 별이 있으면 같은 이야기도 당신 입을 거치면 귀에 들어옵니다.", to: "이 별 덕분에 같은 이야기도 당신 입을 거치면 귀에 들어옵니다." },
+  { where: "knowledge-v5/ziwei/stars-major-a3 [0].palaceNuance.jeontaek", from: "함께 쓰는 공간이 있다면 쓰는 규칙을 먼저 맞춰 두면 한결 쉬워요.", to: "함께 쓰는 공간이 있다면 쓰는 규칙부터 맞춰 두는 게 한결 쉬워요." },
+  // P2-E(P2-D 답 1장 1 마무리): 바꿈기(firstToSecond)가 남긴 1인칭 — 「나와 쉬다」와 헷갈리는 1줄은 「나」를 모습으로.
+  { where: "knowledge-v5/myeongri/shinsal-02 TWELVE_NYEONSAL.overuse[1]", from: "보여 주는 나와 쉬는 나 사이에", to: "보여 주는 모습과 쉬는 모습 사이에" },
+  // 자미 명궁의 쉬운 이름 「나」 칸 — 카드 층 이름(build.palaceEasy 「자기 자신」)과 같게.
+  { where: "knowledge-v5/ziwei/palaces-a4 cheoni.overuse[0]", from: "정면에 있는 나 칸의", to: "정면에 있는 자기 자신 칸의" },
+  { where: "knowledge-v5/ziwei/palaces-a4 sin.strengths[1]", from: "나 칸과 같은 자리에 겹치면", to: "자기 자신 칸과 같은 자리에 겹치면" },
+  { where: "knowledge-v5/ziwei/palaces jaebaek.overuse[0]", from: "세모로 이어진 나 칸과", to: "세모로 이어진 자기 자신 칸과" },
 ];
 export const fixText = (s: string): string => TEXT_FIXES.reduce((a, f) => a.split(f.from).join(f.to), s);
 /**

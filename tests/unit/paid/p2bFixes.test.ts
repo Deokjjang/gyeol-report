@@ -160,18 +160,18 @@ describe("답 5 — MBTI 없음: 「내 답으로 계산한 유형」은 MBTI �
   });
   it("검사: 계산한 유형을 MBTI 장에 쓴 원고는 「MBTI 없음」 · 다른 MBTI로 걸리지 않는다", () => {
     const b = B("comprehensive:P1nm"), ch = b.plan.find(c => c.id === "mbti")!, head = `## ${ch.n}. ${ch.title}`;
-    const raw = mockManuscript(b.plan).replace(`${head}\n\n### 가짜 소제목\n가짜 문단 1이에요.`, `${head}\n\n### 가짜 소제목\n가짜 문단 1이에요. 내 답으로 계산한 유형은 ENFP예요.`);
+    const raw = mockManuscript(b.plan).replace(`${head}\n\n### 가짜 소제목\n가짜 문단 1이에요.`, `${head}\n\n### 가짜 소제목\n가짜 문단 1이에요. 당신의 답으로 계산한 유형은 ENFP예요.`);
     expect(raw).toContain("계산한 유형은 ENFP예요");
     expect(checkBook(raw, b.m, b.plan).flags).toEqual([]);
     // 시선 장 밖(측정 장)에서 유형을 말하면 전처럼 C3(다른 시선 말)로 잡힌다.
-    const bad = mockManuscript(b.plan).replace("가짜 문단 1이에요.", "가짜 문단 1이에요. 내 답으로 계산한 유형은 ENFP예요.");
+    const bad = mockManuscript(b.plan).replace("가짜 문단 1이에요.", "가짜 문단 1이에요. 당신의 답으로 계산한 유형은 ENFP예요.");
     expect(checkBook(bad, b.m, b.plan).byId.C3).toBe(1);
   });
   it("궁합에서 구매자 MBTI가 없으면(P1nm × P2): MBTI 장에서만 밝히고, 맞는 곳 장 · 점수 · 작가 입력 사람 칸에는 쓰지 않는다", () => {
     const b = B("compat-love:P1nm:P2:A"), byId = new Map(b.m.cards.map(c => [c.id, c]));
     const mb = b.plan.find(c => c.id === "mbti")!, cross = b.plan.find(c => c.id === "cross")!;
     expect(mb.notes[0]).toContain("MBTI를 입력하지 않아 ENFP은 측정 답으로 계산한 유형이다");
-    expect(mb.parts.map(p => byId.get(p.card)!.where).join(" / ")).toContain("유나님 ENFP(내 답으로 계산한 유형) · 민재님 ISTJ");
+    expect(mb.parts.map(p => byId.get(p.card)!.where).join(" / ")).toContain("유나님 ENFP(스스로 한 답으로 계산한 유형) · 민재님 ISTJ");
     expect(cross.parts.map(p => byId.get(p.card)!.key).filter(x => x.startsWith("compat:mbti:"))).toEqual([]);
     expect(b.facts.join("\n")).toContain("MBTI를 다 알지 못해 MBTI 항목은 빼고");
     expect(P(b).person.mbti).toBeNull();

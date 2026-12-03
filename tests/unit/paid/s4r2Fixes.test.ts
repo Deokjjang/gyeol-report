@@ -58,7 +58,7 @@ describe("R5 · 질문 답", () => {
     const z = plans[1].find(c => c.id === "ziwei")!;
     expect(z.questions).toContain("타고난 결이 갈수록 더 짙어진다는 뜻은?");
     expect(z.notes.join(" ")).toContain("명신동궁");
-    expect(plans[0].find(c => c.id === "ziwei")!.questions).toContain("갈수록 드러나는 나(신궁)는?");
+    expect(plans[0].find(c => c.id === "ziwei")!.questions).toContain("갈수록 드러나는 당신(신궁)은?");
   });
   it("2: 재료 없는 질문은 뺀다(단독 0 → 6장 단독 질문 없음 · 신살 없음 → 별 질문 없음 · 남 렌즈 없음 → 친구 질문 없음)", () => {
     mats.forEach((m, i) => {

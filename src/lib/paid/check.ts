@@ -13,6 +13,7 @@
  * S5-C3 답: C2 해 장에 그 해가 속한 대운 카드(이름 · 근거만, brief — 불러도 되고 카드 사용 횟수에는 안 셈) · C6 자미 궁 쉬운 이름(「형제와 곁의 동료」)은 가족 전제가 아님 · C22 예외 「작고 확실한」 · C32 부정문(「~라는 뜻이 아니고」) 뺌
  * · C33 책 전체 횟수 상한(「결이 뚜렷」 3 · 궁위 나열 1 · 「10년 흐름 … 겹쳐」 1 · 「~나쁘다는 뜻이 아니」 해명 1) · C34 달 · 해 장 해 볼 것이 그 장 근거에 이어지지 않음. 모두 후보만.
  * S5-E 답: C24에 관형형 낱말 + 조사(「카리스마 있는이에요」 — N2, 차단 갈래) · C35 본문 소제목 없는 달 장(1장 4) · C36 지침 · 노트 원문 12자 이상 되풀이(N1, opts.guidance가 있을 때). C35 · C36은 후보만.
+ * P2-D 답(2026-12-03): C6 가족 말은 따옴표 안 별명 · 호칭(「'등산 모임 언니'」)을 보지 않는다 · C37 원고 지문(따옴표 밖)의 1인칭 「내 · 내가 · 나를 · 나에게」(후보만) · C33에 「갈리는 지점 · 모순이 아니라」 2번(R2).
  * 차단 갈래(S5-B 답 3-2): C8 엔진 대조 · C14 사실 · C21 성별 · C24 조사 · C25 확실한 결 반대 — 걸리면 다음 권을 부르지 않는다(BLOCKING_IDS).
  * 판정 컨설팅 재사용(S4-r3 답 G1): id 표시 · 그 판정 카드 인용 · 핵심어(극 이름 · 카드 이름, judgeWords.ts)가 나온 컨설팅 장을 합쳐 2곳까지. C9 깨진 문장 · C10 구조(장 · 결론 줄 · 빈 장) · C11 카드 재사용(컨설팅 2곳 · 책 3번 · 같은 장면/근거 문장 되풀이) · 판정 재사용(설명 1곳 · 컨설팅 2곳, 1장 한 줄은 세지 않음). S1 문체 수치(기록만).
  */
@@ -27,7 +28,7 @@ import type { ChapterPlan } from "./edit";
 import { judgementCardIds, judgementMatcher } from "./judgeWords";
 import { bookMbti } from "./measure/mbti";
 import { FACET_IDS } from "./measure/snapshot";
-import { adnominalJosaErrors, BASIS_WORD, ONE_SIDE_ROLE_MAX, C22_OK, contraHit, DELEGATE, echoIndex, firmContra, ganjiJosaErrors, guidanceEcho, type GuidanceSources, monthWithoutBodyHeading, GENERIC_TIP, GENERIC_TIP_MAX, JUDGE_HEADING, LIMIT_PATTERNS, limitCounts, REL_NEGATED, REL_VALUE, repeats, samePhrases, SCORE_WORD, THIRD_PERSON, timeWordHits, tryLinked } from "./textChecks";
+import { adnominalJosaErrors, BASIS_WORD, firstPersonHits, ONE_SIDE_ROLE_MAX, C22_OK, contraHit, DELEGATE, echoIndex, firmContra, ganjiJosaErrors, guidanceEcho, type GuidanceSources, monthWithoutBodyHeading, GENERIC_TIP, GENERIC_TIP_MAX, JUDGE_HEADING, LIMIT_PATTERNS, limitCounts, REL_NEGATED, REL_VALUE, repeats, samePhrases, SCORE_WORD, THIRD_PERSON, timeWordHits, tryLinked } from "./textChecks";
 
 export type Paragraph = { readonly text: string; readonly cards: readonly string[]; readonly judgements: readonly string[]; readonly conclusion: boolean };
 export type ParsedChapter = { readonly n: number; readonly title: string; readonly paragraphs: readonly Paragraph[] };
@@ -243,8 +244,12 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
         const tryOnly = vs === "internal_term" && !INTERNAL.test(s.replace(/해 볼 (것|일)은 (하나|한 가지)/g, ""));
         // S5-C3 답 2-4: 자미 궁 쉬운 이름(「형제와 곁의 동료」 · 「부모와 윗사람」)은 가족이 있다는 전제가 아니다.
         const palaceName = vs === "family_member" && PALACE_EASY.some(e => s.includes(e)) && !sentenceViolation(PALACE_EASY.reduce((a, e) => a.replaceAll(e, "그 칸"), s), facts);
-        if (v && !scoped && !tryOnly && !palaceName) where("C6", `${v}: ${s}`);
         const noQuote = s.replace(/["“][^"”]*["”]|'[^']*'|‘[^’]*’/g, "");
+        // P2-D 답 1장 2: 따옴표 안 별명 · 호칭(「연락처에 '등산 모임 언니' 같은 이름」)은 가족 말 검사 대상이 아니다 — 따옴표를 뺀 문장에 가족 말이 없으면 뺀다.
+        const quotedName = vs === "family_member" && !String(sentenceViolation(noQuote, facts) ?? "").startsWith("family_member");
+        if (v && !scoped && !tryOnly && !palaceName && !quotedName) where("C6", `${v}: ${s}`);
+        // P2-D 답 1장 1 · C37(후보): 지문의 1인칭(책은 2인칭 「당신」). 장 제목(「나를 지키는 사랑」 — 상품 이름)은 뺀다.
+        for (const t of firstPersonHits(s, plan.map(x => x.title))) where("C37", `1인칭 「${t}」(따옴표 밖 — 「당신」으로): ${s}`);
         for (const t of noQuote.match(THIRD_PERSON) ?? []) where("C26", `3인칭 「${t}」(당신 · 상대 이름으로): ${s}`);
         { const sw = SCORE_WORD.exec(s); if (sw) where("C27", `점수 말 「${sw[0]}」: ${s}`); }
         for (const h of exposureHits(s)) where("C6", `등급 말 ${h.text}: ${s}`);
@@ -297,7 +302,7 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
     if (tips.length > GENERIC_TIP_MAX) for (const t of tips) add("C31", t.n, 0, t.s, `근거 없는 생활 팁 ${tips.length}개(책 전체 ${GENERIC_TIP_MAX}개까지): ${t.s}`);
     // S5-C3 답 0장 · 2-5 · C34(후보): 해 볼 것 절이 같은 장의 근거에 이어지지 않음(절 전체 · 같은 장 근거 말까지 본다).
     const secs = raw.split(/\n(?=## \d+\. )/);
-    for (const u of units) { const r = secs.find(s => s.startsWith(`## ${u.n}. `)); if (r && tryLinked(r) === false) add("C34", u.n, 0, "", "해 볼 것이 이 장의 근거(원국 관계 · 영역 · 내 결 · 십성)에 이어지지 않음"); }
+    for (const u of units) { const r = secs.find(s => s.startsWith(`## ${u.n}. `)); if (r && tryLinked(r) === false) add("C34", u.n, 0, "", "해 볼 것이 이 장의 근거(원국 관계 · 영역 · 측정 결 · 십성)에 이어지지 않음"); }
     // S5-E 답 1장 4 · C35(후보): 달 장은 본문 소제목 하나 + 해 볼 것 — 본문 소제목이 없는 달 장.
     chapters.forEach((c, i) => { if (!/^month-/.test(plan[i]?.id ?? "")) return; const r = secs.find(s => s.startsWith(`## ${c.n}. `)); if (r && monthWithoutBodyHeading(r)) add("C35", c.n, 0, "", "달 장에 본문 소제목이 없음(해 볼 것 소제목만)"); }); }
   // S5-E 답 N1 · C36(후보): 지침 · 노트 원문과 ECHO_MIN자(띄어쓰기 · 문장부호 빼고) 이상 같은 구절.

@@ -4,12 +4,12 @@
  * 세운 해: 시험 회차는 2027 정미(S4-r4 답 Q4-1). 운영 계약 = 상품 설정 연도(annualProductYear(), S5-A 답 5). 두 체계 겹침은 해 단위만(Q4-4 — 자미 월운 엔진 없음).
  * 겹침 규칙(S5-A 보고 · S5-A 답 2 승인): 명리 세운 천간 · 지지(본기) 십성 묶음이 가리키는 영역과 자미 유년 명궁 · 유년 사화(록 · 권 · 과 · 기) 궁의 영역이 겹치는 영역.
  * S5-A 답 2: 화면 · 글에서 「확실한」이라는 말은 쓰지 않는다(확정 예언 금지) — 「두 체계가 같은 곳을 가리키는 해」, 작가에게는 「이 영역에 일이 생긴다」가 아니라 「두 체계가 이 영역을 함께 가리킨다」로 넘긴다(검사 C22).
- * S5-C2 답(H1~H6): 달 · 해 카드에 「나에게 걸리는 것」 뜻 줄(lines) — 원국 관계(궁위 영역 × 관계 뜻, 일주 · 월주의 충 · 합 · 형 먼저) > 내 결(십성 묶음 × 측정 면의 뚜렷한 극) > 대운 겹침(같은 십성 · 전환) > 그림 한 문장.
+ * S5-C2 답(H1~H6): 달 · 해 카드에 「나에게 걸리는 것」 뜻 줄(lines) — 원국 관계(궁위 영역 × 관계 뜻, 일주 · 월주의 충 · 합 · 형 먼저) > 측정 결(십성 묶음 × 측정 면의 뚜렷한 극) > 대운 겹침(같은 십성 · 전환) > 그림 한 문장.
  *   같은 천간 십성이 두 번째인 달 · 해는 십성 풀이 글을 다시 넘기지 않고 피할 문장으로(H2). 달 · 해마다 여는 꼴 배정(H3, edit.ts TIME_OPENERS). 자미 대한 · 유년 카드에 궁 뜻 × 사화 뜻 줄(H4, 검수된 v5 궁 · 사화 한 줄).
  *   해 볼 것은 그 달 · 해 근거 하나를 이어 쓴다 — 누구에게나 맞는 생활 팁(달 카드의 v5 월 행동 문장)은 넘기지 않는다(H5). 목표 글자 수는 주지 않는다(H6).
  *   엔진 값(간지 · 십성 · 합충 · 대운 · 절입 · 명반)은 그대로 — 글에 넘기는 재료만 바꾼다.
  * S5-C3 답 2-2 · 2-3: 궁위 뜻 · 관계 뜻은 지침 표에 한 번만(UNIT_RULES). 달 · 해 줄은 「월주 · 충」과 영역 하나(그 달 · 해 천간 십성 묶음으로 고르고 이웃끼리 돌림) ·
- *   내 결은 측정 사실(「계획 87%(계획대로)」) · 대운 겹침도 사실만. 해 장에는 그 해가 속한 대운 카드(d1 · d2)를 이름 · 근거만(brief). 간지 키워드는 그 해 십성에 맞을 때만(KEYWORD_FIXES).
+ *   측정 결은 측정 사실(「계획 87%(계획대로)」) · 대운 겹침도 사실만. 해 장에는 그 해가 속한 대운 카드(d1 · d2)를 이름 · 근거만(brief). 간지 키워드는 그 해 십성에 맞을 때만(KEYWORD_FIXES).
  */
 import { loadKnowledge } from "@/lib/brief/knowledge";
 import { sajuYearAt } from "@/lib/brief/chart";
@@ -102,7 +102,7 @@ function areaPicker(unit: "달" | "해") {
     return `영역: ${pick}(이 ${unit} 천간 ${TEN_GOD_KO[tg]} · ${GROUP_KO[g]})`;
   };
 }
-/** 내 결: 십성 묶음 ↔ 측정 면(답 2장 H1 세부). */
+/** 측정 결: 십성 묶음 ↔ 측정 면(답 2장 H1 세부). */
 const GROUP_FACETS: Readonly<Record<string, readonly FacetId[]>> = { PEER: ["lead", "drive", "guard"], OUTPUT: ["emo", "imag", "mood"], WEALTH: ["gain", "guard", "plan"], OFFICER: ["worry", "plan", "trust"], RESOURCE: ["inq", "sense"] };
 /**
  * 그 달 · 해 천간 십성(없으면 지지 본기) 묶음의 측정 면 가운데 스스로 답한 값이 가장 뚜렷한 극(가운데 41~59는 뺌 — leanBand).
@@ -117,8 +117,8 @@ function grainPicker(m: PersonMaterial) {
       if (!cands.length) continue;
       const n = used.get(g) ?? 0; used.set(g, n + 1);
       const c = cands[n % cands.length];
-      // S5-C3 답 2-2: 내 결은 측정 사실로만(「계획 87%(계획대로)」) — 「뚜렷함」 같은 라벨 없이. 어느 십성 묶음에서 골랐는지는 basis에만.
-      return { facet: c.f, line: `내 결: ${FACET_TEXT[c.f].name} ${c.s!.pct}%(${c.s!.pole === "+" ? FACET_TEXT[c.f].high : FACET_TEXT[c.f].low})` };
+      // S5-C3 답 2-2: 측정 결은 측정 사실로만(「계획 87%(계획대로)」) — 「뚜렷함」 같은 라벨 없이. 어느 십성 묶음에서 골랐는지는 basis에만.
+      return { facet: c.f, line: `측정 결: ${FACET_TEXT[c.f].name} ${c.s!.pct}%(${c.s!.pole === "+" ? FACET_TEXT[c.f].high : FACET_TEXT[c.f].low})` };
     }
     return null;
   };
@@ -147,21 +147,21 @@ ${(["year", "month", "day", "hour"] as const).map(p => `  | ${POS_KO[p]} | ${POS
   - 관계 뜻: ${[...Object.entries(REL_MEANING).reduce((mm, [kk, v]) => mm.set(v, [...(mm.get(v) ?? []), REL_KO[kk]]), new Map<string, string[]>())].map(([v, ks]) => `${ks.join(" · ")} = ${v}`).join(" / ")}`;
 /** 달 · 해 장 공통 지침(두 책 addendum 끝에 붙인다). */
 const UNIT_RULES = (u: "달" | "해") => `
-- ${u} 장의 재료는 카드 lines다: 원국 관계 > 영역 > 내 결 > 대운 겹침 > 그림 순으로 무게를 둔다. 그림(계절 · 자연)은 한 문장까지만 쓰고, 십성 일반론으로 채우지 않는다. 줄 이름(「원국 관계:」「영역:」「내 결:」)은 옮기지 않고 뜻을 문장으로 풀어 쓴다.
+- ${u} 장의 재료는 카드 lines다: 원국 관계 > 영역 > 측정 결 > 대운 겹침 > 그림 순으로 무게를 둔다. 그림(계절 · 자연)은 한 문장까지만 쓰고, 십성 일반론으로 채우지 않는다. 줄 이름(「원국 관계:」「영역:」「측정 결:」)은 옮기지 않고 뜻을 문장으로 풀어 쓴다.
 - 원국 관계 줄은 자리 · 관계 이름뿐이다(「월주 · 충」). 자리 · 관계의 뜻은 아래 표로 읽고, 그 ${u}에 쓰는 영역은 「영역」 줄의 하나다 — 궁위 뜻을 한꺼번에 늘어놓지 않는다(자리 하나에 뜻 여럿을 잇는 나열은 책 전체 1번까지).
 ${POS_TABLE}
 - 원국 관계(합 · 충 · 형 · 해 · 파 · 원진)는 이 ${u}에 어느 자리가 묶이거나 흔들리기 쉬운지의 근거로만 쓴다. 합은 좋고 충은 나쁘다고 쓰지 않고, 성격을 말하는 근거로 쓰지 않는다. 「합은 좋은 일, 충은 나쁜 일이라는 뜻이 아니에요」 같은 해명은 책 전체 1번까지 — 처음 원국 관계를 말하는 곳(세운은 2장)에서 한 번만.
-- 내 결 줄은 측정 사실이다(「계획 87%(계획대로)」). 라벨로 말하지 말고 그 ${u}의 행동으로 보여 준다(「~결이 뚜렷한 당신」「~결이 뚜렷하다고 답했어요」는 책 전체 3번까지). 숫자(%)는 쓰지 않는다.
+- 측정 결 줄은 측정 사실이다(「계획 87%(계획대로)」). 라벨로 말하지 말고 그 ${u}의 행동으로 보여 준다(「~결이 뚜렷한 당신」「~결이 뚜렷하다고 답했어요」는 책 전체 3번까지). 숫자(%)는 쓰지 않는다.
 - 대운 겹침 줄은 사실이다. 「10년 흐름의 결이 이 ${u}에 한 번 더 겹쳐요」 같은 문장은 책 전체 1번까지 — 그 밖의 ${u}에는 겹치는 십성이 이 ${u}에 무엇을 하는지로 쓴다.
 ${u === "달" ? `- 달 장은 소제목 둘로 쓴다: 본문 소제목 하나(그 달의 결을 내용으로 — 「### ~한 달」) + 「### 해 볼 것: …」 하나. 본문을 소제목 없이 해 볼 것만 두지 않는다.
-` : ""}- 해 볼 것은 그 ${u}의 근거(원국 관계 · 영역 · 내 결 · 십성) 하나를 같은 절 안에서 이어 쓴다. 일찍 자기 · 물 마시기 · 걷기 · 햇볕 쬐기처럼 누구에게나 맞는 생활 팁은 쓰지 않는다.
+` : ""}- 해 볼 것은 그 ${u}의 근거(원국 관계 · 영역 · 측정 결 · 십성) 하나를 같은 절 안에서 이어 쓴다. 일찍 자기 · 물 마시기 · 걷기 · 햇볕 쬐기처럼 누구에게나 맞는 생활 팁은 쓰지 않는다.
 - 장면은 「~하는 날이 와요」「~할 때가 오기 쉬워요」처럼 가능성으로 쓴다. 앞날의 장면을 사실로 못 박지 않는다(「정리한 사람은 당신이에요」처럼 쓰지 않는다).
 - ${u === "달" ? "앞달과 견주는 문장(「앞달이 ~였다면」「앞달과 달리」)" : "앞 해와 견주는 문장(「앞 해가 ~였다면」「앞 해와 달리」)"}으로 열지 않는다(책 전체 2번까지). 여는 꼴은 장 notes대로.
-- notes에 「같은 십성」 줄이 있으면 그 십성 풀이는 앞 ${u}에서 이미 했다 — 그 줄의 문장 · 구절을 다시 쓰지 않고 이 ${u}의 원국 관계 · 영역 · 내 결 중심으로 쓴다.
+- notes에 「같은 십성」 줄이 있으면 그 십성 풀이는 앞 ${u}에서 이미 했다 — 그 줄의 문장 · 구절을 다시 쓰지 않고 이 ${u}의 원국 관계 · 영역 · 측정 결 중심으로 쓴다.
 - 자미 카드 lines(궁 뜻 × 사화 뜻)는 줄마다 한 문장씩 「그 궁 뜻 × 사화 뜻」으로 풀어 쓴다(사건 단정 없이). 궁 이름만 늘어놓거나 「스스로 대 보세요」「어느 자리에 해당하는지 짚어 보세요」처럼 해석을 독자에게 넘기지 않는다.${u === "해" ? `
 - 해 장에 brief가 붙은 대운 카드는 그 해가 속한 대운이다 — 이름 · 근거로만 부르고, 대운의 뜻은 대운 장에서 이미 썼으니 다시 풀지 않는다.` : ""}`;
-const UNIT_Q = (u: "달" | "해") => [`이 ${u}의 결은?(월주 · 간지 · 십성 · 날짜는 카드 그대로. 카드 lines의 원국 관계 · 영역 · 내 결 · 대운 겹침으로 쓰고, 그림은 한 문장까지)`, `이 ${u}에 해 볼 것 한 가지는?(이 ${u}의 근거 — 원국 관계 · 영역 · 내 결 · 십성 — 하나를 같은 절 안에서 이어 쓴다. 누구에게나 맞는 생활 팁 없이, 날짜 · 결과 약속 없이)`];
-const openersOf = (lines: readonly string[]) => [...(lines.some(l => l.startsWith("원국 관계:")) ? ["원국 관계부터"] : []), ...(lines.some(l => l.startsWith("내 결:")) ? ["내 결부터"] : []), "결론부터", "장면부터", ...(lines.some(l => l.startsWith("그림")) ? ["계절부터"] : [])];
+const UNIT_Q = (u: "달" | "해") => [`이 ${u}의 결은?(월주 · 간지 · 십성 · 날짜는 카드 그대로. 카드 lines의 원국 관계 · 영역 · 측정 결 · 대운 겹침으로 쓰고, 그림은 한 문장까지)`, `이 ${u}에 해 볼 것 한 가지는?(이 ${u}의 근거 — 원국 관계 · 영역 · 측정 결 · 십성 — 하나를 같은 절 안에서 이어 쓴다. 누구에게나 맞는 생활 팁 없이, 날짜 · 결과 약속 없이)`];
+const openersOf = (lines: readonly string[]) => [...(lines.some(l => l.startsWith("원국 관계:")) ? ["원국 관계부터"] : []), ...(lines.some(l => l.startsWith("측정 결:")) ? ["측정 결부터"] : []), "결론부터", "장면부터", ...(lines.some(l => l.startsWith("그림")) ? ["계절부터"] : [])];
 function periodScenes(tg: TenGod, layer: "annual" | "major"): Partial<Record<Area, { text: string }[]>> {
   const pk = loadPaidKnowledge(), sup = pk.period.get(tg), out: Partial<Record<Area, { text: string }[]>> = {};
   for (const [d, list] of Object.entries(sup?.[layer].periodScenes ?? {})) { const a = DOMAIN_AREA[d]; if (a) out[a] = (list ?? []).filter(x => x.requires.relationship === "any" && x.requires.children === "any" && x.requires.job === "any").map(x => ({ text: x.text })).slice(0, 2); }
@@ -184,7 +184,7 @@ export function annualBook(person: PaidPerson, year: number, asOf: string, kv: s
   const bridge = getMonthlyPillars(year - 1)[11], months = getMonthlyPillars(year);
   const monthList = [{ m: bridge, idx: 0 }, ...months.map((mm, i) => ({ m: mm, idx: i + 1 }))];
   const ends = [...months.map(x => x.startKst), getMonthlyPillars(year + 1)[0].startKst];
-  // H1: 달마다 원국 관계 · 내 결 · 대운 겹침 · 계절 그림 한 문장(lines). H2: 같은 천간 십성이 두 번째인 달은 십성 풀이 글 없이(repeatOf · 피할 문장은 장 notes).
+  // H1: 달마다 원국 관계 · 측정 결 · 대운 겹침 · 계절 그림 한 문장(lines). H2: 같은 천간 십성이 두 번째인 달은 십성 풀이 글 없이(repeatOf · 피할 문장은 장 notes).
   const dm = base.saju.pillars.day.stem as HeavenlyStem, timeKnown = base.time.precision === "exact";
   const dyA = dayunOf(base, asOf), cycles = dyA.ok ? dyA.cycles : [];
   const startOf = (c: (typeof cycles)[number], edge: "early" | "late") => Date.parse(c.startKst ?? (edge === "early" ? c.startRange!.earliestKst : c.startRange!.latestKst));
@@ -229,7 +229,7 @@ export function annualBook(person: PaidPerson, year: number, asOf: string, kv: s
   const areas = (Object.keys(yearCard.scenes) as Area[]).filter(a => yearCard.scenes[a]?.length);
   if (areas.length) plan.push({ n: n++, id: "consult-year", title: `${year}년 영역별 흐름`, questions: ["영역마다 올해 생기기 쉬운 장면과 해 볼 것은?(절 하나에 영역 하나, 날짜 · 사건 단정 없이)"], parts: areas.map(a => refOf(yearCard, a)), judgements: [], notes: ["근거 설명은 앞 장에서 끝났다. 장면과 행동만."] });
   const selfCards = keep.filter(c => c.lens === "measureSelf");
-  if (selfCards.length) plan.push({ n: n++, id: "measure", title: `${year}년을 맞는 나의 방식`, questions: ["얻기 · 지키기 · 걱정으로 본 나는 이 해를 어떻게 맞나?"], parts: selfCards.map(c => refOf(c)), judgements: [], notes: ["다른 렌즈는 이 장에서 말하지 않는다."] });
+  if (selfCards.length) plan.push({ n: n++, id: "measure", title: `${year}년을 맞는 나의 방식`, questions: ["얻기 · 지키기 · 걱정으로 본 당신은 이 해를 어떻게 맞나?"], parts: selfCards.map(c => refOf(c)), judgements: [], notes: ["다른 렌즈는 이 장에서 말하지 않는다."] });
   for (const mc of monthCards) plan.push({ n: n++, id: `month-${String(mc.basis.index)}`, title: mc.name.replace(/\(.*$/, "").replace(/ — .*$/, ""), questions: UNIT_Q("달"), parts: [refOf(mc)], judgements: [],
     notes: [`사실: 이 달은 ${koDate(String(mc.basis.startKst))}(절입)부터 ${koDate(String(mc.basis.endKst))} 절입 전까지(엔진).`, ...(mc.basis.repeatOf ? [`같은 십성: 이 달 천간 ${TEN_GOD_KO[String(mc.basis.tenGod)]} 풀이는 ${String(mc.basis.repeatOf)}에 이미 넘겼다 — 피할 문장: 「${String(mc.basis.repeatText)}」`] : [])],
     openers: openersOf(mc.basis.lines as string[]) });
@@ -256,7 +256,7 @@ export function majorBook(person: PaidPerson, asOf: string, kv: string): Timelin
   const keep = base.cards.filter(c => c.basis.family === "dayMaster" || c.basis.family === "dayPillar" || (c.lens === "mbti" && !c.key.includes(":")));
   const years = Array.from({ length: 14 }, (_, i) => thisYear - 3 + i);
   const cycleOf = (y: number) => dy.cycles.find(c => c.startYear <= y && y <= c.endYear) ?? null;
-  // H1 · H2: 해마다 원국 관계 · 내 결 · 대운 겹침 · 자연 그림 한 문장(lines). 같은 천간 십성이 두 번째인 해는 십성 풀이 글 없이.
+  // H1 · H2: 해마다 원국 관계 · 측정 결 · 대운 겹침 · 자연 그림 한 문장(lines). 같은 천간 십성이 두 번째인 해는 십성 풀이 글 없이.
   const dm = base.saju.pillars.day.stem as HeavenlyStem, timeKnown = base.time.precision === "exact";
   const grain = grainPicker(base), area = areaPicker("해"), firstTg = new Map<string, { label: string; text: string }>(), relSeen = new Set<string>();
   const yearCards = years.map((y, i) => {

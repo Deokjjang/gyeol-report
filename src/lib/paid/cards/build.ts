@@ -17,8 +17,11 @@ import { withJosa } from "../josa";
 import MEASURE_LINES from "@/data/paid/measure-lines.json";
 import MAP_NEAR from "@/data/paid/map-near.json";
 
-/** S5-E 답 1장 3: 형제궁은 궁 이름(「형제궁」)만 그대로 두고, 작가에게 넘기는 쉬운 뜻에서 「형제」를 뺀다(고객에게 형제가 있는지는 입력에 없다). 자미 DB · ids는 그대로. */
-export const palaceEasy = (id: string, easy: string): string => (id === "hyeongje" ? easy.replace(/^형제와 /, "") : easy);
+/**
+ * S5-E 답 1장 3: 형제궁은 궁 이름(「형제궁」)만 그대로 두고, 작가에게 넘기는 쉬운 뜻에서 「형제」를 뺀다(고객에게 형제가 있는지는 입력에 없다). 자미 DB · ids는 그대로.
+ * P2-D 답 1장 1: 명궁의 쉬운 뜻 「나」(1인칭)는 「자기 자신」으로(카드 이름 「공들이는 칸 · 나」 → 「공들이는 칸 · 자기 자신」).
+ */
+export const palaceEasy = (id: string, easy: string): string => (id === "hyeongje" ? easy.replace(/^형제와 /, "") : id === "myeong" && easy === "나" ? "자기 자신" : easy);
 const AREA_OF: Readonly<Partial<Record<Domain, Area>>> = { work: "work", money: "money", love: "love", relationships: "rel", alone: "mind" };
 const anyScene = (s: { requires: { relationship: string; children: string; job: string } }) => s.requires.relationship === "any" && s.requires.children === "any" && s.requires.job === "any";
 function scenesOf(scenes: Readonly<Partial<Record<Domain, readonly (SceneItem | { text: string; broad: string; requires: SceneItem["requires"] })[]>>>): Partial<Record<Area, CardScene[]>> {
@@ -193,7 +196,7 @@ export function measureDrafts(r: MeasureReading, selfWords: readonly number[], f
   const self: CardDraft[] = selfFacets.map(f => facetCard(f, r.facets[f].self!.pct, "measureSelf"));
   self.push(...mapDrafts(r, src).self);
   // S5-E 답 N2: 단어는 「」로 감싸 넘긴다(관형형 낱말 뒤에 조사를 바로 붙인 「카리스마 있는이에요」를 막는다 — 지침 「단어는 「」 그대로」 · C24).
-  if (selfWords.length) self.push({ lens: "measureSelf", key: "words:self", name: `내가 고른 단어: ${selfWords.map(i => `「${WORDS[i]}」`).join(" · ")}`, where: "스스로 고른 단어 셋", basis: { words: selfWords }, tags: {}, strength: "weak", salience: 0.8, meaning: "", image: null, good: [], overuse: [], scenes: {}, source: src });
+  if (selfWords.length) self.push({ lens: "measureSelf", key: "words:self", name: `스스로 고른 단어: ${selfWords.map(i => `「${WORDS[i]}」`).join(" · ")}`, where: "스스로 고른 단어 셋", basis: { words: selfWords }, tags: {}, strength: "weak", salience: 0.8, meaning: "", image: null, good: [], overuse: [], scenes: {}, source: src });
   const others: CardDraft[] = FACET_IDS.filter(f => r.facets[f].gap).map(f => facetCard(f, r.facets[f].others!.pct, "measureOthers", { selfPct: r.facets[f].self!.pct, gap: r.facets[f].gap }));
   others.push(...mapDrafts(r, src).others);
   // P2-A 답 8 ①: 친구가 1명이면 「친구 1명이 고른 단어」(「친구들이」 복수 표기 · 낱말마다 「1명」을 쓰지 않는다).

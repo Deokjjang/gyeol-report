@@ -4,7 +4,7 @@ import { loadKnowledge } from "@/lib/brief/knowledge";
 import { checkBook } from "@/lib/paid/check";
 import { TIME_OPENERS } from "@/lib/paid/edit";
 import { buildProductBook, MAX_TOKENS, parseProductSpec } from "@/lib/paid/products/books";
-import { BASIS_WORD, DELEGATE, GENERIC_TIP, PREV_FRAME, REL_VALUE, repeats, samePhrases } from "@/lib/paid/textChecks";
+import { BASIS_WORD, DELEGATE, firstToSecond, GENERIC_TIP, PREV_FRAME, REL_VALUE, repeats, samePhrases } from "@/lib/paid/textChecks";
 import { loadZiweiKnowledge } from "@/lib/ziwei/knowledge";
 import { writerKnowledge } from "@/lib/writer/publish";
 import { mockManuscript } from "../../../tools/paid/run";
@@ -17,7 +17,7 @@ const units = (b: ReturnType<typeof B>) => b.plan.filter(p => /^(month|year)-/.t
 const linesOf = (c: { basis: Record<string, unknown> }) => (c.basis.lines as string[]) ?? [];
 const payloadCard = (b: ReturnType<typeof B>, id: string) => (b.input.payload as { chapters: { cards: { id: string; lines?: string[]; meaning?: string; good?: string[] }[] }[] }).chapters.flatMap(ch => ch.cards).find(c => c.id === id);
 
-describe("H1 달 · 해 재료(원국 관계 · 내 결 · 대운 겹침 · 그림)", () => {
+describe("H1 달 · 해 재료(원국 관계 · 측정 결 · 대운 겹침 · 그림)", () => {
   it("세운 13달 · 대운 14해 모두 lines가 작가 입력에 간다 — 원국 관계 2줄까지(S5-C3 답 2-2: 자리 · 관계 이름만), 그림 한 문장", () => {
     for (const b of [annual, major]) for (const { c } of units(b)) {
       const ls = linesOf(c), rel = ls.filter(l => l.startsWith("원국 관계:"));
@@ -28,22 +28,22 @@ describe("H1 달 · 해 재료(원국 관계 · 내 결 · 대운 겹침 · 그�
       expect(payloadCard(b, c.id)?.lines, c.name).toEqual(ls);
     }
     expect(units(annual).every(u => linesOf(u.c).some(l => l.startsWith("원국 관계:")))).toBe(true);
-    expect(units(annual).every(u => linesOf(u.c).some(l => l.startsWith("내 결:")))).toBe(true);
-    expect(units(major).every(u => linesOf(u.c).some(l => l.startsWith("내 결:")))).toBe(true);
+    expect(units(annual).every(u => linesOf(u.c).some(l => l.startsWith("측정 결:")))).toBe(true);
+    expect(units(major).every(u => linesOf(u.c).some(l => l.startsWith("측정 결:")))).toBe(true);
   });
   it("원국 관계는 일주 · 월주의 충 · 합 · 형이 있으면 그것부터(4월 갑진 = 월주와 충, 12월 임자 = 일주와 충)", () => {
     const apr = units(annual).find(u => u.p.title.startsWith("4월"))!, dec = units(annual).find(u => u.p.title.startsWith("12월"))!;
     expect(linesOf(apr.c)[0]).toBe("원국 관계: 월주 · 충");
     expect(linesOf(dec.c)[0]).toBe("원국 관계: 일주 · 충");
   });
-  it("내 결: 십성 묶음의 측정 면 가운데 뚜렷한 극(가운데 41~59 뺌) — 민재 겁재 달 = 추진(87) · S5-E 답 N5(v4): 주도 40은 이제 극", () => {
+  it("측정 결: 십성 묶음의 측정 면 가운데 뚜렷한 극(가운데 41~59 뺌) — 민재 겁재 달 = 추진(87) · S5-E 답 N5(v4): 주도 40은 이제 극", () => {
     const jan = units(annual).find(u => u.p.title.startsWith("1월"))!;
-    // S5-C3 답 2-2: 측정 사실로만(「계획 87%(계획대로)」) — % 는 내 결 줄에만.
-    expect(linesOf(jan.c).find(l => l.startsWith("내 결:"))).toBe("내 결: 추진 87%(끝까지 밀어붙임)");
-    // v4: 40 이하는 − — 민재 주도 40이 11월(겁재) 내 결에 처음 나온다. 얻기 · 섬세 · 회복 · 풍자(가운데)는 여전히 없다.
-    expect(linesOf(units(annual).find(u => u.p.title.startsWith("11월"))!.c).find(l => l.startsWith("내 결:"))).toBe("내 결: 주도 40%(뒤에서 받쳐 줌)");
+    // S5-C3 답 2-2: 측정 사실로만(「계획 87%(계획대로)」) — % 는 측정 결 줄에만.
+    expect(linesOf(jan.c).find(l => l.startsWith("측정 결:"))).toBe("측정 결: 추진 87%(끝까지 밀어붙임)");
+    // v4: 40 이하는 − — 민재 주도 40이 11월(겁재) 측정 결에 처음 나온다. 얻기 · 섬세 · 회복 · 풍자(가운데)는 여전히 없다.
+    expect(linesOf(units(annual).find(u => u.p.title.startsWith("11월"))!.c).find(l => l.startsWith("측정 결:"))).toBe("측정 결: 주도 40%(뒤에서 받쳐 줌)");
     for (const { c } of units(annual)) expect(linesOf(c).join(" ")).not.toMatch(/얻기|섬세|회복|풍자/);
-    for (const b of [annual, major]) for (const { c } of units(b)) expect(linesOf(c).filter(l => !l.startsWith("내 결:")).join(" ")).not.toMatch(/\d+%/);
+    for (const b of [annual, major]) for (const { c } of units(b)) expect(linesOf(c).filter(l => !l.startsWith("측정 결:")).join(" ")).not.toMatch(/\d+%/);
   });
   it("대운 겹침: 같은 십성일 때만 · 전환 해(2027 경신)는 전환 줄", () => {
     const withDy = units(annual).filter(u => linesOf(u.c).some(l => l.startsWith("대운 겹침:"))).map(u => u.p.title.split(" ")[0]);
@@ -110,7 +110,7 @@ describe("H4 자미 대한 · 유년 뜻 줄", () => {
       expect(ls[0]).toMatch(/^궁 뜻: /);
       for (const l of ls.slice(1)) expect(l).toMatch(/^사화 → 궁: 화(록|권|과|기) .+ → .+궁 — 궁 뜻 .+ × 사화 뜻 화(록|권|과|기)\((순조 · 재물|힘 · 주도|이름 · 평판|마음이 묶임 · 공들임) — .+\)$/);
       expect(ls.join(" ")).toContain(zk.mutagens.get("gi")!.oneLiner);
-      expect(payloadCard(b, c.id)?.lines).toEqual(ls);
+      expect(payloadCard(b, c.id)?.lines).toEqual(ls.map(l => firstToSecond(l))); // P2-D 답 1장 1: 작가 입력은 1인칭 → 「당신」
     }
     expect(major.plan.find(p => p.id === "ziwei")!.notes.join(" ")).not.toContain("글감은 없다");
   });

@@ -31,15 +31,17 @@ export const MEASURE_AXES: readonly Axis[] = [
   { id: "drive", name: "추진", facet: "drive", dim: "persistence", dimSign: 1, evidence: "persistence + 극 = 끝까지 붙듦 = 끝까지 밀어붙임" },
   { id: "inq", name: "탐구", facet: "inq", dim: "inquiry", dimSign: 1, evidence: "inquiry + 극 = 이유를 물음 ≈ 원리를 파고듦" },
   { id: "trust", name: "신뢰", facet: "trust", dim: "trustThreshold", dimSign: -1, evidence: "trustThreshold + 극(먼저 확인) = 신뢰 0% 쪽(확인하고 믿음) — 방향만 뒤집음" },
+  // P2-D 답 R1(2026-12-03): 보류였던 거리 ↔ 독립성을 올린다 — 비견(자기 힘으로 서려는 마음) 같은 independence + 카드가 거리 높음(혼자 해결)과 같은 쪽.
+  { id: "dist", name: "거리", facet: "dist", dim: "independence", dimSign: 1, evidence: "independence + 극(혼자 해결) = 거리 100% 쪽(혼자 해결) · 비견(자기 힘으로 서려는 마음) ↔ 거리 높음(P2-D 답 R1)" },
 ];
 
-/** 보류(S2 결정 3 — 판정에 쓰지 않는다). 기록만. */
-export const HELD = ["lead~controlNeed", "dist~independence", "worry~riskTaking(-)"] as const;
+/** 보류(S2 결정 3 — 판정에 쓰지 않는다). 기록만. P2-D 답 R1: 「dist~independence」는 올려 MEASURE_AXES로 옮겼다. */
+export const HELD = ["lead~controlNeed", "worry~riskTaking(-)"] as const;
 /** 명리 ↔ 자미 태그 연결은 올림(대응표 보충 2026-11-30): 측정 면 없는 축은 둘 다 |값| ≥ 0.5(judge.ts TAG_LINK_MIN). */
 
 /** 측정 면 없는 행동 차원(명리 · 자미 ↔ MBTI 규칙으로만 판정). */
 export const DIM_ONLY = [
-  "directness", "decisionSpeed", "riskTaking", "controlNeed", "ruleAdherence", "perfectionism", "possessiveness", "independence", "noveltySeeking",
+  "directness", "decisionSpeed", "riskTaking", "controlNeed", "ruleAdherence", "perfectionism", "possessiveness", "noveltySeeking",
   "competitiveness", "verbalOutput", "detailFocus", "mobility", "attentionSeeking", "caretaking", "spendingControl", "statusDrive", "reactivity",
   "introspection", "dutifulness", "conflictApproach", "learningDrive", "intimacyPace", "boundarySetting",
 ] as const;

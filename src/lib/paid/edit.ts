@@ -20,7 +20,8 @@ export type PartRef = { readonly ref: string; readonly card: string; readonly pa
 export type Contra = { readonly card: string; readonly judgement: string; readonly topic: string; readonly firm: string; readonly cardSide: string; readonly tag: number };
 export const CONTRA_TAG = 0.4;
 /** 측정 가운데(41~59, leanBand 균형) 면 ↔ 행동 차원(대응표 보류 셋 포함 — 가운데 축 표시에만 쓴다, 판정에는 안 씀). */
-const MID_DIMS: Readonly<Record<string, readonly [string, 1 | -1]>> = { lead: ["controlNeed", 1], dist: ["independence", 1], worry: ["riskTaking", -1] };
+/** P2-D 답 R1: 거리 ↔ 독립성은 대응표(MEASURE_AXES)로 올라가 여기서 뺐다. */
+const MID_DIMS: Readonly<Record<string, readonly [string, 1 | -1]>> = { lead: ["controlNeed", 1], worry: ["riskTaking", -1] };
 export type ChapterPlan = {
   readonly n: number; readonly id: string; readonly title: string;
   readonly questions: readonly string[];
@@ -168,10 +169,10 @@ export function planPersonBook(m: PersonMaterial, dimDomains: ReadonlyMap<string
   ch.push({ n: n++, id: "myeongri", title: spec.titles.myeongri, questions: LQ("myeongri", [has(c => fam(c) === "dayPillar") && "타고난 바탕(일주 그림)은?", has(c => ["element", "tenGod", "yinYang", "tenGodBalance"].includes(fam(c)) || c.key.startsWith("paid:tenGodBalance:")) && "넘치는 힘과 모자란 힘은?", has(c => fam(c) === "shinsal" || fam(c) === "guiin") && "두드러진 별(신살 · 귀인)은?", ...dayunQuestions(m)]), parts: byLens("myeongri"), judgements: [], notes: LN("myeongri", myeongriNotes(m)) });
   // 질문 답 1(S4-r2): 신궁이 명궁과 같은 칸(명신동궁)이면 사실 줄을 주고 질문을 바꾼다.
   const sameBody = Boolean(m.ziwei && (m.ziwei as unknown as { bodyPalace?: { palace?: string } }).bodyPalace?.palace === "myeong");
-  if (hasZiwei) ch.push({ n: n++, id: "ziwei", title: spec.titles.ziwei, questions: LQ("ziwei", [has(c => c.lens === "ziwei" && String(c.basis.role).startsWith("life")) && "명궁 별이 말하는 기본 결은?", sameBody ? "타고난 결이 갈수록 더 짙어진다는 뜻은?" : has(c => c.basis.role === "body") && "갈수록 드러나는 나(신궁)는?", has(c => c.key.startsWith("zw:mutagen:")) && "잘 풀리는 칸(화록)과 마음 쓰이는 칸(화기)은?"]), parts: byLens("ziwei"), judgements: [], notes: LN("ziwei", sameBody ? ["사실: 신궁이 명궁과 같은 칸이다(명신동궁) — 명궁의 결이 갈수록 더 짙어진다고 읽는다."] : []) });
+  if (hasZiwei) ch.push({ n: n++, id: "ziwei", title: spec.titles.ziwei, questions: LQ("ziwei", [has(c => c.lens === "ziwei" && String(c.basis.role).startsWith("life")) && "명궁 별이 말하는 기본 결은?", sameBody ? "타고난 결이 갈수록 더 짙어진다는 뜻은?" : has(c => c.basis.role === "body") && "갈수록 드러나는 당신(신궁)은?", has(c => c.key.startsWith("zw:mutagen:")) && "잘 풀리는 칸(화록)과 마음 쓰이는 칸(화기)은?"]), parts: byLens("ziwei"), judgements: [], notes: LN("ziwei", sameBody ? ["사실: 신궁이 명궁과 같은 칸이다(명신동궁) — 명궁의 결이 갈수록 더 짙어진다고 읽는다."] : []) });
   if (m.cards.some(c => c.lens === "mbti")) ch.push({ n: n++, id: "mbti", title: spec.titles.mbti, questions: LQ("mbti", ["유형의 기본 결은?", has(c => c.lens === "mbti" && c.key.includes(":fn:")) && "주기능 · 부기능이 일하는 모습은?", has(c => c.lens === "mbti" && c.overuse.length > 0) && "그림자(과사용)는?"]), parts: byLens("mbti"), judgements: [], notes: LN("mbti", computedMbtiNotes(m)) });
   const crossJ = [...cross, ...solos];
-  ch.push({ n: n++, id: "cross", title: spec.titles.cross, questions: q([crossJ.some(j => j.kind === "agree") && "여러 출처가 같은 쪽을 가리킨 곳은?(출처마다 근거 이름 한 번, 앞 장 설명 되풀이 금지, 소제목은 내용으로)", crossJ.some(j => j.kind === "split") && "갈리는 지점: 왜 갈리고, 어떻게 읽으면 되나?", solos.length > 0 && "한 렌즈만 말하는 결은?"]), parts: [], judgements: crossJ.map(j => j.id), notes: [] });
+  ch.push({ n: n++, id: "cross", title: spec.titles.cross, questions: q([crossJ.some(j => j.kind === "agree") && "여러 출처가 같은 쪽을 가리킨 곳은?(출처마다 근거 이름 한 번, 앞 장 설명 되풀이 금지, 소제목은 내용으로)", crossJ.some(j => j.kind === "split") && "갈린 결은 왜 갈리고, 어떻게 읽으면 되나?", solos.length > 0 && "한 렌즈만 말하는 결은?"]), parts: [], judgements: crossJ.map(j => j.id), notes: [] });
   // 컨설팅: 영역마다 그 영역 장면이 있는 카드(두드러진 순서, 카드당 컨설팅 2곳까지)와 그 영역에 걸린 판정.
   // G1: 책에 나오는 판정(교차 장 · 단독 · 나와 남 차이)마다 닿는 컨설팅 영역 = 판정이 놓인 영역 ∪ 그 판정 카드 장면이 놓인 영역 ≤ 2.
   const shown = [...crossJ, ...gaps];
@@ -231,12 +232,12 @@ const TIME_UNIT = /^(month|year)-/;
 export const OPENERS: Readonly<Record<string, string>> = { 장면부터: "첫 문장이 바로 장면(「~사람이/상황이 있어요」 틀 없이)", 결론부터: "첫 문장이 이 장의 결론", 숫자부터: "첫 문장이 이 장의 값 하나", 대비부터: "첫 문장이 두 결의 대비" };
 const NUMBER_OK = new Set(["measure", "myeongri", "cross", "year", "dayun-current", "dayun-next"]);
 /**
- * H3(S5-C2 답): 달 · 해 장(세운 month-* · 대운 year-*)의 여는 꼴 — 장면 · 결론 · 원국 관계 · 내 결 · 계절(자연 그림). 이웃한 달 · 해는 다른 꼴.
+ * H3(S5-C2 답): 달 · 해 장(세운 month-* · 대운 year-*)의 여는 꼴 — 장면 · 결론 · 원국 관계 · 측정 결 · 계절(자연 그림). 이웃한 달 · 해는 다른 꼴.
  * 장면부터는 첫 장면 장소가 남아 있을 때만(장소 8곳 × 2장 — 다른 장과 함께 센다). 「{u}」는 달 · 해.
  */
 export const TIME_OPENERS: Readonly<Record<string, string>> = {
   "원국 관계부터": "첫 문장이 이 {u}의 원국 관계(어느 자리가 묶이거나 흔들려 「영역」 줄의 영역에 무엇이 오기 쉬운지)",
-  "내 결부터": "첫 문장이 이 {u}에 내 결이 하는 행동(「~결이 뚜렷한 당신」 같은 라벨 없이 장면 · 행동으로)",
+  "측정 결부터": "첫 문장이 이 {u}에 측정 결(스스로 답한 값)이 하는 행동(「~결이 뚜렷한 당신」 같은 라벨 없이 장면 · 행동으로)",
   결론부터: "첫 문장이 이 {u}의 결론 한 문장",
   장면부터: "첫 문장이 바로 장면(「~사람이/상황이 있어요」 틀 없이). 장면은 「~하는 날이 와요」처럼 가능성으로 쓰고, 앞날의 장면을 사실로 못 박지 않는다(「정리한 사람은 당신이에요」처럼 쓰지 않는다)",
   계절부터: "첫 문장이 {u}의 그림 한 문장(그 뒤로는 그림을 더 쓰지 않는다)",

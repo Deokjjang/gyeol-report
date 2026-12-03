@@ -8,7 +8,7 @@
 import type { PersonMaterial } from "./assemble";
 import { JUDGE_WORDS } from "./judgeWords";
 import { josa, type JosaPair } from "./josa";
-import { WORDS } from "./measure/snapshot";
+import { FACET_TEXT, WORDS } from "./measure/snapshot";
 
 // ── C24 ─────────────────────────────────────────────
 const STEMS = "갑을병정무기경신임계", BRANCHES = "자축인묘진사오미신유술해";
@@ -46,6 +46,60 @@ export function adnominalJosaErrors(text: string): string[] {
 const FIRST_PERSON = /(^|[\s,.(「'"])(나|내|나를|나에게|나한테|내가|내게|나의|나와|나는|나도|나만|내겐|나보다|나까지)(?=[\s,.!?」)'"]|$)/;
 const NADA = /(화가 나도|맛이 나는|기운이 나는|힘이 나는|생각이 나는|티가 나는|티 나는|소리가 나는|끝이 나는|결론이 나는|나는 게|나는 걸)/;
 export const hasFirstPerson = (text: string): boolean => { const s = text.replace(/"[^"]*"|'[^']*'|“[^”]*”/g, ""); return FIRST_PERSON.test(s) && !NADA.test(s); };
+
+// ── 1인칭 → 2인칭 · C37(P2-D 답 1장 1, 2026-12-03) ─────────
+/**
+ * 작가에게 가는 모든 글 재료(카드 · 뱅크 · DB · 판정 규칙 글 · 장 notes)의 따옴표 밖 1인칭을 2인칭(「당신」, 궁합 상대 카드는 「○○님」)으로 바꾼다.
+ * 상품 이름 · 이름표(시선 이름 · 「나만 아는 나」 · 판정 종류 · 측정 면 양끝 이름)와 따옴표 안 대사는 그대로 둔다.
+ * 「나다」 꼴(「화가 나도」 · 「힘이 나는」 · 「밖에 나와 있을」)과 「내다」 보조 꼴(「시간을 내 보세요」)은 1인칭이 아니라 그대로 둔다.
+ */
+export const FP_KEEP: readonly string[] = ["내가 본 나", "남이 본 나", "나만 아는 나", "나와 남 차이", FACET_TEXT.selfdp.low, FACET_TEXT.selfdp.high];
+const FP_QUOTED = /"[^"]*"|'[^']*'|“[^”]*”|‘[^’]*’/g;
+/** 「」는 우리말 따옴표(대사 · 해 볼 말) — 원고 C37 · 카드 글에서는 안을 그대로 둔다. 장 notes의 「피할 문장: 「…」」처럼 글감 문장을 옮겨 둔 곳은 angle=false로 안까지 바꾼다(작가가 본 카드 글과 같은 꼴). */
+const FP_ANGLE = /「[^」]*」/g;
+const FP_WORD = /(^|[\s,.(「·])(내가|내게|내겐|나를|나에게|나한테|나의|나와|나는|나도|나만|나보다|나까지|내|나)(?=[\s,.!?」)·]|$)/g;
+/** 받침 있는 호칭(당신 · ○○님) 뒤 조사. */
+const FP_TO: Readonly<Record<string, string>> = { 내가: "이", 내게: "에게", 내겐: "에겐", 나를: "을", 나에게: "에게", 나한테: "에게", 나의: "의", 나와: "과", 나는: "은", 나도: "도", 나만: "만", 나보다: "보다", 나까지: "까지", 내: "의", 나: "" };
+/** 「X이/가 나는 · 나도 · 나」 = 나다(화가 나도 · 힘이 나는), 「티 나는」. */
+const NADA_BEFORE = /((?:[가-힣]+(?:이|가))|티|빛|탈|흠|샘)\s$/;
+/** 「밖에 나와 있다」 = 나오다. */
+const NAWA_AFTER = /^\s(?:있|앉|서(?!로)|보[고면니며세]|살|놀|걷|쉬)/;
+const NAWA_BEFORE = /(?:밖에|밖으로|바깥에|바깥으로|데|곳에|자리에|앞에|앞으로)\s$/;
+/** 「시간을 내 보세요 · 힘을 내 주세요」 = 내다. */
+const NAE_AFTER = /^\s(?:보(?:세|기|고(?!서)|면|는|아|았|려|며|자)|봐|볼(?=\s)|본(?=\s)|봤|주(?:세|기|고|면|는|었|며|자)|줘|준(?=\s)|줄(?=\s)|줬|놓|놔|둬|두(?:세|고|면|었|는|며)|버리|버려|버린|(?:서|면|야)(?=[\s,.]))/;
+/** 홀로 선 「나」는 이 말 앞에서만 1인칭으로 본다(「나 자신」 · 「나 혼자」). */
+const NA_ALONE_AFTER = /^\s(?:자신|혼자|홀로|같은|같이|대로|빼고|말고|부터|역시)/;
+type FpHit = { readonly at: number; readonly lead: string; readonly token: string };
+function fpHits(text: string, keep: readonly string[] = [], angle = true): { masked: string; hits: FpHit[]; restore: (s: string) => string } {
+  const saved: string[] = [];
+  const put = (m: string) => { saved.push(m); return `\u0001${saved.length - 1}\u0002`; };
+  let masked = text.replace(FP_QUOTED, put);
+  if (angle) masked = masked.replace(FP_ANGLE, put);
+  for (const k of [...FP_KEEP, ...keep].filter(Boolean).sort((a, b) => b.length - a.length)) masked = masked.split(k).join(put(k));
+  const hits: FpHit[] = [];
+  for (const m of masked.matchAll(FP_WORD)) {
+    const token = m[2], start = m.index! + m[1].length, before = masked.slice(0, start), after = masked.slice(start + token.length);
+    if ((token === "나는" || token === "나도" || token === "나") && NADA_BEFORE.test(before)) continue;
+    if (token === "나와" && (NAWA_AFTER.test(after) || NAWA_BEFORE.test(before))) continue;
+    if (token === "내" && NAE_AFTER.test(after)) continue;
+    if (token === "나" && !NA_ALONE_AFTER.test(after) && !(m[1] === "(" && after.startsWith(")"))) continue;   // 「일간(나)」는 바꾼다
+    hits.push({ at: start, lead: m[1], token });
+  }
+  const restore = (s: string) => s.replace(/\u0001(\d+)\u0002/g, (_m, i: string) => saved[Number(i)]);
+  return { masked, hits, restore };
+}
+/** 따옴표 밖 1인칭 → who(「당신」 · 「민재님」 — 받침 있는 호칭). angle=false면 「」 안도 바꾼다(장 notes). */
+export function firstToSecond(text: string, who = "당신", angle = true): string {
+  if (!text) return text;
+  const { masked, hits, restore } = fpHits(text, [], angle);
+  if (!hits.length) return text;
+  let out = "", last = 0;
+  for (const h of hits) { out += masked.slice(last, h.at) + who + FP_TO[h.token]; last = h.at + h.token.length; }
+  return restore(out + masked.slice(last));
+}
+/** C37: 원고 지문(따옴표 밖)의 「내 · 내가 · 나를 · 나에게」(keep: 장 제목 등 더 둘 이름). */
+export const C37_TOKENS: ReadonlySet<string> = new Set(["내", "내가", "나를", "나에게"]);
+export const firstPersonHits = (text: string, keep: readonly string[] = []): string[] => fpHits(text, keep).hits.filter(h => C37_TOKENS.has(h.token)).map(h => h.token);
 
 // ── C25 · F2 ────────────────────────────────────────
 export type FirmContra = { readonly judgement: string; readonly topic: string; readonly firm: string; readonly against: string; readonly re: RegExp };
@@ -211,6 +265,8 @@ export const LIMIT_PATTERNS: readonly { readonly name: string; readonly re: RegE
   { name: "궁위 나열", re: /집안 ?· ?윗사람 ?· ?바깥 평판|일터 ?· ?사회 ?· ?형제|자녀 ?· ?후배 ?· ?앞날|나(와| ?· ?) ?배우자 자리/g, max: 1 },
   { name: "겹침 문장", re: /(10년|대운)[^.?!]{0,12}흐름[^.?!]{0,24}겹(쳐|치|친|칩)/g, max: 1 },
   { name: "해명", re: /(좋|나쁘|나쁜)[^.?!]{0,24}(뜻|말|의미)(은|이|이란)? ?아니/g, max: 1 },
+  // P2-D 답 R2(2026-12-03): 갈림 해명 말버릇 — 「갈리는 지점」「모순이 아니라」를 합쳐 책 전체 2번까지(연애 P1 5번).
+  { name: "갈리는 지점 · 모순이 아니라", re: /갈리는 지점|모순이 아니/g, max: 2 },
 ];
 /** 원고 본문(소제목 · 근거 표시 뺌)에서 LIMIT_PATTERNS 횟수. */
 export function limitCounts(raw: string): Record<string, number> {

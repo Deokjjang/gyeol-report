@@ -24,7 +24,7 @@ const linesOf = (c: { basis: Record<string, unknown> }) => (c.basis.lines as str
 type PCard = { id: string; name?: string; where?: string; meaning?: string; lines?: string[]; brief?: string; good?: string[] };
 const payloadChapters = (b: ReturnType<typeof B>) => (b.input.payload as { chapters: { n: number; cards: PCard[] }[] }).chapters;
 
-describe("2-2 뜻 줄: 「월주 · 충」 + 영역 하나 · 내 결 사실 · 대운 겹침 사실", () => {
+describe("2-2 뜻 줄: 「월주 · 충」 + 영역 하나 · 측정 결 사실 · 대운 겹침 사실", () => {
   const AREA: Record<string, readonly string[]> = { 재성: ["돈", "일터"], 관성: ["일터", "윗사람"], 식상: ["표현", "후배"], 인성: ["배움", "윗사람"], 비겁: ["동료", "친구"] }; // S5-E 답 3: 비겁 영역에서 형제를 뺀다
   it("달 · 해마다 영역 줄 하나 — 천간 십성 묶음의 후보(답 표)에서, 이웃한 달 · 해는 다른 영역", () => {
     for (const b of [annual, major]) {
@@ -49,8 +49,8 @@ describe("2-2 뜻 줄: 「월주 · 충」 + 영역 하나 · 내 결 사실 · 
       expect(b.input.system).toMatch(/뜻이 아니에요[^\n]*책 전체 1번까지/);
     }
   });
-  it("내 결 줄 = 「면 %(극)」 사실, 대운 겹침 줄 = 같은 십성 사실", () => {
-    for (const b of [annual, major]) for (const { c } of units(b)) for (const l of linesOf(c).filter(x => x.startsWith("내 결:"))) expect(l).toMatch(/^내 결: \S+ \d{1,3}%\([^)]+\)$/);
+  it("측정 결 줄 = 「면 %(극)」 사실, 대운 겹침 줄 = 같은 십성 사실", () => {
+    for (const b of [annual, major]) for (const { c } of units(b)) for (const l of linesOf(c).filter(x => x.startsWith("측정 결:"))) expect(l).toMatch(/^측정 결: \S+ \d{1,3}%\([^)]+\)$/);
     expect(linesOf(units(annual).find(u => u.p.title.startsWith("6월"))!.c)).toContain("대운 겹침: 이 달 천간 편관 — 대운 병신(편관 · 비견)에도 같은 십성");
   });
 });
@@ -108,7 +108,7 @@ describe("2-4 오탐 셋 · C33 · C34", () => {
   it("C33: 책 전체 상한(「결이 뚜렷」 3 · 궁위 나열 1 · 겹침 문장 1 · 해명 1)", () => {
     const n = limitCounts(["## 5. 1월", "### 결", "추진하는 결이 뚜렷한 당신. 감정을 다루는 결이 뚜렷한 당신. 계획 결이 뚜렷하다고 답했어요. 지키는 결이 뚜렷해요. [c:mo0]",
       "월주는 일터 · 사회 · 형제 자리예요. 일주는 나와 배우자 자리예요.", "10년 흐름의 결이 이 달에 한 번 더 겹쳐요.", "형이라서 나쁘다는 뜻은 아니에요. 충은 나쁘다는 뜻이 아니라 움직임이에요."].join("\n"));
-    expect(n).toEqual({ "결이 뚜렷": 4, "궁위 나열": 2, "겹침 문장": 1, 해명: 2 });
+    expect(n).toEqual({ "결이 뚜렷": 4, "궁위 나열": 2, "겹침 문장": 1, 해명: 2, "갈리는 지점 · 모순이 아니라": 0 });
   });
   it("C34 · 해 볼 것 근거: 해 볼 것 절 전체 + 같은 장 근거 말까지 본다(옛 대조는 마지막 권하는 문장만)", () => {
     // c3 세운 1월: 마지막 권하는 문장(「먼저 상대가 맡을 몫을 한 줄로 물어보세요.」)엔 근거 말이 없지만 절 안에 「월주의 형」.

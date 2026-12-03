@@ -116,6 +116,9 @@ function readAsTenGods(hits: readonly FeatureHit[], dm: HeavenlyStem, k: ReturnT
 }
 const POS_KO: Readonly<Record<string, string>> = { year: "연주", month: "월주", day: "일주", hour: "시주" };
 const plainName = (s: string) => s.replace(/\s?\([^)]*\)/g, "").trim();
+/** P2-D 답 1장 1: 행동 차원 극 이름(온톨로지 label)의 1인칭은 유료 층에서만 바꾼다(지식 파일은 그대로). 판정 쪽 이름(sides · firm)으로 작가에게 간다. */
+export const DIM_POLE_FIXES: Readonly<Record<string, string>> = { "내가 이끔": "주도권을 쥠", "내 방식대로": "자기 방식대로", "내 것으로 챙김": "자기 것으로 챙김", "내 만족이면 됨": "스스로 만족하면 됨" };
+export const dimPole = (label: string): string => DIM_POLE_FIXES[label] ?? label;
 /** R4: 「없음」이 흔히 함축하는 약점 쪽 차원(확실한 결과 부딪치는지 볼 때만 쓴다 — 판정 재료 아님). */
 export const NONE_IMPLIES: Readonly<Record<string, readonly (readonly [string, 1 | -1])[]>> = {
   WEALTH: [["spendingControl", -1], ["planning", -1]], OFFICER: [["ruleAdherence", -1], ["planning", -1], ["dutifulness", -1]],
@@ -243,7 +246,7 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
   // 판정은 측정 면 카드 전부(극인 면)를 본다 — 고르기 전에.
   const allSelfFacets: CardDraft[] = measure ? Object.values(measure.facets).filter(f => f.self && f.self.pole !== "mid").map(f => ({ ...md.self.find(c => c.key === `facet:${f.facet}`) ?? facetSelfCard(f.facet, f.self!.pct, person.snapshot!.id) })) : [];
   const ziweiMbti = new Map([...zk.mbti.entries()].map(([key, r]) => [key, { id: r.id, kind: r.kind, dimension: r.dimension, why: r.why, ...(r.scene ? { scene: { text: r.scene.text } } : {}) }]));
-  const dimPoles = new Map(k.ontology.dimensions.map(d => [d.id, { name: d.name, plus: d.poles.plus.label, minus: d.poles.minus.label }]));
+  const dimPoles = new Map(k.ontology.dimensions.map(d => [d.id, { name: d.name, plus: dimPole(d.poles.plus.label), minus: dimPole(d.poles.minus.label) }]));
   const mbtiLinks = new Map([...k.features.values()].map(f => [f.id, f.mbtiLinks]));
   const judgements = judge({ measure, mbti, drafts: [...mDrafts, ...zDrafts, ...(bm.computed ? [] : bDrafts), ...allSelfFacets, ...md.others], fusion: k.fusionByFeature, mbtiLinks, ziweiMbti, dimPoles }).filter(j => !opts.axis || opts.axis(j.axis));
   // 고르기(명리): 일주 · 일간을 먼저 넣고 두드러진 순서로 6장. 판정 근거는 고른 카드 안에서 찾고, 없으면 받쳐 주는 카드 1장을 더한다(최대 9장).
@@ -272,7 +275,7 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
 }
 
 /** 계산한 유형 카드(P2-A 답 5): 근거 줄에 계산한 유형이라고 적고, 장면은 뗀다(MBTI 장 글감에만). */
-export const computedMbtiCard = (c: CardDraft): CardDraft => ({ ...c, where: `${c.where}(MBTI 입력 없음 — 내 답으로 계산한 유형)`, basis: { ...c.basis, computed: true }, scenes: {} });
+export const computedMbtiCard = (c: CardDraft): CardDraft => ({ ...c, where: `${c.where}(MBTI 입력 없음 — 스스로 한 답으로 계산한 유형)`, basis: { ...c.basis, computed: true }, scenes: {} });
 function facetSelfCard(f: FacetId, pct: number, snapshotId: string): CardDraft {
   return { lens: "measureSelf", key: `facet:${f}`, name: `${FACET_TEXT[f].name} ${pct}%`, where: `스스로 답한 ${FACET_TEXT[f].name} ${pct}%(${isMidPct(pct) ? "가운데" : `${poleOf(pct) === "+" ? FACET_TEXT[f].high : FACET_TEXT[f].low} 쪽`})`, basis: { facet: f, pct }, tags: { [`facet:${f}`]: (pct - 50) / 50 },
     strength: Math.abs(pct - 50) >= 30 ? "strong" : Math.abs(pct - 50) >= 15 ? "medium" : "weak", salience: Math.abs(pct - 50) / 15, meaning: `${FACET_TEXT[f].low} ↔ ${FACET_TEXT[f].high}`, image: null, good: [], overuse: [], scenes: {}, draft: true, source: { db: "measure-snapshot", version: snapshotId } };
