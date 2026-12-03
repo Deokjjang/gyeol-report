@@ -14,7 +14,7 @@ import { hash32, seededRandom } from "./hash";
 export const GALAXY_KINDS = ["spiral", "barred", "elliptical", "irregular", "ring"] as const;
 export type GalaxyKind = typeof GALAXY_KINDS[number];
 export type GalaxyParams = {
-  seed: number; kind: GalaxyKind; arms: number; wind: number; color: number; dust: number;
+  seed: number; kind: GalaxyKind; arms: number; wind: number; color: number; dust: number; /** 답 색 셋째(19.3 — 성운 덩어리 하나, 없으면 dust). */ accent?: number;
   /** 기울기(0 정면 ~ 약 1.15 비스듬). */ tilt: number; /** 원반 안 회전(팔 위치). */ spin: number; /** 화면 위 회전각(기운 은하의 긴 축 방향). */ pa: number;
   /** 타원의 납작함(짧은 축 / 긴 축, 그 밖은 1). */ flat: number; /** 색조: 중심 · 빛번짐이 은하 색으로 물드는 정도 0~1. */ tone: number; /** 바깥 헤일로 넓이 · 밀도 0~1. */ halo: number;
   /** 팔 폭. */ spread: number; /** 중심(팽대부) 크기. */ core: number; /** 빛번짐 세기 0~1. */ glow: number; /** 팔 위 별 무리 수. */ knots: number;

@@ -3,7 +3,7 @@ import { createSupabaseServerClient } from "../db/supabaseServer";
 import { HIDDEN_FACETS, QUESTION_BY_ID } from "../../data/mirror/questions";
 import type { Answer, Closeness, Level, MeasureSnapshot } from "./measure";
 import { TOO_FAST_ROUND_MS, type BoardSession, type FriendRow } from "./friend";
-import type { Stage } from "./report";
+import type { ReflectedFriend, Stage } from "./report";
 import type { MirrorProfile, MirrorStore, SaveProfileResult, SelfState, StoredIssue } from "./api";
 
 /** 「남이 본 나」 v2 저장소(service_role, 서버 전용). 표는 supabase/migrations/20261127120000_mirror_core.sql. */
@@ -186,7 +186,7 @@ export function createMirrorStore(): MirrorStore | null {
     },
     async finishFriendSession(sessionId, words, rounds) {
       const now = new Date().toISOString();
-      const { error } = await db.from("mirror_friend_sessions").update({ words, rounds: Math.min(5, rounds), ended_at: now, updated_at: now }).eq("id", sessionId);
+      const { error } = await db.from("mirror_friend_sessions").update({ ...(words ? { words } : null), rounds: Math.min(5, rounds), ended_at: now, updated_at: now }).eq("id", sessionId);
       return !error;
     },
     async resetFriendSession(sessionId, closeness) {
@@ -211,6 +211,11 @@ export function createMirrorStore(): MirrorStore | null {
     async ownerSelf(ownerId) {
       const self = await this.selfState(ownerId);
       return new Map((self.done?.answers ?? []).map(a => [a.questionId, a]));
+    },
+    async ownerReflection(ownerId) {
+      // 친구 화면 하늘(19.6): 마지막 결과지의 반영본(읽기만 — 새 기록은 주인 화면이 만든다).
+      const last = await this.lastIssue(ownerId), r = last?.report as { reflection?: { friends?: ReflectedFriend[] } } | undefined;
+      return Array.isArray(r?.reflection?.friends) ? r.reflection.friends : null;
     },
     async rateHit(key, windowSeconds) {
       // 저장소 오류면 제한을 넘은 것으로 본다(감사 R5 — 오류 때 제한이 풀리지 않게).

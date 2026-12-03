@@ -141,6 +141,7 @@ describe("결제·이용권 게이트", () => {
     process.env.FORTUNE_SALES_OPEN_AT_TEST = "2000-01-01T00:00:00+09:00"; expect(productOnSale("annual_fortune")).toBe(true); expect(productOnSale("major_fortune")).toBe(true);
   });
   it("이용권 발행 접수도 판매 중지 상품을 거절(저장소 호출 없음)", async () => {
+    process.env.FORTUNE_SALES_OPEN_AT_TEST = "2099-01-01T00:00:00+09:00"; // 판매 시작(12-01) 전 상태로 고정 — 날짜에 묶이지 않게(R5 16.2)
     const store = { call: vi.fn() };
     const payload = { productKey: "major_fortune", productSlug: "major-fortune", person: { name: "하람", birthDate: "1996-12-06", birthTime: "09:30", birthTimeUnknown: false, approximateBirthTimeSlot: "", gender: "MALE", mbtiType: "ENTJ" }, userContext: { relationshipStatus: "single", jobStatus: "employee", detailJob: "기획", focusAreas: [] }, productOptions: {} };
     expect(await enqueueTicketPublication(store, user.id, crypto.randomUUID(), payload, {} as never, new Date("2026-11-04T00:00:00Z"))).toEqual({ ok: false, code: "PRODUCT_SALES_CLOSED" });
@@ -160,7 +161,8 @@ describe("결제·이용권 게이트", () => {
   });
   it("이벤트 설정: 기본 꺼짐, 켜면 기간·대상(판매 중인 상품만)·기한 받은 시각 + 30일(상한 없음)", () => {
     expect(giftEventConfig({}).active).toBe(false);
-    const c = giftEventConfig({ GIFT_EVENT_ENABLED: "1", GIFT_EVENT_START: "2026-11-01T00:00:00+09:00", GIFT_EVENT_END: "2026-12-01T00:00:00+09:00" }, Date.parse("2026-11-04T00:00:00Z"));
+    // 세운·대운 판매 전 상태로 고정(R5 16.2 — 판매 시작 12-01이 지나 대상에 대운이 들어온 날짜 묶임을 푼다).
+    const c = giftEventConfig({ GIFT_EVENT_ENABLED: "1", GIFT_EVENT_START: "2026-11-01T00:00:00+09:00", GIFT_EVENT_END: "2026-12-01T00:00:00+09:00", FORTUNE_SALES_OPEN_AT_TEST: "2099-01-01T00:00:00+09:00" }, Date.parse("2026-11-04T00:00:00Z"));
     expect(c).toMatchObject({ active: true, ticketExpiresAt: "2026-12-04T00:00:00.000Z" });
     expect(c.products).not.toContain("major_fortune");
   });

@@ -1,6 +1,6 @@
 /**
  * 은하 → 입자(REDESIGN-01 1.2 · 1.3 · 15.1). growth.ts fillGrowth가 만든 입자(완성 은하 + 사다리 「이전 자리」)를 THREE.Points 두 벌(빛 = 더하기 섞기, 먼지 = 일반 섞기로 별 앞)로 그린다.
- *  - 사다리: setN(n)이 growthState(n)을 uGrow · uGrow2로 넘기고, GROW_VS가 이전 자리 → 완성 자리를 보간한다(n = 85는 완성 은하 그대로). 그리는 수는 growthDraw(n).
+ *  - 사다리(19.3): setN(n)이 growthState(n)을 uGrow · uGrow2로 넘기고, GROW_VS가 이전 자리 → 완성 자리를 보간한다(n = 85는 완성 은하 그대로). 그리는 수는 growthDraw(n).
  *  - vertex: 크기 = 기본 크기 × 밝기 × 거리 감쇠 × DPR. 화면 지름이 1.5 기기 px 아래면 1.5에 고정하고 밝기만 (지름/1.5)²로 줄인다(반짝이다 깨지지 않게).
  *  - fragment: 원형 가우시안 exp(-r²·4.5) + 가운데 심(r < 0.25에서 +0.35), r > 1은 버림 — 점 네모 가장자리는 0.
  *  - 움직임: 차등 회전(팽대부 · 헤일로는 안쪽이 빠르고, 팔 무늬는 함께 돌아 감기지 않는다. 한 바퀴 약 120초), 반짝임은 밝은 별만(3~7초).
@@ -17,8 +17,8 @@ export type Three = typeof T;
 export type Shared = { uTime: T.IUniform<number>; uPx: T.IUniform<number>; uDpr: T.IUniform<number>; uTwinkle: T.IUniform<number>; uMotion: T.IUniform<number> };
 /** 은하 하나의 값. */
 export type GalaxyUniforms = { uGather: T.IUniform<number>; uSpin: T.IUniform<number>; uOmega: T.IUniform<number>; uGain: T.IUniform<number>; uAlpha: T.IUniform<number>; uPulse: T.IUniform<number>; uStar: T.IUniform<number> };
-/** 사다리 값(growth.ts growthState): uGrow = (e 기운, s 별 자람, m 성운, a 팔), uGrow2 = (g 거대 은하, b 별 탄생, 큰 순간 밝기 더함). */
-export type GrowUniforms = GalaxyUniforms & { uGrow: T.IUniform<T.Vector4>; uGrow2: T.IUniform<T.Vector3> };
+/** 사다리 값(growth.ts growthState, 19.3): uGrow = (e 모임, s 별 켜짐, m 성운, a 팔), uGrow2 = (g 거대 은하, b 성운 탄생, 큰 순간 밝기 더함, f 첫 별 점화). */
+export type GrowUniforms = GalaxyUniforms & { uGrow: T.IUniform<T.Vector4>; uGrow2: T.IUniform<T.Vector4> };
 
 /** 나선 한 바퀴 약 120초. */
 export const OMEGA = (Math.PI * 2) / 120;
@@ -70,23 +70,24 @@ void main() {
 export const GROW_VS = /* glsl */ `
 attribute vec3 aCloud; attribute vec3 aColor; attribute float aSize; attribute vec3 aMeta; attribute vec3 aPcol; attribute float aPsize; attribute vec3 aRole;
 uniform float uTime, uPx, uDpr, uTwinkle, uMotion, uSpin, uOmega, uGain, uAlpha, uPulse, uStar;
-uniform vec4 uGrow; uniform vec3 uGrow2;
+uniform vec4 uGrow; uniform vec4 uGrow2;
 varying vec3 vColor; varying float vAlpha;
 void main() {
-  float e = uGrow.x, s = uGrow.y, m = uGrow.z, a = uGrow.w, g = uGrow2.x, b = uGrow2.y, boost = uGrow2.z;
+  float e = uGrow.x, s = uGrow.y, m = uGrow.z, a = uGrow.w, g = uGrow2.x, b = uGrow2.y, boost = uGrow2.z, f = uGrow2.w;
   float A = a * a * (3.0 - 2.0 * a), role = aRole.x, ord = aRole.y, pf = aRole.z;
   vec3 q = aCloud; float preA = 1.0, preS = aPsize, preB = 1.0;
   if (role < 0.5) {
-    q *= 1.0 + 0.8 * s + 0.25 * m;
-    preA = b + (1.0 - b) * (pf > 1.5 ? 0.85 + 0.15 * e : pf > 0.5 ? 0.6 * e : 0.55 * e);
-    preS *= (1.0 + 0.5 * s + 0.2 * m) * (pf > 1.5 ? 1.0 + 0.6 * (1.0 - b) : 1.0); preB = (1.0 + 0.6 * s) * (1.0 - 0.3 * m) * (1.0 + boost);
+    q *= 1.0 + 0.5 * m + 0.3 * s;
+    preA = pf > 1.5 ? 0.85 + 0.15 * max(e, f) : max((pf > 0.5 ? 0.45 : 0.55) * m * b, f);
+    preS *= (1.0 + 0.5 * s + 0.2 * m) * (pf > 1.5 ? 1.0 + 0.6 * (1.0 - f) : 1.0); preB = (0.7 + 0.3 * f + 0.6 * s) * (1.0 + boost);
   } else if (role < 1.5) {
-    q *= mix(2.0 - 1.85 * e, 0.4 + 0.6 * m, b);
-    float grain = (0.5 + 0.4 * e) * smoothstep(0.0, 0.2, e) * step(ord, 0.25) * (1.0 - b);
-    float neb = smoothstep(ord * 0.9, ord * 0.9 + 0.1, m) * b;
-    preA = grain + neb; preS = mix(2.6, preS, b); preB = mix(9.0, 1.6 + 1.4 * m + boost, b);
+    q *= mix(2.6 - 2.45 * e, 0.45 + 0.55 * m, b);
+    float grain = (0.35 + 0.55 * e) * step(ord, 0.4) * (1.0 - b);
+    float neb = smoothstep(ord * 0.9, ord * 0.9 + 0.1, 0.3 + 0.7 * m) * b;
+    preA = grain + neb; preS = mix(2.6, preS, b); preB = mix(9.0, 1.2 + 1.4 * m + boost, b);
   } else if (role > 2.5) { preA = 0.0; }
-  float vis = (role > 1.5 && role < 2.5) ? smoothstep(ord - 0.04, ord, 0.55 * a + 0.45 * g + 0.001) : 1.0;
+  else { q *= 1.15 - 0.4 * s; }
+  float vis = (role > 1.5 && role < 2.5) ? smoothstep(ord - 0.04, ord, 0.35 * s + 0.25 * a + 0.4 * g + 0.001) : 1.0;
   float tw0 = (role > 0.5 && role < 2.5) ? (1.0 - A) * 1.6 : 0.0, c0 = cos(tw0), s0 = sin(tw0);
   q.xy = vec2(c0 * q.x - s0 * q.y, s0 * q.x + c0 * q.y);
   vec3 p = mix(q, position * (0.82 + 0.18 * g), A);
@@ -147,7 +148,7 @@ const lin = (c: number) => Math.pow(c / 255, 2.2);
 export class GalaxyMesh {
   /** 세계 자리 · 크기(반지름 = 1 은하 단위). */ readonly root: T.Group;
   readonly u: GrowUniforms;
-  readonly params: GalaxyParams;
+  params: GalaxyParams;
   private readonly orient: T.Group;
   private readonly L: GrowthParticles;
   private readonly D: GrowthParticles;
@@ -173,7 +174,7 @@ export class GalaxyMesh {
     const nl = Math.max(1, o.count), nd = dustCount(p, o.count, 5);
     this.L = makeGrowth(nl); this.D = makeGrowth(nd); this.draw = nl;
     this.u = { uGather: { value: 1 }, uSpin: { value: p.spin }, uOmega: { value: OMEGA * (p.kind === "elliptical" ? 0.3 : p.kind === "irregular" ? 0.5 : 1) }, uGain: { value: this.gainFor(nl) }, uAlpha: { value: 1 }, uPulse: { value: 0 }, uStar: { value: 0.018 },
-      uGrow: { value: new THREE.Vector4() }, uGrow2: { value: new THREE.Vector3() } };
+      uGrow: { value: new THREE.Vector4() }, uGrow2: { value: new THREE.Vector4() } };
     this.root = new THREE.Group(); this.orient = new THREE.Group(); this.root.add(this.orient);
     // 은하 좌표 → 세계: 기울기(x축) 다음 화면 회전각(z축). 원반 안 회전(spin)은 셰이더가 시간과 함께 건다.
     this.orient.rotation.set(0, 0, 0); this.orient.rotateZ(p.pa); this.orient.rotateX(p.tilt);
@@ -297,10 +298,26 @@ export class GalaxyMesh {
       if (from < this.L.n) { const b = Math.min(to, this.L.n); fillGrowth(this.params, this.L, from, b); this.mark(this.light, from, b); this.filled = b; }
       else { const a = from - this.L.n, b = to - this.L.n; fillGrowth(this.params, this.D, a, b, { dust: true }); this.mark(this.dust, a, b); this.filled = to; }
     }
+    // 답 색이 바뀜(19.3 recolor): 채운 입자를 같은 자리 · 새 색으로 다시 쓴다(그리는 범위는 그대로 — 사라지지 않는다).
+    while (this.redo >= 0 && this.redo < this.filled) {
+      if (performance.now() > until) break;
+      const from = this.redo, to = Math.min(this.filled, from + 400);
+      if (from < this.L.n) { const b = Math.min(to, this.L.n); fillGrowth(this.params, this.L, from, b); this.mark(this.light, from, b); this.redo = b; }
+      else { const a = from - this.L.n, b = to - this.L.n; fillGrowth(this.params, this.D, a, b, { dust: true }); this.mark(this.dust, a, b); this.redo = to; }
+    }
+    if (this.redo >= this.filled) this.redo = -1;
     this.applyRange();
-    return this.filled >= total;
+    return this.ready;
   }
-  get ready(): boolean { return this.filled >= this.L.n + this.D.n; }
+  get ready(): boolean { return this.filled >= this.L.n + this.D.n && this.redo < 0; }
+  private redo = -1;
+  /** 답 색을 바꾼다(19.3): 모양(시드)은 같고 색만 — 채운 입자를 다음 프레임들에서 다시 쓰고, 빛번짐 색도 바꾼다. */
+  recolor(p: GalaxyParams) {
+    if (p.color === this.params.color && p.dust === this.params.dust && p.accent === this.params.accent) return;
+    this.params = p; this.redo = 0;
+    const g = galaxyGlow(p);
+    [g.outer, g].filter(Boolean).forEach((layer, i) => { const m = this.glowMats[i]; if (layer && m) (m.uniforms.uColor.value as T.Color).setRGB(lin(layer.rgb[0]), lin(layer.rgb[1]), lin(layer.rgb[2])); });
+  }
   /** 채운 비율(0~1): 하늘을 열 때 늦게 채워진 은하가 서서히 나타나게. 지금 n에서 그릴 입자를 다 채웠으면 1. */
   get progress(): number { const need = this.n >= 51 ? this.L.n + this.D.n : growthDraw(this.n, this.L.n, this.draw); return need ? Math.min(1, this.filled / need) : 1; }
   private mark(p: T.Points, a: number, b: number) {
@@ -318,9 +335,9 @@ export class GalaxyMesh {
   /** 사다리 답 수(0~85, 소수 가능). boost = 큰 순간 밝기 더함(0~1). */
   setN(n: number, boost = this.u.uGrow2.value.z) {
     this.n = Math.max(0, Math.min(85, n)); const st = growthState(this.n); this.st = st;
-    this.u.uGrow.value.set(st.e, st.s, st.m, st.a); this.u.uGrow2.value.set(st.g, st.b, boost);
+    this.u.uGrow.value.set(st.e, st.s, st.m, st.a); this.u.uGrow2.value.set(st.g, st.b, boost, st.f);
     const A = st.a * st.a * (3 - 2 * st.a);
-    this.auxOuter = A; this.auxClose = st.b * (1 - A);
+    this.auxOuter = A; this.auxClose = st.f * (1 - A); // 첫 별(34)부터 팔이 생길 때까지 곁별
     this.applyRange(); this.applyGlow();
   }
   setBoost(b: number) { this.u.uGrow2.value.z = b; }

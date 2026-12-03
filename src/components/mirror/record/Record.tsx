@@ -1,13 +1,13 @@
 "use client";
 /**
- * 기록 = 결 리포트 결과지(REDESIGN-03): A 머리 · (혼자면 G) · B 요약 · C 20개 지표(근거 보기 접힘) · D MBTI 표 · E 지도 · 유머 · F 조하리 · (17부터 G) · H 다리 카드.
+ * 기록 = 결 리포트 결과지(REDESIGN-03): A 머리 · (혼자면 G) · B 요약 · C 20개 지표(근거 보기 접힘) · D MBTI 표 · E 지도 · 유머 · F 조하리 · (17부터 G) · 리포트 배너(19.10, H 다리 카드를 대신함).
  * 모델은 서버가 만든 ResultSheet 하나(src/lib/mirror/report.ts) — 글 출력(sheetToText)과 같은 값을 그린다. 화면은 보이는 모양만 정한다.
  * 글자 단계 28 / 17 / 15 / 13 · 줄간격 1.6 · 색 · 둥근 값은 mirror.module.css .root 토큰 변수만. 지난 호 목록 · 선반 · 「더 깊은 리포트」는 없앴다(R4 답: 셋 다 빼기).
  * 실시간 현황판(v3 4.1): 열 때마다 지금 반영된 값. 호 · 발행일 · 날짜는 화면에 없다.
  */
-import { startTransition, useEffect, useState, type ReactNode } from "react";
+import { startTransition, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
-  chipText, distText, headLine, HIDDEN_LOCKED, mbtiCellText, NEXT_TITLE, nextLeftText, PENDING_LINE,
+  CELL_LABELS, chipText, COMING_SOON, evidenceRows, headLine, heldText, HIDDEN_LOCKED, mbtiCellText, NEXT_TITLE, nextLeftText, PENDING_LINE,
   type Chip, type Indicator, type MapView, type Pair, type ResultSheet,
 } from "../../../lib/mirror/report";
 import { mirrorApi } from "../client";
@@ -24,7 +24,7 @@ export function Record({ onShare }: { onShare: () => void }) {
   useEffect(() => {
     let live = true;
     // 그리기는 끊어 가며(startTransition) — 기록을 여는 카메라 연출 중에 긴 프레임이 생기지 않게(REDESIGN-01 1.9).
-    void mirrorApi<{ sheet: ResultSheet | null }>("record").then(x => { if (!live) return; if (x.ok) startTransition(() => { setError(""); setSheet(x.data.sheet); }); else setError(x.data.error ?? "불러오지 못했어요."); });
+    void mirrorApi<{ sheet: ResultSheet | null }>("record").then(x => { if (!live) return; if (x.ok) startTransition(() => { setError(""); setSheet(x.data.sheet); }); else setError(x.data.error ?? "불러오지 못했습니다."); });
     return () => { live = false; };
   }, [retry]);
   if (error) return <div role="alert"><StateView name="record-error" line={error} action={{ label: "다시 불러오기", onClick: () => setRetry(x => x + 1) }} /></div>;
@@ -113,12 +113,8 @@ export function Record({ onShare }: { onShare: () => void }) {
 
     {s.next && !s.next.top ? <Next s={s} onShare={onShare} /> : null}
 
-    {/* H. 다리 카드 */}
-    <section className={cx(r.card, r.bridge)} data-sheet-bridge>
-      <p className={r.bridgeTitle}>{s.bridge.title}</p>
-      <p className={r.body}>{s.bridge.line}</p>
-      <a className={r.bridgeBtn} href={s.bridge.href} data-bridge>{s.bridge.button}</a>
-    </section>
+    {/* 리포트 배너(19.10): 맨 아래 하나 — 떠 있거나 따라다니지 않는다. */}
+    <ComingSoonBanner />
   </div>;
 }
 
@@ -149,6 +145,7 @@ function Bar({ low, high, self, others }: { low: string; high: string; self: num
 }
 
 function IndicatorView({ x }: { x: Indicator }) {
+  const rows = evidenceRows(x);
   return <article className={r.ind} data-indicator={x.facet}>
     <header className={r.indHead}>
       <b>{x.name}</b>
@@ -160,25 +157,23 @@ function IndicatorView({ x }: { x: Indicator }) {
       {x.othersLabel ? <span>● 친구 <LeanText label={x.othersLabel} balanced={x.othersBalanced} />{x.othersChip && !x.othersBalanced ? <em className={r.chip}>{x.othersChip}</em> : null}</span> : null}
     </p>
     {x.lines.map(t => <p key={t} className={r.body}>{t}</p>)}
-    {x.mine.length || x.friends ? <details className={r.why} data-why={x.facet}>
+    {rows.length ? <details className={r.why} data-why={x.facet}>
       <summary>근거 보기</summary>
       <div className={r.whyBody}>
-        {x.mine.length ? <>
-          <p className={r.whyLabel}>내 답</p>
-          <ul className={r.answers}>{x.mine.map(m => <li key={m.situation}><span>{m.situation}</span><b>→ {m.pick} · {m.strong ? "확실히" : "조금"}</b></li>)}</ul>
-          {x.mineFact ? <p className={r.fact} data-fact="mine">{x.mineFact}</p> : null}
-        </> : null}
-        {x.friends ? <>
-          <p className={r.whyLabel}>친구 답</p>
-          <ul className={r.answers}>{x.friends.map(it => <li key={it.situation} data-dist={it.dist ? "open" : "held"}>
-            <span>{it.situation}</span>
-            {it.dist ? <div className={r.dist}>
-              <p className={r.ab}><small>A</small>{it.a}</p><p className={r.ab}><small>B</small>{it.b}</p>
-              <div className={r.cells}>{(["확실히 A", "조금 A", "조금 B", "확실히 B"] as const).map((k, i) => <p key={k}><b>{it.dist![i]}</b><small>{k}</small></p>)}</div>
-            </div> : <p className={r.sub}>{distText(it)}</p>}
-          </li>)}</ul>
-          {x.friendFact ? <p className={r.fact} data-fact="friends">{x.friendFact}</p> : null}
-        </> : null}
+        {/* 근거 한 칸(19.9): 문항 · A/B 보기 · 4칸. 내 답 = 그 칸 테두리. 칸 숫자는 그 문항에 친구 3명 이상일 때만 · 친구 값이 안 열린 면은 친구 줄 없음. */}
+        <ul className={r.evidence}>{rows.map(e => {
+          const held = heldText(e);
+          return <li key={e.id} className={r.ev} data-evidence={e.id} data-dist={e.friends ? (e.friends.dist ? "open" : "held") : undefined}>
+            <span className={r.evQ}>{e.situation}</span>
+            <p className={r.ab}><small>A</small>{e.a}</p><p className={r.ab}><small>B</small>{e.b}</p>
+            <div className={r.cells}>{CELL_LABELS.map((k, i) => <p key={k} className={e.mine === i ? r.cellMine : undefined} data-evidence-cell={i} data-mine={e.mine === i ? "1" : undefined}>
+              {e.friends?.dist ? <b>{e.friends.dist[i]}</b> : null}<small>{k}</small>{e.mine === i ? <span className={r.sr}>내 답</span> : null}
+            </p>)}</div>
+            {held ? <p className={r.sub} data-evidence-held>{held}</p> : null}
+          </li>;
+        })}</ul>
+        {x.mineFact ? <p className={r.fact} data-fact="mine">{x.mineFact}</p> : null}
+        {x.friendFact ? <p className={r.fact} data-fact="friends">{x.friendFact}</p> : null}
       </div>
     </details> : null}
   </article>;
@@ -193,8 +188,11 @@ function MapBox({ title, m }: { title: string; m: MapView | null }) {
       <i className={r.bandX} /><i className={r.bandY} />
       <span className={cx(r.q, r.qLH)}>{m.cells.LH}</span><span className={cx(r.q, r.qHH)}>{m.cells.HH}</span>
       <span className={cx(r.q, r.qLL)}>{m.cells.LL}</span><span className={cx(r.q, r.qHL)}>{m.cells.HL}</span>
-      {m.self ? <i className={r.me} style={{ left: `${m.self.x}%`, top: `${100 - m.self.y}%` }} /> : null}
-      {m.others ? <i className={r.them} style={{ left: `${m.others.x}%`, top: `${100 - m.others.y}%` }} /> : null}
+      {/* 점 판: 지도 안쪽으로 점 반지름만큼 들인 상자 — 0 · 100 점이 잘리지 않고 점 가운데는 0~100에 그대로 맞는다(19.9). */}
+      <div className={r.dots} data-map-dots>
+        {m.self ? <i className={r.me} style={{ left: `${m.self.x}%`, top: `${100 - m.self.y}%` }} /> : null}
+        {m.others ? <i className={r.them} style={{ left: `${m.others.x}%`, top: `${100 - m.others.y}%` }} /> : null}
+      </div>
     </div>
     <p className={r.axis}><span>가로 {m.x.name}: {m.x.low} → {m.x.high}</span><span>세로 {m.y.name}: {m.y.low} → {m.y.high}</span></p>
   </div>;
@@ -213,4 +211,51 @@ function Next({ s, onShare }: { s: ResultSheet; onShare: () => void }) {
     <p className={r.sub} data-next-left>{nextLeftText(n)}</p>
     <button type="button" className={r.share} onClick={onShare} data-sheet-share><ShareGlyph />공유하기</button>
   </section>;
+}
+
+/**
+ * 리포트 배너(19.10 — COMING SOON, H 다리 카드를 대신함): 결과지 맨 아래 · 설정 「내 리포트」가 비었을 때. 버튼처럼 놓인 정적인 배너 하나(떠 있거나 따라다니지 않는다).
+ * 누르면 작은 아래 시트(「곧 열려요 · 준비 중인 리포트」 + 갈래 목록). 상품 · 결제 화면으로 가지 않고 알림 신청도 없다.
+ * 시트는 <dialog>(맨 위 층) — 결과지 층의 움직임(transform) · 스크롤 안에서도 화면 아래에 붙는다. 바깥을 누르거나 Esc · 닫기로 닫는다.
+ */
+export function ComingSoonBanner() {
+  const sheet = useRef<HTMLDialogElement>(null), title = `${useId().replace(/[^\w-]/g, "")}-soon`;
+  const close = () => sheet.current?.close();
+  return <>
+    <button type="button" className={r.soon} onClick={() => sheet.current?.showModal()} aria-haspopup="dialog" data-coming-soon>
+      <GazeArt />
+      <small className={r.soonTag}>{COMING_SOON.tag}</small>
+      <b className={r.soonTitle}>{COMING_SOON.title}</b>
+      <span className={r.soonChips}>{COMING_SOON.strands.map(x => <i key={x}>{x}</i>)}<i>…</i></span>
+      <span className={r.soonLine}>{COMING_SOON.line}<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3.5 10.5 8 6 12.5" /></svg></span>
+    </button>
+    <dialog ref={sheet} className={r.soonSheet} aria-labelledby={title} onClick={e => { if (e.target === e.currentTarget) close(); }} data-coming-soon-sheet>
+      <div className={r.soonBody}>
+        <div className={r.soonHead}>
+          <p id={title} className={r.soonSheetTitle}>{COMING_SOON.sheetTitle}</p>
+          <button type="button" className={r.soonClose} onClick={close} aria-label="닫기" data-coming-soon-close><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M5 5l10 10M15 5 5 15" /></svg></button>
+        </div>
+        <p className={r.sub}>{COMING_SOON.sheetSub}</p>
+        <ul className={r.soonList}>{COMING_SOON.strands.map(x => <li key={x} data-coming-soon-item={x}>{x}</li>)}</ul>
+      </div>
+    </dialog>
+  </>;
+}
+
+/** 배너 그림: 여러 갈래의 빛(시선)이 한 점(나)으로 모인다 — 갈래 끝마다 작은 별, 모이는 점은 은은하게 번진다. 빛은 그 점에 가까울수록 밝다. */
+const GAZES: readonly (readonly [number, number])[] = [[6, 10], [0, 44], [4, 84], [30, 116], [52, 4], [88, 0], [96, 120]];
+const STARS: readonly (readonly [number, number])[] = [[22, 30], [70, 22], [44, 70], [78, 100], [110, 14], [146, 102], [152, 26], [16, 104]];
+function GazeArt() {
+  const k = useId().replace(/[^\w-]/g, ""), ray = `${k}-ray`, glow = `${k}-glow`;
+  return <svg className={r.soonArt} viewBox="0 0 160 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id={ray} cx="128" cy="60" r="132" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="currentColor" stopOpacity=".85" /><stop offset="1" stopColor="currentColor" stopOpacity=".04" /></radialGradient>
+      <radialGradient id={glow}><stop offset="0" stopColor="currentColor" stopOpacity=".5" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></radialGradient>
+    </defs>
+    {STARS.map(([x, y]) => <circle key={`s${x}-${y}`} cx={x} cy={y} r=".6" fill="currentColor" opacity=".35" />)}
+    <g stroke={`url(#${ray})`} strokeWidth=".8" strokeLinecap="round">{GAZES.map(([x, y]) => <path key={`g${x}-${y}`} d={`M${x} ${y}L128 60`} />)}</g>
+    {GAZES.map(([x, y]) => <circle key={`o${x}-${y}`} cx={x} cy={y} r="1.2" fill="currentColor" opacity=".6" />)}
+    <circle cx="128" cy="60" r="24" fill={`url(#${glow})`} />
+    <circle cx="128" cy="60" r="2.6" fill="currentColor" />
+  </svg>;
 }

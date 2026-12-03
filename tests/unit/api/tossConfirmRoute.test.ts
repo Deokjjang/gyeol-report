@@ -72,6 +72,8 @@ describe("Toss confirm durable boundary (mock payment)", () => {
     expect(confirmTossPayment).not.toHaveBeenCalled();
   });
   it.each(["major_fortune", "annual_fortune"])("판매 중지 %s의 승인 전 주문은 토스 승인·주문 선점 없이 409", async product => {
+    // 세운 · 대운은 2026-12-01 09:00 KST부터 판매(ops/config) — 「판매 중지」를 보려면 시작 시각을 뒤로 고정한다(R5 16.2 날짜에 묶인 시험).
+    vi.stubEnv("FORTUNE_SALES_OPEN_AT_TEST", "2099-01-01T00:00:00+09:00");
     findOrder.mockResolvedValue({ ok: true, order: { provider_order_id: payment.orderId, status: "ready", product_type: product } });
     const response = await POST(request(payment));
     expect(response.status).toBe(409);

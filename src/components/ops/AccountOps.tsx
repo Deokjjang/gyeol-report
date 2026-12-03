@@ -17,10 +17,10 @@ export function ProfileForm({ base = "/auth", onSaved, tone = "paper" }: { base?
   const requestId = useRef("");
   useEffect(() => {
     void fetch(`${base}/profile`, { cache: "no-store" }).then(async r => {
-      const b = await r.json(); if (!r.ok || !b.prefill) { setError(b.error ?? "가입 정보를 불러오지 못했어요. 새로고침해 주세요."); return; }
+      const b = await r.json(); if (!r.ok || !b.prefill) { setError(b.error ?? "가입 정보를 불러오지 못했습니다. 새로고침해 주세요."); return; }
       setPrefill(b.prefill); setUseProvider(Boolean(b.prefill.emailLocked));
       setV(x => ({ ...x, name: b.prefill.name ?? "", email: b.prefill.emailLocked ? b.prefill.email : (b.prefill.email ?? "") }));
-    }).catch(() => setError("가입 정보를 불러오지 못했어요. 새로고침해 주세요."));
+    }).catch(() => setError("가입 정보를 불러오지 못했습니다. 새로고침해 주세요."));
   }, [base]);
   async function submit() {
     if (busy) return;
@@ -32,9 +32,9 @@ export function ProfileForm({ base = "/auth", onSaved, tone = "paper" }: { base?
     try {
       const r = await fetch(`${base}/profile`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, requestId: requestId.current }) });
       const b = await r.json();
-      if (!r.ok) { setError(b.error ?? "저장하지 못했어요."); return; }
+      if (!r.ok) { setError(b.error ?? "저장하지 못했습니다."); return; }
       onSaved(typeof b.next === "string" ? b.next : undefined, { joined: b.joined === true, signupGift: b.signupGift && typeof b.signupGift.expiresAt === "string" ? { expiresAt: b.signupGift.expiresAt, event: b.signupGift.event && typeof b.signupGift.event.phase === "string" ? b.signupGift.event : null } : null });
-    } catch { setError("저장하지 못했어요. 다시 시도해 주세요."); }
+    } catch { setError("저장하지 못했습니다. 다시 시도해 주세요."); }
     finally { setBusy(false); }
   }
   return <section className={tone === "ink" ? `${s.section} ${s.ink}` : s.section} aria-labelledby="profile-title" data-profile-form>
@@ -74,10 +74,10 @@ export function MarketingPanel({ base = "/auth" }: { base?: string }) {
     try {
       const r = await fetch(`${base}/profile`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "marketing", marketing, requestId: crypto.randomUUID() }) });
       const b = await r.json();
-      if (!r.ok || !b.marketing) { setMessage(b.error ?? "저장하지 못했어요. 다시 시도해 주세요."); return; }
+      if (!r.ok || !b.marketing) { setMessage(b.error ?? "저장하지 못했습니다. 다시 시도해 주세요."); return; }
       setState(b.marketing);
       setMessage(marketing ? "혜택 알림을 켰어요." : "혜택 알림을 껐어요. 이제 혜택 소식을 보내지 않아요.");
-    } catch { setMessage("저장하지 못했어요. 다시 시도해 주세요."); } finally { setBusy(false); }
+    } catch { setMessage("저장하지 못했습니다. 다시 시도해 주세요."); } finally { setBusy(false); }
   }
   if (!state) return null;
   return <div data-marketing-panel>
@@ -97,8 +97,8 @@ export function WithdrawPanel({ base = "/auth", onDone, extra = [], tone = "pape
   async function submit() {
     if (confirm !== "탈퇴" || busy) return;
     setBusy(true); setError("");
-    try { const r = await fetch(`${base}/withdraw`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ confirm }) }); const b = await r.json(); if (!r.ok) { setError(b.error ?? "탈퇴하지 못했어요."); return; } onDone(); }
-    catch { setError("탈퇴하지 못했어요. 다시 시도해 주세요."); } finally { setBusy(false); }
+    try { const r = await fetch(`${base}/withdraw`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ confirm }) }); const b = await r.json(); if (!r.ok) { setError(b.error ?? "탈퇴하지 못했습니다."); return; } onDone(); }
+    catch { setError("탈퇴하지 못했습니다. 다시 시도해 주세요."); } finally { setBusy(false); }
   }
   useEffect(() => { if (openNow) void loadBooks(); }, [openNow]); // eslint-disable-line react-hooks/exhaustive-deps -- 펼친 채로 열 때 한 번만
   return <div className={tone === "ink" ? `${s.danger} ${s.ink}` : s.danger} data-withdraw>

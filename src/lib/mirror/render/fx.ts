@@ -1,6 +1,6 @@
 /**
  * 답할 때 보상 연출의 GPU 재료(REDESIGN-01 9.2 · 9.5 · 15.1 · 15.4): 셰이더가 시간으로 움직이므로 CPU는 쏠 때만 값을 쓴다.
- *  - Flyers(빛 알갱이): 누른 점 → 자라는 은하로 곡선 0.42초(±0.08초 엇갈림), 끝에서 작아지며 흡수. 고리 버퍼 1,024개 — 넘으면 가장 오래된 것부터 덮는다(= 바로 흡수).
+ *  - Flyers(빛 알갱이): 누른 보기 → 자라는 은하로 곡선 0.6초(±0.1초 엇갈림, 19.3 — 꼬리는 같은 길을 조금 늦게 나는 작은 알갱이), 끝에서 작아지며 흡수. 고리 버퍼 2,048개 — 넘으면 가장 오래된 것부터 덮는다(= 바로 흡수).
  *    거꾸로(뒤로 가기): 은하에서 빠져나와 흩어진다(0.3초).
  *  - Rings(빛 고리): 충격파(빅뱅 · 박히기 · 15번째) · 「여기 있어요」 얇은 고리(2초 머묾). 화면을 향한 판, 반지름은 세계 단위.
  * 둘 다 재질 하나 · 그리기 한 번이라 설문 전에 한 번 굽고(warm) 연출 중 새 컴파일이 없다.
@@ -8,7 +8,7 @@
 import type * as T from "three";
 import type { Shared, Three } from "./galaxyMesh";
 
-export const FLY_MAX = 1024, FLY_S = 0.42, FLY_JITTER = 0.08, SCATTER_S = 0.3;
+export const FLY_MAX = 2048, FLY_S = 0.6, FLY_JITTER = 0.1, SCATTER_S = 0.3;
 
 const FLY_VS = /* glsl */ `
 attribute vec3 aTo; attribute vec3 aCtrl; attribute vec3 aCol; attribute vec3 aT; // aT = (시작 시각, 길이, 크기 px)

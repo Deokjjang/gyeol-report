@@ -17,13 +17,15 @@ import { fillName } from "../../../lib/mirror/text";
 import { copyText, linkHost, mirrorApi, myLink } from "../client";
 import { CARD_AVOID, CARD_H, CARD_W, drawCard, photoRect, type CardBox, type CardPhoto } from "./drawCard";
 import s from "../mirror.module.css";
+import { webEvent } from "../../../lib/analytics/web";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 /** 처음 공유(또는 링크 복사)한 때의 친구 수(이 기기). 스토리 안내 한 번(11.6)의 조건 — MirrorApp이 읽는다. */
 export const SHARED_KEY = "gyeol-mirror-shared-v2", STORY_HINT_KEY = "gyeol-mirror-story-hint-v2";
 export const SHARE_DONE = "링크를 복사해 뒀어요 · 스토리에선 링크 스티커에 붙여 넣으면 바로 답을 받아요";
-/** 「친구 수」 칩이 차지하는 한마디 줄 오른쪽 폭(카드 픽셀): 칩 + ✎ 자리 — 긴 한마디는 그 앞에서 줄을 바꾼다. */
-const LINE_RESERVE = 420;
+/** 「친구 수」 칩이 차지하는 한마디 줄 오른쪽 폭(카드 픽셀): 칩 + ✎ 자리 — 긴 한마디는 그 앞에서 줄을 바꾼다. 아래 값은 최소, 실제 값은 카드가
+ * 화면에 놓인 배율로 다시 잰다(19.7 — 칩 · ✎는 CSS px 고정이라 좁은 폰에서 칩이 ✎를 덮었다). */
+const LINE_RESERVE = 420, EDIT_GAP = 20, EDIT_PX = 32, EDIT_SPACE_PX = 8, LINE_PAD = 12;
 const ICON = {
   share: <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8" /><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H16" /></svg>,
   link: <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" /><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" /></svg>,
@@ -42,6 +44,7 @@ export type ShareSheetProps = {
 export function ShareSheet(p: ShareSheetProps) {
   const [line, setLine] = useState(p.share.line ?? ""), [showCount, setShowCount] = useState(p.share.showCount), [editing, setEditing] = useState(false);
   const [mode, setMode] = useState<"galaxy" | "photo">("galaxy"), [photo, setPhoto] = useState<CardPhoto | null>(null), [lineBox, setLineBox] = useState<CardBox | null>(null);
+  const frame = useRef<HTMLDivElement>(null), chip = useRef<HTMLButtonElement>(null), [reserve, setReserve] = useState(LINE_RESERVE);
   const canvas = useRef<HTMLCanvasElement>(null), fileInput = useRef<HTMLInputElement>(null), blob = useRef<Blob | null>(null), saved = useRef<ShareSettings>(p.share);
   const url = useMemo(() => myLink(p.handle), [p.handle]);
   const normalized = normalizeLine(line);
@@ -73,11 +76,24 @@ export function ShareSheet(p: ShareSheetProps) {
   const render = useCallback(() => {
     const ctx = canvas.current?.getContext("2d");
     if (!ctx || !shots) return;
-    const out = drawCard(ctx, { text, seed: p.seed, halo: p.halo, photo: usePhoto ? photo : null, sky: shots.sky, galaxy: shots.galaxy, lineReserve: canCount ? LINE_RESERVE : 0 });
+    const out = drawCard(ctx, { text, seed: p.seed, halo: p.halo, photo: usePhoto ? photo : null, sky: shots.sky, galaxy: shots.galaxy, lineReserve: canCount ? reserve : 0 });
     setLineBox(out.line);
     blob.current = null;
     canvas.current!.toBlob(b => { blob.current = b; }, "image/png");
-  }, [text, shots, p.seed, p.halo, photo, usePhoto, canCount]);
+  }, [text, shots, p.seed, p.halo, photo, usePhoto, canCount, reserve]);
+  // 비울 폭(19.7): ✎(글자 끝 + EDIT_GAP, 지름 EDIT_PX) + 틈 + 칩 폭이 한마디 칸 오른쪽 끝 안에 들도록 — 카드가 화면에 놓인 배율로 잰다.
+  useEffect(() => {
+    const el = frame.current;
+    if (!el || !canCount) return;
+    const measure = () => {
+      const scale = el.clientWidth / CARD_W, chipW = chip.current?.offsetWidth ?? 80;
+      if (scale > 0) setReserve(Math.max(LINE_RESERVE, Math.ceil(EDIT_GAP + (EDIT_PX + EDIT_SPACE_PX + chipW) / scale - LINE_PAD)));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [canCount, lineBox]);
   useEffect(() => { let live = true; void document.fonts.ready.then(() => { if (live) render(); }); return () => { live = false; }; }, [render]);
 
   // 설정 저장(한마디 · 스위치): 바뀐 뒤 잠깐 있다가, 시트를 닫을 때도 한 번. 거르기에 걸린 한마디는 저장하지 않는다.
@@ -108,7 +124,7 @@ export function ShareSheet(p: ShareSheetProps) {
   const remember = () => { try { if (localStorage.getItem(SHARED_KEY) === null) localStorage.setItem(SHARED_KEY, String(p.state.friends)); } catch { /* 저장소 없음 */ } };
   // 아이콘 처리는 모두 클릭 안에서 동기로 시작한다(앞에 await 없음).
   function share() {
-    void copyText(url); remember();
+    void copyText(url); remember(); webEvent("mirror_share", { channel: "share" });
     const f0 = file();
     if (!f0) { p.say("카드를 만드는 중이에요. 잠시 뒤에 다시 눌러 주세요."); return; }
     if (navigator.canShare?.({ files: [f0] })) {
@@ -117,7 +133,7 @@ export function ShareSheet(p: ShareSheetProps) {
     }
     download(f0); p.say(SHARE_DONE);
   }
-  async function copyLink() { remember(); p.say(await copyText(url) ? SHARE_DONE : "링크를 복사하지 못했어요"); }
+  async function copyLink() { remember(); webEvent("mirror_share", { channel: "copy" }); p.say(await copyText(url) ? SHARE_DONE : "링크를 복사하지 못했습니다"); }
   // 인앱: 기본 브라우저로 열면(넘김 토큰으로 로그인 그대로) 이 시트가 다시 열린다(?ask=1).
   async function openBrowser() {
     if (!env.inApp) return;
@@ -132,7 +148,7 @@ export function ShareSheet(p: ShareSheetProps) {
     const f0 = fl?.[0];
     if (!f0 || !f0.type.startsWith("image/")) return;
     try { const bmp = await createImageBitmap(f0); setPhoto({ image: bmp, width: bmp.width, height: bmp.height, dx: 0, dy: 0, zoom: 1 }); setMode("photo"); }
-    catch { p.say("사진을 열지 못했어요. 다른 사진을 골라 주세요."); }
+    catch { p.say("사진을 열지 못했습니다. 다른 사진을 골라 주세요."); }
   }
   const pointers = useRef(new Map<number, { x: number; y: number }>()), gesture = useRef<{ dist: number; zoom: number } | null>(null);
   const toCard = (el: HTMLElement) => CARD_W / el.getBoundingClientRect().width;
@@ -167,7 +183,7 @@ export function ShareSheet(p: ShareSheetProps) {
       <button type="button" className={cx(s.iconBtn, s.press)} onClick={close} aria-label="닫기" data-share-close>{ICON.close}</button>
     </div>
     <input ref={fileInput} type="file" accept="image/*" hidden onChange={e => { void pick(e.target.files); e.target.value = ""; }} />
-    <div className={cx(s.cardFrame, usePhoto && s.cardPhoto)} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel} data-share-card>
+    <div ref={frame} className={cx(s.cardFrame, usePhoto && s.cardPhoto)} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel} data-share-card>
       <canvas ref={canvas} width={CARD_W} height={CARD_H} aria-label={`${face.handle} 공유 카드`} />
       {lineBox ? editing
         ? <input className={s.lineInput} style={{ left: pct(lineBox.x, CARD_W), top: pct(lineBox.y, CARD_H), width: pct(lineBox.w, CARD_W), height: pct(Math.min(lineBox.h, 110), CARD_H) }}
@@ -175,9 +191,9 @@ export function ShareSheet(p: ShareSheetProps) {
           onChange={e => { const v = e.target.value.replace(/\n/g, ""); if (charCount(v) <= LINE_MAX) setLine(v); }} onBlur={() => setEditing(false)} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} data-share-line-input />
         : <>
           {/* ✎: 한마디 글자 바로 오른쪽(11.6). */}
-          <button type="button" className={s.lineEdit} style={{ left: pct(lineBox.endX + 20, CARD_W), top: pct(lineBox.endY, CARD_H) }} onClick={() => setEditing(true)} aria-label="한마디 고치기" data-share-line-edit>{ICON.pencil}</button>
+          <button type="button" className={s.lineEdit} style={{ left: pct(lineBox.endX + EDIT_GAP, CARD_W), top: pct(lineBox.endY, CARD_H) }} onClick={() => setEditing(true)} aria-label="한마디 고치기" data-share-line-edit>{ICON.pencil}</button>
           {/* 「친구 수」 칩: 한마디 줄 오른쪽 끝(예전 ✎ 자리). 누르면 카드의 친구 수 줄이 켜지고 꺼진다. */}
-          {canCount ? <button type="button" role="switch" aria-checked={showCount} className={cx(s.countChip, showCount && s.countOn)} style={{ right: pct(CARD_W - (lineBox.x + lineBox.w), CARD_W), top: pct(lineBox.y + lineBox.h / 2, CARD_H) }}
+          {canCount ? <button ref={chip} type="button" role="switch" aria-checked={showCount} className={cx(s.countChip, showCount && s.countOn)} style={{ right: pct(CARD_W - (lineBox.x + lineBox.w), CARD_W), top: pct(lineBox.y + lineBox.h / 2, CARD_H) }}
             onClick={() => setShowCount(v => !v)} data-share-count={showCount ? "on" : "off"}>친구 수</button> : null}
         </> : null}
     </div>

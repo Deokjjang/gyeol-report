@@ -28,7 +28,7 @@ export async function mirrorApi<T>(action: string, init: { method?: "GET" | "POS
     });
     const data = await r.json().catch(() => ({}));
     return r.ok ? { ok: true, data: data as T } : { ok: false, status: r.status, data: data as ApiError };
-  } catch { return { ok: false, status: 0, data: { error: "연결이 끊겼어요. 다시 시도해 주세요." } }; }
+  } catch { return { ok: false, status: 0, data: { error: "연결이 끊겼습니다. 다시 시도해 주세요." } }; }
 }
 
 /** 클립보드: 보안 출처가 아니면(같은 Wi-Fi 개발 서버 등) 옛 방식으로. */

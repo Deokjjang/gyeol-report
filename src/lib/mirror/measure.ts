@@ -212,11 +212,11 @@ export const canAskMore = (asked: ReadonlySet<string>): boolean => asked.size < 
 
 // ── 단계 이름 ────────────────────────────────────────────
 
-/** 내 측정 중 17문항마다: 1 빛의 구름 · 2 빅뱅 · 3 첫 별들 · 4 성운 · 5 은하. 0은 아직. */
-export const SELF_STAGES = ["", "빛의 구름", "빅뱅", "첫 별들", "성운", "은하"] as const;
+/** 내 측정 중 17문항마다(19.3 사다리 — 실제 우주가 생긴 순서, 친구와 같은 말): 1 성운 · 2 별 · 3 별 무리 · 4 은하 · 5 거대 은하. 0은 아직(빅뱅 뒤 흩어진 빛). */
+export const SELF_STAGES = ["", "성운", "별", "별 무리", "은하", "거대 은하"] as const;
 export const selfStage = (answered: number): number => Math.min(5, Math.floor(answered / ROUND_SIZE));
-/** 친구 몫 단계 이름(REDESIGN-01 15.1 사다리 — 7.3 「별 · 성단 · 은하」를 대신함, growth.ts LADDER와 같은 말). */
-export const FRIEND_STAGES = ["", "별", "큰 별", "성운", "은하", "거대 은하"] as const;
+/** 친구 몫 단계 이름(REDESIGN-01 19.3 사다리 — 15.1 · 7.3을 대신함, growth.ts LADDER와 같은 말): 17 성운 · 34 별 · 51 별 무리 · 68 은하 · 85 거대 은하. */
+export const FRIEND_STAGES = ["", "성운", "별", "별 무리", "은하", "거대 은하"] as const;
 export const friendStage = (asked: number): number => Math.min(5, Math.floor(asked / ROUND_SIZE));
 
 // ── 해석 ────────────────────────────────────────────────

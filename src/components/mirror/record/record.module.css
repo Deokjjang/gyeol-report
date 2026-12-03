@@ -5,6 +5,7 @@
 .record { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-bottom: 40px; line-height: 1.6; animation: rise .8s cubic-bezier(.2, .75, .1, 1) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 .sub { margin: 0; font-size: 13px; color: var(--faint); line-height: 1.6; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .loading { margin: 0; font-size: 13px; color: var(--faint); }
 .body { margin: 0; font-size: 15px; line-height: 1.6; }
 
@@ -18,7 +19,7 @@
 .num small { font-size: 13px; color: var(--faint); }
 .pending { margin: 0; font-size: 13px; line-height: 1.6; color: var(--mist); }
 
-/* 카드(B · G · H) */
+/* 카드(B · G) */
 .card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 24px 20px; border-radius: var(--r-card); background: var(--surface); }
 .row { display: grid; gap: 8px; }
 .rowLabel { margin: 0; font-size: 13px; color: var(--faint); }
@@ -46,7 +47,8 @@
 .indHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
 .indHead b { font-size: 17px; font-weight: 600; }
 .bar { display: grid; gap: 0; }
-.track { position: relative; height: 24px; }
+/* 막대 끝 여백 = 점 반지름(6) — 0 · 100 점이 묶음(content-visibility)에 잘리지 않고, 점 가운데는 막대 0~100에 그대로 맞는다(19.9). */
+.track { position: relative; height: 24px; margin: 0 6px; }
 .track::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--line); }
 .tick { position: absolute; left: 50%; top: 4px; bottom: 4px; width: 1px; background: var(--line); }
 .me, .them { position: absolute; top: 50%; width: 12px; height: 12px; transform: translate(-50%, -50%); border-radius: 50%; box-sizing: border-box; }
@@ -59,18 +61,19 @@
 .values .chip { min-height: 24px; padding: 0 8px; }
 .why summary { cursor: pointer; color: var(--mist); min-height: 48px; display: flex; align-items: center; font-size: 13px; }
 .whyBody { display: grid; gap: 8px; padding-bottom: 8px; }
-.whyLabel { margin: 8px 0 0; font-size: 13px; color: var(--faint); }
-.answers { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.answers li { display: grid; gap: 0; font-size: 13px; color: var(--mist); }
-.answers li b { font-weight: 400; color: var(--pearl); font-size: 15px; }
 .fact { margin: 0; padding: 8px 12px; border-radius: var(--r-input); background: var(--ink); font-size: 13px; color: var(--pearl); }
-.dist { display: grid; gap: 8px; padding-top: 8px; }
+/* 근거 한 칸(19.9): 문항마다 칸 하나 — 문항 · A/B 보기 · 4칸. 내 답 칸은 테두리를 밝게(2px — 안쪽 그림자라 크기는 그대로). */
+.evidence { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ev { position: relative; display: grid; gap: 8px; padding: 16px 12px; border-radius: var(--r-input); border: 1px solid var(--line); }
+.evQ { font-size: 15px; color: var(--pearl); }
 .ab { margin: 0; display: flex; gap: 8px; font-size: 13px; color: var(--mist); }
 .ab small { flex: none; font-size: 13px; color: var(--pearl); }
 .cells { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 4px; }
-.cells p { margin: 0; display: grid; justify-items: center; gap: 0; padding: 8px 4px; border-radius: var(--r-input); border: 1px solid var(--line); }
+.cells p { margin: 0; display: grid; justify-items: center; align-content: center; gap: 0; min-height: 48px; padding: 8px 4px; box-sizing: border-box; border-radius: var(--r-input); border: 1px solid var(--line); }
 .cells b { font-size: 17px; font-weight: 600; color: var(--pearl); font-variant-numeric: tabular-nums; }
 .cells small { font-size: 11px; color: var(--faint); white-space: nowrap; }
+.cells .cellMine { border-color: var(--pearl); box-shadow: inset 0 0 0 1px var(--pearl); }
+.cells .cellMine small { color: var(--pearl); }
 
 /* D. MBTI */
 .table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.6; font-variant-numeric: tabular-nums; }
@@ -84,9 +87,12 @@
 
 /* E. 지도 · 유머 */
 .map { display: grid; gap: 8px; }
-.plane { position: relative; aspect-ratio: 1 / 1; max-width: 320px; width: 100%; justify-self: center; border: 1px solid var(--line); border-radius: var(--r-input); overflow: hidden; }
-.bandX { position: absolute; left: 41%; width: 18%; top: 0; bottom: 0; background: var(--line); }
-.bandY { position: absolute; top: 41%; height: 18%; left: 0; right: 0; background: var(--line); }
+/* 점 판(.dots)은 지도 안쪽으로 --dot-in만큼 들인 상자 — 0 · 100 점(반지름 6px)이 곧은 끝은 물론 네 귀퉁이의 둥근 테두리(안쪽 반지름 15px)에도
+   잘리지 않는다: 15 − (15 − 6) / √2 ≈ 8.6 → 9px(19.9). 가운데 띠(41~59)도 같은 상자 기준. */
+.plane { --dot-in: 9px; position: relative; aspect-ratio: 1 / 1; max-width: 320px; width: 100%; justify-self: center; border: 1px solid var(--line); border-radius: var(--r-input); overflow: hidden; }
+.dots { position: absolute; inset: var(--dot-in); }
+.bandX { position: absolute; left: calc(var(--dot-in) + (100% - 2 * var(--dot-in)) * .41); width: calc((100% - 2 * var(--dot-in)) * .18); top: 0; bottom: 0; background: var(--line); }
+.bandY { position: absolute; top: calc(var(--dot-in) + (100% - 2 * var(--dot-in)) * .41); height: calc((100% - 2 * var(--dot-in)) * .18); left: 0; right: 0; background: var(--line); }
 .q { position: absolute; font-size: 13px; color: var(--mist); }
 .qLH { left: 12px; top: 8px; } .qHH { right: 12px; top: 8px; text-align: right; } .qLL { left: 12px; bottom: 8px; } .qHL { right: 12px; bottom: 8px; text-align: right; }
 .axis { margin: 0; display: grid; gap: 0; font-size: 13px; color: var(--faint); }
@@ -112,7 +118,29 @@
 .share { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 56px; border: 0; border-radius: var(--r-btn); background: var(--pearl); color: var(--ink) !important; font-size: 17px; font-weight: 600; cursor: pointer; transition: transform .2s var(--ease); }
 .share:active { transform: scale(.97); }
 
-/* H. 다리 카드 */
-.bridge { gap: 8px; }
 .bridgeTitle { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
-.bridgeBtn { justify-self: start; display: inline-flex; align-items: center; min-height: 48px; margin-top: 8px; padding: 0 20px; border-radius: var(--r-btn); border: 1px solid var(--line); font-size: 15px; color: var(--pearl); text-decoration: none; }
+
+/* 리포트 배너(19.10 — COMING SOON): 우주 톤 — 표면 위 오른쪽의 은은한 빛 번짐 + 시선이 한 점으로 모이는 그림. 버튼처럼 눌린다. 맨 아래 정적인 자리(떠 있지 않음). */
+.soon { position: relative; overflow: hidden; display: grid; justify-items: start; gap: 8px; width: 100%; padding: 24px 20px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-card);
+  background: var(--surface);
+  background: radial-gradient(110% 90% at 92% 50%, color-mix(in srgb, var(--pearl) 10%, transparent), transparent 64%), var(--surface); color: var(--pearl); text-align: left; cursor: pointer; transition: transform .2s var(--ease); }
+.soon:active { transform: scale(.98); }
+.soon > :not(.soonArt) { position: relative; z-index: 1; max-width: 100%; }
+.soonArt { position: absolute; top: 0; right: 0; width: 64%; height: 100%; color: var(--pearl); pointer-events: none; }
+.soonTag { font-size: 11px; font-weight: 600; letter-spacing: .18em; line-height: 1.6; color: var(--mist); }
+.soonTitle { font-size: 20px; font-weight: 600; line-height: 1.4; letter-spacing: -.02em; }
+/* 칩 한 줄(가로): 넘치면 그대로 잘린다. */
+.soonChips { display: flex; flex-wrap: nowrap; gap: 4px; width: 100%; overflow: hidden; }
+.soonChips i { flex: none; display: inline-flex; align-items: center; height: 24px; padding: 0 8px; box-sizing: border-box; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--chip); font-style: normal; font-size: 11px; color: var(--mist); white-space: nowrap; }
+.soonLine { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 13px; color: var(--pearl); }
+/* 누르면: 작은 아래 시트(<dialog> 맨 위 층). */
+.soonSheet { box-sizing: border-box; width: 100%; max-width: var(--max); max-height: calc(100% - 48px); margin: auto auto 0; padding: 0; border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-card) var(--r-card) 0 0; background: var(--surface); color: var(--pearl); font-family: var(--font); line-height: 1.6; }
+.soonSheet[open] { animation: sheetUp .45s var(--ease) both; }
+.soonSheet::backdrop { background: rgba(0, 0, 0, 0.6); }
+@keyframes sheetUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.soonBody { display: grid; gap: 0; padding: 8px 24px calc(24px + env(safe-area-inset-bottom, 0px)); }
+.soonHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; }
+.soonSheetTitle { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.soonClose { flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin-right: -12px; padding: 0; border: 0; background: transparent; color: var(--mist); cursor: pointer; }
+.soonList { list-style: none; margin: 16px 0 0; padding: 0; display: grid; border-top: 1px solid var(--line); }
+.soonList li { display: flex; align-items: center; min-height: 56px; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--pearl); }

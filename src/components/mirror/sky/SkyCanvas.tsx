@@ -7,13 +7,18 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { Band, SceneInput, ShotFrame, SkyGalaxy, SkyScene } from "../../../lib/mirror/render/scene";
 import type { AvoidRect } from "../../../lib/mirror/render/starfield";
+import type { Palette } from "../../../lib/mirror/growth";
 import { Sky, type SkyHandle, type SkyPhase } from "./Sky";
 import { SkyField, type FieldGalaxy, type FieldHandle } from "./SkyField";
 import s from "../mirror.module.css";
 
 export type SkyCanvasHandle = SkyHandle & Omit<FieldHandle, "settle"> & {
   /** 하늘 열기(먼 곳에서 1.6초 dolly-in, 친구 은하는 거리 순으로). */ open(): void;
-  /** 답 한 번의 빛 알갱이(9.2): 누른 점(화면 CSS px)에서 자라는 은하로. spark = 면 하나를 다 답함(18.1 — 면 색 불꽃 하나 0.6초). */ emit(x: number, y: number, o: { strong: boolean; facet?: number | null; gold?: boolean; spark?: boolean }): void;
+  /**
+   * 답 한 번의 빛 알갱이(9.2 · 19.3): 누른 보기 버튼(화면 CSS px)에서 자라는 은하로. 색 = 그 문항의 면 색(facet · side), 「확실히」(strong)는 「조금」의 약 2배.
+   * spark = 면 하나를 다 답함(18.1), small = 지나간 문항의 답 바꾸기(알갱이 하나 · 자라지 않음). 돌려주는 값 = 닿을 때까지 ms(진동 시각, 없으면 0).
+   */ emit(x: number, y: number, o: { strong: boolean; side?: "a" | "b" | null; facet?: number | null; gold?: boolean; spark?: boolean; small?: boolean }): number;
+  /** 첫 문항 직전 빅뱅(19.3) — 빛이 사방으로 흩어진다. 기다릴 ms(동작 줄이기 · 2D 없음이면 0). */ bang(): number;
   /** 단어 3개를 다 고름 — 별이 한 번 맥동(9.4). */ beat(): void;
   /** 날아가 박히기(15.4) — onText = 결과 글자를 띄울 때. 2D 대체는 예전 자리 잡기. */ embed(key: string, o: { fly: boolean; onText: () => void }): void;
   /** 박히기를 끝으로(탭). */ skipEmbed(): void;
@@ -23,8 +28,9 @@ export type SkyCanvasHandle = SkyHandle & Omit<FieldHandle, "settle"> & {
 };
 type Props = {
   mode: "self" | "sky"; phase: SkyPhase; center: { seed: number; halo: boolean } | null; answered: number; total?: number;
-  friends?: readonly SkyGalaxy[]; solo?: string | null; dim?: boolean; onTap?: (key: string) => void;
+  friends?: readonly SkyGalaxy[]; solo?: string | null; dim?: boolean; onTap?: (key: string) => void; /** 은하가 아닌 곳을 탭(19.6 — 카드 바깥 탭으로 닫기). */ onMiss?: () => void;
   /** 화면 띠(11.8 단어 · 11.9 친구 결과) — scene.ts BAND. */ band?: Band | null;
+  /** 가운데 은하의 답 색(19.3) — 없으면 시드 색. */ palette?: Palette | null;
 } & Pick<SceneInput, "drift" | "freeze" | "keepSky" | "coreGlow">;
 
 const nextFrame = () => new Promise<void>(r => requestAnimationFrame(() => r()));
@@ -37,7 +43,7 @@ export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p
   const flatSky = useRef<SkyHandle>(null), flatField = useRef<FieldHandle>(null);
   const [mode, setMode] = useState<"pending" | "3d" | "2d">("pending"), [lost, setLost] = useState(false), [gen, setGen] = useState(0);
   const latest = useRef(p); latest.current = p;
-  const input = (x: Props): SceneInput => ({ mode: x.mode, phase: x.phase, center: x.center, answered: x.answered, total: x.total ?? 85, friends: x.friends ?? [], solo: x.solo ?? null, dim: !!x.dim, band: x.band ?? null,
+  const input = (x: Props): SceneInput => ({ mode: x.mode, phase: x.phase, center: x.center, answered: x.answered, total: x.total ?? 85, friends: x.friends ?? [], solo: x.solo ?? null, dim: !!x.dim, band: x.band ?? null, palette: x.palette ?? null,
     drift: x.drift, freeze: x.freeze, keepSky: x.keepSky, coreGlow: x.coreGlow });
 
   useEffect(() => {
@@ -63,7 +69,7 @@ export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p
         time("field", () => sc.addField());
         await nextFrame();
         if (cancelled) return;
-        sc.onTap = k => latest.current.onTap?.(k);
+        sc.onTap = k => latest.current.onTap?.(k); sc.onMiss = () => latest.current.onMiss?.();
         time("set", () => sc.set(input(latest.current)));
         setMode("3d");
         await nextFrame();
@@ -75,7 +81,7 @@ export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p
     return () => { cancelled = true; el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onRestored); scene.current?.dispose(); scene.current = null; };
   }, [gen]);
 
-  useEffect(() => { scene.current?.set(input(p)); }, [p.mode, p.phase, p.center?.seed, p.center?.halo, p.answered, p.total, p.friends, p.solo, p.dim, p.band, p.drift, p.freeze, p.keepSky, p.coreGlow, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { scene.current?.set(input(p)); }, [p.mode, p.phase, p.center?.seed, p.center?.halo, p.answered, p.total, p.friends, p.solo, p.dim, p.band, p.drift, p.freeze, p.keepSky, p.coreGlow, p.palette, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 금지 구역(7.4): 하늘 위 글자 · 버튼([data-sky-avoid], 보이는 것만)의 사각형을 장면에 준다 — 크기가 바뀔 때와 1초마다(글자가 바뀌어도 따라가게).
   useEffect(() => {
@@ -110,7 +116,8 @@ export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p
     birth: (short, onDone) => { if (scene.current && !flat) scene.current.birth(short, onDone); else if (flatSky.current) flatSky.current.birth(short, onDone); else onDone(); },
     skip: () => { scene.current?.skip(); flatSky.current?.skip(); },
     core: () => (!flat && scene.current ? scene.current.core() : flatSky.current?.core() ?? [innerWidth / 2, innerHeight * 0.4]),
-    emit: (x, y, o) => { if (!flat) scene.current?.emit(x, y, o); },
+    emit: (x, y, o) => (!flat && scene.current ? scene.current.emit(x, y, o) : 0),
+    bang: () => (!flat && scene.current ? scene.current.bang() : flatSky.current?.bang() ?? 0),
     beat: () => { if (!flat) scene.current?.beat(); },
     embed: (key, o) => { if (scene.current && !flat) scene.current.embed(key, o); else if (flatField.current) flatField.current.settle(key, 2600, o.onText); else o.onText(); },
     skipEmbed: () => { if (!flat) scene.current?.skipEmbed(); },
@@ -121,13 +128,13 @@ export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p
     shot: (frame, w, h, o) => (!flat && scene.current ? scene.current.shot(frame, w, h, o) : null),
   }), [flat]);
 
-  const galaxies: FieldGalaxy[] = p.center ? [{ key: "center", seed: p.center.seed, stage: 5, center: true, halo: p.center.halo }, ...(p.friends ?? []).map(f => ({ ...f }))] : [];
+  const galaxies: FieldGalaxy[] = p.center ? [{ key: "center", seed: p.center.seed, stage: 5, center: true, halo: p.center.halo, palette: p.palette }, ...(p.friends ?? []).map(f => ({ ...f }))] : [];
   return <>
     <canvas ref={canvas} className={s.gl} aria-hidden="true" data-sky-mode={flat ? "2d" : mode} data-sky-phase={p.mode === "sky" ? "sky" : p.phase} data-sky-field={p.mode === "sky" ? (p.friends ?? []).length : undefined}
       style={{ ...(mode === "2d" ? { display: "none" } : null), ...(p.onTap && p.mode === "sky" ? { pointerEvents: "auto" } : null) }} />
     {flat ? (p.mode === "sky"
-      ? <div className={s.fieldIn}><SkyField ref={flatField} galaxies={galaxies} solo={p.solo ?? null} onTap={p.onTap} dim={p.dim} /></div>
-      : <Sky ref={flatSky} phase={p.phase} seed={p.center?.seed ?? 0} answered={p.answered} total={p.total} halo={!!p.center?.halo} />) : null}
+      ? <div className={s.fieldIn}><SkyField ref={flatField} galaxies={galaxies} solo={p.solo ?? null} onTap={p.onTap} onMiss={p.onMiss} dim={p.dim} /></div>
+      : <Sky ref={flatSky} phase={p.phase} seed={p.center?.seed ?? 0} answered={p.answered} total={p.total} halo={!!p.center?.halo} palette={p.palette} />) : null}
     {meter ? <div className={s.fpsMeter} aria-hidden="true" data-fps-meter>{meter}</div> : null}
   </>;
 });

@@ -67,8 +67,10 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
   } as unknown as MirrorStore;
   return { account, store, devices, snapshots, attempts, issues, handoffs, setSnapshot: (x: AccountSnapshot) => { snapshot = x; } };
 }
-const req = (action: string, init: { method?: string; body?: unknown; origin?: string | null; cookie?: string; query?: string } = {}) => {
-  const headers: Record<string, string> = { host: "localhost:3100" };
+const PHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+const req = (action: string, init: { method?: string; body?: unknown; origin?: string | null; cookie?: string; query?: string; ua?: string; site?: string } = {}) => {
+  const headers: Record<string, string> = { host: "localhost:3100", "user-agent": init.ua ?? PHONE_UA };
+  if (init.site) headers["sec-fetch-site"] = init.site;
   if (init.origin !== null) headers.origin = init.origin ?? ORIGIN;
   if (init.cookie) headers.cookie = init.cookie;
   return new NextRequest(`${ORIGIN}/api/mirror/${action}${init.query ?? ""}`, { method: init.method ?? "GET", headers, ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}) });
@@ -89,6 +91,12 @@ describe("관문 · 출처", () => {
     const f = fakes({ snapshot: consented });
     expect((await run(f, "profile", { method: "POST", body: profileBody(), origin: "https://evil.example" })).status).toBe(403);
     expect((await run(f, "profile", { method: "POST", body: profileBody(), origin: null })).status).toBe(403);
+    // 보이지 않는 봇 막기(16.3): 친구 답 쓰기는 스크립트 도구 User-Agent · 다른 사이트(Sec-Fetch-Site)면 403 BOT_DENIED, 같은 사이트 브라우저는 그대로.
+    for (const init of [{ ua: "curl/8.4.0" }, { ua: "python-requests/2.31" }, { ua: "" }, { site: "cross-site" }]) {
+      const r = await run(f, "friend-start", { method: "POST", body: { handle: "x", closeness: 2 }, ...init });
+      expect(r.status).toBe(403); expect((await r.json()).code).toBe("BOT_DENIED");
+    }
+    expect((await (await run(f, "friend-start", { method: "POST", body: { handle: "x", closeness: 2 }, site: "same-origin" })).json()).code).not.toBe("BOT_DENIED");
     for (const a of ["nope", "stories", "space", "heart", "board"]) expect((await run(f, a)).status).toBe(404);
     expect((await run(f, "profile")).status).toBe(405);
   });

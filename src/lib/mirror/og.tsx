@@ -47,7 +47,7 @@ async function renderDefaultOg(): Promise<ImageResponse> {
 
 export async function renderMirrorOg(d: PreviewData | null): Promise<ImageResponse> {
   if (!d || !d.receiving) return renderDefaultOg();
-  const { svg } = skySvg({ galaxySeed: d.galaxySeed, friends: d.friends });
+  const { svg } = skySvg({ galaxySeed: d.galaxySeed, palette: d.palette, friends: d.friends });
   // next/og(satori)는 <img>만 그린다 — next/image를 쓸 수 없다. 배경 사각형 하나는 그림 바탕(별이 아님).
   // eslint-disable-next-line @next/next/no-img-element
   return new ImageResponse(<div style={{ display: "flex", width: "100%", height: "100%", background: "#000" }}><img width={1200} height={630} src={`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`} alt="" /></div>,

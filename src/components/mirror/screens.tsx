@@ -13,6 +13,7 @@ import { copyText, mirrorApi, type Member, type SessionView } from "./client";
 import { MIRROR_TRIAL_ACCOUNTS, onTrialHost } from "../../lib/mirror/trial";
 import { Footer } from "./Footer";
 import s from "./mirror.module.css";
+import { webEvent } from "../../lib/analytics/web";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 export function Wordmark({ size, sweep = false }: { size: "sm" | "lg"; sweep?: boolean }) {
@@ -45,7 +46,7 @@ export function takeRelogin(): boolean {
   return relogin;
 }
 /** 동의 고지(REDESIGN-01 13.1): 가입 1단계 「다음」 바로 아래 11px 흐림 · 두 줄까지 — 약관 · 처리방침은 링크. 로그인 화면에는 두지 않는다. */
-export const ConsentNote = () => <p className={s.clickwrap} data-consent-note>다음을 누르면 <a href="/terms" target="_blank" rel="noreferrer">이용약관</a> · <a href="/privacy" target="_blank" rel="noreferrer">개인정보 처리방침</a>에 동의하고 만 14세 이상임을 확인한 거예요</p>;
+export const ConsentNote = () => <p className={s.clickwrap} data-consent-note>다음을 누르면 <a href="/terms" target="_blank" rel="noreferrer">이용약관</a>과 <a href="/privacy" target="_blank" rel="noreferrer">개인정보처리방침</a>에 동의하고, 만 14세 이상임을 확인한 것으로 봅니다.</p>;
 /**
  * next: 로그인 뒤 돌아올 곳(이 서비스 시작 주소 또는 /me). 큰 버튼은 카카오 하나, Google은 보조 버튼(인앱이면 「브라우저로 열기」 줄). 동의 고지는 가입 1단계에만(13.1).
  * 인앱 분기는 버튼 내용만 바꾸고 크기 · 여백은 같은 부품(5.7). 맨 아래 푸터 full(11.1 — 화면 맨 아래에 붙는다).
@@ -74,8 +75,8 @@ export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/m
       const r = await fetch("/auth/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider, next }) });
       const data = await r.json().catch(() => ({}));
       if (r.ok && typeof data.url === "string") { location.assign(data.url); return; }
-      setMessage(data.error ?? "로그인을 시작하지 못했어요. 다시 시도해 주세요.");
-    } catch { setMessage("로그인을 시작하지 못했어요. 다시 시도해 주세요."); }
+      setMessage(data.error ?? "로그인을 시작하지 못했습니다. 다시 시도해 주세요.");
+    } catch { setMessage("로그인을 시작하지 못했습니다. 다시 시도해 주세요."); }
     setBusy(false);
   }
   async function openBrowser() {
@@ -103,7 +104,7 @@ export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/m
         {inApp && !trial ? <div className={s.authNote} data-in-app={inApp.kind}>
           <p>Google은 기본 브라우저에서 열려요</p>
           <button className={cx(s.btn2, s.press)} type="button" onClick={openBrowser} data-open-browser>브라우저로 열기</button>
-          {help ? <><p>{IN_APP_MENU_HINT[inApp.kind]}</p><button className={s.link} type="button" onClick={async () => setMessage(await copyText(handoff ?? location.href) ? "복사했어요" : "주소를 복사하지 못했어요")}>링크 복사</button></> : null}
+          {help ? <><p>{IN_APP_MENU_HINT[inApp.kind]}</p><button className={s.link} type="button" onClick={async () => setMessage(await copyText(handoff ?? location.href) ? "복사했어요" : "주소를 복사하지 못했습니다")}>링크 복사</button></> : null}
         </div> : <button className={cx(s.btn2, s.google, s.press)} type="button" disabled={busy || trial} aria-disabled={trial || undefined} onClick={() => start("google")} data-login="google"><GoogleMark />Google로 시작하기</button>}
         {message ? <p className={s.error} role="status">{message}</p> : null}
         {extra}
@@ -171,8 +172,8 @@ async function recordConsent(requestId: string, versions: Member["policy"]): Pro
     const r = await fetch("/auth/consent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ requestId, terms: true, privacy: true, versions }) });
     if (r.ok) return null;
     const data = await r.json().catch(() => ({}));
-    return data.error ?? "동의를 저장하지 못했어요. 다시 시도해 주세요.";
-  } catch { return "동의를 저장하지 못했어요. 다시 시도해 주세요."; }
+    return data.error ?? "동의를 저장하지 못했습니다. 다시 시도해 주세요.";
+  } catch { return "동의를 저장하지 못했습니다. 다시 시도해 주세요."; }
 }
 /**
  * 가입 화면 고르기(R4 답 2). 새 회원 = 한 칸씩 3단계(1단계 「다음」에서 동의 기록). 기존 회원은 이미 있는 값을 다시 묻지 않는다:
@@ -190,9 +191,9 @@ export function entryOf(view: Pick<Member, "account" | "profile" | "returning" |
   return { kind: "update", terms, fields: [...(n && !nameProblem(n) ? [] : ["name" as const]), "handle"] };
 }
 export const TERMS_TITLE = "약관이 바뀌었어요";
-export const TERMS_LINE = "결리포트를 계속 쓰려면 바뀐 이용약관 · 개인정보 처리방침에 동의해 주세요.";
+export const TERMS_LINE = "결리포트를 계속 쓰려면 바뀐 이용약관과 개인정보처리방침에 동의해야 합니다.";
 /** 약관 화면 없이 빠진 칸만 물을 때(이미 동의한 회원): 이 서비스 프로필을 만들 때 받는 만 14세 확인. */
-export const AgeNote = () => <p className={s.clickwrap} data-age-note>다음을 누르면 만 14세 이상임을 확인한 거예요</p>;
+export const AgeNote = () => <p className={s.clickwrap} data-age-note>다음을 누르면 만 14세 이상임을 확인한 것으로 봅니다.</p>;
 type Step = 0 | 1 | 2;
 const STEP_TITLE = ["어떻게 불러 드릴까요?", "아이디를 정해 주세요", "MBTI를 알면 적어 주세요"] as const;
 /** 가입 · 다시 동의 · 빠진 칸(R4 답 2 — entryOf가 고른다). */
@@ -219,12 +220,13 @@ function NewSignup({ session, onSaved }: { session: Member; onSaved: (next: Sess
     const r = await mirrorApi<SessionView & { ok: true }>("profile", { method: "POST", body: { name: n, handle: h, mbti, age14: true } });
     setBusy(false);
     if (!r.ok) {
-      setError(r.data.error ?? "저장하지 못했어요. 다시 시도해 주세요.");
+      setError(r.data.error ?? "저장하지 못했습니다. 다시 시도해 주세요.");
       // 동의 기록이 사라졌거나 새 판이면 1단계로 돌아가 고지와 함께 다시 받는다.
       if (r.data.code === "CONSENT_REQUIRED") { setConsented(false); setStep(0); return; }
       if (r.data.code === "HANDLE_TAKEN") { taken(); setError(""); setStep(1); }
       return;
     }
+    webEvent("mirror_signup"); // 새 프로필(가입 완료) — 지표 16.3
     onSaved(r.data);
   }
   async function consent(): Promise<boolean> {
@@ -293,7 +295,7 @@ function UpdateScreen({ session, entry, onSaved }: { session: Member; entry: Ext
     if (!r.ok) {
       if (r.data.code === "CONSENT_REQUIRED") { setStep("terms"); setError(r.data.error ?? ""); return; }
       if (r.data.code === "HANDLE_TAKEN") { taken(); return; }
-      setError(r.data.error ?? "저장하지 못했어요. 다시 시도해 주세요."); return;
+      setError(r.data.error ?? "저장하지 못했습니다. 다시 시도해 주세요."); return;
     }
     onSaved(r.data);
   }
@@ -354,12 +356,12 @@ export function IntroScreen({ kind, answered, onStart, count = 0 }: { kind: "mai
  * 위 줄: ‹ 뒤로 · 진행 막대 · 「10 / 85」(오른쪽, 13px, 숫자 고정폭). 상황 하나 · 둘 다 괜찮은 행동 두 개는 동그라미 줄 바로 위 왼쪽 · 오른쪽에 나란히(같은 크기, 같은 세로 위치).
  * 동그라미 4개(큰 · 작은 · 작은 · 큰): 왼쪽 행동 확실히 · 조금 · 오른쪽 행동 조금 · 확실히. 가운데 없음. 면 이름은 보이지 않고 두 행동의 좌우는 문항마다 섞는다.
  */
-/** 주인 이정표(15.3, 1.4초): 사다리 큰 순간과 같은 번째. */
-export const MILESTONES: Readonly<Record<number, string>> = { 17: "첫 별이 태어났어요", 34: "별이 자라고 있어요", 51: "성운이 빛나기 시작했어요", 68: "은하가 생겼어요 · 17개 남았어요" };
 /** 15문항 끝(9.3): 15번째 빛 고리와 함께. */
 export const HIDDEN_OPENED = "나만 아는 나가 열렸어요";
-export function QuizScreen({ q, seed, done, total, at, picked, milestone, busy, onPick, onBack, canBack, sentence, head }: {
-  q: Question; seed: string; done: number; total: number; /** 지금 문항 번호(1부터) — 「10 / 85」. */ at: number; picked: Level | undefined; milestone: string | null; busy: boolean; canBack: boolean;
+export function QuizScreen({ q, seed, done, total, label = "", picked, milestone, busy, onPick, onBack, canBack, canNext, onNext, sentence, head }: {
+  q: Question; seed: string; /** 진행 숫자 = 답한 개수(19.2) — 「답 12 / 85」 · 「3 / 15」 · 「5 / 17」. */ done: number; total: number; /** 숫자 앞 말(주인 85만 「답 」). */ label?: string;
+  picked: Level | undefined; milestone: string | null; busy: boolean; canBack: boolean;
+  /** 뒤로 가 있는 동안(현재 자리 = 아직 답하지 않은 첫 문항보다 앞): 「다음」으로 한 문항씩 앞으로(19.2). */ canNext?: boolean; onNext?: () => void;
   onPick: (level: Level, el: HTMLElement) => void; onBack: () => void; sentence?: { situation: string; a: string; b: string };
   /** 친구 화면: 문항 위 한 줄(「민지에 대한 질문」). */ head?: string;
 }) {
@@ -374,7 +376,7 @@ export function QuizScreen({ q, seed, done, total, at, picked, milestone, busy, 
     <div className={s.qhead}>
       <button className={cx(s.backIcon, !canBack && s.hide)} type="button" onClick={onBack} disabled={!canBack || busy} aria-label="뒤로" data-quiz-back><BackIcon /></button>
       <div className={s.qline} aria-hidden="true"><i style={{ transform: `scaleX(${done / total})` }} /></div>
-      <span className={s.qcount} data-quiz-count><span key={at} className={s.roll}>{at}</span> / {total}</span>
+      <span className={s.qcount} data-quiz-count={done}>{label}<span key={done} className={s.roll}>{done}</span> / {total}</span>
     </div>
     <div className={s.space} />
     <p className={cx(s.mile, milestone && s.mileOn)} aria-live="polite">{milestone ?? ""}</p>
@@ -391,7 +393,7 @@ export function QuizScreen({ q, seed, done, total, at, picked, milestone, busy, 
         </div>
       </div>
     </div>
-    <div className={s.qfoot} />
+    <div className={s.qfoot}>{canNext ? <button className={cx(s.qnext, s.press)} type="button" onClick={onNext} disabled={busy} data-quiz-next>다음</button> : null}</div>
   </div></section>;
 }
 

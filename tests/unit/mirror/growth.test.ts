@@ -1,27 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { fillParticles, galaxyParams, makeParticles } from "../../../src/lib/mirror/galaxy";
-import { CORE, fillGrowth, gasCount, GROWTH_SHAPES, growthCross, growthDraw, growthGlowAlpha, growthPoint, growthStars, growthState, LADDER, ladderAt, makeGrowth, stageN } from "../../../src/lib/mirror/growth";
+import { BANG_MS, CORE, fillGrowth, gasCount, GROWTH_SHAPES, growthCross, growthDraw, growthGlowAlpha, growthPoint, growthStars, growthState, LADDER, ladderAt, makeGrowth, stageN } from "../../../src/lib/mirror/growth";
 import { FRIEND_STAGES } from "../../../src/lib/mirror/measure";
 
 const SEEDS = [11, 2024, 77777, 123456789, 4242];
 
-describe("즉시 보상 사다리 growth(seed, n) (15.1)", () => {
-  it("사다리 표: 17 · 34 · 51 · 68 · 85, 큰 순간 길이(ms)는 표 그대로", () => {
-    expect(LADDER.map(x => [x.at, x.shape, x.moment, x.ms])).toEqual([[17, "별", "bigbang", 1200], [34, "큰 별", "pulse", 800], [51, "성운", "bloom", 1000], [68, "은하", "arms", 1000], [85, "거대 은하", "final", 1400]]);
-    expect(ladderAt(17)?.moment).toBe("bigbang"); expect(ladderAt(18)).toBeNull();
+describe("즉시 보상 사다리 growth(seed, n) (19.3 — 실제 우주가 생긴 순서)", () => {
+  it("사다리 표: 빅뱅(첫 문항 직전 1.5초) → 17 성운 · 34 별 · 51 별 무리 · 68 은하 · 85 거대 은하, 큰 순간 1.2초(마지막 1.4초)", () => {
+    expect(LADDER.map(x => [x.at, x.shape, x.moment, x.ms])).toEqual([[17, "성운", "nebula", 1200], [34, "별", "ignite", 1200], [51, "별 무리", "cluster", 1200], [68, "은하", "arms", 1200], [85, "거대 은하", "final", 1400]]);
+    expect(BANG_MS).toBe(1500);
+    expect(ladderAt(17)?.moment).toBe("nebula"); expect(ladderAt(34)?.moment).toBe("ignite"); expect(ladderAt(18)).toBeNull();
     expect(stageN(1)).toBe(17); expect(stageN(5)).toBe(85); expect(stageN(9)).toBe(85);
     // 하늘 단계 이름(측정 쪽)과 사다리 이름이 같다 — 「성단」은 없다.
     expect([...FRIEND_STAGES]).toEqual([...GROWTH_SHAPES]);
   });
-  it("단계 값: 16까지 별 없음(b = 0) · 17에 별(b = 1) · 단계마다 0 → 1", () => {
+  it("단계 값: 16까지 성운 없음(b = 0) · 17에 성운(b = 1) · 33까지 별 없음(f = 0) · 34에 첫 별(f = 1) · 단계마다 0 → 1", () => {
     expect(growthState(16).b).toBe(0); expect(growthState(17).b).toBe(1);
+    expect(growthState(33).f).toBe(0); expect(growthState(34).f).toBe(1);
     const st = (n: number) => { const x = growthState(n); return [x.e, x.s, x.m, x.a, x.g]; };
     expect(st(0)).toEqual([0, 0, 0, 0, 0]); expect(st(17)).toEqual([1, 0, 0, 0, 0]); expect(st(51)).toEqual([1, 1, 1, 0, 0]); expect(st(85)).toEqual([1, 1, 1, 1, 1]);
   });
-  it("그리는 입자 수: 기운 = 심 + 가스 · 별 = 심 · 성운 = 심 + 가스 · 은하부터 전부", () => {
+  it("그리는 입자 수: 흩어진 빛 · 성운 = 심 + 가스, 첫 별(34)부터 전부", () => {
     const N = 20000, gas = CORE + gasCount(N);
-    expect(growthDraw(5, N)).toBe(gas); expect(growthDraw(17, N)).toBe(CORE); expect(growthDraw(33, N)).toBe(CORE);
-    expect(growthDraw(34, N)).toBe(gas); expect(growthDraw(51, N)).toBe(N); expect(growthDraw(85, N, 5000)).toBe(5000);
+    expect(growthDraw(0, N)).toBe(gas); expect(growthDraw(5, N)).toBe(gas); expect(growthDraw(17, N)).toBe(gas); expect(growthDraw(33, N)).toBe(gas);
+    expect(growthDraw(34, N)).toBe(N); expect(growthDraw(51, N)).toBe(N); expect(growthDraw(85, N, 5000)).toBe(5000);
   });
   it("같은 시드 · 같은 n이면 같은 그림, 시드가 다르면 다르다", () => {
     for (const n of [5, 17, 40, 60, 85]) expect(growthStars(galaxyParams(SEEDS[0]), n, 600)).toEqual(growthStars(galaxyParams(SEEDS[0]), n, 600));
@@ -43,24 +45,25 @@ describe("즉시 보상 사다리 growth(seed, n) (15.1)", () => {
       }
     }
   });
-  it("모양이 단계마다 바뀐다: 별(17)은 한 점에 모이고, 은하(85)는 넓게 퍼진다 · 성운(51)은 별보다 넓다", () => {
+  it("모양이 단계마다 바뀐다: 흩어진 빛(0)이 답마다 모이고(16) · 17에 성운으로 피어 34까지 짙게 퍼지며 · 69~85 은하가 커진다", () => {
     for (const seed of SEEDS) {
       const p = galaxyParams(seed), spread = (n: number) => { const s = growthStars(p, n, 1500), cx = s.reduce((a, x) => a + x.x, 0) / s.length, cy = s.reduce((a, x) => a + x.y, 0) / s.length; return Math.sqrt(s.reduce((a, x) => a + x.alpha * ((x.x - cx) ** 2 + (x.y - cy) ** 2), 0) / s.reduce((a, x) => a + x.alpha, 0)); };
-      const [star, neb, gal] = [spread(17), spread(51), spread(85)];
-      expect(neb).toBeGreaterThan(star * 1.3); expect(gal).toBeGreaterThan(star * 1.3);
+      expect(spread(0)).toBeGreaterThan(spread(5)); expect(spread(5)).toBeGreaterThan(spread(16) * 3);
+      expect(spread(17)).toBeGreaterThan(spread(16)); expect(spread(34)).toBeGreaterThan(spread(17) * 1.5);
+      expect(spread(85)).toBeGreaterThan(spread(68) * 1.1);
     }
   });
-  it("십자는 17부터 · 은하 팔이 생기면 사라지고, 빛번짐은 성운부터 → 완성 1", () => {
+  it("십자는 34(첫 별 점화)부터 · 은하 팔이 생기면 사라지고, 빛번짐은 성운부터 → 완성 1", () => {
     const p = galaxyParams(SEEDS[3]);
-    expect(growthCross(p, 16)).toBeNull(); expect(growthCross(p, 17)?.len).toBeCloseTo(0.7, 5); expect(growthCross(p, 34)?.len).toBeCloseTo(1, 5); expect(growthCross(p, 85)).toBeNull();
-    expect(growthGlowAlpha(17)).toBe(0); expect(growthGlowAlpha(51)).toBeGreaterThan(0.3); expect(growthGlowAlpha(85)).toBe(1);
+    expect(growthCross(p, 33)).toBeNull(); expect(growthCross(p, 34)?.len).toBeCloseTo(0.7, 5); expect(growthCross(p, 51)?.len).toBeCloseTo(1, 5); expect(growthCross(p, 85)).toBeNull();
+    expect(growthGlowAlpha(16)).toBe(0); expect(growthGlowAlpha(34)).toBeGreaterThan(0.3); expect(growthGlowAlpha(85)).toBe(1);
   });
-  it("n = 0은 가운데 흰 점 하나(18.4 — 내 첫 문항이 뜨는 순간)", () => {
+  it("n = 0(빅뱅 뒤): 가운데 흰 심(순백보다 낮춤, 19.4) 하나 + 흩어진 빛 알갱이", () => {
     for (const seed of [1001, 1002, 1009]) {
-      const dots = growthStars(galaxyParams(seed), 0, 900);
-      expect(dots).toHaveLength(1);
-      expect(dots[0].css).toBe("rgb(255,255,255)");
-      expect(Math.hypot(dots[0].x, dots[0].y)).toBeLessThan(1e-9);
+      const dots = growthStars(galaxyParams(seed), 0, 900), heart = dots.filter(d => Math.hypot(d.x, d.y, d.z) < 1e-9);
+      expect(heart).toHaveLength(1);
+      expect(heart[0].css).not.toBe("rgb(255,255,255)");
+      expect(dots.filter(d => Math.hypot(d.x, d.y) > 0.5).length).toBeGreaterThan(30);
     }
   });
 });

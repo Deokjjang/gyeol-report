@@ -142,6 +142,9 @@ describe("E 결제 화면 이용권(지갑·쓰기)", () => {
 });
 
 describe("F 선물 링크", () => {
+  // 보상 이용권 기한(11-30 23:59:59 KST) 전 시각으로 고정(R5 16.2 — 날짜가 지나 「보상 1장은 선물할 수 있다」가 깨진 날짜 묶임을 푼다). PGlite now()도 같이 움직인다.
+  beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-20T00:00:00+09:00")); });
+  afterAll(() => { vi.useRealTimers(); });
   it("link_next: 기한 빠른 남은 1장에 링크, 같은 토큰은 같은 결과, 남이 만든 토큰은 거절", async () => {
     expect(await gift.call("link_next", { userId: BUYER, tokenHash: hash(1) })).toMatchObject({ ok: true, status: "gifted" });
     expect(await gift.call("link_next", { userId: BUYER, tokenHash: hash(1) })).toMatchObject({ ok: true, status: "gifted" });

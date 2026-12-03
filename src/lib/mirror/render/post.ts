@@ -1,6 +1,8 @@
 /**
  * 후처리(REDESIGN-01 1.4): 장면(HDR, half float) → 블룸(UnrealBloomPass, three/examples — threshold 0.62 · strength 0.85 · radius 0.55에서 시작)
- * → 비네트(가장자리 −8%) · 어둡게(계정 · 기록이 위에 열릴 때) · 섬광 → ACES 톤매핑 + sRGB 출력(OutputPass).
+ * → 비네트(가장자리 −8%) · 어둡게(계정 · 기록이 위에 열릴 때) · 섬광 · 밝기 상한 → ACES 톤매핑 + sRGB 출력(OutputPass).
+ *  - 섬광(19.4): 화면 전체를 덮지 않고 한 점(빅뱅 · 큰 순간 자리) 둘레의 둥근 빛 — 한 번 터지고 0.4초 안에 사그라든다.
+ *  - 밝기 상한(19.4): 한 픽셀의 가장 밝은 채널을 CAP_KNEE부터 부드럽게 눌러 CAP_MAX를 넘지 않게(색 비율은 그대로) — ACES 뒤 순백(255)이 아니라 약 235.
  * 블룸은 high 전체 해상도, mid 절반, low 끔. 입자를 더하기로 겹친 빛이 흰 얼룩으로 잘리지 않게 low도 HDR 타깃 + 톤매핑은 거친다.
  */
 import type * as T from "three";
@@ -24,15 +26,21 @@ export async function loadPost(): Promise<PostLib> {
 
 /** 시작값(1.4) 0.62 · 0.85 · 0.55에서 R1.5 캡처로 반경만 줄임: 친구 1단계 별(밝은 심 + 십자)이 많은 하늘에서 반경 0.55 블룸이 쌓여 별 사이가 회색이 됐다(측정: 둘레 밝기 +27). */
 export const BLOOM = { threshold: 0.62, strength: 0.85, radius: 0.3 };
+/** 밝기 상한(HDR 선형, 노출 1 기준): CAP_MAX 1.4 → ACES 뒤 약 0.92(235/255). */
+export const CAP = { knee: 0.8, max: 1.4 };
 const FINISH = {
-  uniforms: { tDiffuse: { value: null }, uVignette: { value: 0.08 }, uDim: { value: 1 }, uFlash: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uVignette: { value: 0.08 }, uDim: { value: 1 }, uFlash: { value: 0 }, uFlashAt: { value: [0.5, 0.5] }, uFlashR: { value: 0.4 }, uAspect: { value: 1 }, uCapKnee: { value: CAP.knee }, uCapMax: { value: CAP.max } },
   vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
-uniform sampler2D tDiffuse; uniform float uVignette, uDim, uFlash; varying vec2 vUv;
+uniform sampler2D tDiffuse; uniform float uVignette, uDim, uFlash, uFlashR, uAspect, uCapKnee, uCapMax; uniform vec2 uFlashAt; varying vec2 vUv;
 void main() {
   vec4 c = texture2D(tDiffuse, vUv);
   vec2 d = vUv - 0.5; float v = 1.0 - uVignette * smoothstep(0.18, 0.5, dot(d, d) * 1.4);
-  gl_FragColor = vec4(c.rgb * v * uDim + vec3(uFlash), 1.0);
+  vec2 q = (vUv - uFlashAt) * vec2(uAspect, 1.0);
+  vec3 col = c.rgb * v * uDim + vec3(1.0, 0.97, 0.92) * uFlash * exp(-dot(q, q) / max(1e-4, uFlashR * uFlashR));
+  float m = max(col.r, max(col.g, col.b));
+  if (m > uCapKnee) { float span = uCapMax - uCapKnee; col *= (uCapKnee + span * (1.0 - exp(-(m - uCapKnee) / span))) / m; }
+  gl_FragColor = vec4(col, 1.0);
 }`,
 };
 
@@ -66,6 +74,8 @@ export class Post {
   render(dt?: number) { this.composer.render(dt); }
   set dim(v: number) { this.finish.uniforms.uDim.value = v; }
   set flash(v: number) { this.finish.uniforms.uFlash.value = v; }
+  /** 섬광 자리(화면 uv, 아래가 0) · 반지름(화면 높이 비율) · 화면 가로세로비. */
+  flashAt(u: number, v: number, r: number, aspect: number) { const f = this.finish.uniforms; f.uFlashAt.value = [u, v]; f.uFlashR.value = r; f.uAspect.value = aspect; }
   /** 마지막 출력(톤매핑 · sRGB)을 화면 대신 이 8비트 타깃에 — 공유 카드 readPixels용. */
   renderTo(rt: T.WebGLRenderTarget, renderer: T.WebGLRenderer) {
     this.output.enabled = false;

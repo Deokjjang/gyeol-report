@@ -56,7 +56,11 @@ export function typeChip(f: FacetId, v: number): string | null {
 // ── 결과지 모델 ────────────────────────────────────────────
 
 export const MBTI_NOTE = "내 답 · 친구 답 유형은 결리포트 문항의 네 면으로 계산한 거예요. 공식 MBTI 검사 결과는 아니에요.";
-export const BRIDGE = { title: "이 결과를 풀어서 읽고 싶다면", line: "내 결과와 사주 · MBTI를 함께 풀어 주는 리포트", button: "리포트 보기", href: "/products" } as const;
+/**
+ * 19.10 리포트 배너(H 다리 카드를 대신함): 결과지 맨 아래 하나(설정 「내 리포트」가 비었을 때도). 누르면 준비 중인 갈래 시트.
+ * 상품 · 결제 화면으로 가지 않고 알림 신청도 없다(유료가 열리면 상품 화면으로 잇도록 바꾼다).
+ */
+export const COMING_SOON = { tag: "COMING SOON", title: "여러 시선으로 읽는 나의 결", line: "곧 열려요", sheetTitle: "곧 열려요", sheetSub: "준비 중인 리포트", strands: ["사주", "자미두수", "MBTI", "타로"] } as const;
 /** 문항 버전이 바뀌어 내 점수가 없는 면(감사 F3). */
 export const STALE_LINE = "바뀐 질문에 다시 답하면 열려요.";
 export const HIDDEN_LOCKED = "나만 아는 15문항에 답하면 열려요.";
@@ -67,9 +71,13 @@ export const ITEM_MIN_PEOPLE = 3;
 /** 친구 사실 줄(「친구 답 n개 중 m개가 '…' 쪽」)을 쓰는 최소 인원 — 그 면에 답한 친구 수(5장 v4). */
 export const FACT_MIN_PEOPLE = 3;
 
-export type MineItem = { situation: string; pick: string; strong: boolean };
+/** 근거 4칸 차례(19.9). 칸 번호 = 이 배열의 자리. */
+export const CELL_LABELS = ["확실히 A", "조금 A", "조금 B", "확실히 B"] as const;
+export type Cell = 0 | 1 | 2 | 3;
+/** 내 답 한 문항: cell = 4칸 중 내 칸(근거 한 칸에서 친구 문항과 id로 맞춘다). */
+export type MineItem = { id: string; situation: string; a: string; b: string; cell: Cell };
 /** 친구 문항 하나: 4칸 = [확실히 A, 조금 A, 조금 B, 확실히 B]. 답한 친구가 3명 미만이면 dist = null(분포를 저장하지도 않는다). */
-export type FriendItem = { situation: string; a: string; b: string; answered: number; dist: readonly [number, number, number, number] | null };
+export type FriendItem = { id: string; situation: string; a: string; b: string; answered: number; dist: readonly [number, number, number, number] | null };
 export type Indicator = {
   facet: FacetId; name: string; group: string; low: string; high: string;
   self: number | null; others: number | null;
@@ -104,7 +112,6 @@ export type ResultSheet = {
   humor: { bars: { facet: FacetId; name: string; low: string; high: string; self: number | null; others: number | null }[]; style: string | null; othersStyle: string | null };
   johari?: { open: Chip[]; blind: Chip[]; hidden: Chip[]; unknown: string[] };
   next?: { top: boolean; steps: { at: number; label: string; open: boolean }[]; left: number };
-  bridge: typeof BRIDGE;
 };
 export type SheetInput = {
   seed: string; name: string; date: string; mbti: Mbti | null; attempt?: number; pending?: number;
@@ -145,6 +152,7 @@ class Picker {
 
 const sideOf = (q: Question, level: Level): "a" | "b" => (level >= 2 ? q.key : q.key === "a" ? "b" : "a");
 const strongOf = (level: Level) => level === 0 || level === 3;
+const cellOf = (q: Question, level: Level): Cell => (sideOf(q, level) === "a" ? (strongOf(level) ? 0 : 1) : strongOf(level) ? 3 : 2);
 const sit = (t: string) => t.replace(/"/g, "'");
 const ko = (a: string, b: string) => a.localeCompare(b, "ko");
 
@@ -184,7 +192,7 @@ export function buildResultSheet(input: SheetInput): ResultSheet {
     for (const q of questionsOf(f.id)) {
       const a = input.self.get(q.id);
       if (!a || a.level === null || a.version !== q.version) continue;
-      mine.push({ situation: sit(q.self.situation), pick: q.self[sideOf(q, a.level)], strong: strongOf(a.level) });
+      mine.push({ id: q.id, situation: sit(q.self.situation), a: q.self.a, b: q.self.b, cell: cellOf(q, a.level) });
       mineLevels.push(a.level);
     }
     if (s === null) lines.push(f.friend ? STALE_LINE : HIDDEN_LOCKED);
@@ -214,10 +222,10 @@ export function buildResultSheet(input: SheetInput): ResultSheet {
         let dist: FriendItem["dist"] = null;
         if (levels.length >= ITEM_MIN_PEOPLE) {
           const c = [0, 0, 0, 0];
-          for (const l of levels) c[sideOf(q, l) === "a" ? (strongOf(l) ? 0 : 1) : strongOf(l) ? 3 : 2]++;
+          for (const l of levels) c[cellOf(q, l)]++;
           dist = [c[0], c[1], c[2], c[3]];
         }
-        return { situation: sit(q.self.situation), a: q.self.a, b: q.self.b, answered: levels.length, dist };
+        return { id: q.id, situation: sit(q.self.situation), a: q.self.a, b: q.self.b, answered: levels.length, dist };
       });
       // 친구 사실 줄도 3명 규칙(5장 v4): 1~2명이면 다 같은 쪽일 때 문항별 답이 그대로 드러나 분포의 3명 규칙을 우회한다 — 막대만 둔다.
       if ((oFull[f.id]?.people ?? 0) >= FACT_MIN_PEOPLE) friendFact = `친구 답 ${total}개 중 ${toward}개가 '${o >= 50 ? f.high : f.low}' 쪽`;
@@ -312,7 +320,7 @@ export function buildResultSheet(input: SheetInput): ResultSheet {
   return {
     kind: "sheet", v: 1, attempt: input.attempt ?? 1, stage, date: input.date, open,
     head: { name: input.name, agreement: card.agreement, friends: p.total, answers: st.answers, selfAnswers, pending: input.pending ?? 0 },
-    summary, indicators, mbti, maps, humor, ...(johari ? { johari } : {}), ...(next ? { next } : {}), bridge: BRIDGE,
+    summary, indicators, mbti, maps, humor, ...(johari ? { johari } : {}), ...(next ? { next } : {}),
   };
 }
 
@@ -328,13 +336,16 @@ export type Reflection = { v: 1; friends: ReflectedFriend[] };
 export type StoredSheet = ResultSheet & { reflection?: Reflection };
 type BoardLike = FriendSession & { words?: readonly number[] | null; rounds?: number };
 
-/** 지금 친구 답(반영 후보): 주인 기기 · 무효 세션은 빼고, 회차를 한 번 이상 끝낸(단어가 있는) 세션의 끝낸 회차 답만(답한 순서 앞에서 회차 × 17개). */
+/**
+ * 지금 친구 답(반영 후보): 주인 기기 · 무효 세션은 빼고, 끝낸 회차의 답만(답한 순서 앞에서 회차 × 17개).
+ * 19.5: 17개를 마친 회차는 단어를 안 골랐어도 센다(R4의 「단어까지 보낸 회차만」을 바꿈). 끝낸 회차도 단어도 없는 세션은 뺀다.
+ */
 export function finishedFriends(board: readonly BoardLike[]): ReflectedFriend[] {
   return counted(board).flatMap(raw => {
     const s = raw as BoardLike;
-    if (!s.words?.length) return [];
     const n = s.rounds === undefined ? s.answers.length : Math.min(s.answers.length, s.rounds * ROUND_SIZE);
-    return [{ id: s.id, closeness: s.closeness, words: [...s.words], a: s.answers.slice(0, n).map(x => [x.questionId, x.version, x.level] as [string, number, Level | null]) }];
+    if (!n && !s.words?.length) return [];
+    return [{ id: s.id, closeness: s.closeness, words: s.words?.length ? [...s.words] : null, a: s.answers.slice(0, n).map(x => [x.questionId, x.version, x.level] as [string, number, Level | null]) }];
   });
 }
 const friendKey = (f: ReflectedFriend) => JSON.stringify([f.closeness, f.words, f.a]);
@@ -364,8 +375,19 @@ export function recordDue(last: StoredSheet | null, sheet: ResultSheet, friendsR
 /** A 작은 글자(4.1): 날짜는 쓰지 않는다. */
 export const headLine = (s: ResultSheet): string => `내 답 ${s.head.selfAnswers}문항 · 친구 ${s.head.friends}명 반영`;
 export const mbtiCellText = (c: MbtiCell): string => `${c.letter} ${c.pct}%${c.weak ? " · 약함" : ""}`;
-export const distText = (it: FriendItem): string =>
-  it.dist ? `확실히 A ${it.dist[0]} · 조금 A ${it.dist[1]} · 조금 B ${it.dist[2]} · 확실히 B ${it.dist[3]}` : it.answered ? `친구 ${it.answered}명 답함 · ${ITEM_MIN_PEOPLE}명부터 보여요` : "아직 답한 친구가 없어요";
+/**
+ * 근거 한 칸(19.9): 문항마다 하나 — 문항 · A/B 보기 · 4칸. mine = 내 칸(이 문항에 답하지 않았으면 null).
+ * friends = 친구 값이 열린 면만(아니면 null — 지금 안 보이는 것은 그대로 안 보인다). 칸 숫자(dist)는 그 문항에 3명 이상일 때만. 화면 · 글 출력이 같이 쓴다.
+ */
+export type EvidenceRow = { id: string; situation: string; a: string; b: string; mine: Cell | null; friends: { answered: number; dist: FriendItem["dist"] } | null };
+export function evidenceRows(x: Pick<Indicator, "mine" | "friends">): EvidenceRow[] {
+  if (!x.friends) return x.mine.map(m => ({ id: m.id, situation: m.situation, a: m.a, b: m.b, mine: m.cell, friends: null }));
+  const mine = new Map(x.mine.map(m => [m.id, m.cell]));
+  return x.friends.map(f => ({ id: f.id, situation: f.situation, a: f.a, b: f.b, mine: mine.get(f.id) ?? null, friends: { answered: f.answered, dist: f.dist } }));
+}
+/** 칸 숫자 대신 쓰는 한 줄: 3명 미만이면 「친구 n명 답함 · 3명부터 보여요」. 친구 값이 안 열린 면 · 숫자가 보이는 문항은 null. */
+export const heldText = (e: EvidenceRow): string | null =>
+  !e.friends || e.friends.dist ? null : e.friends.answered ? `친구 ${e.friends.answered}명 답함 · ${ITEM_MIN_PEOPLE}명부터 보여요` : "아직 답한 친구가 없어요";
 export const nextLeftText = (n: NonNullable<ResultSheet["next"]>): string => (n.left > 0 ? `다음 칸까지 친구 답 ${n.left}개` : "곧 열려요");
 export const chipText = (c: Chip): string => `${c.label}${c.count ? ` ×${c.count}` : ""}${c.mine ? " ●" : ""}`;
 export const NEXT_TITLE = "친구가 답하면 비교 분석이 열려요";
@@ -401,10 +423,15 @@ export function sheetToText(s: ResultSheet): string {
     const them = x.othersLabel ? ` · ● 친구 ${x.othersLabel}${x.othersChip && !x.othersBalanced ? ` [${x.othersChip}]` : ""}` : "";
     L.push(`  ${x.name}  (${x.low} ↔ ${x.high})  ${me}${them}`);
     for (const t of x.lines) L.push(`    ${t}`);
-    L.push("    근거 보기");
-    for (const m of x.mine) L.push(`      내 답: "${m.situation}" → ${m.pick} · ${m.strong ? "확실히" : "조금"}`);
+    const rows = evidenceRows(x);
+    if (!rows.length) continue;
+    // 근거 한 칸(19.9): [ ] = 내 답 칸(화면은 테두리) · 숫자는 그 문항에 친구 3명 이상일 때만.
+    L.push("    근거 보기 ([ ] = 내 답)");
+    for (const e of rows) {
+      const cells = CELL_LABELS.map((k, i) => { const t = e.friends?.dist ? `${k} ${e.friends.dist[i]}` : k; return e.mine === i ? `[${t}]` : t; }).join(" · "), held = heldText(e);
+      L.push(`      "${e.situation}" (A ${e.a} / B ${e.b})`, `        ${cells}${held ? ` — ${held}` : ""}`);
+    }
     if (x.mineFact) L.push(`      사실: ${x.mineFact}`);
-    for (const it of x.friends ?? []) L.push(`      친구 답: "${it.situation}" (A ${it.a} / B ${it.b}) → ${distText(it)}`);
     if (x.friendFact) L.push(`      사실: ${x.friendFact}`);
   }
   L.push("", "■ MBTI 비교", `  | | 입력 | 내 답 |${s.mbti.friendsOpen ? " 친구 답 |" : ""}`);
@@ -427,7 +454,7 @@ export function sheetToText(s: ResultSheet): string {
     L.push("■ 조하리 낱말", `  열린 나 — ${j.open.map(chipText).join(" · ") || "-"}`, `  나만 모르는 나 — ${j.blind.map(chipText).join(" · ") || "-"}`, `  나만 아는 나 — ${j.hidden.map(chipText).join(" · ") || "-"}`, `  아직 모르는 나 — ${j.unknown.join(" · ") || "-"}`, "");
   }
   if (s.next && !s.next.top) next();
-  L.push(`■ ${s.bridge.title}`, `  ${s.bridge.line}`, `  [${s.bridge.button}] → ${s.bridge.href}`);
+  L.push(`■ ${COMING_SOON.tag} — ${COMING_SOON.title}`, `  ${COMING_SOON.strands.join(" · ")} …`, `  ${COMING_SOON.line}`);
   return L.join("\n");
 }
 

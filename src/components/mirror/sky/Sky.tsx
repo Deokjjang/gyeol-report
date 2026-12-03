@@ -1,12 +1,13 @@
 "use client";
 /**
  * 내 측정 하늘의 2D 대체(WebGL이 없거나 컨텍스트가 끊겼을 때 — SkyCanvas가 고른다. 보통은 render/scene.ts가 같은 연출을 3D로).
- * 어둠 → 첫 빛 → 답마다 빛이 모임 → 17문항마다 단계(구름 · 빅뱅 섬광 · 첫 별들 · 성운) → 은하 탄생 → 하늘. 나만 아는 나 빛무리 층.
+ * 어둠 → 첫 빛 → 빅뱅 → 답마다 빛이 모임 → 17문항마다 단계(19.3: 성운 · 첫 별 · 별 무리 · 은하 · 거대 은하) → 은하 탄생 → 하늘. 나만 아는 나 빛무리 층.
+ * 섬광(19.4)은 은하 자리의 둥근 빛 한 번(화면 전체를 덮지 않음) · 동작 줄이기면 없다. 색은 답 색(19.3, withPalette).
  * 별은 둥근 점(arc, 네모 점 없음 — REDESIGN-01 0장 1번). 동작 줄이기면 움직임 없이 같은 그림을 정지로 그린다.
  */
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import { galaxyParams, innerHalo, paintGlow, type Star } from "../../../lib/mirror/galaxy";
-import { growthCross, growthGlowAlpha, growthStars } from "../../../lib/mirror/growth";
+import { growthCross, growthGlowAlpha, growthStars, withPalette, type Palette } from "../../../lib/mirror/growth";
 import { hash32, seededRandom } from "../../../lib/mirror/hash";
 import s from "../mirror.module.css";
 
@@ -17,32 +18,34 @@ export type SkyHandle = {
   /** 은하 탄생(짧게 = 두 번째부터). 끝나면 onDone. */ birth(short: boolean, onDone: () => void): void;
   /** 탄생 연출을 바로 끝낸다(누르면 건너뛰기). */ skip(): void;
   /** 모이는 곳(화면 좌표). */ core(): [number, number];
+  /** 첫 문항 직전 빅뱅(19.3) — 은하 자리에 둥근 빛 한 번. 기다릴 ms(동작 줄이기면 0). */ bang(): number;
 };
-type Props = { phase: SkyPhase; seed: number; answered: number; total?: number; halo: boolean };
+type Props = { phase: SkyPhase; seed: number; answered: number; total?: number; halo: boolean; palette?: Palette | null };
 type Dot = Star;
 
 
-export const Sky = forwardRef<SkyHandle, Props>(function Sky({ phase, seed, answered, total = 85, halo }, ref) {
+export const Sky = forwardRef<SkyHandle, Props>(function Sky({ phase, seed, answered, total = 85, halo, palette }, ref) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const params = useMemo(() => galaxyParams(seed), [seed]);
+  const pc = palette?.color, pd = palette?.dust, pa = palette?.accent;
+  const params = useMemo(() => withPalette(galaxyParams(seed), pc === undefined || pd === undefined || pa === undefined ? null : { color: pc, dust: pd, accent: pa }), [seed, pc, pd, pa]);
   // 사다리(15.1): 지금 답 수 n의 모습 그대로(WebGL과 같은 입자 · 같은 식). 내 측정 밖에서는 완성(85).
   const n = phase === "build" || phase === "light" ? Math.min(85, answered) : 85;
   const stars = useMemo<Dot[]>(() => growthStars(params, n, 1100), [params, n]);
   const haloDots = useMemo<Dot[]>(() => innerHalo(params), [params]);
   const field = useMemo(() => { const r = seededRandom(hash32("mirror-field")); return Array.from({ length: 260 }, () => ({ x: r(), y: r(), a: 0.15 + r() * 0.5, w: r() < 0.08 ? 1.2 : 0.7, tw: r() * 6.28 })); }, []);
-  const st = useRef({ phase, answered, total, halo, pulse: 0, born: phase === "home" ? 1 : 0, birthStart: 0, birthDur: 3600, onBorn: null as null | (() => void), haloA: halo ? 1 : 0, light: phase === "dark" || (phase === "light" && answered === 0) ? 0 : 1, flash: 0, lastStage: Math.floor(answered / 17) });
+  const st = useRef({ phase, answered, total, halo, pulse: 0, born: phase === "home" ? 1 : 0, birthStart: 0, birthDur: 3600, onBorn: null as null | (() => void), haloA: halo ? 1 : 0, light: phase === "dark" || (phase === "light" && answered === 0) ? 0 : 1, flash: 0 });
   const reduce = typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   useEffect(() => {
-    const k = st.current, stage = Math.floor(answered / 17);
-    // 17문항 = 빅뱅(15.1): 짧은 섬광 한 번(앞으로 갈 때만).
-    if (stage === 1 && k.lastStage === 0 && phase === "build") k.flash = 1;
-    Object.assign(k, { phase, answered, total, halo, lastStage: stage });
+    const k = st.current, crossed = (at: number) => k.answered < at && answered >= at && answered - k.answered <= 2;
+    // 첫 별 점화(34) · 거대 은하(85)(19.3): 은하 자리 둥근 빛 한 번(앞으로 갈 때만, 동작 줄이기면 없음).
+    if (phase === "build" && !reduce && (crossed(34) || crossed(85))) k.flash = 0.8;
+    Object.assign(k, { phase, answered, total, halo });
     if (phase === "home") k.born = 1;
     // 기운이 보이는 때(18.4, scene.ts와 같음): 내 첫 문항(build)에서 가운데 흰 점이 생긴다 — 첫 빛 · 시작 화면은 이어서 하기(답 1개 이상)일 때만.
     //  어둠(첫 그림)에서 곧바로 은하가 있는 화면으로 와도(계정 → 15문항 · 바뀐 질문) 켜진다.
     if ((phase === "build" || phase === "home" || (phase === "light" && answered > 0)) && k.light === 0) k.light = 0.0001;
-  }, [phase, answered, total, halo]);
+  }, [phase, answered, total, halo, reduce]);
 
   useImperativeHandle(ref, () => ({
     pulse: strong => { st.current.pulse = Math.max(st.current.pulse, strong ? 1 : 0.55); },
@@ -54,6 +57,7 @@ export const Sky = forwardRef<SkyHandle, Props>(function Sky({ phase, seed, answ
     },
     skip: () => { const k = st.current; if (k.onBorn) { k.born = 1; k.birthStart = 0; const f = k.onBorn; k.onBorn = null; f(); } },
     core: () => { const el = canvas.current; return el ? [el.clientWidth / 2, el.clientHeight * coreY(st.current.phase)] : [innerWidth / 2, innerHeight * 0.4]; },
+    bang: () => { if (reduce) return 0; st.current.flash = 1; return 600; },
   }), [reduce]);
 
   useEffect(() => {
@@ -80,7 +84,12 @@ export const Sky = forwardRef<SkyHandle, Props>(function Sky({ phase, seed, answ
       for (const f of field) { ctx.globalAlpha = f.a * fieldA * (reduce ? 1 : 0.8 + 0.2 * Math.sin(now / 1400 + f.tw)); ctx.fillStyle = "#fff"; dot(ctx, f.x * W, f.y * H, f.w); }
       ctx.globalAlpha = 1;
       if (k.light > 0) drawGalaxy(ctx, k, W, H, now);
-      if (k.flash > 0) { ctx.globalAlpha = k.flash * 0.35; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+      // 섬광(19.4): 은하 자리 둥근 빛(짧은 변의 45%까지) — 화면 전체를 덮지 않는다.
+      if (k.flash > 0) {
+        const cx = W / 2, cy = H * coreY(k.phase), R = Math.min(W, H) * 0.45, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+        g.addColorStop(0, `rgba(255,248,236,${0.35 * k.flash})`); g.addColorStop(1, "rgba(255,248,236,0)");
+        ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill(); ctx.globalCompositeOperation = "source-over";
+      }
       if (alive && !reduce) raf = requestAnimationFrame(frame);
     };
     const drawGalaxy = (c: CanvasRenderingContext2D, k: typeof st.current, W: number, H: number, now: number) => {

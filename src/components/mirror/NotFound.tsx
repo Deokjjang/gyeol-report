@@ -10,7 +10,7 @@ export function MirrorNotFound({ appPath }: { appPath: "/" | "/start" }) {
   return <div className={s.root} data-mirror-friend="404">
     <SkyCanvas mode="sky" phase="home" center={null} answered={85} freeze />
     <section className={s.scene} data-mirror-screen="404"><div className={`${s.wrap} ${s.center}`}>
-      <StateView name="404" line="없는 주소예요" action={{ label: "결리포트 열기", href: appPath }} />
+      <StateView name="404" line="없는 주소입니다" action={{ label: "결리포트 열기", href: appPath }} />
     </div></section>
   </div>;
 }

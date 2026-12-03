@@ -22,7 +22,8 @@ function fakeStore(opts: { receiving?: boolean; ownerDevices?: string[]; ownerLe
   const store: FriendStore = {
     ownerByHandle: async h => (h === owner.handle ? owner : null),
     deviceOwnedBy: async d => (opts.ownerDevices ?? []).includes(d),
-    friendSession: async (_o, d, linked) => sessions.find(s => s.device === d) ?? (linked ? sessions.find(s => s.linked === linked) ?? null : null),
+    // DB 읽기처럼 복사본(19.6 — 같은 객체를 돌려주면 저장 뒤 row.answers가 함께 바뀌어 답이 두 번 셈).
+    friendSession: async (_o, d, linked) => { const x = sessions.find(s => s.device === d) ?? (linked ? sessions.find(s => s.linked === linked) ?? null : null); return x ? { ...x, answers: [...x.answers], round: x.round ? [...x.round] : x.round } : null; },
     createFriendSession: async (_o, closeness, device, linked, galaxySeed) => { const id = `s${sessions.length + 1}`; sessions.push({ id, closeness, galaxySeed, words: null, endedAt: null, round: null, roundAt: null, answers: [], device, linked, void: false }); return id; },
     setRound: async (id, ids) => { const s = sessions.find(x => x.id === id)!; s.round = ids; s.roundAt = clock; return true; },
     saveFriendRound: async (id, list) => {
@@ -30,7 +31,7 @@ function fakeStore(opts: { receiving?: boolean; ownerDevices?: string[]; ownerLe
       for (const a of list) { const i = s.answers.findIndex(x => x.questionId === a.questionId); if (i >= 0) s.answers[i] = { ...a }; else s.answers.push({ ...a }); }
       return true;
     },
-    finishFriendSession: async (id, words) => { const s = sessions.find(x => x.id === id)!; s.words = words; s.endedAt = "2026-11-30T00:00:00Z"; return true; },
+    finishFriendSession: async (id, words) => { const s = sessions.find(x => x.id === id)!; if (words) s.words = words; s.endedAt = "2026-11-30T00:00:00Z"; return true; },
     // 무효 표시는 다시 하기로 지우지 않는다(저장소와 같게).
     resetFriendSession: async (id, closeness) => { const s = sessions.find(x => x.id === id)!; s.answers = []; s.words = null; s.endedAt = null; s.round = null; s.roundAt = null; s.closeness = closeness; return true; },
     voidSession: async id => { sessions.find(x => x.id === id)!.void = true; },
@@ -111,12 +112,16 @@ describe("친구 흐름", () => {
     expect(await bad(ok.map((a: object, i: number) => (i ? a : { ...a, version: 9 })))).toBe(400);
     expect(await bad(ok.map((a: object, i: number) => (i ? a : { ...a, level: 5 })))).toBe(400);
     expect(await bad(ok.map((a: object, i: number) => (i ? a : { ...a, questionId: "gain-1" })))).toBe(400);
-    // 단어는 첫 회차에 꼭.
-    expect((await call(f, "friend-finish", { answers: ok })).status).toBe(400);
     expect(f.sessions[0].answers).toHaveLength(0);
-    expect((await finishRound(f, body.round, i => (i < 5 ? null : 2))).status).toBe(200);
+    // 19.5: 17개를 마친 회차는 단어 없이도 그때 센다(단어는 마지막에 한 번 — R4 「첫 회차에 단어 꼭」을 바꿈).
+    expect((await finishRound(f, body.round, i => (i < 5 ? null : 2), undefined, null)).status).toBe(200);
     expect(f.sessions[0].answers).toHaveLength(17);
+    expect(f.sessions[0].words ?? null).toBeNull();
     expect((await call(f, "friend")).body.remaining).toBe(85 - 12);
+    // 단어만 마지막에 한 번(남은 문항 없이) — 2개는 거절, 3개는 받는다.
+    expect((await call(f, "friend-finish", { answers: [], words: [1, 2] })).status).toBe(400);
+    expect((await call(f, "friend-finish", { answers: [], words: [1, 2, 3] })).status).toBe(200);
+    expect(f.sessions[0].words).toEqual([1, 2, 3]);
   });
   it("끝내지 않은 답은 서버에 없다: 이어서 하기는 같은 한 번 전체 · 끝낸 뒤 같은 끝내기를 다시 보내도 그대로 · 답 받기가 꺼지면 409", async () => {
     const f = fakeStore();
@@ -174,7 +179,7 @@ describe("친구 흐름", () => {
     expect(f.sessions[0].answers).toHaveLength(85);
     expect((await call(f, "friend")).body).toMatchObject({ remaining: 0, full: true, session: { asked: 85, stage: 5, canMore: false } });
   });
-  it("끝내기: 단어 3개 · 일치율 하나만(5단위, 주인 답 없음) · 하늘의 다른 은하는 익명", async () => {
+  it("끝내기: 단어 3개 · 일치율 하나만(5단위, 주인 답 없음) · 하늘은 주인 하늘과 같은 목록 · 순서 · 무리 · 순위 · 답 색(19.6) — 싱크로율 · 한 줄 · 답 수는 없음", async () => {
     const f = fakeStore();
     const other = (await call(f, "friend-start", { closeness: 2 }, { device: dev("x") })).body;
     await finishRound(f, other.round, () => 3, dev("x"));
@@ -184,7 +189,10 @@ describe("친구 흐름", () => {
     expect(done.agreement % 5).toBe(0);
     expect(done.agreement).toBeGreaterThan(80);
     expect(done.agreement).toBeLessThan(100);
-    expect(done.sky.others).toEqual([{ seed: f.sessions[0].galaxySeed, stage: 1 }]);
+    // 도착 순서 그대로(앞 친구 → 내 몫), 내 몫은 mine으로 표시. 주인 하늘(skyView)과 같은 키 · 무리 · 순위.
+    expect(done.sky.others.map((o: { seed: number; stage: number; mine?: boolean }) => [o.seed, o.stage, !!o.mine])).toEqual([[f.sessions[0].galaxySeed, 1, false], [f.sessions[1].galaxySeed, 1, true]]);
+    for (const o of done.sky.others) { expect(Object.keys(o).sort()).toEqual(expect.arrayContaining(["group", "key", "palette", "rank", "seed", "stage"])); expect(o).not.toHaveProperty("agree"); expect(o).not.toHaveProperty("line"); expect(o).not.toHaveProperty("answered"); }
+    expect(done.sky.others.map((o: { rank: number }) => o.rank).sort()).toEqual([0, 1]);
     expect(JSON.stringify(done)).not.toMatch(/"level"|questionId|x{64}/);
   });
   it("일치율로 주인 답을 알아낼 수 없다(감사 B1): 실제 답 12개 미만이면 일치율 없음 · 다시 하기는 하루 3번", async () => {
@@ -289,8 +297,8 @@ describe("친구 흐름", () => {
     const v = skyView(self, board, "2026-11-30T00:00:00Z", true);
     expect(v.friends).toHaveLength(2);
     // 실제 답 10개 · 5개 → 친구별 일치 없음, 합 15개 → 전체 일치 없음(덕짱 3 답: 모든 화면이 같은 시점에 연다).
-    expect(v.friends[0]).toMatchObject({ seed: 5, stage: 1, stageName: "별", agree: null, line: "사교를 나보다 높게 봤어요", arrived: false });
-    expect(v.friends[1]).toMatchObject({ stageName: "큰 별", agree: null, line: null, arrived: true });
+    expect(v.friends[0]).toMatchObject({ seed: 5, stage: 1, stageName: "성운", agree: null, line: "사교를 나보다 높게 봤어요", arrived: false });
+    expect(v.friends[1]).toMatchObject({ stageName: "별", agree: null, line: null, arrived: true });
     expect(v.agreement).toBeNull();
     expect(JSON.stringify(v)).not.toMatch(/secret|closeness|2026-|\d+점/);
     expect(v.guide).toBe("많이 받을수록 더 정확해져요"); // 친구 답 10개(17개 전)

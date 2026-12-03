@@ -90,6 +90,13 @@ export const HANDOFF_RELOGIN = ["handoff", "login"] as const;
 const isMbti = (v: unknown): v is Mbti => typeof v === "string" && (MBTI_TYPES as readonly string[]).includes(v);
 const isLevel = (v: unknown): v is Level => v === 0 || v === 1 || v === 2 || v === 3;
 
+/** 스크립트 도구 User-Agent(16.3) — 사람이 쓰는 브라우저 · 앱 안 브라우저에는 없는 이름만. */
+const SCRIPT_UA = /\b(curl|wget|python-requests|python-urllib|aiohttp|httpx|go-http-client|okhttp|java\/|libwww|scrapy|node-fetch|undici|axios|postman)/i;
+export function browserLike(request: Request): boolean {
+  const site = request.headers.get("sec-fetch-site"), ua = request.headers.get("user-agent") ?? "";
+  if (site && site !== "same-origin") return false;
+  return !!ua && !SCRIPT_UA.test(ua);
+}
 function expectedOrigin(request: NextRequest, dev: boolean): string | null {
   if (dev) { const host = request.headers.get("host"); return host ? `${new URL(request.url).protocol}//${host}` : null; }
   return publicRequestOrigin(request);
@@ -142,13 +149,16 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
   const { account, store } = deps;
   const finish = (response: NextResponse) => { for (const [k, v] of Object.entries(noStore)) response.headers.set(k, v); return account ? account.finish(response) : response; };
   const json = (body: object, status = 200) => finish(NextResponse.json(body, { status }));
-  if (!account || !store) return json({ code: "MIRROR_UNAVAILABLE", error: "준비 중이에요. 잠시 후 다시 시도해 주세요." }, 503);
+  if (!account || !store) return json({ code: "MIRROR_UNAVAILABLE", error: "준비 중입니다. 잠시 후 다시 시도해 주세요." }, 503);
   const routes: Record<string, "GET" | "POST"> = { ...CORE_ROUTES, ...FRIEND_ROUTES, handoff: request.method === "GET" ? "GET" : "POST" };
   if (!routes[action]) return json({ code: "NOT_FOUND" }, 404);
   if (request.method !== routes[action]) return json({ code: "METHOD_NOT_ALLOWED" }, 405);
   if (request.method === "POST") {
     const origin = expectedOrigin(request, dev);
     if (!origin || request.headers.get("origin") !== origin) return json({ code: "CSRF_DENIED", error: "요청을 다시 확인해 주세요." }, 403);
+    // 보이지 않는 봇 막기(16.3, 되는 범위에서): 친구 답 쓰기는 브라우저가 같은 사이트에서 보낸 것만 — 브라우저가 붙이는 Sec-Fetch-Site가 있으면
+    // same-origin이어야 하고(옛 브라우저는 없어도 통과), 스크립트 도구 이름이 보이는 User-Agent는 받지 않는다. 화면에는 아무것도 묻지 않는다.
+    if (FRIEND_ROUTES[action] && !browserLike(request)) return json({ code: "BOT_DENIED", error: "요청을 다시 확인해 주세요." }, 403);
   }
   const cookieOptions = { httpOnly: true, sameSite: "lax" as const, secure: !dev, path: "/", maxAge: 400 * 86_400 };
   const existingDevice = request.cookies.get(DEVICE_COOKIE)?.value;
@@ -198,11 +208,11 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     if (FRIEND_ROUTES[action]) {
       return await handleFriend({ body, query: request.nextUrl.searchParams, deviceHash: deviceHash(device), ip, userId: user?.id ?? null, store, json, withDevice }, action);
     }
-    if (!user) return withDevice(action === "session" ? json({ account: "guest" }) : json({ code: "LOGIN_REQUIRED", error: "로그인이 만료됐어요. 다시 로그인해 주세요." }, 401));
+    if (!user) return withDevice(action === "session" ? json({ account: "guest" }) : json({ code: "LOGIN_REQUIRED", error: "로그인이 만료되었습니다. 다시 로그인해 주세요." }, 401));
     // 유료 연결부 2: 책 입력 화면이 프로필의 출생 정보로 미리 채운다(무료 가입에서는 비어 있다).
     if (action === "prefill") { const p = await store.profile(user.id); return json({ birthDate: p?.birthDate ?? null, birthTime: p?.birthTime ?? null }); }
     const snapshot = await account.read(user);
-    if (!snapshot) return json({ code: "ACCOUNT_UNAVAILABLE", error: "로그인 상태를 확인하지 못했어요." }, 503);
+    if (!snapshot) return json({ code: "ACCOUNT_UNAVAILABLE", error: "로그인 상태를 확인하지 못했습니다." }, 503);
     let status = accountSession(user, snapshot).status;
 
     const sessionView = async () => {
@@ -250,19 +260,19 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       const problem = nameProblem(name) ?? (handleProblem(handle) ? HANDLE_MESSAGES[handleProblem(handle)!] : null);
       if (problem) return json({ code: "PROFILE_INVALID", error: problem }, 400);
       const existing = await store.profile(user.id);
-      if (!existing && body.age14 !== true) return json({ code: "AGE_REQUIRED", error: "만 14세 이상만 쓸 수 있어요." }, 400);
+      if (!existing && body.age14 !== true) return json({ code: "AGE_REQUIRED", error: "만 14세 이상만 쓸 수 있습니다." }, 400);
       if (status === "needs_consent") {
         // 기존 가입 처리(record_account_consent)를 그대로 쓴다. 이미 동의한 회원(member)에게는 다시 묻지 않는다.
         if (!validConsentSubmission(body.consent)) return json({ code: "CONSENT_REQUIRED", error: "이용약관과 개인정보처리방침에 동의해 주세요.", policy: ACCOUNT_POLICY_VERSIONS }, 400);
-        if (!await account.consent(user, body.consent.requestId, snapshot.profile ? "reconsent" : "first_login")) return json({ code: "CONSENT_FAILED", error: "동의를 저장하지 못했어요. 다시 시도해 주세요." }, 503);
+        if (!await account.consent(user, body.consent.requestId, snapshot.profile ? "reconsent" : "first_login")) return json({ code: "CONSENT_FAILED", error: "동의를 저장하지 못했습니다. 다시 시도해 주세요." }, 503);
         status = "member";
       }
       const saved = await store.saveProfile(user.id, { name, handle, mbti, age14: body.age14 === true });
       if (!saved.ok) {
         if (saved.code === "HANDLE_TAKEN") return json({ code: saved.code, error: HANDLE_MESSAGES.taken }, 409);
         if (saved.code === "HANDLE_COOLDOWN") return json({ code: saved.code, error: HANDLE_MESSAGES.cooldown, until: saved.until }, 409);
-        if (saved.code === "AGE_REQUIRED") return json({ code: saved.code, error: "만 14세 이상만 쓸 수 있어요." }, 400);
-        return json({ code: saved.code, error: "저장하지 못했어요. 다시 시도해 주세요." }, saved.code === "INPUT_INVALID" ? 400 : 503);
+        if (saved.code === "AGE_REQUIRED") return json({ code: saved.code, error: "만 14세 이상만 쓸 수 있습니다." }, 400);
+        return json({ code: saved.code, error: "저장하지 못했습니다. 다시 시도해 주세요." }, saved.code === "INPUT_INVALID" ? 400 : 503);
       }
       return json({ ok: true, ...(await sessionView()) });
     }
@@ -276,7 +286,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     // 답 받기 스위치(SPEC 「계정과 푸터」 · 감사 R3): 끄면 친구 시작 · 답 · 끝내기가 막히고(NOT_RECEIVING), 링크 미리보기는 이름 · % 없는 기본 그림.
     if (action === "receiving") {
       if (typeof body.on !== "boolean") return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 400);
-      if (!await store.setReceiving(user.id, body.on)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
+      if (!await store.setReceiving(user.id, body.on)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
       return json({ ok: true, ...(await sessionView()) });
     }
     // 공유 카드 한마디 · 친구 수 스위치(SPEC 「공유」). 한마디는 친구 랜딩 제목 · 링크 미리보기에 보이므로 같은 거르기를 서버가 한 번 더.
@@ -286,7 +296,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       if (charCount(line) > LINE_MAX) return json({ code: "LINE_INVALID", error: `${LINE_MAX}자까지 쓸 수 있어요.` }, 400);
       const problem = line ? lineProblem(line) : null;
       if (problem) return json({ code: "LINE_INVALID", error: problem }, 400);
-      if (!await store.saveShare(user.id, line || null, body.showCount)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
+      if (!await store.saveShare(user.id, line || null, body.showCount)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
       return json({ share: { line: line || null, showCount: body.showCount } });
     }
     // 기록 = 결과지(REDESIGN-03): 가장 최근 결과지 하나. 지난 기록 목록 · 호 고르기는 없다(내부 기록). 친구 답 원본은 보내지 않는다(문항별 분포는 3명 이상만).
@@ -296,26 +306,26 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     }
     if (action === "answer") {
       const q = typeof body.questionId === "string" ? QUESTION_BY_ID.get(body.questionId) : undefined;
-      if (!q || body.version !== q.version || !isLevel(body.level)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었어요. 화면을 새로 고쳐 주세요." }, 400);
+      if (!q || body.version !== q.version || !isLevel(body.level)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었습니다. 화면을 새로 고쳐 주세요." }, 400);
       // 85문항은 그 시도를 끝내면 고정(이름 · 은하가 그 답으로 선다). 단 문항 버전이 바뀌어 지금 버전 답이 없는 문항은 다시 받는다(감사 F3).
       // 15문항은 85를 끝낸 적이 있어야 하고 언제든 다시 답할 수 있다.
-      if (q.friend && self.mainCompletedAt && self.answers.some(a => a.questionId === q.id && a.version === q.version)) return json({ code: "SELF_DONE", error: "이미 질문을 다 답했어요." }, 409);
+      if (q.friend && self.mainCompletedAt && self.answers.some(a => a.questionId === q.id && a.version === q.version)) return json({ code: "SELF_DONE", error: "이미 질문을 다 답했습니다." }, 409);
       if (!q.friend && !self.everCompleted) return json({ code: "SELF_ORDER", error: "85문항을 먼저 끝내 주세요." }, 409);
-      return await store.saveSelfAnswer(user.id, self.attempt, q.id, q.version, body.level) ? json({ ok: true }) : json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 눌러 주세요." }, 503);
+      return await store.saveSelfAnswer(user.id, self.attempt, q.id, q.version, body.level) ? json({ ok: true }) : json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 눌러 주세요." }, 503);
     }
     if (action === "complete") {
       if (!self.mainCompletedAt) {
         const answers = new Map(self.answers.map(a => [a.questionId, a]));
-        if (!selfMainDone(answers)) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있어요." }, 409);
-        if (!await store.completeMain(user.id, self.attempt)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
+        if (!selfMainDone(answers)) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
+        if (!await store.completeMain(user.id, self.attempt)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
       }
       return json({ ok: true, ...(await sessionView()) });
     }
     if (action === "words") {
       const words = Array.isArray(body.words) ? body.words : [];
       if (!validWords(words as number[])) return json({ code: "WORDS_INVALID", error: "3개를 골라 주세요." }, 400);
-      if (!self.mainCompletedAt) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있어요." }, 409);
-      if (!await store.saveWords(user.id, self.attempt, words as number[])) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
+      if (!self.mainCompletedAt) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
+      if (!await store.saveWords(user.id, self.attempt, words as number[])) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
       // 측정 스냅샷(유료 연결부 1): 85 + 단어가 다 갖춰진 순간(첫 측정 · 다시 하기) 내부 기록과 함께 한 장. 그 뒤는 반영할 때마다.
       const fresh = await store.selfState(user.id);
       await reflectSheet(store, user.id, profile, fresh, await store.board(user.id), now);
@@ -326,6 +336,6 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     if (await store.newAttempt(user.id) === null) return json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
     return json({ ok: true, ...(await sessionView()) });
   } catch {
-    return json({ code: "REQUEST_FAILED", error: "요청을 완료하지 못했어요. 다시 시도해 주세요." }, 503);
+    return json({ code: "REQUEST_FAILED", error: "요청을 완료하지 못했습니다. 다시 시도해 주세요." }, 503);
   }
 }

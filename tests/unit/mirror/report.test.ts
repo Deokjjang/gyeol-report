@@ -11,7 +11,7 @@ import { galaxySvg } from "../../../src/lib/mirror/galaxy";
 import { skySvg } from "../../../src/lib/mirror/ogSky";
 import { skyLayout } from "../../../src/lib/mirror/render/layout";
 import {
-  buildResultSheet, cardState, finishedFriends, headLine, ISSUE_MARK, ITEM_MIN_PEOPLE, leanLabel, MBTI_NOTE, PENDING_LINE, rawPercent, recordDue, reflectedSessions, reflectFriends,
+  buildResultSheet, cardState, COMING_SOON, evidenceRows, finishedFriends, headLine, heldText, ISSUE_MARK, ITEM_MIN_PEOPLE, leanLabel, MBTI_NOTE, PENDING_LINE, rawPercent, recordDue, reflectedSessions, reflectFriends,
   sheetProblems, sheetToText, stageProblems, typeChip, type ReflectedFriend, type ResultSheet, type StoredSheet,
 } from "../../../src/lib/mirror/report";
 
@@ -124,6 +124,48 @@ describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
     }
     expect(items.some(i => i.dist && i.dist.includes(1))).toBe(true);
   });
+  it("근거 한 칸(19.9): 문항마다 하나 · 내 칸 = 내 답(확실히 A · 조금 A · 조금 B · 확실히 B) · 칸 숫자는 그 문항에 3명 이상일 때만 · 3명 미만이면 「친구 n명 답함 · 3명부터 보여요」", () => {
+    const self = selfOf(base, "s"), Q = new Map(QUESTIONS.map(q => [q.id, q]));
+    const cellOf = (id: string) => { const q = Q.get(id)!, l = self.get(id)!.level!, side = l >= 2 ? q.key : q.key === "a" ? "b" : "a", strong = l === 0 || l === 3; return side === "a" ? (strong ? 0 : 1) : strong ? 3 : 2; };
+    const solo = make([]);
+    for (const x of solo.indicators) {
+      const rows = evidenceRows(x);
+      expect(rows.map(e => e.id)).toEqual(x.mine.map(m => m.id));
+      for (const e of rows) { expect(e.friends).toBeNull(); expect(heldText(e)).toBeNull(); expect(e.mine).toBe(cellOf(e.id)); }
+    }
+    const full = make(friends(6, 2, seen, "d"));
+    const open = full.indicators.filter(x => x.friends), shut = full.indicators.filter(x => !x.friends);
+    expect(open.length).toBeGreaterThan(0); expect(shut.length).toBeGreaterThan(0); // 나만 아는 면은 친구 줄 없음
+    for (const x of shut) for (const e of evidenceRows(x)) expect(e.friends).toBeNull();
+    const rows = open.flatMap(x => evidenceRows(x));
+    for (const e of rows) {
+      expect(e.mine).toBe(cellOf(e.id));
+      if (e.friends!.answered >= ITEM_MIN_PEOPLE) { expect(e.friends!.dist).not.toBeNull(); expect(heldText(e)).toBeNull(); }
+      else { expect(e.friends!.dist).toBeNull(); expect(heldText(e)).toBe(e.friends!.answered ? `친구 ${e.friends!.answered}명 답함 · 3명부터 보여요` : "아직 답한 친구가 없어요"); }
+    }
+    expect(rows.some(e => e.friends!.dist)).toBe(true); expect(rows.some(e => !e.friends!.dist && e.friends!.answered > 0)).toBe(true);
+    // 글 출력도 같은 칸: [ ] = 내 칸 · 따로 된 「내 답:」 · 「친구 답:」 줄은 없다.
+    const text = sheetToText(full), one = rows.find(e => e.friends!.dist)!;
+    const label = ["확실히 A", "조금 A", "조금 B", "확실히 B"][one.mine!];
+    expect(text).toContain(`[${label} ${one.friends!.dist![one.mine!]}]`);
+    expect(text).toContain("근거 보기 ([ ] = 내 답)");
+    expect(text).not.toMatch(/내 답: "|친구 답: "/);
+  });
+  it("51 단계: 친구 값이 아직 안 열린 면은 내 칸만(친구 줄 · 숫자 없음 — 지금 안 보이는 것은 그대로)", () => {
+    const s = make(friends(3, 1, seen, "s51"));
+    expect(s.stage).toBe("domains");
+    const shut = s.indicators.filter(x => !s.open.includes(x.facet) && x.mine.length);
+    expect(shut.length).toBeGreaterThan(0);
+    for (const x of shut) { expect(x.friends).toBeNull(); for (const e of evidenceRows(x)) { expect(e.friends).toBeNull(); expect(heldText(e)).toBeNull(); } }
+  });
+  it("리포트 배너(19.10): 다리 카드(상품 화면 링크)는 없고, 맨 아래 COMING SOON 한 장", () => {
+    for (const s of [make([]), make(friends(5, 2, seen, "b"))]) {
+      expect("bridge" in s).toBe(false);
+      const text = sheetToText(s);
+      expect(text).not.toMatch(/\/products|리포트 보기|이 결과를 풀어서/);
+      expect(text.split("\n").slice(-3)).toEqual([`■ COMING SOON — ${COMING_SOON.title}`, "  사주 · 자미두수 · MBTI · 타로 …", "  곧 열려요"]);
+    }
+  });
   it("친구 사실 줄도 3명 규칙(5장 v4): 그 면에 답한 친구가 1~2명이면 막대만(사실 줄 없음) · 3명부터 사실 줄 · 어기면 점검이 잡는다", () => {
     for (const n of [1, 2]) {
       const s = make(friends(n, 5, seen, `fact${n}`));
@@ -176,14 +218,18 @@ describe("반영 규칙(5장 v3 — 실시간이 익명을 깨지 않게)", () =
     expect(reflectFriends([A, B], [B])).toMatchObject({ reflected: false, pending: 1 });
     expect(reflectFriends(null, [A, B])).toMatchObject({ reflected: true }); expect(reflectFriends(null, [A])).toMatchObject({ reflected: true });
   });
-  it("반영 후보는 끝낸 회차만: 주인 기기 · 단어 없음(아직 끝내지 않음)은 빼고, 진행 중 회차 답은 자른다", () => {
+  it("반영 후보는 끝낸 회차만(19.5): 17개를 마친 회차는 단어가 없어도 센다 · 끝낸 회차가 없는 세션 · 주인 기기는 빼고, 진행 중 회차 답은 자른다", () => {
     const ans = (n: number) => Array.from({ length: n }, (_, i) => ({ questionId: `q${i}`, version: 1, level: 1 as Level }));
     const got = finishedFriends([
       { id: "a", closeness: 2, words: [1, 2, 3], rounds: 1, answers: ans(22) }, { id: "b", closeness: 2, words: null, rounds: 0, answers: ans(9) },
       { id: "c", closeness: 2, words: [1, 2, 3], rounds: 2, answers: ans(34), ownerDevice: true },
+      { id: "d", closeness: 2, words: null, rounds: 1, answers: ans(20) }, { id: "e", closeness: 2, words: [], rounds: 2, answers: ans(34) },
     ]);
-    expect(got.map(f => [f.id, f.a.length])).toEqual([["a", 17]]);
+    expect(got.map(f => [f.id, f.a.length, f.words])).toEqual([["a", 17, [1, 2, 3]], ["d", 17, null], ["e", 34, null]]);
     expect(reflectedSessions(got)[0].answers[16]).toEqual({ questionId: "q16", version: 1, level: 1 });
+    // 단어 없이 센 친구도 결과지 숫자 칸 · 단계에 들어간다(친구 말은 단어를 준 친구만 — 여기서는 0개).
+    const noWords = friends(1, 1, seen, "nw").map(x => ({ ...x, words: null, rounds: 1 })), s = make(reflectedSessions(finishedFriends(noWords)));
+    expect(s.head).toMatchObject({ friends: 1, answers: 17 }); expect(s.stage).toBe("words"); expect(s.summary.words).toEqual([]);
   });
   it("대기 줄은 숫자 칸 아래(글 출력도) · 숫자 칸 · 단계는 반영된 답으로 센다", () => {
     const sessions = friends(1, 1, seen, "p"), s = make(sessions, { pending: 1 });
@@ -270,7 +316,7 @@ describe("링크 미리보기 「내 하늘」 그림(REDESIGN-01 3장)", () => 
     const base = sky(12), next = base.map((f, i) => (i === 0 ? { ...f, answered: 85, agree: 99 } : f));
     const la = skyLayout(9, base), lb = skyLayout(9, next);
     expect(lb.friends.map(f => [f.x, f.y])).toEqual(la.friends.map(f => [f.x, f.y]));
-    const pos = (svg: string) => [...svg.matchAll(/<ellipse cx="([\d.]+)" cy="([\d.]+)" rx="[\d.]+" ry="[\d.]+" fill="url\(#c\d+\)" opacity="0.75"/g)].map(m => [+m[1], +m[2]]).sort((p, q) => p[0] - q[0]);
+    const pos = (svg: string) => [...svg.matchAll(/<ellipse cx="([\d.]+)" cy="([\d.]+)" rx="[\d.]+" ry="[\d.]+" fill="url\(#c\d+\)" opacity="0\.(?:72|82)"/g)].map(m => [+m[1], +m[2]]).sort((p, q) => p[0] - q[0]);
     for (const [friends, L] of [[base, la], [next, lb]] as const) {
       const pic = pos(skySvg({ galaxySeed: 9, friends }).svg), world = L.friends.filter((_, i) => friends[i].stage >= 4).map(f => [f.x, f.y]).sort((p, q) => p[0] - q[0]);
       expect(pic.length).toBe(world.length);
