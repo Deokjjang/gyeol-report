@@ -27,7 +27,7 @@ describe("P2-C 답 1장 — 측정 mild 40줄 · 가까움 7칸 통과", () => {
     expect(MILD.length).toBe(40);
     for (const x of MILD) expect(REVIEWED_KEYS.has(`measure-lines:${x.facet}:${x.pole}:mild`), `${x.facet}:${x.pole}`).toBe(true);
     for (const sec of ["attach", "focus"] as const) for (const [t, v] of Object.entries(NEAR[sec])) for (const m of Object.keys(v)) expect(REVIEWED_KEYS.has(`paid:map-near:${sec}.${t}.${m}`), `${sec}.${t}.${m}`).toBe(true);
-    expect(REVIEWED_KEYS.size).toBe(128);
+    expect(REVIEWED_KEYS.size).toBe(130); // P3 답 1장 1: R1 남 카드 2키를 더해 128 → 130
   });
   it("고침 16칸: from은 그 칸의 글 전체이고, TEXT_FIXES에 그대로 들어 있다", () => {
     expect(FIXES.length).toBe(16);

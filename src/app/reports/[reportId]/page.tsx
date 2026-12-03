@@ -237,8 +237,8 @@ async function loadProductPreviewPageState(
 
   const productPreview = record.productPreview;
   if (bookExperiencePublicEnabled() && isBookSnapshotVersion(productPreview.productVersion)) {
-    const { storedBook } = await import("../../../lib/book/storedReport");
-    return storedBook(productPreview) ? { kind: "productPreview", productPreview } : { kind: "invalidSnapshot" };
+    const { readableStoredBook } = await import("../../../lib/book/storedReport");
+    return readableStoredBook(productPreview) ? { kind: "productPreview", productPreview } : { kind: "invalidSnapshot" };
   }
   if (record.accessMode === "paid" && !validateProductPublication(productPreview.productType, productPreview.draft, productPreview.evidencePacket).ok) {
     return { kind: "invalidSnapshot" };
@@ -1566,8 +1566,9 @@ function renderPlaceholderState(result: PaidReportResult) {
   );
 }
 
-/** Book 열람 화면(StoredBookReport)으로 그리는 저장본: V4와 v5(작가 원고). v5 유료본도 같은 구매자 확인·열람 경로를 탄다(P6d-ops). */
-function isBookSnapshotVersion(version: unknown): boolean { return version === "v4" || version === "v5"; }
+/** Book 열람 화면(StoredBookReport)으로 그리는 저장본: V4와 v5(작가 원고). v5 유료본도 같은 구매자 확인·열람 경로를 탄다(P6d-ops).
+ * P3-5: paid-v1(유료 v1 책)도 같은 구매자 확인 · 서재 담기 경로를 타고, 화면은 임시 보기(P-4 전). */
+function isBookSnapshotVersion(version: unknown): boolean { return version === "v4" || version === "v5" || version === "paid-v1"; }
 
 export default async function ReportResultPage({
   params,

@@ -1,0 +1,72 @@
+{
+  "v5:saju_mbti_full": {
+    "stored": "4513d01a54120df6a7af2f513406ba4cbe54b9741fcfda15ae7b266a806e6a41",
+    "storedLen": 29815,
+    "valid": "{\"ok\":true,\"errors\":[]}",
+    "html": "7eb1b1ed400c85dd5cc0909892b1a56016added87660e3fa1bd5e6c15db273c9",
+    "htmlLen": 1186,
+    "pages": 14,
+    "pagesHtml": "8af6d03c08785332855aa72888dced6277ba76efaa955a58c09b8c8f82f809f5",
+    "pagesLen": 33763
+  },
+  "v5:saju_mbti_compatibility": {
+    "stored": "093723559e25bc7464c2c0f05b67aaa7468b0de16d22581e300aed5cbafa5206",
+    "storedLen": 44865,
+    "valid": "{\"ok\":true,\"errors\":[]}",
+    "html": "f0cfd55a93f7d66d4b45752b5d62c53ce52b5e636c67d9c33e70fc56633f4dc5",
+    "htmlLen": 1193,
+    "pages": 16,
+    "pagesHtml": "dfd64b3b025f2d1e0eb8f12860373b4589cc4c3a70658da2caf7ed3515a0f90e",
+    "pagesLen": 49839
+  },
+  "v5:major_fortune": {
+    "stored": "4fd1a5ad93b05f5e04dc6cae039439337e02a814f2c9654e1db6613e1a00db32",
+    "storedLen": 51054,
+    "valid": "{\"ok\":true,\"errors\":[]}",
+    "html": "e90e9aa8dfd51794083621fbf6d6beac7305b0ef24e7a54d49005157ab4b0743",
+    "htmlLen": 1205,
+    "pages": 30,
+    "pagesHtml": "cca88d163e75680550930031610adf3e6433b7c9ce623eeeb087d131bbab5979",
+    "pagesLen": 76832
+  },
+  "v5:annual_fortune": {
+    "stored": "d97fcf60c0fa8267536d4358e2834b5ff697d5a8aa40825386cb67e617ec75ee",
+    "storedLen": 47064,
+    "valid": "{\"ok\":true,\"errors\":[]}",
+    "html": "65abb84fdef1a9f283266680208352f27b08e2d24901c0bcfdecb08922ce1625",
+    "htmlLen": 1207,
+    "pages": 29,
+    "pagesHtml": "6b1a6f7ea4c9c10407f86568d170821f74e189639ba57c97f9ffa0f2e369c38a",
+    "pagesLen": 69382
+  },
+  "v4:saju_mbti_full-v4": {
+    "stored": "15403cbcb7a00c6ae02d8c9aeee3e7d8bd54ba9527207cf55b158ddcc33e341e",
+    "storedLen": 29033,
+    "valid": "{\"ok\":true,\"errors\":[]}",
+    "html": "4bfe662f46f63a224e0f13f6c85e5c417a8c0c61e2a2f9f8bb0ec2e2206d6aaa",
+    "htmlLen": 1178,
+    "pages": 17,
+    "pagesHtml": "b0563e9fc7860c2dc731ac37fc6d868f2a46a76b2885f6a5be5269b5b3bd8101",
+    "pagesLen": 30148
+  },
+  "v4:saju_mbti_compatibility-v4": {
+    "stored": "d10e441d0fc2d7ad81aefcb4f619ad6b488062d8effc21f9b2098ae8768e0059",
+    "storedLen": 42143,
+    "valid": "{\"ok\":true,\"errors\":[]}",
+    "html": "21615e29ad48ced64cbf2d376934d4a3b4e67dc6d94a9ec7a9399a7ce03ebf1c",
+    "htmlLen": 1205,
+    "pages": 15,
+    "pagesHtml": "5f6905da4b42662e027df7673ea79e9f0598da4a255996c26f34dfe7543f2bbe",
+    "pagesLen": 41048
+  },
+  "v4:major_fortune-v4": {
+    "stored": "77372665924b614e64c23fcb71f78346445669123fb386358b885b13612823d2",
+    "storedLen": 45860,
+    "valid": "{\"ok\":true,\"errors\":[]}",
+    "html": "2af64301c2090cf2e470175a83f8f5bc490abd44e9546df90e9d8eb2278e8233",
+    "htmlLen": 1204,
+    "pages": 26,
+    "pagesHtml": "c67ca0c0684e5e785668b233ffe39b756b3d64d60ca6b474a77f700fa02c29d6",
+    "pagesLen": 59082
+  }
+}

@@ -85,7 +85,7 @@ describe("1장 2 — mild 밖 1인칭(뚜렷 5 · 남 카드 74 · 가운데 1 �
     expect(hits).toEqual([]);
   }, 120_000);
   it("검수 키는 그대로(통과 128 — 고친 글은 P-6 전 검수 목록에)", () => {
-    expect(REVIEWED_KEYS.size).toBe(128);
+    expect(REVIEWED_KEYS.size).toBe(130); // P3 답 1장 1: R1 남 카드 2키를 더해 128 → 130
   });
 });
 

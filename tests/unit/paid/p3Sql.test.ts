@@ -33,7 +33,7 @@ async function paidOrder(id: string, version?: string) {
 }
 async function publish(id: string, productVersion: string) {
   const reportId = await paidOrder(id);
-  const claimed = await h.paid.call("claim_job", { model: "writer" }) as { job: { job_id: string; lease_token: string; report_id: string } };
+  const claimed = await h.paid.call("claim_job", { model: "writer" }) as unknown as { job: { job_id: string; lease_token: string; report_id: string } };
   expect(claimed.job.report_id).toBe(reportId);
   const snapshot = { id: `${productVersion}-${reportId}`, reportId, productType: "saju_mbti_full", productKey: "saju_mbti_full", productSlug: "saju-mbti-full", productVersion, createdAtIso: new Date().toISOString(),
     draft: { version: "x", productType: "saju_mbti_full", productVersion }, evidencePacket: { version: "x" }, access: { mode: "paid", isPaid: true, isUnlocked: true } };
