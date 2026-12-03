@@ -16,7 +16,7 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P5 상품 확장 | C c1 3권 → G1~G7(호출 0) → C2 c2 3권 → S5-C2 답(궁합 PASS · 세운 · 대운 PARTIAL) → H1~H6(호출 0) → C3 c3 2권(세운 P2 2027 $0.3134 · 대운 P4 $0.3453, 차단 0) → S5-C3 답(세운 · 대운 PASS) | … · 3e0e6012(G) · 89541811(127K) · 95213a21(C2) · a23d24d2(H1~H6) · (S5-C3 커밋) | S5-C2 `S5-C2.md` · 답 `S5-C2-answer.md` · S5-C3 `S5-C3.md` · 답 `S5-C3-answer.md` |
 | P-1 본문 마감(PAID-PLAN) | S5-C3 답 반영(호출 0) · 지도 경계 시험(유료 · 무료 같음) → E e1 2권 effort medium(종합 P4 $0.4751 · 세운 P2 2027 $0.1959, 차단 0) → S5-E 답(effort 6종 high) → 1 · 2장 반영(호출 0) | 65710b1d · 6c0e9dad · 5514620b | S5-E `S5-E.md` · 답 `S5-E-answer.md` |
 | P-2 남은 경우 | 판독본(호출 0) 경우 21권 · 궁합 7유형 표 · 연인 밖 궁합 「사랑」 영역 말 뺌 → P2-A 답 → P2-B(호출 0) 답 2 · 3 · 4 · 5 · 8 · 검수 목록 · 판독본 넷 → P2-B 답 → 고치기(호출 0) 0장 · 1장 · 2장 2 → P2-C 입력 확인에서 멈춤(연애 P1 공감 mild 검수 전, 호출 0) → P2-C 답 → 검수 반영(호출 0) → P2-C K1nm × P1 B 1권($0.3846, 차단 C24 1건 — 검사 오탐) → 연애 P1 안 부름 → P2-C2 고침 → P2-D 연애 P1 1권($0.6750, 차단 0) → P2-D 답(연애 P1 PASS) → P2-E 고침(호출 0) | 2b72d289 · 789f969f · d0669b94 · 92e2eab9 · f1e46836 · 17523258 · 6f558a44 · 7bdfc515 · 03ef581e · aa6f22c9 | P2-A `P2-A.md` · P2-B `P2-B.md` · P2-C `P2-C.md` · 입력 확인 `P2-C/input.md` · 검수 `P2-review-list.md` |
-| P-3 저장 · 발행 연결 | 설계안(코드 0) — 「P3-설계」에서 멈춤, 답 기다림(질문 8) | 1716234e(설계 요약) | `~/Desktop/gyeol-review/paid-01/P3-design.md` |
+| P-3 저장 · 발행 연결 | 설계안 → P3-설계 답 → P3-1~P3-5(호출 0, 시험 통과) → P3-6 배관 1권 **FAIL**(이어 쓰기가 주문 상한 $1.19 안 출력 23,216에서 생각 소진 → 결론 · 환불 요청, 재시도 0, $1.1761) — 「P3」에서 멈춤, 답 기다림(질문 4) | 1716234e(설계) · e93ff88c · 64e8d848 · 10cf509c · aa65a6cf · 038e8a57 · (P3-6 도구 커밋) | P3 `~/Desktop/gyeol-review/paid-01/P3.md` · 설계 `P3-design.md` · 답 `P3-answer.md` |
 
 ## P0에서 알아낸 것 (P1 출발점)
 
@@ -229,9 +229,17 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 도구: `tools/paid/p2e-first-person.ts <기준일> <out> --n 40 <명세…>`(작가 입력 · 지식 DB 1인칭) · `tools/paid/judge-snap.ts <out> <기준일> <명세…>`. 전후 원본 `~/Desktop/gyeol-review/paid-01/P2-E/`.
 - P-3 설계안 `~/Desktop/gyeol-review/paid-01/P3-design.md`: 감독(30분 · 재시도 · 비용 상한 · 환불)은 그대로, 빌드 함수만 `GenerationEnv.build`로 바꿔 끼움(`paid/publish.buildPaidV1Snapshot`). 주문 묶음 `bookGeneration.version = "paid-v1"` + `inputSnapshot.paidV1`, 상품 목록 `PAID_V1_PRODUCTS`(코드 상수, 빈 배열). 발행은 `paid_report_snapshots.snapshot_json` productVersion "paid-v1". 마이그레이션 1개(`paid_partner_invites` + `report_access_by_version` v5 · paid-v1 기한 없음). 측정은 `mirror_snapshots` id만 주문에.
 
+### 2026-12-03 P3-설계 답 → P3-1~P3-5(호출 0) → P3-6 배관 1권 FAIL → 「P3」에서 멈춤
+- 답 1장: 1 R1 2키 통과(reviewed 130) · 2 곁효과 그대로 · 3 차단 기계 빼기(책 3문장 · 장 1/3 미만, 넘으면 전체 다시 → 결론) · 4 끊김 이어 쓰기 1회(쓰다 만 장 버림) · 5 입력 검사 걸림 → 호출 0 · 환불 · 알림 + 결제 준비 미리 검사(로컬 254ms) · 6 만 19세(받는 사람 기준, 법정대리인 없음) · 7 mirror/02 측정 표 로컬만 · 8 결제 경로만. 2장: 배관 1권 「일부러 끊고 이어 쓰기」 · 알림은 처리 봇 경로.
+- 코드: P3-1 마이그레이션 `20261204100000_paid_v1_core.sql`(초대 표 · paid_invite · paid-v1 기한 없음) + 되돌림 사본 / P3-2 `paid/order/input.ts` · `measure/store.ts` · `flags.ts`(`PAID_V1_PRODUCTS = []`) / P3-3 `paid/publish.ts`(buildPaidV1Snapshot · buildContinuationInput · 기계 빼기) · `snapshot.ts` / P3-4 prepare 라우트 paid 갈래 · `paidRuntime` · `paidJob` · 감독 빌드 주입 · `paid/order/{alerts,invite,job,prepare}.ts` / P3-5 `storedReport`(paid 검사기 · `paidV1StoredDraft` · `readableStoredBook`) · `PaidV1TempView` · 열람 화면 판 목록.
+- 검증: P3 새 시험 8파일 56(p3Sql 9 · p3Input 10 · p3Build 13 · p3Wire 9 · p3Job 8 · p3Read 5 · p3Golden 1 · p3Answers 1) · paid 36파일 380 통과 · tsc 0 · lint 0 · typecheck:all 25 · 전체 8파일 14건(기준선 그대로). v5 골든: v5 4권 · v4 3권 storedBook · 발행 검사 · BookReading · BookReader 모든 쪽 sha256 같음.
+- P3-6(실제, 로컬 DB · 로컬 서버 3230, 토스 · 텔레그램 주입): 종합 P1 유나, 첫 호출에 `stop_sequences ["\n## 8."]` → 1~6장 저장 · 7장 버림 → RETRYING → 122초 → 이어 쓰기(7장부터) 출력 한도 23,216(주문 상한 $1.19 − $0.8617) → thinking_exhausted 344자 → second_failed → FAILED_REQUIRES_ATTENTION · 환불 요청(주입). 1차 출력 79,665 / 80,000(지금까지 종합 C4 28K~59K). 제목 연속 같음 · 이어 쓰기 되풀이 문장 0. 모의(`--mock`, 호출 0)는 이어 쓰기 → 발행 → 임시 보기 11장 → 서재까지 통과.
+- 도구: `pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/p3-pipeline.ts [--mock | --budget <상한>] --base http://localhost:3230 --out <폴더>`(로컬 서버 `PORT=3230 pnpm dev:v5`). 로컬 DB에 이번 시험 주문들 · 예전 작업 `am_wait_annual1`이 남아 있다(로컬만).
+
 ## 남은 것
 - **유료 완성 순서: `~/Desktop/gyeol-review/paid-01/PAID-PLAN.md`**(P-1 본문 마감 → P-2 남은 경우 → P-3 저장 · 발행 → P-4 화면 · U1 → P-5 약관 → P-6 서비스 상태 시험 → U2 → P-7 출시). 다음 단계는 이 표를 따른다.
-- **P3-설계 답 기다림(P-3):** `~/Desktop/gyeol-review/paid-01/P3-design.md` 질문 1~8: ① R1 검수 키 2 ② R1 곁효과(궁합 상담 장 순서) ③ 운영 차단 갈래 처리(기계 삭제 / 수리 1회) ④ 끊김 이어 쓰기 ⑤ 입력 검사 걸림 → 환불 ⑥ 만 19세 ⑦ P-3 동안 측정 표(mirror_core.sql 로컬만) ⑧ 이용권 책 paid-v1 여부. 코드는 답 뒤 P3-1부터.
+- **P3 답 기다림(P-3):** `~/Desktop/gyeol-review/paid-01/P3.md` 질문 1~4: ① P3-6 다시(주문 상한 $1.65 · 승인 필요) / 고친 뒤 / 안 함 ② 종합 출력 한도 80K · 이어 쓰기 최소 한도 · 이어 쓰기 effort ③ 대략 시각 받을지 ④ 원장 종류 「repair」 표시.
+- (끝) P3-설계 답: 위 「2026-12-03 P3-설계 답 → P3-1~P3-5 → P3-6 FAIL」.
 - (끝) P2-D 답: 위 「2026-12-03 P2-D 답 → P2-E 고침 → P-3 설계안」.
 - (끝) 검수 · P2-B 답: 위 「2026-12-03 P2-B 답 → 고치기 → P2-C 입력 확인에서 멈춤」.
 - (끝) P2-C 답: 위 「2026-12-03 P2-C 답 → 검수 반영 → P2-C 1권 · 차단 C24로 멈춤」.
@@ -291,3 +299,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P-2 P2-D 고치기 · 판독본 · 입력 확인 (호출 0) | $0 · 새 충전 뒤 누적 $5.8652 | $12.1688 | — |
 | P-2 P2-D c4 (범위 paid-v1) | $0.6750 (연애 P1 — 생각 $0.5048, 차단 0) · c4 회차 $1.0596 · 새 충전 뒤 누적 $6.5402 | $12.8438 | 단계 $2.00(남은 $0.9404) · 전체 $25 |
 | P-2 P2-E 고침 · P-3 설계 (호출 0) | $0 · c4 닫음($1.0596 / $2.00) · 새 충전 뒤 누적 $6.5402 | $12.8438 | — |
+| P-3 P3-6 (범위 paid-v1) | $1.1761 (1차 $0.8617 · 이어 쓰기 $0.3144, FAIL · 재시도 0) · 새 충전 뒤 누적 $7.7163 | $14.0199 | 단계 $1.20 · 전체 $25 |

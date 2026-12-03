@@ -844,7 +844,9 @@
 | 2026-12-02 23:58 | paid v1 e1 세운 2027 · P2 민재 · C4 · effort medium repair | anthropic/claude-sonnet-5-5 | 21533 | 0 | 15284 | 0.19590600 | complete | req_011Chd6Q5scSSPBKzMdJQesm | 40.25157059 |
 | 2026-12-03 03:28 | paid v1 c4 궁합(parentChild) · 받는 사람 P1 유나 · 상대 K1nm 미경 · C4 repair | anthropic/claude-sonnet-5-5 | 18416 | 0 | 34777 | 0.38460200 | complete | req_011ChdNHbmsh5cRwRrHzrt8j | 40.63617259 |
 | 2026-12-03 04:13 | paid v1 c4 연애 · 결혼 · 자녀 · P1 유나 · C4 repair | anthropic/claude-sonnet-5-5 | 28926 | 0 | 61717 | 0.67502200 | complete | req_011ChdRQrWSkSiZHXK48q88E | 41.31119459 |
-누적 합계: **$41.31119459** (P0-2 점검 상한 $0.10, 개발 총 상한 $8)
+| 2026-12-03 17:50 | P3-6 배관 종합 P1 · 8장 앞 일부러 끊고 이어 쓰기 repair | anthropic/claude-sonnet-5-5 | 32522 | 0 | 79665 | 0.86169400 | error:stream_interrupted | req_011CheVeFwRiqJTAe91dZ5KP | 42.17288859 |
+| 2026-12-03 17:55 | P3-6 배관 종합 P1 · 8장 앞 일부러 끊고 이어 쓰기 repair | anthropic/claude-sonnet-5-5 | 41118 | 0 | 23216 | 0.31439600 | length | req_011CheWUnp94ptyPLP4gnr2k | 42.48728459 |
+누적 합계: **$42.48728459** (P0-2 점검 상한 $0.10, 개발 총 상한 $8)
 | 2026-11-11 11:26 | AM 7부 | anthropic/claude-sonnet-5-5 | 42122 | 0 | 19660 | 0.28432700 | complete | req_011CgvM5ZBFdKp5YdoM4NezC | 12.65846340 |
 | 2026-11-11 11:27 | AM 7부 review | anthropic/claude-haiku-5-5 | 25575 | 0 | 8712 | 0.00696285 | complete | req_011CgvMFk95irBJ8oSpmjZ1g | 12.66542625 |
 | 2026-11-11 11:27 | AM 7부 repair | anthropic/claude-sonnet-5-5 | 10886 | 0 | 2557 | 0.04764100 | complete | req_011CgvMJiaeotwQMpXnL8Wk1 | 12.71306725 |
