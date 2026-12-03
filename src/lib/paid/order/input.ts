@@ -1,0 +1,133 @@
+/**
+ * paid v1 주문 입력(P3 설계 2절 · 5절, P3 답 5 · 6). 지금 reportInputPayload(이름 · 생년월일 · 시각 · 성별 · MBTI · 관계)는 그대로 두고,
+ * 출생지 · 음력 · 측정 · 받는 사람 · 초대 · 만 19세만 옆 열쇠 inputSnapshot.paidV1(판 1)에 붙인다. normalizeReportInputPayload는 고치지 않는다.
+ * - 화면(P-4)은 출생지를 코드(국내) · id(해외) · 모름으로만 보낸다. 좌표 · 시간대는 서버가 표에서 채운다.
+ * - 대략 시각(시간대만 고름)은 P-3에서 받지 않는다: 유료 시간 정책(time/resolve)은 정확 시각 · 모름만 계산한다(근거 없는 시주 금지). 덕짱 결정 전까지 거절.
+ * - 만 19세(P3 답 6): 받는 사람(구매자 = 사람 책 본인 · 궁합 받는 사람) 생년월일로 서버가 다시 센다. 미만이면 거절, 법정대리인 길 없음.
+ * paidPeopleOf: 주문 → PaidPerson(A · B) + 상품 명세. 표준 인물과 같은 값이면 같은 작가 입력이 나온다(시험).
+ */
+import type { CompatCategory } from "@/lib/compat/score";
+import { getCheckoutAgeGateStatus } from "@/lib/payment/checkoutConsent";
+import type { ReportInputPayload, ReportPersonInputPayload } from "@/lib/report-generation/reportInputTypes";
+import { abroadPlaceById, krPlaceByCode } from "../places";
+import type { Mbti, SnapshotRecord } from "../measure/snapshot";
+import type { PaidPerson } from "../people";
+import type { FindPerson, ProductSpec } from "../products/books";
+import { PAID_MAX_YEAR, PAID_MIN_YEAR, type BirthPlace } from "../time/policy";
+
+export const PAID_V1_INPUT_VERSION = 1 as const;
+export const PAID_ADULT19_VERSION = "paid-adult19-v1";
+type CalendarIn = { readonly calendar: "solar" | "lunar"; readonly leapMonth?: boolean };
+export type PaidV1Input = {
+  readonly v: typeof PAID_V1_INPUT_VERSION;
+  /** 로그인 구매자(서버가 채움). */
+  readonly buyerId: string;
+  /** 구매자(받는 사람) 측정 스냅샷 — id · schema만. 사본은 발행 때 evidencePacket에. */
+  readonly measure: { readonly snapshotId: string; readonly schema: number };
+  /** 궁합 받는 사람(구매자) 쪽 — payload personA/personB(고정 역할) 중. 사람 책은 "A". */
+  readonly receiver: "A" | "B";
+  readonly places: { readonly A: BirthPlace; readonly B?: BirthPlace };
+  readonly calendars: { readonly A: CalendarIn; readonly B?: CalendarIn };
+  /** 받는 사람 MBTI: 화면 입력(측정 때 값을 채워 둠) · 「모름」이면 스스로 한 답으로 계산한 유형(결정 7). */
+  readonly mbtiSource: "input" | "computed";
+  /** 허락된 초대만(결제 준비가 bind로 묶음). 상대 측정 스냅샷. */
+  readonly partner?: { readonly inviteId: string; readonly snapshotId: string; readonly schema: number };
+  readonly adult19: { readonly version: typeof PAID_ADULT19_VERSION; readonly at: string };
+};
+export type PaidInputCode = "PAID_LOGIN_REQUIRED" | "PAID_MEASURE_REQUIRED" | "PAID_INPUT_INVALID" | "PAID_PLACE_INVALID" | "PAID_YEAR_OUT_OF_RANGE" | "PAID_TIME_APPROX_UNSUPPORTED"
+  | "PAID_GENDER_REQUIRED" | "PAID_ADULT_ONLY" | "PAID_ADULT_CONFIRM_REQUIRED" | "PAID_RECEIVER_INVALID";
+export type PaidInputResult = { readonly ok: true; readonly value: PaidV1Input } | { readonly ok: false; readonly code: PaidInputCode; readonly message: string };
+export const PAID_INPUT_MESSAGES: Readonly<Record<PaidInputCode, string>> = {
+  PAID_LOGIN_REQUIRED: "로그인한 뒤 구매할 수 있어요.",
+  PAID_MEASURE_REQUIRED: "측정을 마친 뒤 구매할 수 있어요.",
+  PAID_INPUT_INVALID: "입력 정보를 확인해 주세요.",
+  PAID_PLACE_INVALID: "태어난 곳을 목록에서 골라 주세요(모르면 「모름」).",
+  PAID_YEAR_OUT_OF_RANGE: `태어난 해는 ${PAID_MIN_YEAR}~${PAID_MAX_YEAR}년만 받아요.`,
+  PAID_TIME_APPROX_UNSUPPORTED: "태어난 시각은 정확한 시각 또는 「모름」으로 넣어 주세요.",
+  PAID_GENDER_REQUIRED: "성별을 골라 주세요.",
+  PAID_ADULT_ONLY: "만 19세 이상만 구매할 수 있어요.",
+  PAID_ADULT_CONFIRM_REQUIRED: "「만 19세 이상입니다」를 확인해 주세요.",
+  PAID_RECEIVER_INVALID: "받는 사람을 골라 주세요.",
+};
+const fail = (code: PaidInputCode): PaidInputResult => ({ ok: false, code, message: PAID_INPUT_MESSAGES[code] });
+const rec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+async function placeOf(v: unknown): Promise<BirthPlace | null> {
+  if (!rec(v)) return null;
+  if (v.kind === "unknown") return { kind: "unknown" };
+  if (v.kind === "kr" && typeof v.code === "string") return krPlaceByCode(v.code);
+  if (v.kind === "abroad" && Number.isInteger(v.id)) return abroadPlaceById(Number(v.id));
+  return null;
+}
+const calendarOf = (v: unknown): CalendarIn | null => !rec(v) ? null : v.calendar === "solar" ? { calendar: "solar" } : v.calendar === "lunar" ? { calendar: "lunar", leapMonth: v.leapMonth === true } : null;
+const personsOf = (p: ReportInputPayload): { A: ReportPersonInputPayload; B?: ReportPersonInputPayload } => ("personA" in p ? { A: p.personA, B: p.personB } : { A: p.person });
+const approx = (x: ReportPersonInputPayload) => !x.birthTimeUnknown && (x.birthTimePrecision === "approximate" || (!x.birthTime && Boolean(x.approximateBirthTimeSlot)));
+
+/**
+ * 결제 준비 검사(호출 0). payload는 normalizeReportInputPayload를 이미 지난 화면 입력 원본(주문에 그대로 저장되는 값).
+ * measure: 서버가 찾은 구매자의 최근 측정(없으면 null). partner: 결제 준비가 peek로 확인한 허락된 초대(없으면 null).
+ */
+export async function normalizePaidV1Input(a: { claim: unknown; payload: ReportInputPayload; buyerId: string | null; measure: { snapshotId: string; schema: number } | null;
+  partner?: { inviteId: string; snapshotId: string; schema: number } | null; at: Date }): Promise<PaidInputResult> {
+  if (!a.buyerId) return fail("PAID_LOGIN_REQUIRED");
+  if (!a.measure) return fail("PAID_MEASURE_REQUIRED");
+  const c = a.claim;
+  if (!rec(c) || !rec(c.places) || !rec(c.calendars)) return fail("PAID_INPUT_INVALID");
+  const ps = personsOf(a.payload), compat = Boolean(ps.B);
+  const receiver = compat ? c.receiver : "A";
+  if (receiver !== "A" && receiver !== "B") return fail("PAID_RECEIVER_INVALID");
+  for (const x of [ps.A, ps.B].filter((y): y is ReportPersonInputPayload => Boolean(y))) {
+    const year = Number(x.birthDate.slice(0, 4));
+    if (!(year >= PAID_MIN_YEAR && year <= PAID_MAX_YEAR)) return fail("PAID_YEAR_OUT_OF_RANGE");
+    if (approx(x)) return fail("PAID_TIME_APPROX_UNSUPPORTED");
+    if (x.gender !== "MALE" && x.gender !== "FEMALE") return fail("PAID_GENDER_REQUIRED");
+  }
+  const placeA = await placeOf(c.places.A), placeB = compat ? await placeOf(c.places.B) : null;
+  if (!placeA || (compat && !placeB)) return fail("PAID_PLACE_INVALID");
+  const calA = calendarOf(c.calendars.A), calB = compat ? calendarOf(c.calendars.B) : null;
+  if (!calA || (compat && !calB)) return fail("PAID_INPUT_INVALID");
+  // P3 답 6: 받는 사람 기준 만 19세. 화면 확인(adult19: true)과 서버 계산이 둘 다 맞아야 한다.
+  const me = receiver === "B" ? ps.B! : ps.A;
+  if (getCheckoutAgeGateStatus(me.birthDate, a.at) !== "adult") return fail("PAID_ADULT_ONLY");
+  if (c.adult19 !== true) return fail("PAID_ADULT_CONFIRM_REQUIRED");
+  return { ok: true, value: {
+    v: PAID_V1_INPUT_VERSION, buyerId: a.buyerId, measure: { snapshotId: a.measure.snapshotId, schema: a.measure.schema }, receiver,
+    places: { A: placeA, ...(placeB ? { B: placeB } : {}) }, calendars: { A: calA, ...(calB ? { B: calB } : {}) },
+    mbtiSource: me.mbtiType ? "input" : "computed",
+    ...(compat && a.partner ? { partner: { inviteId: a.partner.inviteId, snapshotId: a.partner.snapshotId, schema: a.partner.schema } } : {}),
+    adult19: { version: PAID_ADULT19_VERSION, at: a.at.toISOString() },
+  } };
+}
+
+/** 저장된 주문 열쇠를 다시 읽는다(워커 — 모양만 확인, 값은 결제 준비가 검사했다). */
+export function readPaidV1Input(v: unknown): PaidV1Input | null {
+  if (!rec(v) || v.v !== PAID_V1_INPUT_VERSION || typeof v.buyerId !== "string" || !rec(v.measure) || typeof v.measure.snapshotId !== "string" || (v.receiver !== "A" && v.receiver !== "B")
+    || !rec(v.places) || !rec(v.places.A) || !rec(v.calendars) || !rec(v.calendars.A) || (v.mbtiSource !== "input" && v.mbtiSource !== "computed") || !rec(v.adult19)) return null;
+  if (v.partner !== undefined && (!rec(v.partner) || typeof v.partner.snapshotId !== "string" || typeof v.partner.inviteId !== "string")) return null;
+  return v as unknown as PaidV1Input;
+}
+
+const MBTI_RE = /^[EI][NS][TF][JP]$/;
+function personOf(id: "A" | "B", x: ReportPersonInputPayload, place: BirthPlace, cal: CalendarIn, snapshot: SnapshotRecord | null): PaidPerson {
+  if (approx(x)) throw new Error("PAID_TIME_APPROX_UNSUPPORTED");
+  const typed: Mbti | null = MBTI_RE.test(x.mbtiType) ? x.mbtiType as Mbti : null;
+  // 화면에서 MBTI를 비웠으면(「모름」) 측정 때 넣은 값도 쓰지 않는다 — 스스로 한 답으로 계산한 유형(bookMbti)만. 작업 사본에서만 비운다(원본 행은 그대로).
+  const snap = snapshot && !typed && snapshot.data.mbti ? { ...snapshot, data: { ...snapshot.data, mbti: null } } : snapshot;
+  return { id, callName: x.name.trim(), gender: x.gender as "MALE" | "FEMALE", birth: { date: x.birthDate, calendar: cal.calendar, ...(cal.calendar === "lunar" ? { leapMonth: cal.leapMonth === true } : {}),
+    time: x.birthTimeUnknown || !x.birthTime ? null : x.birthTime, place }, snapshot: snap, ...(typed ? { mbti: typed } : {}), note: `주문 입력 ${id}` };
+}
+
+/** 주문 → 사람 · 명세. records.self = 받는 사람 측정(필수), records.partner = 허락된 초대의 상대 측정(없으면 null). */
+export function paidPeopleOf(payload: ReportInputPayload, input: PaidV1Input, records: { self: SnapshotRecord; partner?: SnapshotRecord | null }): { people: PaidPerson[]; spec: ProductSpec; find: FindPerson } {
+  const ps = personsOf(payload);
+  const snapOf = (id: "A" | "B") => (id === input.receiver ? records.self : records.partner ?? null);
+  const A = personOf("A", ps.A, input.places.A, input.calendars.A, snapOf("A"));
+  const B = ps.B ? personOf("B", ps.B, input.places.B!, input.calendars.B!, snapOf("B")) : null;
+  const people = B ? [A, B] : [A];
+  const find: FindPerson = id => people.find(p => p.id === id);
+  const p = payload;
+  const spec: ProductSpec = p.productKey === "saju_mbti_compatibility" ? { kind: "compat", person: "A", partner: "B", receiver: input.receiver, category: p.relationshipType as CompatCategory }
+    : p.productKey === "annual_fortune" ? { kind: "annual", person: "A", year: Number((p.productOptions as { selectedYear?: string }).selectedYear) }
+    : { kind: ({ saju_mbti_full: "comprehensive", career_money_study: "career", love_marriage_child: "love", major_fortune: "major" } as const)[p.productKey], person: "A" };
+  return { people, spec, find };
+}
