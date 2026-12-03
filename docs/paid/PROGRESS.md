@@ -15,7 +15,8 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P4 종합 회차 | r4 끝 — S4-r4 답: 종합 PARTIAL(차단 K1~K6 · 다듬기 D1~D7) → S5-A에서 고침, B(r5 P4)는 답 뒤 | 25cd5555 · 44e9a8be · c5cedd10 · 4e6fcd92(r4 생성) · 126bb1fb | S4-r4 `S4-r4.md` · 답 `S4-r4-answer.md` |
 | P5 상품 확장 | C c1 3권 → G1~G7(호출 0) → C2 c2 3권 → S5-C2 답(궁합 PASS · 세운 · 대운 PARTIAL) → H1~H6(호출 0) → C3 c3 2권(세운 P2 2027 $0.3134 · 대운 P4 $0.3453, 차단 0) → S5-C3 답(세운 · 대운 PASS) | … · 3e0e6012(G) · 89541811(127K) · 95213a21(C2) · a23d24d2(H1~H6) · (S5-C3 커밋) | S5-C2 `S5-C2.md` · 답 `S5-C2-answer.md` · S5-C3 `S5-C3.md` · 답 `S5-C3-answer.md` |
 | P-1 본문 마감(PAID-PLAN) | S5-C3 답 반영(호출 0) · 지도 경계 시험(유료 · 무료 같음) → E e1 2권 effort medium(종합 P4 $0.4751 · 세운 P2 2027 $0.1959, 차단 0) → S5-E 답(effort 6종 high) → 1 · 2장 반영(호출 0) | 65710b1d · 6c0e9dad · 5514620b | S5-E `S5-E.md` · 답 `S5-E-answer.md` |
-| P-2 남은 경우 | 판독본(호출 0) 경우 21권 · 궁합 7유형 표 · 연인 밖 궁합 「사랑」 영역 말 뺌 → P2-A 답 → P2-B(호출 0) 답 2 · 3 · 4 · 5 · 8 · 검수 목록 · 판독본 넷 → P2-B 답 → 고치기(호출 0) 0장 · 1장 · 2장 2 → P2-C 입력 확인에서 멈춤(연애 P1 공감 mild 검수 전, 호출 0) → P2-C 답 → 검수 반영(호출 0) → P2-C K1nm × P1 B 1권($0.3846, 차단 C24 1건 — 검사 오탐) → 연애 P1 안 부름 | 2b72d289 · 789f969f · d0669b94 · 92e2eab9 · f1e46836 · 17523258 · 6f558a44 · (보고 커밋) | P2-A `P2-A.md` · P2-B `P2-B.md` · P2-C `P2-C.md` · 입력 확인 `P2-C/input.md` · 검수 `P2-review-list.md` |
+| P-2 남은 경우 | 판독본(호출 0) 경우 21권 · 궁합 7유형 표 · 연인 밖 궁합 「사랑」 영역 말 뺌 → P2-A 답 → P2-B(호출 0) 답 2 · 3 · 4 · 5 · 8 · 검수 목록 · 판독본 넷 → P2-B 답 → 고치기(호출 0) 0장 · 1장 · 2장 2 → P2-C 입력 확인에서 멈춤(연애 P1 공감 mild 검수 전, 호출 0) → P2-C 답 → 검수 반영(호출 0) → P2-C K1nm × P1 B 1권($0.3846, 차단 C24 1건 — 검사 오탐) → 연애 P1 안 부름 → P2-C2 고침 → P2-D 연애 P1 1권($0.6750, 차단 0) → P2-D 답(연애 P1 PASS) → P2-E 고침(호출 0) | 2b72d289 · 789f969f · d0669b94 · 92e2eab9 · f1e46836 · 17523258 · 6f558a44 · 7bdfc515 · 03ef581e · aa6f22c9 | P2-A `P2-A.md` · P2-B `P2-B.md` · P2-C `P2-C.md` · 입력 확인 `P2-C/input.md` · 검수 `P2-review-list.md` |
+| P-3 저장 · 발행 연결 | 설계안(코드 0) — 「P3-설계」에서 멈춤, 답 기다림(질문 8) | (이 커밋) | `~/Desktop/gyeol-review/paid-01/P3-design.md` |
 
 ## P0에서 알아낸 것 (P1 출발점)
 
@@ -219,9 +220,19 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 연애 P1: $0.6750 · 8,970자 · 438초 · 후보 6(C6 1 「'등산 모임 언니'」 가족 말 · C1 3 · C23 1 · C11 1) · 차단 0. 원고 본문 1인칭 2문장(7장 b1 MBTI 강점 · 11장 z5 v5 자미 자녀궁 — 측정 밖 카드 글).
 - 검증: paid 312 통과(새 p2dFixes 17) · tsc 0 · lint 0 · typecheck:all 25 · 전체 8파일 14건(기준선 그대로).
 
+### 2026-12-03 P2-D 답 → P2-E 고침(호출 0) → P-3 설계안 → 「P3-설계」에서 멈춤
+- 1장 1: 작가 입력 전부의 따옴표 밖 1인칭 → 「당신」(상대 카드 「○○님」) — `textChecks.firstToSecond`(prompt `cl.who` · `cl.fp` 카드 이름 · `judgementFor` · 장 질문 · notes는 「」 안까지). 이름표(`FP_KEEP`) · 「」 안 대사 · 「나다 · 내다」 꼴은 그대로. 남은 4줄 TEXT_FIXES(년살 1 · 명궁 「나 칸」 3). 우리 글 「내 결」 → 「측정 결」 · 질문 4 · 계산 유형 note · 명궁 「자기 자신」 · 행동 차원 양끝 말 4(`assemble.DIM_POLE_FIXES`). C37(후보) 원고 지문 「내 · 내가 · 나를 · 나에게」.
+- 1장 2: C6 따옴표 안 별명 제외. 1장 3: 「~면 ~면」 16줄 중 5줄(궁합 장면 3 · 자미 2). R1: 거리 ↔ 독립성 대응표(HELD 2). R2: C33 「갈리는 지점 · 모순이 아니라」 2번 + 지침. R3: 출처 = fusion 규칙 장면 → 지침 「측정 숫자에는 그 면의 문항 · 답 근거만」. 작가 지침 v13.
+- 숫자: 작가 입력 1인칭 277권 7,560곳 · 760글 → 56곳 · 30글(모두 「」 안 또는 「나다」 꼴, 따옴표 밖 0). 다시 검사 31권: C37 0 → 216(옛 원고) · C6 55 → 54 · C33 8 → 18 · 차단 45 → 45 · 후보 885 → 1,110. 판정: P1 dim:independence 갈림 → dist 갈림(측정 + 자미 ↔ 명리), P2 dist 일치 새로, P4 dist 단독 새로. 궁합 동료 · 친구 상담 장 순서 바뀜(R1 곁효과).
+- 검수 전 키 새로 2: `bank:facets.dist.agree.low[0]`(P1 계열) · `.high[0]`(P2 계열) — 답 전에는 이름 · 근거 줄만.
+- 검증: paid 324 통과(새 p2eFixes 12) · tsc 0 · lint 0 · typecheck:all 25 · 전체 8파일 14건(기준선 그대로).
+- 도구: `tools/paid/p2e-first-person.ts <기준일> <out> --n 40 <명세…>`(작가 입력 · 지식 DB 1인칭) · `tools/paid/judge-snap.ts <out> <기준일> <명세…>`. 전후 원본 `~/Desktop/gyeol-review/paid-01/P2-E/`.
+- P-3 설계안 `~/Desktop/gyeol-review/paid-01/P3-design.md`: 감독(30분 · 재시도 · 비용 상한 · 환불)은 그대로, 빌드 함수만 `GenerationEnv.build`로 바꿔 끼움(`paid/publish.buildPaidV1Snapshot`). 주문 묶음 `bookGeneration.version = "paid-v1"` + `inputSnapshot.paidV1`, 상품 목록 `PAID_V1_PRODUCTS`(코드 상수, 빈 배열). 발행은 `paid_report_snapshots.snapshot_json` productVersion "paid-v1". 마이그레이션 1개(`paid_partner_invites` + `report_access_by_version` v5 · paid-v1 기한 없음). 측정은 `mirror_snapshots` id만 주문에.
+
 ## 남은 것
 - **유료 완성 순서: `~/Desktop/gyeol-review/paid-01/PAID-PLAN.md`**(P-1 본문 마감 → P-2 남은 경우 → P-3 저장 · 발행 → P-4 화면 · U1 → P-5 약관 → P-6 서비스 상태 시험 → U2 → P-7 출시). 다음 단계는 이 표를 따른다.
-- P2-D 답 기다림(P-2): 연애 P1 1권 끝($0.6750, 차단 0). 보고 `~/Desktop/gyeol-review/paid-01/P2-D.md` 질문 1~4: ① 측정 밖 1인칭(입력 38곳 · 원고 2문장 · 장 제목 6 · 코드 표 이름표)의 범위 ② C6 「'등산 모임 언니'」 가족 말 ③ Q3 나머지 16줄 ④ 다음 회차 범위(c4 남은 $0.9404).
+- **P3-설계 답 기다림(P-3):** `~/Desktop/gyeol-review/paid-01/P3-design.md` 질문 1~8: ① R1 검수 키 2 ② R1 곁효과(궁합 상담 장 순서) ③ 운영 차단 갈래 처리(기계 삭제 / 수리 1회) ④ 끊김 이어 쓰기 ⑤ 입력 검사 걸림 → 환불 ⑥ 만 19세 ⑦ P-3 동안 측정 표(mirror_core.sql 로컬만) ⑧ 이용권 책 paid-v1 여부. 코드는 답 뒤 P3-1부터.
+- (끝) P2-D 답: 위 「2026-12-03 P2-D 답 → P2-E 고침 → P-3 설계안」.
 - (끝) 검수 · P2-B 답: 위 「2026-12-03 P2-B 답 → 고치기 → P2-C 입력 확인에서 멈춤」.
 - (끝) P2-C 답: 위 「2026-12-03 P2-C 답 → 검수 반영 → P2-C 1권 · 차단 C24로 멈춤」.
 - (끝) P2-C2 답: 위 「2026-12-03 P2-C2 답 → 고치기 → 판독본 → P2-D 1권(연애 P1)」.
@@ -279,3 +290,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P-2 P2-C c4 (범위 paid-v1) | $0.3846 (궁합 부모-자녀 K1nm × P1 B — 생각 $0.2677, 연애 P1 안 부름 · 차단 C24) · 새 충전 뒤 누적 $5.8652 | $12.1688 | 단계 $2.00 · 전체 $25 |
 | P-2 P2-D 고치기 · 판독본 · 입력 확인 (호출 0) | $0 · 새 충전 뒤 누적 $5.8652 | $12.1688 | — |
 | P-2 P2-D c4 (범위 paid-v1) | $0.6750 (연애 P1 — 생각 $0.5048, 차단 0) · c4 회차 $1.0596 · 새 충전 뒤 누적 $6.5402 | $12.8438 | 단계 $2.00(남은 $0.9404) · 전체 $25 |
+| P-2 P2-E 고침 · P-3 설계 (호출 0) | $0 · c4 닫음($1.0596 / $2.00) · 새 충전 뒤 누적 $6.5402 | $12.8438 | — |
