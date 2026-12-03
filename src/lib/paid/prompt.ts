@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 import type { PersonMaterial } from "./assemble";
 import { AREA_NAME, LENS_NAME, type PaidCard } from "./cards/types";
-import { CONTRA_TAG, carefulTopics, contraCards, firmJudgements, strongSelf, type ChapterPlan } from "./edit";
+import { CONTRA_TAG, carefulTopics, contraCards, firmJudgements, SCENE_NO_REPEAT, strongSelf, type ChapterPlan } from "./edit";
 import { contraHit, dropContra, firmContra, firstToSecond, SENTENCE_SPLIT, toSecondPerson } from "./textChecks";
 import type { Judgement } from "./judge";
 import { inputMbti } from "./people";
@@ -210,8 +210,14 @@ function consultJudgement(j: Judgement): WCard {
   return { id: j.id, kind: KIND_KO[j.kind], topic: j.axisName, ...(j.kind === "agree" || j.kind === "solo" ? { side: j.poleText[poles[0] ?? "+"] } : { sides: poles.map(p => j.poleText[p]) }), note: CONSULT_NOTE };
 }
 
+/**
+ * P3-7a 답 2 (다)(2026-12-03): v14 판 작가 입력에서만 장 notes의 「첫 장면 장소: X — 다른 장의 장면 · 대사 · 비유 명사를 다시 쓰지 않는다.」를 「첫 장면 장소: X.」로 줄인다.
+ * 계획(plan) · 여는 꼴 · 장소 배정은 그대로라 v13 입력 · 해시는 바뀌지 않는다.
+ */
+export const guideNote = (note: string, guide: PaidGuide): string => (guide === "v14" && note.endsWith(SCENE_NO_REPEAT) ? `${note.slice(0, -SCENE_NO_REPEAT.length)}.` : note);
 export type WriterInput = { readonly system: string; readonly user: string; readonly hash: string; readonly payload: unknown; /** 지침 판(paid-writer-v13 · v14). 없으면 v13. */ readonly version?: string; /** F2로 뺀 문장(카드 · 칸 · 확실한 결 · 문장). */ readonly dropped: readonly { readonly where: string; readonly topic: string; readonly text: string }[] };
 export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[], opts: { readonly useDraft: boolean; readonly addendum?: string; readonly extra?: Readonly<Record<string, unknown>>; /** 지침 판 — 기본 v13. */ readonly guide?: PaidGuide }): WriterInput {
+  const guide = opts.guide ?? "v13";
   const cardById = new Map(m.cards.map(c => [c.id, c]));
   const jById = new Map(m.judgements.map(j => [j.id, j]));
   const axisName = (axis: string) => m.judgements.find(j => j.axis === axis)?.axisName ?? axis;
@@ -237,14 +243,14 @@ export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[]
     careful: careful.map(t => ({ topic: t.topic, why: t.why })),
     chapters: plan.map(ch => ({
       // P2-D 답 1장 1: 장 질문 · notes(「같은 십성 … 피할 문장」은 카드 글을 그대로 옮긴다 — 카드와 같게 바꾼다)도 1인칭 → 「당신」. 장 제목은 상품 이름이라 그대로.
-      n: ch.n, title: ch.title, questions: ch.questions.map(q => firstToSecond(q)), ...(ch.notes.length ? { notes: ch.notes.map(x => firstToSecond(x, "당신", false)) } : {}),
+      n: ch.n, title: ch.title, questions: ch.questions.map(q => firstToSecond(q)), ...(ch.notes.length ? { notes: ch.notes.map(x => firstToSecond(guideNote(x, guide), "당신", false)) } : {}),
       cards: ch.parts.map(p => { const c = cardById.get(p.card)!; return cardFor(c, p, opts.useDraft, axisName, notFor(c.id), carefulFor(c), cl); }),
       judgements: ch.judgements.map(id => (ch.id.startsWith("consult-") ? consultJudgement(jById.get(id)!) : judgementFor(jById.get(id)!))),
     })),
   };
   const full = opts.extra ? { ...payload, ...opts.extra } : payload;
   const user = JSON.stringify(full);
-  const g = PAID_GUIDES[opts.guide ?? "v13"];
+  const g = PAID_GUIDES[guide];
   const system = opts.addendum ? `${g.system}\n${opts.addendum}` : g.system;
   const hash = createHash("sha256").update(`${g.version}\n${system}\n${user}`).digest("hex").slice(0, 32);
   return { system, user, hash, payload: full, version: g.version, dropped: [...new Map(dropped.map(d => [`${d.where}|${d.text}`, d])).values()] };

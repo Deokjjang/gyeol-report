@@ -14,8 +14,10 @@ export type StreamState = {
   blocks: Record<string, { n: number; chars: number }>;
   blockTypes: Record<number, string>;
   thinkingTokens?: number;
+  /** P3-7b: 생각 블록 글(display summarized일 때만 — omitted면 빈 글자). 메모리에만 두고 결과 thinkingText로 넘긴다(저장은 부르는 쪽). */
+  thinking: string;
 };
-export const newStreamState = (): StreamState => ({ text: "", usage: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, cacheWriteTokens: 0 }, finish: null, error: null, requestId: null, stop: null, blocks: {}, blockTypes: {} });
+export const newStreamState = (): StreamState => ({ text: "", usage: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, cacheWriteTokens: 0 }, finish: null, error: null, requestId: null, stop: null, blocks: {}, blockTypes: {}, thinking: "" });
 const countBlock = (state: StreamState, type: string, chars = 0, opened = false) => {
   const b = (state.blocks[type] ??= { n: 0, chars: 0 });
   if (opened) b.n += 1;
@@ -82,7 +84,9 @@ export const anthropicDriver: ProviderDriver = {
     const base = MODEL_OPTIONS[input.model] ?? {};
     // paid v1: 호출별 설정(객체)이면 그 생각 · effort로(운영 기본값은 그대로).
     const effort = input.thinking === "adaptive-low" ? "low" : typeof input.thinking === "object" ? input.thinking.effort : null;
-    const opts: Record<string, unknown> = effort ? { ...base, thinking: { type: "adaptive" }, output_config: { ...((base.output_config as Record<string, unknown> | undefined) ?? {}), effort } } : base;
+    // P3-7a 답 3: 생각 표시(summarized)는 호출별 설정에 있을 때만 보낸다 — 없으면 요청 모양이 전과 같다.
+    const display = typeof input.thinking === "object" ? input.thinking.display : undefined;
+    const opts: Record<string, unknown> = effort ? { ...base, thinking: { type: "adaptive", ...(display ? { display } : {}) }, output_config: { ...((base.output_config as Record<string, unknown> | undefined) ?? {}), effort } } : base;
     return {
       model: input.model,
       max_tokens: input.maxOutputTokens,
@@ -118,8 +122,10 @@ export const anthropicDriver: ProviderDriver = {
         countBlock(state, "text", data.delta.text.length);
         onText(data.delta.text);
       } else if (data.delta && data.delta.type !== "signature_delta") {
-        // thinking_delta(omitted면 빈 글자)·input_json_delta 등: 원고가 아니다. 글자 수만 센다(내용은 버린다).
+        // thinking_delta(omitted면 빈 글자)·input_json_delta 등: 원고가 아니다. 글자 수를 센다.
+        // P3-7b: thinking_delta 글(summarized 요약)만 state.thinking에 모은다(결과 thinkingText — 저장은 부르는 쪽). 나머지 내용은 버린다.
         const t = [data.delta.thinking, data.delta.text, data.delta.partial_json].find(x => typeof x === "string") as string | undefined;
+        if (data.delta.type === "thinking_delta" && typeof data.delta.thinking === "string") state.thinking += data.delta.thinking;
         countBlock(state, (typeof data.index === "number" ? state.blockTypes[data.index] : undefined) ?? String(data.delta.type ?? "unknown").replace(/_delta$/, "").slice(0, 40), t?.length ?? 0);
       }
     } else if (type === "message_delta") {

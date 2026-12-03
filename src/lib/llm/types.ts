@@ -56,7 +56,15 @@ export type StreamCompletionInput = {
  * paid v1(S1 결정 10, 2026-11-30): 호출별 생각 설정. 운영 MODEL_OPTIONS(모델별 기본)는 그대로 두고 이 호출만 바꾼다(Anthropic만).
  * 예: C4 = { type: "adaptive", effort: "high" }. 원문 키(rawKey)에 들어간다(thinkingKey).
  */
-export type LlmThinkingSetting = { readonly type: "adaptive"; readonly effort: "low" | "medium" | "high" };
+export type LlmThinkingSetting = {
+  readonly type: "adaptive";
+  readonly effort: "low" | "medium" | "high";
+  /**
+   * P3-7a 답 3(2026-12-03): 생각 표시. 생략하면 모델 기본(Sonnet 5.5는 omitted — 생각 글 0자). "summarized"면 생각 요약 글이 온다(비용 · 생각량은 같고 보이는 것만 바뀜).
+   * 개발 시험(7b · 7c) 전용 — 운영 기본값은 P-6 전에 정한다. 원문 키(thinkingKey)에 들어간다.
+   */
+  readonly display?: "summarized";
+};
 
 /**
  * HOTFIX-W1 1부: 호출 한 번의 관측 기록(원고·생각 내용 없이 크기만). book_generation_runs.calls·Book meta에 그대로 남는다.
@@ -67,7 +75,7 @@ export type LlmThinkingSetting = { readonly type: "adaptive"; readonly effort: "
  */
 export type LlmObserved = {
   readonly stop: string | null;
-  readonly sent: { readonly maxTokens: number; readonly thinking: string | null; readonly effort: string | null };
+  readonly sent: { readonly maxTokens: number; readonly thinking: string | null; readonly effort: string | null; readonly display?: string };
   readonly blocks: Readonly<Record<string, { readonly n: number; readonly chars: number }>>;
   readonly firstTextMs: number | null;
   readonly thinkingTokens?: number;
@@ -84,4 +92,9 @@ export type StreamCompletionResult = {
   readonly error?: LlmError;
   /** HOTFIX-W1 1부 관측(드라이버가 채운다. 시험 주입 stream은 없을 수 있다). */
   readonly observed?: LlmObserved;
+  /**
+   * P3-7b: 생각 블록 글(thinking.display "summarized"일 때만 글이 온다 — omitted면 0자라 이 칸이 없다).
+   * 저장은 부르는 쪽이 정한다: 개발 시험 도구(tools/paid/run.ts)만 개발 책 json에 남기고, 운영(발행 · 원장 · Book)은 쓰지 않는다.
+   */
+  readonly thinkingText?: string;
 };

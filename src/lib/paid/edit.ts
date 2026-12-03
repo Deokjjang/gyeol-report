@@ -242,6 +242,11 @@ export const TIME_OPENERS: Readonly<Record<string, string>> = {
   장면부터: "첫 문장이 바로 장면(「~사람이/상황이 있어요」 틀 없이). 장면은 「~하는 날이 와요」처럼 가능성으로 쓰고, 앞날의 장면을 사실로 못 박지 않는다(「정리한 사람은 당신이에요」처럼 쓰지 않는다)",
   계절부터: "첫 문장이 {u}의 그림 한 문장(그 뒤로는 그림을 더 쓰지 않는다)",
 };
+/**
+ * 첫 장면 장소 줄 끝에 붙는 장 넘나드는 금지(S5-B F4). v13 입력에는 그대로 간다.
+ * P3-7a 답 2 (다)(2026-12-03): v14 지침 판에서만 작가 입력에서 뺀다(prompt.ts guideNote) — 장소 · 여는 꼴 배정은 그대로, 대신 v14 「같은 표현 · 같은 여는 꼴을 되풀이하지 않는다」 한 줄 + C11 · C23이 맡는다.
+ */
+export const SCENE_NO_REPEAT = " — 다른 장의 장면 · 대사 · 비유 명사를 다시 쓰지 않는다.";
 /** places: 이 책에서 쓸 장소(P2-A 답 3 — 궁합은 관계 유형에 맞는 장소만, products/compat.ts COMPAT_PLACES). 기본은 8곳 모두. */
 export function withScenePlaces(plan: readonly ChapterPlan[], places: readonly string[] = SCENE_PLACES): ChapterPlan[] {
   const used = new Map<string, number>(), opened = new Map<string, number>(), openedT = new Map<string, number>();
@@ -258,7 +263,7 @@ export function withScenePlaces(plan: readonly ChapterPlan[], places: readonly s
       const openLine = `여는 꼴: ${opener} — ${TIME_OPENERS[opener].replaceAll("{u}", u)}.`;
       if (opener !== "장면부터" || !tag) return { ...ch, notes: [...ch.notes, openLine, `첫 장면 없이 시작한다(장면은 「해 볼 것」 안에서만).`] };
       used.set(tag, (used.get(tag) ?? 0) + 1); prev = tag;
-      return { ...ch, notes: [...ch.notes, openLine, `첫 장면 장소: ${tag} — 다른 장의 장면 · 대사 · 비유 명사를 다시 쓰지 않는다.`] };
+      return { ...ch, notes: [...ch.notes, openLine, `첫 장면 장소: ${tag}${SCENE_NO_REPEAT}`] };
     }
     // 장소부터 본다: 장소가 다 찼으면 「장면부터」를 고르지 않는다(달 · 해 장과 같은 규칙). 장소 3곳뿐인 궁합 유형(P2-A 답 3)에서 「장면부터」와 「첫 장면 없이」가 한 장에 같이 붙던 것을 막는다.
     const tag = [...(PLACE_PREF[ch.id] ?? []), ...places].find(t => places.includes(t) && (used.get(t) ?? 0) < SCENE_PLACE_MAX && t !== prev);
@@ -268,6 +273,6 @@ export function withScenePlaces(plan: readonly ChapterPlan[], places: readonly s
     const openLine = `여는 꼴: ${opener} — ${OPENERS[opener]}.`;
     if (!tag) return { ...ch, notes: [...ch.notes, openLine, "첫 장면 없이 시작한다(장소가 다 찼다)."] };
     used.set(tag, (used.get(tag) ?? 0) + 1); prev = tag;
-    return { ...ch, notes: [...ch.notes, openLine, `첫 장면 장소: ${tag} — 다른 장의 장면 · 대사 · 비유 명사를 다시 쓰지 않는다.`] };
+    return { ...ch, notes: [...ch.notes, openLine, `첫 장면 장소: ${tag}${SCENE_NO_REPEAT}`] };
   });
 }

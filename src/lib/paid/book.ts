@@ -22,7 +22,7 @@ export const SETTINGS: Readonly<Record<"A" | "C4", WriterSetting>> = {
   // effort는 6종 모두 high로 굳힘(S5-E 답 0장 · 1, 2026-12-03 — e1 medium은 종합에서 지침이 본문에 샜고 세운이 얇아졌다. 원가 차이 권당 $0.12~0.17).
   C4: { name: "C4", model: "claude-sonnet-5-5", thinking: "adaptive", effort: "high", maxTokens: 80_000 },
 };
-export type WriterRun = { readonly text: string; readonly finish: string; readonly usage: { readonly inputTokens: number; readonly cachedInputTokens: number; readonly outputTokens: number }; readonly thinkingTokens?: number; readonly costUsd: number; readonly ms: number; readonly firstTextMs: number | null; readonly requestId: string | null; readonly stop?: string | null; readonly sent?: unknown };
+export type WriterRun = { readonly text: string; readonly finish: string; readonly usage: { readonly inputTokens: number; readonly cachedInputTokens: number; readonly outputTokens: number }; readonly thinkingTokens?: number; readonly costUsd: number; readonly ms: number; readonly firstTextMs: number | null; readonly requestId: string | null; readonly stop?: string | null; readonly sent?: unknown; /** P3-7b: 생각 요약 글(thinking.display summarized로 부른 개발 시험만 — 운영 Book에는 없다). */ readonly thinkingSummary?: string };
 
 /** P5(S5-B 답 2): product · title · facts(상품 사실 표 — 결과지 뒤에 그린다)는 상품 책만. 없으면 종합. */
 export function buildBook(a: { bookId: string; round: string; m: PersonMaterial; plan: readonly ChapterPlan[]; input: WriterInput; setting: WriterSetting; run: WriterRun; check: CheckResult; codeSha: string; useDraft: boolean; product?: string; title?: string; facts?: readonly string[] }) {
@@ -37,12 +37,12 @@ export function buildBook(a: { bookId: string; round: string; m: PersonMaterial;
     versions: { ...m.versions, crosswalk: CROSSWALK_VERSION, prompt: PAID_WRITER_PROMPT_VERSION, code: a.codeSha, useDraft: a.useDraft },
     ...(m.partner ? { partner: { id: m.partner.person.id, callName: m.partner.person.callName, gender: m.partner.person.gender, mbti: inputMbti(m.partner.person), measured: Boolean(m.partner.person.snapshot) } } : {}),
     cards: m.cards, judgements: m.judgements, plan: a.plan, ...(a.facts?.length ? { facts: a.facts } : {}), ...(a.input.dropped.length ? { dropped: a.input.dropped } : {}),
-    writer: a.setting, prompt: { inputHash: a.input.hash, systemChars: a.input.system.length, userChars: a.input.user.length },
+    writer: a.setting, prompt: { inputHash: a.input.hash, systemChars: a.input.system.length, userChars: a.input.user.length, ...(a.input.version ? { version: a.input.version } : {}) },
     usage: { inputTokens: a.run.usage.inputTokens, cachedInputTokens: a.run.usage.cachedInputTokens, outputTokens: a.run.usage.outputTokens, thinkingTokens: a.run.thinkingTokens ?? null, costUsd: a.run.costUsd, totalMs: a.run.ms, firstTextMs: a.run.firstTextMs, finish: a.run.finish, stop: a.run.stop ?? null, requestId: a.run.requestId, sent: a.run.sent ?? null },
-    raw: a.run.text, check: a.check,
+    raw: a.run.text, ...(a.run.thinkingSummary ? { thinkingSummary: a.run.thinkingSummary } : {}), check: a.check,
   };
   const sheet = resultSheet(m).markdown;
-  const md = [`# ${a.bookId} — ${a.title ?? `종합 · ${m.person.id} ${m.person.callName}`} · 작가 ${a.setting.name}`, "",
+  const md = [`# ${a.bookId} — ${a.title ?? `종합 · ${m.person.id} ${m.person.callName}`} · 작가 ${a.setting.name}${a.input.version && a.input.version !== "paid-writer-v13" ? ` · 지침 ${a.input.version}` : ""}${a.run.thinkingSummary ? " · 생각 요약 받음(json thinkingSummary)" : ""}`, "",
     `- 본문 ${a.check.style.total as number}자 · 비용 $${a.run.costUsd.toFixed(4)} · ${Math.round(a.run.ms / 1000)}초 · 끝 ${a.run.finish} · 검사 후보 ${a.check.blocking}(${Object.entries(a.check.byId).map(([k, v]) => `${k} ${v}`).join(" · ") || "없음"})`, "", "---", "",
     ...sheet, ...(a.facts?.length ? ["### 상품 사실 표 (코드)", "", ...a.facts, ""] : []), "---", "", readableText(a.run.text).trim(), ""].join("\n");
   return { json, md };

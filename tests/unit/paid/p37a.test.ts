@@ -6,6 +6,7 @@ import type { StreamCompletionInput, StreamCompletionResult } from "@/lib/llm";
 import { estimateTokens } from "@/lib/brief/size";
 import { judgeBuild } from "@/lib/ops/generation/policy";
 import { normalizePaidV1Input, paidPeopleOf } from "@/lib/paid/order/input";
+import { SCENE_NO_REPEAT } from "@/lib/paid/edit";
 import { findPerson, PLACE_LA, PLACE_SEOUL } from "@/lib/paid/people";
 import { buildProductBook, parseProductSpec } from "@/lib/paid/products/books";
 import { buildContinuationInput, buildWriterInput, PAID_GUIDES, PAID_WRITER_PROMPT_VERSION, PAID_WRITER_PROMPT_VERSION_V14, PAID_WRITER_SYSTEM, PAID_WRITER_SYSTEM_V14 } from "@/lib/paid/prompt";
@@ -51,10 +52,10 @@ describe("B · v14 지침(만들기만 — 기본 v13)", () => {
       "입력에 없는 생활을 전제하지 않는다", "\"## N. 제목\"", "### 소제목", "「{callName}님」", "절(### 소제목) 하나에는 판정 하나만", "[결론]", "selfReportOnly", "quiet", "linkNote", "timeKnown", "가정으로", "firm", "careful",
       "내부 말", "합을 무조건 좋게", "장을 여는 꼴과 첫 장면 장소는 장 notes대로", "판정에 없는 시선끼리의 관계는 쓰지 않는다", "「~수 있어요」 없이 그대로 말한다"]) expect(PAID_WRITER_SYSTEM_V14).toContain(keep);
   });
-  it("guide: v14를 준 호출만 v14 — 재료 · 사용자 입력은 같고 지침 · 해시 · 판 이름만 다르다", () => {
+  it("guide: v14를 준 호출만 v14 — 재료 · 계획은 같고, 사용자 입력은 notes (다) 한 구절만(P3-7a 답 2) · 지침 · 해시 · 판 이름이 다르다", () => {
     for (const spec of ["comprehensive:P1", "career:P1", "love:P1", "compat-love:P1:P2:A"]) {
       const a = buildProductBook(parseProductSpec(spec), AS_OF, kv, dims), b = buildProductBook(parseProductSpec(spec), AS_OF, kv, dims, undefined, "v14");
-      expect(b.input.user).toBe(a.input.user);
+      expect(b.input.user).toBe(a.input.user.replaceAll(SCENE_NO_REPEAT, "."));
       expect(b.plan).toEqual(a.plan);
       expect(b.input.hash).not.toBe(a.input.hash);
       expect([a.input.version, b.input.version]).toEqual(["paid-writer-v13", "paid-writer-v14"]);
@@ -75,7 +76,7 @@ describe("B · v14 지침(만들기만 — 기본 v13)", () => {
       for (const keep of ["합은 좋고 충은 나쁘다고 쓰지 않고", "| 자리 | 뜻 |", "누구에게나 맞는 생활 팁은 쓰지 않는다", "가능성으로 쓴다", "겹치는 십성이 이"]) expect(addB).toContain(keep);
       expect(addB).not.toContain("앞달과 견주는");
       expect(addB).not.toContain("앞 해와 견주는");
-      expect(b.input.user).toBe(a.input.user);
+      expect(b.input.user).toBe(a.input.user.replaceAll(SCENE_NO_REPEAT, "."));
     }
   });
   it("이어 쓰기 입력도 v14 지침 · 판 이름을 잇는다", () => {

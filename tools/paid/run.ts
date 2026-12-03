@@ -3,6 +3,8 @@
  *   NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round r1 --budget 3 --book P1:A --book P2:A … [--use-draft] [--dry] [--effort medium]
  * --effort low|medium|high: C4 작가의 effort만 바꾼다(모델 · 출력 한도는 그대로 — S5-C3 답 3장 E). 원문 키에 effort가 들어가 high 책과 겹치지 않는다.
  *   기본값은 6종 모두 high(book.ts SETTINGS.C4 — S5-E 답 0장 · 1: medium은 종합에서 지침이 본문에 샜다). --effort는 비교 시험 전용이다.
+ * --guide v13|v14: 작가 지침 판(기본 v13 — 운영 기본값과 같다). v14는 P3 답 2 · 2장 B + P3-7a 답 2 (다)(notes 장 넘나드는 금지 뺌). 원문 키 · 해시가 판마다 다르다.
+ * --thinking-display summarized: C4 생각 요약 글을 받는다(P3-7a 답 3 — 7b · 7c 전용, 비용 같음). 원문 키에 들어가고, 요약 글은 책 json thinkingSummary에만 남는다.
  * --dry: 가짜 작가(호출 0, 장마다 받은 id를 그대로 인용하는 문단)로 편집 · 프롬프트 · 검사 · 저장 흐름만 시험한다(원장은 LLM_CACHE_DIR 임시).
  * 저장: .cache/paid/books/<round>-<인물>-<설정>.json · ~/Desktop/gyeol-review/paid-01/<round>/<인물>-<설정>.md · .raw.json · LOG.md 한 줄.
  * 회차 상한(S2 결정 6): r1 $3.00 · 그 뒤 회차 $1.50(종합) · ROUND_CAP. 범위 paid-v1 전체 $25(B0 범위와 따로 · 합계는 PROGRESS에).
@@ -20,15 +22,15 @@ import { assemblePerson, type PersonMaterial } from "../../src/lib/paid/assemble
 import { buildBook, SETTINGS, type WriterRun, type WriterSetting } from "../../src/lib/paid/book";
 import { BLOCKING_IDS, checkBook } from "../../src/lib/paid/check";
 import { planComprehensive, type ChapterPlan } from "../../src/lib/paid/edit";
-import { buildWriterInput, PAYLOAD_DIRECTIVES, type WriterInput } from "../../src/lib/paid/prompt";
+import { buildWriterInput, PAYLOAD_DIRECTIVES, type PaidGuide, type WriterInput } from "../../src/lib/paid/prompt";
 import { buildProductBook, parseProductSpec, type ProductSpec } from "../../src/lib/paid/products/books";
 import { firmContra, guidanceSources, inputChecks } from "../../src/lib/paid/textChecks";
 import { STANDARD_PEOPLE } from "../../src/lib/paid/people";
 import { loadKnowledge } from "../../src/lib/brief/knowledge";
 
 const SCOPE = "paid-v1", SCOPE_CAP = 25;
-/** r3(S4-r2 답, 2026-11-30): C4 4권(P1~P4) 상한 $2.50. r4(S4-r3 답): C4 2권(P2 · P4) 상한 $2.00. r5(S5-A 답 · 3장 B, 2026-12-02): 종합 C4 P4 1권 상한 $0.87. c1(S5-B 답 · 3장 C): P5 상품 5권(products/books.ts C_STAGE) 상한 $5.39. c2(S5-C 답): 세운 P2 2027 · 대운 P4 · 궁합 love P2 받음 상한 $3.48. c3(S5-C2 답 4장): 세운 P2 2027 · 대운 P4 상한 $1.40. e1(S5-C3 답 3장 · E 원가 시험): 종합 P4 → 세운 P2 2027, effort medium, 상한 $1.60. c4(P2-A 답 1 · P2-B 답 3장 4 = P2-C): 궁합 부모-자녀 K1nm×P1 B → 연애 P1, 상한 $2.00. */
-export const ROUND_CAP: Readonly<Record<string, number>> = { r1: 3.0, r3: 2.5, r4: 2.0, r5: 0.87, c1: 5.39, c2: 3.48, c3: 1.4, e1: 1.6, c4: 2.0 };
+/** r3(S4-r2 답, 2026-11-30): C4 4권(P1~P4) 상한 $2.50. r4(S4-r3 답): C4 2권(P2 · P4) 상한 $2.00. r5(S5-A 답 · 3장 B, 2026-12-02): 종합 C4 P4 1권 상한 $0.87. c1(S5-B 답 · 3장 C): P5 상품 5권(products/books.ts C_STAGE) 상한 $5.39. c2(S5-C 답): 세운 P2 2027 · 대운 P4 · 궁합 love P2 받음 상한 $3.48. c3(S5-C2 답 4장): 세운 P2 2027 · 대운 P4 상한 $1.40. e1(S5-C3 답 3장 · E 원가 시험): 종합 P4 → 세운 P2 2027, effort medium, 상한 $1.60. c4(P2-A 답 1 · P2-B 답 3장 4 = P2-C): 궁합 부모-자녀 K1nm×P1 B → 연애 P1, 상한 $2.00. r6(P3 답 2 · 3장 P3-7b + P3-7a 답 2장): 종합 C4 P1 1권 · v14 · summarized, 끊지 않음, 상한 $1.00. */
+export const ROUND_CAP: Readonly<Record<string, number>> = { r1: 3.0, r3: 2.5, r4: 2.0, r5: 0.87, c1: 5.39, c2: 3.48, c3: 1.4, e1: 1.6, c4: 2.0, r6: 1.0 };
 export const ROUND_CAP_DEFAULT = 1.5;
 /** r2(덕짱 S4 답 6, 2026-11-30): 첫 호출을 08:25 KST 전에 시작하면 $3.50(A 4권 + C4 P1~P4), 그 뒤면 $1.50(A 4권 + C4 P2만). 상한 · 구성은 시작 시각으로 코드가 정한다. */
 export function roundRule(round: string, now = new Date()): { cap: number; allowed: ((id: string, setting: string) => boolean) | null } {
@@ -40,6 +42,11 @@ export function roundRule(round: string, now = new Date()): { cap: number; allow
 const todayKst = () => new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
 const OUT = join(homedir(), "Desktop", "gyeol-review", "paid-01");
 
+/** C4 작가 요청(설정 effort가 있으면 호출별 생각 설정 — 표시 summarized는 --thinking-display일 때만). */
+export function writerRequest(setting: WriterSetting, input: WriterInput, display: "summarized" | null = null): StreamCompletionInput {
+  return { provider: "anthropic", model: setting.model, system: input.system, user: input.user, maxOutputTokens: setting.maxTokens, timeoutMs: 1_200_000, cacheSystem: false,
+    ...(setting.effort ? { thinking: { type: "adaptive", effort: setting.effort as "high", ...(display ? { display } : {}) } } : {}) };
+}
 /** 가짜 작가: 장마다 질문 수만큼 문단, 문단마다 그 장 id를 인용(검사 흐름 시험용). */
 export function mockManuscript(plan: readonly ChapterPlan[]): string {
   return plan.map(ch => {
@@ -63,6 +70,11 @@ async function main() {
   const effort = argv.includes("--effort") ? argv[argv.indexOf("--effort") + 1] : null;
   if (effort !== null && !["low", "medium", "high"].includes(effort)) { console.error("--effort low|medium|high"); process.exit(2); }
   const withEffort = (st: WriterSetting): WriterSetting => (effort && st.name === "C4" ? { ...st, effort } : st);
+  const guide = (argv.includes("--guide") ? argv[argv.indexOf("--guide") + 1] : "v13") as PaidGuide;
+  if (guide !== "v13" && guide !== "v14") { console.error("--guide v13|v14"); process.exit(2); }
+  const display = argv.includes("--thinking-display") ? argv[argv.indexOf("--thinking-display") + 1] : null;
+  if (display !== null && display !== "summarized") { console.error("--thinking-display summarized"); process.exit(2); }
+  const tag = `${guide !== "v13" ? ` · 지침 ${guide}` : ""}${display ? ` · 생각 ${display}` : ""}`;
   // --c4-max N: C4 출력 상한만 바꾼다(기록에 남음). 부르기 전 최악 비용(출력 상한 기준)이 회차 상한 안에 들게 할 때만 쓴다.
   const c4Max = argv.includes("--c4-max") ? Number(argv[argv.indexOf("--c4-max") + 1]) : null;
   if (c4Max !== null && !(c4Max >= 64_000 && c4Max <= 128_000)) { console.error("--c4-max 64000~128000"); process.exit(2); }
@@ -85,17 +97,16 @@ async function main() {
   const log = join(OUT, "LOG.md");
   if (!existsSync(log)) writeFileSync(log, "# paid-01 생성 기록 (권마다 한 줄)\n\n| 시각 | 회차 | 인물 | 설정 | 자미 | 글자 | 비용 | 시간 | 검사 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n");
   type Prepared = { bookId: string; file: string; label: string; who: string; product?: string; title?: string; facts?: readonly string[]; setting: WriterSetting; m: PersonMaterial; plan: readonly ChapterPlan[]; input: WriterInput; req: StreamCompletionInput; worst: number };
-  const reqOf = (setting: WriterSetting, input: WriterInput): StreamCompletionInput => ({ provider: "anthropic", model: setting.model, system: input.system, user: input.user, maxOutputTokens: setting.maxTokens, timeoutMs: 1_200_000, cacheSystem: false,
-    ...(setting.effort ? { thinking: { type: "adaptive", effort: setting.effort as "high" } } : {}) });
+  const reqOf = (setting: WriterSetting, input: WriterInput): StreamCompletionInput => writerRequest(setting, input, setting.effort ? (display as "summarized" | null) : null);
   const prepared: Prepared[] = [
     ...books.map(b => {
       const person = STANDARD_PEOPLE.find(p => p.id === b.id)!;
-      const m = assemblePerson(person, asOf, version), plan = planComprehensive(m, dimDomains), input = buildWriterInput(m, plan, { useDraft }), req = reqOf(b.setting, input);
-      return { bookId: `${round}-${b.id}-${b.setting.name}`, file: `${b.id}-${b.setting.name}`, label: `종합 ${b.id} · ${b.setting.name}${effort ? ` · effort ${effort}` : ""}`, who: `${b.id} ${person.callName}`, setting: b.setting, m, plan, input, req, worst: worstCost(req) };
+      const m = assemblePerson(person, asOf, version), plan = planComprehensive(m, dimDomains), input = buildWriterInput(m, plan, { useDraft, guide }), req = reqOf(b.setting, input);
+      return { bookId: `${round}-${b.id}-${b.setting.name}`, file: `${b.id}-${b.setting.name}`, label: `종합 ${b.id} · ${b.setting.name}${effort ? ` · effort ${effort}` : ""}${tag}`, who: `${b.id} ${person.callName}`, setting: b.setting, m, plan, input, req, worst: worstCost(req) };
     }),
     ...products.map(spec => {
-      const pb = buildProductBook(spec, asOf, version, dimDomains), setting: WriterSetting = withEffort({ ...SETTINGS.C4, maxTokens: c4Max ?? pb.maxTokens }), req = reqOf(setting, pb.input);
-      return { bookId: `${round}-${pb.slug}`, file: pb.slug, label: `${pb.title} · C4${effort ? ` · effort ${effort}` : ""}`, who: pb.title, product: pb.product, title: pb.title, facts: pb.facts, setting, m: pb.m, plan: pb.plan, input: pb.input, req, worst: worstCost(req) };
+      const pb = buildProductBook(spec, asOf, version, dimDomains, undefined, guide), setting: WriterSetting = withEffort({ ...SETTINGS.C4, maxTokens: c4Max ?? pb.maxTokens }), req = reqOf(setting, pb.input);
+      return { bookId: `${round}-${pb.slug}`, file: pb.slug, label: `${pb.title} · C4${effort ? ` · effort ${effort}` : ""}${tag}`, who: pb.title, product: pb.product, title: pb.title, facts: pb.facts, setting, m: pb.m, plan: pb.plan, input: pb.input, req, worst: worstCost(req) };
     }),
   ];
   // S5-B 답(F1 · F2 · F3): 부르기 전에 작가 입력을 검사한다 — 간지 조사(C24) · 상대 시간 · 시각(C6 F3) · 카드 글의 확실한 결 반대(C25). 하나라도 있으면 아무 권도 부르지 않는다.
@@ -113,7 +124,7 @@ async function main() {
     const gate = budgetGate({ scope: SCOPE, run: `paid-v1-${bookId}`, runBudget: budget, stage: `paid v1 ${round} ${x.label}`, ...(dry ? { inner: mock } : {}) });
     const t0 = Date.now(); let first: number | null = null;
     const r = await (gate.stream ?? streamCompletion)({ ...req, onText: () => { if (first === null) first = Date.now() - t0; } });
-    const run: WriterRun = { text: r.text, finish: r.finishReason, usage: r.usage, ...(r.observed?.thinkingTokens !== undefined ? { thinkingTokens: r.observed.thinkingTokens } : {}), ...(r.observed?.sent ? { sent: r.observed.sent } : {}), costUsd: r.costUsd ?? 0, ms: Date.now() - t0, firstTextMs: r.observed?.firstTextMs ?? first, requestId: r.requestId ?? null, stop: r.observed?.stop ?? null };
+    const run: WriterRun = { text: r.text, finish: r.finishReason, usage: r.usage, ...(r.observed?.thinkingTokens !== undefined ? { thinkingTokens: r.observed.thinkingTokens } : {}), ...(r.observed?.sent ? { sent: r.observed.sent } : {}), ...(r.thinkingText ? { thinkingSummary: r.thinkingText } : {}), costUsd: r.costUsd ?? 0, ms: Date.now() - t0, firstTextMs: r.observed?.firstTextMs ?? first, requestId: r.requestId ?? null, stop: r.observed?.stop ?? null };
     // S5-E 답 N1: C36(지침 · 노트 되풀이)은 이 책이 받은 지침 원문으로 본다. 다시 검사용으로 지침 원문을 책 옆에 남긴다(Book 계약은 그대로).
     const check = checkBook(r.text, m, plan, { guidance: guidanceSources(input.system, plan, PAYLOAD_DIRECTIVES) });
     writeFileSync(join(ROOT, ".cache/paid/books", `${bookId}.system.txt`), input.system);

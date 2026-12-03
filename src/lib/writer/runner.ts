@@ -87,8 +87,11 @@ export type RawEntry = { readonly key: string; readonly kind: CallKind; readonly
 /** 원문 저장소: get이 값을 주면 호출하지 않고 그 원문을 쓴다. put은 새로 받은 원문을 남긴다. */
 export type WriterCache = { get(key: string): RawEntry | null | Promise<RawEntry | null>; put(e: RawEntry, meta: { readonly system: string; readonly user: string }): void | Promise<void> };
 export const rawKey = (model: string, system: string, user: string, variant = "") => createHash("sha256").update(`${model}\n\u0000${system}\n\u0000${user}${variant ? `\n\u0000${variant}` : ""}`).digest("hex").slice(0, 32);
-/** paid v1: 호출별 생각 설정을 원문 키에 넣는다. 없거나 옛 "adaptive-low"(세운 · 대운 묶음)면 ""라 기존 키가 그대로다. */
-export const thinkingKey = (t: StreamCompletionInput["thinking"]): string => (typeof t === "object" ? `thinking:${t.type}:${t.effort}` : "");
+/**
+ * paid v1: 호출별 생각 설정을 원문 키에 넣는다. 없거나 옛 "adaptive-low"(세운 · 대운 묶음)면 ""라 기존 키가 그대로다.
+ * P3-7b: 생각 표시(summarized)를 준 호출만 키 끝에 「:summarized」가 붙는다 — 표시가 없는 호출(운영 · v13 · 지난 책)의 키는 전과 같다.
+ */
+export const thinkingKey = (t: StreamCompletionInput["thinking"]): string => (typeof t === "object" ? `thinking:${t.type}:${t.effort}${t.display ? `:${t.display}` : ""}` : "");
 export type WriterRun = {
   readonly drafts: Map<number, DraftChapter>;
   readonly calls: readonly CallLog[];
