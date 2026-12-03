@@ -42,14 +42,15 @@ describe("P3-2 normalizePaidV1Input", () => {
     const unk = await norm(single({ ...yuna, mbtiType: "" }), claim({ places: { A: { kind: "unknown" } }, calendars: { A: { calendar: "lunar", leapMonth: true } } }));
     expect(unk.ok && [unk.value.places.A, unk.value.calendars.A, unk.value.mbtiSource]).toEqual([{ kind: "unknown" }, { calendar: "lunar", leapMonth: true }, "computed"]);
   });
-  it("거절: 손님 · 측정 없음 · 표 밖 출생지 · 1930~2050 밖 · 대략 시각 · 성별 없음 · 형식", async () => {
+  it("거절: 손님 · 측정 없음 · 표 밖 출생지 · 1930~2050 밖 · 표에 없는 시진 · 성별 없음 · 형식(대략 시각은 P3 답 2 · 1장 3부터 받는다)", async () => {
     const code = async (p: Promise<{ ok: boolean; code?: string }>) => { const r = await p; return r.ok ? "ok" : r.code; };
     expect(await code(norm(single(), claim(), { buyerId: null }))).toBe("PAID_LOGIN_REQUIRED");
     expect(await code(norm(single(), claim(), { measure: null }))).toBe("PAID_MEASURE_REQUIRED");
     for (const A of [{ kind: "kr", code: "99" }, { kind: "abroad", id: 1 }, { kind: "kr", name: "서울", lat: 37, lon: 127 }, null]) expect(await code(norm(single(), claim({ places: { A } })))).toBe("PAID_PLACE_INVALID");
     expect(await code(norm(single({ ...yuna, birthDate: "1929-12-31" })))).toBe("PAID_YEAR_OUT_OF_RANGE");
     expect(await code(norm(single({ ...yuna, birthDate: "2051-01-01" })))).toBe("PAID_YEAR_OUT_OF_RANGE");
-    expect(await code(norm(single({ ...yuna, birthTime: "", birthTimePrecision: "approximate", approximateBirthTimeSlot: "jin" })))).toBe("PAID_TIME_APPROX_UNSUPPORTED");
+    expect(await code(norm(single({ ...yuna, birthTime: "", birthTimePrecision: "approximate", approximateBirthTimeSlot: "jin" })))).toBe("PAID_INPUT_INVALID");
+    expect(await code(norm(single({ ...yuna, birthTime: "", birthTimePrecision: "approximate", approximateBirthTimeSlot: "JINSI" })))).toBe("ok");
     expect(await code(norm(single({ ...yuna, birthTime: "", birthTimeUnknown: true })))).toBe("ok");
     expect(await code(norm(single({ ...yuna, gender: "" })))).toBe("PAID_GENDER_REQUIRED");
     expect(await code(norm(single(), { places: {}, calendars: { A: { calendar: "solar" } }, adult19: true }))).toBe("PAID_PLACE_INVALID");
@@ -110,7 +111,8 @@ describe("P3-2 paidPeopleOf — 주문 → 사람 · 명세(표준 인물과 같
     expect(specOf(single(yuna, "love_marriage_child", "love-marriage-child"))).toEqual({ kind: "love", person: "A" });
     const nm = paidPeopleOf(single({ ...yuna, mbtiType: "" }), { ...r.value, mbtiSource: "computed" }, { self: P1.snapshot! }).people[0];
     expect([nm.mbti, nm.snapshot?.data.mbti, P1.snapshot!.data.mbti]).toEqual([undefined, null, "ENFP"]);
-    expect(() => paidPeopleOf(single({ ...yuna, birthTime: "", birthTimePrecision: "approximate", approximateBirthTimeSlot: "jin" }), r.value as PaidV1Input, { self: P1.snapshot! })).toThrow("PAID_TIME_APPROX_UNSUPPORTED");
+    expect(() => paidPeopleOf(single({ ...yuna, birthTime: "", birthTimePrecision: "approximate", approximateBirthTimeSlot: "jin" }), r.value as PaidV1Input, { self: P1.snapshot! })).toThrow("PAID_INPUT_INVALID");
+    expect(paidPeopleOf(single({ ...yuna, birthTime: "", birthTimePrecision: "approximate", approximateBirthTimeSlot: "JINSI" }), r.value as PaidV1Input, { self: P1.snapshot! }).people[0].birth).toMatchObject({ time: null, slot: "JINSI" });
   });
 });
 

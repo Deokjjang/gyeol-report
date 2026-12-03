@@ -2,13 +2,14 @@
  * paid v1 주문 입력(P3 설계 2절 · 5절, P3 답 5 · 6). 지금 reportInputPayload(이름 · 생년월일 · 시각 · 성별 · MBTI · 관계)는 그대로 두고,
  * 출생지 · 음력 · 측정 · 받는 사람 · 초대 · 만 19세만 옆 열쇠 inputSnapshot.paidV1(판 1)에 붙인다. normalizeReportInputPayload는 고치지 않는다.
  * - 화면(P-4)은 출생지를 코드(국내) · id(해외) · 모름으로만 보낸다. 좌표 · 시간대는 서버가 표에서 채운다.
- * - 대략 시각(시간대만 고름)은 P-3에서 받지 않는다: 유료 시간 정책(time/resolve)은 정확 시각 · 모름만 계산한다(근거 없는 시주 금지). 덕짱 결정 전까지 거절.
+ * - 대략 시각(P3 답 2 · 1장 3, 2026-12-03): 시진 12칸 중 하나(approximateBirthTimeSlot)로 받는다. 계산은 time/resolve가 그 시진 가운데 시각으로 한다. 시진 이름이 표에 없으면 PAID_INPUT_INVALID.
  * - 만 19세(P3 답 6): 받는 사람(구매자 = 사람 책 본인 · 궁합 받는 사람) 생년월일로 서버가 다시 센다. 미만이면 거절, 법정대리인 길 없음.
  * paidPeopleOf: 주문 → PaidPerson(A · B) + 상품 명세. 표준 인물과 같은 값이면 같은 작가 입력이 나온다(시험).
  */
 import type { CompatCategory } from "@/lib/compat/score";
 import { getCheckoutAgeGateStatus } from "@/lib/payment/checkoutConsent";
 import type { ReportInputPayload, ReportPersonInputPayload } from "@/lib/report-generation/reportInputTypes";
+import { BIRTH_TIME_SLOT_DEFINITIONS, type ApproximateBirthTimeSlot } from "@/lib/saju/birthTimePrecisionTypes";
 import { abroadPlaceById, krPlaceByCode } from "../places";
 import type { Mbti, SnapshotRecord } from "../measure/snapshot";
 import type { PaidPerson } from "../people";
@@ -34,7 +35,7 @@ export type PaidV1Input = {
   readonly partner?: { readonly inviteId: string; readonly snapshotId: string; readonly schema: number };
   readonly adult19: { readonly version: typeof PAID_ADULT19_VERSION; readonly at: string };
 };
-export type PaidInputCode = "PAID_LOGIN_REQUIRED" | "PAID_MEASURE_REQUIRED" | "PAID_INPUT_INVALID" | "PAID_PLACE_INVALID" | "PAID_YEAR_OUT_OF_RANGE" | "PAID_TIME_APPROX_UNSUPPORTED"
+export type PaidInputCode = "PAID_LOGIN_REQUIRED" | "PAID_MEASURE_REQUIRED" | "PAID_INPUT_INVALID" | "PAID_PLACE_INVALID" | "PAID_YEAR_OUT_OF_RANGE"
   | "PAID_GENDER_REQUIRED" | "PAID_ADULT_ONLY" | "PAID_ADULT_CONFIRM_REQUIRED" | "PAID_RECEIVER_INVALID";
 export type PaidInputResult = { readonly ok: true; readonly value: PaidV1Input } | { readonly ok: false; readonly code: PaidInputCode; readonly message: string };
 export const PAID_INPUT_MESSAGES: Readonly<Record<PaidInputCode, string>> = {
@@ -43,7 +44,6 @@ export const PAID_INPUT_MESSAGES: Readonly<Record<PaidInputCode, string>> = {
   PAID_INPUT_INVALID: "입력 정보를 확인해 주세요.",
   PAID_PLACE_INVALID: "태어난 곳을 목록에서 골라 주세요(모르면 「모름」).",
   PAID_YEAR_OUT_OF_RANGE: `태어난 해는 ${PAID_MIN_YEAR}~${PAID_MAX_YEAR}년만 받아요.`,
-  PAID_TIME_APPROX_UNSUPPORTED: "태어난 시각은 정확한 시각 또는 「모름」으로 넣어 주세요.",
   PAID_GENDER_REQUIRED: "성별을 골라 주세요.",
   PAID_ADULT_ONLY: "만 19세 이상만 구매할 수 있어요.",
   PAID_ADULT_CONFIRM_REQUIRED: "「만 19세 이상입니다」를 확인해 주세요.",
@@ -62,6 +62,8 @@ async function placeOf(v: unknown): Promise<BirthPlace | null> {
 const calendarOf = (v: unknown): CalendarIn | null => !rec(v) ? null : v.calendar === "solar" ? { calendar: "solar" } : v.calendar === "lunar" ? { calendar: "lunar", leapMonth: v.leapMonth === true } : null;
 const personsOf = (p: ReportInputPayload): { A: ReportPersonInputPayload; B?: ReportPersonInputPayload } => ("personA" in p ? { A: p.personA, B: p.personB } : { A: p.person });
 const approx = (x: ReportPersonInputPayload) => !x.birthTimeUnknown && (x.birthTimePrecision === "approximate" || (!x.birthTime && Boolean(x.approximateBirthTimeSlot)));
+/** 대략 시각의 시진(표에 있는 값만). 대략이 아니거나 표에 없으면 null. */
+const slotOf = (x: ReportPersonInputPayload): ApproximateBirthTimeSlot | null => (approx(x) ? BIRTH_TIME_SLOT_DEFINITIONS.find(d => d.value === x.approximateBirthTimeSlot)?.value ?? null : null);
 
 /**
  * 결제 준비 검사(호출 0). payload는 normalizeReportInputPayload를 이미 지난 화면 입력 원본(주문에 그대로 저장되는 값).
@@ -79,7 +81,7 @@ export async function normalizePaidV1Input(a: { claim: unknown; payload: ReportI
   for (const x of [ps.A, ps.B].filter((y): y is ReportPersonInputPayload => Boolean(y))) {
     const year = Number(x.birthDate.slice(0, 4));
     if (!(year >= PAID_MIN_YEAR && year <= PAID_MAX_YEAR)) return fail("PAID_YEAR_OUT_OF_RANGE");
-    if (approx(x)) return fail("PAID_TIME_APPROX_UNSUPPORTED");
+    if (approx(x) && (!slotOf(x) || x.birthTime)) return fail("PAID_INPUT_INVALID");
     if (x.gender !== "MALE" && x.gender !== "FEMALE") return fail("PAID_GENDER_REQUIRED");
   }
   const placeA = await placeOf(c.places.A), placeB = compat ? await placeOf(c.places.B) : null;
@@ -109,12 +111,13 @@ export function readPaidV1Input(v: unknown): PaidV1Input | null {
 
 const MBTI_RE = /^[EI][NS][TF][JP]$/;
 function personOf(id: "A" | "B", x: ReportPersonInputPayload, place: BirthPlace, cal: CalendarIn, snapshot: SnapshotRecord | null): PaidPerson {
-  if (approx(x)) throw new Error("PAID_TIME_APPROX_UNSUPPORTED");
+  const slot = slotOf(x);
+  if (approx(x) && !slot) throw new Error("PAID_INPUT_INVALID");
   const typed: Mbti | null = MBTI_RE.test(x.mbtiType) ? x.mbtiType as Mbti : null;
   // 화면에서 MBTI를 비웠으면(「모름」) 측정 때 넣은 값도 쓰지 않는다 — 스스로 한 답으로 계산한 유형(bookMbti)만. 작업 사본에서만 비운다(원본 행은 그대로).
   const snap = snapshot && !typed && snapshot.data.mbti ? { ...snapshot, data: { ...snapshot.data, mbti: null } } : snapshot;
   return { id, callName: x.name.trim(), gender: x.gender as "MALE" | "FEMALE", birth: { date: x.birthDate, calendar: cal.calendar, ...(cal.calendar === "lunar" ? { leapMonth: cal.leapMonth === true } : {}),
-    time: x.birthTimeUnknown || !x.birthTime ? null : x.birthTime, place }, snapshot: snap, ...(typed ? { mbti: typed } : {}), note: `주문 입력 ${id}` };
+    time: x.birthTimeUnknown || slot || !x.birthTime ? null : x.birthTime, ...(slot ? { slot } : {}), place }, snapshot: snap, ...(typed ? { mbti: typed } : {}), note: `주문 입력 ${id}` };
 }
 
 /** 주문 → 사람 · 명세. records.self = 받는 사람 측정(필수), records.partner = 허락된 초대의 상대 측정(없으면 null). */

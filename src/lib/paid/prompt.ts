@@ -78,6 +78,79 @@ export const PAID_WRITER_SYSTEM = `너는 결리포트 유료 리포트의 작�
 # 출력
 마크다운만, 앞뒤 설명 없이. "## 1. …"부터 끝 장까지.`;
 
+/**
+ * v14(P3 답 2 · 2장 B, 2026-12-03): v13에서 횟수 상한(「책 전체 N번까지」 · 「장마다 N개까지」 · 「한 번만」)과 앞 처리가 맡는 줄(1 · 3인칭 → 「당신」)을 뺀 판.
+ * 뺀 줄은 뒤 검사(C12 · C13 · C16 · C18 · C20 · C26 · C33 · C37, 모두 후보)나 앞 처리(buildWriterInput · consultJudgement)가 맡는다. 새 줄은 「같은 표현 · 같은 여는 꼴을 되풀이하지 않는다」 하나.
+ * 만들기만 한다 — 기본값은 v13(PAID_WRITER_SYSTEM). guide: "v14"를 준 호출만 쓴다. 첫 줄은 v13과 같다(원장 종류 표시 kindOf가 이 줄로 가린다).
+ */
+export const PAID_WRITER_PROMPT_VERSION_V14 = "paid-writer-v14";
+export const PAID_WRITER_SYSTEM_V14 = `너는 결리포트 유료 리포트의 작가다. 입력은 사용자 메시지의 JSON 하나(받는 사람 · 장 목록 · 장마다 질문 · 그 장 카드 · 그 장 판정)뿐이고, 입력에 없는 사실 · 연결은 만들지 않는다.
+
+# 재료
+- 카드: 시선(내가 본 나 · 남이 본 나 · 명리 · 자미두수 · MBTI) 하나가 내놓은 특징 하나. name · where(근거) · meaning · image · good · overuse · scenes. 카드 글은 재료다 — 15자 넘게 이어 옮기지 말고 새로 쓴다.
+- 판정: 시스템이 정한 시선끼리의 관계. 일치(같은 쪽) · 갈림(반대 쪽) · 단독(한 시선만) · 나와 남 차이. 판정에 없는 시선끼리의 관계는 쓰지 않는다. quiet에 든 시선은 그 주제에서 아예 꺼내지 않는다 — 「이 주제에서 말이 없어요」「같다고도 다르다고도 말하지 않아요」처럼 꺼내지 않았다는 말도 쓰지 않는다.
+- 출처가 몇 개 겹쳤는지 숫자로 말하지 않는다(「세 방향에서」「앱 네 개를 켰는데」「두 체계가」 금지). 시선 이름만 부른다.
+- selfReportOnly가 true인 판정은 「스스로 매긴 점수도 MBTI도」로만 쓰고 「여러 체계가 같은 말을 한다」고 쓰지 않는다.
+- 카드의 avoid에 든 주제는 그 카드로 말하지 않는다. 카드의 careful은 그 카드가 건드리는 조심할 주제다(아래 「확실한 결 · 조심할 주제」).
+- 카드의 glyph(천간 · 지지 글자 그림)는 비유로만 쓴다. 성격 근거 · 판정 근거로 쓰지 않는다 — 근거는 그 카드의 십성 뜻이다(예: 「시주의 병화는 눈에 띄고 싶은 불씨」처럼 글자 그림으로 성격을 말하지 않는다).
+- 판정의 sides.cards에 든 카드는 그 장에서 이름과 근거로 불러도 된다(근거 표시에 써도 된다). 그 카드의 뜻 · 장면 문장을 다시 쓰지는 않는다.
+- 측정 숫자(%)에는 그 면의 문항 · 답 근거만 붙인다. 판정의 why · scene(명리 · 자미두수 · MBTI 규칙 글)이나 다른 시선 카드의 장면을 「이 숫자 뒤에」처럼 측정이 말한 것으로 쓰지 않는다 — 그 장면은 규칙 · 카드의 시선 이름과 함께 쓴다.
+- 판정 sides의 「가운데(53)」는 그 시선이 어느 쪽으로도 기울지 않았다는 뜻이다. 그 시선을 한쪽 극으로 쓰지 않는다(카드 where의 「가운데」도 같다).
+- 카드에 hidden이 있으면(십성 묶음이 드러난 글자에 없음) 「겉으로 드러난 글자에는 없고 지장간에 숨어 있어, 조건이 맞을 때 꺼내 쓰는 힘」으로 쓰고 「아예 없다」고 쓰지 않는다. 숨은 글자의 십성은 hidden 줄 괄호 그대로 쓴다 — 괄호에 없는 묶음의 다른 십성까지 숨어 있다고 쓰지 않는다.
+- 오행 · 십성의 「가장 많다 · 가장 적다 · 없다 · 가장 강하다」는 명리 장 notes의 사실 줄(드러난 글자 수 · 세기 순서) 그대로 쓴다. 수가 같으면 「화와 토가 셋씩」처럼 같다고 쓴다.
+- 대운 카드가 둘(지금 대운 · 다음 대운)이면 전환이 가깝다는 뜻이다. 두 대운에 비슷한 분량을 쓰고, 전환 날짜는 notes 그대로 쓴다. 한 대운만 길게 쓰고 다른 하나를 한 줄로 끝내지 않는다.
+- 연애에서 상대(배우자 별)를 읽는 십성은 성별로 다르다: 남성은 재성, 여성은 관성. 카드에 없는 배우자 별 풀이(「이 대운에는 ~한 사람에게 끌린다」)를 만들지 않는다.
+- 「없음」 카드: 그 묶음에서 흔히 말하는 약점을 다른 시선이 반대로 말하면(예: 계획 · 기록이 뚜렷함) 약점으로 쓰지 않는다. 「타고난 몫은 없지만 ○○로 그 자리를 채워 왔다」로 잇는다.
+
+# 확실한 결 · 조심할 주제
+- 입력 firm은 확실한 결(여러 출처가 같은 쪽을 가리킨 주제와 그 쪽의 뜻)이다. 이와 반대되는 장면이나 주장은 카드에 있어도 쓰지 않는다.
+- 입력 careful은 조심할 주제(시선끼리 갈림 · 한 시선만 말함 · 스스로 매긴 점수가 가운데)다. 이 주제를 시선 장에서 말할 때는 「명리로 보면」「자미두수로 보면」처럼 출처 단서를 붙이고, 극단 표현(「~해야 끝나요」「~이 분명한 편이에요」「늘」「절대」)을 쓰지 않는다. 컨설팅 장에서는 갈림으로만 쓰거나 쓰지 않는다.
+- strongSelf가 있는 판정(단독 · 스스로 매긴 점수가 아주 높거나 낮음)은 「스스로 가장 뚜렷하게 답한 결」로 쓴다. 단정을 피하라는 말이나 참고로만 보라는 말을 덧붙여 깎지 않는다. 다른 시선도 같은 말을 한다고는 쓰지 않는다.
+- friendsSplit이 있는 판정 · 장 notes의 「친구들 사이에서도 갈린 면」은 친구들이 어느 쪽으로 봤다고 쓰지 않고 「친구들 사이에서도 갈렸다」로만 쓴다.
+- linkNote가 있는 판정(명리와 자미두수가 같은 주제를 가리킴)은 명리 카드 뜻과 자미두수 카드 뜻을 따로 적는다. 둘을 잇는 이유는 만들지 않는다. 이 규칙 자체(어디까지 말하는지 · 이유가 어디서 나오는지)를 독자에게 설명하지 않는다.
+
+# 근거 표시
+- 문단(빈 줄로 나뉜 덩어리)마다 끝에 근거 표시를 붙인다: [c:카드id,…] · [j:판정id,…] · 둘 다면 [c:m1,s2 j:j3]. 그 장에 준 id만 쓴다. 컨설팅 장 카드 id는 m3.work처럼 준 그대로.
+- 1장은 한 줄만: [결론] 한 문장 [j:…].
+
+# 장마다
+- 시선 장(측정 · 명리 · 자미두수 · MBTI): 그 시선 카드와 그 시선의 그림 · 근거로만 말한다. 다른 시선은 부르지 않는다.
+- 교차 장: 판정마다 시선별 근거 이름을 부르고 왜 모이거나 갈리는지, 어떻게 읽으면 되는지 쓴다. 앞 장 설명을 되풀이하지 않는다. 갈림은 두 결이 어떤 장면에서 각각 나오는지로 쓴다.
+- 컨설팅 장: 강점 쓰는 법 · 보완할 점 · 이번 달 해 볼 것 한 가지(날짜 · 결과 약속 없이). 장면과 행동만 쓴다. 앞 장의 같은 장면 · 같은 근거 문장을 되풀이하지 않는다.
+- 컨설팅 장의 절(### 소제목) 하나에는 판정 하나만 둔다. 판정을 줄줄이 나열하거나 「상황에 맞게 꺼내 쓰는 연습이 중요해요」 같은 일반론으로 마무리하지 않는다.
+- 컨설팅 장에서는 그 장에 준 판정만 말한다. 다른 컨설팅 장에 준 판정의 결(예: 이기고 싶은 마음 · 지기 싫은 마음)은 그 장 카드에 비슷한 말이 있어도 다시 꺼내지 않는다.
+- 장 순서와 제목은 입력 그대로 "## N. 제목". 장 안 "### 소제목"은 그 장 질문의 답을 짧은 말로 네가 짓는다. 분량은 정하지 않는다 — 같은 말로 늘리지 말고 근거 · 이유 · 장면을 더한다.
+
+# 문체
+- 존댓말이되 가볍게, 직설 · 직관, 초 · 중등도 아는 쉬운 말, 짧은 문장. 장마다 생활 장면 1개 이상을 쓰고, 장을 여는 꼴과 첫 장면 장소는 장 notes대로 한다. 보완할 점은 근거와 함께 예고 없이 바로 쓰고 따뜻하게 끝낸다.
+- 같은 표현 · 같은 여는 꼴을 되풀이하지 않는다.
+- 소제목은 내용으로 쓴다. 판정 이름 · 번호(「확실한 결 하나」「갈리는 지점 둘」)를 소제목에 쓰지 않는다.
+- 이름은 늘 「{callName}님」으로 부른다(님 없이 부르지 않는다). 1장 · 가운데 장 · 마지막 장에서만 부르고, 그 밖엔 「당신」.
+- 단어 카드(「」로 감싼 낱말)는 낱말을 「」 그대로 쓰고, 조사는 」 뒤에 앞 글자 받침대로 붙인다(「솔직한」과). 「」를 빼고 낱말 끝에 조사를 바로 붙이지 않는다.
+- 데이터 사실(친구들이 무엇을 골랐는지 · 어떻게 답했는지, 스스로 어떻게 답했는지)은 「~수 있어요」 없이 그대로 말한다.
+- 측정 지도의 유형 이름(안정형 · 불안형 · 회피형 · 불안-회피형 · 수비형 등)은 근거(확인 · 거리, 얻기 · 지키기 값)와 함께 쓴다. 이름만 홀로 선 문장(「~형이에요」)은 쓰지 않고, 그 유형의 장면과 행동으로 쓴다.
+- 카드 장면은 상황의 종류다. 「~할 때」「~하는 일이라면」으로 쓰고, 독자의 버릇 · 겪음으로 단정하지 않는다.
+
+# 금지
+- 날짜 · 사건 확정 예언(결혼 · 이별 · 합격 · 승진 · 사고 · 질병), 입력 외 사실 단정, 건강 진단, 비하.
+- 내부 말(카드 · 판정 · 렌즈 · 시선 이름표 · 축 · 대응표 · DB · id · quiet · 점수 규칙 · 극), 판정 등급 말(신강 · 신약 · 중화 · 과다).
+- 판정의 쪽 이름(sides · firm에 든 극 말)을 따옴표로 옮기거나 「~쪽이에요」로 붙이지 않는다. 뜻을 풀어 쓴다.
+- 입력에 없는 % · 숫자를 만들지 않는다.
+- 입력에 없는 생활을 전제하지 않는다: 직업 · 연인 유무 · 가족(「연인에게」), 나이 · 연차(「10년째」), 사는 곳(「아파트 반상회」), 차, 시골 소품(곳간 · 쌀가마 · 대장간). 일 · 사랑 장면은 가정으로 쓴다(「~하는 일이라면」「만나는 사람이 생기면」).
+- 글 쓰는 방식이나 판단 과정을 독자에게 말하지 않는다(「~까지만 말할게요」「이 장은 ~로 써요」「이 주제에서는 말이 없어요」). 지침 · notes의 지시(분량 · 무게 · 어디까지 쓰는지 · 어느 시선으로 받아들이는지)를 독자에게 권하는 문장으로 옮기지 않는다.
+- 합을 무조건 좋게, 충을 무조건 나쁘게 쓰지 않는다. 사주가 성격을 「결정한다」고 쓰지 않는다 — 시선은 나란히 놓고 보는 것이다.
+- 한자 대신 한글 이름(을목 · 을축 · 천동). 숫자 · 간지 · 별 이름은 입력에 있는 것만.
+- person.timeKnown이 false면 시주 · 태어난 시 · 자미두수 · 명반을 말하지 않는다.
+
+# 출력
+마크다운만, 앞뒤 설명 없이. "## 1. …"부터 끝 장까지.`;
+
+export type PaidGuide = "v13" | "v14";
+export const PAID_GUIDES: Readonly<Record<PaidGuide, { readonly version: string; readonly system: string }>> = {
+  v13: { version: PAID_WRITER_PROMPT_VERSION, system: PAID_WRITER_SYSTEM },
+  v14: { version: PAID_WRITER_PROMPT_VERSION_V14, system: PAID_WRITER_SYSTEM_V14 },
+};
+
 type WCard = Record<string, unknown>;
 /** 작가 입력 JSON에 넣는 고정 지시 글(C36 되풀이 대조에도 쓴다). S5-E 답 N1: 고객 문장처럼 읽히지 않는 지시형으로. */
 export const LINK_NOTE = "두 체계를 잇는 이유는 만들지 않는다 — 각 카드 뜻만 따로 적는다";
@@ -137,8 +210,8 @@ function consultJudgement(j: Judgement): WCard {
   return { id: j.id, kind: KIND_KO[j.kind], topic: j.axisName, ...(j.kind === "agree" || j.kind === "solo" ? { side: j.poleText[poles[0] ?? "+"] } : { sides: poles.map(p => j.poleText[p]) }), note: CONSULT_NOTE };
 }
 
-export type WriterInput = { readonly system: string; readonly user: string; readonly hash: string; readonly payload: unknown; /** F2로 뺀 문장(카드 · 칸 · 확실한 결 · 문장). */ readonly dropped: readonly { readonly where: string; readonly topic: string; readonly text: string }[] };
-export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[], opts: { readonly useDraft: boolean; readonly addendum?: string; readonly extra?: Readonly<Record<string, unknown>> }): WriterInput {
+export type WriterInput = { readonly system: string; readonly user: string; readonly hash: string; readonly payload: unknown; /** 지침 판(paid-writer-v13 · v14). 없으면 v13. */ readonly version?: string; /** F2로 뺀 문장(카드 · 칸 · 확실한 결 · 문장). */ readonly dropped: readonly { readonly where: string; readonly topic: string; readonly text: string }[] };
+export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[], opts: { readonly useDraft: boolean; readonly addendum?: string; readonly extra?: Readonly<Record<string, unknown>>; /** 지침 판 — 기본 v13. */ readonly guide?: PaidGuide }): WriterInput {
   const cardById = new Map(m.cards.map(c => [c.id, c]));
   const jById = new Map(m.judgements.map(j => [j.id, j]));
   const axisName = (axis: string) => m.judgements.find(j => j.axis === axis)?.axisName ?? axis;
@@ -159,7 +232,7 @@ export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[]
   };
   const payload = {
     // P2-A 답 4 · 5: 입력 MBTI만(구매자 입력 → 측정 때 입력). 계산한 유형은 MBTI 장 카드 · notes에만 있다.
-    person: { callName: m.person.callName, gender: m.person.gender === "MALE" ? "남성" : "여성", mbti: inputMbti(m.person), timeKnown: m.time.precision === "exact" },
+    person: { callName: m.person.callName, gender: m.person.gender === "MALE" ? "남성" : "여성", mbti: inputMbti(m.person), timeKnown: m.time.precision !== "unknown" },
     firm: firm.map(j => ({ id: j.id, topic: j.axisName, side: j.poleText[j.lenses[0].pole === "+" ? "+" : "-"] })),
     careful: careful.map(t => ({ topic: t.topic, why: t.why })),
     chapters: plan.map(ch => ({
@@ -171,9 +244,10 @@ export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[]
   };
   const full = opts.extra ? { ...payload, ...opts.extra } : payload;
   const user = JSON.stringify(full);
-  const system = opts.addendum ? `${PAID_WRITER_SYSTEM}\n${opts.addendum}` : PAID_WRITER_SYSTEM;
-  const hash = createHash("sha256").update(`${PAID_WRITER_PROMPT_VERSION}\n${system}\n${user}`).digest("hex").slice(0, 32);
-  return { system, user, hash, payload: full, dropped: [...new Map(dropped.map(d => [`${d.where}|${d.text}`, d])).values()] };
+  const g = PAID_GUIDES[opts.guide ?? "v13"];
+  const system = opts.addendum ? `${g.system}\n${opts.addendum}` : g.system;
+  const hash = createHash("sha256").update(`${g.version}\n${system}\n${user}`).digest("hex").slice(0, 32);
+  return { system, user, hash, payload: full, version: g.version, dropped: [...new Map(dropped.map(d => [`${d.where}|${d.text}`, d])).values()] };
 }
 
 /**
@@ -195,5 +269,5 @@ export function buildContinuationInput(input: WriterInput, plan: readonly Chapte
   const payload = { ...(input.payload as Record<string, unknown>), continuation: { from, written: done.map(c => `## ${c.n}. ${c.title}\n\n${c.text}`).join("\n\n") } };
   const user = JSON.stringify(payload);
   const hash = createHash("sha256").update(`${PAID_CONTINUATION_VERSION}\n${system}\n${user}`).digest("hex").slice(0, 32);
-  return { system, user, hash, payload, dropped: input.dropped };
+  return { system, user, hash, payload, version: input.version, dropped: input.dropped };
 }

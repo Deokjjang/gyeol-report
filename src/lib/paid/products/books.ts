@@ -7,7 +7,7 @@ import type { CompatCategory } from "@/lib/compat/score";
 import { assemblePerson, type PersonMaterial } from "../assemble";
 import { planComprehensive, type ChapterPlan } from "../edit";
 import { findPerson, type PaidPerson } from "../people";
-import { buildWriterInput, type WriterInput } from "../prompt";
+import { buildWriterInput, type PaidGuide, type WriterInput } from "../prompt";
 import { resultSheet } from "../sheet";
 import { compatBook, type CompatBook } from "./compat";
 import { careerBook, loveBook } from "./person";
@@ -33,18 +33,19 @@ export function parseProductSpec(s: string, find: FindPerson = findPerson): Prod
 }
 export const specSlug = (s: ProductSpec) => s.kind === "compat" ? `compat-${s.category}-${s.person}x${s.partner}-${s.receiver}` : s.kind === "annual" ? `annual-${s.person}-${s.year}` : `${s.kind}-${s.person}`;
 
-export function buildProductBook(spec: ProductSpec, asOf: string, kv: string, dims: ReadonlyMap<string, readonly string[]>, find: FindPerson = findPerson): ProductBook {
+/** guide: 작가 지침 판(기본 v13 — v14는 P3 답 2 · 2장 B로 만들기만 했다). 지침 · 상품 덧붙임(세운 · 대운 UNIT_RULES)이 함께 바뀐다. 재료 · 계획은 같다. */
+export function buildProductBook(spec: ProductSpec, asOf: string, kv: string, dims: ReadonlyMap<string, readonly string[]>, find: FindPerson = findPerson, guide: PaidGuide = "v13"): ProductBook {
   const P = (id: string) => find(id)!;
   const base = { spec, slug: specSlug(spec), product: PRODUCT_KEY[spec.kind], maxTokens: MAX_TOKENS[spec.kind] };
   const name = (id: string) => `${id} ${P(id).callName}`;
   switch (spec.kind) {
-    case "comprehensive": { const m = assemblePerson(P(spec.person), asOf, kv), plan = planComprehensive(m, dims); return { ...base, title: `종합 · ${name(spec.person)}`, m, plan, input: buildWriterInput(m, plan, { useDraft: false }), sheet: resultSheet(m).markdown, facts: [] }; }
-    case "career": { const b = careerBook(P(spec.person), asOf, kv, dims); return { ...base, title: `커리어 · 돈 · 공부 · ${name(spec.person)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, addendum: b.addendum }), sheet: resultSheet(b.m).markdown, facts: [] }; }
-    case "love": { const b = loveBook(P(spec.person), asOf, kv, dims); return { ...base, title: `연애 · 결혼 · 자녀 · ${name(spec.person)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, addendum: b.addendum }), sheet: resultSheet(b.m).markdown, facts: [] }; }
+    case "comprehensive": { const m = assemblePerson(P(spec.person), asOf, kv), plan = planComprehensive(m, dims); return { ...base, title: `종합 · ${name(spec.person)}`, m, plan, input: buildWriterInput(m, plan, { useDraft: false, guide }), sheet: resultSheet(m).markdown, facts: [] }; }
+    case "career": { const b = careerBook(P(spec.person), asOf, kv, dims); return { ...base, title: `커리어 · 돈 · 공부 · ${name(spec.person)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, guide, addendum: b.addendum }), sheet: resultSheet(b.m).markdown, facts: [] }; }
+    case "love": { const b = loveBook(P(spec.person), asOf, kv, dims); return { ...base, title: `연애 · 결혼 · 자녀 · ${name(spec.person)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, guide, addendum: b.addendum }), sheet: resultSheet(b.m).markdown, facts: [] }; }
     case "compat": { const b = compatBook(P(spec.person), P(spec.partner!), spec.receiver!, spec.category!, asOf, kv), me = spec.receiver === "A" ? spec.person : spec.partner!, other = spec.receiver === "A" ? spec.partner! : spec.person;
-      return { ...base, title: `궁합(${spec.category}) · 받는 사람 ${name(me)} · 상대 ${name(other)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, addendum: b.addendum, extra: b.extra }), sheet: resultSheet(b.m).markdown, facts: b.facts, topicRank: b.topicRank }; }
-    case "annual": { const b = annualBook(P(spec.person), spec.year!, asOf, kv); return { ...base, title: `세운 ${spec.year} · ${name(spec.person)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, addendum: b.addendum }), sheet: resultSheet(b.m).markdown, facts: b.facts }; }
-    case "major": { const b = majorBook(P(spec.person), asOf, kv); return { ...base, title: `대운 · ${name(spec.person)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, addendum: b.addendum }), sheet: resultSheet(b.m).markdown, facts: b.facts }; }
+      return { ...base, title: `궁합(${spec.category}) · 받는 사람 ${name(me)} · 상대 ${name(other)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, guide, addendum: b.addendum, extra: b.extra }), sheet: resultSheet(b.m).markdown, facts: b.facts, topicRank: b.topicRank }; }
+    case "annual": { const b = annualBook(P(spec.person), spec.year!, asOf, kv, guide); return { ...base, title: `세운 ${spec.year} · ${name(spec.person)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, guide, addendum: b.addendum }), sheet: resultSheet(b.m).markdown, facts: b.facts }; }
+    case "major": { const b = majorBook(P(spec.person), asOf, kv, guide); return { ...base, title: `대운 · ${name(spec.person)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, guide, addendum: b.addendum }), sheet: resultSheet(b.m).markdown, facts: b.facts }; }
   }
 }
 /** C 단계 차례(S5-B 답 3-2): 커리어 P1 → 연애 P2 → 궁합 love(P1 받음) → 세운 P2 2027 → 대운 P4. */

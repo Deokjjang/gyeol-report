@@ -20,7 +20,7 @@ export function paidSaju(t: PaidBirthTime, gender: "MALE" | "FEMALE"): SajuCalcR
   const relationAnalysis = analyzeRelations(pillars);
   const lunar = t.input.calendar === "lunar";
   const input = {
-    birthDate: t.solarDate, ...(t.input.time ? { birthTime: t.input.time } : {}), birthTimeUnknown: t.input.time === null,
+    birthDate: t.clock?.date ?? t.solarDate, ...(t.clock ? { birthTime: t.clock.time } : {}), birthTimeUnknown: t.clock === null,
     calendarType: "SOLAR", gender, timezone: "Asia/Seoul",
   } as unknown as SajuCalcResult["input"];
   const base = {
@@ -28,7 +28,7 @@ export function paidSaju(t: PaidBirthTime, gender: "MALE" | "FEMALE"): SajuCalcR
     converted: { solarDate: t.solarDate, ...(lunar ? { lunarDate: t.input.date, isLeapMonth: t.input.leapMonth === true } : {}) },
     pillars, dayMaster: pillars.day.stem, tenGods: analyzeFullTenGods(pillars), elements: analyzeFullElements(pillars), yinYang: analyzeVisibleYinYang(pillars),
     relations: { stemCombinations: relationAnalysis.stemCombinations.map(fmt), branchCombinations: relationAnalysis.branchCombinations.map(fmt), branchClashes: relationAnalysis.branchClashes.map(fmt) },
-    shinsal: detectShinsal(pillars), notices: t.input.time === null ? [BIRTH_TIME_UNKNOWN_NOTICE] : [],
+    shinsal: detectShinsal(pillars), notices: t.clock === null ? [BIRTH_TIME_UNKNOWN_NOTICE] : [],
   } as Omit<SajuCalcResult, "structureAnalysis">;
   return { ...base, structureAnalysis: analyzeSajuStructure(base) } as SajuCalcResult;
 }

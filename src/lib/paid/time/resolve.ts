@@ -4,12 +4,14 @@
  * - 정확한 시각만 「보는 방식」 네 가지를 같이 계산한다: 시계 그대로 · 기존 책(127.5°) · 출생지 경도 · 출생지 경도 + 균시차.
  *   네 방식 사이에서 일주 · 시주가 갈리면 결과지 안내 한 줄(timeVaries)을 붙인다(SPEC §3 — 시진 경계 안내와 한 줄로 합침).
  * - 시각 모름: 시주 없음, 일주는 입력한 날짜(운영과 같음), 자미 렌즈 뺌(S1 결정 2).
+ * - 대략 시각(P3 답 2 · 1장 3, 2026-12-03): 시진 12칸 중 하나를 고른다. 계산은 그 시진 가운데 태양시를 출생지 시계 시각으로 옮겨
+ *   정확한 시각과 같은 엔진에 넣는다(엔진은 그대로, 입력만 바꾼다). 자미 명궁도 같은 값. 결과지에 시진으로만 안다는 줄(LINE_APPROX_SLOT)을 붙인다.
  */
 import { resolveBirthTimeCalculation } from "@/lib/saju/birthTimePrecision";
-import type { BirthTimeCalculationContext } from "@/lib/saju/birthTimePrecisionTypes";
+import { BIRTH_TIME_SLOT_DEFINITIONS, type ApproximateBirthTimeSlot, type BirthTimeCalculationContext } from "@/lib/saju/birthTimePrecisionTypes";
 import type { SajuTimePolicy } from "@/lib/saju/calcPolicy";
 import { getDayHourPillarsFromSolarTime } from "@/lib/saju/pillars";
-import { civilWallClockMs, solarWallClockMs } from "@/lib/saju/solarTime";
+import { civilWallClockMs, solarWallClockMs, utcFromSolarWallClockMs, utcOffsetMinutesAt } from "@/lib/saju/solarTime";
 import type { Pillar } from "@/lib/saju/types";
 import { koreanLunarToSolar } from "@/lib/ziwei/lunar";
 import { EXISTING_BOOK_POLICY, PAID_MAX_YEAR, PAID_MIN_YEAR, PaidBirthYearError, paidPolicy, type BirthPlace } from "./policy";
@@ -19,8 +21,10 @@ export type PaidBirthInput = {
   readonly date: string;
   readonly calendar: "solar" | "lunar";
   readonly leapMonth?: boolean;
-  /** HH:mm(출생지 법정 시각) 또는 null(모름). */
+  /** HH:mm(출생지 법정 시각) 또는 null(모름 · 대략). */
   readonly time: string | null;
+  /** 대략 시각: time이 null이고 시진을 골랐을 때(P3 답 2 · 1장 3). */
+  readonly slot?: ApproximateBirthTimeSlot;
   readonly place: BirthPlace;
 };
 
@@ -34,7 +38,11 @@ export type PaidBirthTime = {
   readonly input: PaidBirthInput;
   /** 양력 날짜(음력 입력이면 KASI 변환 결과). */
   readonly solarDate: string;
-  readonly precision: "exact" | "unknown";
+  readonly precision: "exact" | "approximate" | "unknown";
+  /** 엔진에 넣은 출생지 시계 날짜 · 시각. 정확 = 입력 그대로(날짜 = solarDate), 대략 = 시진 가운데 태양시를 시계로 옮긴 값(子시는 전날일 수 있다), 모름 = null. */
+  readonly clock: { readonly date: string; readonly time: string } | null;
+  /** 대략일 때만: 고른 시진과 그 가운데 태양시. */
+  readonly approx?: { readonly slot: ApproximateBirthTimeSlot; readonly nameKo: string; readonly solarTime: string };
   /** 이 책이 쓰는 정책(출생지 경도 · 균시차 끔). */
   readonly policy: SajuTimePolicy;
   /** 운영 엔진 문맥 형식 그대로(사주 계산 · 자미 · 대운이 같은 것을 읽는다). */
@@ -59,6 +67,40 @@ export function calcLine(place: BirthPlace, solarTime: string, clock: string): s
   return place.kind === "unknown" ? `계산 기준: 한국 기준 경도의 태양 시각 ${solarTime} (시계 ${clock})` : `계산 기준: 태어난 곳의 태양 시각 ${solarTime} (시계 ${clock})`;
 }
 export const NOTE_TIME_UNKNOWN_ZIWEI = "태어난 시간을 알면 자미두수 장이 더해져요.";
+/** 대략 시각 결과지 줄(P3 답 2 · 1장 3 문구 그대로). */
+export const LINE_APPROX_SLOT = "태어난 시각을 시진(2시간)으로만 알아서, 경계 근처면 시주 · 명궁이 다를 수 있어요.";
+export function approxCalcLine(place: BirthPlace, nameKo: string, solarTime: string, clock: string, prevDay: boolean): string {
+  return `계산 기준: ${nameKo}의 가운데 — ${place.kind === "unknown" ? "한국 기준 경도" : "태어난 곳"}의 태양 시각 ${solarTime} (시계 ${prevDay ? "전날 " : ""}${clock})`;
+}
+
+const MIN = 60_000;
+const hhmm = (minute: number) => { const m = ((minute % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+const slotOf = (slot: ApproximateBirthTimeSlot) => { const d = BIRTH_TIME_SLOT_DEFINITIONS.find(x => x.value === slot); if (!d) throw new Error(`시진을 모름: ${String(slot)}`); return d; };
+/** 생일(양력)의 태양 자정 기준 분(子는 -60 — 시진 끝이 그날) → 출생지 시계 순간(epoch, getUTC*로 읽는 벽시계). up: 분 올림(태양시가 그 분보다 앞서지 않게). */
+function solarMinuteToWall(solarDate: string, minute: number, policy: SajuTimePolicy, up: boolean): number {
+  const utc = utcFromSolarWallClockMs(Date.parse(`${solarDate}T00:00:00Z`) + minute * MIN, policy);
+  const wall = utc + utcOffsetMinutesAt(utc, policy.zone) * MIN;
+  return (up ? Math.ceil(wall / MIN) : Math.floor(wall / MIN)) * MIN;
+}
+/**
+ * 시진 가운데 태양시 → 출생지 시계 날짜 · 시각. 분은 올린다 — 태양시가 가운데보다 앞서지 않는다(子 가운데 = 생일 태양 0시가 전날 23시대로 밀리지 않음).
+ * 통자시(태양시 23시에 날이 바뀜)라 子 가운데의 일주는 생일 날짜다. 서머타임 끝에 같은 시계 시각이 두 번이어도 엔진이 고르는 앞 순간은 가운데 − 60분이라 같은 시진이다.
+ */
+export function slotCenterClock(solarDate: string, slot: ApproximateBirthTimeSlot, policy: SajuTimePolicy): { readonly date: string; readonly time: string; readonly solarTime: string } {
+  const d = slotOf(slot), center = (d.startMinute + d.endMinute) / 2;
+  const iso = new Date(solarMinuteToWall(solarDate, center, policy, true)).toISOString();
+  return { date: iso.slice(0, 10), time: iso.slice(11, 16), solarTime: hhmm(center) };
+}
+/** 시진 고르기 12칸(화면 P-4): 출생지 경도 · 그날 시계(서머타임 · 옛 표준시 포함)로 본 시작~끝 시각. 시작 = 태양시가 시진에 드는 첫 분, 끝 = 마지막 분. */
+export function paidSlotOptions(solarDate: string, place: BirthPlace): readonly { readonly slot: ApproximateBirthTimeSlot; readonly nameKo: string; readonly start: string; readonly end: string; readonly labelKo: string }[] {
+  const policy = paidPolicy(place), day = Date.parse(`${solarDate}T00:00:00Z`);
+  const fmt = (ms: number) => { const iso = new Date(ms).toISOString(), off = Math.round((Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) - day) / 86_400_000); return { t: iso.slice(11, 16), pre: off < 0 ? "전날 " : off > 0 ? "다음 날 " : "" }; };
+  return BIRTH_TIME_SLOT_DEFINITIONS.map(d => {
+    const a = fmt(solarMinuteToWall(solarDate, d.startMinute, policy, true)), b = fmt(solarMinuteToWall(solarDate, d.endMinute, policy, true) - MIN);
+    const endPre = b.pre || (a.pre ? "당일 " : "");
+    return { slot: d.value, nameKo: d.nameKo, start: `${a.pre}${a.t}`, end: `${b.pre}${b.t}`, labelKo: `${d.nameKo} ${a.pre}${a.t}~${endPre}${b.t}` };
+  });
+}
 
 const pillarText = (p: Pillar | undefined) => (p ? p.stem + p.branch : undefined);
 
@@ -88,12 +130,18 @@ function reading(ctx: BirthTimeCalculationContext, policy: SajuTimePolicy): Meth
 export function resolvePaidBirthTime(input: PaidBirthInput): PaidBirthTime {
   const solarDate = solarDateOf(input);
   const policy = paidPolicy(input.place);
-  const context = contextFor(solarDate, input.time, policy);
+  const approx = input.time === null && input.slot ? { ...slotCenterClock(solarDate, input.slot, policy), slot: input.slot, nameKo: slotOf(input.slot).nameKo } : null;
+  const context = approx ? contextFor(approx.date, approx.time, policy) : contextFor(solarDate, input.time, policy);
   const { year, month, day, hour } = context.confirmed;
   if (!year || !month || !day) throw new Error("출생 시각 범위에 따라 원국이 달라집니다(절기 경계).");
   const pillars = { year: pillarText(year)!, month: pillarText(month)!, day: pillarText(day)!, ...(hour ? { hour: pillarText(hour)! } : {}) };
+  if (approx) {
+    // 보는 방식 네 가지(경계 안내)는 계산하지 않는다 — 가운데는 경계에서 1시간 떨어져 있고, 시진으로만 안다는 줄이 그 안내를 대신한다.
+    const chartLines = [approxCalcLine(input.place, approx.nameKo, approx.solarTime, approx.time, approx.date < solarDate), LINE_APPROX_SLOT];
+    return { input, solarDate, precision: "approximate", clock: { date: approx.date, time: approx.time }, approx: { slot: approx.slot, nameKo: approx.nameKo, solarTime: approx.solarTime }, policy, context, pillars, timeVaries: false, chartLines, notes: [] };
+  }
   if (input.time === null) {
-    return { input, solarDate, precision: "unknown", policy, context, pillars, timeVaries: false, chartLines: [], notes: [NOTE_TIME_UNKNOWN_ZIWEI] };
+    return { input, solarDate, precision: "unknown", clock: null, policy, context, pillars, timeVaries: false, chartLines: [], notes: [NOTE_TIME_UNKNOWN_ZIWEI] };
   }
   const eot = paidPolicy(input.place, { equationOfTime: true });
   const clockWall = civilWallClockMs(solarDate, input.time);
@@ -110,7 +158,7 @@ export function resolvePaidBirthTime(input: PaidBirthInput): PaidBirthTime {
   const timeVaries = new Set(considered.map(k => `${methods[k].day}|${methods[k].hour}`)).size > 1;
   const dayVaries = new Set(considered.map(k => methods[k].day)).size > 1;
   const chartLines = [calcLine(input.place, methods.place.solarTime, input.time), ...(timeVaries ? [dayVaries ? LINE_BOUNDARY_DAY_HOUR : LINE_BOUNDARY_HOUR] : [])];
-  return { input, solarDate, precision: "exact", policy, context, pillars, methods, timeVaries, chartLines, notes: [] };
+  return { input, solarDate, precision: "exact", clock: { date: solarDate, time: input.time }, policy, context, pillars, methods, timeVaries, chartLines, notes: [] };
 }
 
 /** 같은 계정의 기존 책과 일주 · 시주 비교(S1 결정 4). 다르면 이유 한 줄, 같거나 기존 책이 없으면 null. */

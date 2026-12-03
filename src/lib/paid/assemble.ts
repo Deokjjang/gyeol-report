@@ -232,8 +232,9 @@ export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersio
   const mDrafts = [...v5, ...merged, ...dayun, ...extraM];
   let ziwei: ZiweiChart | null = null, zDrafts: CardDraft[] = [];
   const zk = loadZiweiKnowledge();
-  if (time.precision === "exact" && time.input.time) {
-    ziwei = computeZiweiChart({ birthDate: time.solarDate, birthTime: time.input.time, birthTimeUnknown: false, gender: person.gender }, asOf, time.policy);
+  // P3 답 2 · 1장 3: 대략 시각도 시진 가운데 시계 시각(time.clock)으로 명반을 세운다 — 명궁도 시진으로 정해진다(엔진 그대로).
+  if (time.clock) {
+    ziwei = computeZiweiChart({ birthDate: time.clock.date, birthTime: time.clock.time, birthTimeUnknown: false, gender: person.gender }, asOf, time.policy);
     zDrafts = [...ziweiDrafts(ziwei, zk, "ziwei-db"), ...(opts.extraZiwei ? opts.extraZiwei(ziwei, zk) : [])];
   }
   // P2-A 답 5(결정 7): 판정 렌즈는 입력 MBTI만(구매자 입력 → 측정 때 입력). 입력이 없으면 「내 답으로 계산한 유형」을 MBTI 장 글감에만 —

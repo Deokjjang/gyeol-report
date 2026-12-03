@@ -163,7 +163,7 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   const echo = opts.guidance ? echoIndex(opts.guidance) : null;
   const add = (id: string, ch: number, p: number, text: string, detail: string) => flags.push({ id, chapter: ch, paragraph: p, text: text.slice(0, 160), detail });
   const cardById = new Map(m.cards.map(c => [c.id, c]));
-  const timeKnown = m.time.precision === "exact";
+  const timeKnown = m.time.precision !== "unknown";
   /** C22: 시기 상품(세운 해 카드 p5:year · 대운 해마다 카드 p5:y)인 책. */
   const periodBook = m.cards.some(c => c.key.startsWith("p5:year:") || c.key.startsWith("p5:y:"));
   const fc = firmContra(m);

@@ -236,9 +236,18 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - P3-6(실제, 로컬 DB · 로컬 서버 3230, 토스 · 텔레그램 주입): 종합 P1 유나, 첫 호출에 `stop_sequences ["\n## 8."]` → 1~6장 저장 · 7장 버림 → RETRYING → 122초 → 이어 쓰기(7장부터) 출력 한도 23,216(주문 상한 $1.19 − $0.8617) → thinking_exhausted 344자 → second_failed → FAILED_REQUIRES_ATTENTION · 환불 요청(주입). 1차 출력 79,665 / 80,000(지금까지 종합 C4 28K~59K). 제목 연속 같음 · 이어 쓰기 되풀이 문장 0. 모의(`--mock`, 호출 0)는 이어 쓰기 → 발행 → 임시 보기 11장 → 서재까지 통과.
 - 도구: `pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/p3-pipeline.ts [--mock | --budget <상한>] --base http://localhost:3230 --out <폴더>`(로컬 서버 `PORT=3230 pnpm dev:v5`). 로컬 DB에 이번 시험 주문들 · 예전 작업 `am_wait_annual1`이 남아 있다(로컬만).
 
+### 2026-12-03 P3 답 2 → P3-7a(호출 0) → 「P3-7a」에서 멈춤
+- 답(`~/Desktop/gyeol-review/paid-01/P3-answer-2.md`): P3-6 FAIL은 첫 호출 생각(66,818 · 첫 글 473초)이 문제 → 지침 줄이기(B) · 이어 쓰기 계산 하한 · medium(C) · 대략 시각 · 원장 「paid」(D). 7b · 7c는 하지 않음.
+- B: `PAID_WRITER_SYSTEM_V14`(`paid-writer-v14`, 만들기만 — 기본 v13 그대로) · `PAID_GUIDES` · `buildWriterInput({ guide })` · `buildProductBook(…, guide)` · 세운 · 대운 `UNIT_RULES_V14`. 지침 2,681 → 2,331토큰(v6 2,343 이하) · 횟수 줄 8 → 0 · 세운 · 대운 덧붙임 횟수 줄 5 → 0.
+- C: `continuationMinTokens`(남은 장 × 장당 본문 실측 중앙값 × 1.3 + 36,000) · `CONTINUATION_THINKING`(medium). 첫 호출은 high · 하한 16,000 그대로.
+- D: `resolvePaidBirthTime` precision "approximate"(시진 가운데 태양시 → 출생지 시계, `clock`) · `LINE_APPROX_SLOT` · `paidSlotOptions`(화면 P-4용 12칸) · 주문 입력이 시진을 받음 · `ledgerKindOf` paid → 「paid」 · 「paid-continuation」.
+- 검증: p37a 14 · paid 37파일 394 통과 · tsc 0 · lint 0 · typecheck:all 25 · 전체 8파일 14건(기준선 그대로) · 다시 검사 31권 후보 1,118 → 1,118(책마다 같음).
+- 보고 `~/Desktop/gyeol-review/paid-01/P3-7a.md`.
+
 ## 남은 것
 - **유료 완성 순서: `~/Desktop/gyeol-review/paid-01/PAID-PLAN.md`**(P-1 본문 마감 → P-2 남은 경우 → P-3 저장 · 발행 → P-4 화면 · U1 → P-5 약관 → P-6 서비스 상태 시험 → U2 → P-7 출시). 다음 단계는 이 표를 따른다.
-- **P3 답 기다림(P-3):** `~/Desktop/gyeol-review/paid-01/P3.md` 질문 1~4: ① P3-6 다시(주문 상한 $1.65 · 승인 필요) / 고친 뒤 / 안 함 ② 종합 출력 한도 80K · 이어 쓰기 최소 한도 · 이어 쓰기 effort ③ 대략 시각 받을지 ④ 원장 종류 「repair」 표시.
+- **P3-7a 답 기다림(P-3):** `~/Desktop/gyeol-review/paid-01/P3-7a.md` — 설계 · 검수 창이 v14 뺀 줄을 보고 7b 지침을 정한다(7b 종합 P1 1권 상한 $1.00 · 7c 이어 쓰기 배관 $1.10은 그 뒤).
+- (끝) P3 답(P3.md 질문 1~4): 위 「2026-12-03 P3 답 2 → P3-7a」.
 - (끝) P3-설계 답: 위 「2026-12-03 P3-설계 답 → P3-1~P3-5 → P3-6 FAIL」.
 - (끝) P2-D 답: 위 「2026-12-03 P2-D 답 → P2-E 고침 → P-3 설계안」.
 - (끝) 검수 · P2-B 답: 위 「2026-12-03 P2-B 답 → 고치기 → P2-C 입력 확인에서 멈춤」.
@@ -300,3 +309,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P-2 P2-D c4 (범위 paid-v1) | $0.6750 (연애 P1 — 생각 $0.5048, 차단 0) · c4 회차 $1.0596 · 새 충전 뒤 누적 $6.5402 | $12.8438 | 단계 $2.00(남은 $0.9404) · 전체 $25 |
 | P-2 P2-E 고침 · P-3 설계 (호출 0) | $0 · c4 닫음($1.0596 / $2.00) · 새 충전 뒤 누적 $6.5402 | $12.8438 | — |
 | P-3 P3-6 (범위 paid-v1) | $1.1761 (1차 $0.8617 · 이어 쓰기 $0.3144, FAIL · 재시도 0) · 새 충전 뒤 누적 $7.7163 | $14.0199 | 단계 $1.20 · 전체 $25 |
+| P-3 P3-7a | $0 (호출 0) | $14.0199 | — |

@@ -73,7 +73,7 @@ export function cycleSpanKo(cycles: readonly DayunCycleLite[], c: DayunCycleLite
  */
 export function dayunOf(m: PersonMaterial, asOf: string | number) {
   const t = m.time;
-  const civil = t.input.time === null ? { date: t.solarDate, time: null } : t.input.place.kind === "abroad" ? seoulCivil(Date.parse(t.context.range.startKst)) : { date: t.solarDate, time: t.input.time };
+  const civil = t.clock === null ? { date: t.solarDate, time: null } : t.input.place.kind === "abroad" ? seoulCivil(Date.parse(t.context.range.startKst)) : { date: t.clock.date, time: t.clock.time };
   const r = calculateCustomerDayun({ birthDate: civil.date, ...(civil.time ? { birthTime: civil.time } : {}), birthTimeUnknown: civil.time === null, gender: m.person.gender } as never);
   if (!r.ok) return { ok: false as const, error: r.error };
   const cycles: DayunCycleLite[] = r.value.cycles.map(c => ({ ganji: c.ganji, startYear: c.startYear, endYear: c.endYear, startKst: c.startSolarKst ?? null, startRange: c.startSolarKst ? null : { earliestKst: c.startSolarRange.earliestKst, latestKst: c.startSolarRange.latestKst } }));

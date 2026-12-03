@@ -69,14 +69,23 @@ export function worstCost(i: Pick<StreamCompletionInput, "provider" | "model" | 
 export type GateOptions = { readonly scope: string; readonly run: string; readonly runBudget: number; readonly stage: string; readonly inner?: typeof streamCompletion };
 export type Gate = { readonly stream: typeof streamCompletion; readonly cache: WriterCache; readonly runSpent: () => number; readonly refusals: () => readonly string[] };
 
+/**
+ * 호출 종류는 지침 머리로 안다(작가·수리·소제목 재작성·표지 수리).
+ * P3 답 2 · 1장 4(2026-12-03): paid 작가(지침 첫 줄 「너는 결리포트 유료 리포트의 작가다」 — v13 · v14 같음)는 「paid」, 그 이어 쓰기(덧붙임 「# 이어 쓰기(이 호출만」)는 「paid-continuation」.
+ * 그 전에는 v5 갈래에 걸리지 않아 「repair」로 적혔다(원장 옛 줄은 고치지 않는다).
+ */
+export const PAID_WRITER_HEAD = "너는 결리포트 유료 리포트의 작가다";
+export function ledgerKindOf(i: Pick<StreamCompletionInput, "system" | "user">): string {
+  if (i.system.startsWith(PAID_WRITER_HEAD)) return i.system.includes("\n# 이어 쓰기(이 호출만") ? "paid-continuation" : "paid";
+  return i.system.includes("원고의 검수자다") ? "review" : i.system.startsWith("너는 결리포트 세운·대운 책의 작가다") ? (/^고쳐 다시 쓸 묶음/m.test(i.user) ? "rewrite" : "first") : i.system.startsWith("너는 결리포트의 작가다") ? (/남은 장만 이어서/.test(i.user) ? "continuation" : "first") : i.system.includes("[S번호]") ? "rewrite" : i.system.includes("표지 한 줄") ? "cover" : "repair";
+}
+
 /** 관문: 원문 저장소 + 상한 검사 + 원장·비용 기록을 붙인 stream. 같은 입력 해시는 cache.get이 먼저 돌려준다(runner가 부르지 않는다). */
 export function budgetGate(o: GateOptions): Gate {
   if (!(o.runBudget > 0)) throw new Error("실행 예산(--budget)이 없습니다");
   const inner = o.inner ?? streamCompletion;
   const refused: string[] = [];
   const lastKey: { v: string | null } = { v: null };
-  // 호출 종류는 지침 머리로 안다(작가·수리·소제목 재작성·표지 수리).
-  const kindOf = (i: StreamCompletionInput) => i.system.includes("원고의 검수자다") ? "review" : i.system.startsWith("너는 결리포트 세운·대운 책의 작가다") ? (/^고쳐 다시 쓸 묶음/m.test(i.user) ? "rewrite" : "first") : i.system.startsWith("너는 결리포트의 작가다") ? (/남은 장만 이어서/.test(i.user) ? "continuation" : "first") : i.system.includes("[S번호]") ? "rewrite" : i.system.includes("표지 한 줄") ? "cover" : "repair";
   const refuse = (reason: string, key?: string): StreamCompletionResult => {
     const l = readLedger(); l.refusals.push({ at: new Date().toISOString(), scope: o.scope, run: o.run, stage: o.stage, reason, key: key ?? lastKey.v }); writeLedger(l);
     refused.push(reason);
@@ -102,10 +111,10 @@ export function budgetGate(o: GateOptions): Gate {
     // 부르기 전에 최악 비용으로 먼저 적는다(도중에 죽어도 원장에 남는다).
     const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, key = pendingKey; lastKey.v = key;
     const startedAt = new Date().toISOString();
-    { const lp = readLedger(); lp.calls.push({ at: startedAt, scope: o.scope, run: o.run, stage: o.stage, kind: kindOf(input), provider: input.provider, model: input.model, input: 0, cachedInput: 0, output: 0, costUsd: worst, finish: "pending", requestId: null, key, id, pending: true }); writeLedger(lp); }
+    { const lp = readLedger(); lp.calls.push({ at: startedAt, scope: o.scope, run: o.run, stage: o.stage, kind: ledgerKindOf(input), provider: input.provider, model: input.model, input: 0, cachedInput: 0, output: 0, costUsd: worst, finish: "pending", requestId: null, key, id, pending: true }); writeLedger(lp); }
     const res = await inner(input);
     const cost = res.costUsd ?? computeCostUsd(input.provider, input.model, res.usage) ?? 0;
-    const call: LedgerCall = { at: startedAt, scope: o.scope, run: o.run, stage: o.stage, kind: kindOf(input), provider: input.provider, model: input.model,
+    const call: LedgerCall = { at: startedAt, scope: o.scope, run: o.run, stage: o.stage, kind: ledgerKindOf(input), provider: input.provider, model: input.model,
       input: res.usage.inputTokens, cachedInput: res.usage.cachedInputTokens, output: res.usage.outputTokens, costUsd: cost, finish: res.error ? `${res.finishReason}:${res.error.code}` : res.finishReason, requestId: res.requestId, key, id, chars: res.text.length, ...(res.observed?.blocks ? { blocks: res.observed.blocks } : {}) };
     const l2 = readLedger(); const at = l2.calls.findIndex(c => c.id === id); if (at >= 0) l2.calls[at] = call; else l2.calls.push(call); writeLedger(l2);
     try { appendCostRow(call); } catch { /* 표 기록 실패는 원장이 남는다 */ }

@@ -9,16 +9,17 @@
  *  5. 받는 동안 「## n.」 경계마다 끝난 장을 저장한다. 끝까지 받았을 때만 마지막 장도 저장한다. 끊기면 쓰다 만 장은 버린다(답 4).
  *  6. 장이 다 있으면 checkBook → 차단 갈래 문장을 기계로 뺀다(책 3문장 이하 · 어느 장도 문장 1/3 미만, 호출 0). 넘으면 검사 실패(four_block) + 저장 장 버림 표시.
  *  7. createPaidV1Snapshot으로 묶는다(draft = 장 본문, evidencePacket = paid-book-v1 json).
- * 생각 설정은 호출별 칸(SETTINGS.C4 — adaptive · high). 운영 MODEL_OPTIONS는 쓰지 않는다.
+ * 생각 설정은 호출별 칸(첫 호출 SETTINGS.C4 — adaptive · high, 이어 쓰기 CONTINUATION_THINKING — adaptive · medium). 운영 MODEL_OPTIONS는 쓰지 않는다.
+ * 이어 쓰기 출력 하한은 continuationMinTokens(남은 장 × 장당 본문 × 1.3 + 생각 몫)로 계산한다 — 상한이 모자라면 부르지 않는다(cost_cap).
  */
-import { priceFor, streamCompletion, type LlmUsage, type StreamCompletionInput, type StreamCompletionResult } from "@/lib/llm";
+import { priceFor, streamCompletion, type LlmThinkingSetting, type LlmUsage, type StreamCompletionInput, type StreamCompletionResult } from "@/lib/llm";
 import type { ProductPreviewProductType, ProductPreviewSnapshot } from "@/lib/report-generation/productPreviewSnapshot";
 import type { ReportInputPayload } from "@/lib/report-generation/reportInputTypes";
 import type { ChapterMeta, WriterMeta } from "@/lib/writer/book";
 import type { BookChapter, ChapterSource } from "@/lib/writer/format";
 import type { PriorBooks } from "@/lib/writer/prior";
 import { writerKnowledge, type V5BuildDeps } from "@/lib/writer/publish";
-import { classifyCall, rawKey, thinkingKey, type CallClass, type CallKind, type CallLog, type ChapterSink, type RawEntry, type WriterCache, type WriterRun } from "@/lib/writer/runner";
+import { classifyCall, rawKey, THINKING_RESERVE_TOKENS, thinkingKey, type CallClass, type CallKind, type CallLog, type ChapterSink, type RawEntry, type WriterCache, type WriterRun } from "@/lib/writer/runner";
 import { splitSentences } from "@/lib/writer/safety/patterns";
 import { PAID_BOOK_FORMAT, SETTINGS } from "./book";
 import { BLOCKING_IDS, checkBook, CITE_ANY, parseManuscript, readableText, type CheckResult, type Flag } from "./check";
@@ -38,8 +39,23 @@ export const PAID_STORE_FORMAT = "paid-v1";
 export const REMOVE_MAX_BOOK = 3;
 /** 답 3: 한 장에서 문장 3분의 1 이상을 잃으면 한도를 넘는다. */
 export const REMOVE_CHAPTER_SHARE = 1 / 3;
-/** 비용 상한으로 깎은 출력 한도가 이보다 작으면 부르지 않는다(본문을 끝까지 쓸 수 없는 호출 — 감독이 cost_cap으로 결론). */
+/** 첫 호출: 비용 상한으로 깎은 출력 한도가 이보다 작으면 부르지 않는다(본문을 끝까지 쓸 수 없는 호출 — 감독이 cost_cap으로 결론). */
 export const PAID_MIN_OUTPUT_TOKENS = 16_000;
+/**
+ * P3 답 2 · 1장 2-②(2026-12-03): 이어 쓰기 최소 한도는 고정 숫자 대신 계산한다 — 남은 장 수 × 장당 본문 토큰 × 1.3 + 생각 몫.
+ * 장당 본문 토큰 = 상품별 실측 중앙값: 유료 원장의 끝까지 쓴 C4 책(생각 켬)의 (출력 − 생각 토큰) ÷ 장 수.
+ *   종합 12권(r1~r5 · e1) · 커리어 1권(c1) · 연애 2권(c1 · c4) · 궁합 3권(c1 · c2 · c4) · 세운 3권(c2 · c3 · e1) · 대운 2권(c2 · c3).
+ * 생각 몫 = THINKING_RESERVE_TOKENS(36,000 — v5 HOTFIX-W1 「출력 한도 = 본문 + 생각 몫」과 같은 값). 상한이 이만큼 남지 않으면 부르지 않는다(cost_cap → 감독이 결론 · 환불).
+ */
+export const BODY_TOKENS_PER_CHAPTER: Readonly<Record<string, number>> = { saju_mbti_full: 1217, career_money_study: 1480, love_marriage_child: 1058, saju_mbti_compatibility: 890, annual_fortune: 504, major_fortune: 554 };
+export const CONTINUATION_BODY_MARGIN = 1.3;
+/** 상품을 모르면 가장 큰 장당 값으로 잡는다(덜 잡아 끊기는 쪽보다 부르지 않는 쪽). */
+export function continuationMinTokens(product: string, remaining: number): number {
+  const per = BODY_TOKENS_PER_CHAPTER[product] ?? Math.max(...Object.values(BODY_TOKENS_PER_CHAPTER));
+  return Math.ceil(Math.max(0, remaining) * per * CONTINUATION_BODY_MARGIN) + THINKING_RESERVE_TOKENS;
+}
+/** P3 답 2 · 1장 2-③: 이어 쓰기는 effort medium(앞 장 원문과 계획이 이미 있어 새로 설계할 것이 적다). 첫 호출은 SETTINGS.C4(high) 그대로. */
+export const CONTINUATION_THINKING: LlmThinkingSetting = { type: "adaptive", effort: "medium" };
 /** 작가 뒤 검사 · 묶기 · 발행 몫(ms). 검사는 수 ms, 장 저장 · 발행이 수 초. */
 const POST_WRITER_MS = 20_000;
 /** 시간 예산이 이보다 적게 남으면 부르지 않는다. */
@@ -239,8 +255,8 @@ export async function buildPaidV1Snapshot(a: PaidBuildArgs): Promise<PaidBuilt> 
   // 4 · 5. 작가 1회(첫 호출 또는 이어 쓰기)
   const fresh: DoneChapter[] = [];
   let continuation: Record<string, unknown> | null = null;
-  const variant = [thinkingKey(thinking), redo ? REDO_VARIANT : ""].filter(Boolean).join("|");
-  const firstKey = rawKey(model, pb.input.system, pb.input.user, variant);
+  const variantOf = (t: LlmThinkingSetting) => [thinkingKey(t), redo ? REDO_VARIANT : ""].filter(Boolean).join("|");
+  const firstKey = rawKey(model, pb.input.system, pb.input.user, variantOf(thinking));
   if (done.length < last) {
     // 끝까지 받은 첫 원문이 저장소에 있으면(작가는 끝냈는데 발행 전에 함수가 죽음) 그 원문으로 묶는다(호출 0).
     const firstHit = await cacheGet(deps.cache, firstKey);
@@ -248,7 +264,10 @@ export async function buildPaidV1Snapshot(a: PaidBuildArgs): Promise<PaidBuilt> 
     const kind: CallKind = useFirst || !done.length ? "first" : "continuation";
     const base = useFirst ? [] : done;
     const input = kind === "continuation" ? buildContinuationInput(pb.input, plan, done) : pb.input;
-    const key = kind === "first" ? firstKey : rawKey(model, input.system, input.user, variant);
+    const callThinking: LlmThinkingSetting = kind === "continuation" ? CONTINUATION_THINKING : thinking;
+    const key = kind === "first" ? firstKey : rawKey(model, input.system, input.user, variantOf(callThinking));
+    // 첫 호출은 고정 하한, 이어 쓰기는 남은 장으로 계산한 하한(답 2 · 1장 2-②).
+    const minOut = kind === "continuation" ? continuationMinTokens(pb.product, last - base.length) : PAID_MIN_OUTPUT_TOKENS;
     const from = base.length + 1, source: ChapterSource = kind === "first" ? "writer" : "continuation";
     const savedNs = new Set<number>();
     let chain: Promise<void> = Promise.resolve(), saveErrors = 0;
@@ -271,12 +290,12 @@ export async function buildPaidV1Snapshot(a: PaidBuildArgs): Promise<PaidBuilt> 
     } else {
       const maxOut = clipMaxTokens(model, input, pb.maxTokens, deps.costCapUsd);
       const left = (deps.budgetMs ?? 680_000) - (now() - started) - POST_WRITER_MS;
-      if (maxOut < PAID_MIN_OUTPUT_TOKENS) { capped = true; pseudo(kind, "cost_cap"); }
+      if (maxOut < minOut) { capped = true; pseudo(kind, "cost_cap"); }
       else if (left < MIN_WRITER_MS) pseudo(kind, "time");
       else {
         let expected = from, broken = false;
         const watch = chapterWatcher(c => { if (broken || (expected === from && c.n < from)) return; if (c.n !== expected || c.n > last || !c.text) { broken = true; return; } expected++; save(c); });
-        const req: StreamCompletionInput = { provider, model, system: input.system, user: input.user, maxOutputTokens: maxOut, timeoutMs: left, cacheSystem: false, thinking, onText: watch, signal: controller.signal,
+        const req: StreamCompletionInput = { provider, model, system: input.system, user: input.user, maxOutputTokens: maxOut, timeoutMs: left, cacheSystem: false, thinking: callThinking, onText: watch, signal: controller.signal,
           ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}), ...(deps.apiKey ? { apiKey: deps.apiKey } : {}) };
         const t0 = now();
         const r: StreamCompletionResult = await (deps.stream ?? streamCompletion)(req);
@@ -292,7 +311,7 @@ export async function buildPaidV1Snapshot(a: PaidBuildArgs): Promise<PaidBuilt> 
         if (complete && text && deps.cache && !stale) { try { await deps.cache.put(entry, { system: input.system, user: input.user }); } catch { /* 장 저장이 남는다 */ } }
       }
     }
-    if (kind === "continuation") continuation = { from, inputHash: input.hash, version: PAID_CONTINUATION_VERSION, written: done.map(c => c.n), cached: Boolean(hit) };
+    if (kind === "continuation") continuation = { from, inputHash: input.hash, version: PAID_CONTINUATION_VERSION, written: done.map(c => c.n), cached: Boolean(hit), effort: callThinking.effort, minTokens: minOut };
     // 끝까지 받았으면 받은 장 모두, 끊겼으면 마지막(쓰다 만) 장은 버린다(답 4).
     const split = splitRawChapters(text), got = acceptChapters(split, from, last);
     const keep = complete ? got : got.length && got.at(-1)!.n === split.at(-1)?.n ? got.slice(0, -1) : got;
@@ -333,7 +352,7 @@ function evidenceOf(pb: ProductBook, order: PaidOrder): Record<string, unknown> 
   return {
     product: pb.product, title: pb.title, spec: pb.spec, asOf: m.asOf,
     person: { callName: m.person.callName, gender: m.person.gender, birth: m.person.birth, mbti: inputMbti(m.person), ...(bookMbti(m.person).computed ? { mbtiComputed: bookMbti(m.person).type } : {}) },
-    time: { policy: m.time.policy, pillars: m.time.pillars, methods: m.time.methods ?? null, chartLines: m.time.chartLines, notes: m.time.notes },
+    time: { precision: m.time.precision, clock: m.time.clock, ...(m.time.approx ? { approx: m.time.approx } : {}), policy: m.time.policy, pillars: m.time.pillars, methods: m.time.methods ?? null, chartLines: m.time.chartLines, notes: m.time.notes },
     snapshot: order.self ? { id: order.self.id, schema: order.self.data.schema, data: order.self.data } : null,
     ...(order.partner ? { partnerSnapshot: { id: order.partner.id, schema: order.partner.data.schema, data: order.partner.data } } : {}),
     engines: { saju: { calendarVersion: m.saju.calculationVersion, pillars: m.saju.pillars }, ziwei: m.ziwei ? { calcVersion: m.ziwei.calcVersion, lifePalace: m.ziwei.lifePalace, fiveClass: m.ziwei.fiveClass } : null },

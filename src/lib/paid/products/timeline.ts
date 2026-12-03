@@ -29,6 +29,7 @@ import type { Area, CardDraft, PaidCard } from "../cards/types";
 import { finalizePlan, type ChapterPlan } from "../edit";
 import { loadPaidKnowledge } from "../knowledge";
 import type { PaidPerson } from "../people";
+import type { PaidGuide } from "../prompt";
 import { cycleSpanSheet, cycleStartKo, dayunMonthLine, dayunOf, ymRangeKo } from "../sheet";
 import { GROUP_GODS, GROUP_KO, TEN_GOD_KO } from "./common";
 import { josa, withJosa } from "../josa";
@@ -160,6 +161,21 @@ ${u === "달" ? `- 달 장은 소제목 둘로 쓴다: 본문 소제목 하나(�
 - notes에 「같은 십성」 줄이 있으면 그 십성 풀이는 앞 ${u}에서 이미 했다 — 그 줄의 문장 · 구절을 다시 쓰지 않고 이 ${u}의 원국 관계 · 영역 · 측정 결 중심으로 쓴다.
 - 자미 카드 lines(궁 뜻 × 사화 뜻)는 줄마다 한 문장씩 「그 궁 뜻 × 사화 뜻」으로 풀어 쓴다(사건 단정 없이). 궁 이름만 늘어놓거나 「스스로 대 보세요」「어느 자리에 해당하는지 짚어 보세요」처럼 해석을 독자에게 넘기지 않는다.${u === "해" ? `
 - 해 장에 brief가 붙은 대운 카드는 그 해가 속한 대운이다 — 이름 · 근거로만 부르고, 대운의 뜻은 대운 장에서 이미 썼으니 다시 풀지 않는다.` : ""}`;
+/** v14(P3 답 2 · 2장 B): 위 줄에서 횟수 상한(궁위 나열 1 · 해명 1 · 「결이 뚜렷」 3 · 대운 겹침 1 · 앞달/앞 해 2 · 그림 한 문장)을 뺀 판 — C33 · C23(후보)이 센다. */
+const UNIT_RULES_V14 = (u: "달" | "해") => `
+- ${u} 장의 재료는 카드 lines다: 원국 관계 > 영역 > 측정 결 > 대운 겹침 > 그림 순으로 무게를 둔다. 그림(계절 · 자연)이나 십성 일반론으로 채우지 않는다. 줄 이름(「원국 관계:」「영역:」「측정 결:」)은 옮기지 않고 뜻을 문장으로 풀어 쓴다.
+- 원국 관계 줄은 자리 · 관계 이름뿐이다(「월주 · 충」). 자리 · 관계의 뜻은 아래 표로 읽고, 그 ${u}에 쓰는 영역은 「영역」 줄의 하나다 — 궁위 뜻을 한꺼번에 늘어놓지 않는다.
+${POS_TABLE}
+- 원국 관계(합 · 충 · 형 · 해 · 파 · 원진)는 이 ${u}에 어느 자리가 묶이거나 흔들리기 쉬운지의 근거로만 쓴다. 합은 좋고 충은 나쁘다고 쓰지 않고, 성격을 말하는 근거로 쓰지 않는다.
+- 측정 결 줄은 측정 사실이다(「계획 87%(계획대로)」). 라벨로 말하지 말고 그 ${u}의 행동으로 보여 준다. 숫자(%)는 쓰지 않는다.
+- 대운 겹침 줄은 사실이다. 겹치는 십성이 이 ${u}에 무엇을 하는지로 쓴다.
+${u === "달" ? `- 달 장은 소제목 둘로 쓴다: 본문 소제목 하나(그 달의 결을 내용으로 — 「### ~한 달」) + 「### 해 볼 것: …」 하나. 본문을 소제목 없이 해 볼 것만 두지 않는다.
+` : ""}- 해 볼 것은 그 ${u}의 근거(원국 관계 · 영역 · 측정 결 · 십성) 하나를 같은 절 안에서 이어 쓴다. 일찍 자기 · 물 마시기 · 걷기 · 햇볕 쬐기처럼 누구에게나 맞는 생활 팁은 쓰지 않는다.
+- 장면은 「~하는 날이 와요」「~할 때가 오기 쉬워요」처럼 가능성으로 쓴다. 앞날의 장면을 사실로 못 박지 않는다(「정리한 사람은 당신이에요」처럼 쓰지 않는다).
+- notes에 「같은 십성」 줄이 있으면 그 십성 풀이는 앞 ${u}에서 이미 했다 — 그 줄의 문장 · 구절을 다시 쓰지 않고 이 ${u}의 원국 관계 · 영역 · 측정 결 중심으로 쓴다.
+- 자미 카드 lines(궁 뜻 × 사화 뜻)는 줄마다 한 문장씩 「그 궁 뜻 × 사화 뜻」으로 풀어 쓴다(사건 단정 없이). 궁 이름만 늘어놓거나 「스스로 대 보세요」「어느 자리에 해당하는지 짚어 보세요」처럼 해석을 독자에게 넘기지 않는다.${u === "해" ? `
+- 해 장에 brief가 붙은 대운 카드는 그 해가 속한 대운이다 — 이름 · 근거로만 부르고, 대운의 뜻은 대운 장에서 이미 썼으니 다시 풀지 않는다.` : ""}`;
+const unitRules = (u: "달" | "해", guide: PaidGuide) => (guide === "v14" ? UNIT_RULES_V14(u) : UNIT_RULES(u));
 const UNIT_Q = (u: "달" | "해") => [`이 ${u}의 결은?(월주 · 간지 · 십성 · 날짜는 카드 그대로. 카드 lines의 원국 관계 · 영역 · 측정 결 · 대운 겹침으로 쓰고, 그림은 한 문장까지)`, `이 ${u}에 해 볼 것 한 가지는?(이 ${u}의 근거 — 원국 관계 · 영역 · 측정 결 · 십성 — 하나를 같은 절 안에서 이어 쓴다. 누구에게나 맞는 생활 팁 없이, 날짜 · 결과 약속 없이)`];
 const openersOf = (lines: readonly string[]) => [...(lines.some(l => l.startsWith("원국 관계:")) ? ["원국 관계부터"] : []), ...(lines.some(l => l.startsWith("측정 결:")) ? ["측정 결부터"] : []), "결론부터", "장면부터", ...(lines.some(l => l.startsWith("그림")) ? ["계절부터"] : [])];
 function periodScenes(tg: TenGod, layer: "annual" | "major"): Partial<Record<Area, { text: string }[]>> {
@@ -173,7 +189,7 @@ const pc = (c: CardDraft, id: string): PaidCard => ({ ...c, id } as PaidCard);
 const refOf = (c: PaidCard, part: "core" | Area = "core") => ({ ref: part === "core" ? c.id : `${c.id}.${part}`, card: c.id, part });
 
 // ── 세운 ─────────────────────────────────────────────
-export function annualBook(person: PaidPerson, year: number, asOf: string, kv: string): TimelineBook {
+export function annualBook(person: PaidPerson, year: number, asOf: string, kv: string, guide: PaidGuide = "v13"): TimelineBook {
   const k = loadKnowledge();
   const base = assemblePerson(person, asOf, kv, { selfFacets: ["gain", "guard", "worry"], maps: ["map:focus"], axis: () => false });
   const keep = base.cards.filter(c => c.basis.family === "dayMaster" || c.basis.family === "dayPillar" || (c.lens === "mbti" && !c.key.includes(":")) || c.lens === "measureSelf");
@@ -185,7 +201,7 @@ export function annualBook(person: PaidPerson, year: number, asOf: string, kv: s
   const monthList = [{ m: bridge, idx: 0 }, ...months.map((mm, i) => ({ m: mm, idx: i + 1 }))];
   const ends = [...months.map(x => x.startKst), getMonthlyPillars(year + 1)[0].startKst];
   // H1: 달마다 원국 관계 · 측정 결 · 대운 겹침 · 계절 그림 한 문장(lines). H2: 같은 천간 십성이 두 번째인 달은 십성 풀이 글 없이(repeatOf · 피할 문장은 장 notes).
-  const dm = base.saju.pillars.day.stem as HeavenlyStem, timeKnown = base.time.precision === "exact";
+  const dm = base.saju.pillars.day.stem as HeavenlyStem, timeKnown = base.time.precision !== "unknown";
   const dyA = dayunOf(base, asOf), cycles = dyA.ok ? dyA.cycles : [];
   const startOf = (c: (typeof cycles)[number], edge: "early" | "late") => Date.parse(c.startKst ?? (edge === "early" ? c.startRange!.earliestKst : c.startRange!.latestKst));
   const grain = grainPicker(base), area = areaPicker("달"), firstTg = new Map<string, { label: string; text: string }>(), relSeen = new Set<string>();
@@ -240,12 +256,12 @@ export function annualBook(person: PaidPerson, year: number, asOf: string, kv: s
 - 「올해」는 ${year}년 ${GANJI_KO(yg)}년이다(입춘 기준). 달은 절입으로 나뉜다 — 달 장의 시작 · 끝 날짜와 월주는 notes · 카드 그대로 쓴다.
 - 사건 · 날짜를 확정하지 않는다(합격 · 이직 · 연애 시작 · 이별 · 사고 · 병). 「~하기 쉬운 달」「~할 일이 늘기 쉬운 때」처럼 결로 쓴다.
 - 「확실한」「확실히」라는 말은 쓰지 않는다(확정 예언 금지). 두 체계가 겹치는 영역은 해 단위에서만, notes 줄이 있을 때만 「두 체계가 같은 곳을 가리키는 해」「두 체계가 이 영역을 함께 가리킨다」로 쓴다. 「이 영역에 일이 생긴다」처럼 쓰지 않고, 달마다 붙이지 않는다.
-${UNIT_RULES("달")}`;
+${unitRules("달", guide)}`;
   return { product: "annual_fortune", m, plan: finalizePlan(plan), addendum, facts, table };
 }
 
 // ── 대운 ─────────────────────────────────────────────
-export function majorBook(person: PaidPerson, asOf: string, kv: string): TimelineBook {
+export function majorBook(person: PaidPerson, asOf: string, kv: string, guide: PaidGuide = "v13"): TimelineBook {
   const k = loadKnowledge(), pk = loadPaidKnowledge();
   const base = assemblePerson(person, asOf, kv, { axis: () => false, selfFacets: [], maps: [] });
   const dy = dayunOf(base, asOf);
@@ -257,7 +273,7 @@ export function majorBook(person: PaidPerson, asOf: string, kv: string): Timelin
   const years = Array.from({ length: 14 }, (_, i) => thisYear - 3 + i);
   const cycleOf = (y: number) => dy.cycles.find(c => c.startYear <= y && y <= c.endYear) ?? null;
   // H1 · H2: 해마다 원국 관계 · 측정 결 · 대운 겹침 · 자연 그림 한 문장(lines). 같은 천간 십성이 두 번째인 해는 십성 풀이 글 없이.
-  const dm = base.saju.pillars.day.stem as HeavenlyStem, timeKnown = base.time.precision === "exact";
+  const dm = base.saju.pillars.day.stem as HeavenlyStem, timeKnown = base.time.precision !== "unknown";
   const grain = grainPicker(base), area = areaPicker("해"), firstTg = new Map<string, { label: string; text: string }>(), relSeen = new Set<string>();
   const yearCards = years.map((y, i) => {
     const p = getAnnualPillar(y), inc = incoming(base, "annual", p), g = `${p.stem}${p.branch}`, gk = k.ganji.get(g), cyc = cycleOf(y), shift = dy.cycles.find(c => c.startYear === y);
@@ -317,6 +333,6 @@ export function majorBook(person: PaidPerson, asOf: string, kv: string): Timelin
 # 이 책: 대운(10년 설계)
 - 14해(올해 앞 3해 · 올해 · 뒤 10해)와 대운 전환 날짜는 카드 · notes 그대로 쓴다(엔진).
 - 사건 · 날짜를 확정하지 않는다(결혼 · 이직 · 병 · 이사). 「~하기 쉬운 해」처럼 결로 쓴다.
-- 대운이 곧 바뀌면 지금 대운의 끝과 다음 대운에 비슷한 분량을 쓴다.${UNIT_RULES("해")}`;
+- 대운이 곧 바뀌면 지금 대운의 끝과 다음 대운에 비슷한 분량을 쓴다.${unitRules("해", guide)}`;
   return { product: "major_fortune", m, plan: finalizePlan(plan), addendum, facts, table };
 }
