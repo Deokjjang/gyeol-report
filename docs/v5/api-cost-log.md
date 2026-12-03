@@ -846,7 +846,8 @@
 | 2026-12-03 04:13 | paid v1 c4 연애 · 결혼 · 자녀 · P1 유나 · C4 repair | anthropic/claude-sonnet-5-5 | 28926 | 0 | 61717 | 0.67502200 | complete | req_011ChdRQrWSkSiZHXK48q88E | 41.31119459 |
 | 2026-12-03 17:50 | P3-6 배관 종합 P1 · 8장 앞 일부러 끊고 이어 쓰기 repair | anthropic/claude-sonnet-5-5 | 32522 | 0 | 79665 | 0.86169400 | error:stream_interrupted | req_011CheVeFwRiqJTAe91dZ5KP | 42.17288859 |
 | 2026-12-03 17:55 | P3-6 배관 종합 P1 · 8장 앞 일부러 끊고 이어 쓰기 repair | anthropic/claude-sonnet-5-5 | 41118 | 0 | 23216 | 0.31439600 | length | req_011CheWUnp94ptyPLP4gnr2k | 42.48728459 |
-누적 합계: **$42.48728459** (P0-2 점검 상한 $0.10, 개발 총 상한 $8)
+| 2026-12-03 23:41 | paid v1 r6 종합 P1 · C4 · 지침 v14 · 생각 summarized paid | anthropic/claude-sonnet-5-5 | 31428 | 0 | 65336 | 0.71621600 | complete | req_011ChexUCbckz8E1KvhzqmZN | 43.20350059 |
+누적 합계: **$43.20350059** (P0-2 점검 상한 $0.10, 개발 총 상한 $8)
 | 2026-11-11 11:26 | AM 7부 | anthropic/claude-sonnet-5-5 | 42122 | 0 | 19660 | 0.28432700 | complete | req_011CgvM5ZBFdKp5YdoM4NezC | 12.65846340 |
 | 2026-11-11 11:27 | AM 7부 review | anthropic/claude-haiku-5-5 | 25575 | 0 | 8712 | 0.00696285 | complete | req_011CgvMFk95irBJ8oSpmjZ1g | 12.66542625 |
 | 2026-11-11 11:27 | AM 7부 repair | anthropic/claude-sonnet-5-5 | 10886 | 0 | 2557 | 0.04764100 | complete | req_011CgvMJiaeotwQMpXnL8Wk1 | 12.71306725 |
