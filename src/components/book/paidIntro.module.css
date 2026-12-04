@@ -1,12 +1,13 @@
-/* 입력 쪽 공통 규칙(.root p · .pageScroll h2, 클래스 + 태그)보다 앞서도록 모두 .intro 아래에 둔다. */
-.intro { margin: 26px 0 30px; padding: 0 0 22px; border-bottom: 1px solid var(--g8b, #8b8b8b); min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
-.intro .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin: 0 0 10px; font-size: 15px; line-height: 1.5; }
-.intro .head span { font-size: 14px; }
+/* 입력 쪽 공통 규칙(.root p · .pageScroll h1 · h2, 클래스 + 태그)보다 앞서도록 모두 .intro(또는 클래스 둘) 아래에 둔다. */
+.intro { margin: 0 0 30px; padding: 0 0 22px; border-bottom: 1px solid var(--g8b, #8b8b8b); min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
+.intro .title { margin: 0 0 6px; }
+.intro .price { margin: 0 0 14px; font-size: 14px; line-height: 1.5; font-weight: 600; }
 .intro .line { margin: 0 0 22px; font-size: 14px; line-height: 1.7; }
 .intro .label { margin: 0 0 10px; font-size: 12px; line-height: 1.5; font-weight: 600; letter-spacing: .04em; }
 .intro .toc { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 2px solid var(--cover, #111); font-size: 13px; line-height: 1.6; }
 .intro .toc li { padding: 3px 0; }
-.intro .note { margin: 10px 0 18px; font-size: 12px; line-height: 1.6; color: var(--muted, #666); }
-.intro .lenses { margin: 0 0 6px; font-size: 13px; line-height: 1.6; }
+.intro .note { margin: 10px 0 0; font-size: 12px; line-height: 1.6; color: var(--muted, #666); }
+.intro .lenses { margin: 18px 0 6px; font-size: 13px; line-height: 1.6; }
 .intro .lenses span { margin-right: 10px; font-size: 12px; font-weight: 600; }
 .intro .time { margin: 0; font-size: 13px; line-height: 1.6; font-weight: 600; }
+h2.subject.subject { margin: 0 0 0; font-size: 20px; line-height: 1.5; font-weight: 600; letter-spacing: -.035em; }

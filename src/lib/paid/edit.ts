@@ -33,6 +33,8 @@ export type ChapterPlan = {
   readonly openers?: readonly string[];
   /** P-4a(P3-8 답 1장 2): 이 컨설팅 장에서 G1을 푼 판정 상한(3). 카드가 G1_THIN_CARDS보다 적어 풀었을 때만 붙는다 — 검사(check.ts C11)가 같은 셈을 쓴다. */
   readonly g1Max?: number;
+  /** P-4b(P-4a 답 1장 2): 이 컨설팅 장에서 푼 카드 한도(카드 한 장이 놓여도 되는 컨설팅 장 수, 3). G1을 풀어도 카드가 G1_THIN_CARDS보다 적을 때만 붙는다 — 검사(check.ts C11)가 같은 셈(cardConsultLimit)을 쓴다. */
+  readonly cardMax?: number;
 };
 export const CONSULT_AREAS: readonly Area[] = ["work", "money", "love", "rel", "mind"];
 export const CARD_CONSULT_MAX = 2;
@@ -50,6 +52,12 @@ export const JUDGEMENT_CONSULT_MAX = 2;
 export const G1_THIN_CARDS = 2;
 export const JUDGEMENT_CONSULT_MAX_THIN = 3;
 export const judgementConsultLimit = (chs: readonly { readonly g1Max?: number }[]): number => Math.max(JUDGEMENT_CONSULT_MAX, ...chs.map(c => c.g1Max ?? 0));
+/**
+ * P-4b(P-4a 답 1장 2, 2026-12-04): G1을 풀어도 카드가 G1_THIN_CARDS보다 적은 컨설팅 장에서만 카드 한도(CARD_CONSULT_MAX 2곳)를 CARD_CONSULT_MAX_THIN(3)으로 푼다 — G1 풀기와 같은 방식(v16 계획만).
+ * 카드 한 장이 놓여도 되는 컨설팅 장 수 = 그 카드가 놓인 장 가운데 푼 장(cardMax)이 있으면 3, 아니면 2. 책 전체(렌즈 장 1곳 + 컨설팅)는 그보다 1 많다. 계획과 검사(check.ts C11)가 이 함수를 쓴다.
+ */
+export const CARD_CONSULT_MAX_THIN = 3;
+export const cardConsultLimit = (chs: readonly { readonly cardMax?: number }[]): number => Math.max(CARD_CONSULT_MAX, ...chs.map(c => c.cardMax ?? 0));
 
 const FACET_AREA: Readonly<Record<string, Area>> = { 에너지: "rel", 관계: "rel", 일: "work", 생각: "mind", 마음: "mind", "가까운 관계": "love", 유머: "rel", 맞춤: "rel", "나만 아는 나": "mind" };
 const DIM_AREA: Readonly<Record<string, Area>> = { work: "work", study: "work", money: "money", love: "love", marriage: "love", relationships: "rel", alone: "mind" };
@@ -149,8 +157,9 @@ export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<str
  * 계획 선택 칸(지침 판이 고른다 — products/books.ts planOptionsOf). 비우면 v13 · v14 계획 그대로.
  * - soloDedupe: 교차 장 단독 판정 중복 빼기. "7c" = P3-7c 규칙(v15 기록 — 교차 장 다른 판정 카드와만, MBTI 카드 포함), "lens" = P3-8 규칙(v16 — ① MBTI 렌즈 카드 빼기 ② 시선 장 카드까지 비교).
  * - g1Relax: 카드가 G1_THIN_CARDS보다 적은 컨설팅 장에서만 G1 2곳 → 3곳(v16).
+ * - cardRelax: 그래도 카드가 G1_THIN_CARDS보다 적은 컨설팅 장에서만 카드 한도 2곳 → 3곳(v16, P-4a 답 1장 2).
  */
-export type PlanOptions = { readonly soloDedupe?: "7c" | "lens"; readonly g1Relax?: boolean };
+export type PlanOptions = { readonly soloDedupe?: "7c" | "lens"; readonly g1Relax?: boolean; readonly cardRelax?: boolean };
 /**
  * P3-7b 답 2장(2026-12-04): 교차 장 단독 판정 가운데, 그 판정의 카드가 모두 이미 나온 카드면 뺀다 — 같은 근거를 두 번 쓰지 않게. 빈자리는 채우지 않는다.
  * 비교 대상: 교차 장의 다른 판정(일치 · 갈림 · 앞서 남긴 단독)의 카드 + planCards.
@@ -221,12 +230,12 @@ export function planPersonBook(m: PersonMaterial, dimDomains: ReadonlyMap<string
   const extraCards = new Set((spec.extra ?? []).flatMap(x => x.cards(m).map(c => c.id)));
   for (const cs of spec.consult) {
     const area = cs.area;
-    // 이 장 카드 고르기(상한 max) — 고른 뒤에만 used · reach에 반영한다(P-4a: 카드가 모자라면 상한 3으로 한 번 더 고른다).
-    const pick = (max: number) => {
+    // 이 장 카드 고르기(G1 상한 max · 카드 한도 cardMax) — 고른 뒤에만 used · reach에 반영한다(P-4a: 카드가 모자라면 G1 3으로, P-4b: 그래도 모자라면 카드 한도 3으로 한 번 더 고른다).
+    const pick = (max: number, cardMax = CARD_CONSULT_MAX) => {
       const parts: PartRef[] = [], use = new Map(used), rc = new Map([...reach].map(([id, a]) => [id, new Set(a)]));
       for (const c of ranked) {
         if (parts.length >= CONSULT_PARTS_MAX) break;
-        if (!(c.scenes[area]?.length) || (use.get(c.id) ?? 0) >= CARD_CONSULT_MAX || contra.has(c.id) || extraCards.has(c.id)) continue;
+        if (!(c.scenes[area]?.length) || (use.get(c.id) ?? 0) >= cardMax || contra.has(c.id) || extraCards.has(c.id)) continue;
         const os = owners.get(c.id) ?? [];
         if (os.some(j => !rc.get(j.id)!.has(area) && rc.get(j.id)!.size >= max)) continue;
         parts.push({ ref: `${c.id}.${area}`, card: c.id, part: area }); use.set(c.id, (use.get(c.id) ?? 0) + 1);
@@ -234,12 +243,15 @@ export function planPersonBook(m: PersonMaterial, dimDomains: ReadonlyMap<string
       }
       return { parts, use, rc };
     };
+    // 푸는 차례: G1(2곳 → 3곳) → 카드 한도(2곳 → 3곳). 앞 단계가 카드를 늘렸을 때만 그 단계를 쓰고 표시한다(늘리지 못한 풀기는 표시하지 않는다).
     const strict = pick(JUDGEMENT_CONSULT_MAX), loose = o.g1Relax && strict.parts.length < G1_THIN_CARDS ? pick(JUDGEMENT_CONSULT_MAX_THIN) : null;
-    const r = loose && loose.parts.length > strict.parts.length ? loose : strict;
+    const r1 = loose && loose.parts.length > strict.parts.length ? loose : strict, g1 = r1 === loose;
+    const wide = o.cardRelax && r1.parts.length < G1_THIN_CARDS ? pick(g1 ? JUDGEMENT_CONSULT_MAX_THIN : JUDGEMENT_CONSULT_MAX, CARD_CONSULT_MAX_THIN) : null;
+    const r = wide && wide.parts.length > r1.parts.length ? wide : r1;
     for (const [id, x] of r.use) used.set(id, x);
     for (const [id, a] of r.rc) reach.set(id, a);
     const js = [...cross, ...gaps].filter(j => reach.get(j.id)!.has(area) && judgementAreas(j, dimDomains).includes(area)).map(j => j.id);
-    ch.push({ n: n++, id: `consult-${area}`, title: cs.title, questions: cs.questions ?? CONSULT_Q, parts: r.parts, judgements: js, notes: [CONSULT_NOTE, ...(cs.notes ?? [])], ...(r === loose ? { g1Max: JUDGEMENT_CONSULT_MAX_THIN } : {}) });
+    ch.push({ n: n++, id: `consult-${area}`, title: cs.title, questions: cs.questions ?? CONSULT_Q, parts: r.parts, judgements: js, notes: [CONSULT_NOTE, ...(cs.notes ?? [])], ...(g1 ? { g1Max: JUDGEMENT_CONSULT_MAX_THIN } : {}), ...(r === wide ? { cardMax: CARD_CONSULT_MAX_THIN } : {}) });
   }
   for (const x of spec.extra ?? []) ch.push({ n: n++, id: x.id, title: x.title, questions: x.questions, parts: x.cards(m).map(c => ({ ref: c.id, card: c.id, part: "core" as const })), judgements: [], notes: [CONSULT_NOTE, ...(x.notes ?? [])] });
   return finalizePlan(ch);

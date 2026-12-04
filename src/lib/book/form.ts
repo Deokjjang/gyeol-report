@@ -6,7 +6,8 @@ import type { Book } from "./product";
 
 export type BookFormState = { person: SingleInputState; personB: PersonInputState; category: CompatibilityRelationshipType };
 export function emptyBookForm(year: number): BookFormState {
-  const person: SingleInputState = { name: "", birthDate: "", paidBirthTimeMode: "exact", birthTime: "", timeBranch: "", birthTimeUnknown: false, gender: "", mbtiType: "", jobStatus: "", detailedJob: "", relationshipStatus: "", focusAreas: [], selectedYear: String(year) };
+  // P-4b: birthPlace · calendar는 paid 입력 칸(초안 복원 대상). v5 입력 묶음은 그대로다(createReportPersonInputPayload가 읽지 않는다).
+  const person: SingleInputState = { name: "", birthDate: "", paidBirthTimeMode: "exact", birthTime: "", timeBranch: "", birthTimeUnknown: false, gender: "", mbtiType: "", jobStatus: "", detailedJob: "", relationshipStatus: "", focusAreas: [], selectedYear: String(year), birthPlace: "", calendar: "solar" };
   return { person, personB: { ...person }, category: "love" };
 }
 export function bookInputPayload(book: Book, state: BookFormState): ReportInputPayload {

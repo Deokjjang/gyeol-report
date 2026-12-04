@@ -1,4 +1,5 @@
 "use client";
+import type { PaidClaim } from "../../lib/paid/order/screen";
 import { useEffect, useRef, useState } from "react";
 import { getReportProduct } from "../../lib/payment/reportProductCatalog";
 import { CHECKOUT_CONSENT_UI_VERSION, createCheckoutConsentAssertion, getCheckoutAgeGateStatus, MEMBER_SIGNUP_CONSENT_TEXT, type CheckoutConsentUiClaim, type CheckoutLegalConfirmations } from "../../lib/payment/checkoutConsent";
@@ -32,7 +33,8 @@ import { webEvent } from "../../lib/analytics/web";
  * giftEventProducts: 지금(서버 시각) 1+1 이벤트가 걸린 상품 키 — 이벤트 기간이 아니면 빈 배열(giftEventConfig). */
 /** discount(AM2-14 4부): 세운 → 대운 반값(표시용 — 결제 준비가 같은 판정을 다시 하고 서버 금액으로 주문을 만든다). from = 세운 책 id 또는 "annual". */
 export type MajorDiscountView = { from: string; amount: number; original: number };
-type CheckoutProps = { payload: ReportInputPayload; now: string; internal: boolean; authEnabled?: boolean; ticketShopEnabled?: boolean; v5Book?: boolean; giftEventProducts?: readonly string[]; onPublishing: () => void; onError: (message: string) => void; discount?: MajorDiscountView };
+/** paid(P-4b): paid 상품의 json.paid(BookForm이 paidClaimOf로 만든다). 결제 준비 몸통에 그대로 싣는다 — 만 19세 확인 칸(P-4c)이 adult19를 채운다. */
+type CheckoutProps = { payload: ReportInputPayload; now: string; internal: boolean; authEnabled?: boolean; ticketShopEnabled?: boolean; v5Book?: boolean; giftEventProducts?: readonly string[]; onPublishing: () => void; onError: (message: string) => void; discount?: MajorDiscountView; paid?: PaidClaim };
 type ReceiptConsentId = typeof RECEIPT_CONSENTS[number]["id"];
 /** 최종 A 16: 1+1 영수증 줄. P 추가 A: 결제는 로그인한 회원만 하므로(비회원 결제 없음) 한 줄뿐이다. 2026-11-10 정정: 이용권 기한(받은 날부터 30일)을 함께 적는다. */
 export const GIFT_EVENT_RECEIPT_LINE = `이벤트 · 결제 후 이용권 1장 증정(받은 날부터 ${EVENT_TICKET_DAYS}일)`;
@@ -60,7 +62,7 @@ export function BookCheckout(props: CheckoutProps) {
   // A status change remounts the receipt; prior consent is never silently carried over.
   return <BookCheckoutReceipt key={session.status} {...props} authEnabled={authEnabled} session={session} />;
 }
-function BookCheckoutReceipt({ payload, now, internal, onPublishing, onError, session, authEnabled, ticketShopEnabled = false, v5Book = false, giftEventProducts = [], discount }: CheckoutProps & { session: AccountSession }) {
+function BookCheckoutReceipt({ payload, now, internal, onPublishing, onError, session, authEnabled, ticketShopEnabled = false, v5Book = false, giftEventProducts = [], discount, paid }: CheckoutProps & { session: AccountSession }) {
   // 최종 A 20: InitiateCheckout은 주문서를 여는 때가 아니라 토스 결제창을 여는 순간에 한 번(아래 onCheckoutWindow).
   // 배포 명령 0-3: 환불 칸은 「주문 내용과 환불정책을 확인하고 동의해요」 하나. 약관·개인정보는 가입 때 동의(P 추가 A: 결제는 회원만 — 비회원은 결제하기에서 로그인으로 간다).
   const member = session.status === "member";
@@ -226,7 +228,7 @@ function BookCheckoutReceipt({ payload, now, internal, onPublishing, onError, se
         window.location.assign(body.reportUrl);
         return { ok: true, status: "redirect_requested" };
       },
-    }, { productType: payload.productKey, easyPay: "TOSSPAY", consentUi });
+    }, { productType: payload.productKey, easyPay: "TOSSPAY", consentUi, ...(paid ? { paid } : {}) });
     if (!result.ok) { onError("입력 또는 모의 발행 결과를 확인해 주세요. 실제 결제는 실행하지 않았습니다."); lock.current = false; setBusy(false); }
   };
   const pay = async (easyPay: SupportedEasyPay) => {
@@ -234,7 +236,7 @@ function BookCheckoutReceipt({ payload, now, internal, onPublishing, onError, se
     // 시트를 먼저 닫는다 — PC 토스 결제창(iframe)이 모달 시트 아래에 깔리지 않게.
     lock.current = true; setBusy(true); setPayPick(false); onError("");
     // Reuse the existing production prepare + validated Toss SDK launcher(회원만 — 구매자 정보는 서버가 가입 정보에서 쓴다).
-    const result = await runDevTossCheckout(snapshot, effective, undefined, { productType: payload.productKey, easyPay, consentUi, ...(discount ? { discountFrom: discount.from } : {}), onCheckoutWindow: () => interaction("checkout_started", payload.productKey) });
+    const result = await runDevTossCheckout(snapshot, effective, undefined, { productType: payload.productKey, easyPay, consentUi, ...(discount ? { discountFrom: discount.from } : {}), ...(paid ? { paid } : {}), onCheckoutWindow: () => interaction("checkout_started", payload.productKey) });
     if (!result.ok) { onError(result.messageKo); lock.current = false; setBusy(false); }
   };
   return <div className={s.receipt} data-book-checkout><p className={s.micro}>GYEOL REPORT</p><h1>발행 주문서</h1><p className={s.micro}>PUBLISHING ORDER</p>

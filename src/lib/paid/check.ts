@@ -14,7 +14,7 @@
  * · C33 책 전체 횟수 상한(「결이 뚜렷」 3 · 궁위 나열 1 · 「10년 흐름 … 겹쳐」 1 · 「~나쁘다는 뜻이 아니」 해명 1) · C34 달 · 해 장 해 볼 것이 그 장 근거에 이어지지 않음. 모두 후보만.
  * S5-E 답: C24에 관형형 낱말 + 조사(「카리스마 있는이에요」 — N2, 차단 갈래) · C35 본문 소제목 없는 달 장(1장 4) · C36 지침 · 노트 원문 12자 이상 되풀이(N1, opts.guidance가 있을 때). C35 · C36은 후보만.
  * P3-8(P3-7c 답 2장 c, 2026-12-04): C38 지지 한 글자 + 「자리」(「술 자리 명궁」, 후보만).
- * P-4a(P3-8 답 2장, 2026-12-04): C39 측정 41~59 「가운데」 → 「균형」(후보만).
+ * P-4a(P3-8 답 2장, 2026-12-04): C39 측정 41~59 「가운데」 → 「균형」(후보만). P-4b(P-4a 답 2장 a): C39를 소제목(###)에도 건다.
  * P2-D 답(2026-12-03): C6 가족 말은 따옴표 안 별명 · 호칭(「'등산 모임 언니'」)을 보지 않는다 · C37 원고 지문(따옴표 밖)의 1인칭 「내 · 내가 · 나를 · 나에게」(후보만) · C33에 「갈리는 지점 · 모순이 아니라」 2번(R2).
  * 차단 갈래(S5-B 답 3-2): C8 엔진 대조 · C14 사실 · C21 성별 · C24 조사 · C25 확실한 결 반대 — 걸리면 다음 권을 부르지 않는다(BLOCKING_IDS).
  * 판정 컨설팅 재사용(S4-r3 답 G1): id 표시 · 그 판정 카드 인용 · 핵심어(극 이름 · 카드 이름, judgeWords.ts)가 나온 컨설팅 장을 합쳐 2곳까지. C9 깨진 문장 · C10 구조(장 · 결론 줄 · 빈 장) · C11 카드 재사용(컨설팅 2곳 · 책 3번 · 같은 장면/근거 문장 되풀이) · 판정 재사용(설명 1곳 · 컨설팅 2곳, 1장 한 줄은 세지 않음). S1 문체 수치(기록만).
@@ -26,7 +26,7 @@ import { splitSentences } from "@/lib/writer/safety/patterns";
 import { INTERNAL, sentenceViolation, type SafetyFacts } from "@/lib/writer/safety/sentences";
 import { MAJOR_STARS, PALACE_NAMES, STAR_NAMES } from "@/lib/ziwei/ids";
 import type { PersonMaterial } from "./assemble";
-import { judgementConsultLimit, type ChapterPlan } from "./edit";
+import { cardConsultLimit, judgementConsultLimit, type ChapterPlan } from "./edit";
 import { judgementCardIds, judgementMatcher } from "./judgeWords";
 import { bookMbti } from "./measure/mbti";
 import { FACET_IDS } from "./measure/snapshot";
@@ -317,6 +317,14 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   { const n = limitCounts(raw); for (const p of LIMIT_PATTERNS) if (n[p.name] > p.max) add("C33", 0, 0, "", `「${p.name}」 책 전체 ${n[p.name]}번(${p.max}번까지)`); }
   // G4 · C28: 소제목에 판정 이름 · 번호.
   for (const line of raw.split("\n")) { const t = line.trim(); if (/^###\s/.test(t) && JUDGE_HEADING.test(t)) add("C28", 0, 0, t, `판정 이름 · 번호 소제목: ${t}`); }
+  // P-4b · C39(후보, P-4a 답 2장 a): 소제목(###)의 측정 「가운데」도 — 본문 문장과 같은 셈(midWordHits), 근거 표시 · 따옴표 안은 뺀다.
+  { let ch = 0;
+    for (const line of raw.split("\n")) {
+      const t = line.trim(), h = /^##\s+(\d+)\./.exec(t); if (h) { ch = Number(h[1]); continue; }
+      if (!/^###\s/.test(t)) continue;
+      const head = t.replace(/^###\s+/, "").replace(CITE_ANY, "").replace(/["“][^"”]*["”]|'[^']*'|‘[^’]*’/g, "").trim();
+      for (const x of midWordHits(head)) add("C39", ch, 0, t, `소제목 측정 「가운데」 「${x}」(「균형」으로): ${head}`);
+    } }
   // F4 · C23(문체, 후보만): 같은 대사 · 여는 장면 문구 · 비유 명사 · 여는 틀 되풀이.
   // P2-C2 답 Q2: 역할이 정해진 궁합 유형(부모-자녀 · 상사-팀원)은 「한쪽은 / 다른 쪽은」 2번까지.
   const compatCategory = m.cards.find(c => c.key === "compat:score")?.basis.category;
@@ -345,8 +353,10 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
     }
     flushSec(); }
   for (const [k, e] of poleSeen) if (e["+"].length && e["-"].length) add("C5", e["+"][0].chapter, e["+"][0].paragraph, e["+"][0].text, `${k} 양쪽 말이 다 나옴(${e["-"][0].chapter}장 ${e["-"][0].paragraph}문단과)`);
-  for (const [id, s] of consultUse) if (s.size > 2) add("C11", [...s][0], 0, id, `카드 ${id} 컨설팅 ${s.size}곳`);
-  for (const [id, s] of allUse) if (s.size > 3) add("C11", [...s][0], 0, id, `카드 ${id} 책 ${s.size}곳`);
+  // P-4b(P-4a 답 1장 2): 카드가 놓인 컨설팅 장 가운데 카드 한도를 푼 장(계획 cardMax)이 있으면 컨설팅 3곳 · 책 4곳 — 계획과 같은 셈(edit.cardConsultLimit).
+  const cardMaxOf = (id: string) => cardConsultLimit([...(consultUse.get(id) ?? [])].map(n => plan.find(p => p.n === n) ?? {}));
+  for (const [id, s] of consultUse) { const max = cardMaxOf(id); if (s.size > max) add("C11", [...s][0], 0, id, `카드 ${id} 컨설팅 ${s.size}곳${max > 2 ? `(상한 ${max})` : ""}`); }
+  for (const [id, s] of allUse) { const max = cardMaxOf(id) + 1; if (s.size > max) add("C11", [...s][0], 0, id, `카드 ${id} 책 ${s.size}곳${max > 3 ? `(상한 ${max})` : ""}`); }
   for (const [id, s] of jExplain) if (s.size > 1) add("C11", [...s][0], 0, id, `판정 ${id} 설명 ${s.size}곳`);
   // P-4a(P3-8 답 1장 2): 판정이 닿은 컨설팅 장 가운데 G1을 푼 장(계획 g1Max)이 있으면 상한 3 — 계획과 같은 셈(edit.judgementConsultLimit).
   for (const u of judgementUse(chapters, m, plan)) { const cs = u.chapters.filter(x => x.consult), max = judgementConsultLimit(cs.map(x => plan.find(p => p.n === x.n) ?? {})); if (cs.length > max) add("C11", cs[0].n, 0, u.id, `판정 ${u.id}(${u.topic}) 컨설팅 ${cs.length}곳${max > 2 ? `(상한 ${max})` : ""} — ${cs.map(x => `${x.n}장 ${x.by.join(" · ")}`).join(" / ")}`); }

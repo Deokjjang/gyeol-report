@@ -11,10 +11,11 @@ import { resolveBirthTimeCalculation } from "@/lib/saju/birthTimePrecision";
 import { BIRTH_TIME_SLOT_DEFINITIONS, type ApproximateBirthTimeSlot, type BirthTimeCalculationContext } from "@/lib/saju/birthTimePrecisionTypes";
 import type { SajuTimePolicy } from "@/lib/saju/calcPolicy";
 import { getDayHourPillarsFromSolarTime } from "@/lib/saju/pillars";
-import { civilWallClockMs, solarWallClockMs, utcFromSolarWallClockMs, utcOffsetMinutesAt } from "@/lib/saju/solarTime";
+import { civilWallClockMs, solarWallClockMs } from "@/lib/saju/solarTime";
 import type { Pillar } from "@/lib/saju/types";
 import { koreanLunarToSolar } from "@/lib/ziwei/lunar";
 import { EXISTING_BOOK_POLICY, PAID_MAX_YEAR, PAID_MIN_YEAR, PaidBirthYearError, paidPolicy, type BirthPlace } from "./policy";
+import { paidSlotOptions, solarMinuteToWall } from "./slots";
 
 export type PaidBirthInput = {
   /** 입력한 날짜(양력이면 양력, 음력이면 음력 YYYY-MM-DD). */
@@ -73,15 +74,8 @@ export function approxCalcLine(place: BirthPlace, nameKo: string, solarTime: str
   return `계산 기준: ${nameKo}의 가운데 — ${place.kind === "unknown" ? "한국 기준 경도" : "태어난 곳"}의 태양 시각 ${solarTime} (시계 ${prevDay ? "전날 " : ""}${clock})`;
 }
 
-const MIN = 60_000;
 const hhmm = (minute: number) => { const m = ((minute % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
 const slotOf = (slot: ApproximateBirthTimeSlot) => { const d = BIRTH_TIME_SLOT_DEFINITIONS.find(x => x.value === slot); if (!d) throw new Error(`시진을 모름: ${String(slot)}`); return d; };
-/** 생일(양력)의 태양 자정 기준 분(子는 -60 — 시진 끝이 그날) → 출생지 시계 순간(epoch, getUTC*로 읽는 벽시계). up: 분 올림(태양시가 그 분보다 앞서지 않게). */
-function solarMinuteToWall(solarDate: string, minute: number, policy: SajuTimePolicy, up: boolean): number {
-  const utc = utcFromSolarWallClockMs(Date.parse(`${solarDate}T00:00:00Z`) + minute * MIN, policy);
-  const wall = utc + utcOffsetMinutesAt(utc, policy.zone) * MIN;
-  return (up ? Math.ceil(wall / MIN) : Math.floor(wall / MIN)) * MIN;
-}
 /**
  * 시진 가운데 태양시 → 출생지 시계 날짜 · 시각. 분은 올린다 — 태양시가 가운데보다 앞서지 않는다(子 가운데 = 생일 태양 0시가 전날 23시대로 밀리지 않음).
  * 통자시(태양시 23시에 날이 바뀜)라 子 가운데의 일주는 생일 날짜다. 서머타임 끝에 같은 시계 시각이 두 번이어도 엔진이 고르는 앞 순간은 가운데 − 60분이라 같은 시진이다.
@@ -91,16 +85,8 @@ export function slotCenterClock(solarDate: string, slot: ApproximateBirthTimeSlo
   const iso = new Date(solarMinuteToWall(solarDate, center, policy, true)).toISOString();
   return { date: iso.slice(0, 10), time: iso.slice(11, 16), solarTime: hhmm(center) };
 }
-/** 시진 고르기 12칸(화면 P-4): 출생지 경도 · 그날 시계(서머타임 · 옛 표준시 포함)로 본 시작~끝 시각. 시작 = 태양시가 시진에 드는 첫 분, 끝 = 마지막 분. */
-export function paidSlotOptions(solarDate: string, place: BirthPlace): readonly { readonly slot: ApproximateBirthTimeSlot; readonly nameKo: string; readonly start: string; readonly end: string; readonly labelKo: string }[] {
-  const policy = paidPolicy(place), day = Date.parse(`${solarDate}T00:00:00Z`);
-  const fmt = (ms: number) => { const iso = new Date(ms).toISOString(), off = Math.round((Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) - day) / 86_400_000); return { t: iso.slice(11, 16), pre: off < 0 ? "전날 " : off > 0 ? "다음 날 " : "" }; };
-  return BIRTH_TIME_SLOT_DEFINITIONS.map(d => {
-    const a = fmt(solarMinuteToWall(solarDate, d.startMinute, policy, true)), b = fmt(solarMinuteToWall(solarDate, d.endMinute, policy, true) - MIN);
-    const endPre = b.pre || (a.pre ? "당일 " : "");
-    return { slot: d.value, nameKo: d.nameKo, start: `${a.pre}${a.t}`, end: `${b.pre}${b.t}`, labelKo: `${d.nameKo} ${a.pre}${a.t}~${endPre}${b.t}` };
-  });
-}
+/** 시진 고르기 12칸(화면 P-4b) — 화면 묶음에도 들어가므로 가벼운 모듈(time/slots.ts)에 있다. 여기서는 다시 내보내기만. */
+export { paidSlotOptions };
 
 const pillarText = (p: Pillar | undefined) => (p ? p.stem + p.branch : undefined);
 

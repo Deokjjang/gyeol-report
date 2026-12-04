@@ -21,9 +21,11 @@ const SIX = (p: string) => [`comprehensive:${p}`, `career:${p}`, `love:${p}`, `a
 const COMPAT = ["compat-love:P1:P2:A", "compat-marriage:P1:P2:A", "compat-parentChild:K1:P1:B", "compat-parentChild:K1nm:P1:B", "compat-coworker:P1:P2:A", "compat-managerReport:P4:P2:B", "compat-businessPartner:P2:P4:A", "compat-friendship:P1:P2:A", "compat-love:P1:P2nm:A"];
 
 describe("답 2 — 카드도 판정도 없는 장은 뺀다(6종 공통), 장 번호는 다시 매긴다", () => {
-  it("연애 P3: 「나를 지키는 사랑」(카드 0 · 판정 0)이 빠지고 장이 1부터 빈틈없이 이어진다", () => {
-    const b = B("love:P3");
+  // P-4b(P-4a 답 1장 2): 운영 기본(v16)은 얇은 컨설팅 장의 카드 한도를 풀어 이 장(카드 0)을 채운다 — 빈 장을 빼는 규칙은 풀기 없는 판(v15 · 7c 기록)으로 본다.
+  it("연애 P3: 「나를 지키는 사랑」(카드 0 · 판정 0)이 빠지고 장이 1부터 빈틈없이 이어진다(v15 — v16은 카드 한도를 풀어 채운다)", () => {
+    const b = buildProductBook(parseProductSpec("love:P3"), AS_OF, kv, dims, undefined, "v15");
     expect(b.plan.map(c => c.id)).not.toContain("consult-mind");
+    expect(B("love:P3").plan.find(c => c.id === "consult-mind")?.cardMax).toBe(3);
     expect(b.plan.map(c => c.n)).toEqual(b.plan.map((_, i) => i + 1));
     expect(P(b).chapters.map(c => c.n)).toEqual(b.plan.map(c => c.n));
   });

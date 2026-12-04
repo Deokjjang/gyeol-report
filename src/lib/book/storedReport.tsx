@@ -10,6 +10,7 @@ import { koreanDate, kstDay } from "./readerCopy";
 import type { BookEndNoticeView } from "../../components/book/BookReading";
 import { eventEndDayLabel, giftEventActive, giftEventPublicView } from "../ops/config";
 import { PAID_V1_PRODUCT_VERSION, validatePaidV1Publication, type PaidV1Draft } from "../paid/snapshot";
+import { paidReaderDraft } from "../paid/reader";
 import { PaidV1TempView } from "../../components/paid/PaidV1TempView";
 
 /**
@@ -48,10 +49,10 @@ export function storedBook(snapshot: unknown, shareUrl?: string | null, today = 
   // today는 열람 화면(readerBook)이 V4 세운 표의 지금을 다시 정할 때 쓴다(저장된 data는 그대로).
   return share ? { data, share, today, ...(edition ? { edition } : {}) } : null;
 }
-/** P3-5: 열 수 있는 paid-v1 저장본의 원고(임시 보기용). 아니면 null. storedBook(v4 · v5)은 paid-v1을 받지 않는다. */
+/** P3-5: 열 수 있는 paid-v1 저장본의 원고(임시 보기용). 아니면 null. storedBook(v4 · v5)은 paid-v1을 받지 않는다. P-4b: 열람 경계 — 결과지 · 사실 줄은 「균형」 고침을 지난다(저장본은 그대로). */
 export function paidV1StoredDraft(snapshot: unknown): PaidV1Draft | null {
   if (!isProductPreviewSnapshot(snapshot) || snapshot.productVersion !== PAID_V1_PRODUCT_VERSION) return null;
-  return validatePaidV1Publication(snapshot.productType, snapshot.draft, snapshot.evidencePacket).ok ? snapshot.draft as unknown as PaidV1Draft : null;
+  return validatePaidV1Publication(snapshot.productType, snapshot.draft, snapshot.evidencePacket).ok ? paidReaderDraft(snapshot.draft as unknown as PaidV1Draft) : null;
 }
 /** 열람 화면이 그릴 수 있는 책 저장본인가(v4 · v5 → storedBook, paid-v1 → 임시 보기). */
 export const readableStoredBook = (snapshot: unknown): boolean => storedBook(snapshot) !== null || paidV1StoredDraft(snapshot) !== null;

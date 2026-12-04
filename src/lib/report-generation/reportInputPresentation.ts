@@ -1,7 +1,8 @@
 import type { DevTossCheckoutInputSnapshot } from "../../components/payment/DevTossCheckoutLauncher";
 import { FOCUS_AREAS, COMPATIBILITY_ROLE_VERSION, type ReportPersonInputPayload, type ReportInputPayload, type SinglePersonReportInputPayload, type CompatibilityReportInputPayload, type CompatibilityRelationshipType, type RelationshipStatus, type JobStatus, type FocusArea } from "./reportInputTypes";
 
-export type PersonInputState = { name: string; birthDate: string; paidBirthTimeMode: "exact" | "approximate" | "unknown"; birthTime: string; timeBranch: ReportPersonInputPayload["approximateBirthTimeSlot"]; birthTimeUnknown: boolean; gender: string; mbtiType: string };
+/** birthPlace · calendar(P-4b, paid 입력만): 출생지(paid/order/screen.ts 꼴) · 양력 「solar」/음력 「lunar」/윤달 「leap」. v5 입력 묶음(createReportPersonInputPayload)에는 들어가지 않는다. */
+export type PersonInputState = { name: string; birthDate: string; paidBirthTimeMode: "exact" | "approximate" | "unknown"; birthTime: string; timeBranch: ReportPersonInputPayload["approximateBirthTimeSlot"]; birthTimeUnknown: boolean; gender: string; mbtiType: string; birthPlace?: string; calendar?: string };
 /** wish(AM 2부 세운 신년판, 선택): 「이루고 싶은 것이나 요즘 고민」 200자 이내. 다른 입력값과 같은 저장·보관·삭제 규칙. */
 export type SingleInputState = PersonInputState & { relationshipStatus: string; jobStatus: string; detailedJob: string; focusAreas: readonly string[]; selectedYear: string; wish?: string };
 const isFocusArea = (value: string): value is FocusArea => (FOCUS_AREAS as readonly string[]).includes(value);

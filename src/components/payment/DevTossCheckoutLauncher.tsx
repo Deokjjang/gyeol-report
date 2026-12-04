@@ -81,6 +81,8 @@ type DevTossCheckoutRunOptions = {
   readonly onCheckoutWindow?: () => void;
   /** 최종 A 16: 합친 동의 칸 화면 정보(동의 기록 ui). */
   readonly consentUi?: CheckoutConsentUiClaim;
+  /** P-4b: paid v1 입력(출생지 · 양음력 · 받는 사람 · 만 19세 — paid/order/screen.ts PaidClaim). paid 상품일 때만 넘긴다 — 결제 준비가 normalizePaidV1Input으로 받는다. 없으면 몸통은 지금과 같다. */
+  readonly paid?: unknown;
 };
 /** 서버가 고객에게 그대로 보여 줄 수 있는 안내(가입 정보·구매자 입력·판매 종료). */
 const PASS_THROUGH_CODES = ["PROFILE_REQUIRED", "BUYER_INFO_INVALID", "PRODUCT_SALES_CLOSED", "PRODUCT_SALES_PAUSED", "LOGIN_REQUIRED"];
@@ -229,6 +231,7 @@ export async function runDevTossCheckout(
         consent: createCheckoutConsentAssertion(legalConfirmations, undefined, options.consentUi),
         ...(options.buyer ? { buyer: options.buyer } : {}),
         ...(options.discountFrom ? { discountFrom: options.discountFrom } : {}),
+        ...(options.paid ? { paid: options.paid } : {}),
       }),
     });
   } catch {

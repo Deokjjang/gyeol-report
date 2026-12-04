@@ -1,0 +1,10 @@
+/* P-4b paid 입력 칸. 입력 공통 규칙(.fields select · .fields legend · .root p)보다 앞서도록 클래스 둘 이상으로 둔다. */
+.place .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; min-width: 0; }
+.place .row select { min-width: 0; }
+.place .abroad { margin-top: 10px; min-width: 0; }
+.place .abroad select[size] { height: auto; padding: 4px 0; }
+.place .abroad select[size] option { padding: 6px 0; }
+.place .hint, .hint.hint { display: block; margin-top: 8px; font-size: 12px; line-height: 1.6; font-weight: 400; color: var(--muted, #666); word-break: keep-all; overflow-wrap: anywhere; }
+.gate.gate { margin: 0; padding: 0; font-size: 15px; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
+.gate.gate p { margin: 0 0 4px; }
+.mbtiNote.mbtiNote { display: block; margin-top: 8px; font-size: 12px; line-height: 1.6; font-weight: 400; color: var(--muted, #666); word-break: keep-all; overflow-wrap: anywhere; }

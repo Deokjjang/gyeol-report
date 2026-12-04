@@ -284,9 +284,21 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 시험: p4a 15/15 · paid · book · sharing · app · account · components 1,568 통과(실패 2파일 = 기준선 chapterTitles · paidDeliveryCompleteness) · 전체 6,506 통과 · 실패 14(기준선과 같은 14건, 신규 0) · tsc 0 · lint 0 · typecheck:all 25(기준선).
 - 보고 `~/Desktop/gyeol-review/paid-01/P-4a.md` · 캡처 `~/Desktop/gyeol-review/paid-01/P-4a/`(6종 × 아이폰 13 WebKit DPR 3 · 데스크톱 1440).
 
+### 2026-12-04 P-4a 답 → 2장 a~f(호출 0) · P-4b 입력 칸(P4-design 3절 ①~⑤) → 「P-4b」에서 멈춤
+- 답(`~/Desktop/gyeol-review/paid-01/P-4a-answer.md`): P-4a PASS · 소개 한 줄 6개 · 시간 줄 교체 · 얇은 마음 장 카드 한도 3곳 · C39 소제목 · 열람 「균형」 · 목차 안내 줄 상품별 · 궁합 「(연인 예)」 · 소개 h1 = 상품 이름 → P-4b. 궁합 초대(⑥)는 P-4f, 만 19세(P-4c)는 안 함.
+- 얇은 마음 장: `edit.ts` G1을 풀어도 카드가 `G1_THIN_CARDS`보다 적은 컨설팅 장에서만 카드 한도 2곳 → 3곳(`CARD_CONSULT_MAX_THIN`, 장에 `cardMax: 3`, v16 `cardRelax`). 검사 C11 카드 줄은 같은 함수 `cardConsultLimit`. 41권 계획(G1만 → 카드도): 바뀐 책 6(종합 P1 · P1u · P1b · P3 · P1nm 마음 장 카드 1 → 5, 연애 P3 마음 장 새로 8장 · 뒤 장 번호 +1).
+- C39는 `###` 소제목도 본다(후보). 열람 경계 `lib/paid/reader.ts paidReaderDraft`(결과지 · 사실 줄만 「균형」, 장 본문 · 저장본 그대로) — `storedReport.tsx paidV1StoredDraft`. 고침표는 `lib/paid/balance.ts` 한 곳(prompt.ts가 다시 냄).
+- 소개: `intro-toc.json` v2에 `varies`(시간 미상 · 관계 · 상대 측정 · 짝 탐침 계획을 맞대어 뽑음, `introVaries`) → 안내 줄 「대표 목차예요. ○○에 따라 장이 조금 달라져요.」. 세운은 바뀌는 까닭이 없어 머리 「목차」 · 안내 줄 없음. 궁합 「대표 목차(연인 예)」 + 「관계를 고르면 그 관계의 장면으로 바뀌어요.」. 큰 제목 h1 = 상품 이름, 「이 책의 주인공」 h2는 입력 칸 바로 위.
+- P-4b 칸(paid 상품만, 운영은 빈 배열이라 그대로): `components/book/PaidFields.tsx`(양력 · 음력 · 음력 윤달 · 태어난 곳 시 · 도 → 시 · 군 / 해외 찾기 / 모르겠어요 · 측정 확인 · 안내 카드 · MBTI 없음 줄) · 값 ↔ json.paid `lib/paid/order/screen.ts`(`paidClaimOf` · `paidPersonErrors` = 서버 기준 · `paidSlotChoices` = 출생지별 12칸). 조회 `GET /api/paid/measure-status`(latestMeasureSnapshot · 계산 유형) · `GET /api/paid/places?q=`(해외 도시, 최대 10) — `paidRoutesEnabled()`(열림 또는 개발)일 때만, 아니면 404. `paidSlotOptions`는 `time/slots.ts`(화면에서 씀, resolve.ts가 다시 냄). `BookCheckout` → `runDevTossCheckout({ paid })` → 결제 준비 `json.paid` → `normalizePaidV1Input`. adult19는 P-4c 전이라 false(서버가 PAID_ADULT_CONFIRM_REQUIRED), receiver는 P-4f 전 A.
+- 측정 다녀오기 주소 `paidMeasureHref(slug, appPath="/start")` = `<무료 시작>?next=/report/new?product=<slug>` — next 칸은 무료 R6, 시험은 대역. 개발 검수 화면 `/dev/paid-intro?product=<slug>&measure=none|login&mbti=XXXX`(조회 대신 주소 값).
+- 다시 검사(33권): 후보 1,191 → 1,195(C39 47 → 51, 소제목 4), 다른 칸 같음.
+- 시험: p4b 26 · paid 42파일 472 · 열람 · 서재 · 공유 12파일 214/214 · v5 입력 · 결제 17파일(기준선 실패 7) · 전체 6,532 통과 · 실패 14(기준선과 같음, 신규 0) · tsc 0 · lint 0 · typecheck:all 25(기준선). BookForm 측정 훅은 기존 효과들 뒤(훅 차례 시험 TicketShopInteractions 그대로).
+- 보고 `~/Desktop/gyeol-review/paid-01/P-4b.md` · 캡처 `~/Desktop/gyeol-review/paid-01/P-4b/`.
+
 ## 남은 것
 - **유료 완성 순서: `~/Desktop/gyeol-review/paid-01/PAID-PLAN.md`**(P-1 본문 마감 → P-2 남은 경우 → P-3 저장 · 발행 → P-4 화면 · U1 → P-5 약관 → P-6 서비스 상태 시험 → U2 → P-7 출시). 다음 단계는 이 표를 따른다.
-- **P-4a 답 기다림(P-4):** `~/Desktop/gyeol-review/paid-01/P-4a.md` — 상품 소개 글(한 줄 초안) · 다음 P-4b.
+- **P-4b 답 기다림(P-4):** `~/Desktop/gyeol-review/paid-01/P-4b.md` — 세운 목차 안내 줄 · 얇은 마음 장 카드 수 · 음력 2/29~30 입력 · v5 사전 확인의 음력 · 다음 P-4c.
+- (끝) P-4a 답: 위 「2026-12-04 P-4a 답 → 2장 a~f · P-4b」.
 - (끝) P3-8 · P4-설계 답: 위 「2026-12-04 P3-8 답 → G1 풀기 · 「균형」(v16) · P-4a」.
 - (끝) P3-7c 답: 위 「2026-12-04 P3-7c 답 → P3-8 · P-4 설계안」.
 - (끝) P3-7b 답: 위 「2026-12-04 P3-7b 답 → P3-7c」.
@@ -358,3 +370,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P-3 P3-7c (배관 종합 P1 · v15 · 끊고 이어 쓰기) | $0.8751 (1차 $0.7336 · 이어 쓰기 $0.1415, 재시도 0) | $15.6112 | 단계 $1.66(덕짱 12-04 승인) · 전체 $25 |
 | P-3 P3-8 · P-4 설계안 | $0 (호출 0) | $15.6112 | — |
 | P-4 P-4a (G1 풀기 · 균형 v16 · 스위치 · 상품 소개) | $0 (호출 0) | $15.6112 | — |
+| P-4 P-4b (카드 한도 · C39 소제목 · 열람 균형 · 소개 · 입력 칸 ①~⑤) | $0 (호출 0) | $15.6112 | — |

@@ -30,8 +30,8 @@ const book = (spec: string, guide?: "v15" | "v16") => { const key = `${spec}|${g
 const PERSONS = ["P1", "P2", "P3", "P4"];
 
 describe("1 · 얇은 컨설팅 장만 G1 3곳(P3-8 답 1장 2)", () => {
-  it("v16 계획 선택 = 시선 장 단독 규칙 + G1 풀기 · v15는 7c 그대로", () => {
-    expect(planOptionsOf("v16")).toEqual({ soloDedupe: "lens", g1Relax: true });
+  it("v16 계획 선택 = 시선 장 단독 규칙 + G1 풀기(+ P-4b 카드 한도 풀기) · v15는 7c 그대로", () => {
+    expect(planOptionsOf("v16")).toEqual({ soloDedupe: "lens", g1Relax: true, cardRelax: true });
     expect(planOptionsOf("v15")).toEqual({ soloDedupe: "7c" });
     expect([JUDGEMENT_CONSULT_MAX, JUDGEMENT_CONSULT_MAX_THIN, G1_THIN_CARDS]).toEqual([2, 3, 2]);
   });
@@ -42,13 +42,14 @@ describe("1 · 얇은 컨설팅 장만 G1 3곳(P3-8 답 1장 2)", () => {
     expect(ch.g1Max).toBe(3);
     expect(b.plan.filter(c => c.g1Max).map(c => c.n)).toEqual([9]);
   }, 120_000);
-  it("P3-8 규칙(풀기 없음)과 비교: 6종 × 인물에서 바뀐 장은 커리어 P3 9장 하나", () => {
+  // P-4b: v16은 카드 한도 풀기(cardRelax)도 켠다 — 여기서는 G1 풀기만 켠 계획을 견준다(카드 한도 풀기는 p4b.test.ts).
+  it("P3-8 규칙(풀기 없음)과 비교: 6종 × 인물에서 G1 풀기로 바뀐 장은 커리어 P3 9장 하나", () => {
     const SPECS: [string, typeof COMPREHENSIVE_SPEC][] = [["comprehensive", COMPREHENSIVE_SPEC], ["career", CAREER_SPEC], ["love", LOVE_SPEC]];
     const changed: string[] = [];
     for (const [kind, spec] of SPECS) for (const p of [...PERSONS, "P1nm", "P1u", "P1b", "P2b"]) {
-      const b = book(`${kind}:${p}`), strict = planPersonBook(b.m, dims, spec, { soloDedupe: "lens" });
-      b.plan.forEach((c, i) => { if (JSON.stringify({ ...c, g1Max: undefined }) !== JSON.stringify({ ...strict[i], g1Max: undefined })) changed.push(`${kind}:${p} ${c.n}장`); });
-      expect(b.plan.length).toBe(strict.length);
+      const b = book(`${kind}:${p}`), strict = planPersonBook(b.m, dims, spec, { soloDedupe: "lens" }), g1 = planPersonBook(b.m, dims, spec, { soloDedupe: "lens", g1Relax: true });
+      g1.forEach((c, i) => { if (JSON.stringify({ ...c, g1Max: undefined }) !== JSON.stringify({ ...strict[i], g1Max: undefined })) changed.push(`${kind}:${p} ${c.n}장`); });
+      expect(g1.length).toBe(strict.length);
     }
     expect(changed).toEqual(["career:P3 9장"]);
     // 궁합 · 세운 · 대운 계획은 G1 풀기를 쓰지 않는다(planPersonBook 밖).
@@ -152,7 +153,7 @@ describe("3 · paidV1Open 스위치 · 상품 소개(P-4a)", () => {
       const v = paidIntroView(key, y)!;
       expect(v.timeLine).toBe(PAID_INTRO_TIME_LINE);
       expect(PAID_INTRO_TIME_LINE).toContain("보통 8~11분");
-      expect(PAID_INTRO_TIME_LINE).toContain("30분 안에 못 드리면 자동 취소");
+      expect(PAID_INTRO_TIME_LINE).toContain("30분 안에 못 드리면 결제는 자동으로 취소돼요"); // P-4b: P-4a 답 1장 1
       expect(v.price.startsWith(formatKrw(REPORT_PRICE_TABLE_KRW[key]))).toBe(true);
       expect(v.toc.length).toBeGreaterThan(3);
       expect([...v.toc, v.line].join("\n")).not.toMatch(/\{year\}|\{next\}/);
@@ -176,8 +177,8 @@ describe("3 · paidV1Open 스위치 · 상품 소개(P-4a)", () => {
     expect(route.props.children.props.paidProducts).toEqual([]);
     const src = readFileSync("src/components/book/BookInput.tsx", "utf8");
     expect(src).toContain("paidBook={paidProducts.includes(book.productKey)}");
-    expect(src).toContain("paidBook ? <PaidIntro");
-    expect(src).toContain(": <FortuneIntro book={book} withPrice />");
+    expect(src).toContain("paidBook && step === 0 ? <PaidIntro"); // P-4b: 소개의 큰 제목이 상품 이름(P-4a 답 2장 e)
+    expect(src).toContain("step === 0 && !paidBook ? <FortuneIntro book={book} withPrice />");
     expect(readFileSync("src/app/dev/paid-intro/page.tsx", "utf8")).toContain('process.env.NODE_ENV !== "development"');
   });
 });

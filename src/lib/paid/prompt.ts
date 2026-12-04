@@ -2,6 +2,7 @@
  * paid v1 작가 프롬프트(설계안 §5 · SPEC §6 · §12). 작가 1회 호출 — 입력은 사용자 메시지의 JSON 하나.
  * 검수 전 글감(draft: 측정 40줄 · 지식 보충)은 useDraft가 true일 때만 싣는다(S2 결정 5 — 덕짱 검수 전 생성 금지). false면 이름 · 근거 줄만.
  */
+import { MID_TO_BALANCE, midToBalance } from "./balance";
 import { createHash } from "node:crypto";
 import INPUT_FIXES_DATA from "@/data/paid/input-fixes.json";
 import type { PersonMaterial } from "./assemble";
@@ -202,16 +203,8 @@ export const INPUT_FIXES_VERSION = INPUT_FIXES_DATA.version;
 export const fixInputText = (s: string): string => INPUT_FIXES.reduce((a, f) => a.replaceAll(f.from, f.to), s);
 const mapStrings = (v: unknown, f: (s: string) => string): unknown =>
   typeof v === "string" ? f(v) : Array.isArray(v) ? v.map(x => mapStrings(x, f)) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, mapStrings(x, f)])) : v;
-/**
- * P3-8 답 2장(덕짱 12-04): 측정 41~59 표기 「가운데」 → 「균형」. 작가 입력의 꼬리표 꼴만 바꾼다 — 「~ 가운데 가장」(여럿 중) · 「한가운데」 · 「가운데 글자」 같은 다른 뜻은 그대로.
- * 출처: 판정 sides 「가운데(53)」(prompt judgementFor) · 측정 카드 where 「53%(가운데)」(assemble · cards/build) · 지도 카드 이름 「지도: 가운데」 · where 「(둘 다 가운데)」「(하나가 가운데 — …)」 ·
- * 궁합 「누가 어느 쪽」 줄 「53%(가운데)」 · 「당신 가운데(확인 …)」(products/compat) · careful 「(스스로 53%, 가운데)」 · why 「측정 가운데」(edit carefulTopics).
- */
-export const MID_TO_BALANCE: readonly (readonly [RegExp, string])[] = [
-  [/가운데\(/g, "균형("], [/%\(가운데\)/g, "%(균형)"], [/, 가운데\)/g, ", 균형)"], [/측정 가운데/g, "측정 균형"],
-  [/\(둘 다 가운데\)/g, "(둘 다 균형)"], [/\(하나가 가운데 /g, "(하나가 균형 "], [/(지도(?:\(친구들\))?: )가운데/g, "$1균형"],
-];
-export const midToBalance = (s: string): string => MID_TO_BALANCE.reduce((a, [re, to]) => a.replace(re, to), s);
+/** P3-8 답 2장: 측정 41~59 표기 「가운데」 → 「균형」 — 고침표는 balance.ts(열람 화면도 같은 함수를 쓴다, P-4a 답 2장 b). 작가 입력은 inputFixV16이 바꾼다. */
+export { MID_TO_BALANCE, midToBalance };
 export const inputFixV16 = <T>(payload: T): T => mapStrings(payload, x => midToBalance(palaceBranchKo(fixInputText(x)))) as T;
 
 type WCard = Record<string, unknown>;

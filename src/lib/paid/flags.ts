@@ -12,3 +12,8 @@ export const PAID_V1_BINDING = "paid-v1";
  * 배너 연결(mirror/02 Record.tsx · MeApp.tsx)은 무료가 master에 들어간 뒤 paid를 올릴 때(P4-design 7절) 넣는다. products는 시험 전용.
  */
 export const paidV1Open = (products: readonly string[] = PAID_V1_PRODUCTS): boolean => products.length > 0;
+/**
+ * P-4b: paid 입력 화면이 부르는 조회(측정 상태 · 해외 도시 찾기)를 받는가 — paid가 열렸거나 로컬 개발(next dev)일 때만. 닫혀 있으면 404(운영 화면은 부르지 않는다).
+ * mirror/02 gate.ts와 같은 방식(로컬 개발은 열림 · 배포 빌드는 상수만). products는 시험 전용.
+ */
+export const paidRoutesEnabled = (products: readonly string[] = PAID_V1_PRODUCTS): boolean => paidV1Open(products) || process.env.NODE_ENV === "development";
