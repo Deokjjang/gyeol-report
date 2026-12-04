@@ -7,15 +7,15 @@
  * 답(R4 답 3): 끝내지 않은 회차의 답은 이 기기(localStorage)에만 — 중간에 나갔다가 같은 브라우저로 돌아오면 「이어서 하기」로 그 자리부터. 회차를 마치고 나갔다 오면 선택 화면부터.
  * 주인 기기 · 답 받기 꺼짐은 안내 한 줄만. 순위 · 다른 친구 점수 · 시각은 어디에도 없다.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FACETS, QUESTION_BY_ID } from "../../../data/mirror/questions";
 import { answerPalette, paletteCss as toneCss, toneWeights, type Palette } from "../../../lib/mirror/growth";
 import { galaxyParams } from "../../../lib/mirror/galaxy";
 import type { LandingData } from "../../../lib/mirror/landing";
 import { friendStage, pickOf, type Closeness, type Level } from "../../../lib/mirror/measure";
 import { fillName } from "../../../lib/mirror/text";
-import { mirrorApi, useHideSiteFooter } from "../client";
-import { QuizScreen, StateView, WordsScreen } from "../screens";
+import { mirrorApi, useHideSiteFooter, useKeyboardFocus } from "../client";
+import { FriendStartNote, QuizScreen, StateView, WordsScreen } from "../screens";
 import { SkyCanvas, type SkyCanvasHandle } from "../sky/SkyCanvas";
 import type { SkyGalaxy } from "../../../lib/mirror/render/scene";
 import s from "../mirror.module.css";
@@ -53,12 +53,11 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
   const t = useCallback((tpl: string) => fillName(tpl, data.name), [data.name]);
   const [st, setSt] = useState<State | null>(null), [phase, setPhase] = useState<Phase>("boot");
   const [round, setRound] = useState<RoundQ[]>([]), [qi, setQi] = useState(0), [moving, setMoving] = useState(false), [picked, setPicked] = useState<Record<string, Level>>({});
-  /** 이번 한 번을 시작할 때 이미 보낸 답 수 · 17개를 다 답함(큰 순간을 보는 중) · 첫 문항 직전 빅뱅(문항을 잠깐 감춘다). */
-  const [base, setBase] = useState(0), [ending, setEnding] = useState(false), [banging, setBanging] = useState(false);
+  /** 17개를 다 답함(큰 순간을 보는 중) · 첫 문항 직전 빅뱅(문항을 잠깐 감춘다) · 다시 열었을 때 이 기기에만 있는 답(라운드 중간에 나감, R4 답 3). */
+  const [ending, setEnding] = useState(false), [banging, setBanging] = useState(false), [kept, setKept] = useState<Record<string, Level>>({});
   const [busy, setBusy] = useState(false), [toast, setToast] = useState<string | null>(null), [agree, setAgree] = useState<number | null>(null), [mode, setMode] = useState<"new" | "reset">("new");
-  const [here, setHere] = useState<{ x: number; y: number; r: number } | null>(null), [blockTop, setBlockTop] = useState<number | null>(null);
   const field = useRef<SkyCanvasHandle>(null), timer = useRef(0), draft = useRef<Draft | null>(null), nextTimer = useRef(0);
-  useHideSiteFooter();
+  useHideSiteFooter(); useKeyboardFocus();
   const say = useCallback((m: string) => { setToast(m); clearTimeout(timer.current); timer.current = window.setTimeout(() => setToast(null), 2600); }, []);
   const api = useCallback(<T,>(action: string, body?: object) => mirrorApi<T>(action, body ? { method: "POST", body: { handle: data.handle, ...body } } : { query: `?handle=${encodeURIComponent(data.handle)}` }), [data.handle]);
   const keep = (d: Draft | null) => { draft.current = d; drafts.set(data.handle, d); };
@@ -71,6 +70,7 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
       setSt(r.data);
       const s0 = r.data.session;
       setAgree(r.data.agreement ?? null);
+      if (d && s0?.canMore) setKept(d.picked);
       // 라운드 중간에 나감 → 「이어서 하기」. 회차를 마치고 나갔다 옴 → 선택 화면(19.5) · 85를 다 했으면 단어(안 골랐으면) 또는 마지막 화면.
       setPhase(r.data.ownerDevice ? "owner" : !r.data.receiving ? "off" : !s0 ? "landing" : d && s0.canMore ? "again"
         : s0.asked > 0 ? (s0.canMore ? "result" : s0.words ? "final" : "words") : "landing");
@@ -83,21 +83,26 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
   const inRound = round.filter(q => picked[q.id] !== undefined).length;
   /** 현재 자리(19.2): 이번 라운드에서 아직 답하지 않은 첫 문항. 그보다 앞은 고치기만(머문다). */
   const frontQ = (() => { const i = round.findIndex(x => picked[x.id] === undefined); return i < 0 ? round.length : i; })();
-  /** 자라는 몫의 사다리 n(19.3): 보낸 답 + 이번 한 번에 답한 수 — 뒤로 가도 줄지 않는다(19.2). */
-  const liveN = base + inRound;
-  /** 내 몫의 색(19.3): 보낸 답 + 이번 라운드 답의 면 색 × 세기 · 쪽. */
-  const myPalette = useMemo(() => answerPalette(toneWeights(round.flatMap(x => picked[x.id] === undefined ? [] : [[x.id, picked[x.id]] as const]), st?.session?.tones)), [round, picked, st?.session?.tones]);
+  /**
+   * 아직 보내지 않은 이 기기의 답(R6 21.2 a): 문항 중이면 이번 라운드에서 고른 것, 라운드 중간에 나갔다 다시 열었으면(「이어서 하기」 화면) 저장해 둔 것.
+   * 보낸 뒤(결과 · 단어 · 박히기 · 마지막)에는 서버 값(session.asked · tones)에 이미 들어 있으므로 0개 — 화면 안 계수(라운드 · 고른 답)는 새로고침하면 비므로 쓰지 않는다.
+   */
+  const unsent = useMemo<[string, Level][]>(() => phase === "quiz" ? round.flatMap(x => picked[x.id] === undefined ? [] : [[x.id, picked[x.id]] as [string, Level]]) : phase === "again" ? Object.entries(kept) : [], [phase, round, picked, kept]);
+  /** 내 몫의 사다리 n(19.3 · R6 21.2 a): 보낸 답 수 + 아직 안 보낸 답 수 — 답하는 중 · 새로고침 · 결과 · 박히기 · 마지막 화면이 같은 값. 뒤로 가도 줄지 않는다(19.2). */
+  const liveN = Math.min(85, (mine?.asked ?? 0) + unsent.length);
+  /** 내 몫의 색(19.3): 보낸 답(tones) + 아직 안 보낸 답의 면 색 × 세기 · 쪽. */
+  const myPalette = useMemo(() => answerPalette(toneWeights(unsent, st?.session?.tones)), [unsent, st?.session?.tones]);
   // 주인 하늘(19.6 같은 데이터 · 같은 배치 · 같은 구도): 주인 하늘과 같은 목록 · 도착 순서 · 무리 · 크기 순위 · 답 색 — 다른 것은 밝기뿐(9.1).
   //  내 몫은 주인 하늘 속 그 자리(mine)에, 아직 없으면(첫 회차 중) 맨 뒤에.
   const friendsSky = useMemo<SkyGalaxy[]>(() => {
     if (!st?.sky) return [];
     // 자라는 동안 배치(크기 등급)는 이번 한 번을 시작할 때 값 그대로 — 답마다 자리를 다시 계산하지 않는다. 보낸 뒤 한 번 다시(커진 모습).
-    const show = !!mine && (growing || phase === "result" || phase === "final" || phase === "again"), asked = growing ? base : mine?.asked ?? 0;
-    const me = mine && show ? { key: MY, seed: mine.galaxySeed, stage: Math.max(1, friendStage(asked)), palette: myPalette, ...(growing ? { n: liveN } : null) } : null;
+    const show = !!mine && (growing || phase === "result" || phase === "final" || phase === "again");
+    const me = mine && show ? { key: MY, seed: mine.galaxySeed, stage: Math.max(1, friendStage(liveN)), palette: myPalette, n: liveN } : null;
     const list: SkyGalaxy[] = st.sky.others.flatMap(g => g.mine ? (me ? [{ ...me, group: g.group, rank: g.rank }] : []) : [{ key: g.key, seed: g.seed, stage: g.stage, group: g.group, rank: g.rank, palette: g.palette }]);
     if (me && !st.sky.others.some(g => g.mine)) list.push({ ...me, group: st.sky.others[st.sky.others.length - 1]?.group ?? 0, rank: list.length });
     return list;
-  }, [st, mine, phase, growing, base, liveN, myPalette]);
+  }, [st, mine, phase, growing, liveN, myPalette]);
   const starColor = mine ? toneCss((myPalette ?? galaxyParams(mine.galaxySeed)).color) : undefined;
 
   /** 한 번(17문항)을 시작한다: 이 기기에 같은 문항의 임시 답이 있으면 그 자리부터(R4 답 3). 다 답해 둔 채 나갔으면 바로 끝내기로. */
@@ -106,7 +111,7 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
     const same = !!old && old.ids.length === ids.length && old.ids.every((x, i) => x === ids[i]);
     const d: Draft = same ? old! : { ids, picked: {}, t: {}, start: nowMs() };
     keep(d);
-    setRound(list); setPicked(d.picked); setBase(session.asked); setEnding(false);
+    setRound(list); setPicked(d.picked); setKept({}); setEnding(false);
     const open = list.findIndex(q => d.picked[q.id] === undefined);
     setQi(open < 0 ? list.length - 1 : open); setPhase("quiz");
     if (open < 0) { setEnding(true); void complete(list); return; }
@@ -178,10 +183,10 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
   function stop(session: Mine | null | undefined) {
     if (session?.words) land(); else setPhase("words");
   }
-  /** 날아가 박히기(15.4) → 마지막 화면. 「여기 있어요」는 2초(글자에 겹치지 않게 자리를 고른다). */
+  /** 날아가 박히기(15.4) → 마지막 화면. 내 몫이 어디 있는지는 박히는 장면으로만 알린다(R6 21.3 — 「여기 있어요」 없음). */
   function land() {
     setPhase("settle"); setEnding(false);
-    field.current?.embed(MY, { fly: true, onText: () => { setPhase("final"); const w = field.current?.where(MY); if (w) { setHere(w); window.setTimeout(() => setHere(null), 2000); } } });
+    field.current?.embed(MY, { fly: true, onText: () => setPhase("final") });
   }
   async function submitWords(words: number[]) {
     if (busy) return;
@@ -190,20 +195,6 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
     setSt(res); if (res.agreement !== null) setAgree(res.agreement);
     land();
   }
-  // 「여기 있어요」(19.5 · R3c 남은 것): 마지막 화면 글자 블록 위쪽만 — 몫 아래가 블록에 걸리면 몫 위로, 그래도 걸리면 블록 바로 위로.
-  // 블록 자리는 그린 다음 프레임에 잰다(그 전에는 표시를 숨긴다).
-  useLayoutEffect(() => {
-    if (!here || phase !== "final") return;
-    const id = requestAnimationFrame(() => { const top = document.querySelector("[data-result-block]")?.getBoundingClientRect().top; setBlockTop(top === undefined ? null : top); });
-    return () => cancelAnimationFrame(id);
-  }, [here, phase]);
-  const hereTop = (() => {
-    if (!here) return 0;
-    const gap = Math.max(10, here.r * 1.6) + 6, H = 26, below = here.y + gap, above = here.y - gap - H;
-    if (blockTop === null || below + H <= blockTop - 8) return below;
-    return Math.max(8, Math.min(above, blockTop - 8 - H));
-  })();
-
   const q = round[qi], question = q ? QUESTION_BY_ID.get(q.id) : undefined;
   // 하늘(13.5 · 18.4 · 19.5): 관계 = 먼 별만(기운 없음), 17문항 · 선택 화면 · 단어 = 내 몫이 화면 가운데 배경(라운드마다 같은 가운데에서 이어 키움), 박히기 · 마지막 = 주인 하늘이 화면 가운데.
   const band = phase === "close" || phase === "quiz" || phase === "words" || phase === "result" ? "back" : phase === "settle" || phase === "final" ? "result" : null;
@@ -217,6 +208,7 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
       <h1 className={s.title}>{data.line ?? t("{이름:은는} 어떤 사람일까?")}</h1>
       <p className={s.sub}>질문 17개 · 2분 · 이름은 남지 않아요</p>
       <button className={cx(s.cta, s.press)} type="button" onClick={() => { setMode("new"); setPhase("close"); }} data-friend-start>시작하기</button>
+      <FriendStartNote />
     </Scene> : null}
     {phase === "again" && mine ? <Scene name="again">
       <h1 className={s.title}>{data.line ?? t("{이름:은는} 어떤 사람일까?")}</h1>
@@ -236,7 +228,6 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
     {phase === "words" ? <WordsScreen title={t("{이름:을를} 잘 나타내는 말 3개를 골라 주세요")} seed={`friend:${data.handle}:${mine?.galaxySeed ?? 0}`} initial={mine?.words} button="보내기" busy={busy}
       glow={starColor} onFull={() => field.current?.beat()} onSubmit={w => void submitWords(w)} /> : null}
     {phase === "settle" ? <div className={s.skipArea} onClick={() => field.current?.skipEmbed()} data-embed-skip /> : null}
-    {here && phase === "final" ? <p className={s.here} style={{ left: here.x, top: hereTop, visibility: blockTop === null ? "hidden" : undefined }} data-here>여기 있어요</p> : null}
     {phase === "result" ? <ResultScene name="result" agree={agree} label={t("{이름:과와} 나의 싱크로율")} fallback={t("{이름} 하늘에 내 은하가 생겼어요")}>
       {/* 13.6 · 18.3: 버튼은 큰 「17개 더 답하기」 · 텍스트 「여기까지 할게요」뿐(결과 화면은 더 답할 문항이 있을 때만 온다). */}
       <button className={cx(s.cta, s.press)} type="button" disabled={busy} onClick={() => void nextRound()} data-friend-more-after>17개 더 답하기</button>

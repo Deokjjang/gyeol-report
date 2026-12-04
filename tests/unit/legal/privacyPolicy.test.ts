@@ -125,11 +125,30 @@ describe("privacy policy (v5 최종3)", () => {
       "다만 지금까지 답한 친구가 1명뿐이면 그 답을 바로 반영합니다.",
       "고르지 않아도 끝낸 답은 셉니다.",
       "「답 받기」를 끌 수 있습니다. 끄면 그때부터 링크로 새 답을 받지 않고",
-      "「다시 하기」를 누르면 그 회원에게 남긴 답과 단어를 지우고",
+      "「다시 하기」가 보입니다. 누르면 그 회원에게 남긴 답과 단어를 지우고",
       "탈퇴한 회원이 다른 회원의 링크에 친구로 남긴 답은 그 회원의 결과에 익명으로 남습니다.",
       "누구도 다시 쓰지 못하게 합니다.",
     ]) expect(s16Text).toContain(marker);
     expect(copy).toContain("「남이 본 나」는 가입 첫 화면에서 만 14세 이상임을 확인하고, 확인한 일시를 기록합니다.");
+  });
+
+  // REDESIGN-01 20.6(R6): 문장을 실제 동작대로 — 「잘 모르겠어요」 없음(21.2 d) · 반영 사본 · 다시 하기가 보이는 때 · 친구별 싱크로율 · 로컬 저장소 · 이 화면의 광고 설정.
+  it("R6 20.6: 「남이 본 나」 문장이 실제 동작과 같다", () => {
+    const all = [...privacyPolicyCollectionRows.flat(), ...privacyPolicyRetentionRows.flat(), ...privacyPolicyCookieRows.flat(), ...policyText(privacyPolicySections)].join("\n");
+    expect(all).not.toContain("잘 모르겠어요");
+    expect(all).toContain("질문 답(네 칸 중 하나)과 답한 시각");
+    const rows = Object.fromEntries(privacyPolicyRetentionRows.map(([k, v]) => [k, v]));
+    expect(rows["「남이 본 나」 친구로 남긴 답(친밀도·단어·브라우저 식별값 포함)"]).toContain("회원의 결과 기록에 함께 남은 사본은 답을 받은 회원이 탈퇴할 때 지움");
+    expect(privacyPolicyCookieRows.find(([kind]) => kind === "브라우저 저장소(로컬)")?.[1]).toContain("보내거나 「다시 하기」를 누르면 지움), 첫 화면 연출·안내를 이미 봤는지와 처음 공유했을 때의 친구 수 기억");
+    const s16Text = policyText([privacyPolicySections.find(s => s.titleKo.startsWith("16. "))!]).join("\n");
+    for (const marker of [
+      "그 친구와의 싱크로율(그 친구 답이 12개 이상일 때)과 가장 다르게 본 면 한 줄이 보입니다.",
+      "(답 17개가 8초 안에 들어온 경우)",
+      "「남이 본 나」 화면에는 사이트 맨 아래 「광고 설정」이 없으니",
+      "같은 브라우저에서 답하다가 중간에 나간 뒤 다시 열면 「다시 하기」가 보입니다.",
+      "질문 17개를 다 보낸 뒤 다시 열었을 때는 화면에 「다시 하기」가 없습니다.",
+    ]) expect(s16Text).toContain(marker);
+    expect(s16Text).not.toContain("쿠키를 지우기 전에 「다시 하기」로 지워 주세요");
   });
 
   it("운영 Q(2026-11-07 개정): Telegram 행 — 목적·항목·보유·이전받는 자·국가·이전 방법(공식 문서 telegram.org/privacy·faq만)", () => {

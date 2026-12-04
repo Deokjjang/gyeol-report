@@ -5,9 +5,11 @@
  * 글자 단계 28 / 17 / 15 / 13 · 줄간격 1.6 · 색 · 둥근 값은 mirror.module.css .root 토큰 변수만. 지난 호 목록 · 선반 · 「더 깊은 리포트」는 없앴다(R4 답: 셋 다 빼기).
  * 실시간 현황판(v3 4.1): 열 때마다 지금 반영된 값. 호 · 발행일 · 날짜는 화면에 없다.
  */
-import { startTransition, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { startTransition, useEffect, useState, type ReactNode } from "react";
+import { BOOKS } from "../../../lib/book/product";
+import { onTrialHost } from "../../../lib/mirror/trial";
 import {
-  CELL_LABELS, chipText, COMING_SOON, evidenceRows, headLine, heldText, HIDDEN_LOCKED, mbtiCellText, NEXT_TITLE, nextLeftText, PENDING_LINE,
+  type BannerLook, CELL_LABELS, chipText, COMING_SOON, evidenceRows, headLine, heldText, HIDDEN_LOCKED, mbtiCellText, NEXT_TITLE, nextLeftText, PENDING_LINE,
   type Chip, type Indicator, type MapView, type Pair, type ResultSheet,
 } from "../../../lib/mirror/report";
 import { mirrorApi } from "../client";
@@ -104,10 +106,10 @@ export function Record({ onShare }: { onShare: () => void }) {
     {s.johari ? <section className={r.part} data-sheet-johari>
       <h3>낱말 격자</h3>
       <div className={r.johari}>
-        <JCell title="열린 나" list={s.johari.open} />
-        <JCell title="나만 모르는 나" list={s.johari.blind} />
-        <JCell title="나만 아는 나" list={s.johari.hidden} />
-        <div className={r.jcell} data-johari="아직 모르는 나"><h4>아직 모르는 나</h4><div className={r.chips}>{s.johari.unknown.map(w => <span key={w} className={r.dim}>{w}</span>)}</div></div>
+        {/* 21.6: 이름은 고른 사람으로 — 「나만 아는 나」(15문항 이름)와 겹치지 않는다. 아무도 안 고른 단어 칸은 없앴다. 세로로 쌓고 칸마다 내용만큼. */}
+        <JCell title="같이 고른 단어" list={s.johari.open} />
+        <JCell title="친구들만 고른 단어" list={s.johari.blind} />
+        <JCell title="나만 고른 단어" list={s.johari.hidden} />
       </div>
     </section> : null}
 
@@ -179,7 +181,7 @@ function IndicatorView({ x }: { x: Indicator }) {
   </article>;
 }
 
-/** 2×2 지도: 칸 이름(2.2 표) · 가운데 띠(41~59 = M — measure.ts leanOf, 「~에 가까움」 · 「가운데」) · ○ 나 · ● 친구들. 가로 = 첫 면, 세로 = 둘째 면(위가 높음). */
+/** 2×2 지도: 칸 이름(2.2 표) · 가운데 띠(41~59 = M — measure.ts leanOf, 「~에 가까움」 · 「균형」) · ○ 나 · ● 친구들. 가로 = 첫 면, 세로 = 둘째 면(위가 높음). */
 function MapBox({ title, m }: { title: string; m: MapView | null }) {
   if (!m) return <div className={r.map} data-map={title}><h4>{title}</h4><p className={r.sub}>{HIDDEN_LOCKED}</p></div>;
   return <div className={r.map} data-map={title}>
@@ -214,48 +216,30 @@ function Next({ s, onShare }: { s: ResultSheet; onShare: () => void }) {
 }
 
 /**
- * 리포트 배너(19.10 — COMING SOON, H 다리 카드를 대신함): 결과지 맨 아래 · 설정 「내 리포트」가 비었을 때. 버튼처럼 놓인 정적인 배너 하나(떠 있거나 따라다니지 않는다).
- * 누르면 작은 아래 시트(「곧 열려요 · 준비 중인 리포트」 + 갈래 목록). 상품 · 결제 화면으로 가지 않고 알림 신청도 없다.
- * 시트는 <dialog>(맨 위 층) — 결과지 층의 움직임(transform) · 스크롤 안에서도 화면 아래에 붙는다. 바깥을 누르거나 Esc · 닫기로 닫는다.
+ * 리포트 배너(21.7 — 19.10을 대신한다): 결과지 맨 아래 · 설정 「내 리포트」가 비었을 때. 누르는 동작 · 시트 없이 놓인 정적인 배너 하나(눈도장).
+ * 우리 책 표지 모양(서재의 표지와 같은 색 · 글자 배치)을 쓴다. 시안 둘: cover = 표지 한 권(종합) + 글, shelf = 여러 권(곧 나올 책들) 위 + 글.
+ * 시안 고르기 전까지 기본은 cover, 시험 서버 · 개발에서는 주소 ?banner=shelf로 다른 시안을 본다(고른 뒤 하나만 남긴다).
  */
-export function ComingSoonBanner() {
-  const sheet = useRef<HTMLDialogElement>(null), title = `${useId().replace(/[^\w-]/g, "")}-soon`;
-  const close = () => sheet.current?.close();
-  return <>
-    <button type="button" className={r.soon} onClick={() => sheet.current?.showModal()} aria-haspopup="dialog" data-coming-soon>
-      <GazeArt />
-      <small className={r.soonTag}>{COMING_SOON.tag}</small>
-      <b className={r.soonTitle}>{COMING_SOON.title}</b>
-      <span className={r.soonChips}>{COMING_SOON.strands.map(x => <i key={x}>{x}</i>)}<i>…</i></span>
-      <span className={r.soonLine}>{COMING_SOON.line}<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3.5 10.5 8 6 12.5" /></svg></span>
-    </button>
-    <dialog ref={sheet} className={r.soonSheet} aria-labelledby={title} onClick={e => { if (e.target === e.currentTarget) close(); }} data-coming-soon-sheet>
-      <div className={r.soonBody}>
-        <div className={r.soonHead}>
-          <p id={title} className={r.soonSheetTitle}>{COMING_SOON.sheetTitle}</p>
-          <button type="button" className={r.soonClose} onClick={close} aria-label="닫기" data-coming-soon-close><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M5 5l10 10M15 5 5 15" /></svg></button>
-        </div>
-        <p className={r.sub}>{COMING_SOON.sheetSub}</p>
-        <ul className={r.soonList}>{COMING_SOON.strands.map(x => <li key={x} data-coming-soon-item={x}>{x}</li>)}</ul>
-      </div>
-    </dialog>
-  </>;
+export function ComingSoonBanner({ look }: { look?: BannerLook }) {
+  const [pick] = useState<BannerLook>(() => {
+    if (look) return look;
+    const q = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("banner");
+    return q === "shelf" && (onTrialHost(location.hostname) || process.env.NODE_ENV === "development") ? "shelf" : "cover";
+  });
+  const text = <div className={r.soonText}>
+    <small className={r.soonTag}>{COMING_SOON.tag}</small>
+    <b className={r.soonTitle}>{COMING_SOON.title}</b>
+    <p className={r.soonLine}>{COMING_SOON.line}</p>
+    <p className={r.soonMore}>{COMING_SOON.more}</p>
+  </div>;
+  return <section className={cx(r.soon, pick === "shelf" && r.soonShelfLook)} aria-label={`${COMING_SOON.tag} · ${COMING_SOON.title}`} data-coming-soon={pick}>
+    {pick === "cover" ? <><Cover book={BOOKS[0]} title={"나의\n모든 결"} />{text}</>
+      : <><div className={r.soonShelf} aria-hidden="true">{BOOKS.map(b => <Cover key={b.id} book={b} small />)}</div>{text}</>}
+  </section>;
 }
-
-/** 배너 그림: 여러 갈래의 빛(시선)이 한 점(나)으로 모인다 — 갈래 끝마다 작은 별, 모이는 점은 은은하게 번진다. 빛은 그 점에 가까울수록 밝다. */
-const GAZES: readonly (readonly [number, number])[] = [[6, 10], [0, 44], [4, 84], [30, 116], [52, 4], [88, 0], [96, 120]];
-const STARS: readonly (readonly [number, number])[] = [[22, 30], [70, 22], [44, 70], [78, 100], [110, 14], [146, 102], [152, 26], [16, 104]];
-function GazeArt() {
-  const k = useId().replace(/[^\w-]/g, ""), ray = `${k}-ray`, glow = `${k}-glow`;
-  return <svg className={r.soonArt} viewBox="0 0 160 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false">
-    <defs>
-      <radialGradient id={ray} cx="128" cy="60" r="132" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="currentColor" stopOpacity=".85" /><stop offset="1" stopColor="currentColor" stopOpacity=".04" /></radialGradient>
-      <radialGradient id={glow}><stop offset="0" stopColor="currentColor" stopOpacity=".5" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></radialGradient>
-    </defs>
-    {STARS.map(([x, y]) => <circle key={`s${x}-${y}`} cx={x} cy={y} r=".6" fill="currentColor" opacity=".35" />)}
-    <g stroke={`url(#${ray})`} strokeWidth=".8" strokeLinecap="round">{GAZES.map(([x, y]) => <path key={`g${x}-${y}`} d={`M${x} ${y}L128 60`} />)}</g>
-    {GAZES.map(([x, y]) => <circle key={`o${x}-${y}`} cx={x} cy={y} r="1.2" fill="currentColor" opacity=".6" />)}
-    <circle cx="128" cy="60" r="24" fill={`url(#${glow})`} />
-    <circle cx="128" cy="60" r="2.6" fill="currentColor" />
-  </svg>;
+/** 책 표지(서재 LibraryHome과 같은 배치 — 결리포트 · 제목 · PERSONAL EDITION, 책 색 그대로). 그림이라 읽기 도구에는 숨긴다. */
+function Cover({ book, title, small }: { book: typeof BOOKS[number]; title?: string; small?: boolean }) {
+  return <div className={cx(r.cover, small && r.coverSmall)} style={{ background: book.color, color: book.ink }} aria-hidden="true" data-token-skip="book-cover">
+    <small>결리포트</small><strong>{title ?? book.title}</strong><small>PERSONAL EDITION</small>
+  </div>;
 }

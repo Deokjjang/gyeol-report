@@ -14,7 +14,10 @@ import { MAIN_QUESTIONS } from "../../../src/data/mirror/questions";
 import { seededRandom } from "../../../src/lib/mirror/hash";
 import type { Level } from "../../../src/lib/mirror/measure";
 import { tooFast } from "../../../src/lib/mirror/friend";
-import { FAKE_PREFIX, fakeFriends, TRIAL_PRESETS, TRIAL_TOOL_PATH } from "../../../scripts/dev/mirror-trial-tools";
+import { FAKE_PREFIX, fakeFriends, TRIAL_DIAG_PATH, TRIAL_PRESETS, TRIAL_TOOL_PATH } from "../../../scripts/dev/mirror-trial-tools";
+import { appendDiag, diagScript, injectDiag } from "../../../scripts/dev/mirror-trial-diag";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 
 const LOCAL = "http://127.0.0.1:54321", PROD = "https://abcdefgh.supabase.co", TUNNEL = "https://quiet-river-1234.trycloudflare.com";
 const ON = { MIRROR_LOCAL_TRIAL: "1", NEXT_PUBLIC_SUPABASE_URL: LOCAL, MIRROR_TRIAL_ORIGIN: TUNNEL, NODE_ENV: "production" };
@@ -107,6 +110,50 @@ describe("시험 서버 비밀번호는 주인 쪽에만(덕짱 5 답 2)", () =>
     expect(c).toMatch(/\thandle \/__trial\* \{\n\t\treverse_proxy 127\.0\.0\.1:3462\n\t\}\n\thandle \{\n\t\treverse_proxy 127\.0\.0\.1:3460 \{/);
     expect(c.indexOf("basic_auth")).toBeLessThan(c.indexOf("handle /__trial"));
     expect(open(TRIAL_TOOL_PATH)).toBe(false); expect(open(`${TRIAL_TOOL_PATH}/api`)).toBe(false);
+  });
+});
+
+describe("기기 진단 기록(21.1) — 시험 서버 프록시 · 앱 밖(scripts/dev)에만", () => {
+  const withDiag = () => mirrorTrialCaddyfile({ port: 3461, appPort: 3460, tool: { port: 3462, path: TRIAL_TOOL_PATH, diag: TRIAL_DIAG_PATH }, user: "gyeol", hash: "$2a$14$x", origin: TUNNEL });
+  it("기록 경로는 비밀번호 없이(친구 인앱 화면도), 그 밖의 도구 경로는 그대로 비밀번호", () => {
+    const c = withDiag();
+    expect(c).toContain(`@owner not path ${[...MIRROR_TRIAL_OPEN_PATHS, `${TRIAL_DIAG_PATH}*`].join(" ")}\n`);
+    expect(c).not.toMatch(/__trial\*(?! \{)/);
+  });
+  it("화면 요청(GET · HTML)만 도구를 거친다 — 기본 인증 뒤, 도구 경로 다음, 앱 경로 앞", () => {
+    const c = withDiag();
+    expect(c).toMatch(/\t@page \{\n\t\tmethod GET\n\t\theader Accept \*text\/html\*\n\t\}\n\thandle @page \{\n\t\treverse_proxy 127\.0\.0\.1:3462\n\t\}\n/);
+    expect(c.indexOf("basic_auth")).toBeLessThan(c.indexOf("handle @page"));
+    expect(c.indexOf("handle /__trial*")).toBeLessThan(c.indexOf("handle @page"));
+    expect(c.indexOf("handle @page")).toBeLessThan(c.indexOf("handle {"));
+    // 진단을 넘기지 않으면 예전 설정 그대로.
+    expect(mirrorTrialCaddyfile({ port: 3461, appPort: 3460, tool: { port: 3462, path: TRIAL_TOOL_PATH }, user: "gyeol", hash: "$2a$14$x", origin: TUNNEL })).not.toContain("@page");
+  });
+  it("기록기는 <head> 바로 뒤에 한 번만 · <head>가 없으면 그대로", () => {
+    const src = `${TRIAL_DIAG_PATH}.js`, html = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"></head><body></body></html>';
+    const once = injectDiag(html, src);
+    expect(once).toBe(`<!DOCTYPE html><html lang="ko"><head><script src="${src}"></script><meta charset="utf-8"></head><body></body></html>`);
+    expect(injectDiag(once, src)).toBe(once);
+    expect(injectDiag("<div>x</div>", src)).toBe("<div>x</div>");
+  });
+  it("기록기: 앱에는 __mirrorProbe만 켜고, 이름 · 쿠키 · 저장소 값은 보내지 않는다", () => {
+    const js = diagScript(TRIAL_DIAG_PATH);
+    expect(() => new Function(js)).not.toThrow();
+    expect(js).toContain("window.__mirrorProbe = 1");
+    expect(js).not.toMatch(/document\.cookie|localStorage|\.handle\b|displayName/);
+  });
+  it("맥 파일에 한 줄씩(받은 시각을 더해) — 날짜별 파일", () => {
+    const dir = mkdtempSync(join(tmpdir(), "diag-"));
+    try {
+      expect(appendDiag({ sid: "a", seq: 0 }, dir, new Date("2026-12-04T01:02:03Z"))).toBe(true);
+      expect(appendDiag({ sid: "a", seq: 1 }, dir, new Date("2026-12-04T01:02:13Z"))).toBe(true);
+      const lines = readFileSync(join(dir, "2026-12-04.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l));
+      expect(lines).toEqual([{ recv: "2026-12-04T01:02:03.000Z", sid: "a", seq: 0 }, { recv: "2026-12-04T01:02:13.000Z", sid: "a", seq: 1 }]);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+  it("배포 빌드에 들어가는 코드(src)에는 기록기가 없다", () => {
+    const files = (dir: string): string[] => readdirSync(dir).flatMap(n => { const p = join(dir, n); return statSync(p).isDirectory() ? files(p) : [p]; });
+    expect(files("src").filter(f => /mirror-trial-diag|mirror-diag-sid|sendBeacon/.test(readFileSync(f, "utf8")))).toEqual([]);
   });
 });
 

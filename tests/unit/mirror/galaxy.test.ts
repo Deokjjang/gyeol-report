@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dustCount, fillParticles, galaxyDistance, galaxyGlow, galaxyParams, galaxyStars, galaxySvg, GALAXY_KINDS, lightCount, makeParticles, paintStars, PALETTE, PK, pickDiverseSeed, preGalaxy, preGalaxyCrosses } from "../../../src/lib/mirror/galaxy";
+import { dustCount, fillParticles, galaxyDistance, galaxyGlow, galaxyParams, galaxyStars, galaxySvg, FINAL_KINDS, lightCount, makeParticles, paintStars, PALETTE, PK, pickDiverseSeed, preGalaxy, preGalaxyCrosses } from "../../../src/lib/mirror/galaxy";
 import { DISTANT_COLORS, SPIKE_BRIGHT, SPIKE_COUNT } from "../../../src/lib/mirror/render/starfield";
 import { hash32 } from "../../../src/lib/mirror/hash";
 
@@ -9,9 +9,12 @@ describe("절차적 은하", () => {
     expect(galaxyStars(galaxyParams(42))).toEqual(galaxyStars(galaxyParams(42)));
     expect(galaxyParams(42)).not.toEqual(galaxyParams(43));
   });
-  it("모양 5종이 다 나오고, 단계가 오를수록 별이 많다", () => {
-    const kinds = new Set(Array.from({ length: 200 }, (_, i) => galaxyParams(hash32(`k${i}`)).kind));
-    expect([...kinds].sort()).toEqual([...GALAXY_KINDS].sort());
+  it("완성 은하(85)는 은하로 읽히는 4종이 다 나오고 불규칙은 없다(R6 21.2 h — 비율은 넷의 비율 그대로), 단계가 오를수록 별이 많다", () => {
+    const all = Array.from({ length: 2000 }, (_, i) => galaxyParams(hash32(`k${i}`)).kind), kinds = new Set(all);
+    expect([...kinds].sort()).toEqual([...FINAL_KINDS].sort());
+    const share = (k: string) => all.filter(x => x === k).length / all.length;
+    expect(share("spiral")).toBeGreaterThan(0.38); expect(share("spiral")).toBeLessThan(0.52);
+    expect(share("elliptical")).toBeGreaterThan(0.06); expect(share("elliptical")).toBeLessThan(0.14);
     const p = galaxyParams(7), counts = [1, 2, 3, 4, 5].map(s => galaxyStars(p, s).length);
     for (let i = 1; i < counts.length; i++) expect(counts[i]).toBeGreaterThan(counts[i - 1]);
   });
@@ -97,7 +100,7 @@ describe("절차적 은하", () => {
   });
   it("모든 모양에 기울기(정면 ~ 비스듬)와 회전각: 별 구름의 긴 축이 회전각(pa) 쪽이고, 짧은 축 비율이 빛번짐 axis와 맞는다", () => {
     const P = Array.from({ length: 400 }, (_, i) => galaxyParams(hash32(`t${i}`)));
-    for (const kind of GALAXY_KINDS) {
+    for (const kind of FINAL_KINDS) {
       const k = P.filter(p => p.kind === kind);
       expect(Math.min(...k.map(p => p.tilt))).toBeLessThan(0.45);
       expect(Math.max(...k.map(p => p.tilt))).toBeGreaterThan(0.95);

@@ -60,7 +60,17 @@ export const MBTI_NOTE = "내 답 · 친구 답 유형은 결리포트 문항의
  * 19.10 리포트 배너(H 다리 카드를 대신함): 결과지 맨 아래 하나(설정 「내 리포트」가 비었을 때도). 누르면 준비 중인 갈래 시트.
  * 상품 · 결제 화면으로 가지 않고 알림 신청도 없다(유료가 열리면 상품 화면으로 잇도록 바꾼다).
  */
-export const COMING_SOON = { tag: "COMING SOON", title: "여러 시선으로 읽는 나의 결", line: "곧 열려요", sheetTitle: "곧 열려요", sheetSub: "준비 중인 리포트", strands: ["사주", "자미두수", "MBTI", "타로"] } as const;
+/**
+ * 리포트 배너(21.7 — 19.10을 대신한다): 누르는 동작 · 시트 없음, 우리 책 표지 모양. 지금 본 결과(내가 본 나 · 남이 본 나)까지 묶어 한 권으로 읽는 책이
+ * 곧 나온다는 것과 여러 권이 나온다는 것을 함께 보인다(눈도장). 시안 두 개(look) — 덕짱이 고른다.
+ */
+export const COMING_SOON = {
+  tag: "COMING SOON", title: "나의 모든 결, 한 권으로",
+  line: "지금 본 결과(내가 본 나 · 남이 본 나)에 사주 · 자미두수 · MBTI를 더해 한 권으로 읽는 책",
+  more: "여러 권이 곧 나와요",
+} as const;
+export const BANNER_LOOKS = ["cover", "shelf"] as const;
+export type BannerLook = typeof BANNER_LOOKS[number];
 /** 문항 버전이 바뀌어 내 점수가 없는 면(감사 F3). */
 export const STALE_LINE = "바뀐 질문에 다시 답하면 열려요.";
 export const HIDDEN_LOCKED = "나만 아는 15문항에 답하면 열려요.";
@@ -110,7 +120,8 @@ export type ResultSheet = {
   mbti: { rows: { axis: string; input: string | null; self: MbtiCell | null; others: MbtiCell | null }[]; input: string | null; self: string | null; others: string | null; friendsOpen: boolean; note: string };
   maps: { attach: MapView | null; focus: MapView | null };
   humor: { bars: { facet: FacetId; name: string; low: string; high: string; self: number | null; others: number | null }[]; style: string | null; othersStyle: string | null };
-  johari?: { open: Chip[]; blind: Chip[]; hidden: Chip[]; unknown: string[] };
+  /** 단어 칸(21.6): open = 같이 고른 단어(나와 친구) · blind = 친구들만 고른 단어 · hidden = 나만 고른 단어. 아무도 안 고른 단어 칸은 없앴다. */
+  johari?: { open: Chip[]; blind: Chip[]; hidden: Chip[] };
   next?: { top: boolean; steps: { at: number; label: string; open: boolean }[]; left: number };
 };
 export type SheetInput = {
@@ -302,7 +313,6 @@ export function buildResultSheet(input: SheetInput): ResultSheet {
       open: [...selfWords].filter(w => fc.has(w)).sort(byKo).map(w => ({ label: WORDS[w], count: fc.get(w) })),
       blind: freq.filter(w => !selfWords.has(w.word)).map(w => ({ label: WORDS[w.word], count: w.count })),
       hidden: [...selfWords].filter(w => !fc.has(w)).sort(byKo).map(w => ({ label: WORDS[w] })),
-      unknown: WORDS.map((_, i) => i).filter(i => !selfWords.has(i) && !fc.has(i)).sort(byKo).map(i => WORDS[i]),
     };
   }
 
@@ -451,10 +461,10 @@ export function sheetToText(s: ResultSheet): string {
   L.push("");
   if (s.johari) {
     const j = s.johari;
-    L.push("■ 조하리 낱말", `  열린 나 — ${j.open.map(chipText).join(" · ") || "-"}`, `  나만 모르는 나 — ${j.blind.map(chipText).join(" · ") || "-"}`, `  나만 아는 나 — ${j.hidden.map(chipText).join(" · ") || "-"}`, `  아직 모르는 나 — ${j.unknown.join(" · ") || "-"}`, "");
+    L.push("■ 단어", `  같이 고른 단어 — ${j.open.map(chipText).join(" · ") || "-"}`, `  친구들만 고른 단어 — ${j.blind.map(chipText).join(" · ") || "-"}`, `  나만 고른 단어 — ${j.hidden.map(chipText).join(" · ") || "-"}`, "");
   }
   if (s.next && !s.next.top) next();
-  L.push(`■ ${COMING_SOON.tag} — ${COMING_SOON.title}`, `  ${COMING_SOON.strands.join(" · ")} …`, `  ${COMING_SOON.line}`);
+  L.push(`■ ${COMING_SOON.tag} — ${COMING_SOON.title}`, `  ${COMING_SOON.line}`, `  ${COMING_SOON.more}`);
   return L.join("\n");
 }
 

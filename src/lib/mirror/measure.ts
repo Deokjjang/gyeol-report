@@ -1,6 +1,6 @@
 /**
  * 「남이 본 나」 v2 측정 엔진(docs/mirror/SPEC.md 「측정 설계」 · 「친구 흐름」 · 「기록과 결 보고서」 · 「이름 사전」). 순수 함수만 둔다.
- * 답은 레벨 0~3(그 면 100% 쪽으로 기운 정도)으로 저장한다. 점수 = 0 · 33 · 67 · 100. null = 「잘 모르겠어요」(친구만, 어디에도 넣지 않는다).
+ * 답은 레벨 0~3(그 면 100% 쪽으로 기운 정도)으로 저장한다. 점수 = 0 · 33 · 67 · 100. null = 옛 「잘 모르겠어요」(R6에서 없앰 — 남은 시험 데이터만, 어디에도 넣지 않는다).
  */
 import { BALANCED_NAME, NAME_AVOID, NAME_DICT, WORDS, WORD_PICK } from "../../data/mirror/names";
 import {
@@ -249,7 +249,7 @@ export const ATTACHMENT_LABEL: Readonly<Record<AttachmentType, string>> = { secu
 /** 지도 값 구분(REDESIGN-03 v4 2.2 — leanOf 하나로, 반올림 값): H = 60 이상, L = 40 이하, M = 41~59(균형). */
 export type Pole = "H" | "M" | "L";
 export const poleOf = (v: number): Pole => { const l = leanOf(v); return l.band === "balance" ? "M" : l.high ? "H" : "L"; };
-/** 지도 유형 판정. type null = 둘 다 M(「가운데」). near = 하나만 M(「~에 가까움」). */
+/** 지도 유형 판정. type null = 둘 다 M(「균형」 — R6 21.13, 예전 「가운데」). near = 하나만 M(「~에 가까움」). */
 export type MapType<T extends string> = { type: T | null; near: boolean };
 /**
  * 두 면 → 2×2 칸(true = 높은 쪽 H). 하나가 M이면 M은 H가 아닌 것으로 센다(REDESIGN-03 v3 2.2 · 유료 K6) — 유형은 어느 면이 H인지로 정하고 「~에 가까움」.
@@ -274,9 +274,9 @@ export function focusType(gain: number, guard: number): MapType<FocusType> {
   if (!q) return { type: null, near: false };
   return { type: q.x ? (q.y ? "allround" : "attack") : q.y ? "defend" : "easy", near: q.near };
 }
-/** 지도 유형 글자: 「가운데」 · 「수비형에 가까움」 · 「수비형」. */
+/** 지도 유형 글자: 「균형」(둘 다 41~59 — 띠 이름 leanOf 균형과 같은 말, R6 21.13) · 「수비형에 가까움」 · 「수비형」. */
 export const mapTypeLabel = <T extends string>(r: MapType<T>, labels: Readonly<Record<T, string>>): string =>
-  r.type === null ? "가운데" : r.near ? `${labels[r.type]}에 가까움` : labels[r.type];
+  r.type === null ? "균형" : r.near ? `${labels[r.type]}에 가까움` : labels[r.type];
 /** 유머 대표 스타일: 4면 중 가장 높은 면(같으면 표 순서). */
 export function humorStyle(scores: Partial<Record<FacetId, number | null>>): FacetId | null {
   let best: FacetId | null = null;

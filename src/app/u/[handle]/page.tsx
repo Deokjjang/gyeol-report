@@ -39,7 +39,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const h = await headers(), origin = mirrorRequestOrigin(h.get("x-forwarded-host") ?? h.get("host"), h.get("x-forwarded-proto"));
   const images = [{ url: new URL(previewPath(d.handle, v), origin).toString(), width: 1200, height: 630, alt: title }];
   return {
-    title: on ? `${title} · 결리포트` : title, description, robots: { index: false, follow: false },
+    // 탭 제목(20.9): 뿌리 레이아웃 꼴(「%s | 결리포트」)을 건너뛴다 — 「… · 결리포트 | 결리포트」 · 「결리포트 | 결리포트」 겹침 막기.
+    title: { absolute: on ? `${title} · 결리포트` : title }, description, robots: { index: false, follow: false },
     openGraph: { title, description, url: `${origin}/@${d.handle}`, type: "website", siteName: "결리포트", images },
     twitter: { card: "summary_large_image", title, description, images: images.map(i => i.url) },
   };

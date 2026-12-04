@@ -57,3 +57,19 @@ export function useHideSiteFooter() {
     return () => { for (const el of footers) el.hidden = false; };
   }, []);
 }
+
+/** 키보드로 옮긴 초점인가(21.11): Tab · 방향 키를 누르면 켜지고, 누르거나 만지면 꺼진다. */
+export const KBD_KEYS = /^(Tab|Arrow(Up|Down|Left|Right))$/;
+/**
+ * 초점 테두리는 키보드 초점일 때만(21.11): 사파리는 누른 뒤 스크립트가 옮긴 초점(시트를 열 때 · 입력 칸 autoFocus)에도 :focus-visible 테두리를 그린다.
+ * 마지막 입력이 키보드 이동일 때만 <html data-kbd>를 붙이고(mirror.module.css가 그때만 테두리를 켠다), 누르거나 만지면 뗀다.
+ */
+export function useKeyboardFocus() {
+  useEffect(() => {
+    const root = document.documentElement;
+    const key = (e: KeyboardEvent) => { if (KBD_KEYS.test(e.key)) root.dataset.kbd = "1"; };
+    const point = () => { delete root.dataset.kbd; };
+    addEventListener("keydown", key, true); addEventListener("pointerdown", point, true);
+    return () => { removeEventListener("keydown", key, true); removeEventListener("pointerdown", point, true); delete root.dataset.kbd; };
+  }, []);
+}

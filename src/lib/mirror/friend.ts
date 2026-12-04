@@ -68,7 +68,7 @@ export const RATE = { start: { dev: 30, ip: 400 }, finish: { dev: 40, ip: 400 },
 export const NEW_SESSION_LIMIT = { ipOwner: 10, owner: 60 } as const;
 /** 친구 다시 하기: 세션당 하루 3번(감사 B1). */
 export const RESET_PER_DAY = 3;
-/** 친구에게 일치율을 보내는 최소 실제 답 수(잘 모르겠어요 제외, 감사 B1). */
+/** 친구에게 일치율을 보내는 최소 답 수(감사 B1 — 옛 빈 답은 세지 않는다). */
 export const AGREEMENT_MIN_ANSWERS = 12;
 /** 친구 화면의 일치율은 5단위(68 → 70). 주인 화면(하늘 · 기록 · 보고서)은 정확한 값. */
 export const FRIEND_AGREEMENT_STEP = 5;
@@ -79,19 +79,20 @@ export const TOO_FAST_ROUND_MS = 8_000;
 export const LIMITED_MESSAGE = "잠시 뒤에 다시 해 주세요.";
 
 const isClose = (v: unknown): v is Closeness => v === 1 || v === 2 || v === 3;
-const isLevelOrSkip = (v: unknown): v is Level | null => v === null || v === 0 || v === 1 || v === 2 || v === 3;
+/** 친구 답은 네 칸 중 하나(R6 21.2 d — 「잘 모르겠어요」 없음): 빈 값(null)은 받지 않는다. 이미 저장된 빈 값(시험 데이터)은 읽을 때 그대로 건너뛴다. */
+const isLevel = (v: unknown): v is Level => v === 0 || v === 1 || v === 2 || v === 3;
 /**
  * 끝낸 한 번의 답(friend-finish body.answers): 낸 문항 중 아직 받지 않은 것(pending)을 빠짐없이 한 번씩. t = 그 회차를 처음 본 뒤 답한 때(ms, 기기 시계 — 없으면 고르게).
- * 버전이 다르거나 · 빠지거나 · 남는 문항이 있으면 null.
+ * 버전이 다르거나 · 빠지거나 · 남는 문항이 있거나 · 빈 답(null)이 있으면 null.
  */
 export function roundAnswers(raw: unknown, pending: readonly string[]): (Answer & { t: number | null })[] | null {
   if (!Array.isArray(raw) || raw.length !== pending.length) return null;
   const want = new Set(pending), seen = new Set<string>(), out: (Answer & { t: number | null })[] = [];
   for (const x of raw as Record<string, unknown>[]) {
     const q = x && typeof x.questionId === "string" ? QUESTION_BY_ID.get(x.questionId) : undefined;
-    if (!q || !q.friend || !want.has(q.id) || seen.has(q.id) || x.version !== q.version || !isLevelOrSkip(x.level)) return null;
+    if (!q || !q.friend || !want.has(q.id) || seen.has(q.id) || x.version !== q.version || !isLevel(x.level)) return null;
     const t = typeof x.t === "number" && Number.isFinite(x.t) && x.t >= 0 && x.t <= 4e9 ? Math.round(x.t) : null;
-    seen.add(q.id); out.push({ questionId: q.id, version: q.version, level: x.level as Level | null, t });
+    seen.add(q.id); out.push({ questionId: q.id, version: q.version, level: x.level as Level, t });
   }
   return out;
 }
@@ -110,7 +111,7 @@ export function keyedHex(label: string, value: string, env: Readonly<Record<stri
   return createHmac("sha256", key).update(value).digest("hex").slice(0, 32);
 }
 export const rateKey = (kind: string, who: "dev" | "ip" | "io" | "own" | "ses", value: string) => `${kind}:${who}:${keyedHex("rate", `${kind}:${who}:${value}`)}`;
-/** 실제 답(잘 모르겠어요 제외)의 시각 중 17개가 한 창(8초) 안에 몰렸나. */
+/** 답 17개가 한 창(8초) 안에 몰렸나(R6 — 「잘 모르겠어요」가 없어져 모든 답. 옛 시험 데이터의 빈 답은 저장소 규칙과 같이 부르는 쪽에서 뺀다). */
 export function tooFast(times: readonly number[]): boolean {
   const t = [...times].sort((a, b) => a - b);
   for (let i = 0; i + ROUND_SIZE - 1 < t.length; i++) if (t[i + ROUND_SIZE - 1] - t[i] < TOO_FAST_ROUND_MS) return true;

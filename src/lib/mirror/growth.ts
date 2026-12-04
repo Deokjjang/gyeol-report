@@ -33,16 +33,24 @@ export const stageN = (stage: number): number => Math.max(0, Math.min(5, Math.ro
 export const GROWTH_SHAPES = ["", ...LADDER.map(x => x.shape)] as const;
 
 /**
- * 단계 값(0~1): e 모임(1~16) · m 성운 짙어짐(17~34) · s 별 켜짐(34~51) · a 팔(51~68) · g 거대 은하(68~85)
- *  · b 성운 탄생(16.6~17 사이 0 → 1, 알갱이 → 가스 구름) · f 첫 별 점화(33.6~34 사이 0 → 1).
+ * 단계 값(0~1): e 모임(1~16) · m 성운 짙어짐(→ 34) · s 별 무리(→ 51) · a 팔(→ 68) · g 거대 은하(→ 85)
+ *  · b 성운 탄생(16~17 사이 0 → 1, 알갱이 → 가스 구름) · f 첫 별 점화(33~34 사이 0 → 1).
+ * R6(21.2 g): 계단식 — 단계 안 16개 답에서는 STEP_DRIFT(20%)만 자라고(답마다 한 걸음), 나머지 80%는 단계의 마지막 답(17k−1 → 17k) 한 칸에서 바뀐다.
+ * 장면은 그 한 칸을 큰 순간 동안 0.9초에 걸쳐 지나가므로 「터짐 → 모양이 바뀜」이 한 번에 보인다. 17k에서의 값(하늘 · 확대 · 카드)은 예전과 같다.
  */
 export type GrowthState = { n: number; e: number; s: number; m: number; a: number; g: number; b: number; f: number };
 const c01 = (x: number) => Math.min(1, Math.max(0, x));
+const sm01 = (x: number) => { const t = c01(x); return t * t * (3 - 2 * t); };
+export const STEP_DRIFT = 0.2;
+/** 단계 하나(from → from + 17)의 계단식 값. */
+const stepOf = (n: number, from: number) => STEP_DRIFT * c01((n - from) / 16) + (1 - STEP_DRIFT) * sm01(n - from - 16);
 export function growthState(n: number): GrowthState {
-  return { n, e: c01(n / 17), m: c01((n - 17) / 17), s: c01((n - 34) / 17), a: c01((n - 51) / 17), g: c01((n - 68) / 17), b: c01((5 * n - 83) / 2), f: c01((5 * n - 168) / 2) };
+  return { n, e: c01(n / 17), m: stepOf(n, 17), s: stepOf(n, 34), a: stepOf(n, 51), g: stepOf(n, 68), b: sm01(n - 16), f: sm01(n - 33) };
 }
 /** 입자 역할(번호 차례): 별 심은 고정 수, 성운 가스는 전체의 비율(나머지가 은하 별). */
 export const CORE = 224, INNER = 87, GAS_SHARE = 0.24;
+/** 성운 가스 점(R6 21.2 b · g): 크기 · 밝기 배율 — 셰이더(GROW_VS)와 같은 값. 부드러운 점이 겹쳐 가스 구름으로 보인다. */
+export const GAS_SIZE = 2.2, GAS_BRIGHT = 0.4;
 export const gasCount = (n: number): number => Math.max(0, Math.min(n - CORE, Math.round(n * GAS_SHARE)));
 /**
  * 이 n에서 그려야 하는 앞 입자 수(보이지 않는 역할은 그리지 않는다): 모임 · 성운 = 심 + 가스, 별이 켜지는 34부터 전부.
@@ -75,6 +83,17 @@ function nebulaOf(p: GalaxyParams): { lobes: Lobe[]; fil: number; filR: number }
 }
 const NEB = new Map<number, ReturnType<typeof nebulaOf>>();
 const nebula = (p: GalaxyParams) => { let x = NEB.get(p.seed); if (!x) { if (NEB.size > 400) NEB.clear(); x = nebulaOf(p); NEB.set(p.seed, x); } return x; };
+/**
+ * 별 무리 매듭(R6 21.2 g — 51 「별이 여러 개로 갈라지며 무리를 이룬다」): 시드마다 5~8개, 가운데에서 0.16~0.42 거리 · 퍼짐 0.018~0.038.
+ * 은하 별(역할 2)의 「이전 자리」가 이 매듭 둘레라서, 51에는 떨어진 별 덩어리 여러 개로 보이고 68에 돌며 팔로 풀린다. 매듭마다 앞 입자 하나는 밝은 별(role.z 1).
+ */
+export type Knot = { x: number; y: number; z: number; s: number };
+function knotsOf(p: GalaxyParams): Knot[] {
+  const r = seededRandom(hash32(`knots:${p.seed}`)), n = 5 + Math.floor(r() * 4), base = r() * Math.PI * 2;
+  return Array.from({ length: n }, (_, k) => { const a = base + (k / n) * Math.PI * 2 + (r() - 0.5) * 0.9, d = 0.16 + r() * 0.26; return { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.85, z: (r() - 0.5) * 0.08, s: 0.018 + r() * 0.02 }; });
+}
+const KN = new Map<number, Knot[]>();
+export const growthKnots = (p: GalaxyParams): Knot[] => { let x = KN.get(p.seed); if (!x) { if (KN.size > 400) KN.clear(); x = knotsOf(p); KN.set(p.seed, x); } return x; };
 
 /**
  * 입자 [from, to)를 채운다. dust = 먼지 입자(역할 3 — 팔과 함께 나타난다). 빛 입자는 완성 은하(fillParticles 5단계)를 먼저 채우고 역할 값을 더한다.
@@ -106,9 +125,10 @@ export function fillGrowth(p: GalaxyParams, out: GrowthParticles, from: number, 
       const t = Math.min(1, Math.max(0, neb.lobes[0].t * 0.6 + r() * 0.4)), b = (0.03 + 0.03 * r()) * (3600 / Math.max(1, G)), own = [hue, dustHue, accent][li % 3];
       col = scale3(mix3(own, dustHue, t * 0.5), b); size = 5 + r() * 4;
     } else {
-      // 은하 별: 풀린 팔(감기기 전) — 반지름을 줄이고 각을 반대로 돌린 자리에서 팔 단계(52~68)에 제자리로 감긴다.
-      const rho = Math.hypot(fx, fy), th = Math.atan2(fy, fx) - 2.2 * rho - 0.6, r2 = 0.12 + 0.55 * rho;
-      px = Math.cos(th) * r2; py = Math.sin(th) * r2; pz = fz * 2.5 + g() * 0.03;
+      // 은하 별(R6 21.2 g): 별 무리 매듭 둘레(51) — 팔 단계(52~68)에 돌며 제자리(팔)로 풀린다. 매듭마다 맨 앞 입자 하나는 밝은 별(앞 차례로 먼저 켜짐).
+      const K = growthKnots(p), at = i - CORE - G;
+      if (at < K.length) { const k = K[at]; px = k.x; py = k.y; pz = k.z; ord = 0.05 + (0.03 * at) / K.length; col = scale3(mix3(WHITE, hue, 0.2), 1.3); size = 2.4 + r() * 0.4; bright = 1; }
+      else { const k = K[Math.floor(r() * K.length)]; px = k.x + g() * k.s; py = k.y + g() * k.s; pz = k.z + g() * k.s * 0.7; }
     }
     out.cloud[j] = px; out.cloud[j + 1] = py; out.cloud[j + 2] = pz;
     out.pcol[j] = col[0]; out.pcol[j + 1] = col[1]; out.pcol[j + 2] = col[2];
@@ -125,23 +145,26 @@ export function growthPoint(gp: GrowthParticles, i: number, st: GrowthState, gai
   const pr = gp.pcol[j], pg = gp.pcol[j + 1], pb = gp.pcol[j + 2];
   if (role < 0.5) {
     // 별 심: 흰 점(n = 0부터, 18.4) → 성운 속에서 가운데가 밝아지고(m) → 34에 첫 별로 점화(f), 그 뒤 별들과 함께 자란다(s).
+    // R6: 51(별 무리)에는 첫 별이 여러 별로 갈라지므로 가운데 별은 작고 어두워진다(매듭 별이 주인공).
     const k = 1 + 0.5 * m + 0.3 * s; qx *= k; qy *= k; qz *= k;
     preA = pflag > 1.5 ? 0.85 + 0.15 * Math.max(e, f) : Math.max((pflag > 0.5 ? 0.45 : 0.55) * m * b, f);
-    preS *= (1 + 0.5 * s + 0.2 * m) * (pflag > 1.5 ? 1 + 0.6 * (1 - f) : 1); preB = (0.7 + 0.3 * f + 0.6 * s) * (1 + boost);
+    preS *= (1 + 0.2 * m) * (1 - 0.4 * s) * (pflag > 1.5 ? 1 + 0.6 * (1 - f) : 1); preB = (0.7 + 0.3 * f) * (1 - 0.6 * s) * (1 + boost);
   } else if (role < 1.5) {
-    // 가스: 흩어진 알갱이(반지름 2.6배 → 0.15배로 모임) → 17에 성운(0.45 → 1배로 짙어지며 퍼짐).
-    const kg = 2.6 - 2.45 * e, kn = 0.45 + 0.55 * m, k = kg + (kn - kg) * b; qx *= k; qy *= k; qz *= k;
-    const grain = (0.35 + 0.55 * e) * (ord <= 0.4 ? 1 : 0) * (1 - b), neb = smooth(ord * 0.9, ord * 0.9 + 0.1, 0.3 + 0.7 * m) * b;
-    preA = grain + neb; preS = 2.6 + (preS - 2.6) * b; preB = 9 + (1.2 + 1.4 * m + boost - 9) * b;
+    // 가스: 흩어진 알갱이(반지름 2.6배 → 0.15배로 모임) → 17에 성운(0.45 → 1배로 짙어지며 퍼짐). R6: 성운은 크고 흐린 부드러운 점(셰이더 vSoft)이라
+    // 점 덩어리가 아니라 가스 구름으로 보인다(크기 2.2배 · 밝기 0.4배), 별 무리(s)에는 엷어진다.
+    const kg = 2.6 - 2.45 * e, kn = 0.45 + 0.35 * m, k = kg + (kn - kg) * b; qx *= k; qy *= k; qz *= k;
+    const grain = (0.35 + 0.55 * e) * (ord <= 0.4 ? 1 : 0) * (1 - b), neb = smooth(ord * 0.9, ord * 0.9 + 0.1, 0.3 + 0.7 * m) * b * (1 - 0.75 * s);
+    preA = grain + neb; preS = 2.6 + (preS * GAS_SIZE - 2.6) * b; preB = 9 + (GAS_BRIGHT * (1.2 + 0.3 * m + boost) - 9) * b;
   } else if (role > 2.5) { preA = 0; }
-  else { const k = 1.15 - 0.4 * s; qx *= k; qy *= k; qz *= k; } // 별: 성운 곳곳에서 켜지고(s) 51에 한 무리로 모인다
+  // 별: 매듭 자리 그대로 켜진다(s) — 51에 떨어진 별 덩어리 여럿.
   const vis = role > 1.5 && role < 2.5 ? smooth(ord - 0.04, ord, 0.35 * s + 0.25 * st.a + 0.4 * st.g + 0.001) : 1;
-  const fk = 0.82 + 0.18 * st.g, fx = gp.pos[j] * fk, fy = gp.pos[j + 1] * fk, fz = gp.pos[j + 2] * fk;
+  // R6(21.2 g — 85 「크기가 확 커지고 가운데가 밝아진다」): 은하(68)는 0.7배 크기 · 0.7배 밝기, 거대 은하(85)에서 1배.
+  const fk = 0.7 + 0.3 * st.g, gk = 0.7 + 0.3 * st.g, fx = gp.pos[j] * fk, fy = gp.pos[j + 1] * fk, fz = gp.pos[j + 2] * fk;
   // 팔 단계: 감기기 전 자리에서 돌며 모인다(가스 · 별 — 남은 만큼 더 돈다).
   const tw = role > 0.5 && role < 2.5 ? (1 - A) * 1.6 : 0, c = Math.cos(tw), sn = Math.sin(tw);
   const rx = qx * c - qy * sn, ry = qx * sn + qy * c;
   const x = rx + (fx - rx) * A, y = ry + (fy - ry) * A, z = qz + (fz - qz) * A;
-  const flag = gp.meta[j + 2], dust = role > 2.5, fb = dust ? 1 : flag > 0 && !dust ? 1 : gain, fs = gp.size[i] * (dust ? 1 : flag > 0 ? 1.35 : 1);
+  const flag = gp.meta[j + 2], dust = role > 2.5, fb = (dust ? 1 : flag > 0 && !dust ? 1 : gain) * (dust ? 1 : gk), fs = gp.size[i] * (dust ? 1 : flag > 0 ? 1.35 : 1);
   const finalA = dust ? gp.meta[j + 2] : 1, alpha = (preA + (finalA - preA) * A) * vis;
   return {
     x, y, z, alpha, size: preS + (fs - preS) * A,
@@ -149,17 +172,20 @@ export function growthPoint(gp: GrowthParticles, i: number, st: GrowthState, gai
   };
 }
 
-/** 회절 십자(34 첫 별 점화부터): 별 심 하나에 — 갈래 길이(틀 반폭 대비) 0.7 → 1(51), 세기는 자랄수록, 팔이 생기면(52~) 사라진다. 없으면 null. */
+/**
+ * 회절 십자(34 첫 별 점화부터): 별 심 하나에 — 갈래 길이(틀 반폭 대비) 0.7 → 1, 세기는 자랄수록. R6: 51(별 무리)로 넘어가며 첫 별이 여러 별로 갈라지므로
+ * 십자는 그 전환(50 → 51)에서 사라진다(34 = 십자 하나 · 51 = 매듭 별 여럿으로 모양이 갈린다). 없으면 null.
+ */
 export function growthCross(p: GalaxyParams, n: number): { size: number; len: number; gain: number; alpha: number; col: V3; period: number } | null {
-  if (n < 33.6) return null;
-  const st = growthState(n), alpha = st.f * (1 - smooth(0, 0.5, st.a));
+  if (n < 33) return null;
+  const st = growthState(n), alpha = st.f * (1 - smooth(0.4, 1, st.s)) * (1 - smooth(0, 0.5, st.a));
   if (alpha <= 0.001) return null;
   const pre = preGalaxy(p);
   return { size: 2, len: 0.7 + 0.3 * st.s, gain: 1.2 + 0.5 * st.s, alpha, col: mix3(WHITE, pre.vivid, 0.3), period: pre.period };
 }
 
-/** 빛번짐 판 세기(완성 = 1): 성운이 피어나면 조금, 팔이 생기면서 완성 값으로. */
-export const growthGlow = (st: GrowthState): number => 0.5 * st.m * (1 - st.a) + st.a * (0.6 + 0.4 * st.g);
+/** 빛번짐 판 세기(완성 = 1): 성운이 피어나면 조금(R6: 0.5 → 0.2 — 34 첫 별이 흰 덩어리로 번지지 않고 십자 별로 보이게), 팔이 생기면서 완성 값으로. */
+export const growthGlow = (st: GrowthState): number => 0.2 * st.m * (1 - st.a) + st.a * (0.6 + 0.4 * st.g);
 const GAIN_REF = 20000;
 /** 입자 수 → 밝기 보정(GalaxyMesh와 같은 식): 이 수일 때 1, 타원은 0.4배. */
 export const growthGain = (p: GalaxyParams, n: number): number => Math.min(6, GAIN_REF / Math.max(1, n)) * (p.kind === "elliptical" ? 0.4 : 1);

@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { FriendStartNote } from "../../../src/components/mirror/screens";
 
 import {
   termsPolicyDescriptionKo,
@@ -68,7 +72,8 @@ describe("terms policy constants", () => {
 
   it("v5 최종3: AI 작성 고지, 참고 정보, 이용권 조항, 상대 동의, 서비스 종료 안내", () => {
     for (const marker of [
-      "AI 작성 고지: 이 리포트는 명리 계산 결과와 MBTI 자료를 바탕으로 AI가 작성했어요.",
+      // R6 20.6: 약관 문서 안은 합쇼체(「작성했습니다」) — 다른 화면의 공용 문구는 「작성했어요」 그대로.
+      "AI 작성 고지: 이 리포트는 명리 계산 결과와 MBTI 자료를 바탕으로 AI가 작성했습니다.",
       "명리(사주)와 MBTI는 자기이해를 돕는 참고 정보이며, 리포트는 미래를 단정하거나",
       "유효기간: 이용권의 기한은 이용권에 표시된 날짜까지입니다(결제 1건마다 증정하는 이용권은 받은 날부터 30일, 이번 보상 이용권은 2026년 11월 30일 23:59:59까지, 가입 이용권은 받은 날부터 7일).",
       "선물 링크로 다른 회원에게 한 번 보낼 수 있으며, 받은 이용권의 기한은 처음 이용권에 표시된 날짜 그대로입니다. 받은 이용권은 다시 선물할 수 없고, 가입 이용권은 선물할 수 없습니다.",
@@ -118,19 +123,29 @@ describe("terms policy constants", () => {
       "한 번에 질문 17개씩, 한 회원에게 최대 5번(85개)까지 답할 수 있습니다. 한 번은 질문 17개에 끝까지 답했을 때 셉니다. 단어 3개는 마지막에 한 번 묻는 선택 항목이며, 고르지 않아도 끝낸 답은 셉니다.",
       "공개 링크(gyeolreport.com/@아이디)",
       "계정 화면에서 「답 받기」를 끌 수 있습니다. 끄면 그때부터 링크로 새 답을 받지 않고, 이미 받은 답은 그대로 남습니다.",
-      "친구 답은 익명입니다. 회원에게 친구의 이름, 답한 시각, 친구 한 사람의 답은 보이지 않습니다.",
+      "친구 답은 익명입니다. 회원에게 친구의 이름, 답한 시각, 친구 한 사람이 질문마다 어떻게 답했는지는 보이지 않습니다(결과에 반영된 친구 한 사람과의 싱크로율과 가장 다르게 본 면 한 줄은 보일 수 있습니다).",
       "친구 3명 이상이 답했을 때만",
       "서로 다른 친구 2명 이상의 답이 모였을 때 한꺼번에 반영합니다(지금까지 답한 친구가 1명뿐이면 바로 반영)",
-      "「잘 모르겠어요」를 뺀 답 17개가 8초 안에 들어온 경우)을 자동으로 무효로 하고 결과 계산에서 뺍니다.",
+      "사람이 하기 어려운 속도로 들어온 답(답 17개가 8초 안에 들어온 경우)을 자동으로 무효로 하고 결과 계산에서 뺍니다.",
       "다른 사람인 척 가입하거나, 다른 사람인 척 공개 링크를 만들어 나누는 행위",
       "공개 링크나 결과지·공유 카드로 다른 사람을 놀리거나 괴롭히는 행위, 답을 강요하는 행위",
       "자동화 도구로 답하거나",
       "내가 다른 회원의 링크에 친구로 남긴 답은 그 회원의 결과에 익명으로 남고, 내 계정과의 연결만 끊습니다.",
       "쓰던 아이디는 누구도 다시 쓸 수 없습니다.",
     ]) expect(policyCopy).toContain(marker);
-    // 법정 고지·약관은 합쇼체(19.1): 해요체 끝맺음(…요.)이 본문에 없다(AI 작성 고지 인용 한 줄은 예외).
-    const body = termsPolicySections.flatMap(s => s.bodyKo).filter(line => !line.startsWith("AI 작성 고지:"));
+    // 법정 고지·약관은 합쇼체(19.1): 해요체 끝맺음(…요.)이 본문에 없다(R6 20.6부터 AI 작성 고지 줄도 예외 없음).
+    const body = termsPolicySections.flatMap(s => s.bodyKo);
     expect(body.filter(line => /요[.)]?$|요\. /.test(line))).toEqual([]);
+    // R6 20.6: 「잘 모르겠어요」는 없어졌다(21.2 d) — 약관에도 남지 않는다.
+    expect(policyCopy).not.toContain("잘 모르겠어요");
+  });
+
+  it("R6 20.3: 친구가 답을 시작하면 약관 · 처리방침 적용 — 약관 문장과 친구 시작 카드 고지 한 줄(링크 둘, 동의 기록 없음)", () => {
+    expect(policyCopy).toContain("한 번은 질문 17개에 끝까지 답했을 때 셉니다. 단어 3개는 마지막에 한 번 묻는 선택 항목이며, 고르지 않아도 끝낸 답은 셉니다. 친구가 답을 시작하면 이 약관과 개인정보처리방침이 적용됩니다.");
+    const note = renderToStaticMarkup(createElement(FriendStartNote));
+    expect(note.replace(/<[^>]+>/g, "")).toBe("시작하면 이용약관과 개인정보처리방침에 동의하고, 만 14세 이상임을 확인한 것으로 봅니다.");
+    expect(note).toContain('href="/terms"'); expect(note).toContain('href="/privacy"');
+    expect(readFileSync("src/components/mirror/friend/FriendApp.tsx", "utf8")).toMatch(/data-friend-start>시작하기<\/button>\n\s+<FriendStartNote \/>/);
   });
 
   it("aligns service, input, payment, refund, privacy, and minor terms", () => {

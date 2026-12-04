@@ -5,6 +5,7 @@ import { HIDDEN_QUESTIONS, MAIN_QUESTIONS } from "../../../src/data/mirror/quest
 import type { AccountPort } from "../../../src/lib/account/handler";
 import { ACCOUNT_POLICY_VERSIONS, type AccountIdentity, type AccountSnapshot } from "../../../src/lib/account/policy";
 import { DEVICE_COOKIE, deviceHash, handleMirror, HANDOFF_FROM_COOKIE, HANDOFF_SECONDS, safeMirrorNext, type MirrorProfile, type MirrorStore, type SelfState } from "../../../src/lib/mirror/api";
+import { RETURN_PATH_MAX, safeReturnPath } from "../../../src/lib/mirror/returnPath";
 import type { BoardSession } from "../../../src/lib/mirror/friend";
 import type { Answer, MeasureSnapshot } from "../../../src/lib/mirror/measure";
 import { entryOf, TERMS_TITLE, SignupScreen } from "../../../src/components/mirror/screens";
@@ -425,6 +426,32 @@ describe("다른 브라우저로 넘어가기 · 미리 채움 · 계정 정보"
     // 인앱 공유 시트의 「브라우저로 열기」(REDESIGN-01 3장): 시트를 연 채로(?ask=1)만 더 받는다.
     expect(["/?ask=1", "/start?ask=1"].map(safeMirrorNext)).toEqual(["/?ask=1", "/start?ask=1"]);
     expect(["/?ask=2", "/me?ask=1", "/?ask=1&x=1", "/?h=x"].map(safeMirrorNext)).toEqual(["/", "/", "/", "/"]);
+  });
+  it("측정 하고 돌아오기(R6 21.14): 돌아갈 곳(?next=)은 사이트 안 경로만 — 열린 이동 막기", () => {
+    // 받는 것: "/"로 시작하는 우리 경로(쿼리 · # 그대로, 정리한 꼴로).
+    expect(["/", "/reports/report_abc123def4567", "/products?tab=love#top", "/report/new?product=love", "/a/./b"].map(safeReturnPath))
+      .toEqual(["/", "/reports/report_abc123def4567", "/products?tab=love#top", "/report/new?product=love", "/a/b"]);
+    // 받지 않는 것: 바깥 주소 · 스킴 · "//" · "/\" · 정리하면 "//"가 되는 꼴 · 제어 문자 · 공백(탭 · 줄바꿈을 지우면 "//") · 역슬래시 · API · 로그인 · 개발 경로 · 너무 긴 값 · 문자열 아님.
+    const bad = ["//evil.example", "///evil.example", "/\\evil.example", "\\evil.example", "https://evil.example", "http:/evil.example", "javascript:alert(1)", "evil.example", "",
+      "/..//evil.example", "/.//evil.example", "/\t/evil.example", "/\n/evil.example", " /reports", "/re ports", "/a\\b", "/api/mirror/handoff?t=x", "/API/x", "/auth/logout", "/dev/v5-login?as=t5",
+      `/${"a".repeat(RETURN_PATH_MAX)}`, null, 3, ["/x"]];
+    for (const v of bad) expect(safeReturnPath(v), String(v)).toBeNull();
+    // 넘김 주소(서버): 시작 주소 + ?next=(인코딩 · 거른 값)만. 이상하면 시작 주소만, 넘김 행 칸(200자)을 넘어도 시작 주소만.
+    expect(safeMirrorNext("/start?next=%2Freports%2Fr1")).toBe("/start?next=%2Freports%2Fr1");
+    expect(safeMirrorNext("/?next=/products")).toBe("/?next=%2Fproducts");
+    expect(["/start?next=%2F%2Fevil.example", "/start?next=https%3A%2F%2Fevil.example", "/start?next=%E0%A4%A", "/start?next=%2F..%2F%2Fevil.example"].map(safeMirrorNext)).toEqual(["/start", "/start", "/start", "/start"]);
+    expect(["/me?next=%2Fx", "/start?next=%2Fx&ask=1", "/x?next=%2Fy", "//start?next=%2Fx"].map(safeMirrorNext)).toEqual(["/", "/", "/", "/"]);
+    expect(safeMirrorNext(`/start?next=${encodeURIComponent(`/${"가".repeat(40)}`)}`)).toBe("/start");
+  });
+  it("측정 하고 돌아오기(R6 21.14): 인앱 → 기본 브라우저 넘김에 ?next=가 실려 이어지고, 바깥 주소는 실리지 않는다", async () => {
+    const f = fakes({ user: null }), device = "G".repeat(43);
+    const go = async (next: string) => {
+      const m = await (await run(f, "handoff", { method: "POST", body: { next }, cookie: `${DEVICE_COOKIE}=${device}`, ip: "1.1.1.1" })).json();
+      return (await run(f, "handoff", { query: (m.path as string).slice(m.path.indexOf("?")), ip: "1.1.1.1" })).headers.get("location");
+    };
+    expect(await go("/start?next=%2Freports%2Fr1")).toBe(`${ORIGIN}/start?next=%2Freports%2Fr1`);
+    expect(await go("/start?next=%2F%2Fevil.example")).toBe(`${ORIGIN}/start`);
+    expect(await go("https://evil.example/start")).toBe(`${ORIGIN}/`);
   });
   it("prefill: 출생 칸은 무료 가입에서 비어 있다 · 로그인 전 401", async () => {
     const f = fakes({ snapshot: consented });

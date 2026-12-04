@@ -22,7 +22,7 @@ export type SkyCanvasHandle = SkyHandle & Omit<FieldHandle, "settle"> & {
   /** 단어 3개를 다 고름 — 별이 한 번 맥동(9.4). */ beat(): void;
   /** 날아가 박히기(15.4) — onText = 결과 글자를 띄울 때. 2D 대체는 예전 자리 잡기. */ embed(key: string, o: { fly: boolean; onText: () => void }): void;
   /** 박히기를 끝으로(탭). */ skipEmbed(): void;
-  /** 그 은하의 화면 자리(CSS px)와 반지름 — 「여기 있어요」 글자를 둘 곳. */ where(key: string): { x: number; y: number; r: number } | null;
+  /** 그 은하의 화면 자리(CSS px)와 반지름. */ where(key: string): { x: number; y: number; r: number } | null;
   /** 같은 장면을 카메라만 바꿔 그린 그림(공유 카드 · 미리보기 · 내 은하만). avoid = 금지 구역(출력 px). WebGL이 없으면 null. */
   shot(frame: ShotFrame, width: number, height: number, o?: { avoid?: readonly AvoidRect[] }): HTMLCanvasElement | null;
 };
@@ -75,7 +75,8 @@ export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p
         await nextFrame();
         if (cancelled) return;
         void time("warm", () => sc.warm());
-        if (q.has("probe")) (window as unknown as { __mirrorSky?: unknown }).__mirrorSky = sc;
+        // 검사(?probe) · 기기 진단(21.1 — 시험 서버 프록시가 넣는 기록기가 __mirrorProbe를 켠다, 앱에는 기록기가 없다).
+        if (q.has("probe") || (window as unknown as { __mirrorProbe?: unknown }).__mirrorProbe) (window as unknown as { __mirrorSky?: unknown }).__mirrorSky = sc;
       } catch (err) { console.error("[mirror sky] WebGL 장면을 만들지 못해 2D로 그려요.", err); if (!cancelled) setMode("2d"); }
     })();
     return () => { cancelled = true; el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onRestored); scene.current?.dispose(); scene.current = null; };

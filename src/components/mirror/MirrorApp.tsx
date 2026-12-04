@@ -6,12 +6,11 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FACETS, MAIN_QUESTIONS, QUESTIONS } from "../../data/mirror/questions";
-import { inAppBrowser } from "../../lib/account/inAppBrowser";
 import { hiddenOrder, nameOf, pickOf, selfOrder, selfScores, SELF_MAIN_COUNT, type Level } from "../../lib/mirror/measure";
 import { answerPalette, toneWeights } from "../../lib/mirror/growth";
 import type { CardState } from "../../lib/mirror/card";
-import { mirrorApi, toSelfAnswers, useHideSiteFooter, type Member, type SessionView } from "./client";
-import { BirthName, FirstLight, HIDDEN_OPENED, HiddenOffer, IntroScreen, Layer, LoginScreen, QuizScreen, SignupScreen, SkyScreen, takeRelogin, WordsScreen } from "./screens";
+import { mirrorApi, toSelfAnswers, useHideSiteFooter, useKeyboardFocus, type Member, type SessionView } from "./client";
+import { BirthName, FirstLight, HIDDEN_OPENED, HiddenOffer, IntroScreen, Layer, LoginScreen, QuizScreen, ReturnScreen, SignupScreen, SkyScreen, takeRelogin, WordsScreen } from "./screens";
 import type { SkyPhase } from "./sky/Sky";
 import { SkyCanvas, type SkyCanvasHandle } from "./sky/SkyCanvas";
 import type { SkyGalaxy } from "../../lib/mirror/render/scene";
@@ -19,8 +18,9 @@ import { Record } from "./record/Record";
 import { SHARED_KEY, ShareSheet, STORY_HINT_KEY } from "./share/ShareSheet";
 import s from "./mirror.module.css";
 import { webEvent } from "../../lib/analytics/web";
+import { safeReturnPath } from "../../lib/mirror/returnPath";
 
-type Phase = "boot" | "login" | "profile" | "light" | "intro" | "quiz" | "words" | "birth" | "name" | "offer" | "hidden" | "fix" | "refix" | "sky";
+type Phase = "boot" | "login" | "profile" | "light" | "intro" | "quiz" | "words" | "birth" | "name" | "offer" | "hidden" | "fix" | "refix" | "return" | "sky";
 type Overlay = "record" | null;
 const BORN_KEY = "gyeol-mirror-born-v2", OFFER_KEY = "gyeol-mirror-offer-v2";
 /** 처음 공유한 뒤 하늘에 친구 별이 처음 생기면 한 번만(11.6, 3초). */
@@ -36,6 +36,9 @@ const FACET_INDEX = new Map<string, number>(FACETS.map((f, i) => [f.id, i]));
 /** 면 하나의 문항(18.1 면 완료 불꽃 — 그 면 문항을 이번 답으로 다 답하면). */
 const FACET_QS = FACETS.map(f => QUESTIONS.filter(q => q.facet === f.id).map(q => q.id));
 const local = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* 저장소 없음 */ } } };
+/** 측정 하고 돌아오기(21.14): 돌아갈 곳은 이 탭에만(sessionStorage) — 로그인(카카오 · Google)으로 다른 곳에 다녀와도 남는다. */
+const RETURN_KEY = "gyeol-mirror-return";
+const tab = { get: (k: string) => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string | null) => { try { if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch { /* 저장소 없음 */ } } };
 
 function phaseFor(view: SessionView): Phase {
   if (view.account === "guest") return "login";
@@ -62,23 +65,29 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
   const saving = useRef<Promise<boolean>>(Promise.resolve(true)), nextTimer = useRef(0);
   const sky = useRef<SkyCanvasHandle>(null), toastTimer = useRef(0), mileTimer = useRef(0);
   const reduce = typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  useHideSiteFooter();
+  useHideSiteFooter(); useKeyboardFocus();
 
   const say = useCallback((m: string, ms = 2600) => { setToast(m); clearTimeout(toastTimer.current); toastTimer.current = window.setTimeout(() => setToast(null), ms); }, []);
   const apply = useCallback((view: SessionView) => { setSession(view); if (view.account !== "guest") setAnswers(view.self.answers); }, []);
-  // 주소 표시(?h= 넘김 · ?ask=1 물어보기 · ?test=hidden 15문항)는 처음 그릴 때 한 번만 읽는다(개발 모드에서 effect가 두 번 돌아도 잃지 않게).
-  const [boot] = useState(() => { const q = new URLSearchParams(location.search); return { h: q.get("h"), ask: q.get("ask") === "1", test: q.get("test") }; });
+  // 주소 표시(?ask=1 물어보기 · ?test=hidden 15문항 · ?next= 돌아갈 곳)는 처음 그릴 때 한 번만 읽는다(개발 모드에서 effect가 두 번 돌아도 잃지 않게). ?h= 넘김은 입구 관문(BrowserGate)이 맡는다.
+  //  측정 하고 돌아오기(21.14): 돌아갈 곳(사이트 안 경로만 — safeReturnPath)은 주소에 ?next=가 있으면 그것(이상하면 없음), 없으면 이 탭에 남겨 둔 것.
+  const [boot] = useState(() => {
+    const q = new URLSearchParams(location.search), given = q.has("next");
+    return { ask: q.get("ask") === "1", test: q.get("test"), given, back: safeReturnPath(given ? q.get("next") : tab.get(RETURN_KEY)) };
+  });
+  const [returnTo, setReturnTo] = useState(boot.back);
+  /** 85를 끝낸 뒤 갈 곳: 돌아갈 곳이 있으면 「돌아가기」 화면, 아니면 하늘. */
+  const home = (p: Phase): Phase => p === "sky" && returnTo ? "return" : p;
 
   useEffect(() => {
     document.documentElement.style.overflow = "hidden"; document.body.style.overflow = "hidden";
     takeRelogin(); // 넘김이 IP 조건에 걸린 표시(?handoff=login)는 먼저 주소에서 걷어 둔다 — 로그인 화면이 안내한다.
-    const { h, ask, test } = boot;
-    if (ask || test) history.replaceState(null, "", appPath);
-    // 인앱 → 기본 브라우저로 넘어온 경우: 주소의 일회용 토큰으로 이전 기기 상태를 잇는다.
-    if (h && /^[A-Za-z0-9_-]{43}$/.test(h) && !inAppBrowser(navigator.userAgent)) { location.replace(`/api/mirror/handoff?t=${h}`); return; }
+    const { ask, test } = boot;
+    if (boot.given) tab.set(RETURN_KEY, boot.back);
+    if (ask || test || boot.given) history.replaceState(null, "", appPath);
     void mirrorApi<SessionView>("session").then(r => {
       if (!r.ok) { setPhase("login"); say(r.data.error ?? "잠시 후 다시 시도해 주세요."); return; }
-      apply(r.data); setPhase(phaseFor(r.data));
+      apply(r.data); setPhase(phaseFor(r.data) === "sky" && boot.back ? "return" : phaseFor(r.data));
       if (ask && phaseFor(r.data) === "sky") setSheet(true);
       // 계정 「테스트 · 나만 아는 나(15문항)」: 85를 끝낸 사람만. 빈 문항부터, 다 답했으면 처음부터 다시.
       if (test === "hidden" && phaseFor(r.data) === "sky" && r.data.account !== "guest") {
@@ -143,7 +152,7 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
       void Promise.all([saved, new Promise(res => setTimeout(res, hiddenOpened ? 1400 : reduce ? 0 : hiddenMode ? 1300 : fixMode ? 0 : 2000))]).then(async ([ok]) => {
         if (!ok) return;
         if (hiddenMode) { if (hiddenOpened) webEvent("mirror_done", { stage: "100" }); setMilestone(null); setEnding(false); setWalk(false); setPhase("sky"); return; }
-        if (fixMode) { const v = await mirrorApi<SessionView>("session"); setEnding(false); if (v.ok) apply(v.data); setPhase("sky"); return; }
+        if (fixMode) { const v = await mirrorApi<SessionView>("session"); setEnding(false); if (v.ok) apply(v.data); setPhase(home("sky")); return; }
         await finishMain();
       });
       return;
@@ -189,9 +198,12 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
   const afterName = useCallback(() => {
     const first = local.get(BORN_KEY) !== "1";
     local.set(BORN_KEY, "1");
+    if (returnTo) { setPhase("return"); return; }
     if (first && !hiddenDone && local.get(OFFER_KEY) !== "1") { local.set(OFFER_KEY, "1"); setPhase("offer"); return; }
     setPhase("sky");
-  }, [hiddenDone]);
+  }, [hiddenDone, returnTo]);
+  /** 「돌아가기」: 남겨 둔 곳을 지우고 그 경로로. 「내 하늘 먼저 보기」: 지우고 하늘(돌아가기를 고르지 않은 것). */
+  const leave = (go: boolean) => { tab.set(RETURN_KEY, null); setReturnTo(null); if (go && returnTo) location.assign(returnTo); else setPhase("sky"); };
 
   // 하늘: 내 은하는 가운데, 친구 은하는 무리로(render/layout.ts). 하늘을 열면 먼 곳에서 다가가고(1.6초), 마지막 방문 뒤 온 은하는 혜성처럼 날아온다(0.3초 간격 · 최대 5개).
   const friends = useMemo(() => member?.sky?.friends ?? [], [member?.sky]);
@@ -239,7 +251,7 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
       onTap={phase === "sky" && !overlay && !sheet ? tapGalaxy : undefined} onMiss={friendCard ? closeFriendCard : undefined} dim={sheet} band={phase === "words" ? "words" : null}
       coreGlow={phase === "hidden" ? hiddenCount / hidOrder.length : undefined} />
     {phase === "login" ? <LoginScreen next={appPath} /> : null}
-    {phase === "profile" && member ? <SignupScreen session={member} onSaved={view => { apply(view); const p = phaseFor(view); setPhase(p === "intro" ? "light" : p); }} /> : null}
+    {phase === "profile" && member ? <SignupScreen session={member} onSaved={view => { apply(view); const p = phaseFor(view); setPhase(p === "intro" ? "light" : home(p)); }} /> : null}
     {phase === "light" ? <FirstLight handle={handle} onDone={() => setPhase("intro")} /> : null}
     {phase === "intro" ? <IntroScreen kind="main" answered={mainDone} onStart={startMain} /> : null}
     {phase === "fix" && member ? <IntroScreen kind="fix" count={staleIds(member).length} answered={0} onStart={() => { const ids = staleIds(member); setFixIds(ids); setQi(0); setPhase("refix"); }} /> : null}
@@ -248,6 +260,7 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
     {phase === "words" ? <WordsScreen title="나를 잘 나타내는 말 3개를 골라 주세요" seed={seed} initial={member?.self.words} button="다음" busy={busy} onSubmit={w => void submitWords(w)} /> : null}
     {phase === "birth" ? <div className={s.skipArea} onClick={() => sky.current?.skip()} data-birth-skip /> : null}
     {phase === "name" ? <BirthName name={name} short={local.get(BORN_KEY) === "1"} onDone={afterName} /> : null}
+    {phase === "return" ? <ReturnScreen onGo={() => leave(true)} onStay={() => leave(false)} /> : null}
     {phase === "offer" ? <HiddenOffer onYes={() => { setQi(Math.min(firstOpen(hidOrder, answers), hidOrder.length - 1)); setPhase("hidden"); }} onLater={() => setPhase("sky")} /> : null}
     {phase === "sky" && member?.profile ? <SkyScreen initial={[...member.profile.name][0] ?? "나"} name={name} guide={member.sky ? member.sky.guide : GUIDE_ZERO} covered={!!overlay} quiet={!!friendCard}
       onAccount={() => location.assign("/me")} onRecord={openRecord} onAsk={() => setSheet(true)} /> : null}

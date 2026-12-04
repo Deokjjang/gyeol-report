@@ -101,7 +101,7 @@ describe("친구 흐름", () => {
     const [a, b] = f.sessions.map(s => s.galaxySeed);
     expect(a).not.toBe(b);
   });
-  it("끝내기: 낸 한 번의 문항을 빠짐없이 한 번씩만(빠짐 · 남음 · 겹침 · 버전 · 나만 아는 문항 · 범위 밖 답은 거절) · 잘 모르겠어요(null)는 점수에서 빠진다", async () => {
+  it("끝내기: 낸 한 번의 문항을 빠짐없이 한 번씩만(빠짐 · 남음 · 겹침 · 버전 · 나만 아는 문항 · 범위 밖 답 · 빈 답(null — R6 21.2 d 「잘 모르겠어요」 없음)은 거절", async () => {
     const f = fakeStore();
     const { body } = await call(f, "friend-start", { closeness: 1 });
     const ok = body.round.map((q: { id: string; version: number }) => ({ questionId: q.id, version: q.version, level: 2 }));
@@ -111,13 +111,16 @@ describe("친구 흐름", () => {
     expect(await bad([ok[0], ...ok.slice(0, 16)])).toBe(400);
     expect(await bad(ok.map((a: object, i: number) => (i ? a : { ...a, version: 9 })))).toBe(400);
     expect(await bad(ok.map((a: object, i: number) => (i ? a : { ...a, level: 5 })))).toBe(400);
+    expect(await bad(ok.map((a: object, i: number) => (i ? a : { ...a, level: null })))).toBe(400);
+    expect(await bad(ok.map((a: object) => ({ ...a, level: null })))).toBe(400);
     expect(await bad(ok.map((a: object, i: number) => (i ? a : { ...a, questionId: "gain-1" })))).toBe(400);
     expect(f.sessions[0].answers).toHaveLength(0);
     // 19.5: 17개를 마친 회차는 단어 없이도 그때 센다(단어는 마지막에 한 번 — R4 「첫 회차에 단어 꼭」을 바꿈).
-    expect((await finishRound(f, body.round, i => (i < 5 ? null : 2), undefined, null)).status).toBe(200);
+    expect((await finishRound(f, body.round, i => (i % 4) as Level, undefined, null)).status).toBe(200);
     expect(f.sessions[0].answers).toHaveLength(17);
+    expect(f.sessions[0].answers.every(a => a.level !== null)).toBe(true);
     expect(f.sessions[0].words ?? null).toBeNull();
-    expect((await call(f, "friend")).body.remaining).toBe(85 - 12);
+    expect((await call(f, "friend")).body.remaining).toBe(85 - 17);
     // 단어만 마지막에 한 번(남은 문항 없이) — 2개는 거절, 3개는 받는다.
     expect((await call(f, "friend-finish", { answers: [], words: [1, 2] })).status).toBe(400);
     expect((await call(f, "friend-finish", { answers: [], words: [1, 2, 3] })).status).toBe(200);
@@ -195,15 +198,17 @@ describe("친구 흐름", () => {
     expect(done.sky.others.map((o: { rank: number }) => o.rank).sort()).toEqual([0, 1]);
     expect(JSON.stringify(done)).not.toMatch(/"level"|questionId|x{64}/);
   });
-  it("일치율로 주인 답을 알아낼 수 없다(감사 B1): 실제 답 12개 미만이면 일치율 없음 · 다시 하기는 하루 3번", async () => {
+  it("일치율로 주인 답을 알아낼 수 없다(감사 B1): 실제 답 12개 미만(옛 빈 답 데이터)이면 일치율 없음 · 다시 하기는 하루 3번", async () => {
     const f = fakeStore({ ownerLevel: id => (id.endsWith("-1") ? 1 : 2) as Level });
     let { body } = await call(f, "friend-start", { closeness: 1 });
     for (let k = 0; k < RESET_PER_DAY; k++) {
-      // 한 문항만 답하고(나머지 잘 모르겠어요) 끝내기 → 일치율을 보내지 않는다.
-      expect((await finishRound(f, body.round, i => (i === 0 ? 0 : null))).body.agreement).toBeNull();
+      expect((await finishRound(f, body.round, () => 0)).status).toBe(200);
       body = (await call(f, "friend-reset", { closeness: 1 })).body;
       expect(body.round).toHaveLength(17);
     }
+    // R6(21.2 d): 새 답에는 빈 값이 없다 — 이미 저장된 옛 빈 답(시험 데이터)은 계산이 깨지지 않고 B1 규칙 그대로(실제 답 1개 → 일치율 없음).
+    const legacy = { id: "y", closeness: 1 as Closeness, answers: MAIN_QUESTIONS.slice(0, 17).map((q, i) => ({ questionId: q.id, version: q.version, level: (i === 0 ? 0 : null) as Level | null })) };
+    expect(friendAgreement(f.self, legacy)).toBeNull();
     const blocked = await call(f, "friend-reset", { closeness: 1 });
     expect(blocked).toMatchObject({ status: 429, body: { error: LIMITED_MESSAGE } });
     // 5단위: 정확한 값 대신 가까운 5의 배수.
@@ -287,7 +292,7 @@ describe("친구 흐름", () => {
 
   it("하늘: 친구 은하(단계 이름 · 일치는 실제 답 12개부터 · 3문항 넘게 답한 면의 방향) · 전체 일치는 친구 답 17개부터 · 마지막 방문 뒤 온 은하 · 익명 키 · 주인 기기 · 빈 세션 제외", () => {
     const self = new Map(QUESTIONS.map(q => [q.id, { questionId: q.id, version: q.version, level: (q.facet === "soc" ? 0 : 3) as Level }]));
-    const of = (facet: string, level: Level | null, n = 5) => MAIN_QUESTIONS.filter(q => q.facet === facet).slice(0, n).map(q => ({ questionId: q.id, version: 1, level }));
+    const of = (facet: string, level: Level | null, n = 5) => MAIN_QUESTIONS.filter(q => q.facet === facet).slice(0, n).map(q => ({ questionId: q.id, version: q.version, level }));
     const board: BoardSession[] = [
       { id: "secret-a", closeness: 3, ownerDevice: false, galaxySeed: 5, words: [1, 2, 3], endedAt: "2026-11-29T00:00:00Z", asked: 17, answers: [...of("soc", 3), ...of("emp", 3)] },
       { id: "secret-b", closeness: 1, ownerDevice: false, galaxySeed: 6, words: null, endedAt: "2026-12-01T00:00:00Z", asked: 34, answers: of("emp", 3) },

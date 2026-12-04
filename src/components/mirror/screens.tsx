@@ -4,12 +4,12 @@
  * 모양은 디자인 토큰(mirror.module.css, REDESIGN-01 5.5)만 쓴다. 한 화면에 큰 버튼은 하나.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { externalBrowserUrl, IN_APP_MENU_HINT, inAppBrowser, type InAppKind } from "../../lib/account/inAppBrowser";
+import { inAppBrowser } from "../../lib/account/inAppBrowser";
 import { WORDS } from "../../data/mirror/names";
 import type { Question } from "../../data/mirror/questions";
 import { levelOf, MBTI_TYPES, optionOrder, pickOf, wordOrder, type Level, type Mbti } from "../../lib/mirror/measure";
 import { handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "../../lib/mirror/profileRules";
-import { copyText, mirrorApi, type Member, type SessionView } from "./client";
+import { mirrorApi, type Member, type SessionView } from "./client";
 import { MIRROR_TRIAL_ACCOUNTS, onTrialHost } from "../../lib/mirror/trial";
 import { Footer } from "./Footer";
 import s from "./mirror.module.css";
@@ -46,29 +46,21 @@ export function takeRelogin(): boolean {
   return relogin;
 }
 /** 동의 고지(REDESIGN-01 13.1): 가입 1단계 「다음」 바로 아래 11px 흐림 · 두 줄까지 — 약관 · 처리방침은 링크. 로그인 화면에는 두지 않는다. */
+/** 친구 시작 카드 고지(REDESIGN-01 20.3): 「시작하기」 바로 아래 13px 흐림 한 줄 — 약관 · 처리방침은 링크. 친구는 로그인하지 않으므로 동의 기록은 남기지 않는다. */
+export const FriendStartNote = () => <p className={cx(s.clickwrap, s.startNote)} data-friend-consent-note>시작하면 <a href="/terms" target="_blank" rel="noreferrer">이용약관</a>과 <a href="/privacy" target="_blank" rel="noreferrer">개인정보처리방침</a>에 동의하고, 만 14세 이상임을 확인한 것으로 봅니다.</p>;
 export const ConsentNote = () => <p className={s.clickwrap} data-consent-note>다음을 누르면 <a href="/terms" target="_blank" rel="noreferrer">이용약관</a>과 <a href="/privacy" target="_blank" rel="noreferrer">개인정보처리방침</a>에 동의하고, 만 14세 이상임을 확인한 것으로 봅니다.</p>;
 /**
- * next: 로그인 뒤 돌아올 곳(이 서비스 시작 주소 또는 /me). 큰 버튼은 카카오 하나, Google은 보조 버튼(인앱이면 「브라우저로 열기」 줄). 동의 고지는 가입 1단계에만(13.1).
- * 인앱 분기는 버튼 내용만 바꾸고 크기 · 여백은 같은 부품(5.7). 맨 아래 푸터 full(11.1 — 화면 맨 아래에 붙는다).
+ * next: 로그인 뒤 돌아올 곳(이 서비스 시작 주소 또는 /me). 큰 버튼은 카카오 하나, Google은 보조 버튼. 동의 고지는 가입 1단계에만(13.1).
+ * 인앱(21.4): 주인 화면은 입구 관문(BrowserGate)이 기본 브라우저로 넘기므로 이 화면은 인앱에서 뜨지 않는다 — 그래도 인앱이면 Google은 감춘다(인앱에서 막힌다).
+ * 맨 아래 푸터 full(11.1 — 화면 맨 아래에 붙는다).
  */
 export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/me"; extra?: ReactNode }) {
   // 이 화면은 브라우저에서만 그려진다(MirrorEntry ssr:false) — 첫 그림에서 바로 판별한다.
-  const [inApp] = useState<{ kind: InAppKind; ua: string } | null>(() => { const ua = navigator.userAgent, kind = inAppBrowser(ua); return kind ? { kind, ua } : null; });
+  const [inApp] = useState(() => !!inAppBrowser(navigator.userAgent));
   const [again] = useState(takeRelogin);
   // 시험 서버(터널 주소): 카카오 · Google 로그인은 등록된 주소가 아니라 쓰지 않는다 — 버튼을 흐리게 두고 시험 계정으로 안내한다(SPEC D8).
   const [trial] = useState(() => onTrialHost(location.hostname));
   const [busy, setBusy] = useState(false), [message, setMessage] = useState("");
-  const [handoff, setHandoff] = useState<string | null>(null), [help, setHelp] = useState(false);
-  useEffect(() => {
-    // 바로 넘길 수 없는 앱(아이폰 인스타 등): 메뉴의 「외부 브라우저로 열기」가 이 주소를 그대로 열므로, 일회용 토큰을 주소에 실어 둔다.
-    if (inApp && !externalBrowserUrl(inApp.kind, inApp.ua, location.href)) void mint().then(p => { if (p) { const u = new URL(location.href); u.searchParams.set("h", p.token); history.replaceState(null, "", u); } });
-  }, [inApp]);
-  async function mint(): Promise<{ url: string; token: string } | null> {
-    const r = await mirrorApi<{ path: string }>("handoff", { method: "POST", body: { next: location.pathname } });
-    if (!r.ok) return null;
-    const url = new URL(r.data.path, location.origin).toString(); setHandoff(url);
-    return { url, token: new URL(url).searchParams.get("t") ?? "" };
-  }
   async function start(provider: "kakao" | "google") {
     if (busy) return; setBusy(true); setMessage("");
     try {
@@ -78,13 +70,6 @@ export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/m
       setMessage(data.error ?? "로그인을 시작하지 못했습니다. 다시 시도해 주세요.");
     } catch { setMessage("로그인을 시작하지 못했습니다. 다시 시도해 주세요."); }
     setBusy(false);
-  }
-  async function openBrowser() {
-    if (!inApp) return;
-    const m = handoff ? { url: handoff } : await mint();
-    const target = m ? m.url : location.href, ext = externalBrowserUrl(inApp.kind, inApp.ua, target);
-    if (ext) { location.href = ext; return; }
-    setHelp(true);
   }
   const trialMain = MIRROR_TRIAL_ACCOUNTS.find(a => a.as === "new");
   const kakaoIcon = <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="currentColor"><path d="M12 3C6.5 3 2 6.5 2 10.8c0 2.7 1.8 5 4.5 6.5L5.4 21l4.4-2.5c.7.1 1.4.2 2.2.2 5.5 0 10-3.5 10-7.9S17.5 3 12 3Z" /></svg>;
@@ -101,11 +86,7 @@ export function LoginScreen({ next = "/", extra }: { next?: "/" | "/start" | "/m
           <a className={cx(s.cta, s.press)} href={`/dev/v5-login?as=${trialMain.as}&next=${encodeURIComponent(trialMain.next ?? next)}`} data-trial-as={trialMain.as}>{trialMain.label}</a>
           <button className={cx(s.btn2, s.press)} type="button" disabled aria-disabled data-login="kakao">{kakaoIcon}카카오로 시작하기</button>
         </> : <button className={cx(s.kakao, s.press)} type="button" disabled={busy} onClick={() => start("kakao")} data-login="kakao" data-token-skip="brand">{kakaoIcon}카카오로 시작하기</button>}
-        {inApp && !trial ? <div className={s.authNote} data-in-app={inApp.kind}>
-          <p>Google은 기본 브라우저에서 열려요</p>
-          <button className={cx(s.btn2, s.press)} type="button" onClick={openBrowser} data-open-browser>브라우저로 열기</button>
-          {help ? <><p>{IN_APP_MENU_HINT[inApp.kind]}</p><button className={s.link} type="button" onClick={async () => setMessage(await copyText(handoff ?? location.href) ? "복사했어요" : "주소를 복사하지 못했습니다")}>링크 복사</button></> : null}
-        </div> : <button className={cx(s.btn2, s.google, s.press)} type="button" disabled={busy || trial} aria-disabled={trial || undefined} onClick={() => start("google")} data-login="google"><GoogleMark />Google로 시작하기</button>}
+        {inApp ? null : <button className={cx(s.btn2, s.google, s.press)} type="button" disabled={busy || trial} aria-disabled={trial || undefined} onClick={() => start("google")} data-login="google"><GoogleMark />Google로 시작하기</button>}
         {message ? <p className={s.error} role="status">{message}</p> : null}
         {extra}
         {process.env.NODE_ENV === "development" ? <p className={s.fine}><a href={`/dev/v5-login?next=${encodeURIComponent(next)}`} data-dev-login>로컬 검수 계정으로 들어가기</a></p> : null}
@@ -440,6 +421,19 @@ export function HiddenOffer({ onYes, onLater }: { onYes: () => void; onLater: ()
     <div className={s.actions}>
       <button className={cx(s.cta, s.press)} type="button" onClick={onYes} data-offer-yes>이어서 하기</button>
       <button className={s.link} type="button" onClick={onLater} data-offer-later>나중에</button>
+    </div>
+  </div></section>;
+}
+
+/** 측정 하고 돌아오기(REDESIGN-01 21.14): ?next=로 들어온 사람이 85를 끝내면(이미 끝냈으면 들어오자마자) — 「돌아가기」(받은 사이트 안 경로로) · 「내 하늘 먼저 보기」. */
+export function ReturnScreen({ onGo, onStay }: { onGo: () => void; onStay: () => void }) {
+  return <section className={s.scene} data-mirror-screen="return"><div className={cx(s.wrap, s.intro)}>
+    <div className={s.space} />
+    <h1 className={s.qtitle}>측정을 마쳤어요</h1>
+    <p className={s.sub}>보던 화면으로 돌아가 이어서 볼 수 있어요</p>
+    <div className={s.actions}>
+      <button className={cx(s.cta, s.press)} type="button" onClick={onGo} data-return-go>돌아가기</button>
+      <button className={s.link} type="button" onClick={onStay} data-return-stay>내 하늘 먼저 보기</button>
     </div>
   </div></section>;
 }

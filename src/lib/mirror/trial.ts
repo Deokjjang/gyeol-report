@@ -67,8 +67,19 @@ export const MIRROR_TRIAL_OPEN_PATHS: readonly string[] = [
  * 시험 서버 프록시 설정(scripts/dev/mirror-trial.ts가 임시 파일로 쓴다). hash = caddy hash-password 결과(bcrypt).
  * tool: 단계 건너뛰기 도구(16.4, scripts/dev의 작은 서버 — 앱 밖)의 포트 · 경로. 그 경로만 도구로 보낸다. 주인 쪽이라 기본 인증을 거친다.
  * 경로는 스크립트가 넘긴다 — 앱 코드(src)에는 도구 주소조차 없다.
+ * tool.diag(기기 진단 기록 21.1, 선택): 그 경로는 비밀번호 없이(친구 인앱 화면도 기록이 오게) 도구로, 화면 요청(GET · Accept text/html)은 도구를 거쳐
+ * 앱으로 간다(도구가 HTML에 기록기를 넣는다). 없으면 예전 설정 그대로.
  */
-export function mirrorTrialCaddyfile(o: { port: number; appPort: number; tool: { port: number; path: string }; user: string; hash: string; origin: string }): string {
+export function mirrorTrialCaddyfile(o: { port: number; appPort: number; tool: { port: number; path: string; diag?: string }; user: string; hash: string; origin: string }): string {
+  const open = [...MIRROR_TRIAL_OPEN_PATHS, ...(o.tool.diag ? [`${o.tool.diag}*`] : [])];
+  const page = o.tool.diag ? `\t@page {
+\t\tmethod GET
+\t\theader Accept *text/html*
+\t}
+\thandle @page {
+\t\treverse_proxy 127.0.0.1:${o.tool.port}
+\t}
+` : "";
   return `{
 \tadmin off
 \tauto_https off
@@ -76,14 +87,14 @@ export function mirrorTrialCaddyfile(o: { port: number; appPort: number; tool: {
 }
 http://:${o.port} {
 \tbind 127.0.0.1
-\t@owner not path ${MIRROR_TRIAL_OPEN_PATHS.join(" ")}
+\t@owner not path ${open.join(" ")}
 \tbasic_auth @owner {
 \t\t${o.user} ${o.hash}
 \t}
 \thandle ${o.tool.path}* {
 \t\treverse_proxy 127.0.0.1:${o.tool.port}
 \t}
-\thandle {
+${page}\thandle {
 \t\treverse_proxy 127.0.0.1:${o.appPort} {
 \t\t\theader_up X-Forwarded-Proto http
 \t\t\theader_down Location "^https?://(localhost|127\\.0\\.0\\.1):${o.appPort}" "${o.origin}"

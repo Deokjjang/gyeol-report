@@ -13,8 +13,11 @@ import { pickDiverseSeed } from "../../src/lib/mirror/galaxy";
 import { hash32, seededRandom } from "../../src/lib/mirror/hash";
 import { answerCounts, pickRound, type Answer, type Closeness, type FriendSession, type Level } from "../../src/lib/mirror/measure";
 import { psql } from "./local";
+import { handleDiag, proxyPage } from "./mirror-trial-diag";
 
 export const TRIAL_TOOL_PATH = "/__trial";
+/** 기기 진단 기록(21.1): 기록기 = {경로}.js, 기록 = POST {경로}. 비밀번호 없이 열린다. */
+export const TRIAL_DIAG_PATH = `${TRIAL_TOOL_PATH}/diag`;
 export const FAKE_PREFIX = "fa4e00";
 /** 버튼(16.4): 숫자 = 친구 1명이 답한 수(17개 = 1회차). */
 export const TRIAL_PRESETS: readonly { key: string; label: string; counts: readonly number[] }[] = [
@@ -35,7 +38,9 @@ export function fakeFriends(o: { ownerId: string; ownerSeed: number; self: Reado
       for (const q of round) {
         asked.add(q.id);
         const mine = o.self.get(q.id);
-        const level = (rand() < 0.06 ? null : mine === undefined ? Math.floor(rand() * 4) : rand() < 0.75 ? Math.max(0, Math.min(3, mine + (rand() < 0.5 ? 0 : rand() < 0.5 ? 1 : -1))) : 3 - mine) as Level | null;
+        // R6(21.2 d · e): 「잘 모르겠어요」(빈 답)는 없다 — 넣은 수(85)가 그대로 답 수 · 단계(85 = 거대 은하)다.
+        if (list.length >= count) break;
+        const level = (mine === undefined ? Math.floor(rand() * 4) : rand() < 0.75 ? Math.max(0, Math.min(3, mine + (rand() < 0.5 ? 0 : rand() < 0.5 ? 1 : -1))) : 3 - mine) as Level;
         list.push({ questionId: q.id, version: q.version, level });
       }
     }
@@ -80,6 +85,9 @@ const send = (res: ServerResponse, status: number, body: string | object) => {
 };
 async function handle(req: IncomingMessage, res: ServerResponse, o: { app: string; origin: string; home: string }) {
   const path = new URL(req.url ?? "/", "http://x").pathname;
+  // 기기 진단(21.1): 기록기 · 기록은 여기서, 화면 요청(프록시가 보낸 HTML)은 앱으로 넘기며 기록기를 넣는다.
+  if (path === TRIAL_DIAG_PATH || path === `${TRIAL_DIAG_PATH}.js`) return handleDiag(req, res, path, TRIAL_DIAG_PATH);
+  if (path !== TRIAL_TOOL_PATH && !path.startsWith(`${TRIAL_TOOL_PATH}/`)) return proxyPage(req, res, { app: o.app, origin: o.origin, src: TRIAL_DIAG_PATH });
   if (req.method === "GET" && (path === TRIAL_TOOL_PATH || path === `${TRIAL_TOOL_PATH}/`)) return send(res, 200, page(o.home));
   if (path !== `${TRIAL_TOOL_PATH}/api`) return send(res, 404, { error: "없는 주소예요." });
   if (req.method === "POST" && req.headers.origin !== o.origin) return send(res, 403, { error: "요청을 다시 확인해 주세요." });

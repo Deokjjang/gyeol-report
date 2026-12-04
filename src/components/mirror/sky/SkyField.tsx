@@ -9,7 +9,7 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "rea
 import { galaxyParams, innerHalo, paintGlow, paintStars, SKY_DRAW_MAX } from "../../../lib/mirror/galaxy";
 import { growthGlowAlpha, growthStars, stageN, withPalette, type Palette } from "../../../lib/mirror/growth";
 import { hash32, seededRandom } from "../../../lib/mirror/hash";
-import { ME_RADIUS, SKY_AREA, skyFrame, skyLayout } from "../../../lib/mirror/render/layout";
+import { ME_RADIUS, SKY_AREA, SKY_MIN_D, skyFrame, skyLayout } from "../../../lib/mirror/render/layout";
 import s from "../mirror.module.css";
 
 /** 은하 하나. center = 가운데(주인), 그 밖은 도착 순서. stage 1~5. group · agree = 무리 배치(layout.ts). */
@@ -31,11 +31,11 @@ export const SkyField = forwardRef<FieldHandle, Props>(function SkyField({ galax
   const center = galaxies.find(g => g.center) ?? null;
   const friends = useMemo(() => galaxies.filter(g => !g.center).slice(0, SKY_DRAW_MAX), [galaxies]);
   const layout = useMemo(() => skyLayout(center?.seed ?? 0, friends), [center?.seed, friends]);
-  // 같은 구도(19.6): WebGL 하늘과 같은 skyFrame(하늘 영역 · 여백 8% · 모두 담기). 화면 크기마다 한 번.
+  // 같은 구도(19.6 · R6 21.10): WebGL 하늘과 같은 skyFrame(하늘 영역 · 여백 8% · 내 은하 ≥ 폭 22%, 넘치는 바깥 친구는 화면 밖). 화면 크기마다 한 번.
   const fitCache = useRef<{ layout: typeof layout | null; key: string; v: { s: number; coreY: number } }>({ layout: null, key: "", v: { s: 1, coreY: 0.4 } });
   const fitOf = (W: number, H: number) => {
     const key = `${W}x${H}`, fitc = fitCache.current;
-    if (fitc.layout !== layout || fitc.key !== key) Object.assign(fitc, { layout, key, v: skyFrame(layout.friends.map(f => ({ x: f.x, y: f.y, r: Math.max(f.r, f.slot.r) })), W, H, SKY_AREA) });
+    if (fitc.layout !== layout || fitc.key !== key) Object.assign(fitc, { layout, key, v: skyFrame(layout.friends.map(f => ({ x: f.x, y: f.y, r: Math.max(f.r, f.slot.r) })), W, H, { ...SKY_AREA, minD: SKY_MIN_D }) });
     return fitc.v;
   };
   const places = useMemo(() => {

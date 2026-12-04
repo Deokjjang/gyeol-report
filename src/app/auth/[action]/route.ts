@@ -93,16 +93,9 @@ async function opsAccountAction(request: NextRequest, action: "profile" | "withd
     funnel: (user, steps) => scheduleServerFunnel(request.cookies, user.id, steps),
     unlinkKakao: id => kakaoUnlink(id, process.env.KAKAO_ADMIN_KEY),
     deleteUser: async id => { if (!ops.db) return false; const { error } = await ops.db.auth.admin.deleteUser(id, true); return !error; },
-    // 「남이 본 나」(명령 2/3): 공개 관문이 열려 있을 때만(배포 빌드는 지금과 같다 — 이 기능의 표가 없다).
-    ...(await mirrorWithdrawDep()),
+    // 「남이 본 나」(20.4): 공개 관문과 상관없이 늘 — 저장소 설정이 있으면 탈퇴 정리, 두 번 실패면 운영 알림(user id만).
+    ...(await import("../../../lib/mirror/store")).mirrorWithdrawDep(),
   });
 }
 export const GET = handle;
 export const POST = handle;
-async function mirrorWithdrawDep(): Promise<{ mirrorWithdraw?: (userId: string) => Promise<boolean> }> {
-  const { mirrorRoutesEnabled } = await import("../../../lib/mirror/gate");
-  if (!mirrorRoutesEnabled()) return {};
-  const { createMirrorStore } = await import("../../../lib/mirror/store");
-  const store = createMirrorStore();
-  return store ? { mirrorWithdraw: id => store.withdraw(id) } : {};
-}

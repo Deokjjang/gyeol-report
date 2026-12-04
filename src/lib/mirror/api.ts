@@ -13,6 +13,7 @@ import { FRIEND_ROUTES, handleFriend, keyedHex, skyView, type BoardSession, type
 import type { CardState } from "./card";
 import { buildResultSheet, cardState, finishedFriends, isSheet, recordDue, reflectedSessions, reflectFriends, type ResultSheet, type Stage, type StoredSheet } from "./report";
 import { hash32 } from "./hash";
+import { safeReturnPath } from "./returnPath";
 import { buildSnapshot, MBTI_TYPES, selfMainDone, validWords, type Answer, type Level, type Mbti, type MeasureSnapshot } from "./measure";
 import { charCount, handleChangeAllowedAt, handleProblem, HANDLE_MESSAGES, LINE_MAX, lineProblem, nameProblem, normalizeHandle, normalizeLine, normalizeName } from "./profileRules";
 
@@ -82,8 +83,15 @@ export function maskEmail(email: string | null): string | null {
 }
 /** 다른 브라우저로 넘어간 뒤 돌아갈 곳: 주인 화면(/ · /start · /me)만. 친구 흐름은 넘기지 않는다(인앱에서 끝내고, 다른 브라우저는 새 세션 — 덕짱 2-4 답). */
 export function safeMirrorNext(value: unknown): string {
-  // ?ask=1 = 공유 시트를 열어 둔 채로(인앱 공유 시트의 「브라우저로 열기」, REDESIGN-01 3장). 그 밖의 쿼리는 받지 않는다.
-  return typeof value === "string" && /^\/(?:start|me)?$|^\/(?:start)?\?ask=1$/.test(value) ? value : "/";
+  // ?ask=1 = 공유 시트를 열어 둔 채로(인앱 공유 시트의 「브라우저로 열기」, REDESIGN-01 3장).
+  if (typeof value === "string" && /^\/(?:start|me)?$|^\/(?:start)?\?ask=1$/.test(value)) return value;
+  // ?next= = 측정 하고 돌아오기(21.14): 돌아갈 곳은 사이트 안 경로만(safeReturnPath). 넘김 행 칸(next_path 200자)을 넘으면 시작 주소만. 그 밖의 쿼리는 받지 않는다.
+  const m = typeof value === "string" ? /^\/(start)?\?next=([^&#]*)$/.exec(value) : null;
+  if (!m) return "/";
+  let back: string | null = null;
+  try { back = safeReturnPath(decodeURIComponent(m[2])); } catch { /* 잘못된 % */ }
+  const start = `/${m[1] ?? ""}`, out = back ? `${start}?next=${encodeURIComponent(back)}` : start;
+  return out.length <= 200 ? out : start;
 }
 /** 넘김이 같은 IP 조건에 걸렸을 때 돌아간 주소에 붙는 표시(?handoff=login): 로그인 화면이 「로그인해서 이어 하기」를 띄운다(조용히 실패하지 않는다). */
 export const HANDOFF_RELOGIN = ["handoff", "login"] as const;

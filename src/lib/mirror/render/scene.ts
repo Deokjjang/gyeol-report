@@ -16,13 +16,13 @@
 import type * as T from "three";
 import { galaxyGlow, galaxyParams, PALETTE, SKY_DRAW_MAX, type GalaxyParams } from "../galaxy";
 import { BANG_MS, growthCross, LADDER, stageN, toneLin, withPalette, type Moment, type Palette } from "../growth";
-import { C_MIN_PX, GALAXY_FILL, ME_RADIUS, SKY_AREA, SMALL_SKY, skyFrame, skyLayout, TIER_SIZE, type Placed } from "./layout";
+import { C_MIN_PX, GALAXY_FILL, ME_RADIUS, SKY_AREA, SKY_MIN_D, SMALL_SKY, skyFrame, skyLayout, TIER_SIZE, type Placed } from "./layout";
 import { CrossSprites, GalaxyMesh, type Cross, type Shared, type Three } from "./galaxyMesh";
 import { Flyers, FLY_JITTER, FLY_S, Rings, SCATTER_S } from "./fx";
 import { BAKE_MS, Impostors, IMPOSTOR_MARGIN } from "./impostor";
 import { Starfield, type AvoidRect } from "./starfield";
 import { Post, type PostLib } from "./post";
-import { FrameMonitor, guessTier, lower, settleTier, StartProbe, TIERS, type Tier } from "./quality";
+import { FrameMonitor, guessTier, lower, settleTier, SLOW_FPS, StartProbe, TIERS, type Tier } from "./quality";
 
 export type SelfPhase = "dark" | "light" | "build" | "birth" | "home";
 export type SkyGalaxy = { key: string; seed: number; stage: number; group?: number | null; agree?: number | null; /** 답한 개수(크기 등급 순위). */ answered?: number | null;
@@ -62,6 +62,8 @@ const BUILD_R = 0.3, BUILD_ALPHA = 0.7, MOMENT_S = 1.2;
 const SPARK_S = 0.6, SPARK_PX = 14;
 /** 큰 순간 길이(초, 19.3 표). */
 const MOMENT_MS: Record<Moment, number> = { nebula: 1.2, ignite: 1.2, cluster: 1.2, arms: 1.2, final: 1.4 };
+/** 단계 전환(R6 21.2 g): 터짐 BURST_S 뒤 MORPH_S 동안 마지막 한 칸(17k−1 → 17k)을 지나며 모양이 바뀐다(growth.ts 계단식 — 합 1.1초). */
+const BURST_S = 0.2, MORPH_S = 0.9;
 /** 섬광 세기(19.4, HDR 선형 — 한 점 둘레 둥근 빛, 0.42초 동안 사그라듦): 빅뱅 · 첫 별 · 거대 은하 · 박히기 컷. */
 const FLASH = { bang: 0.25, ignite: 0.18, final: 0.22, cut: 0.2 } as const;
 /** 답 알갱이(19.3): 「확실히」 = 「조금」의 약 2배(수 · 크기 · 밝기), 꼬리 = 같은 길을 조금 늦게 나는 작은 알갱이 2개. 흡수 맥동 0.2초 — 시작은 0.34초에 한 번 이하(19.4 초당 3번). */
@@ -120,7 +122,7 @@ const nOf = (g: SkyGalaxy) => g.n ?? stageN(g.stage);
 const paramsOf = (g: { seed: number; palette?: Palette | null }): GalaxyParams => withPalette(galaxyParams(g.seed), g.palette);
 const linOf = (i: number): [number, number, number] => { const c = PALETTE[((i % 12) + 12) % 12]; return [Math.pow(c[0] / 255, 2.2), Math.pow(c[1] / 255, 2.2), Math.pow(c[2] / 255, 2.2)]; };
 /** 자라는 은하 하나의 상태(내 은하 또는 친구 몫): 보이는 n(0.3초 동안 따라감) · 흡수 맥동 대기(시각 · 세기) · 큰 순간 · 쌓인 회전. */
-type Grow = { key: string; shown: number; goal: number; target: number; queue: { at: number; n: number }[]; absorbs: { at: number; k: number }[]; lastAbsorb: number; moment: { kind: Moment; start: number } | null; spin: number; flash: number; beat: number };
+type Grow = { key: string; shown: number; goal: number; target: number; queue: { at: number; n: number }[]; absorbs: { at: number; k: number }[]; lastAbsorb: number; moment: { kind: Moment; start: number; from: number; to: number } | null; spin: number; flash: number; beat: number };
 
 type Friend = SkyGalaxy & {
   /** 배치(지금 등급 크기 · 깊이). */ lay: Placed;
@@ -200,9 +202,11 @@ export class SkyScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     const gl = this.renderer.getContext(), info = gl.getExtension("WEBGL_debug_renderer_info");
     const gpu = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : null, nav = navigator as Navigator & { deviceMemory?: number };
-    this.tier = guessTier(gpu, { cores: navigator.hardwareConcurrency, memory: nav.deviceMemory, mobile: /Mobi|Android|iPhone|iPad/.test(navigator.userAgent) });
+    const mobile = /Mobi|Android|iPhone|iPad/.test(navigator.userAgent);
+    this.tier = guessTier(gpu, { cores: navigator.hardwareConcurrency, memory: nav.deviceMemory, mobile });
+    this.tierLog.push({ t: 0, to: this.tier, why: `guess gpu=${gpu ?? "?"} mobile=${mobile} cores=${navigator.hardwareConcurrency ?? "?"} mem=${nav.deviceMemory ?? "?"}` });
     const forced = new URLSearchParams(location.search).get("tier");
-    if (forced === "high" || forced === "mid" || forced === "low") this.tier = forced;
+    if (forced === "high" || forced === "mid" || forced === "low") { this.tier = forced; this.tierLog.push({ t: 0, to: forced, why: "forced ?tier" }); }
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 600);
     this.shared = { uTime: { value: 0 }, uPx: { value: 1000 }, uDpr: { value: 1 }, uTwinkle: { value: 1 }, uMotion: { value: this.reduce || !TIERS[this.tier].motion ? 0 : 1 } };
@@ -416,14 +420,26 @@ export class SkyScene {
     this.rings.add({ at: [at.x, at.y, at.z], start: this.t, dur: 1.2, r0: 0.05 * R, r1: 2.2 * R, width: 0.04 * R, col: [1.3, 1.25, 1.2] });
   }
   /** 큰 순간을 연다(19.3 표): 성운 피어남 · 첫 별 점화(둥근 섬광 + 고리) · 별 무리 맥동 · 은하 반 바퀴 · 거대 은하(섬광 + 큰 고리). */
-  private moment(kind: Moment) {
+  private moment(kind: Moment, to: number) {
     const G = this.grow, at = this.growAt();
-    G.moment = { kind, start: this.t };
+    G.moment = { kind, start: this.t, from: G.shown, to };
     if (this.reduce || !at) return;
     const R = at.r, P = [at.x, at.y, at.z];
+    this.burst(at);
     if (kind === "nebula") { const c = linOf(this.growParams().dust); this.rings.add({ at: P, start: this.t, dur: 1.2, r0: 0.1 * R, r1: 1.3 * R, width: 0.14 * R, col: c.map(x => x * 1.2) }); }
     if (kind === "ignite") { this.flashOnce(FLASH.ignite, { ...at, r: R * 0.5 }); this.rings.add({ at: P, start: this.t, dur: 0.9, r0: 0.05 * R, r1: 1.4 * R, width: 0.03 * R, col: [1.3, 1.25, 1.2] }); }
     if (kind === "final") { this.flashOnce(FLASH.final, at); this.rings.add({ at: P, start: this.t, dur: 1.4, r0: 0.2 * R, r1: 2.4 * R, width: 0.05 * R, col: [1.1, 1.0, 0.95] }); }
+  }
+  /** 단계 전환 터짐(R6 21.2 g): 가운데에서 빛 알갱이가 짧게 터져 나가고(0.5~0.8초) 작은 섬광 — 그 뒤 모양이 바뀐다(MORPH_S). */
+  private burst(at: { x: number; y: number; z: number; r: number }) {
+    const R = at.r, p = this.growParams(), cols = [p.color, p.dust, p.accent ?? p.color], N = this.tier === "low" ? 40 : 80, list = [];
+    for (let i = 0; i < N; i++) {
+      const a = Math.random() * Math.PI * 2, dist = R * (0.5 + 1.1 * Math.pow(Math.random(), 0.7)), bend = (Math.random() - 0.5) * 0.4;
+      const c = Math.random() < 0.4 ? [1.2, 1.15, 1.05] : linOf(cols[i % 3]).map(x => x * 1.8);
+      list.push({ from: [at.x, at.y, at.z], to: [at.x + Math.cos(a) * dist, at.y + Math.sin(a) * dist * 0.85, at.z], ctrl: [at.x + Math.cos(a + bend) * dist * 0.45, at.y + Math.sin(a + bend) * dist * 0.38, at.z], at: this.t + Math.random() * 0.06, dur: 0.5 + Math.random() * 0.3, size: 1.6 + Math.random() * 2.2, col: c });
+    }
+    this.flyers.shoot(list);
+    this.flashOnce(FLASH.ignite * 0.7, { ...at, r: R * 0.6 });
   }
   /** 단어 3개를 다 골랐을 때 별이 한 번 맥동(9.4). */
   beat() { this.grow.beat = this.t; }
@@ -441,16 +457,17 @@ export class SkyScene {
     this.scene.add(this.me.root);
   }
   private fitKey = "";
-  private fit = { size: 0.42, coreY: 0.42 };
+  private fit = { size: 0.42, coreY: 0.42, min: 1 };
   /**
    * 하늘 틀(19.6 같은 구도): 내 은하와 친구 몫 전부가 하늘 영역(SKY_AREA) 안에 여백 8%로 다 보이는 가장 큰 배율(layout.ts skyFrame — 공유 카드 · 친구 화면 ·
    * 미리보기 · 2D와 같은 함수). 친구가 많을수록 멀리서 본다. 크기는 지금 등급과 자리 크기 중 큰 것으로 잰다. 배치나 화면 크기가 바뀔 때만 다시 고른다.
+   * R6(21.10): 처음 화면은 내 은하 지름 ≥ 화면 폭 SKY_MIN_D(22%) — 다 담지 못하면 바깥 친구 몇 명은 화면 밖, 핀치로 모두 담는 배율(min)까지 넓혀 본다.
    */
   private skyFit() {
     const key = `${this.layoutKey}|${this.W}x${this.H}`;
     if (key === this.fitKey) return this.fit;
-    const fr = skyFrame([...this.friends.values()].map(f => ({ x: f.p0.x, y: f.p0.y, r: Math.max(f.lay.r, f.lay.slot.r) })), this.W, this.H, SKY_AREA);
-    this.fitKey = key; this.fit = { size: (fr.s * 2 * ME_RADIUS) / this.unit, coreY: fr.coreY };
+    const fr = skyFrame([...this.friends.values()].map(f => ({ x: f.p0.x, y: f.p0.y, r: Math.max(f.lay.r, f.lay.slot.r) })), this.W, this.H, { ...SKY_AREA, minD: SKY_MIN_D });
+    this.fitKey = key; this.fit = { size: (fr.s * 2 * ME_RADIUS) / this.unit, coreY: fr.coreY, min: Math.min(1, fr.all / fr.s) };
     return this.fit;
   }
   /** 하늘 기본 카메라: 내 은하 면 1단위 = s0 CSS px, 카메라 거리 Dc, 카메라 높이 camY. */
@@ -511,7 +528,13 @@ export class SkyScene {
       const px = this.unit * (I.phase === "home" ? 0.27 : I.phase === "birth" ? BUILD_R + 0.12 * Math.sin(Math.PI * born) : BUILD_R * (1 + 0.06 * env));
       return { x: 0, y: 0, z: 0, s: (px * k) / ME_RADIUS, coreY: bandY ?? coreYOf(I.phase) };
     }
-    if (this.embedAnim && !this.embedAnim.hit) { const r = this.resultFrame(); return { ...r, s: r.s * 1.35 }; }
+    if (this.embedAnim && !this.embedAnim.hit) {
+      // 날아가는 동안(R6 21.3): 카메라가 내 몫을 따라간다 — 주인 하늘 틀(1.35배 가까이)에서 몫 쪽으로 60% 옮긴 자리, 박히면 하늘 전체로 물러난다.
+      const r = this.resultFrame(), e = this.embedAnim, f = e.cut && e.fly ? this.friends.get(e.key) : null;
+      if (!f) return { ...r, s: r.s * 1.35 };
+      const p = this.drawPos(f);
+      return { ...r, x: r.x + (p.x - r.x) * 0.6, y: r.y + (p.y - r.y) * 0.6, z: r.z + (p.z - r.z) * 0.3, s: r.s * 1.35 };
+    }
     const solo = I.solo, f = solo && solo !== "center" ? this.friends.get(solo) : null;
     if (f) return { x: f.place.x, y: f.place.y, z: f.place.z, s: (this.unit * 0.27 * k) / f.place.r, coreY: bandY ?? 0.42 };
     if (I.band === "result" || this.embedAnim) return this.resultFrame();
@@ -601,7 +624,8 @@ export class SkyScene {
   }
   /**
    * 날아가 박히기(15.4): ① 내 몫이 0.3초 번쩍임 → ② 곡선으로 주인 하늘 제자리로 날아감(0.9초, 빛 꼬리 — 카메라가 따라가며 주인 하늘이 가운데 펼쳐짐)
-   * → ③ 박히며 섬광 + 고리 1개(0.4초), 이웃 별이 살짝 흔들림 → ④ 카메라가 0.8초 동안 물러나 하늘 전체, 얇은 고리가 2초 「여기 있어요」 → onText(결과 글자).
+   * → ③ 박히며 섬광 + 고리 1개(0.4초), 이웃 별이 살짝 흔들림 → ④ 카메라가 0.8초 동안 물러나 하늘 전체 → onText(결과 글자).
+   * R6(21.3): 「여기 있어요」 고리 · 글은 없앴다 — 날아가는 동안 카메라가 몫을 따라가고, 박힌 자리에는 짧은 빛(③)만 남는다.
    * fly = false(2라운드부터): 이미 제자리라 ③부터 — 박힌 자리에서 물러나며 커진 모습을 보인다. 탭하면 끝으로(skipEmbed).
    */
   embed(key: string, o: { fly: boolean; onText: () => void }) {
@@ -661,8 +685,11 @@ export class SkyScene {
     if (this.fieldReady) this.field.setAvoid(this.avoid, W, H);
     this.retarget(0.01); for (const s of Object.values(this.cam)) s.jump(s.target);
   };
-  private applyTier(t: Tier) {
+  /** 품질 등급이 정해지고 바뀐 차례(검사 · 기기 진단 21.1): 장면 시각(초) · 등급 · 까닭. */
+  readonly tierLog: { t: number; to: Tier; why: string }[] = [];
+  private applyTier(t: Tier, why = "") {
     if (t === this.tier) return;
+    this.tierLog.push({ t: +this.t.toFixed(2), to: t, why });
     this.tier = t; const spec = TIERS[t];
     const dpr = Math.min(devicePixelRatio || 1, spec.dpr);
     this.renderer.setPixelRatio(dpr); this.renderer.setSize(this.W, this.H, false); this.post.setSize(this.W, this.H, dpr); this.shared.uDpr.value = dpr;
@@ -683,8 +710,8 @@ export class SkyScene {
     this.fps = this.fps * 0.95 + (1000 / Math.max(1, dtMs)) * 0.05;
     this.times.push(now); while (this.times.length > 2 && now - this.times[0] > 1000) this.times.shift();
     const settled = this.probe.push(dtMs);
-    if (settled !== null) this.applyTier(settleTier(this.tier, settled));
-    else if (this.frames > 150 && this.monitor.push(dtMs) && this.tier !== "low") this.applyTier(lower(this.tier));
+    if (settled !== null) this.applyTier(settleTier(this.tier, settled), `start 2s avg ${settled.toFixed(1)}ms`);
+    else if (this.frames > 150 && this.monitor.push(dtMs) && this.tier !== "low") this.applyTier(lower(this.tier), `3s avg < ${SLOW_FPS}fps (fps≈${Math.round(this.fps)})`);
     this.shared.uTime.value = this.t;
     const t0 = performance.now(), until = t0 + BAKE_MS;
     this.update(dt, until);
@@ -732,10 +759,13 @@ export class SkyScene {
     while (G.queue.length && G.queue[0].at <= this.t) {
       const q = G.queue.shift()!, before = G.goal;
       G.goal = q.n;
-      if (q.n > before && q.n - before <= 2) for (const step of LADDER) if (before < step.at && q.n >= step.at) this.moment(step.moment);
+      if (q.n > before && q.n - before <= 2) for (const step of LADDER) if (before < step.at && q.n >= step.at) this.moment(step.moment, step.at);
     }
     const sp = (dt / (this.reduce ? 0.2 : 0.3)) * Math.max(1, Math.abs(G.goal - G.shown));
-    G.shown = G.shown < G.goal ? Math.min(G.goal, G.shown + sp) : Math.max(G.goal, G.shown - sp);
+    const cross = G.moment && !this.reduce && G.goal >= G.moment.to && G.shown < G.moment.to ? G.moment : null;
+    // 단계를 넘는 답(R6): 터짐(0.2초) 동안 그 단계 직전에 머물다가 0.9초 동안 마지막 칸을 지나며 모양이 바뀐다 — 보통 답은 0.3초.
+    if (cross) G.shown = Math.max(G.shown, cross.from + (cross.to - cross.from) * easeInOut(clamp01((this.t - cross.start - BURST_S) / MORPH_S)));
+    else G.shown = G.shown < G.goal ? Math.min(G.goal, G.shown + sp) : Math.max(G.goal, G.shown - sp);
     const mo = G.moment, mu = mo ? clamp01((this.t - mo.start) / MOMENT_MS[mo.kind]) : 1, sinU = Math.sin(Math.PI * mu);
     let boost = 0, mPulse = 0, glowK = 1, spin = G.spin;
     if (mo) {
@@ -768,12 +798,12 @@ export class SkyScene {
         }
         this.flashOnce(FLASH.cut, null);
       }
+      if (E.cut && !E.hit && E.fly) this.retarget(0.25);
       if (!E.hit && this.t >= E.impact) {
         E.hit = true;
         if (f) {
           const rf = this.resultFrame(), P = this.H / (2 * TAN), kz = P / Math.max(0.05, P / rf.s - f.place.z), r = f.place.r, at = [f.place.x, f.place.y, f.place.z];
           this.rings.add({ at, start: this.t, dur: 0.4, r0: 0.3 * r, r1: Math.max(2.2 * r, 34 / kz), width: Math.max(0.1 * r, 2.5 / kz), col: [1.4, 1.35, 1.3] });
-          this.rings.add({ at, start: this.t + 0.8, dur: 2.0, r0: Math.max(1.6 * r, 16 / kz), r1: Math.max(1.6 * r, 16 / kz), width: 1.1 / kz, col: [0.95, 0.97, 1.05], hold: true });
           for (const g of this.friends.values()) if (g.key !== f.key && Math.hypot(g.place.x - f.place.x, g.place.y - f.place.y) < 6 * Math.max(f.place.r, g.place.r)) g.shake = this.t;
           G.flash = this.t - 0.15; this.flashOnce(FLASH.cut * 0.4, { x: f.place.x, y: f.place.y, z: f.place.z, r: f.place.r * 2 });
         }
@@ -960,16 +990,16 @@ export class SkyScene {
       this.down = null; this.lastTap = null;
     }
   };
-  /** 두 손가락으로 확대 · 축소(19.6): 1 ~ ZOOM_MAX배, 집은 점이 손가락 사이에 머문다. 카메라는 바로 따라간다. */
+  /** 두 손가락으로 확대 · 축소(19.6): 모두 담는 배율(fit.min, R6 21.10) ~ ZOOM_MAX배, 집은 점이 손가락 사이에 머문다. 카메라는 바로 따라간다. */
   private readonly onMove = (e: PointerEvent) => {
     if (!this.pts.has(e.pointerId)) return;
     this.pts.set(e.pointerId, this.local(e));
     const P = this.pinch;
     if (!P || this.pts.size < 2 || !this.zoomable) return;
     const [a, b] = [...this.pts.values()], mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, fit = this.skyFit();
-    this.zoom = Math.min(ZOOM_MAX, Math.max(1, (P.z0 * Math.hypot(a.x - b.x, a.y - b.y)) / P.d0));
+    this.zoom = Math.min(ZOOM_MAX, Math.max(fit.min, (P.z0 * Math.hypot(a.x - b.x, a.y - b.y)) / P.d0));
     const s = ((this.unit * fit.size) / 2 / ME_RADIUS) * this.zoom;
-    this.pan = this.zoom <= 1.001 ? { x: 0, y: 0 } : { x: P.w.x - (mid.x - this.W / 2) / s, y: P.w.y + (mid.y - fit.coreY * this.H) / s };
+    this.pan = Math.abs(this.zoom - 1) <= 0.001 ? { x: 0, y: 0 } : { x: P.w.x - (mid.x - this.W / 2) / s, y: P.w.y + (mid.y - fit.coreY * this.H) / s };
     this.retarget(0.01); for (const sp of Object.values(this.cam)) sp.jump(sp.target);
   };
   /** 처음 모습으로(두 번 탭 · 하늘 열기). */

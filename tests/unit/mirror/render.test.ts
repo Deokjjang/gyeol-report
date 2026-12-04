@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
 import {
   C_MIN_PX, clusterCenters, FRAME, friendRanks, GAP, GROUP_GAP_A, ME_GLOW, ME_RADIUS, mergeGroups, minGap, NEAR_MIN, nnCV, REF_PX,
-  shrinkFloor, SKY_AREA, skyFrame, skyLayout, slotRadius, SLOT_EARLY, SLOT_LATE_MAX, SLOT_LATE_MIN, TIER_SIZE, TIER_Z, tierDepth, DEPTH_SEP, type LayoutFriend,
+  shrinkFloor, SKY_AREA, SKY_MIN_D, skyFrame, skyLayout, slotRadius, SLOT_EARLY, SLOT_LATE_MAX, SLOT_LATE_MIN, TIER_SIZE, TIER_Z, tierDepth, DEPTH_SEP, type LayoutFriend,
 } from "../../../src/lib/mirror/render/layout";
 import { FrameMonitor, guessTier, settleTier, StartProbe, TIERS } from "../../../src/lib/mirror/render/quality";
-import { cardText, friendsLine } from "../../../src/lib/mirror/card";
+import { cardText, friendsLine, kakaoFeed } from "../../../src/lib/mirror/card";
+import * as THREE from "three";
+import { Impostors } from "../../../src/lib/mirror/render/impostor";
+import { minPointPx, TWINKLE } from "../../../src/lib/mirror/render/galaxyMesh";
 
 /** 시험 하늘: 친밀도 · 싱크로율 · 답한 개수(17개씩)를 섞은 친구 n명(도착 순서). */
 function sky(owner: number, n: number): LayoutFriend[] {
@@ -135,8 +138,31 @@ describe("하늘 배치(REDESIGN-01 1.7 · 7.1 · 7.2 · 7.10 · 19.6)", () => {
       for (let o = 0; o < 30; o++) for (const p of skyLayout(hash32(`r${o}`), sky(o, n)).friends) bins[Math.min(9, Math.floor(Math.hypot(p.x, p.y)))]++;
       const dens = bins.map((b, i) => b / (Math.PI * ((i + 1) ** 2 - i ** 2))), peak = dens.indexOf(Math.max(...dens));
       for (let i = peak + 1; i < 8; i++) expect(dens[i]).toBeLessThanOrEqual(dens[i - 1] + 1e-9);
-      expect(peak).toBeLessThanOrEqual(3);
+      expect(peak).toBeLessThanOrEqual(4); // R6(21.10): 무리가 빛 둘레에서 조금 떨어져(LIFT) 무리 방향으로 뻗는다 — 가장 붐비는 띠가 3 → 4
     }
+  });
+  it("처음 화면(R6 21.10): 내 은하 지름 ≥ 화면 폭의 22% — 다 담지 못하면 바깥 친구 몇 명은 화면 밖(all = 핀치로 넓힐 끝), 내 은하는 영역 안 · 5 · 40 · 100명", () => {
+    const W = 393, H = 852;
+    for (let o = 0; o < 40; o++) for (const n of [5, 40, 100]) {
+      const L = skyLayout(hash32(`m${o}`), sky(o, n)), f = skyFrame(L.friends.map(p => ({ x: p.x, y: p.y, r: Math.max(p.r, p.slot.r) })), W, H, { ...SKY_AREA, minD: SKY_MIN_D });
+      expect((f.s * 2 * ME_RADIUS) / W).toBeGreaterThanOrEqual(0.22);
+      expect(f.all).toBeLessThanOrEqual(f.s + 1e-9);
+      const me = ME_RADIUS * FRAME.me * f.s, cy = f.coreY * H;
+      expect(cy - me).toBeGreaterThanOrEqual(SKY_AREA.top * H - 1e-6); expect(cy + me).toBeLessThanOrEqual(SKY_AREA.bottom * H + 1e-6);
+    }
+  });
+  it("무리 3개(R6 21.10): 100명 하늘이 내 은하 둘레 한 겹 고리가 아니다 — 30° 넘는 빈 각 틈 평균 2개 이상 · 가장 긴 틈 중앙값 60° 이상, 화면 밖은 몇 명(평균 12% 이하)", () => {
+    const W = 393, H = 852, N = 60; let gaps = 0, off = 0; const longest: number[] = [];
+    for (let o = 0; o < N; o++) {
+      const L = skyLayout(hash32(`ring${o}`), sky(o, 100)), a = L.friends.map(p => ((Math.atan2(p.y, p.x) * 180) / Math.PI + 360) % 360).sort((x, y) => x - y);
+      const g = a.map((v, i) => (i + 1 < a.length ? a[i + 1] : a[0] + 360) - v);
+      gaps += g.filter(x => x >= 30).length / N; longest.push(Math.max(...g));
+      const f = skyFrame(L.friends.map(p => ({ x: p.x, y: p.y, r: Math.max(p.r, p.slot.r) })), W, H, { ...SKY_AREA, minD: SKY_MIN_D }), cy = f.coreY * H;
+      off += L.friends.filter(p => Math.abs(p.x * f.s) > W / 2 || cy - p.y * f.s < SKY_AREA.top * H || cy - p.y * f.s > H).length / 100 / N;
+    }
+    expect(gaps).toBeGreaterThanOrEqual(2);
+    expect(longest.sort((x, y) => x - y)[N >> 1]).toBeGreaterThanOrEqual(60);
+    expect(off).toBeLessThanOrEqual(0.12); // 잰 값 10.9%(R5 0.7 · 1.1 · 0.75 값은 틈 1.25개 · 내 은하 16%)
   });
   it("새 친구가 와도 기존 은하 자리 · 자리 크기는 그대로(새 은하만 빈 자리를 찾는다) — 지금 크기 · 깊이(등급)만 바뀔 수 있다", () => {
     const f = sky(22, 60), a = skyLayout(22, f.slice(0, 40)), b = skyLayout(22, f);
@@ -177,29 +203,56 @@ describe("성능 단계(REDESIGN-01 1.9)", () => {
     expect([TIERS.high.tile, TIERS.mid.tile, TIERS.low.tile]).toEqual([256, 192, 128]);
     expect(TIERS.low.motion).toBe(false);
   });
-  it("처음 단계: GPU 짐작 + 2초 평균(20ms 넘으면 한 단계, 33ms 넘으면 두 단계 내림, 올리지 않음)", () => {
+  it("처음 단계(R6 21.2 f): 아이폰(Apple GPU)은 맥과 같은 high · 2초 평균 40ms(25fps) 넘으면 한 단계, 60ms 넘으면 두 단계 — 30fps(저전력 모드 33.3ms)는 내리지 않음", () => {
     expect(guessTier("Google SwiftShader")).toBe("low");
     expect(guessTier("ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro)")).toBe("high");
-    expect(guessTier("Apple GPU", { mobile: true })).toBe("mid");
+    expect(guessTier("Apple GPU", { mobile: true, cores: 6, memory: undefined })).toBe("high");
+    expect(guessTier("Adreno (TM) 740", { mobile: true })).toBe("mid");
     expect(settleTier("high", 16.7)).toBe("high");
-    expect(settleTier("high", 25)).toBe("mid");
-    expect(settleTier("high", 40)).toBe("low");
+    expect(settleTier("high", 33.3)).toBe("high");
+    expect(settleTier("high", 45)).toBe("mid");
+    expect(settleTier("high", 70)).toBe("low");
     expect(settleTier("mid", 10)).toBe("mid");
     const p = new StartProbe();
     let got: number | null = null;
     for (let i = 0; i < 200 && got === null; i++) got = p.push(16);
     expect(got).toBeCloseTo(16, 5);
   });
-  it("실행 중: 3초 이동 평균이 50fps 아래면 한 번 내림 신호, 60fps에서는 없음", () => {
+  it("실행 중: 3초 이동 평균이 25fps 아래면 한 번 내림 신호, 60fps · 30fps(저전력 모드)에서는 없음", () => {
     const m = new FrameMonitor();
     expect(Array.from({ length: 400 }, () => m.push(16.7)).some(Boolean)).toBe(false);
-    const slow = new FrameMonitor(), hits = Array.from({ length: 200 }, () => slow.push(25));
+    const capped = new FrameMonitor();
+    expect(Array.from({ length: 400 }, () => capped.push(33.3)).some(Boolean)).toBe(false);
+    const slow = new FrameMonitor(), hits = Array.from({ length: 200 }, () => slow.push(50));
     expect(hits.filter(Boolean).length).toBeGreaterThanOrEqual(1);
-    expect(hits.findIndex(Boolean)).toBeGreaterThanOrEqual(115);
+    expect(hits.findIndex(Boolean)).toBeGreaterThanOrEqual(58);
+  });
+});
+
+describe("같은 데이터 = 같은 모양(R6 21.2 a · c · f)", () => {
+  it("구운 그림(impostor)의 n은 처음 둘 때부터 그 몫의 사다리 n — 칸 번호가 아니다(원인 표 증상 1 · 3 · 4)", () => {
+    const renderer = { getRenderTarget: () => null, setRenderTarget() {}, setClearColor() {}, clear() {} } as unknown as ConstructorParameters<typeof Impostors>[1];
+    const imp = new Impostors(THREE, renderer, 128, 100), ns = [85, 17, 51, 34, 68, 85, 17, 0];
+    ns.forEach((n, i) => imp.set(`k${i}`, 1000 + i, n, { x: 0, y: 0, z: 0 }, 1));
+    const slots = (imp as unknown as { slots: Map<string, { n: number; index: number }> }).slots;
+    expect(ns.map((_, i) => slots.get(`k${i}`)!.n)).toEqual(ns);
+    expect(ns.map((_, i) => slots.get(`k${i}`)!.index)).toEqual(ns.map((_, i) => i));
+  });
+  it("점 최소 지름은 화면 배율을 따른다(CSS 0.75px, 최소 1 버퍼 px) · 반짝임은 0.12로 작게", () => {
+    expect(minPointPx(2)).toBe(1.5); expect(minPointPx(1)).toBe(1); expect(minPointPx(3)).toBe(2.25);
+    expect(TWINKLE).toBeLessThanOrEqual(0.15);
   });
 });
 
 describe("공유 카드 글자(REDESIGN-01 2장)", () => {
+  it("카카오톡 공유(21.5): 링크 미리보기와 같은 제목 · 설명 · 1200×630 그림, 단추 「답하러 가기」 — 카드 · 단추 모두 내 링크", () => {
+    const url = "https://gyeolreport.com/@minji.k", image = "https://gyeolreport.com/api/mirror/og/minji.k?v=abc";
+    const f = kakaoFeed({ name: "민지", line: null, url, image });
+    expect(f.content.title).toBe("민지는 어떤 사람일까?"); expect(f.content.description).toBe("질문 17개 · 2분 · 이름은 남지 않아요");
+    expect([f.content.imageUrl, f.content.imageWidth, f.content.imageHeight]).toEqual([image, 1200, 630]);
+    expect(f.buttons).toEqual([{ title: "답하러 가기", link: { mobileWebUrl: url, webUrl: url } }]); expect(f.content.link.webUrl).toBe(url);
+    expect(kakaoFeed({ name: "덕민", line: "  나는 어떤 사람이야?  ", url, image }).content).toMatchObject({ title: "덕민은 어떤 사람일까?", description: "나는 어떤 사람이야?" });
+  });
   const base = { handle: "minji.k", showCount: true, line: null };
   it("친구 답 17개 전: 「내가 본 나」(26, 흐림) · 이름(56, 2줄) · 한마디(34) · 주소(26)", () => {
     const t = cardText({ ...base, state: { selfName: "설명은 세 줄까지만 듣는 몽상가", othersName: null, agreement: null, friends: 0 } });

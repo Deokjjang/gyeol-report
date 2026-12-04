@@ -3,7 +3,7 @@
  *   pnpm exec tsx scripts/dev/mirror-seed.ts --as t5 --owner-ready trial.f5 --friends 0 --reset   # 주인 프로필 · 85+15문항 · 단어(무작위)
  *   pnpm exec tsx scripts/dev/mirror-seed.ts --as t5 --friends 5                                  # 친구 5명(한 번~다섯 번, 덜 답한 문항부터)
  *   pnpm exec tsx scripts/dev/mirror-seed.ts --as cust --wipe                                     # 그 계정의 이 기능 데이터 전부 지움
- * 옵션: --closeness mix|1|2|3 · --rounds mix|1~5 · --skip 0.08 · --seed N · --arrive K(마지막 K명은 하늘을 본 뒤 도착)
+ * 옵션: --closeness mix|1|2|3 · --rounds mix|1~5 · --skip 0(기본, 옛 빈 답 재현용) · --seed N · --arrive K(마지막 K명은 하늘을 본 뒤 도착)
  */
 import { randomUUID } from "node:crypto";
 import { HIDDEN_QUESTIONS, MAIN_QUESTIONS, type FacetId } from "../../src/data/mirror/questions";
@@ -50,7 +50,7 @@ function main() {
   const mySeed = Number(psql(`select galaxy_seed from public.mirror_profiles where user_id=${q(owner)};`));
   const seeds = psql(`select galaxy_seed from public.mirror_friend_sessions where owner_id=${q(owner)} order by started_at;`).split("\n").filter(Boolean).map(Number);
   const existing: FriendSession[] = [];
-  const closenessOpt = opt("closeness") ?? "mix", roundsOpt = opt("rounds") ?? "mix", skip = Number(opt("skip") ?? 0.08), arrive = Number(opt("arrive") ?? 0);
+  const closenessOpt = opt("closeness") ?? "mix", roundsOpt = opt("rounds") ?? "mix", skip = Number(opt("skip") ?? 0) /* R6: 기본 0(빈 답 없음) — --skip은 옛 데이터 재현용 */, arrive = Number(opt("arrive") ?? 0);
   const rows: string[] = [], answerRows: string[] = [];
   const seenAt = Date.now() - 3_600_000;
   for (let k = 0; k < friends; k++) {

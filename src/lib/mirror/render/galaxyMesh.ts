@@ -9,7 +9,7 @@
  */
 import type * as T from "three";
 import { dustCount, galaxyGlow, makeParticles, PK, preGalaxy, type GalaxyParams, type Particles } from "../galaxy";
-import { fillGrowth, growthDraw, growthGlow, growthState, makeGrowth, type GrowthParticles, type GrowthState } from "../growth";
+import { fillGrowth, GAS_BRIGHT, GAS_SIZE, growthDraw, growthGlow, growthState, makeGrowth, type GrowthParticles, type GrowthState } from "../growth";
 import { hash32, seededRandom } from "../hash";
 
 export type Three = typeof T;
@@ -24,6 +24,14 @@ export type GrowUniforms = GalaxyUniforms & { uGrow: T.IUniform<T.Vector4>; uGro
 export const OMEGA = (Math.PI * 2) / 120;
 /** 입자 수 → 밝기 보정 기준(이 수일 때 1). */
 const GAIN_REF = 20000;
+/** 반짝임 세기(R6 21.2 g — 가만히 있을 때 흔들림을 크게 줄임, 0.45 → 0.12). */
+export const TWINKLE = 0.12;
+/**
+ * 점 최소 지름(R6 21.2 f — 화면 배율에 맞춤): CSS 0.75px(= 기기 px 0.75 × DPR, 최소 1 버퍼 px). 그보다 작으면 그 크기에 고정하고 밝기만 (지름/최소)²로 줄인다.
+ * 예전에는 버퍼 1.5px 고정이라 DPR 1(low 등급)에서 CSS 1.5px — 맥(DPR 2)의 두 배 동그라미가 됐다.
+ */
+export const minPointPx = (dpr: number): number => Math.max(1, 0.75 * dpr);
+const MIN_PX_GLSL = "float mn = max(1.0, 0.75 * uDpr); if (px < mn) { alpha *= px * px / (mn * mn); px = mn; }";
 
 export const POINT_VS = /* glsl */ `
 attribute vec3 aCloud; attribute vec3 aColor; attribute float aSize; attribute vec3 aMeta;
@@ -44,10 +52,10 @@ void main() {
   bool dust = abs(kind - 1.0) < 0.5;
   // 밝기: 보통 입자는 입자 수 보정(uGain), 밝은 별은 그대로. 반짝임은 밝은 별만(주기 aMeta.y초).
   float bright = dust ? 1.0 : mix(uGain, 1.0, aMeta.z);
-  float tw = aMeta.y > 0.0 ? 1.0 + uTwinkle * uMotion * 0.45 * sin(6.2831853 * uTime / aMeta.y + aMeta.y * 17.0) : 1.0;
+  float tw = aMeta.y > 0.0 ? 1.0 + uTwinkle * uMotion * ${TWINKLE.toFixed(2)} * sin(6.2831853 * uTime / aMeta.y + aMeta.y * 17.0) : 1.0;
   float px = aSize * uStar * uPx / depth * uDpr * (dust ? 1.0 : mix(1.0, 1.35, aMeta.z));
   float alpha = uAlpha * (dust ? aMeta.z * smoothstep(0.6, 1.0, uGather) : 1.0);
-  if (px < 1.5) { alpha *= px * px / 2.25; px = 1.5; }
+  ${MIN_PX_GLSL}
   gl_PointSize = min(px, 96.0);
   vColor = aColor * bright * tw;
   vAlpha = alpha;
@@ -71,43 +79,56 @@ export const GROW_VS = /* glsl */ `
 attribute vec3 aCloud; attribute vec3 aColor; attribute float aSize; attribute vec3 aMeta; attribute vec3 aPcol; attribute float aPsize; attribute vec3 aRole;
 uniform float uTime, uPx, uDpr, uTwinkle, uMotion, uSpin, uOmega, uGain, uAlpha, uPulse, uStar;
 uniform vec4 uGrow; uniform vec4 uGrow2;
-varying vec3 vColor; varying float vAlpha;
+varying vec3 vColor; varying float vAlpha; varying float vSoft;
 void main() {
   float e = uGrow.x, s = uGrow.y, m = uGrow.z, a = uGrow.w, g = uGrow2.x, b = uGrow2.y, boost = uGrow2.z, f = uGrow2.w;
   float A = a * a * (3.0 - 2.0 * a), role = aRole.x, ord = aRole.y, pf = aRole.z;
-  vec3 q = aCloud; float preA = 1.0, preS = aPsize, preB = 1.0;
+  vec3 q = aCloud; float preA = 1.0, preS = aPsize, preB = 1.0; vSoft = 0.0;
   if (role < 0.5) {
     q *= 1.0 + 0.5 * m + 0.3 * s;
     preA = pf > 1.5 ? 0.85 + 0.15 * max(e, f) : max((pf > 0.5 ? 0.45 : 0.55) * m * b, f);
-    preS *= (1.0 + 0.5 * s + 0.2 * m) * (pf > 1.5 ? 1.0 + 0.6 * (1.0 - f) : 1.0); preB = (0.7 + 0.3 * f + 0.6 * s) * (1.0 + boost);
+    preS *= (1.0 + 0.2 * m) * (1.0 - 0.4 * s) * (pf > 1.5 ? 1.0 + 0.6 * (1.0 - f) : 1.0); preB = (0.7 + 0.3 * f) * (1.0 - 0.6 * s) * (1.0 + boost);
   } else if (role < 1.5) {
-    q *= mix(2.6 - 2.45 * e, 0.45 + 0.55 * m, b);
+    q *= mix(2.6 - 2.45 * e, 0.45 + 0.35 * m, b);
     float grain = (0.35 + 0.55 * e) * step(ord, 0.4) * (1.0 - b);
-    float neb = smoothstep(ord * 0.9, ord * 0.9 + 0.1, 0.3 + 0.7 * m) * b;
-    preA = grain + neb; preS = mix(2.6, preS, b); preB = mix(9.0, 1.2 + 1.4 * m + boost, b);
+    float neb = smoothstep(ord * 0.9, ord * 0.9 + 0.1, 0.3 + 0.7 * m) * b * (1.0 - 0.75 * s);
+    preA = grain + neb; preS = mix(2.6, preS * ${GAS_SIZE.toFixed(2)}, b); preB = mix(9.0, ${GAS_BRIGHT.toFixed(2)} * (1.2 + 0.3 * m + boost), b);
+    vSoft = b * (1.0 - A);
   } else if (role > 2.5) { preA = 0.0; }
-  else { q *= 1.15 - 0.4 * s; }
   float vis = (role > 1.5 && role < 2.5) ? smoothstep(ord - 0.04, ord, 0.35 * s + 0.25 * a + 0.4 * g + 0.001) : 1.0;
   float tw0 = (role > 0.5 && role < 2.5) ? (1.0 - A) * 1.6 : 0.0, c0 = cos(tw0), s0 = sin(tw0);
   q.xy = vec2(c0 * q.x - s0 * q.y, s0 * q.x + c0 * q.y);
-  vec3 p = mix(q, position * (0.82 + 0.18 * g), A);
+  vec3 p = mix(q, position * (0.7 + 0.3 * g), A);
   float kind = aMeta.x, r = length(p.xy);
-  float w = uOmega * (1.0 + step(3.5, kind) * 1.4 * exp(-r / 0.18));
+  // 차등 회전은 은하가 된 뒤(A)만 — 성운 · 별 · 별 무리는 통째로 천천히 돈다(R6 21.2 g: 알갱이가 서로 미끄러지며 꿈틀대지 않게).
+  float w = uOmega * (1.0 + step(3.5, kind) * 1.4 * exp(-r / 0.18) * A);
   float ang = uSpin + uTime * w * uMotion, c = cos(ang), sn = sin(ang);
   p.xy = vec2(c * p.x - sn * p.y, sn * p.x + c * p.y) * (1.0 + uPulse * 0.04);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float depth = max(0.05, -mv.z);
   bool dust = role > 2.5;
-  float bright = dust ? 1.0 : mix(uGain, 1.0, aMeta.z) * (1.0 + boost * 0.5 * (1.0 - g));
-  float tw = aMeta.y > 0.0 ? 1.0 + uTwinkle * uMotion * 0.45 * sin(6.2831853 * uTime / aMeta.y + aMeta.y * 17.0) : 1.0;
+  float bright = dust ? 1.0 : mix(uGain, 1.0, aMeta.z) * (1.0 + boost * 0.5 * (1.0 - g)) * (0.7 + 0.3 * g);
+  float tw = aMeta.y > 0.0 ? 1.0 + uTwinkle * uMotion * ${TWINKLE.toFixed(2)} * sin(6.2831853 * uTime / aMeta.y + aMeta.y * 17.0) : 1.0;
   float size = mix(preS, aSize * (dust ? 1.0 : mix(1.0, 1.35, aMeta.z)), A);
   float px = size * uStar * uPx / depth * uDpr;
   float alpha = uAlpha * mix(preA, dust ? aMeta.z : 1.0, A) * vis;
-  if (px < 1.5) { alpha *= px * px / 2.25; px = 1.5; }
+  ${MIN_PX_GLSL}
   gl_PointSize = min(px, 96.0);
   vColor = mix(aPcol * preB, aColor * bright * tw, A);
   vAlpha = alpha;
+}`;
+/** 사다리 점(R6): 보통 점은 POINT_FS와 같고, 성운 가스(vSoft)는 심 없는 넓은 가우시안 — 점이 아니라 번진 가스로 보인다. */
+export const GROW_FS = /* glsl */ `
+varying vec3 vColor; varying float vAlpha; varying float vSoft;
+void main() {
+  vec2 q = gl_PointCoord * 2.0 - 1.0;
+  float r2 = dot(q, q);
+  if (r2 > 1.0) discard;
+  float g = (exp(-r2 * 4.5) - 0.011109) / 0.988891;
+  float a = g + 0.35 * (1.0 - smoothstep(0.2, 0.25, sqrt(r2)));
+  float soft = exp(-r2 * 2.2) * (1.0 - r2) * 0.7;
+  gl_FragColor = vec4(vColor, mix(a, soft, vSoft) * vAlpha);
 }`;
 const GLOW_VS = /* glsl */ `varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const GLOW_FS = /* glsl */ `
@@ -138,7 +159,7 @@ void main() {
 
 export function pointMaterial(THREE: Three, shared: Shared, u: GalaxyUniforms, dust: boolean, grow = false): T.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { ...shared, ...u }, vertexShader: grow ? GROW_VS : POINT_VS, fragmentShader: POINT_FS, transparent: true, depthWrite: false, depthTest: false,
+    uniforms: { ...shared, ...u }, vertexShader: grow ? GROW_VS : POINT_VS, fragmentShader: grow ? GROW_FS : POINT_FS, transparent: true, depthWrite: false, depthTest: false,
     blending: dust ? THREE.NormalBlending : THREE.AdditiveBlending,
   });
 }

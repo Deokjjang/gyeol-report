@@ -20,7 +20,9 @@
 /* 단추 · 링크 기본값은 특이도 0(:where) — .cta(17 · 600) 같은 부품 글자 값이 이긴다. */
 :where(.root) button { font: inherit; color: inherit; }
 :where(.root) a { color: inherit; }
-.root button:focus-visible, .root input:focus-visible, .root a:focus-visible, .root select:focus-visible { outline: 2px solid var(--pearl); outline-offset: 2px; }
+/* 초점 테두리는 키보드 초점일 때만(21.11): <html data-kbd>(client.ts useKeyboardFocus — 마지막 입력이 Tab · 방향 키). 누른 뒤 스크립트가 옮긴 초점에는 그리지 않는다(사파리). */
+:global(html[data-kbd]) .root button:focus-visible, :global(html[data-kbd]) .root input:focus-visible, :global(html[data-kbd]) .root a:focus-visible, :global(html[data-kbd]) .root select:focus-visible { outline: 2px solid var(--pearl); outline-offset: 2px; }
+:global(html:not([data-kbd])) .root :focus { outline: none; }
 .gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 /* 실기기 측정(?fps=1, REDESIGN-01 7.8): 오른쪽 위 작은 글자. 측정 도구라 토큰 검사에서 뺀다(data-token-skip). */
 .fpsMeter { position: fixed; top: calc(4px + env(safe-area-inset-top)); right: 8px; z-index: 1000; pointer-events: none; font: 500 13px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--mist); background: var(--ink); padding: 0 4px; }
@@ -87,10 +89,33 @@
 .authNote { display: grid; gap: 8px; padding: 16px; border-radius: var(--r-card); background: var(--surface); text-align: center; }
 .authNote p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--mist); }
 .authNote b { font-size: 15px; font-weight: 600; color: var(--pearl); }
+/* 인앱 관문(21.4): 가운데 한 덩어리 — 제목 22 · 설명 15 보조 · (아이폰) 메뉴 그림 + 단계 · 버튼. */
+.gate { margin: auto 0; display: grid; gap: 16px; text-align: center; }
+.gate h1 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.4; }
+.gate > p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--mist); }
+.gate > .link { justify-self: center; }
+.gateSteps { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 15px; counter-reset: step; }
+.gateSteps li { counter-increment: step; }
+.gateSteps li::before { content: counter(step); display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 8px; border-radius: var(--r-btn); background: var(--pearl); color: var(--ink); font-size: 13px; font-weight: 600; vertical-align: 1px; }
+.gatePic { justify-self: center; display: flex; flex-direction: column; width: 232px; height: 176px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
+.gatePic[data-gate-pic="bottom"] { flex-direction: column-reverse; }
+.gateBar { display: flex; flex: none; align-items: center; justify-content: space-between; height: 40px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.gatePic[data-gate-pic="bottom"] .gateBar { border-bottom: 0; border-top: 1px solid var(--line); }
+.gateBar i { width: 64px; height: 8px; border-radius: var(--r-btn); background: var(--line); }
+.gateBar b { position: relative; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-btn); box-shadow: 0 0 0 2px var(--pearl); font-size: 15px; line-height: 1; }
+.gateMenu { align-self: flex-end; display: grid; width: 168px; margin: 8px 16px; border: 1px solid var(--line); border-radius: var(--r-input); background: var(--ink); font-size: 13px; text-align: left; }
+.gateMenu span { position: relative; padding: 4px 16px; color: var(--faint); }
+.gateMenu span + span { border-top: 1px solid var(--line); }
+.gateMenu .gateItem { color: var(--pearl); font-weight: 600; box-shadow: inset 0 0 0 2px var(--pearl); }
+.gatePic em { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: var(--r-btn); background: var(--pearl); color: var(--ink); font-size: 11px; font-style: normal; font-weight: 600; line-height: 1; }
+.gateBar b em { top: -4px; right: -6px; }
+.gateMenu .gateItem em { top: 50%; right: 8px; transform: translateY(-50%); }
 .trialMore { font-size: 13px; color: var(--mist); }
 .trialMore a { color: var(--mist); }
 .clickwrap { margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--faint); text-align: center; }
 .clickwrap a { color: var(--mist); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+/* 친구 시작 카드 고지(20.3): 같은 꼴, 13px · 버튼과 12px 띄움. */
+.startNote { margin-top: 12px; font-size: 13px; }
 
 /* ---------- 푸터(11.1): 화면 맨 아래에 깔린다 — 11px · 줄간격 1.5 · 흐림색, 위 칸이 짧아도 margin-top:auto로 바닥에 ---------- */
 .footer { display: grid; gap: 0; margin-top: auto; text-align: center; pointer-events: auto; }
@@ -242,8 +267,6 @@ select.input { appearance: none; -webkit-appearance: none; }
 }
 /* 이정표(15.3): 은하 앞이라 표면색 알약 바탕. */
 .backed .mileOn { width: fit-content; margin-inline: auto; padding: 2px 12px; border-radius: 999px; background: var(--chip); }
-/* 「여기 있어요」(15.4): 박힌 내 몫 아래 작은 글자(2초). */
-.here { position: fixed; z-index: 3; transform: translateX(-50%); margin: 0; padding: 2px 10px; border-radius: 999px; background: var(--chip); font-size: 13px; color: var(--pearl); pointer-events: none; animation: fadeIn .3s var(--ease) both; }
 .closeList { display: grid; gap: 8px; margin-top: 24px; }
 .closeOpt { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 44px; box-sizing: border-box; padding: 10px 24px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--surface); font-size: 15px; text-align: left; cursor: pointer; }
 /* 관계 고르기 예시(19.8): 각 칸 아래 작고 흐리게. */
@@ -268,8 +291,6 @@ select.input { appearance: none; -webkit-appearance: none; }
 /* ---------- 공유 시트(11.6): 위 줄 [내 하늘 | 내 사진] · X → 카드(✎ · 「친구 수」 칩) → 아이콘 3개(지름 56 · 간격 32) ---------- */
 .share { position: fixed; inset: 0; z-index: 40; background: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 16px; box-sizing: border-box; padding: calc(16px + env(safe-area-inset-top, 0px)) max(var(--side), env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(var(--side), env(safe-area-inset-left, 0px)); overflow-y: auto; pointer-events: auto; }
 .share > * { width: 100%; max-width: var(--max); }
-.inAppLine { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 13px; line-height: 1.6; color: var(--mist); }
-.inAppLine button { flex: none; min-height: 48px; padding: 0 0 0 8px; border: 0; background: transparent; color: var(--pearl) !important; font-size: 13px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .shareTop { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none; }
 .iconBtn { width: 48px; height: 48px; flex: none; display: grid; place-items: center; margin-right: -12px; border: 0; border-radius: 50%; background: transparent; color: var(--pearl) !important; cursor: pointer; }
 .pill { display: inline-flex; align-items: center; flex: none; height: 48px; box-sizing: border-box; padding: 0 4px; border-radius: var(--r-btn); border: 1px solid var(--line); }
@@ -279,18 +300,21 @@ select.input { appearance: none; -webkit-appearance: none; }
 .cardFrame canvas { display: block; width: 100%; height: 100%; }
 .cardPhoto { touch-action: none; cursor: grab; }
 @keyframes cardRise { from { opacity: 0; transform: translateY(24px) scale(.94); } to { opacity: 1; transform: none; } }
-.lineEdit { position: absolute; width: 32px; height: 32px; margin: 0; padding: 0; display: grid; place-items: center; transform: translateY(-50%); border-radius: 50%; border: 1px solid var(--line); background: var(--ink); color: var(--pearl) !important; cursor: pointer; }
 .lineInput { position: absolute; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--pearl); border-radius: var(--r-input); background: var(--ink); color: var(--pearl); font: 500 17px var(--font); outline: none; }
 /* 「친구 수」 스위치 칩(세 글자): 켜면 흰 바탕. */
-.countChip { position: absolute; height: 32px; margin: 0; padding: 0 12px; transform: translateY(-50%); border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--ink); color: var(--mist) !important; font-size: 13px; line-height: 1; white-space: nowrap; cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease); }
+/* 카드 바로 아래 줄(21.5): ✎ 한마디 · 「친구 수」 — 카드 위에 띄우면 좁은 폰에서 주소 줄을 가렸다. */
+.cardTools { display: flex; justify-content: center; gap: 8px; flex: none; }
+.toolChip { display: inline-flex; align-items: center; gap: 4px; height: 32px; margin: 0; padding: 0 12px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--ink); color: var(--mist) !important; font-size: 13px; line-height: 1; white-space: nowrap; cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease); }
+.toolChip[disabled] { opacity: .38; cursor: default; }
 .countOn { border-color: var(--pearl); background: var(--pearl); color: var(--ink) !important; }
 .shareErr { margin: 0; font-size: 13px; color: var(--pearl); text-align: center; }
 .shareNote { margin: 0; font-size: 13px; color: var(--faint); text-align: center; }
 .shareIcons { display: flex; justify-content: center; align-items: center; gap: 32px; flex: none; }
 .shareIcon { width: 56px; height: 56px; flex: none; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--pearl) !important; cursor: pointer; }
 .shareMain { border-color: var(--pearl); background: var(--pearl); color: var(--ink) !important; }
+.shareKakao { border-color: var(--kakao); background: var(--kakao); color: var(--ink) !important; }
 .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.switch input:focus-visible + i { outline: 2px solid var(--pearl); outline-offset: 2px; }
+:global(html[data-kbd]) .switch input:focus-visible + i { outline: 2px solid var(--pearl); outline-offset: 2px; }
 
 /* ---------- 줄 목록(설정 · 서재 입구, 5.3) ---------- */
 .list { display: grid; border-top: 1px solid var(--line); }

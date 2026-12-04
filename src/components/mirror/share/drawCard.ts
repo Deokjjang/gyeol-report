@@ -20,9 +20,8 @@ export type CardInput = {
   text: CardText; seed: number; halo: boolean; photo?: CardPhoto | null; font?: string;
   /** 하늘 렌더(1080×1920). 없으면 2D 대체. */ sky?: CanvasImageSource | null;
   /** 내 은하만(정사각, 검은 바탕) — 사진 카드 오른쪽 위. 없으면 2D 대체. */ galaxy?: CanvasImageSource | null;
-  /** 한마디 줄 오른쪽에 비워 둘 폭(카드 픽셀) — 시트가 그 자리에 「친구 수」 칩을 띄운다(11.6). */ lineReserve?: number;
 };
-/** 한마디가 그려진 자리(카드 픽셀) — 화면이 고치기 칸을 그 위에 띄운다. endX · endY = 마지막 줄 글자 끝(✎는 그 바로 오른쪽, 11.6). */
+/** 한마디가 그려진 자리(카드 픽셀) — 화면이 고치기 칸을 그 위에 띄운다. endX · endY = 마지막 줄 글자 끝. */
 export type CardBox = { x: number; y: number; w: number; h: number; endX: number; endY: number };
 /** 사진 카드의 내 은하(7.7): 지름 = 카드 폭 × 0.22, 오른쪽 여백 72, 위 줄(로고) 아래 72. */
 export const PHOTO_GALAXY = { d: CARD_W * 0.22, right: 72, top: CARD_MARGIN.top + 62 + 72 } as const;
@@ -98,7 +97,7 @@ export function drawCard(ctx: CanvasRenderingContext2D, o: CardInput): { luma: n
   type Laid = { b: CardBlock; rows: string[]; lh: number };
   const laid: Laid[] = o.text.blocks.map(b => {
     ctx.font = `${b.weight} ${b.size}px ${font}`;
-    const room = maxW - (b.prefix ? prefixWidth(ctx, b, font) : 0) - (b.suffix ? suffixWidth(ctx, b, font) : 0) - (b.role === "line" ? o.lineReserve ?? 0 : 0);
+    const room = maxW - (b.prefix ? prefixWidth(ctx, b, font) : 0) - (b.suffix ? suffixWidth(ctx, b, font) : 0);
     ctx.font = `${b.weight} ${b.size}px ${font}`;
     return { b, rows: fit(ctx, b.text, room, b.lines), lh: Math.round(b.size * (b.size >= 80 ? 1.0 : 1.32)) };
   });

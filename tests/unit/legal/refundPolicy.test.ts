@@ -116,7 +116,7 @@ describe("refund policy constants", () => {
     }
     expect(POLICY_HISTORY.refund[0]).toContain("맨 위에 요약 세 줄");
     const privacyEnd = privacyPolicySections.at(-1)!.blocks[0];
-    expect(privacyEnd.kind === "p" && privacyEnd.text).toBe(`이 방침은 2026년 12월 3일부터 시행합니다. 다만 13번 광고 성과 측정의 변경(아래 변경 이력의 「${optOut} 시행」 줄)은 ${optOut}부터 시행합니다. 내용이 바뀌면 시행 7일 전(이용자에게 불리한 변경은 30일 전)부터 서비스 화면에 알립니다.`);
+    expect(privacyEnd.kind === "p" && privacyEnd.text).toBe(`이 방침은 2026년 12월 3일부터 시행합니다. 다만 13번 광고 성과 측정의 변경(아래 변경 이력의 「${optOut} 시행」 줄)은 ${optOut}부터 시행합니다. 내용이 바뀌면 시행 7일 전(이용자에게 불리한 변경은 30일 전)부터 서비스 화면에 알립니다. 다시 동의를 받는 변경은 이용자가 동의한 때부터 적용합니다.`); // R6 20.2: 다시 동의 버전 → 동의한 때부터 적용
     // 시행일 문장이 가리키는 변경 이력 줄이 실제로 있다.
     expect(POLICY_HISTORY.privacy.filter(line => line.startsWith(`${optOut} 시행(`))).toHaveLength(1);
     expect(refundPolicyHistoryLinesKo[0]).toBe("시행일: 2026년 11월 7일");

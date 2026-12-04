@@ -12,7 +12,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { assertEnvFileLocal, assertLocal, localSupabase, psql, readEnvFile, ROOT } from "./local";
-import { startTrialTools, TRIAL_TOOL_PATH } from "./mirror-trial-tools";
+import { startTrialTools, TRIAL_DIAG_PATH, TRIAL_TOOL_PATH } from "./mirror-trial-tools";
+import { DIAG_DIR } from "./mirror-trial-diag";
 import { prepareLocalDb } from "./v5-db";
 import { mirrorTrialCaddyfile } from "../../src/lib/mirror/trial";
 
@@ -39,8 +40,15 @@ process.on("SIGTERM", () => stopAll(0));
 function run(cmd: string, args: string[], env: NodeJS.ProcessEnv, label: string, onLine?: (line: string) => void): ChildProcess {
   const c = spawn(cmd, args, { cwd: ROOT, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
   children.push(c);
-  for (const s of [c.stdout!, c.stderr!]) s.on("data", (b: Buffer) => { for (const line of b.toString().split("\n").filter(Boolean)) { onLine?.(line); if (process.env.MIRROR_TRIAL_VERBOSE) console.log(`[${label}] ${line}`); } });
-  c.on("exit", code => { if (!stopping) { console.error(`중단: ${label}이(가) 끝났어요(코드 ${code}). 나머지도 끕니다.`); stopAll(1); } });
+  const tail: string[] = [];
+  for (const s of [c.stdout!, c.stderr!]) s.on("data", (b: Buffer) => { for (const line of b.toString().split("\n").filter(Boolean)) { onLine?.(line); tail.push(line); if (tail.length > 6) tail.shift(); if (process.env.MIRROR_TRIAL_VERBOSE) console.log(`[${label}] ${line}`); } });
+  c.on("exit", code => {
+    if (stopping) return;
+    console.error(`중단: ${label}이(가) 끝났어요(코드 ${code}). 나머지도 끕니다.`);
+    // 터널은 마지막 줄을 보인다(빠른 터널은 짧은 시간에 여러 번 만들면 429로 막힌다 — 그때는 몇 분 기다렸다가 한 번만 다시 켠다).
+    if (label === "터널") { for (const line of tail) console.error(`  [터널] ${line.slice(0, 300)}`); if (tail.some(l => /429|Too Many Requests/i.test(l))) console.error("  → 빠른 터널 429(너무 자주 만듦): 10분쯤 기다렸다가 한 번만 다시 켜 주세요."); }
+    stopAll(1);
+  });
   return c;
 }
 const tsx = (args: string[]) => execFileSync("pnpm", ["exec", "tsx", ...args], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
@@ -117,7 +125,7 @@ async function main() {
   //    X-Forwarded-Proto는 http로 고정한다 — 터널이 넣은 https가 넘어가면 next start가 /@아이디 → /u/아이디 다시 쓰기를 https://localhost:포트로 보내 TLS 오류(500)가 난다.
   const password = randomBytes(9).toString("base64url");
   const hash = execFileSync("caddy", ["hash-password", "--plaintext", password], { encoding: "utf8" }).trim();
-  writeFileSync(join(tmp, "Caddyfile"), mirrorTrialCaddyfile({ port: PROXY_PORT, appPort: APP_PORT, tool: { port: TOOL_PORT, path: TRIAL_TOOL_PATH }, user: USER, hash, origin }), { mode: 0o600 });
+  writeFileSync(join(tmp, "Caddyfile"), mirrorTrialCaddyfile({ port: PROXY_PORT, appPort: APP_PORT, tool: { port: TOOL_PORT, path: TRIAL_TOOL_PATH, diag: TRIAL_DIAG_PATH }, user: USER, hash, origin }), { mode: 0o600 });
   run("caddy", ["run", "--config", join(tmp, "Caddyfile"), "--adapter", "caddyfile"], { ...process.env, HOME: tmp, XDG_DATA_HOME: tmp, XDG_CONFIG_HOME: tmp }, "프록시");
   const auth = `Basic ${Buffer.from(`${USER}:${password}`).toString("base64")}`;
   let ok = false;
@@ -134,6 +142,7 @@ async function main() {
    운영자 비밀번호  ${opsPassword}
  로그인 화면 위 「시험 서버예요」 칸에서 시험 계정을 고르세요(시험하는 분은 「새 계정으로 처음부터」).
  단계 건너뛰기 도구(가짜 친구 넣고 빼기)  ${origin}${TRIAL_TOOL_PATH}  (로그인한 폰에서)
+ 기기 진단 기록(21.1 — 이 주소로 연 화면마다 10초에 한 줄)  ${DIAG_DIR}
  끄기: 이 창에서 Ctrl+C (맥이 잠자기에 들어가면 연결이 끊겨요)
 ────────────────────────────────────────`);
   await new Promise(() => { /* Ctrl+C까지 */ });

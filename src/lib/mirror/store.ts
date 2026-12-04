@@ -5,6 +5,38 @@ import type { Answer, Closeness, Level, MeasureSnapshot } from "./measure";
 import { TOO_FAST_ROUND_MS, type BoardSession, type FriendRow } from "./friend";
 import type { ReflectedFriend, Stage } from "./report";
 import type { MirrorProfile, MirrorStore, SaveProfileResult, SelfState, StoredIssue } from "./api";
+import type { ProfileDeps } from "../account/profile";
+
+/**
+ * 탈퇴 정리(REDESIGN-01 20.4): 공개 관문과 상관없이 늘 붙인다 — 관문을 닫은 뒤에 탈퇴해도 「남이 본 나」 데이터가 지워진다.
+ * 저장소 설정(Supabase 주소 · 키)이 없으면 없음(로컬 검수 포트 · 시험). 두 번 다 실패하면(handleProfile) 운영 봇으로 알린다 — AI 상태 알림과 같은 길, user id만.
+ */
+export function mirrorWithdrawDep(store: Pick<MirrorStore, "withdraw"> | null = createMirrorStore(), alert: (text: string) => Promise<void> = opsBotAlert): Pick<ProfileDeps, "mirrorWithdraw" | "mirrorWithdrawFailed"> {
+  return store ? { mirrorWithdraw: id => store.withdraw(id), mirrorWithdrawFailed: id => alert(mirrorWithdrawAlert(id)) } : {};
+}
+/** 운영 알림 한 줄(user id만 — 이름 · 아이디 · 연락처 없음). */
+export const mirrorWithdrawAlert = (userId: string): string => `「남이 본 나」 탈퇴 정리 실패(2번) — user id ${userId}\n계정 탈퇴는 끝났습니다. mirror_withdraw를 다시 불러 주세요.`;
+async function opsBotAlert(text: string): Promise<void> {
+  const { createTelegram } = await import("../ops/notify/telegram");
+  const tg = createTelegram();
+  if (tg.configured("ops") && tg.ownerId) await tg.call("ops", "sendMessage", { chat_id: tg.ownerId, text, disable_web_page_preview: true });
+}
+
+/**
+ * 정기 정리(REDESIGN-01 20.5): 이미 있는 운영 크론(/api/internal/ops-jobs, 5분)이 하루 한 번 — 한국 시간 04:00~04:04에 도는 한 번 — 부른다.
+ * 폭주 제한 창(mirror_rate_hits)은 하루 지난 것, 기기 넘김 값(mirror_handoffs)은 기한(3분)이 지난 것. 요청 때 함께 지우는 것(mirror_rate_hit 2% · 넘김 발급/사용)은 그대로.
+ */
+export const MIRROR_CLEANUP_UTC_HOUR = 19;
+export const mirrorCleanupDue = (now: Date): boolean => now.getUTCHours() === MIRROR_CLEANUP_UTC_HOUR && now.getUTCMinutes() < 5;
+type CleanupDb = { from(table: string): { delete(o: { count: "exact" }): { lt(column: string, value: string): PromiseLike<{ error: unknown; count: number | null }> } } };
+export async function mirrorCleanup(now = new Date(), db: CleanupDb | null = process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY ? createSupabaseServerClient() : null): Promise<{ rateHits: number; handoffs: number } | null> {
+  if (!db) return null;
+  const [hits, handoffs] = await Promise.all([
+    db.from("mirror_rate_hits").delete({ count: "exact" }).lt("window_start", new Date(now.getTime() - 86_400_000).toISOString()),
+    db.from("mirror_handoffs").delete({ count: "exact" }).lt("expires_at", now.toISOString()),
+  ]);
+  return hits.error || handoffs.error ? null : { rateHits: hits.count ?? 0, handoffs: handoffs.count ?? 0 };
+}
 
 /** 「남이 본 나」 v2 저장소(service_role, 서버 전용). 표는 supabase/migrations/20261127120000_mirror_core.sql. */
 export function createMirrorStore(): MirrorStore | null {

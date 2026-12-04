@@ -21,7 +21,7 @@ import { LibraryHome, startLibraryHome } from "../../account/LibraryHome";
 import { KakaoChannelPrompt } from "../../account/KakaoChannelPrompt";
 import { ProfileForm, WithdrawPanel } from "../../ops/AccountOps";
 import { Footer } from "../Footer";
-import { displayLink, mirrorApi, useHideSiteFooter, type SessionView } from "../client";
+import { displayLink, mirrorApi, useHideSiteFooter, useKeyboardFocus, type SessionView } from "../client";
 import { ComingSoonBanner } from "../record/Record";
 import { BackIcon, CheckField, LoginScreen, MBTI_ERROR, mbtiInput } from "../screens";
 import { SkyCanvas } from "../sky/SkyCanvas";
@@ -29,12 +29,15 @@ import type { SkyGalaxy } from "../../../lib/mirror/render/scene";
 import s from "../mirror.module.css";
 import m from "./me.module.css";
 
-type View = "main" | "library" | "edit" | "retake";
+/** reports = 설정의 「내 리포트」(21.8 — 가입 정보 칸 없이 바로 서재), library = 결제 · 선물 화면의 「가입 정보 입력하기」(/account → /me#library — 가입 정보가 없으면 그 칸). */
+export type View = "main" | "reports" | "library" | "edit" | "retake";
 type Member = Extract<SessionView, { account: "needs_consent" | "member" }>;
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 const mdLabel = (iso: string) => { const d = new Date(iso); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
-/** 예전 주소(#reports)는 서재로, #settings는 첫 화면으로(설정 항목이 첫 화면에 있다). */
-const viewOf = (hash: string): View => { const h = hash.replace(/^#/, ""); return h === "library" || h === "reports" ? "library" : h === "edit" ? "edit" : h === "retake" ? "retake" : "main"; };
+/** #reports = 「내 리포트」 · #library = 결제 · 선물에서 온 서재(21.8), #settings는 첫 화면으로(설정 항목이 첫 화면에 있다). */
+export const viewOf = (hash: string): View => { const h = hash.replace(/^#/, ""); return h === "library" ? "library" : h === "reports" ? "reports" : h === "edit" ? "edit" : h === "retake" ? "retake" : "main"; };
+/** 서재 위 가입 정보 칸(21.8): 결제 · 선물에서 온 길(#library)에서만, 가입 정보가 아직 없을 때. 무료 회원의 「내 리포트」(#reports)는 바로 서재(비면 배너). */
+export const contactFormOn = (view: View, profile: string | null | undefined): boolean => view === "library" && profile === "required";
 /** 로그인 계정 줄(11.5): 이메일 글자 대신 로고 24px + 「카카오 계정」 · 「Google 계정」. 로고는 두 회사의 공식 리소스(카카오: 개발자 사이트 카카오톡 공유 버튼 리소스 public/brand/kakao-talk-share.svg, Google: 로그인 브랜딩 가이드의 G). */
 const PROVIDER = { kakao: "카카오 계정", google: "Google 계정" } as const;
 const GOOGLE_G = <svg width="24" height="24" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615Z" /><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18Z" /><path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332Z" /><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58Z" /></svg>;
@@ -43,7 +46,7 @@ const GOOGLE_G = <svg width="24" height="24" viewBox="0 0 18 18" aria-hidden="tr
 const providerLogo = (p: "kakao" | "google") => p === "kakao" ? <img src="/brand/kakao-talk-share.svg" width={24} height={24} alt="" aria-hidden="true" /> : GOOGLE_G;
 
 export default function MeApp({ appPath, ticketShop }: { appPath: "/" | "/start"; ticketShop: boolean }) {
-  useHideSiteFooter();
+  useHideSiteFooter(); useKeyboardFocus();
   // 서재 묶음 조회는 로그인 확인과 동시에 출발시킨다(기존 /account와 같다 — 회원이 아니면 401로 끝나고 버린다).
   useEffect(() => { void startLibraryHome(); }, []);
   const { session: acct, loaded, error, refresh, verifying } = useAccountSession(false);
@@ -84,7 +87,7 @@ export default function MeApp({ appPath, ticketShop }: { appPath: "/" | "/start"
     {error ? <p className={s.error} role="alert">로그인 상태를 확인하지 못했습니다. 다시 시도해 주세요.</p> : null}
   </>} /></div>;
   else if (acct.status === "needs_consent") body = <Consent compWaiting={acct.compWaiting === true} name={acct.displayName ?? ""} onDone={() => { announceAccountChange(); void refresh(); }} />;
-  else if (view === "library") body = <Library books={books} ticketShop={ticketShop} contactRequired={acct.profile === "required"} onSaved={saved} onBack={back} />;
+  else if (view === "library" || view === "reports") body = <Library books={books} ticketShop={ticketShop} contactRequired={contactFormOn(view, acct.profile)} onSaved={saved} onBack={back} />;
   else if (view === "edit" && mirror) body = <Edit mirror={mirror} onBack={back} onView={setMirror} say={say} onSaved={v => { setMirror(v); say("저장했어요"); back(); }} />;
   else if (view === "retake" && mirror?.profile && mirror.self.everCompleted) body = <Retake mirror={mirror} appPath={appPath} onBack={back} say={say} />;
   else {
@@ -100,7 +103,7 @@ export default function MeApp({ appPath, ticketShop }: { appPath: "/" | "/start"
         {/* 질문 다시 하기(19.11): 하위 화면으로 — 85문항 다시 하기 · 나만 아는 나 15문항. */}
         {p && mirror?.self.everCompleted ? <button type="button" className={s.row} onClick={() => go("retake")} data-me-row="retake"><span>질문 다시 하기</span><small>›</small></button> : null}
         {/* 내 리포트(19.11): 늘 둔다 → 서재(산 책). 비어 있으면 서재 자리에 리포트 배너. */}
-        <button type="button" className={s.row} onClick={() => go("library")} data-me-row="library"><span>내 리포트</span><small>›</small></button>
+        <button type="button" className={s.row} onClick={() => go("reports")} data-me-row="library"><span>내 리포트</span><small>›</small></button>
       </div>
       <Footer kind="links" />
     </Page>;
@@ -163,7 +166,7 @@ function Retake({ mirror, appPath, onBack, say }: { mirror: Member; appPath: str
 /* ---------- 서재: 산 책이 있으면 기존 서재 그대로(책 원본 · 주소 · 권한 · 스냅샷 변경 0) · 이용권 / 비어 있으면 리포트 배너(19.11) ---------- */
 function Library({ books, ticketShop, contactRequired, onSaved, onBack }: { books: boolean | null; ticketShop: boolean; contactRequired: boolean; onSaved: (next?: string) => void; onBack: () => void }) {
   return <Page title="내 리포트" onBack={onBack}>
-    {/* 결제 · 이용권 사용 전 가입 정보(주문 확인 · 환불 안내용, 기존 부품 그대로 — 결제 화면의 「가입 정보 입력하기」가 이리로 온다). */}
+    {/* 결제 · 이용권 사용 전 가입 정보(주문 확인 · 환불 안내용, 기존 부품 그대로 — 결제 · 선물 화면의 「가입 정보 입력하기」가 이리로(#library) 온다). 「내 리포트」(#reports)에는 없다(21.8). */}
     {contactRequired ? <div data-me-contact-required><ProfileForm tone="ink" onSaved={onSaved} /></div> : null}
     {/* 목록 화면은 검정(토큰) — 기존 서재 부품의 어두운 모양(tone="ink"). 책 표지 색 · 유료 책 본문 화면은 그대로(11.4).
         책이 없으면 서재 부품(빈 목록의 「책 고르기」 → 상품)을 그리지 않고 배너를 둔다. 아직 모르면(null) 서재 부품이 불러오는 중 · 오류를 보인다. */}

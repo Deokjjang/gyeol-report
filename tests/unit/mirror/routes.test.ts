@@ -33,17 +33,23 @@ describe("공개 관문 두 개(routes · root)", () => {
     const src = readFileSync("src/lib/mirror/gate.ts", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     expect(src.match(/process\.env\.[A-Z_]+/g)).toEqual(["process.env.NODE_ENV"]);
   });
-  it("새 주소(API · 랜딩 · 미리보기 · /start · /me · 탈퇴 연결 · 문항 통계)는 routes 관문 뒤, \"/\" 전환은 root 관문 뒤", () => {
+  it("새 주소(API · 랜딩 · 미리보기 · /start · /me · 문항 통계)는 routes 관문 뒤, \"/\" 전환은 root 관문 뒤 — 탈퇴 정리만 관문과 상관없이 늘(R6 20.4)", () => {
     const read = (p: string) => readFileSync(p, "utf8");
     expect(read("src/app/api/mirror/[action]/route.ts")).toMatch(/if \(!mirrorRoutesEnabled\(\)\) return new NextResponse\(null, \{ status: 404 \}\)/);
     expect(read("src/app/u/[handle]/page.tsx")).toMatch(/if \(!mirrorRoutesEnabled\(\)\) notFound\(\)/);
     expect(read("src/app/start/page.tsx")).toMatch(/if \(!mirrorRoutesEnabled\(\)\) notFound\(\);\s+if \(mirrorRootEnabled\(\)\)/);
     expect(read("src/app/me/page.tsx")).toMatch(/if \(!mirrorRoutesEnabled\(\)\) notFound\(\)/);
-    expect(read("src/app/auth/[action]/route.ts")).toMatch(/if \(!mirrorRoutesEnabled\(\)\) return \{\};/);
+    // 20.4: 관문을 닫은 뒤에 탈퇴해도 지워지도록 탈퇴 정리는 관문 검사 없이 붙는다(행 0은 migration.test).
+    expect(read("src/app/auth/[action]/route.ts")).toMatch(/\.mirrorWithdrawDep\(\),/);
+    expect(read("src/app/auth/[action]/route.ts")).not.toMatch(/if \(!mirrorRoutesEnabled\(\)\) return \{\};/);
     const home = read("src/app/page.tsx");
     expect(home.indexOf("mirrorRootEnabled()")).toBeGreaterThan(-1);
     expect(home.indexOf("mirrorRootEnabled()")).toBeLessThan(home.indexOf("bookExperiencePublicEnabled()"));
     expect(read("src/app/account/page.tsx")).toMatch(/if \(accountMovedToMe\(\)\) redirect\("\/me#library"\)/);
+  });
+  it("친구 링크 탭 제목(R6 20.9): 뿌리 꼴(「%s | 결리포트」)을 건너뛰는 title.absolute — 「… · 결리포트 | 결리포트」 겹침 없음", () => {
+    expect(readFileSync("src/app/layout.tsx", "utf8")).toContain('template: "%s | 결리포트"');
+    expect(readFileSync("src/app/u/[handle]/page.tsx", "utf8")).toMatch(/title: \{ absolute: on \? `\$\{title\} · 결리포트` : title \}/);
   });
   it("로그인 콜백: 이 서비스 시작 주소로 시작한 로그인만 동의 · 프로필을 그 화면이 받는다(\"/\"는 root, /start는 routes) — 상품 · 결제 · 책 · /me는 지금처럼", () => {
     expect(readFileSync("src/app/auth/[action]/route.ts", "utf8")).toMatch(/const mirrorFlow = \(next: string\) => \(next === "\/" && mirrorRootEnabled\(\)\) \|\| \(next === "\/start" && mirrorRoutesEnabled\(\)\);/);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fillParticles, galaxyParams, makeParticles } from "../../../src/lib/mirror/galaxy";
-import { BANG_MS, CORE, fillGrowth, gasCount, GROWTH_SHAPES, growthCross, growthDraw, growthGlowAlpha, growthPoint, growthStars, growthState, LADDER, ladderAt, makeGrowth, stageN } from "../../../src/lib/mirror/growth";
+import { BANG_MS, CORE, fillGrowth, gasCount, GROWTH_SHAPES, growthCross, growthDraw, growthGlowAlpha, growthKnots, growthPoint, growthStars, growthState, LADDER, ladderAt, makeGrowth, stageN, STEP_DRIFT } from "../../../src/lib/mirror/growth";
 import { FRIEND_STAGES } from "../../../src/lib/mirror/measure";
 
 const SEEDS = [11, 2024, 77777, 123456789, 4242];
@@ -19,6 +19,14 @@ describe("즉시 보상 사다리 growth(seed, n) (19.3 — 실제 우주가 생
     expect(growthState(33).f).toBe(0); expect(growthState(34).f).toBe(1);
     const st = (n: number) => { const x = growthState(n); return [x.e, x.s, x.m, x.a, x.g]; };
     expect(st(0)).toEqual([0, 0, 0, 0, 0]); expect(st(17)).toEqual([1, 0, 0, 0, 0]); expect(st(51)).toEqual([1, 1, 1, 0, 0]); expect(st(85)).toEqual([1, 1, 1, 1, 1]);
+  });
+  it("계단식(R6 21.2 g): 단계 안 16개 답은 STEP_DRIFT(20%)만 자라고(한 걸음씩) · 나머지 80%는 마지막 한 칸(17k−1 → 17k)에서 바뀐다", () => {
+    for (const [from, key] of [[17, "m"], [34, "s"], [51, "a"], [68, "g"]] as const) {
+      const v = (n: number) => growthState(n)[key];
+      expect(v(from)).toBe(0); expect(v(from + 16)).toBeCloseTo(STEP_DRIFT, 9); expect(v(from + 17)).toBe(1);
+      for (let n = from; n < from + 16; n++) { expect(v(n + 1)).toBeGreaterThan(v(n)); expect(v(n + 1) - v(n)).toBeLessThan(0.02); }
+      expect(v(from + 16.5)).toBeGreaterThan(0.5); expect(v(from + 16.5)).toBeLessThan(0.7);
+    }
   });
   it("그리는 입자 수: 흩어진 빛 · 성운 = 심 + 가스, 첫 별(34)부터 전부", () => {
     const N = 20000, gas = CORE + gasCount(N);
@@ -49,14 +57,24 @@ describe("즉시 보상 사다리 growth(seed, n) (19.3 — 실제 우주가 생
     for (const seed of SEEDS) {
       const p = galaxyParams(seed), spread = (n: number) => { const s = growthStars(p, n, 1500), cx = s.reduce((a, x) => a + x.x, 0) / s.length, cy = s.reduce((a, x) => a + x.y, 0) / s.length; return Math.sqrt(s.reduce((a, x) => a + x.alpha * ((x.x - cx) ** 2 + (x.y - cy) ** 2), 0) / s.reduce((a, x) => a + x.alpha, 0)); };
       expect(spread(0)).toBeGreaterThan(spread(5)); expect(spread(5)).toBeGreaterThan(spread(16) * 3);
-      expect(spread(17)).toBeGreaterThan(spread(16)); expect(spread(34)).toBeGreaterThan(spread(17) * 1.5);
+      expect(spread(17)).toBeGreaterThan(spread(16)); expect(spread(34)).toBeGreaterThan(spread(17) * 1.4); // R6 21.2 g: 성운 부풀기 0.55 → 0.35(34 눈부심) — 잰 값 1.45~1.75배
       expect(spread(85)).toBeGreaterThan(spread(68) * 1.1);
     }
   });
-  it("십자는 34(첫 별 점화)부터 · 은하 팔이 생기면 사라지고, 빛번짐은 성운부터 → 완성 1", () => {
+  it("십자는 34(첫 별 점화)부터 · 별 무리(51)가 되면 사라지고, 빛번짐은 성운부터 → 완성 1", () => {
     const p = galaxyParams(SEEDS[3]);
-    expect(growthCross(p, 33)).toBeNull(); expect(growthCross(p, 34)?.len).toBeCloseTo(0.7, 5); expect(growthCross(p, 51)?.len).toBeCloseTo(1, 5); expect(growthCross(p, 85)).toBeNull();
-    expect(growthGlowAlpha(16)).toBe(0); expect(growthGlowAlpha(34)).toBeGreaterThan(0.3); expect(growthGlowAlpha(85)).toBe(1);
+    // R6: 십자는 34(첫 별) 하나 — 51(별 무리)로 넘어가며 여러 별로 갈라지므로 사라진다.
+    expect(growthCross(p, 33)).toBeNull(); expect(growthCross(p, 34)?.len).toBeCloseTo(0.7, 5); expect(growthCross(p, 50)?.alpha).toBeCloseTo(1, 5); expect(growthCross(p, 51)).toBeNull(); expect(growthCross(p, 85)).toBeNull();
+    expect(growthGlowAlpha(16)).toBe(0); expect(growthGlowAlpha(34)).toBeGreaterThan(0.15); expect(growthGlowAlpha(34)).toBeLessThan(0.3); expect(growthGlowAlpha(85)).toBe(1);
+  });
+  it("모양으로 구별(R6 21.2 g): 34 = 십자 별 하나(매듭 별 없음) · 51 = 매듭 5~8개마다 밝은 별(십자 없음) · 85는 68보다 넓다", () => {
+    for (const seed of SEEDS) {
+      const p = galaxyParams(seed), N = 4000, gp = makeGrowth(N); fillGrowth(p, gp, 0, N);
+      const K = growthKnots(p), lead = (n: number) => K.map((_, k) => growthPoint(gp, CORE + gasCount(N) + k, growthState(n), 1).alpha);
+      expect(K.length).toBeGreaterThanOrEqual(5); expect(K.length).toBeLessThanOrEqual(8);
+      expect(Math.max(...lead(34))).toBeLessThan(0.05); expect(Math.min(...lead(51))).toBeGreaterThan(0.9);
+      expect(growthCross(p, 34)).not.toBeNull(); expect(growthCross(p, 51)).toBeNull();
+    }
   });
   it("n = 0(빅뱅 뒤): 가운데 흰 심(순백보다 낮춤, 19.4) 하나 + 흩어진 빛 알갱이", () => {
     for (const seed of [1001, 1002, 1009]) {

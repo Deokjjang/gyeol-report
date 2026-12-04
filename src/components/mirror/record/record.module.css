@@ -101,10 +101,10 @@
 .humorName { font-size: 13px; color: var(--mist); line-height: 24px; }
 
 /* F. 조하리 */
-.johari { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* 단어 칸(21.6): 세로로 쌓고 칸마다 내용만큼 높이(두 칸 짝 높이 맞춤 없음). */
+.johari { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 8px; }
 .jcell { display: grid; align-content: start; gap: 8px; padding: 16px 12px; border-radius: var(--r-input); border: 1px solid var(--line); }
 .jcell .chip { min-height: 24px; padding: 0 8px; white-space: normal; }
-.dim { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border-radius: var(--r-btn); border: 1px solid var(--line); font-size: 11px; color: var(--faint); }
 
 /* G. 다음에 열리는 것 */
 .ladder { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
@@ -120,27 +120,22 @@
 
 .bridgeTitle { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
 
-/* 리포트 배너(19.10 — COMING SOON): 우주 톤 — 표면 위 오른쪽의 은은한 빛 번짐 + 시선이 한 점으로 모이는 그림. 버튼처럼 눌린다. 맨 아래 정적인 자리(떠 있지 않음). */
-.soon { position: relative; overflow: hidden; display: grid; justify-items: start; gap: 8px; width: 100%; padding: 24px 20px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-card);
-  background: var(--surface);
-  background: radial-gradient(110% 90% at 92% 50%, color-mix(in srgb, var(--pearl) 10%, transparent), transparent 64%), var(--surface); color: var(--pearl); text-align: left; cursor: pointer; transition: transform .2s var(--ease); }
-.soon:active { transform: scale(.98); }
-.soon > :not(.soonArt) { position: relative; z-index: 1; max-width: 100%; }
-.soonArt { position: absolute; top: 0; right: 0; width: 64%; height: 100%; color: var(--pearl); pointer-events: none; }
+/* 리포트 배너(21.7): 누르지 않는 정적인 배너 — 표면 위 책 표지(서재 표지와 같은 배치 · 책 색) + 글. cover = 표지 한 권 왼쪽 · 글 오른쪽, shelf = 여러 권 줄 위 · 글 아래. */
+.soon { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 16px; width: 100%; padding: 20px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--pearl); text-align: left; }
+.soonShelfLook { grid-template-columns: minmax(0, 1fr); }
+.soonText { display: grid; gap: 4px; min-width: 0; }
 .soonTag { font-size: 11px; font-weight: 600; letter-spacing: .18em; line-height: 1.6; color: var(--mist); }
-.soonTitle { font-size: 20px; font-weight: 600; line-height: 1.4; letter-spacing: -.02em; }
-/* 칩 한 줄(가로): 넘치면 그대로 잘린다. */
-.soonChips { display: flex; flex-wrap: nowrap; gap: 4px; width: 100%; overflow: hidden; }
-.soonChips i { flex: none; display: inline-flex; align-items: center; height: 24px; padding: 0 8px; box-sizing: border-box; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--chip); font-style: normal; font-size: 11px; color: var(--mist); white-space: nowrap; }
-.soonLine { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 13px; color: var(--pearl); }
-/* 누르면: 작은 아래 시트(<dialog> 맨 위 층). */
-.soonSheet { box-sizing: border-box; width: 100%; max-width: var(--max); max-height: calc(100% - 48px); margin: auto auto 0; padding: 0; border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-card) var(--r-card) 0 0; background: var(--surface); color: var(--pearl); font-family: var(--font); line-height: 1.6; }
-.soonSheet[open] { animation: sheetUp .45s var(--ease) both; }
-.soonSheet::backdrop { background: rgba(0, 0, 0, 0.6); }
-@keyframes sheetUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
-.soonBody { display: grid; gap: 0; padding: 8px 24px calc(24px + env(safe-area-inset-bottom, 0px)); }
-.soonHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; }
-.soonSheetTitle { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
-.soonClose { flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin-right: -12px; padding: 0; border: 0; background: transparent; color: var(--mist); cursor: pointer; }
-.soonList { list-style: none; margin: 16px 0 0; padding: 0; display: grid; border-top: 1px solid var(--line); }
-.soonList li { display: flex; align-items: center; min-height: 56px; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--pearl); }
+.soonTitle { font-size: 17px; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; }
+.soonLine { margin: 4px 0 0; font-size: 13px; line-height: 1.6; color: var(--mist); }
+.soonMore { margin: 4px 0 0; font-size: 13px; line-height: 1.6; color: var(--pearl); }
+/* 책 표지(LibraryHome .cover와 같은 배치 — 3:4 · 왼쪽 책등 선 · 위 「결리포트」 · 굵은 제목 · 아래 PERSONAL EDITION). */
+.cover { aspect-ratio: 3 / 4; display: flex; flex-direction: column; box-sizing: border-box; padding: 10px 8px; border-left: 3px solid #0002; box-shadow: 3px 4px 0 #0003; }
+.cover small { font-size: 7px; letter-spacing: .4px; line-height: 1.2; }
+.cover strong { margin-top: 12px; font-size: 15px; font-weight: 800; line-height: 1.2; letter-spacing: -.5px; white-space: pre-line; word-break: keep-all; }
+.cover small:last-child { margin-top: auto; }
+/* 여러 권: 한 줄로 조금씩 겹쳐 놓는다(넘치면 오른쪽이 잘린다). */
+.soonShelf { display: flex; overflow: hidden; padding: 4px 0 8px 4px; }
+.coverSmall { flex: none; width: 64px; padding: 6px 5px; }
+.coverSmall + .coverSmall { margin-left: -8px; }
+.coverSmall strong { margin-top: 8px; font-size: 10px; letter-spacing: -.3px; }
+.coverSmall small { font-size: 5px; }

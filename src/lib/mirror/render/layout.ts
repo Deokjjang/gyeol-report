@@ -43,10 +43,18 @@ export const TIER_Z: Record<Tier, readonly [number, number]> = { A: [0.5, 2], B:
 export const SMALL_SKY = 5, TOP = 3, MID = 15;
 /** C 화면 최소 지름(CSS px)과, 배치가 그 크기를 잴 때 쓰는 기준 배율(390 폭 폰, 내 은하 지름 = 짧은 변 42% → 1단위 54.6px). */
 export const C_MIN_PX = 14, REF_PX = (0.42 * 390) / (2 * ME_RADIUS);
-/** 무리 방향(19.6): 무리 3개 · 서로 GROUP_GAP_A(라디안) 이상 · 무리 안 각 퍼짐 SPREAD_A(가우시안 σ). 빛 둘레 밖 몫은 가로 SQUASH_X배 · 세로 STRETCH_Y배(세로 화면). */
-export const GROUPS = 3, GROUP_GAP_A = 1.6, SPREAD_A = 0.75, SQUASH_X = 0.7, STRETCH_Y = 1.15;
-/** 거리(19.6): 빛 둘레 바로 밖 + λ × 지수(EXP_CAP에서 자름), λ = SCATTER × (SCATTER_0 + SCATTER_K·√k), k = 도착 순서 — 바깥으로 갈수록 드문드문, 친구가 많을수록 하늘이 넓다. */
-export const SCATTER = 1.1, SCATTER_0 = 0.5, SCATTER_K = 0.22, EXP_CAP = 3.5;
+/**
+ * 무리 방향(19.6): 무리 3개 · 서로 GROUP_GAP_A(라디안) 이상 · 무리 안 각 퍼짐 SPREAD_A(가우시안 σ). 빛 둘레 밖 몫은 가로 SQUASH_X배 · 세로 STRETCH_Y배(세로 화면).
+ * R6(21.10): 퍼짐 0.75 → 0.35, 짝도 무리 방향 쪽(PAIR_A)에 붙는다 — 무리 셋이 서로 떨어진 덩어리로 보이고, 내 은하 둘레에 고리처럼 한 겹으로 돌지 않는다
+ *   (무작위 하늘 60개, 친구 100명: 30° 넘는 빈 틈 평균 1.25 → 2.25개). 무리가 길게 뻗는 만큼 가로 SQUASH_X 0.7 → 0.6 · 거리 SCATTER 1.1 → 1.0으로
+ *   좁혀, 내 은하 22.5% 틀에서 화면 밖 친구를 평균 11명 안팎으로 둔다(더 좁히면 간격이 고르게 되어 CV 시험(19.6)을 넘는다).
+ */
+export const GROUPS = 3, GROUP_GAP_A = 1.6, SPREAD_A = 0.35, SQUASH_X = 0.6, STRETCH_Y = 1.15;
+/**
+ * 거리(19.6): 빛 둘레 바로 밖 + λ × (LIFT + 지수(EXP_CAP에서 자름)), λ = SCATTER × (SCATTER_0 + SCATTER_K·√k), k = 도착 순서 — 바깥으로 갈수록 드문드문,
+ * 친구가 많을수록 하늘이 넓다. R6(21.10): LIFT 0.5 — 무리는 빛 둘레에서 조금 떨어져 시작한다(둘레에 붙어 고리가 되지 않게).
+ */
+export const SCATTER = 1.0, SCATTER_0 = 0.5, SCATTER_K = 0.22, EXP_CAP = 3.5, LIFT = 0.5;
 /** 무리 방향 세로 쏠림(19.6): 뽑은 각을 atan2(sin, cos × VERT)로 — 세로 화면에서 옆으로 퍼지면 모두 담느라 내 은하가 작아진다. */
 export const VERT = 0.45;
 /** 은하끼리 최소 간격 = GAP × (두 반지름 합) · 깊이 차 DEPTH_SEP 이상이면 작은 쪽 지름의 OVERLAP까지 겹침 허용. */
@@ -58,6 +66,8 @@ export const GAP = 1.1, DEPTH_SEP = 1, OVERLAP = 0.3;
  * 등급 · 순위와 무관하고 한 친구에게 한 번 정해지면 바뀌지 않는다(크기가 섞여야 간격이 고르지 않다 — CV).
  */
 export const SLOT_EARLY = 0.35, SLOT_LATE_MIN = 0.125, SLOT_LATE_MAX = 0.3, SLOT_POW = 3;
+/** 짝 방향 퍼짐(R6 21.10, 라디안 σ): 짝은 앞 은하에서 무리 방향 둘레로 — 어느 쪽으로나 붙으면 무리가 옆으로 번져 고리가 된다. */
+export const PAIR_A = 0.8;
 const PAIR = 0.08, PAIR_TRY = 4, RETRY = 30, STEP_OUT = 0.12;
 
 /** 무리 방향 3개(19.6, 주인 시드로 고정): 각 a(라디안)는 서로 GROUP_GAP_A 이상(던지기). x · y = 그 방향의 대표 자리(빛 둘레 밖 + λ), depth 0~1 = 무리 깊이 쏠림. */
@@ -211,7 +221,7 @@ export function skyLayout(ownerSeed: number, friends: readonly LayoutFriend[]): 
         const near = mates[mates.length - 1 - Math.floor(rnd() * Math.min(2, mates.length))];
         let best: [number, number] | null = null, bestD = Infinity, last: [number, number] = [near.x, near.y];
         for (let t = 0; t < PAIR_TRY; t++) {
-          const a = rnd() * Math.PI * 2, d = placeGap(slotR, slotZ, near.slot.r, near.slot.z) * (1 + rnd() * PAIR), x = near.x + Math.cos(a) * d, y = near.y + Math.sin(a) * d, dd = Math.hypot(x, y / 1.4);
+          const a = c.a + g() * PAIR_A, d = placeGap(slotR, slotZ, near.slot.r, near.slot.z) * (1 + rnd() * PAIR), x = near.x + Math.cos(a) * d, y = near.y + Math.sin(a) * d, dd = Math.hypot(x, y / 1.4);
           last = [x, y];
           if (dd < bestD && free(x, y, slotR, slotZ)) { best = last; bestD = dd; }
         }
@@ -219,7 +229,7 @@ export function skyLayout(ownerSeed: number, friends: readonly LayoutFriend[]): 
         return [x, y];
       }
       ang = c.a + g() * SPREAD_A;
-      return at(ang, rho0 + lam * Math.min(EXP_CAP, -Math.log(1 - rnd() * 0.999)));
+      return at(ang, rho0 + lam * (LIFT + Math.min(EXP_CAP, -Math.log(1 - rnd() * 0.999))));
     };
     let [x, y] = propose();
     for (let t = 0; !free(x, y, slotR, slotZ) && t < RETRY; t++) [x, y] = propose();
@@ -243,22 +253,43 @@ export function skyLayout(ownerSeed: number, friends: readonly LayoutFriend[]): 
  * 세로 자리(coreY, 화면 높이 비율)는 상자가 영역 가운데에 오게. 내 면 좌표로 잰다(기본 틀에서 화면 자리 = 배치 값 — scene.ts 시선 위 깊이).
  */
 export const FRAME = { margin: 0.08, me: 1.25, friend: 1.1, maxD: 0.45 } as const;
-export function skyFrame(friends: readonly { x: number; y: number; r: number }[], W: number, H: number, o: { top?: number; bottom?: number; margin?: number; maxD?: number; minPx?: number } = {}): { s: number; coreY: number } {
+/**
+ * minD(R6 21.10): 내 은하 지름의 하한(화면 폭 비율). 모두 담는 배율이 이보다 작으면 이 배율로 보고, 가장 바깥 친구 몇 명은 화면 밖에 둔다(핀치로 넓혀 본다).
+ * 그때 세로 자리는 영역(여백 안)에 중심이 드는 친구가 가장 많은 곳(같으면 넘치는 위 · 아래가 같은 곳에 가까운 쪽, 내 은하는 영역 안), all = 모두 담는 배율(핀치로 넓힐 수 있는 끝).
+ */
+export function skyFrame(friends: readonly { x: number; y: number; r: number }[], W: number, H: number, o: { top?: number; bottom?: number; margin?: number; maxD?: number; minPx?: number; minD?: number } = {}): { s: number; coreY: number; all: number } {
   const top = (o.top ?? 0) * H, bottom = (o.bottom ?? 1) * H, m = o.margin ?? FRAME.margin, minPx = o.minPx ?? C_MIN_PX;
   const T = top + m * (bottom - top), B = bottom - m * (bottom - top), halfW = W / 2 - m * W, meR = ME_RADIUS * FRAME.me;
-  const solve = (s: number) => {
+  const box = (s: number) => {
     let up = meR * s, down = meR * s, wide = meR * s;
     for (const f of friends) { const r = Math.max(f.r * FRAME.friend * s, minPx / 2); wide = Math.max(wide, Math.abs(f.x) * s + r); up = Math.max(up, f.y * s + r); down = Math.max(down, -f.y * s + r); }
-    const lo = T + up, hi = B - down;
-    return wide <= halfW && lo <= hi ? (lo + hi) / 2 : null;
+    return { lo: T + up, hi: B - down, wide };
   };
+  const solve = (s: number) => { const b = box(s); return b.wide <= halfW && b.lo <= b.hi ? (b.lo + b.hi) / 2 : null; };
   let lo = 1e-3, hi = Math.max(lo * 2, ((o.maxD ?? FRAME.maxD) * Math.min(W, H)) / (2 * ME_RADIUS));
   if (solve(hi) !== null) lo = hi;
   else for (let i = 0; i < 40; i++) { const mid = Math.sqrt(lo * hi); if (solve(mid) !== null) lo = mid; else hi = mid; }
-  return { s: lo, coreY: (solve(lo) ?? (T + B) / 2) / H };
+  const floor = o.minD ? (o.minD * W) / (2 * ME_RADIUS) : 0;
+  if (floor > lo) {
+    // 다 담지 못하는 배율: 내 은하(빛 둘레)가 영역 안인 자리 가운데 중심이 영역 안에 드는 친구가 가장 많은 곳 — 같으면 넘치는 위 · 아래가 같은 곳에 가까운 쪽.
+    const b = box(floor), me = meR * floor, lo0 = T + me, hi0 = Math.max(lo0, B - me), mid = Math.min(hi0, Math.max(lo0, (b.lo + b.hi) / 2));
+    const inside = (c: number) => friends.filter(f => Math.abs(f.x) * floor <= W / 2 && c - f.y * floor >= T && c - f.y * floor <= B).length;
+    let best = mid, most = inside(mid);
+    for (let i = 0; i <= 64; i++) {
+      const c = lo0 + ((hi0 - lo0) * i) / 64, k = inside(c);
+      if (k > most || (k === most && Math.abs(c - mid) < Math.abs(best - mid))) { best = c; most = k; }
+    }
+    return { s: floor, coreY: best / H, all: lo };
+  }
+  return { s: lo, coreY: (solve(lo) ?? (T + B) / 2) / H, all: lo };
 }
-/** 하늘 영역(19.6, 화면 높이 비율): 위 로고 줄 아래 ~ 아래 이름 · 물어보기 줄 위 — 주인 하늘 · 친구 화면이 같은 값. */
-export const SKY_AREA = { top: 0.06, bottom: 0.7 } as const;
+/**
+ * 하늘 영역(19.6, 화면 높이 비율): 위 로고 줄 아래 ~ 아래 — 주인 하늘 · 친구 화면이 같은 값.
+ * R6(21.10): 아래 끝 0.7 → 0.9 — 글자 판 뒤까지 하늘을 쓴다(글자 뒤는 지금처럼 바탕이 어둡게 가린다).
+ */
+export const SKY_AREA = { top: 0.06, bottom: 0.9 } as const;
+/** 처음 화면에서 내 은하 지름의 하한(R6 21.10 — 화면 폭의 22% 이상, R5 100명 하늘은 16%). 0.22면 393 폭에서 86.5px로 반올림 21.9%라 0.225. */
+export const SKY_MIN_D = 0.225;
 
 /** 최근접 이웃 거리의 변동계수(표준편차 / 평균). 점이 2개 미만이면 0. */
 export function nnCV(points: readonly { x: number; y: number }[]): number {

@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { QUESTIONS, type FacetId } from "../../../src/data/mirror/questions";
 import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
+import BANK_C from "../../../src/data/mirror/reportBankC.json";
 import {
   answerCounts, ATTACHMENT_LABEL, attachment, FOCUS_LABEL, focusType, humorLabel, mapTypeLabel, mbtiFromFacets, pickRound, ROUND_SIZE,
   type Answer, type Closeness, type FriendSession, type Level,
@@ -17,12 +18,12 @@ import {
 
 type P = Partial<Record<FacetId, number>>;
 const lvl = (t: number, r: () => number): Level => Math.max(0, Math.min(3, Math.round((t / 100) * 3 + (r() - 0.5) * 1.1))) as Level;
-const selfOf = (p: P, seed: string, hidden = true) => { const r = seededRandom(hash32(seed)); return new Map(QUESTIONS.filter(q => hidden || q.friend).map(q => [q.id, { questionId: q.id, version: 1, level: lvl(p[q.facet] ?? 50, r) } as Answer])); };
+const selfOf = (p: P, seed: string, hidden = true) => { const r = seededRandom(hash32(seed)); return new Map(QUESTIONS.filter(q => hidden || q.friend).map(q => [q.id, { questionId: q.id, version: q.version, level: lvl(p[q.facet] ?? 50, r) } as Answer])); };
 function friends(n: number, rounds: number, truth: P, seed: string, closeness: Closeness = 2, prior: (FriendSession & { words: number[] })[] = []) {
   const out = [...prior];
   for (let i = 0; i < n; i++) {
     const r = seededRandom(hash32(`${seed}:${i}`)), id = `${seed}-${i}`, asked = new Set<string>(), answers: Answer[] = [];
-    for (let k = 0; k < rounds; k++) for (const q of pickRound({ asked, counts: answerCounts([...out, { id, closeness, answers }]), seed: id })) { asked.add(q.id); answers.push({ questionId: q.id, version: 1, level: lvl(truth[q.facet] ?? 50, r) }); }
+    for (let k = 0; k < rounds; k++) for (const q of pickRound({ asked, counts: answerCounts([...out, { id, closeness, answers }]), seed: id })) { asked.add(q.id); answers.push({ questionId: q.id, version: q.version, level: lvl(truth[q.facet] ?? 50, r) }); }
     out.push({ id, closeness, answers, words: [i % 40, (i + 7) % 40, (i + 13) % 40] });
   }
   return out;
@@ -69,15 +70,30 @@ describe("2.2 지도 유형(v4: L = 40 이하 · M은 H가 아닌 것으로 센�
   it("경계 40 · 41 · 59 · 60 · 20 · 21 · 79 · 80", () => {
     expect([A(40, 40), A(60, 40), A(40, 60), A(60, 60)]).toEqual(["안정형", "불안형", "회피형", "불안-회피형"]);
     expect([A(20, 21), A(80, 21), A(21, 80), A(79, 79)]).toEqual(["안정형", "불안형", "회피형", "불안-회피형"]);
-    expect([A(41, 41), A(41, 59), A(59, 41), A(59, 59)]).toEqual(["가운데", "가운데", "가운데", "가운데"]);
+    expect([A(41, 41), A(41, 59), A(59, 41), A(59, 59)]).toEqual(["균형", "균형", "균형", "균형"]);
     expect([A(40, 41), A(40, 59), A(41, 40), A(59, 40)]).toEqual(["안정형에 가까움", "안정형에 가까움", "안정형에 가까움", "안정형에 가까움"]);
     expect([A(60, 41), A(60, 59), A(41, 60), A(59, 60)]).toEqual(["불안형에 가까움", "불안형에 가까움", "회피형에 가까움", "회피형에 가까움"]);
     expect([F(60, 40), F(40, 60), F(60, 60), F(40, 40)]).toEqual(["공격형", "수비형", "전천후", "유유자적"]);
     expect([F(60, 41), F(59, 40), F(41, 60), F(40, 59)]).toEqual(["공격형에 가까움", "유유자적에 가까움", "수비형에 가까움", "유유자적에 가까움"]);
     expect(A(59.4, 60.4)).toBe("회피형에 가까움");
   });
-  it("거울(0~100): H/L 구간이 거울이라, 둘 다 M이 아니면 두 값을 100에서 뺀 유형은 칸이 거울(안정 ↔ 불안-회피, 불안 ↔ 회피) · 둘 다 M이면 둘 다 가운데", () => {
-    const flip: Record<string, string> = { 안정형: "불안-회피형", "불안-회피형": "안정형", 불안형: "회피형", 회피형: "불안형", 가운데: "가운데" };
+  it("「가운데」 → 「균형」(R6 21.13): 측정값 41~59를 「가운데」로 쓰는 곳 0 — 뱅크 문장(비유 「무대 한가운데」 · 「반가운데」만 남음) · 결과지 글", () => {
+    const left: string[] = [];
+    const walk = (o: unknown): void => {
+      if (Array.isArray(o)) o.forEach(walk);
+      else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) { if (k === "text" && typeof v === "string") { if (/가운데/.test(v)) left.push(v); } else walk(v); }
+    };
+    walk(BANK_C);
+    expect(left.length).toBeGreaterThan(0);
+    expect(left.filter(t => !/반가운데|무대 한가운데/.test(t))).toEqual([]);
+    const mid: P = Object.fromEntries(Object.keys(base).map(f => [f, 50]));
+    for (const [seed, mbti] of [["m1", "INFP"], ["m2", "ESTJ"], ["m3", null]] as const) {
+      const s = buildResultSheet({ seed, name: "민지", date: D, mbti, self: selfOf(mid, seed), selfWords: [0, 4, 26], sessions: friends(5, 5, mid, seed) });
+      expect(sheetToText(s).replace(/무대 한가운데|반가운데/g, "")).not.toMatch(/가운데/);
+    }
+  });
+  it("거울(0~100): H/L 구간이 거울이라, 둘 다 M이 아니면 두 값을 100에서 뺀 유형은 칸이 거울(안정 ↔ 불안-회피, 불안 ↔ 회피) · 둘 다 M이면 둘 다 균형", () => {
+    const flip: Record<string, string> = { 안정형: "불안-회피형", "불안-회피형": "안정형", 불안형: "회피형", 회피형: "불안형", 균형: "균형" };
     for (let x = 0; x <= 100; x += 1) for (const y of [0, 20, 21, 40, 41, 50, 59, 60, 79, 80, 100]) {
       const a = A(x, y), b = A(100 - x, 100 - y);
       if (a.endsWith("에 가까움")) continue; // 하나만 M: M은 H가 아닌 것으로 세므로(2.2) 거울이 아니다 — 설계 그대로.
@@ -106,6 +122,13 @@ describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
     const solo = make([]), w = make(friends(1, 1, seen, "a"));
     expect(solo.head.agreement).toBeNull(); expect(solo.next).toMatchObject({ top: true, left: 17 }); expect(solo.summary.words).toBeNull(); expect(solo.johari).toBeUndefined();
     expect(w.head.agreement).not.toBeNull(); expect(w.next?.top).toBe(false); expect(w.summary.words?.length).toBeGreaterThan(0); expect(w.johari).toBeDefined();
+  });
+  it("단어 칸(21.6): 같이 고른 단어 · 친구들만 고른 단어 · 나만 고른 단어 셋 — 아무도 안 고른 단어(아직 모르는 나) 칸 없음", () => {
+    const w = make(friends(3, 1, seen, "j"));
+    expect(Object.keys(w.johari!)).toEqual(["open", "blind", "hidden"]);
+    const t = sheetToText(w);
+    for (const k of ["같이 고른 단어", "친구들만 고른 단어", "나만 고른 단어"]) expect(t).toContain(k);
+    for (const k of ["아직 모르는 나", "열린 나", "나만 모르는 나"]) expect(t).not.toContain(k);
   });
   it("A 머리 작은 글자: 「내 답 100문항 · 친구 n명 반영」 · 날짜 · 호 · 발행일 없음(4.1)", () => {
     const s = make(friends(3, 1, seen, "h"));
@@ -158,12 +181,12 @@ describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
     expect(shut.length).toBeGreaterThan(0);
     for (const x of shut) { expect(x.friends).toBeNull(); for (const e of evidenceRows(x)) { expect(e.friends).toBeNull(); expect(heldText(e)).toBeNull(); } }
   });
-  it("리포트 배너(19.10): 다리 카드(상품 화면 링크)는 없고, 맨 아래 COMING SOON 한 장", () => {
+  it("리포트 배너(19.10 · R6 21.7): 다리 카드(상품 화면 링크)는 없고, 맨 아래 COMING SOON 한 장 — 이 결과까지 묶는다는 말과 여러 권이 곧 나온다는 말", () => {
     for (const s of [make([]), make(friends(5, 2, seen, "b"))]) {
       expect("bridge" in s).toBe(false);
       const text = sheetToText(s);
       expect(text).not.toMatch(/\/products|리포트 보기|이 결과를 풀어서/);
-      expect(text.split("\n").slice(-3)).toEqual([`■ COMING SOON — ${COMING_SOON.title}`, "  사주 · 자미두수 · MBTI · 타로 …", "  곧 열려요"]);
+      expect(text.split("\n").slice(-3)).toEqual([`■ COMING SOON — ${COMING_SOON.title}`, "  지금 본 결과(내가 본 나 · 남이 본 나)에 사주 · 자미두수 · MBTI를 더해 한 권으로 읽는 책", "  여러 권이 곧 나와요"]);
     }
   });
   it("친구 사실 줄도 3명 규칙(5장 v4): 그 면에 답한 친구가 1~2명이면 막대만(사실 줄 없음) · 3명부터 사실 줄 · 어기면 점검이 잡는다", () => {

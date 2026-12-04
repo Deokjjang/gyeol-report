@@ -24,13 +24,20 @@ export type GalaxyParams = {
 /** 팔레트 12색: OKLCH 밝기 0.80 · 진하기 0.09에서 색상만 30도씩(형광색 없음, 서로 튀지 않게). */
 export const PALETTE: readonly (readonly [number, number, number])[] = Array.from({ length: 12 }, (_, i) => oklchToRgb(0.8, 0.09, 15 + i * 30));
 export const paletteCss = (i: number, a = 1): string => { const [r, g, b] = PALETTE[((i % 12) + 12) % 12]; return `rgba(${r},${g},${b},${a})`; };
-/** 모양 비율(누적): 나선 38% · 막대나선 25% · 고리 13% · 타원 8.3%(12개 중 1개) · 불규칙 15.7%. */
+/**
+ * 모양 비율(누적): 나선 38% · 막대나선 25% · 고리 13% · 타원 8.3%(12개 중 1개) · 불규칙 15.7%.
+ * R6(21.2 h): 완성 은하(85)는 늘 은하로 읽히는 넷 중 하나 — 첫 굴림이 불규칙이면 같은 시드의 둘째 굴림으로 넷의 비율(38 : 25 : 13 : 8.3)대로 다시 고른다.
+ * 그래서 불규칙이 아니던 시드는 모양 · 색이 그대로다.
+ */
 const KIND_ROLL: readonly [GalaxyKind, number][] = [["spiral", 0.38], ["barred", 0.63], ["ring", 0.76], ["elliptical", 0.843], ["irregular", 1]];
+export const FINAL_KINDS: readonly GalaxyKind[] = ["spiral", "barred", "ring", "elliptical"];
 const WARM_RGB = [255, 246, 232] as const, GOLD_RGB = [255, 216, 160] as const, AMBER_RGB = [255, 196, 130] as const;
 
 export function galaxyParams(seed: number): GalaxyParams {
   const r = seededRandom(seed >>> 0), roll = r();
-  const kind = KIND_ROLL.find(([, at]) => roll < at)![0], color = Math.floor(r() * 12), ell = kind === "elliptical";
+  let kind = KIND_ROLL.find(([, at]) => roll < at)![0];
+  if (kind === "irregular") { const again = (hash32(`kind:${seed >>> 0}`) / 4294967296) * 0.843; kind = KIND_ROLL.find(([, at]) => again < at)![0]; }
+  const color = Math.floor(r() * 12), ell = kind === "elliptical";
   const arms = ell || kind === "irregular" ? 0 : kind === "ring" ? 1 : 2 + Math.floor(r() * 3);
   const wind = 0.25 + r() * 0.75, dust = (color + 3 + Math.floor(r() * 7)) % 12;
   // 기울기: cos가 0.4~1에서 고르게(무작위 방향에서 본 원반과 같은 분포, 너무 누운 것은 뺌).

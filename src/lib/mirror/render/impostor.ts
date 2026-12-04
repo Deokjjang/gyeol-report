@@ -83,7 +83,9 @@ export class Impostors {
     if (s && (s.seed !== seed || s.n !== n)) { s.seed = seed; s.n = n; s.pal = pal; s.baked = false; }
     if (s && !samePal(s.pal, pal)) { s.pal = pal; s.redo = true; }
     if (!s) {
-      const n = this.slots.size, page = Math.floor(n / this.perPage), index = n % this.perPage;
+      // 칸 번호(at)와 사다리 n은 다른 값이다 — R3b에서 n 매개변수를 더할 때 칸 번호를 n이라는 이름으로 남겨, 새 칸이 단계(n) 대신 칸 번호(0, 1, 2 …)로
+      // 구워졌다(R6 원인 표 증상 1 · 3 · 4: 하늘에서 1단계가 나선, 5단계가 점 구름). 같은 key를 다시 set할 때만 고쳐져 화면마다 · 새로고침마다 달랐다.
+      const at = this.slots.size, page = Math.floor(at / this.perPage), index = at % this.perPage;
       this.page(page).used = Math.max(this.page(page).used, index + 1);
       s = { key, seed, n, pal, redo: false, page, index, baked: false, pos: new this.THREE.Vector3(), radius, rot: 0, alpha: 0 };
       this.slots.set(key, s);

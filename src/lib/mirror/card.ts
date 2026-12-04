@@ -63,6 +63,11 @@ export function previewVersion(o: { state: CardState; line: string | null; showC
   return hash32(JSON.stringify(key)).toString(36);
 }
 export const previewPath = (handle: string, version: string): string => `/api/mirror/og/${handle}?v=${version}`;
+/** 카카오톡 공유 피드(21.5): 링크 미리보기(og)와 같은 제목 · 설명 · 그림(1200×630) + 「답하러 가기」 단추 — 둘 다 내 링크로. */
+export function kakaoFeed(o: { name: string; line: string | null; url: string; image: string }) {
+  const link = { mobileWebUrl: o.url, webUrl: o.url };
+  return { objectType: "feed" as const, content: { title: askTitle(o.name), description: shareDescription(o.line), imageUrl: o.image, imageWidth: 1200, imageHeight: 630, link }, buttons: [{ title: "답하러 가기", link }] };
+}
 
 /**
  * 공유 카드 글자 블록(REDESIGN-01 2장, 1080 폭 기준 px — 좌우 여백 72 · 아래 여백 96, 큰 글자는 단계마다 하나만). 카드는 「내 하늘」 사진(scene.ts shot) 위에 이것을 그린다.

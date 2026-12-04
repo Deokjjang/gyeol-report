@@ -1,7 +1,14 @@
 // 「남이 본 나」 v2 migration(실제 SQL, PGlite): 권한 · 아이디 규칙 · 시도 이력 · 친구 세션 · 개수 · 호 · 탈퇴(외부 호출 0).
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+import { NextRequest } from "next/server";
+import { handleProfile } from "../../../src/lib/account/profile";
+import type { AccountPort } from "../../../src/lib/account/handler";
+import { ACCOUNT_POLICY_VERSIONS } from "../../../src/lib/account/policy";
+import { mirrorRoutesEnabled } from "../../../src/lib/mirror/gate";
+import { mirrorCleanup, mirrorCleanupDue, mirrorWithdrawAlert, mirrorWithdrawDep } from "../../../src/lib/mirror/store";
 
 const MIGRATION = "supabase/migrations/20261127120000_mirror_core.sql";
 const A = "00000000-0000-4000-8000-00000000000a", B = "00000000-0000-4000-8000-00000000000b", C = "00000000-0000-4000-8000-00000000000c";
@@ -142,5 +149,70 @@ describe("mirror v2 migration", () => {
     expect(await save(C, "지우", "minji.k")).toEqual({ ok: false, code: "HANDLE_TAKEN" });
     expect(await save(C, "지우", "minji.new")).toEqual({ ok: false, code: "HANDLE_TAKEN" });
     expect(await one("select public.mirror_withdraw($1) r", [A])).toEqual({ ok: true, existed: false });
+  });
+});
+
+describe("탈퇴 정리(REDESIGN-01 20.4) — 실제 SQL", () => {
+  const D = "00000000-0000-4000-8000-00000000000d", ORIGIN = "https://www.gyeolreport.com";
+  const consents = Object.entries(ACCOUNT_POLICY_VERSIONS).map(([t, v]) => ({ consent_type: t as "terms", document_version: v, is_agreed: true, required: true, recorded_at: "2026-11-01T00:00:00Z" }));
+  const who = { id: D, displayName: "도윤", provider: "google" as const };
+  const port = { authorizationOrigin: ORIGIN, currentUser: async () => who, read: async () => ({ profile: who, consents }), start: async () => "", exchange: async () => true, logout: async () => true, consent: async () => true, finish: (r: Response) => r } as unknown as AccountPort;
+  const withdraw = (deps: object) => handleProfile(new NextRequest(`${ORIGIN}/auth/withdraw`, { method: "POST", body: JSON.stringify({ confirm: "탈퇴" }), headers: { origin: ORIGIN } }), "withdraw", port, {
+    ops: { call: async (a: string) => a === "withdraw" ? { ok: true, retainedOrders: 0, closedBooks: 0 } : { ok: true } }, audit: async e => { audits.push(e.detail ?? {}); return true; },
+    unlinkKakao: async () => "skipped", deleteUser: async () => true, ...deps,
+  });
+  const audits: Record<string, unknown>[] = [];
+  const TABLES = ["mirror_profiles where user_id", "mirror_attempts where user_id", "mirror_self_answers where user_id", "mirror_friend_sessions where owner_id", "mirror_snapshots where user_id", "mirror_report_issues where owner_id"];
+  const left = async () => { let n = 0; for (const t of TABLES) n += await one<number>(`select count(*)::int r from public.${t}=$1`, [D]); return n; };
+
+  it("공개 관문이 닫힌 배포 빌드에서도 탈퇴하면 mirror_withdraw를 불러 내 「남이 본 나」 행이 0", async () => {
+    expect(mirrorRoutesEnabled()).toBe(false); // 시험 = 배포 상수(관문 닫힘)
+    await asOwner(async () => { await db.exec(`insert into auth.users values ('${D}');`); });
+    expect(await save(D, "도윤", "doyoon")).toEqual({ ok: true });
+    await db.query("insert into public.mirror_self_answers(user_id,attempt_no,question_id,question_version,level) values ($1,1,'soc-1',1,3)", [D]);
+    await session(D, 2, "7");
+    expect(await left()).toBeGreaterThan(0);
+    const alerts: string[] = [];
+    const dep = mirrorWithdrawDep({ withdraw: async id => (await one<{ ok: boolean }>("select public.mirror_withdraw($1) r", [id])).ok }, async t => { alerts.push(t); });
+    const res = await withdraw(dep);
+    expect(res.status).toBe(200);
+    expect(await left()).toBe(0);
+    expect(alerts).toEqual([]);
+    expect(audits.at(-1)).toMatchObject({ mirror: "done" });
+  });
+  it("실패하면 한 번 더 부르고, 그래도 실패면 운영 알림(user id만 — 이름 · 아이디 없음) · 탈퇴는 그대로 끝난다", async () => {
+    let calls = 0; const alerts: string[] = [];
+    const res = await withdraw(mirrorWithdrawDep({ withdraw: async () => { calls++; return false; } }, async t => { alerts.push(t); }));
+    expect(res.status).toBe(200);
+    expect(calls).toBe(2);
+    expect(alerts).toEqual([mirrorWithdrawAlert(D)]);
+    expect(alerts[0]).toContain(D); expect(alerts[0]).not.toContain("도윤"); expect(alerts[0]).not.toContain("doyoon");
+    expect(audits.at(-1)).toMatchObject({ mirror: "failed" });
+    // 첫 번째만 실패(던짐)면 두 번째로 끝 · 알림 없음. 알림이 실패해도 탈퇴는 끝난다.
+    calls = 0; alerts.length = 0;
+    expect((await withdraw(mirrorWithdrawDep({ withdraw: async () => { if (++calls === 1) throw new Error("x"); return true; } }, async t => { alerts.push(t); }))).status).toBe(200);
+    expect([calls, alerts.length]).toEqual([2, 0]);
+    expect((await withdraw(mirrorWithdrawDep({ withdraw: async () => false }, async () => { throw new Error("telegram down"); }))).status).toBe(200);
+    // 저장소 설정이 없으면(로컬 검수 · 시험) 붙이지 않는다.
+    expect(mirrorWithdrawDep(null)).toEqual({});
+  });
+});
+
+describe("정기 정리(REDESIGN-01 20.5) — 실제 SQL", () => {
+  // mirrorCleanup이 쓰는 꼴(from → delete({count}) → lt)만 PGlite로 그대로 돌린다.
+  const pg = { from: (t: string) => ({ delete: () => ({ lt: async (c: string, v: string) => ({ error: null, count: (await db.query(`delete from public.${t} where ${c} < $1`, [v])).affectedRows ?? 0 }) }) }) };
+  it("하루 지난 폭주 제한 창 · 기한 지난 넘김 값만 지우고, 그 밖은 남긴다 · 하루 한 번(한국 04:00~04:04 실행분)", async () => {
+    const now = new Date("2026-12-05T19:00:30Z"), at = (ms: number) => new Date(now.getTime() + ms).toISOString(), key = (c: string) => `answer:dev:${c.repeat(32)}`;
+    await db.query("delete from public.mirror_rate_hits"); await db.query("delete from public.mirror_handoffs");
+    await db.query("insert into public.mirror_rate_hits(key,window_start,hits) values ($1,$2,3),($3,$4,1),($5,$6,2)", [key("1"), at(-2 * 86_400_000), key("2"), at(-86_400_000 - 1000), key("3"), at(-3_600_000)]);
+    await db.query("insert into public.mirror_handoffs(token_hash,device_hash,ip_key,next_path,expires_at) values ($1,$2,null,'/start',$3),($4,$2,null,'/start?next=%2Fproducts',$5)", ["a".repeat(64), "b".repeat(64), at(-60_000), "c".repeat(64), at(120_000)]);
+    expect(await mirrorCleanup(now, pg)).toEqual({ rateHits: 2, handoffs: 1 });
+    expect((await db.query<{ key: string }>("select key from public.mirror_rate_hits")).rows.map(r => r.key)).toEqual([key("3")]);
+    expect((await db.query<{ token_hash: string }>("select token_hash from public.mirror_handoffs")).rows.map(r => r.token_hash)).toEqual(["c".repeat(64)]);
+    expect(await mirrorCleanup(now, pg)).toEqual({ rateHits: 0, handoffs: 0 });
+    expect(await mirrorCleanup(now, null)).toBeNull(); // 저장소 설정 없음
+    expect(["2026-12-05T19:00:00Z", "2026-12-05T19:04:59Z", "2026-12-05T19:05:00Z", "2026-12-05T18:59:59Z", "2026-12-05T04:00:00Z"].map(t => mirrorCleanupDue(new Date(t)))).toEqual([true, true, false, false, false]);
+    expect(readFileSync("src/app/api/internal/ops-jobs/route.ts", "utf8")).toMatch(/mirrorCleanupDue\(new Date\(\)\) \? \(await mirrorCleanup\(\)\) \?\? "fail" : "not_due"/);
+    expect(readFileSync("vercel.json", "utf8")).toContain('{ "path": "/api/internal/ops-jobs", "schedule": "*/5 * * * *" }');
   });
 });
