@@ -4,6 +4,8 @@
  *   개발 서버(다른 창): PORT=3230 pnpm dev:v5
  *   무료 연습(가짜 스트림, 호출 0): pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/p3-pipeline.ts --mock --base http://localhost:3230 --out <폴더>
  *   실제(1회, 재시도 없음):         pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/p3-pipeline.ts --budget 1.20 --base http://localhost:3230 --out <폴더>
+ *   P3-7c(--p37c, 2026-12-04):     지침 v15(빌더 deps.paidGuide) · 첫 호출 생각 표시 summarized(deps.firstThinkingDisplay) · 주문 상한은 운영 기본값 계산 그대로(orderCostCap — ORDER_COST_CAP_USD를 넣지 않음).
+ *                                  실행 예산 상한 $1.66(덕짱 12-04 채팅 승인: 주문 상한 $1.65 + 반올림 $0.01). 끊는 자리 · 이어 쓰기(medium) · 발행 → 임시 보기 → 서재는 P3-6과 같다. 파일 이름 앞머리 p37c.
  * 안전:
  * - 로컬 가드(서버 · DB 주소 localhost). 이 과정의 SUPABASE 값은 `supabase status`에서만 — 운영 env를 읽지 않고, 토스 · 텔레그램 · OpenAI 등 운영 키 이름은 시작할 때 지운다.
  * - 토스 취소(refundNow) · 결론 알림(concluded) · 처리 봇(notify)은 주입으로 잡아 두기만 한다(밖으로 안 나감).
@@ -27,6 +29,8 @@ import { CHECKOUT_NOTICE_VERSION } from "../../src/lib/ops/orders/buyer";
 import { createOpsStores } from "../../src/lib/ops/store";
 import type { ConclusionNote } from "../../src/lib/ops/generation/alerts";
 import { PAID_V1_BINDING } from "../../src/lib/paid/flags";
+import { orderCostCap } from "../../src/lib/ops/generation/policy";
+import type { PaidGuide } from "../../src/lib/paid/prompt";
 import { readableText } from "../../src/lib/paid/check";
 import { paidPeopleOf } from "../../src/lib/paid/order/input";
 import { loadPaidV1Records } from "../../src/lib/paid/order/job";
@@ -47,9 +51,11 @@ import { mockManuscript } from "./run";
 const arg = (k: string) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
 const MOCK = process.argv.includes("--mock"), BASE = arg("--base") ?? "http://localhost:3230", OUT = arg("--out");
 const BUDGET = MOCK ? 0 : Number(arg("--budget"));
+const P37C = process.argv.includes("--p37c"), GUIDE: PaidGuide = P37C ? "v15" : "v13", DISPLAY = P37C ? "summarized" as const : undefined, BUDGET_MAX = P37C ? 1.66 : 1.2;
+const PREFIX = `${P37C ? "p37c" : "p36"}${MOCK ? "-mock" : ""}`;
 const CUT = "\n## 8.", MODEL = "claude-sonnet-5-5", SCOPE = "paid-v1";
 const CONT_MARK = "# 이어 쓰기(이 호출만";
-const stop = (why: string, extra: Record<string, unknown> = {}): never => { console.error(`중단: ${why}`); if (OUT) writeFileSync(join(OUT, `${MOCK ? "p36-mock" : "p36"}-stopped.json`), JSON.stringify({ why, ...extra }, null, 1)); process.exit(1); };
+const stop = (why: string, extra: Record<string, unknown> = {}): never => { console.error(`중단: ${why}`); if (OUT) writeFileSync(join(OUT, `${PREFIX}-stopped.json`), JSON.stringify({ why, ...extra }, null, 1)); process.exit(1); };
 const kstDate = (iso: string) => new Date(Date.parse(iso) + 9 * 3_600_000).toISOString().slice(0, 10);
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const rec = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === "object" && !Array.isArray(v);
@@ -58,13 +64,13 @@ const q = (s: string) => s.replace(/'/g, "''");
 async function main() {
   if (!OUT) stop("--out 폴더가 없습니다");
   mkdirSync(OUT!, { recursive: true });
-  if (!MOCK && !(BUDGET > 0 && BUDGET <= 1.2)) stop("--budget은 0보다 크고 1.20 이하(P3 답 2장 상한)");
+  if (!MOCK && !(BUDGET > 0 && BUDGET <= BUDGET_MAX)) stop(`--budget은 0보다 크고 ${BUDGET_MAX.toFixed(2)} 이하(${P37C ? "P3-7c · 덕짱 12-04 승인" : "P3 답 2장 상한"})`);
   assertLocal(BASE, "개발 서버");
   const s = localSupabase();
   // 운영 키 이름은 이 과정에서 지운다(외부로 나갈 길을 막음). Supabase 값은 로컬만.
   for (const k of Object.keys(process.env)) if (/TOSS|TELEGRAM|OPS_BOT|BOT_TOKEN|ANTHROPIC|OPENAI|LLM_|META_|KAKAO|SLACK|RESEND|SENTRY|CRON_SECRET|VERCEL|SUPABASE|OPS_MOCK|OPS_FORCE|ORDER_COST/.test(k)) delete process.env[k];
   Object.assign(process.env, { NODE_ENV: "development", SUPABASE_URL: s.API_URL, NEXT_PUBLIC_SUPABASE_URL: s.API_URL, SUPABASE_SERVICE_ROLE_KEY: s.SERVICE_ROLE_KEY, NEXT_PUBLIC_SUPABASE_ANON_KEY: s.ANON_KEY,
-    ...(MOCK ? {} : { ORDER_COST_CAP_USD: (Math.round((BUDGET - 0.01) * 100) / 100).toFixed(2) }) });
+    ...(MOCK || P37C ? {} : { ORDER_COST_CAP_USD: (Math.round((BUDGET - 0.01) * 100) / 100).toFixed(2) }) });
   const apiKey = MOCK ? null : readEnvFile().ANTHROPIC_API_KEY?.trim() || null;
   if (!MOCK && !apiKey) stop("ANTHROPIC_API_KEY가 .env.development.local에 없습니다");
 
@@ -92,18 +98,20 @@ async function main() {
   if (!records.self) stop(`측정 읽기 실패: ${records.loadError}`);
   const people = paidPeopleOf(payload, paidV1, { self: records.self! });
   const { k, version: kv } = writerKnowledge();
-  const pb = buildProductBook(people.spec, kstDate(policyAt), kv, new Map(k.ontology.dimensions.map(d => [d.id, d.domains as readonly string[]])), people.find);
+  const pb = buildProductBook(people.spec, kstDate(policyAt), kv, new Map(k.ontology.dimensions.map(d => [d.id, d.domains as readonly string[]])), people.find, GUIDE);
   const plan = pb.plan.map(p => ({ n: p.n, title: p.title }));
-  const firstKey = rawKey(MODEL, pb.input.system, pb.input.user, thinkingKey({ type: "adaptive", effort: "high" }));
-  const gate = MOCK ? null : budgetGate({ scope: SCOPE, run: `P3-6 ${at.toISOString().slice(0, 16)}`, runBudget: BUDGET, stage: "P3-6 배관 종합 P1 · 8장 앞 일부러 끊고 이어 쓰기", inner: async input => inner(input) });
+  const firstKey = rawKey(MODEL, pb.input.system, pb.input.user, thinkingKey({ type: "adaptive", effort: "high", ...(DISPLAY ? { display: DISPLAY } : {}) }));
+  const step = P37C ? "P3-7c" : "P3-6";
+  const gate = MOCK ? null : budgetGate({ scope: SCOPE, run: `${step} ${at.toISOString().slice(0, 16)}`, runBudget: BUDGET, stage: `${step} 배관 종합 P1${P37C ? " · v15 · summarized" : ""} · 8장 앞 일부러 끊고 이어 쓰기`, inner: async input => inner(input) });
   if (gate && (gate.cache.get(firstKey) || readLedger().calls.some(c => c.key === firstKey))) stop("같은 첫 호출 입력이 이미 있습니다(원문 저장소 · 원장) — 부르지 않음", { firstKey });
   const before = { scope: spent(readLedger(), SCOPE), b0: spent(readLedger(), "paid-v1-b0") };
-  console.log(`준비: 계정 ${seed.user} · 측정 ${snapId.slice(0, 8)} · 기준일 ${kstDate(policyAt)} · 장 ${plan.length} · 첫 키 ${firstKey.slice(0, 12)} · 결제 준비 ${timing.totalMs}ms(미리 검사 ${timing.precheckMs}ms)`);
-  if (!MOCK) console.log(`예산: 범위 ${SCOPE} 누적 $${before.scope.toFixed(4)} (+ b0 $${before.b0.toFixed(4)}) · 이번 실행 $${BUDGET} · 주문 상한 $${process.env.ORDER_COST_CAP_USD}`);
+  console.log(`준비: 계정 ${seed.user} · 측정 ${snapId.slice(0, 8)} · 기준일 ${kstDate(policyAt)} · 장 ${plan.length} · 지침 ${pb.input.version} · 교차 장 판정 ${pb.plan.find(p => p.id === "cross")?.judgements.join(",")} · 첫 키 ${firstKey.slice(0, 12)} · 결제 준비 ${timing.totalMs}ms(미리 검사 ${timing.precheckMs}ms)`);
+  if (!MOCK) console.log(`예산: 범위 ${SCOPE} 누적 $${before.scope.toFixed(4)} (+ b0 $${before.b0.toFixed(4)}) · 이번 실행 $${BUDGET} · 주문 상한 $${orderCostCap("saju_mbti_full")}${process.env.ORDER_COST_CAP_USD ? "(ORDER_COST_CAP_USD)" : "(운영 기본값 계산)"}`);
 
   // 4. 주문 → 구매자 기록 → 서재 묶기 → 결제 확정(같은 confirm RPC, 토스 승인 응답만 가짜 DONE — v5-paid-e2e와 같음)
   const store = createPaidReportReliabilityStore(process.env);
-  const paymentOrderId = `po_p36${MOCK ? "m" : ""}_${Date.now().toString(36)}`, providerOrderId = `p36_${randomUUID().slice(0, 12)}`;
+  const tagId = P37C ? "p37c" : "p36";
+  const paymentOrderId = `po_${tagId}${MOCK ? "m" : ""}_${Date.now().toString(36)}`, providerOrderId = `${tagId}_${randomUUID().slice(0, 12)}`;
   const created = await store.call("create_order", { paymentOrderId, providerOrderId, productType: "saju_mbti_full", provider: "toss", amount: REPORT_PRICE_KRW,
     inputSnapshot: { reportInputPayload: payload, bookGeneration: { version: PAID_V1_BINDING, evaluatedAt: policyAt }, paidV1 } });
   if (!created.ok) stop(`create_order 실패: ${created.code}`);
@@ -111,7 +119,7 @@ async function main() {
   const attached = await ops0.order.call("attach", { paymentOrderId, userId: seed.userId, name: "로컬 검수", email: DEV_EMAIL, phone: null, noticeVersion: CHECKOUT_NOTICE_VERSION });
   const bound = await createLibraryPort().bind({ orderId: paymentOrderId, buyerId: seed.userId, claimHash: null, ...purchaseMetadata(payload) });
   if (!bound) stop("서재 묶기 실패");
-  const confirmed = await confirmPaidReport({ orderId: providerOrderId, paymentKey: `p36-${randomUUID()}`, amount: REPORT_PRICE_KRW }, store,
+  const confirmed = await confirmPaidReport({ orderId: providerOrderId, paymentKey: `${tagId}-${randomUUID()}`, amount: REPORT_PRICE_KRW }, store,
     async input => ({ ok: true, confirm: { provider: "toss", paymentKeyReceived: true, orderId: input.orderId, amount: input.amount, status: "DONE", approvedAt: new Date().toISOString() } }));
   const reportId = String(confirmed.reportId ?? "");
   if (!confirmed.ok || !reportId) stop(`confirm 실패: ${confirmed.code}`);
@@ -125,12 +133,14 @@ async function main() {
   async function inner(input: StreamCompletionInput): Promise<StreamCompletionResult> {
     const r = await streamCompletion(input);
     const no = callLog.length + 1;
-    writeFileSync(join(OUT!, `p36-call-${no}.md`), r.text);
+    writeFileSync(join(OUT!, `${PREFIX}-call-${no}.md`), r.text);
+    if (r.thinkingText) writeFileSync(join(OUT!, `${PREFIX}-call-${no}-thinking.md`), r.thinkingText);
     const cut = !cutDone && r.observed?.stop === "stop_sequence";
-    callLog.push({ no, continuation: input.system.includes(CONT_MARK), finish: r.finishReason, error: r.error?.code ?? null, stop: r.observed?.stop ?? null, usage: r.usage, costUsd: r.costUsd, requestId: r.requestId, chars: r.text.length, maxTokens: input.maxOutputTokens, convertedToCut: cut });
+    callLog.push({ no, continuation: input.system.includes(CONT_MARK), finish: r.finishReason, error: r.error?.code ?? null, stop: r.observed?.stop ?? null, usage: r.usage, costUsd: r.costUsd, requestId: r.requestId, chars: r.text.length, maxTokens: input.maxOutputTokens,
+      thinking: input.thinking ?? null, thinkingTokens: r.observed?.thinkingTokens ?? null, firstTextMs: r.observed?.firstTextMs ?? null, totalMs: r.observed?.totalMs ?? null, blocks: r.observed?.blocks ?? null, thinkingChars: r.thinkingText?.length ?? 0, convertedToCut: cut });
     if (!cut) return r;
     cutDone = true;
-    return { ...r, finishReason: "error", error: { code: "stream_interrupted", message: "P3-6: stop_sequences로 8장 머리 앞에서 일부러 끊음" } };
+    return { ...r, finishReason: "error", error: { code: "stream_interrupted", message: `${step}: stop_sequences로 8장 머리 앞에서 일부러 끊음` } };
   }
   const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
     if (String(url).endsWith("/v1/messages") && typeof init?.body === "string") {
@@ -146,14 +156,14 @@ async function main() {
     let out = "";
     for (let p = 0; p < end; p += 400) { const d = t.slice(p, Math.min(end, p + 400)); out += d; i.onText?.(d); await sleep(0); }
     callLog.push({ no: callLog.length + 1, continuation: cont, mock: true, chars: out.length });
-    writeFileSync(join(OUT!, `p36-mock-call-${callLog.length}.md`), out);
+    writeFileSync(join(OUT!, `${PREFIX}-call-${callLog.length}.md`), out);
     return { text: out, finishReason: cont ? "complete" : "error", ...(cont ? {} : { error: { code: "stream_interrupted", message: "연습 끊김" } }), usage: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 }, costUsd: 0, requestId: null };
   };
   const inject = { paidV1: {
     ops: { generation: ops0.generation, raw: ops0.raw, order: ops0.order, audit: (e: Parameters<typeof ops0.audit>[0]) => ops0.audit(e), db: ops0.db,
       refundNow: async (id: string) => { seen.refunds.push(id); return null; }, concluded: async (c: ConclusionNote) => { seen.concluded.push(c); return null; } },
-    env: { openAiKey: null, deps: MOCK ? { stream: fake } : { stream: gate!.stream, cache: gate!.cache, fetchImpl, apiKey: apiKey! } },
-    notify: async (t: string) => { seen.notified.push(t); return true; }, codeSha: "p3-6-local" } } as never;
+    env: { openAiKey: null, deps: { ...(MOCK ? { stream: fake } : { stream: gate!.stream, cache: gate!.cache, fetchImpl, apiKey: apiKey! }), ...(P37C ? { paidGuide: GUIDE, firstThinkingDisplay: DISPLAY } : {}) } },
+    notify: async (t: string) => { seen.notified.push(t); return true; }, codeSha: P37C ? "p3-7c-local" : "p3-6-local" } } as never;
   const guard = { async call(action: string, d?: Record<string, unknown>) {
     const r = await store.call(action, d);
     if (action === "claim_job" && r.ok && rec(r.job) && r.job.order_id !== paymentOrderId) stop(`다른 주문 작업을 집었습니다(${String(r.job.order_id).slice(0, 16)}) — 멈춤`);
@@ -190,7 +200,7 @@ async function main() {
   let view: Record<string, unknown> = { error: "개발 서버에 닿지 않음" }, library: Record<string, unknown> = { error: "개발 서버에 닿지 않음" };
   try {
     const page = await fetch(`${BASE}/reports/${reportId}`, { headers: { cookie } }), html = await page.text();
-    writeFileSync(join(OUT!, `${MOCK ? "p36-mock" : "p36"}-view.html`), html);
+    writeFileSync(join(OUT!, `${PREFIX}-view.html`), html);
     const anon = await fetch(`${BASE}/reports/${reportId}`), anonHtml = await anon.text();
     const draft = snap?.draft as PaidV1Draft | undefined;
     view = { status: page.status, temp: html.includes('data-paid-view="temp"'), chapters: (html.match(/data-chapter="\d+"/g) ?? []).length, titlesShown: draft ? draft.chapters.filter(c => html.includes(c.title.replace(/&/g, "&amp;"))).length : 0,
@@ -220,12 +230,12 @@ async function main() {
       c23: flags.filter(f => f.id === "C23"), checkHard: (ev.check as { hard?: number } | undefined)?.hard ?? null, removed: ev.removed ?? null,
       calls: ev.calls ?? null, chars: draft.chapters.reduce((a, c) => a + c.text.length, 0),
     };
-    writeFileSync(join(OUT!, `${MOCK ? "p36-mock" : "p36"}-manuscript.md`), [`# ${draft.title}`, "", ...draft.chapters.flatMap(c => [`## ${c.n}. ${c.title}`, "", c.text.trim(), ""])].join("\n"));
+    writeFileSync(join(OUT!, `${PREFIX}-manuscript.md`), [`# ${draft.title}`, "", ...draft.chapters.flatMap(c => [`## ${c.n}. ${c.title}`, "", c.text.trim(), ""])].join("\n"));
   }
   const cost = MOCK ? null : { run: gate!.runSpent(), scopeAfter: spent(readLedger(), SCOPE), b0: spent(readLedger(), "paid-v1-b0"), refusals: gate!.refusals() };
-  const result = { mock: MOCK, at: at.toISOString(), base: BASE, account: seed.user, snapshotId: snapId, paymentOrderId, orderCode: attached.orderCode ?? null, reportId, prepareTiming: timing, firstKey,
+  const result = { mock: MOCK, step, guide: GUIDE, promptVersion: pb.input.version ?? null, display: DISPLAY ?? null, orderCap: orderCostCap("saju_mbti_full"), at: at.toISOString(), base: BASE, account: seed.user, snapshotId: snapId, paymentOrderId, orderCode: attached.orderCode ?? null, reportId, prepareTiming: timing, firstKey,
     plan, after1, after2, published: snap ? { status: read.status, productVersion: snap.productVersion, valid } : null, view, library, analysis, callLog, sent, seen, cost, before };
-  writeFileSync(join(OUT!, `${MOCK ? "p36-mock" : "p36"}-result.json`), JSON.stringify(result, null, 1));
+  writeFileSync(join(OUT!, `${PREFIX}-result.json`), JSON.stringify(result, null, 1));
   console.log(JSON.stringify({ r2, published: result.published, view, library: { status: library.status, found: library.found }, from: analysis.from, numbersOk: analysis.numbersOk, repeatedCount: analysis.repeatedCount, cost, alerts: seen.notified.length, refunds: seen.refunds.length }, null, 1));
   process.exit(r2.status === "COMPLETED" && valid?.ok ? 0 : 1);
 }

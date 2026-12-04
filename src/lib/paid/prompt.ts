@@ -145,10 +145,25 @@ export const PAID_WRITER_SYSTEM_V14 = `너는 결리포트 유료 리포트의 �
 # 출력
 마크다운만, 앞뒤 설명 없이. "## 1. …"부터 끝 장까지.`;
 
-export type PaidGuide = "v13" | "v14";
+/**
+ * v15(P3-7b 답 1장 1, 2026-12-04): v14에 v13의 두 줄을 되살린 판 — 나머지 16줄은 뺀 채로 둔다.
+ * - 문체 줄의 보완할 점 문장을 v13 그대로(「장마다 한 번까지」 — 7b에서 시선 장에 보완할 점이 몰렸다).
+ * - 독자 3인칭 · 1인칭 줄을 예문까지 v13 그대로, v13과 같은 자리(이름 줄 바로 뒤)에(7b C37 4곳).
+ * notes (다)(guideNote)는 v14와 같다. 교차 장 단독 판정 중복 빼기(edit.ts dedupeSolos)는 v15 계획에서만(products/books.ts).
+ */
+export const PAID_WRITER_PROMPT_VERSION_V15 = "paid-writer-v15";
+export const V14_FIX_SENTENCE = "보완할 점은 근거와 함께 예고 없이 바로 쓰고 따뜻하게 끝낸다.";
+export const V13_FIX_SENTENCE = "보완할 점은 근거와 함께 장마다 한 번까지, 예고 없이 바로 쓰고 따뜻하게 끝낸다.";
+export const V13_READER_LINE = "- 독자를 3인칭(「이 사람」「이분」「그」)이나 1인칭(「나」「내가」「나를」 — 따옴표 안 대사는 된다)으로 부르지 않는다. 예: 「이 사람은 계획부터 세워요」 · 「내 아이디어를」이 아니라 「당신은 계획부터 세워요」 · 「당신의 아이디어를」.";
+const NAME_LINE_HEAD = "- 이름은 늘 「{callName}님」으로 부른다";
+export const PAID_WRITER_SYSTEM_V15 = PAID_WRITER_SYSTEM_V14.split("\n").flatMap(l =>
+  l.includes(V14_FIX_SENTENCE) ? [l.replace(V14_FIX_SENTENCE, V13_FIX_SENTENCE)] : l.startsWith(NAME_LINE_HEAD) ? [l, V13_READER_LINE] : [l]).join("\n");
+
+export type PaidGuide = "v13" | "v14" | "v15";
 export const PAID_GUIDES: Readonly<Record<PaidGuide, { readonly version: string; readonly system: string }>> = {
   v13: { version: PAID_WRITER_PROMPT_VERSION, system: PAID_WRITER_SYSTEM },
   v14: { version: PAID_WRITER_PROMPT_VERSION_V14, system: PAID_WRITER_SYSTEM_V14 },
+  v15: { version: PAID_WRITER_PROMPT_VERSION_V15, system: PAID_WRITER_SYSTEM_V15 },
 };
 
 type WCard = Record<string, unknown>;
@@ -211,11 +226,11 @@ function consultJudgement(j: Judgement): WCard {
 }
 
 /**
- * P3-7a 답 2 (다)(2026-12-03): v14 판 작가 입력에서만 장 notes의 「첫 장면 장소: X — 다른 장의 장면 · 대사 · 비유 명사를 다시 쓰지 않는다.」를 「첫 장면 장소: X.」로 줄인다.
+ * P3-7a 답 2 (다)(2026-12-03): v14 · v15 판 작가 입력에서만 장 notes의 「첫 장면 장소: X — 다른 장의 장면 · 대사 · 비유 명사를 다시 쓰지 않는다.」를 「첫 장면 장소: X.」로 줄인다.
  * 계획(plan) · 여는 꼴 · 장소 배정은 그대로라 v13 입력 · 해시는 바뀌지 않는다.
  */
-export const guideNote = (note: string, guide: PaidGuide): string => (guide === "v14" && note.endsWith(SCENE_NO_REPEAT) ? `${note.slice(0, -SCENE_NO_REPEAT.length)}.` : note);
-export type WriterInput = { readonly system: string; readonly user: string; readonly hash: string; readonly payload: unknown; /** 지침 판(paid-writer-v13 · v14). 없으면 v13. */ readonly version?: string; /** F2로 뺀 문장(카드 · 칸 · 확실한 결 · 문장). */ readonly dropped: readonly { readonly where: string; readonly topic: string; readonly text: string }[] };
+export const guideNote = (note: string, guide: PaidGuide): string => (guide !== "v13" && note.endsWith(SCENE_NO_REPEAT) ? `${note.slice(0, -SCENE_NO_REPEAT.length)}.` : note);
+export type WriterInput = { readonly system: string; readonly user: string; readonly hash: string; readonly payload: unknown; /** 지침 판(paid-writer-v13 · v14 · v15). 없으면 v13. */ readonly version?: string; /** F2로 뺀 문장(카드 · 칸 · 확실한 결 · 문장). */ readonly dropped: readonly { readonly where: string; readonly topic: string; readonly text: string }[] };
 export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[], opts: { readonly useDraft: boolean; readonly addendum?: string; readonly extra?: Readonly<Record<string, unknown>>; /** 지침 판 — 기본 v13. */ readonly guide?: PaidGuide }): WriterInput {
   const guide = opts.guide ?? "v13";
   const cardById = new Map(m.cards.map(c => [c.id, c]));

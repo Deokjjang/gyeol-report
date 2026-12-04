@@ -29,7 +29,7 @@ import { bookMbti } from "./measure/mbti";
 import { paidPeopleOf, type PaidV1Input } from "./order/input";
 import { inputMbti } from "./people";
 import { buildProductBook, type ProductBook } from "./products/books";
-import { buildContinuationInput, PAID_CONTINUATION_VERSION, PAID_WRITER_PROMPT_VERSION, PAYLOAD_DIRECTIVES, type WriterInput } from "./prompt";
+import { buildContinuationInput, PAID_CONTINUATION_VERSION, PAID_WRITER_PROMPT_VERSION, PAYLOAD_DIRECTIVES, type PaidGuide, type WriterInput } from "./prompt";
 import { createPaidV1Snapshot, PAID_V1_DRAFT_VERSION, PAID_V1_PRODUCT_VERSION, type PaidV1Chapter, type PaidV1Draft, type PaidV1Evidence } from "./snapshot";
 import { firmContra, guidanceSources, inputChecks, type InputFlag } from "./textChecks";
 
@@ -72,7 +72,12 @@ export type PaidOrder = {
   readonly loadError?: string | null;
   readonly codeSha?: string | null;
 };
-export type PaidBuildArgs = { readonly payload: ReportInputPayload; readonly reportId: string; readonly policyAt: string; readonly sink: ChapterSink; readonly recover?: boolean; readonly deps?: V5BuildDeps; readonly prior?: PriorBooks; readonly order: PaidOrder };
+/**
+ * P3-7c(2026-12-04): 개발 배관 도구(tools/paid/p3-pipeline.ts)만 넘기는 칸 — 운영 감독은 넘기지 않으므로 운영은 지침 v13 · 생각 표시 없음 그대로.
+ * paidGuide: 작가 지침 판(첫 호출 · 이어 쓰기 같은 판). firstThinkingDisplay: 첫 호출만 생각 요약을 받는다(이어 쓰기는 CONTINUATION_THINKING 그대로).
+ */
+export type PaidBuildDeps = V5BuildDeps & { readonly paidGuide?: PaidGuide; readonly firstThinkingDisplay?: "summarized" };
+export type PaidBuildArgs = { readonly payload: ReportInputPayload; readonly reportId: string; readonly policyAt: string; readonly sink: ChapterSink; readonly recover?: boolean; readonly deps?: PaidBuildDeps; readonly prior?: PriorBooks; readonly order: PaidOrder };
 export type PaidBuilt = { snapshot: ProductPreviewSnapshot; meta: WriterMeta; run: WriterRun | null };
 
 export type RawChapter = { readonly n: number; readonly title: string; readonly text: string };
@@ -189,7 +194,7 @@ export async function buildPaidV1Snapshot(a: PaidBuildArgs): Promise<PaidBuilt> 
   const deps = a.deps ?? {};
   const now = deps.now ?? Date.now, started = now();
   const provider = "anthropic" as const, model = deps.model ?? SETTINGS.C4.model;
-  const thinking = { type: "adaptive" as const, effort: (SETTINGS.C4.effort ?? "high") as "high" };
+  const thinking: LlmThinkingSetting = { type: "adaptive", effort: (SETTINGS.C4.effort ?? "high") as "high", ...(deps.firstThinkingDisplay ? { display: deps.firstThinkingDisplay } : {}) };
   const product = a.payload.productKey as ProductPreviewProductType;
   const calls: CallLog[] = [], raws: RawEntry[] = [];
   const pseudo = (kind: CallKind, error: string, cls?: CallClass) => calls.push({ kind, provider, model, finish: "error", error, usage: ZERO, costUsd: 0, requestId: null, ms: 0, chars: 0, maxTokens: 0, ...(cls ? { cls } : {}) });
@@ -208,7 +213,7 @@ export async function buildPaidV1Snapshot(a: PaidBuildArgs): Promise<PaidBuilt> 
     const generatedAt = new Date(now()).toISOString();
     const evidence: PaidV1Evidence = { format: PAID_BOOK_FORMAT, productType: product, reportId: a.reportId, generatedAt, policyAt: a.policyAt, input: a.payload, paidV1: a.order.input,
       ...(x.pb ? evidenceOf(x.pb, a.order) : {}), calls: calls.map(c => { const { key, ...rest } = c; void key; return rest; }), ...x.evidence };
-    const meta: WriterMeta = { writer, promptVersion: PAID_WRITER_PROMPT_VERSION, knowledgeVersion: x.pb ? writerKnowledge().version : "", briefVersion: PAID_V1_PRODUCT_VERSION, briefHash: x.pb?.input.hash ?? "",
+    const meta: WriterMeta = { writer, promptVersion: x.pb?.input.version ?? PAID_WRITER_PROMPT_VERSION, knowledgeVersion: x.pb ? writerKnowledge().version : "", briefVersion: PAID_V1_PRODUCT_VERSION, briefHash: x.pb?.input.hash ?? "",
       tokens: { input: usage.inputTokens, cachedInput: usage.cachedInputTokens, output: usage.outputTokens }, costUsd, calls, durationMs: now() - started, chapters: x.chapters,
       safety: { deletions: Number((x.evidence?.removed as unknown[] | undefined)?.length ?? 0), byRule: {}, warnings: Number((x.evidence?.check as CheckResult | undefined)?.blocking ?? 0) }, recovered: false, raw: raws };
     const run: WriterRun = { drafts: new Map(), calls, stale, usage, costUsd, outputChars: calls.reduce((s, c) => s + c.chars, 0), writer, fallback: null, cover: null, raw: raws, capped,
@@ -229,7 +234,7 @@ export async function buildPaidV1Snapshot(a: PaidBuildArgs): Promise<PaidBuilt> 
   const { spec, find } = paidPeopleOf(a.payload, a.order.input, { self: a.order.self, partner: a.order.partner ?? null });
   const { k, version: kv } = writerKnowledge();
   const dims = new Map(k.ontology.dimensions.map(d => [d.id, d.domains as readonly string[]]));
-  const pb = buildProductBook(spec, kstDate(a.policyAt), kv, dims, find);
+  const pb = buildProductBook(spec, kstDate(a.policyAt), kv, dims, find, deps.paidGuide ?? "v13");
   const plan = pb.plan, last = plan.at(-1)?.n ?? 0;
 
   // 2. 작가 입력 검사(답 5) — 걸리면 부르지 않는다.
@@ -356,7 +361,7 @@ function evidenceOf(pb: ProductBook, order: PaidOrder): Record<string, unknown> 
     snapshot: order.self ? { id: order.self.id, schema: order.self.data.schema, data: order.self.data } : null,
     ...(order.partner ? { partnerSnapshot: { id: order.partner.id, schema: order.partner.data.schema, data: order.partner.data } } : {}),
     engines: { saju: { calendarVersion: m.saju.calculationVersion, pillars: m.saju.pillars }, ziwei: m.ziwei ? { calcVersion: m.ziwei.calcVersion, lifePalace: m.ziwei.lifePalace, fiveClass: m.ziwei.fiveClass } : null },
-    versions: { ...m.versions, crosswalk: CROSSWALK_VERSION, prompt: PAID_WRITER_PROMPT_VERSION, continuation: PAID_CONTINUATION_VERSION, code: order.codeSha ?? null },
+    versions: { ...m.versions, crosswalk: CROSSWALK_VERSION, prompt: pb.input.version ?? PAID_WRITER_PROMPT_VERSION, continuation: PAID_CONTINUATION_VERSION, code: order.codeSha ?? null },
     ...(m.partner ? { partner: { callName: m.partner.person.callName, gender: m.partner.person.gender, mbti: inputMbti(m.partner.person), measured: Boolean(m.partner.person.snapshot) } } : {}),
     cards: m.cards, judgements: m.judgements, plan: pb.plan, facts: pb.facts, ...(pb.input.dropped.length ? { dropped: pb.input.dropped } : {}),
     writer: { ...SETTINGS.C4, maxTokens: pb.maxTokens }, prompt: { inputHash: pb.input.hash, systemChars: pb.input.system.length, userChars: pb.input.user.length },

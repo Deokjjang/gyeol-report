@@ -133,11 +133,26 @@ export const COMPREHENSIVE_SPEC: BookSpec = {
   titles: { measure: "측정으로 본 나", myeongri: "명리로 본 나", ziwei: "자미두수로 본 나", mbti: "MBTI로 본 나", cross: "결이 겹치는 곳, 갈리는 곳" },
   consult: CONSULT_AREAS.map(area => ({ area, title: `${AREA_NAME[area]}: 강점 쓰는 법 · 보완할 점 · 이번 달 해 볼 것` })),
 };
-export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<string, readonly string[]>): ChapterPlan[] {
-  return planPersonBook(m, dimDomains, COMPREHENSIVE_SPEC);
+export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<string, readonly string[]>, o: PlanOptions = {}): ChapterPlan[] {
+  return planPersonBook(m, dimDomains, COMPREHENSIVE_SPEC, o);
+}
+/** 계획 선택 칸(지침 판이 고른다 — products/books.ts planOptionsOf). 비우면 v13 · v14 계획 그대로. */
+export type PlanOptions = { readonly soloDedupe?: boolean };
+/**
+ * P3-7b 답 2장(2026-12-04): 교차 장 단독 판정 가운데, 그 판정의 카드가 모두 교차 장의 다른 판정(일치 · 갈림 · 앞서 남긴 단독)에 이미 있으면 뺀다 —
+ * 같은 근거(예: P1 j13 명리 을축 · 비견 ⊂ j5 을축 · 천량)를 교차 장에서 두 번 쓰지 않게. 카드는 판정 렌즈 카드 그대로(judge.ts lenses[].cards). 빈자리는 채우지 않는다.
+ */
+export function dedupeSolos(others: readonly Judgement[], solos: readonly Judgement[]): { readonly kept: Judgement[]; readonly dropped: Judgement[] } {
+  const cardsOf = (j: Judgement) => j.lenses.flatMap(l => l.cards);
+  const kept: Judgement[] = [], dropped: Judgement[] = [];
+  for (const s of solos) {
+    const seen = new Set([...others, ...kept].flatMap(cardsOf)), cs = cardsOf(s);
+    (cs.length > 0 && cs.every(id => seen.has(id)) ? dropped : kept).push(s);
+  }
+  return { kept, dropped };
 }
 
-export function planPersonBook(m: PersonMaterial, dimDomains: ReadonlyMap<string, readonly string[]>, spec: BookSpec): ChapterPlan[] {
+export function planPersonBook(m: PersonMaterial, dimDomains: ReadonlyMap<string, readonly string[]>, spec: BookSpec, o: PlanOptions = {}): ChapterPlan[] {
   const contra = new Set(contraCards(m).map(x => x.card));
   const onlyExtra = new Set((spec.extra ?? []).filter(x => x.exclusive).flatMap(x => x.cards(m).map(c => c.id)));
   const byLens = (l: PaidCard["lens"]) => m.cards.filter(c => c.lens === l && !onlyExtra.has(c.id)).map(c => {
@@ -153,7 +168,8 @@ export function planPersonBook(m: PersonMaterial, dimDomains: ReadonlyMap<string
   const cross = [...m.judgements.filter(j => j.kind === "agree").sort(byRank).slice(0, AGREE_MAX), ...m.judgements.filter(j => j.kind === "split").sort(byRank).slice(0, SPLIT_MAX)];
   // 단독은 세기 순: 측정 |%−50|/50 · 태그 |값| · MBTI 글자 0.4(세기 없음).
   const soloStrength = (j: Judgement) => { const l = j.lenses[0]; return l.lens === "mbti" ? 0.4 : l.lens === "measureSelf" || l.lens === "measureOthers" ? Math.abs(l.value - 50) / 50 : Math.abs(l.value); };
-  const solos = m.judgements.filter(j => j.kind === "solo").sort((a, b) => soloStrength(b) - soloStrength(a) || a.id.localeCompare(b.id)).slice(0, SOLO_MAX);
+  const solos0 = m.judgements.filter(j => j.kind === "solo").sort((a, b) => soloStrength(b) - soloStrength(a) || a.id.localeCompare(b.id)).slice(0, SOLO_MAX);
+  const solos = o.soloDedupe ? dedupeSolos(cross, solos0).kept : solos0;
   const gaps = m.judgements.filter(j => j.kind === "gap");
   const top = m.judgements.filter(j => j.kind === "agree").sort((a, b) => b.groups - a.groups || b.lenses.length - a.lenses.length).slice(0, 3);
   const hasZiwei = Boolean(m.ziwei);

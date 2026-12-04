@@ -8,7 +8,7 @@ import { getTenGod } from "@/lib/saju/tenGods";
 import type { EarthlyBranch, HeavenlyStem } from "@/lib/saju/types";
 import { assemblePerson, type PersonMaterial } from "../assemble";
 import type { CardDraft, PaidCard } from "../cards/types";
-import { planPersonBook, type BookSpec, type ChapterPlan } from "../edit";
+import { planPersonBook, type BookSpec, type ChapterPlan, type PlanOptions } from "../edit";
 import type { FacetId } from "../measure/snapshot";
 import type { PaidPerson } from "../people";
 import { axisFor, groupStatusCard, mbtiSignalCard, palaceCard, TEN_GOD_KO } from "./common";
@@ -42,7 +42,7 @@ const CAREER_ADDENDUM = `
 - 직군 카드의 직업 이름은 「이 결과 맞는 일의 예」로만 쓴다. 「당신은 ○○가 되어야 한다」처럼 추천을 단정하지 않는다.
 - 관성 · 재성 · 식상 묶음 상태(있음 · 숨어 있음 · 없음)는 카드 이름 그대로 쓴다. 없음을 「일을 못 한다」「돈을 못 번다」로 쓰지 않는다.`;
 
-export function careerBook(person: PaidPerson, asOf: string, kv: string, dims: ReadonlyMap<string, readonly string[]>): ProductBook {
+export function careerBook(person: PaidPerson, asOf: string, kv: string, dims: ReadonlyMap<string, readonly string[]>, o: PlanOptions = {}): ProductBook {
   const m = assemblePerson(person, asOf, kv, {
     core: c => c.basis.family === "dayMaster" || c.basis.family === "dayPillar" || c.key.startsWith("dayun:") || CAREER_GODS.test(c.key) || /^(paid:)?tenGodBalance:(OFFICER|WEALTH|OUTPUT):/.test(c.key),
     myeongriPick: 7,
@@ -52,7 +52,7 @@ export function careerBook(person: PaidPerson, asOf: string, kv: string, dims: R
     selfFacets: CAREER_FACETS, maps: ["map:focus"],
     axis: axisFor(["work", "money", "study"], ["plan", "drive", "inq"], dims),
   });
-  return { product: "career_money_study", m, plan: planPersonBook(m, dims, CAREER_SPEC), addendum: CAREER_ADDENDUM, facts: [] };
+  return { product: "career_money_study", m, plan: planPersonBook(m, dims, CAREER_SPEC, o), addendum: CAREER_ADDENDUM, facts: [] };
 }
 
 // ── 연애 · 결혼 · 자녀 ─────────────────────────────────
@@ -96,7 +96,7 @@ const LOVE_ADDENDUM = `
 - 배우자 별은 남성 재성 · 여성 관성, 자녀 별은 여성 식상 · 남성 관성이다. 카드 이름의 상태(있음 · 숨어 있음 · 없음) 그대로 쓰고, 없음을 「연애 · 결혼 · 출산을 못 한다」로 쓰지 않는다. 인연이 오는 시기 · 결혼 시기 · 상대의 생김새를 말하지 않는다.
 - 끌림의 별(도화 · 홍염)은 매력의 결로만 쓰고 바람기 · 문란함으로 쓰지 않는다.`;
 
-export function loveBook(person: PaidPerson, asOf: string, kv: string, dims: ReadonlyMap<string, readonly string[]>): ProductBook {
+export function loveBook(person: PaidPerson, asOf: string, kv: string, dims: ReadonlyMap<string, readonly string[]>, o: PlanOptions = {}): ProductBook {
   const g = person.gender;
   const m = assemblePerson(person, asOf, kv, {
     core: c => c.basis.family === "dayMaster" || c.basis.family === "dayPillar" || c.key.startsWith("dayun:") || /^shinsal:(DOHWASAL|HONGYEOMSAL|TWELVE_NYEONSAL)$/.test(c.key) || c.key === `paid:tenGodBalance:${SPOUSE_GROUP(g)}:NONE`,
@@ -107,6 +107,6 @@ export function loveBook(person: PaidPerson, asOf: string, kv: string, dims: Rea
     selfFacets: LOVE_FACETS, maps: ["map:attachment"],
     axis: axisFor(["love", "marriage", "relationships"], ["soc", "emp", "emo", "trust"], dims),
   });
-  return { product: "love_marriage_child", m, plan: planPersonBook(m, dims, LOVE_SPEC), addendum: LOVE_ADDENDUM, facts: [] };
+  return { product: "love_marriage_child", m, plan: planPersonBook(m, dims, LOVE_SPEC, o), addendum: LOVE_ADDENDUM, facts: [] };
 }
 export const isP5Card = (c: PaidCard) => c.key.startsWith("p5:") || c.key.startsWith("zw:palace:") || /:(jobs|love)$/.test(c.key);

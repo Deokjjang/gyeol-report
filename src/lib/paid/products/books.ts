@@ -5,7 +5,7 @@
  */
 import type { CompatCategory } from "@/lib/compat/score";
 import { assemblePerson, type PersonMaterial } from "../assemble";
-import { planComprehensive, type ChapterPlan } from "../edit";
+import { planComprehensive, type ChapterPlan, type PlanOptions } from "../edit";
 import { findPerson, type PaidPerson } from "../people";
 import { buildWriterInput, type PaidGuide, type WriterInput } from "../prompt";
 import { resultSheet } from "../sheet";
@@ -33,15 +33,17 @@ export function parseProductSpec(s: string, find: FindPerson = findPerson): Prod
 }
 export const specSlug = (s: ProductSpec) => s.kind === "compat" ? `compat-${s.category}-${s.person}x${s.partner}-${s.receiver}` : s.kind === "annual" ? `annual-${s.person}-${s.year}` : `${s.kind}-${s.person}`;
 
-/** guide: 작가 지침 판(기본 v13 — v14는 P3 답 2 · 2장 B로 만들기만 했다). 지침 · 상품 덧붙임(세운 · 대운 UNIT_RULES)이 함께 바뀐다. 재료 · 계획은 같다. */
+/** P3-7b 답 2장: v15 계획만 교차 장 단독 판정 중복을 뺀다(edit.ts dedupeSolos). v13 · v14 계획 · 입력 · 해시는 그대로. */
+export const planOptionsOf = (guide: PaidGuide): PlanOptions => (guide === "v15" ? { soloDedupe: true } : {});
+/** guide: 작가 지침 판(기본 v13 — 운영 기본값). 지침 · 상품 덧붙임(세운 · 대운 UNIT_RULES)이 함께 바뀐다. 재료는 같고, 계획은 v15만 planOptionsOf대로 다르다. */
 export function buildProductBook(spec: ProductSpec, asOf: string, kv: string, dims: ReadonlyMap<string, readonly string[]>, find: FindPerson = findPerson, guide: PaidGuide = "v13"): ProductBook {
   const P = (id: string) => find(id)!;
   const base = { spec, slug: specSlug(spec), product: PRODUCT_KEY[spec.kind], maxTokens: MAX_TOKENS[spec.kind] };
-  const name = (id: string) => `${id} ${P(id).callName}`;
+  const name = (id: string) => `${id} ${P(id).callName}`, po = planOptionsOf(guide);
   switch (spec.kind) {
-    case "comprehensive": { const m = assemblePerson(P(spec.person), asOf, kv), plan = planComprehensive(m, dims); return { ...base, title: `종합 · ${name(spec.person)}`, m, plan, input: buildWriterInput(m, plan, { useDraft: false, guide }), sheet: resultSheet(m).markdown, facts: [] }; }
-    case "career": { const b = careerBook(P(spec.person), asOf, kv, dims); return { ...base, title: `커리어 · 돈 · 공부 · ${name(spec.person)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, guide, addendum: b.addendum }), sheet: resultSheet(b.m).markdown, facts: [] }; }
-    case "love": { const b = loveBook(P(spec.person), asOf, kv, dims); return { ...base, title: `연애 · 결혼 · 자녀 · ${name(spec.person)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, guide, addendum: b.addendum }), sheet: resultSheet(b.m).markdown, facts: [] }; }
+    case "comprehensive": { const m = assemblePerson(P(spec.person), asOf, kv), plan = planComprehensive(m, dims, po); return { ...base, title: `종합 · ${name(spec.person)}`, m, plan, input: buildWriterInput(m, plan, { useDraft: false, guide }), sheet: resultSheet(m).markdown, facts: [] }; }
+    case "career": { const b = careerBook(P(spec.person), asOf, kv, dims, po); return { ...base, title: `커리어 · 돈 · 공부 · ${name(spec.person)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, guide, addendum: b.addendum }), sheet: resultSheet(b.m).markdown, facts: [] }; }
+    case "love": { const b = loveBook(P(spec.person), asOf, kv, dims, po); return { ...base, title: `연애 · 결혼 · 자녀 · ${name(spec.person)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, guide, addendum: b.addendum }), sheet: resultSheet(b.m).markdown, facts: [] }; }
     case "compat": { const b = compatBook(P(spec.person), P(spec.partner!), spec.receiver!, spec.category!, asOf, kv), me = spec.receiver === "A" ? spec.person : spec.partner!, other = spec.receiver === "A" ? spec.partner! : spec.person;
       return { ...base, title: `궁합(${spec.category}) · 받는 사람 ${name(me)} · 상대 ${name(other)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, guide, addendum: b.addendum, extra: b.extra }), sheet: resultSheet(b.m).markdown, facts: b.facts, topicRank: b.topicRank }; }
     case "annual": { const b = annualBook(P(spec.person), spec.year!, asOf, kv, guide); return { ...base, title: `세운 ${spec.year} · ${name(spec.person)}`, m: b.m, plan: b.plan, input: buildWriterInput(b.m, b.plan, { useDraft: false, guide, addendum: b.addendum }), sheet: resultSheet(b.m).markdown, facts: b.facts }; }

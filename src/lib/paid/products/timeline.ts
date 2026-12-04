@@ -175,7 +175,7 @@ ${u === "달" ? `- 달 장은 소제목 둘로 쓴다: 본문 소제목 하나(�
 - notes에 「같은 십성」 줄이 있으면 그 십성 풀이는 앞 ${u}에서 이미 했다 — 그 줄의 문장 · 구절을 다시 쓰지 않고 이 ${u}의 원국 관계 · 영역 · 측정 결 중심으로 쓴다.
 - 자미 카드 lines(궁 뜻 × 사화 뜻)는 줄마다 한 문장씩 「그 궁 뜻 × 사화 뜻」으로 풀어 쓴다(사건 단정 없이). 궁 이름만 늘어놓거나 「스스로 대 보세요」「어느 자리에 해당하는지 짚어 보세요」처럼 해석을 독자에게 넘기지 않는다.${u === "해" ? `
 - 해 장에 brief가 붙은 대운 카드는 그 해가 속한 대운이다 — 이름 · 근거로만 부르고, 대운의 뜻은 대운 장에서 이미 썼으니 다시 풀지 않는다.` : ""}`;
-const unitRules = (u: "달" | "해", guide: PaidGuide) => (guide === "v14" ? UNIT_RULES_V14(u) : UNIT_RULES(u));
+const unitRules = (u: "달" | "해", guide: PaidGuide) => (guide === "v13" ? UNIT_RULES(u) : UNIT_RULES_V14(u));
 const UNIT_Q = (u: "달" | "해") => [`이 ${u}의 결은?(월주 · 간지 · 십성 · 날짜는 카드 그대로. 카드 lines의 원국 관계 · 영역 · 측정 결 · 대운 겹침으로 쓰고, 그림은 한 문장까지)`, `이 ${u}에 해 볼 것 한 가지는?(이 ${u}의 근거 — 원국 관계 · 영역 · 측정 결 · 십성 — 하나를 같은 절 안에서 이어 쓴다. 누구에게나 맞는 생활 팁 없이, 날짜 · 결과 약속 없이)`];
 const openersOf = (lines: readonly string[]) => [...(lines.some(l => l.startsWith("원국 관계:")) ? ["원국 관계부터"] : []), ...(lines.some(l => l.startsWith("측정 결:")) ? ["측정 결부터"] : []), "결론부터", "장면부터", ...(lines.some(l => l.startsWith("그림")) ? ["계절부터"] : [])];
 function periodScenes(tg: TenGod, layer: "annual" | "major"): Partial<Record<Area, { text: string }[]>> {
