@@ -1,4 +1,4 @@
-import { consentLayoutMatchesBuyer, createCheckoutConsentEvidence, type CheckoutConsentEvidence } from "../../../../lib/payment/checkoutConsent";
+import { consentLayoutMatchesBuyer, createCheckoutConsentEvidence, getCheckoutAgeGateStatus, type CheckoutConsentEvidence } from "../../../../lib/payment/checkoutConsent";
 import { createAnnualCommerceAcceptance } from "../../../../lib/payment/annualPurchasePolicy";
 import { normalizeReportInputPayload } from "../../../../lib/report-generation/reportInputAdapter";
 import { birthTimeUncertaintyNotice } from "../../../../lib/saju/birthTimeUncertaintyNotice";
@@ -11,6 +11,7 @@ import { bookExperiencePublicEnabled } from "../../../../lib/book/publicGate";
 import { productOnSale, SALES_CLOSED_CODE, SALES_CLOSED_MESSAGE, SALES_PAUSED_CODE } from "../../../../lib/ops/config";
 import { salesPauseNotice } from "../../../../lib/ops/salesPause";
 import { isPaidV1Product, PAID_V1_BINDING } from "../../../../lib/paid/flags";
+import { PAID_LUNAR_INVALID_MESSAGE, solarPayloadOf } from "../../../../lib/paid/order/calendar";
 
 import type { PaymentCheckoutSessionDraft } from "../../../../lib/payment/paymentCheckoutSessionTypes";
 import { preparePaymentCheckoutSession } from "../../../../lib/payment/paymentCheckoutSessionBoundary";
@@ -396,9 +397,12 @@ export async function POST(request: Request): Promise<NextResponse> {
   // P3-4: paid v1 상품(코드 상수 PAID_V1_PRODUCTS — 지금 빈 배열이라 운영에서는 늘 false)만 아래 paid 갈래를 지난다.
   const paidV1Product = isPaidV1Product(String(json.productType ?? defaultProductType));
   const paidClaim = paidV1Product && isJsonObject(json.paid) ? json.paid : null;
+  // P-4c(P-4b 답 1장 4): paid는 json.paid.calendars로 양력으로 바꾼 날짜를 앞쪽 검사(아래 normalizeReportInputPayload · 나이)에 쓴다. 주문에는 입력 그대로(음력 날짜) 저장한다.
+  const solarView = paidClaim ? solarPayloadOf(inputSnapshot.reportInputPayload, paidClaim) : null;
+  if (solarView && !solarView.ok) return createErrorResponse("PAID_LUNAR_DATE_INVALID" as CheckoutPrepareRouteErrorCode, PAID_LUNAR_INVALID_MESSAGE, 400);
   // Production must reject unfulfillable inputs before any payment is launched.
   {
-    const normalized = normalizeReportInputPayload(inputSnapshot.reportInputPayload, { now: () => acceptedAt });
+    const normalized = normalizeReportInputPayload(solarView?.ok ? solarView.payload : inputSnapshot.reportInputPayload, { now: () => acceptedAt });
     if (!normalized.ok || normalized.value.productKey !== (json.productType ?? defaultProductType)) {
       const message = !normalized.ok && normalized.birthTimeContext
         ? birthTimeUncertaintyNotice(normalized.birthTimeContext)?.message ?? "출생시간 범위에 따라 원국이 달라집니다. 시간을 더 구체적으로 확인해 주세요."
@@ -406,8 +410,12 @@ export async function POST(request: Request): Promise<NextResponse> {
       return createErrorResponse("PAYMENT_CHECKOUT_INVALID_REQUEST", message, 400);
     }
     // Age follows the existing UI's purchaser basis: person / compatibility person A.
-    // P3 답 6(paid v1만): 받는 사람(구매자) 기준 — 궁합에서 받는 사람이 B면 B의 생년월일. 만 19세는 paid 입력 검사가 다시 센다.
-    const birthDate = normalized.value.kind === "compatibility" ? (paidClaim?.receiver === "B" ? normalized.value.personB.birthDate : normalized.value.personA.birthDate) : normalized.value.person.birthDate;
+    // P-4c(P-4b 답 2장 a): paid도 결제하는 사람 = A(양력으로 바꾼 날) 기준. paid 상품은 만 19세 미만이면 여기서 막는다(법정대리인 길 없음 — 입력 검사가 결제일로 다시 센다).
+    const birthDate = normalized.value.kind === "compatibility" ? normalized.value.personA.birthDate : normalized.value.person.birthDate;
+    if (paidV1Product && getCheckoutAgeGateStatus(birthDate, acceptedAt) !== "adult") {
+      const { PAID_INPUT_MESSAGES } = await import("../../../../lib/paid/order/input");
+      return createErrorResponse("PAID_ADULT_ONLY" as CheckoutPrepareRouteErrorCode, PAID_INPUT_MESSAGES.PAID_ADULT_ONLY, 400);
+    }
     const consentEvidence = createCheckoutConsentEvidence(json.consent, birthDate, acceptedAt);
     if (!consentEvidence) return createErrorResponse("PAYMENT_CHECKOUT_INVALID_REQUEST", "필수 항목을 확인해 주세요.", 400);
     inputSnapshot.consentEvidence = consentEvidence;

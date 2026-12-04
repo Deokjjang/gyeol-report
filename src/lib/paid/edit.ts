@@ -55,6 +55,7 @@ export const judgementConsultLimit = (chs: readonly { readonly g1Max?: number }[
 /**
  * P-4b(P-4a 답 1장 2, 2026-12-04): G1을 풀어도 카드가 G1_THIN_CARDS보다 적은 컨설팅 장에서만 카드 한도(CARD_CONSULT_MAX 2곳)를 CARD_CONSULT_MAX_THIN(3)으로 푼다 — G1 풀기와 같은 방식(v16 계획만).
  * 카드 한 장이 놓여도 되는 컨설팅 장 수 = 그 카드가 놓인 장 가운데 푼 장(cardMax)이 있으면 3, 아니면 2. 책 전체(렌즈 장 1곳 + 컨설팅)는 그보다 1 많다. 계획과 검사(check.ts C11)가 이 함수를 쓴다.
+ * P-4c(P-4b 답 1장 2): 푼 장은 카드가 G1_THIN_CARDS(2)장이 될 때까지만 채운다(빈자리 하나) — 앞 단계 카드는 그대로, 더하는 카드는 그 장 장면이 많고 덜 겹치는 것부터.
  */
 export const CARD_CONSULT_MAX_THIN = 3;
 export const cardConsultLimit = (chs: readonly { readonly cardMax?: number }[]): number => Math.max(CARD_CONSULT_MAX, ...chs.map(c => c.cardMax ?? 0));
@@ -157,7 +158,7 @@ export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<str
  * 계획 선택 칸(지침 판이 고른다 — products/books.ts planOptionsOf). 비우면 v13 · v14 계획 그대로.
  * - soloDedupe: 교차 장 단독 판정 중복 빼기. "7c" = P3-7c 규칙(v15 기록 — 교차 장 다른 판정 카드와만, MBTI 카드 포함), "lens" = P3-8 규칙(v16 — ① MBTI 렌즈 카드 빼기 ② 시선 장 카드까지 비교).
  * - g1Relax: 카드가 G1_THIN_CARDS보다 적은 컨설팅 장에서만 G1 2곳 → 3곳(v16).
- * - cardRelax: 그래도 카드가 G1_THIN_CARDS보다 적은 컨설팅 장에서만 카드 한도 2곳 → 3곳(v16, P-4a 답 1장 2).
+ * - cardRelax: 그래도 카드가 G1_THIN_CARDS보다 적은 컨설팅 장에서만 카드 한도 2곳 → 3곳(v16, P-4a 답 1장 2). 그 장은 2장까지만 채운다(P-4c, P-4b 답 1장 2).
  */
 export type PlanOptions = { readonly soloDedupe?: "7c" | "lens"; readonly g1Relax?: boolean; readonly cardRelax?: boolean };
 /**
@@ -231,10 +232,13 @@ export function planPersonBook(m: PersonMaterial, dimDomains: ReadonlyMap<string
   for (const cs of spec.consult) {
     const area = cs.area;
     // 이 장 카드 고르기(G1 상한 max · 카드 한도 cardMax) — 고른 뒤에만 used · reach에 반영한다(P-4a: 카드가 모자라면 G1 3으로, P-4b: 그래도 모자라면 카드 한도 3으로 한 번 더 고른다).
-    const pick = (max: number, cardMax = CARD_CONSULT_MAX) => {
-      const parts: PartRef[] = [], use = new Map(used), rc = new Map([...reach].map(([id, a]) => [id, new Set(a)]));
-      for (const c of ranked) {
-        if (parts.length >= CONSULT_PARTS_MAX) break;
+    // P-4c(P-4b 답 1장 2): 카드 한도를 푼 고르기는 앞 단계 카드(from)에 이어서, 카드가 G1_THIN_CARDS(2)장이 될 때까지만(limit) 채운다 — 고르는 차례는 thinOrder.
+    type Picked = { parts: PartRef[]; use: Map<string, number>; rc: Map<string, Set<Area>> };
+    const pick = (max: number, cardMax = CARD_CONSULT_MAX, from?: Picked, order: readonly PaidCard[] = ranked, limit = CONSULT_PARTS_MAX): Picked => {
+      const parts: PartRef[] = [...(from?.parts ?? [])], use = new Map(from?.use ?? used), rc = new Map([...(from?.rc ?? reach)].map(([id, a]) => [id, new Set(a)]));
+      for (const c of order) {
+        if (parts.length >= limit) break;
+        if (parts.some(p => p.card === c.id)) continue;
         if (!(c.scenes[area]?.length) || (use.get(c.id) ?? 0) >= cardMax || contra.has(c.id) || extraCards.has(c.id)) continue;
         const os = owners.get(c.id) ?? [];
         if (os.some(j => !rc.get(j.id)!.has(area) && rc.get(j.id)!.size >= max)) continue;
@@ -246,7 +250,12 @@ export function planPersonBook(m: PersonMaterial, dimDomains: ReadonlyMap<string
     // 푸는 차례: G1(2곳 → 3곳) → 카드 한도(2곳 → 3곳). 앞 단계가 카드를 늘렸을 때만 그 단계를 쓰고 표시한다(늘리지 못한 풀기는 표시하지 않는다).
     const strict = pick(JUDGEMENT_CONSULT_MAX), loose = o.g1Relax && strict.parts.length < G1_THIN_CARDS ? pick(JUDGEMENT_CONSULT_MAX_THIN) : null;
     const r1 = loose && loose.parts.length > strict.parts.length ? loose : strict, g1 = r1 === loose;
-    const wide = o.cardRelax && r1.parts.length < G1_THIN_CARDS ? pick(g1 ? JUDGEMENT_CONSULT_MAX_THIN : JUDGEMENT_CONSULT_MAX, CARD_CONSULT_MAX_THIN) : null;
+    // P-4c(P-4b 답 1장 2): 빈자리 하나만 — 앞 단계 카드는 그대로 두고 2장까지. 고르는 차례 = 이 장 장면이 많은 카드(그 영역 장면 수) → 덜 겹치는 카드(이미 놓인 컨설팅 장 수 + 그 카드를 근거로 쓰는 판정 수) → 두드러진 순서.
+    const thinOrder = (u: ReadonlyMap<string, number>) => {
+      const overlap = (c: PaidCard) => (u.get(c.id) ?? 0) + shown.filter(j => j.lenses.some(l => l.cards.includes(c.id))).length;
+      return ranked.map((c, i) => ({ c, i, s: c.scenes[area]?.length ?? 0, o: overlap(c) })).sort((a, b) => b.s - a.s || a.o - b.o || a.i - b.i).map(x => x.c);
+    };
+    const wide = o.cardRelax && r1.parts.length < G1_THIN_CARDS ? pick(g1 ? JUDGEMENT_CONSULT_MAX_THIN : JUDGEMENT_CONSULT_MAX, CARD_CONSULT_MAX_THIN, r1, thinOrder(r1.use), G1_THIN_CARDS) : null;
     const r = wide && wide.parts.length > r1.parts.length ? wide : r1;
     for (const [id, x] of r.use) used.set(id, x);
     for (const [id, a] of r.rc) reach.set(id, a);

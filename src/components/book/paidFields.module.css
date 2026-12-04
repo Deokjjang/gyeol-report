@@ -5,6 +5,15 @@
 .place .abroad select[size] { height: auto; padding: 4px 0; }
 .place .abroad select[size] option { padding: 6px 0; }
 .place .hint, .hint.hint { display: block; margin-top: 8px; font-size: 12px; line-height: 1.6; font-weight: 400; color: var(--muted, #666); word-break: keep-all; overflow-wrap: anywhere; }
-.gate.gate { margin: 0; padding: 0; font-size: 15px; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
+.gate.gate { margin: 0 0 24px; padding: 0; font-size: 15px; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
 .gate.gate p { margin: 0 0 4px; }
 .mbtiNote.mbtiNote { display: block; margin-top: 8px; font-size: 12px; line-height: 1.6; font-weight: 400; color: var(--muted, #666); word-break: keep-all; overflow-wrap: anywhere; }
+/* P-4c: A(나) 제목 아래 한 줄 · 음력 연 · 월 · 일 고르기(세 칸 한 줄). */
+.self.self { margin: -6px 0 0; font-size: 13px; line-height: 1.6; color: var(--muted, #666); word-break: keep-all; overflow-wrap: anywhere; }
+.lunar .ymd { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 0 14px; min-width: 0; }
+.lunar .ymd select { min-width: 0; }
+/* P-4c 주문서(paid): 사람 줄은 한 크기(값 dl의 마지막 줄 크게 규칙을 받지 않는다) · 만 19세 미만 막는 말(결제 단추 자리). */
+.people.people div { align-items: flex-start; }
+.people.people div:last-child { padding-top: 5px; margin-top: 0; border-top: 0; }
+.people.people dd, .people.people div:last-child dd { font-size: 13px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.adultBlock.adultBlock { margin: 18px 0 8px; padding: 14px 0; border-top: 1px solid var(--rule, #111); border-bottom: 1px solid var(--rule, #111); font-size: 15px; font-weight: 600; line-height: 1.6; text-align: center; }

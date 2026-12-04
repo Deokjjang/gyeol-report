@@ -6,6 +6,8 @@
  * - 한 줄 소개 6개 · 시간 줄은 설계 · 검수 창이 정한 글 그대로.
  * - 목차 안내 줄은 상품마다 — 계획에서 뽑은 「장이 바뀌는 까닭」(intro-toc.json varies)으로만 문장을 만든다. 까닭이 없으면(세운) 머리를 「목차」로 두고 안내 줄을 달지 않는다.
  * - 궁합: 목차 머리에 「(연인 예)」(대표 인물이 연애 궁합), 관계 줄 하나(관계를 고르면 장면이 바뀜 — varies relation).
+ * P-4c(P-4b 답 1장 7): 안내 줄은 까닭을 쉼표로 잇고, 궁합 까닭 말은 「상대도 측정했는지」 · 「두 사람 결과」(「결」을 쓰지 않는다) —
+ *   「대표 목차예요. 태어난 시간, 상대도 측정했는지, 두 사람 결과에 따라 장이 조금 달라져요.」
  */
 import TOC from "@/data/paid/intro-toc.json";
 import { formatKrw, majorHalfPriceKrw, reportPriceKrw } from "@/lib/payment/reportProductCatalog";
@@ -24,15 +26,15 @@ export const INTRO_LINES: Readonly<Record<string, string>> = {
 };
 /** 장이 바뀌는 까닭 → 안내 줄 말(products/introToc.ts INTRO_FACTORS). relation은 따로 한 줄(INTRO_RELATION_LINE). */
 export const INTRO_FACTOR_KO: Readonly<Record<string, string>> = {
-  time: "태어난 시간", friends: "친구 답", mbti: "MBTI", place: "태어난 곳", people: "사람마다의 결", partnerMeasure: "상대의 측정", pair: "두 사람의 결",
+  time: "태어난 시간", friends: "친구 답", mbti: "MBTI", place: "태어난 곳", people: "사람마다의 결", partnerMeasure: "상대도 측정했는지", pair: "두 사람 결과",
 };
 export const INTRO_RELATION_LINE = "관계를 고르면 그 관계의 장면으로 바뀌어요.";
 /** 궁합 대표 목차 머리의 예(대표 인물 compat-love — introToc.ts INTRO_FROM). */
 export const INTRO_TOC_EXAMPLE: Readonly<Record<string, string>> = { saju_mbti_compatibility: "연인" };
-/** 안내 줄: 까닭(relation 뺀)이 있으면 「대표 목차예요. ○ · ○에 따라 장이 조금 달라져요.」, 없으면 null. */
+/** 안내 줄: 까닭(relation 뺀)이 있으면 「대표 목차예요. ○, ○에 따라 장이 조금 달라져요.」, 없으면 null. */
 export function introTocNote(varies: readonly string[]): string | null {
   const ws = varies.filter(v => v !== "relation").map(v => INTRO_FACTOR_KO[v] ?? v);
-  return ws.length ? `대표 목차예요. ${ws.join(" · ")}에 따라 장이 조금 달라져요.` : null;
+  return ws.length ? `대표 목차예요. ${ws.join(", ")}에 따라 장이 조금 달라져요.` : null;
 }
 export type PaidIntroView = {
   readonly line: string; readonly price: string; readonly tocLabel: string; readonly toc: readonly string[];

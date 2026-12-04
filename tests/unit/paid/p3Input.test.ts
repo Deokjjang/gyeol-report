@@ -39,8 +39,11 @@ describe("P3-2 normalizePaidV1Input", () => {
     expect(r.value.partner).toBeUndefined();
     const la = await norm(single(), claim({ places: { A: { kind: "abroad", id: 5368361, lat: 1, lon: 2 } } }));
     expect(la.ok && la.value.places.A).toEqual({ kind: "abroad", id: 5368361, country: "US", name: "엘에이", lat: 34.0522, lon: -118.2437, zone: "America/Los_Angeles" });
-    const unk = await norm(single({ ...yuna, mbtiType: "" }), claim({ places: { A: { kind: "unknown" } }, calendars: { A: { calendar: "lunar", leapMonth: true } } }));
+    // P-4c: 윤달은 그해에 있어야 한다(1998 윤5월 있음 · 1999 윤3월 없음 → 화면과 같은 말로 거절).
+    const unk = await norm(single({ ...yuna, birthDate: "1998-05-14", mbtiType: "" }), claim({ places: { A: { kind: "unknown" } }, calendars: { A: { calendar: "lunar", leapMonth: true } } }));
     expect(unk.ok && [unk.value.places.A, unk.value.calendars.A, unk.value.mbtiSource]).toEqual([{ kind: "unknown" }, { calendar: "lunar", leapMonth: true }, "computed"]);
+    const noLeap = await norm(single({ ...yuna, mbtiType: "" }), claim({ places: { A: { kind: "unknown" } }, calendars: { A: { calendar: "lunar", leapMonth: true } } }));
+    expect(noLeap).toMatchObject({ ok: false, code: "PAID_LUNAR_DATE_INVALID" });
   });
   it("거절: 손님 · 측정 없음 · 표 밖 출생지 · 1930~2050 밖 · 표에 없는 시진 · 성별 없음 · 형식(대략 시각은 P3 답 2 · 1장 3부터 받는다)", async () => {
     const code = async (p: Promise<{ ok: boolean; code?: string }>) => { const r = await p; return r.ok ? "ok" : r.code; };
@@ -57,15 +60,16 @@ describe("P3-2 normalizePaidV1Input", () => {
     expect(await code(norm(single(), "x"))).toBe("PAID_INPUT_INVALID");
     expect(await code(norm(single(), claim({ calendars: { A: { calendar: "julian" } } })))).toBe("PAID_INPUT_INVALID");
   });
-  it("만 19세(P3 답 6): 받는 사람 기준으로 서버가 다시 센다 — 생일 전날 18세 거절 · 생일 당일 통과 · 화면 확인 없으면 거절", async () => {
+  it("만 19세(P-4b 답 2장 a — P3 답 6 고침): 결제하는 사람(A) 기준으로 서버가 다시 센다 — 생일 전날 18세 거절 · 생일 당일 통과 · 화면 확인 없으면 거절", async () => {
     const code = async (p: Promise<{ ok: boolean; code?: string }>) => { const r = await p; return r.ok ? "ok" : r.code; };
     expect(await code(norm(single({ ...yuna, birthDate: "2007-12-05" })))).toBe("PAID_ADULT_ONLY"); // KST 12-04 기준 18세
     expect(await code(norm(single({ ...yuna, birthDate: "2007-12-04" })))).toBe("ok");
     expect(await code(norm(single(), claim({ adult19: false })))).toBe("PAID_ADULT_CONFIRM_REQUIRED");
-    // 궁합: 받는 사람(자녀 B)이 미성년이면 부모(A)가 성인이어도 거절, 받는 사람이 부모(A)면 자녀 나이는 묻지 않는다.
+    // 궁합: A(결제하는 사람)만 센다 — A 성인 + 미성년 B는 받는 사람이 누구든 통과, A 미성년이면 B를 받는 사람으로 골라도 거절.
     const kid = { ...yuna, birthDate: "2010-01-01" }, c2 = (receiver: string) => claim({ places: { A: SEOUL, B: SEOUL }, calendars: { A: { calendar: "solar" }, B: { calendar: "solar" } }, receiver });
-    expect(await code(norm(compat(mikyung, kid), c2("B")))).toBe("PAID_ADULT_ONLY");
+    expect(await code(norm(compat(mikyung, kid), c2("B")))).toBe("ok");
     expect(await code(norm(compat(mikyung, kid), c2("A")))).toBe("ok");
+    expect(await code(norm(compat(kid, mikyung), c2("B")))).toBe("PAID_ADULT_ONLY");
     expect(await code(norm(compat(mikyung, kid), c2("C")))).toBe("PAID_RECEIVER_INVALID");
     expect(await code(norm(compat(mikyung, yuna), claim({ receiver: "A", calendars: { A: { calendar: "solar" }, B: { calendar: "solar" } } })))).toBe("PAID_PLACE_INVALID");
   });

@@ -1,6 +1,7 @@
 import { normalizeReportInputPayload } from "../../../../lib/report-generation/reportInputAdapter";
 import { DAYUN_UNCERTAIN_MESSAGE } from "../../../../lib/saju/customerDayun";
 import { dayunReadiness } from "../../../../lib/saju/dayunReadiness";
+import { PAID_LUNAR_INVALID_MESSAGE, solarPayloadOf } from "../../../../lib/paid/order/calendar";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,12 +9,17 @@ export const dynamic = "force-dynamic";
 const COMPATIBILITY_BIRTH_TIME_UNCERTAIN_MESSAGE = "절기가 바뀌는 날에 태어난 분은 태어난 시각에 따라 사주가 달라집니다. 그분의 태어난 시각을 입력해 주세요.";
 
 // Calculation-only readiness check (Dayun products and compatibility). Never generates a report or prepares an order.
+// P-4c(P-4b 답 1장 4): paid 입력은 몸통에 paid: { calendars }를 함께 보낸다 — 음력이면 양력으로 바꾼 날짜로 본다(없는 음력 날짜는 화면과 같은 말로 거절). 없으면 지금 그대로.
 export async function POST(request: Request): Promise<Response> {
   const headers = { "Cache-Control": "no-store" };
   try {
     const text = await request.text();
     if (text.length > 16_384) return Response.json({ ok: false, message: "입력 정보를 확인해 주세요." }, { status: 400, headers });
-    const payload: unknown = JSON.parse(text);
+    const body: unknown = JSON.parse(text);
+    const { paid, ...rest } = body && typeof body === "object" && !Array.isArray(body) ? body as Record<string, unknown> : { paid: undefined };
+    const view = paid !== undefined ? solarPayloadOf(rest, paid) : null;
+    if (view && !view.ok) return Response.json({ ok: false, code: "PAID_LUNAR_DATE_INVALID", message: PAID_LUNAR_INVALID_MESSAGE }, { status: 400, headers });
+    const payload: unknown = view?.ok ? view.payload : body;
     if (!payload || typeof payload !== "object" || !("productKey" in payload) ||
         (payload.productKey !== "major_fortune" && payload.productKey !== "annual_fortune" && payload.productKey !== "saju_mbti_compatibility")) {
       return Response.json({ ok: false, message: "입력 정보를 확인해 주세요." }, { status: 400, headers });

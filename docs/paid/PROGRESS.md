@@ -295,9 +295,21 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 시험: p4b 26 · paid 42파일 472 · 열람 · 서재 · 공유 12파일 214/214 · v5 입력 · 결제 17파일(기준선 실패 7) · 전체 6,532 통과 · 실패 14(기준선과 같음, 신규 0) · tsc 0 · lint 0 · typecheck:all 25(기준선). BookForm 측정 훅은 기존 효과들 뒤(훅 차례 시험 TicketShopInteractions 그대로).
 - 보고 `~/Desktop/gyeol-review/paid-01/P-4b.md` · 캡처 `~/Desktop/gyeol-review/paid-01/P-4b/`.
 
+### 2026-12-04 P-4b 답 → P-4c(답 2장 a~h, 호출 0) → 「P-4c」에서 멈춤
+- 답(`~/Desktop/gyeol-review/paid-01/P-4b-answer.md`): P-4b PASS · 세운 목차 그대로 · 얇은 마음 장 2장까지 · 음력 연 · 월 · 일 칸 · v5 사전 확인이 달력을 받음 · 측정 없음 안내를 목차 위로 · 궁합 주인공을 관계 뒤로 · 안내 줄 말 · 주문서 표시 · 만 19세는 결제하는 사람 A 기준 · A 칸 「나」. 궁합 초대(P-4f) · 대기(P-4d) · 열람(P-4e)은 안 함.
+- 얇은 마음 장: `edit.ts` 카드 한도를 푼 고르기(`wide`)는 앞 단계 카드에 이어서 `G1_THIN_CARDS`(2)장까지만 채운다. 고르는 차례 `thinOrder` = 그 장 장면 수 많은 카드 → 덜 겹치는 카드(다른 컨설팅 장 수 + 그 카드를 근거로 쓰는 판정 수) → 두드러진 차례. 41권 중 6권 바뀜(종합 P1 · P1u · P1b [s1, m4] · P3 [s1, m3] · P1nm [s1, m3] · 연애 P3 [m3, b1]), 35권 같음.
+- 만 19세(답 2장 a): 서버 `normalizePaidV1Input`과 결제 준비 라우트(paid 상품만) 모두 A(사람 책 본인 · 궁합 personA)의 양력 생년월일 · 결제일 기준(받는 사람 B는 나이로 막지 않음). 주문서 `BookCheckout`: paid면 A의 양력 날(`paidCheckoutOf().solarA`)로 세고, 미만이면 결제 단추 대신 「만 19세 이상만 구매할 수 있어요.」(서버와 같은 말), 이상이면 「[필수] 만 19세 이상입니다」 칸 → `json.paid.adult19`. 법정대리인 칸은 paid에서 숨김(만 14세 칸 · 동의 기록 문구 · 판은 그대로). 안내 줄 = 소개 시간 줄. 사람 줄 = `paidReceiptLine`(음력 · 음력(윤달) · 출생지 이름 · 출생지 기준 시진).
+- 음력(답 1장 3 · 4): 새 `lib/paid/order/calendar.ts`(화면 · 서버 같은 셈 KASI · 같은 말 `PAID_LUNAR_INVALID_MESSAGE`). 서버에 없던 음력 날짜 검사를 넣음(`PAID_LUNAR_DATE_INVALID`). 화면 `PaidFields.tsx PaidPersonFields`(paid 사람 칸 전체 — v5 `Fields`는 master 그대로, BookInput.tsx는 부르는 줄만) · 음력 · 윤달이면 `LunarDateField`(연 · 월(윤○월) · 일 1~30). dayun-readiness · validate-input은 `paid.calendars`, 결제 준비 앞쪽은 `json.paid.calendars`로 양력으로 바꿔 본다(`solarPayloadOf`) — 주문에는 입력 그대로(음력) 저장.
+- 화면: 측정 없음 안내 카드는 `PaidIntro gate`로 가격 · 한 줄 아래 · 목차 위(아이폰 첫 화면 안). 「이 책의 주인공」은 관계 고르기 뒤 · 사람 칸 위. A 칸 제목 「나」 + 「내 답과 함께 읽으니 내 정보를 넣어 주세요」, 궁합 B 「상대」(MBTI 쪽도). 궁합 안내 줄 「…태어난 시간, 상대도 측정했는지, 두 사람 결과에…」. 개발 검수 화면 `measure=real`이면 실제 측정 조회(로그인 확인용).
+- 로그인 실제 조회(답 2장 g): `/dev/v5-login?as=t5`(측정 schema 2 · 계산 유형 ESFP) → 입력 칸 · MBTI 줄 ESFP, `?as=cust`(측정 없음) → 안내 카드 · 단추 첫 화면.
+- 다시 검사(33권): 후보 1,195 → 1,195(모든 칸 같음).
+- 시험: p4c 24 · p4cCheckout 8 · paid 44파일 504 · 열람 · 서재 · 공유 12파일 214/214 · v5 입력 · 결제 17파일(실패 7 = 기준선) · 바뀐 라우트 8파일 111/111 · 전체 530파일 6,564 통과 · 실패 14(기준선과 같음, 신규 0) · tsc 0 · lint 0 · typecheck:all 25(기준선).
+- 보고 `~/Desktop/gyeol-review/paid-01/P-4c.md` · 캡처 `~/Desktop/gyeol-review/paid-01/P-4c/`.
+
 ## 남은 것
 - **유료 완성 순서: `~/Desktop/gyeol-review/paid-01/PAID-PLAN.md`**(P-1 본문 마감 → P-2 남은 경우 → P-3 저장 · 발행 → P-4 화면 · U1 → P-5 약관 → P-6 서비스 상태 시험 → U2 → P-7 출시). 다음 단계는 이 표를 따른다.
-- **P-4b 답 기다림(P-4):** `~/Desktop/gyeol-review/paid-01/P-4b.md` — 세운 목차 안내 줄 · 얇은 마음 장 카드 수 · 음력 2/29~30 입력 · v5 사전 확인의 음력 · 다음 P-4c.
+- **P-4c 답 기다림(P-4):** `~/Desktop/gyeol-review/paid-01/P-4c.md` — 만 14세 · 19세 칸 겹침 · 주문서 「이 책의 차례」 · 다음 단계(P-4d · P-4e · P-4f).
+- (끝) P-4b 답: 위 「2026-12-04 P-4b 답 → P-4c」.
 - (끝) P-4a 답: 위 「2026-12-04 P-4a 답 → 2장 a~f · P-4b」.
 - (끝) P3-8 · P4-설계 답: 위 「2026-12-04 P3-8 답 → G1 풀기 · 「균형」(v16) · P-4a」.
 - (끝) P3-7c 답: 위 「2026-12-04 P3-7c 답 → P3-8 · P-4 설계안」.
@@ -371,3 +383,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P-3 P3-8 · P-4 설계안 | $0 (호출 0) | $15.6112 | — |
 | P-4 P-4a (G1 풀기 · 균형 v16 · 스위치 · 상품 소개) | $0 (호출 0) | $15.6112 | — |
 | P-4 P-4b (카드 한도 · C39 소제목 · 열람 균형 · 소개 · 입력 칸 ①~⑤) | $0 (호출 0) | $15.6112 | — |
+| P-4 P-4c (얇은 장 2장 · 만 19세 A 기준 · 음력 칸 · 사전 확인 달력 · 화면 자리) | $0 (호출 0) | $15.6112 | — |

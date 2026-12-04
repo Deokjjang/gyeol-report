@@ -39,7 +39,7 @@ import { createReportPersonInputPayload } from "@/lib/report-generation/reportIn
 import { runDevTossCheckout } from "@/components/payment/DevTossCheckoutLauncher";
 import { Fields, MbtiInput } from "@/components/book/BookInput";
 import { PaidIntro } from "@/components/book/PaidIntro";
-import { PaidMeasureGate } from "@/components/book/PaidFields";
+import { PaidMeasureGate, PaidPersonFields } from "@/components/book/PaidFields";
 import { GET as measureStatus } from "@/app/api/paid/measure-status/route";
 import { GET as places } from "@/app/api/paid/places/route";
 import { writerKnowledge } from "@/lib/writer/publish";
@@ -84,7 +84,8 @@ describe("1 · 얇은 마음 장: 카드 한도 3곳(P-4a 답 1장 2)", () => {
       for (const c of b.plan.filter(x => x.cardMax)) { expect(c.cardMax).toBe(3); expect(c.parts.length).toBeGreaterThanOrEqual(2); expect((g1.find(x => x.id === c.id)?.parts.length ?? 0) < 2).toBe(true); }
     }
     expect(changed.sort()).toEqual(["comprehensive:P1 consult-mind", "comprehensive:P1b consult-mind", "comprehensive:P1nm consult-mind", "comprehensive:P1u consult-mind", "comprehensive:P3 consult-mind", "love:P3 consult-mind"]);
-    expect(book("comprehensive:P1").plan.find(c => c.id === "consult-mind")!.parts.map(p => p.ref)).toEqual(["b1.mind", "s1.mind", "m1.mind", "m3.mind", "m4.mind"]);
+    // P-4c(P-4b 답 1장 2): 푼 장은 2장까지만(앞 단계 s1 + 더한 카드 하나) — 자세한 표는 p4c 시험.
+    expect(book("comprehensive:P1").plan.find(c => c.id === "consult-mind")!.parts.map(p => p.ref)).toEqual(["s1.mind", "m4.mind"]);
     // 궁합 · 세운 · 대운 계획은 카드 한도 풀기를 쓰지 않는다(planPersonBook 밖).
     for (const s of ["compat-love:P1:P2:A", "compat-parentChild:K1nm:P1:B", "annual:P2:2027", "major:P4"]) expect(book(s).plan.some(c => c.cardMax)).toBe(false);
   }, 600_000);
@@ -156,7 +157,7 @@ describe("4 · 상품 소개(P-4a 답 1장 1 · 2장 c · d · e)", () => {
     for (const v of Object.values(varies)) for (const f of v) expect(INTRO_FACTORS).toContain(f);
     expect(paidIntroView("saju_mbti_full", 2027)).toMatchObject({ tocLabel: "대표 목차", tocNote: "대표 목차예요. 태어난 시간에 따라 장이 조금 달라져요.", relationLine: null });
     expect(paidIntroView("major_fortune", 2027)!.tocNote).toBe("대표 목차예요. 태어난 시간에 따라 장이 조금 달라져요.");
-    expect(paidIntroView("saju_mbti_compatibility", 2027)).toMatchObject({ tocLabel: "대표 목차(연인 예)", relationLine: INTRO_RELATION_LINE, tocNote: "대표 목차예요. 태어난 시간 · 상대의 측정 · 두 사람의 결에 따라 장이 조금 달라져요." });
+    expect(paidIntroView("saju_mbti_compatibility", 2027)).toMatchObject({ tocLabel: "대표 목차(연인 예)", relationLine: INTRO_RELATION_LINE, tocNote: "대표 목차예요. 태어난 시간, 상대도 측정했는지, 두 사람 결과에 따라 장이 조금 달라져요." }); // P-4c(P-4b 답 1장 7)
     expect(INTRO_RELATION_LINE).toBe("관계를 고르면 그 관계의 장면으로 바뀌어요.");
     // 세운: 시간 · 친구 답 · MBTI · 사람이 달라도 장이 같다 → 머리 「목차」, 안내 줄 없음.
     expect(paidIntroView("annual_fortune", 2027)).toMatchObject({ tocLabel: "목차", tocNote: null, relationLine: null });
@@ -181,7 +182,9 @@ describe("4 · 상품 소개(P-4a 답 1장 1 · 2장 c · d · e)", () => {
     expect(annual).not.toContain("data-paid-intro-note");
     const src = readFileSync("src/components/book/BookInput.tsx", "utf8");
     expect(src).toContain("{paidBook && step === 0 ? <PaidIntro");
-    expect(src).toContain("{step === 0 ? <>{paidBook ? <PaidSubjectHeading /> : null}{pair ? <label>관계 유형");
+    // P-4c(P-4b 답 1장 6): 궁합은 관계 고르기 뒤, 사람 칸 바로 위.
+    expect(src).toContain("{step === 0 ? <>{pair ? <label>관계 유형");
+    expect(src).toContain("</label> : null}{paidBook ? <PaidSubjectHeading /> : null}{paidBook ? <PaidPersonFields");
     expect(src).toContain('<p className={s.eyebrow}>{title} / {String(step + 1).padStart(2, "0")}</p>{paidBook && step === 0');
     expect(readFileSync("src/components/book/PaidIntro.tsx", "utf8")).toContain('<h2 className={p.subject}>이 책의 주인공</h2>');
   });
@@ -255,18 +258,18 @@ describe("5 · 입력 → json.paid → normalizePaidV1Input(P4-design 3절 · �
     expect(r.ok && r.value.places).toMatchObject({ A: { kind: "kr", code: "21", name: "부산광역시" }, B: { kind: "unknown" } });
     expect(r.ok && r.value.calendars).toEqual({ A: { calendar: "solar" }, B: { calendar: "lunar", leapMonth: false } });
   });
-  it("지금(P-4c 전) 화면은 adult19:false를 보낸다 → 서버가 만 19세 확인 칸을 요구한다", async () => {
+  it("주문서 「만 19세 이상입니다」 칸을 체크하지 않으면(adult19:false) 서버가 확인 칸을 요구한다(P-4c부터 칸 값을 싣는다)", async () => {
     const state = personState(PLACES[0][1], TIMES[0][1], "solar", "INFP"), claim = paidClaimOf(state, false, { adult19: false })!;
     const body = await sent(state, FULL, claim);
     const r = await normalizePaidV1Input({ claim: body.paid, payload: (body.inputSnapshot as never as { reportInputPayload: never }).reportInputPayload, buyerId: TEST_MEMBER.id, measure: { snapshotId: SNAP_ID, schema: 2 }, at: AT });
     expect(r).toMatchObject({ ok: false, code: "PAID_ADULT_CONFIRM_REQUIRED" });
-    expect(readFileSync("src/components/book/BookInput.tsx", "utf8")).toContain("paid: paidClaimOf(state, pair, { adult19: false })");
+    expect(readFileSync("src/components/book/BookCheckout.tsx", "utf8")).toContain("paid: { ...paid.claim, adult19 }");
   });
   it("화면 검사 = 서버 기준: 출생지 없음 · 연도 1930~2050 밖 · 없는 음력(윤달) · 성별 없음", () => {
     const ok = personState(PLACES[0][1], TIMES[0][1], "solar", "").person;
     expect(paidPersonErrors({ ...ok, birthPlace: "" }, NOW)).toEqual({ birthPlace: PAID_ERRORS.birthPlace });
     expect(paidPersonErrors({ ...ok, birthDate: "1929-12-31" }, NOW)).toEqual({ birthDate: PAID_ERRORS.year });
-    expect(paidPersonErrors({ ...ok, birthDate: "1991-05-10", calendar: "leap" }, NOW)).toEqual({ calendar: PAID_ERRORS.lunar });
+    expect(paidPersonErrors({ ...ok, birthDate: "1991-05-10", calendar: "leap" }, NOW)).toEqual({ birthDate: PAID_ERRORS.lunar }); // P-4c: 생년월일 칸 아래
     expect(paidPersonErrors({ ...ok, gender: "" }, NOW)).toEqual({ gender: PAID_ERRORS.gender });
     expect(PAID_ERRORS.year).toBe(PAID_INPUT_MESSAGES.PAID_YEAR_OUT_OF_RANGE);
     // 같은 날짜 · 같은 라이브러리(KASI 한국 음력) — 엔진의 변환과 같다.
@@ -299,7 +302,8 @@ describe("6 · 시진 12칸: 출생지마다 표시가 다르다(P4-design 3절 
   });
   it("입력 칸: paid면 양음력 · 태어난 곳 칸, 대략 시각 12칸은 출생지 표시 · v5는 그대로", () => {
     const p = { ...personState({ kind: "kr", code: "21" }, TIMES[1][1], "solar", "").person };
-    const paid = renderToStaticMarkup(createElement(Fields, { person: p, change: () => undefined, prefix: "a", role: "주인공", errors: {}, now: NOW, requiredGender: true, paid: true }));
+    // P-4c: paid 칸은 PaidPersonFields(v5 Fields는 master 그대로).
+    const paid = renderToStaticMarkup(createElement(PaidPersonFields, { person: p, change: () => undefined, prefix: "a", role: "나", self: true, errors: {}, now: NOW }));
     expect(paid).toContain("data-paid-calendar");
     expect(paid).toContain('data-paid-place="kr"');
     expect(paid).toContain("음력 윤달");
@@ -307,7 +311,7 @@ describe("6 · 시진 12칸: 출생지마다 표시가 다르다(P4-design 3절 
     expect(paid).toContain(PAID_SCREEN_COPY.slotHint);
     const v5 = renderToStaticMarkup(createElement(Fields, { person: p, change: () => undefined, prefix: "a", role: "주인공", errors: {}, now: NOW, requiredGender: false }));
     expect(v5).not.toMatch(/data-paid-|양력|태어난 곳/);
-    const unknown = renderToStaticMarkup(createElement(Fields, { person: { ...p, birthPlace: "unknown" }, change: () => undefined, prefix: "a", role: "주인공", errors: {}, now: NOW, requiredGender: true, paid: true }));
+    const unknown = renderToStaticMarkup(createElement(PaidPersonFields, { person: { ...p, birthPlace: "unknown" }, change: () => undefined, prefix: "a", role: "나", errors: {}, now: NOW }));
     expect(unknown).toContain(PAID_SCREEN_COPY.placeUnknown);
   });
 });
@@ -371,7 +375,7 @@ describe("7 · 측정 확인 · MBTI 없음 줄(P4-design 3절 ① · ⑤)", () 
     expect(renderToStaticMarkup(createElement(MbtiInput, { person: p, change: () => undefined, role: "" }))).not.toContain("data-paid-mbti-note");
     const src = readFileSync("src/components/book/BookInput.tsx", "utf8");
     expect(src).toContain('note={paidBook && !state.person.mbtiType ? paidMbtiNote(measure.state === "ready" ? measure.mbti : null) : null}');
-    expect(src).toContain("<MbtiInput person={state.personB} change={p => update({ ...state, personB: p })} role={roles.personB} />");
+    expect(src).toContain('<MbtiInput person={state.personB} change={p => update({ ...state, personB: p })} role={paidBook ? "상대" : roles.personB} />'); // P-4c: 궁합 B는 「상대」
   });
 });
 
@@ -395,8 +399,8 @@ describe("8 · v5 입력 · 결제 길은 그대로", () => {
   it("운영 경로는 paid 칸을 켜지 않는다(PAID_V1_PRODUCTS 빈 배열 → paidBook false)", () => {
     const src = readFileSync("src/components/book/BookInput.tsx", "utf8");
     expect(src).toContain("paidBook={paidProducts.includes(book.productKey)}");
-    expect(src).toContain('requiredGender={requiredGender || paidBook} paid={paidBook}');
+    expect(src).toContain('prefix="a" role={pair ? roles.personA : "주인공"} errors={errors} now={now} requiredGender={requiredGender} />'); // P-4c: v5 Fields 부름은 master 그대로
     expect(src).toContain("usePaidMeasure(paidBook && ready, internal)");
-    expect(src).toContain("{...(paidBook ? { paid: paidClaimOf(state, pair, { adult19: false }) ?? undefined } : {})}");
+    expect(src).toContain("{...(paidBook ? { paid: paidCheckoutOf(state, pair, now) ?? undefined } : {})}");
   });
 });

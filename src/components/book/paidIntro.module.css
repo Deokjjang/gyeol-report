@@ -11,3 +11,5 @@
 .intro .lenses span { margin-right: 10px; font-size: 12px; font-weight: 600; }
 .intro .time { margin: 0; font-size: 13px; line-height: 1.6; font-weight: 600; }
 h2.subject.subject { margin: 0 0 0; font-size: 20px; line-height: 1.5; font-weight: 600; letter-spacing: -.035em; }
+/* P-4c(P-4b 답 1장 6): 궁합은 관계 고르기 바로 뒤에 온다 — 관계 칸과 붙지 않게 위를 띄운다(1인 상품은 그대로). */
+label + h2.subject.subject { margin-top: 28px; }

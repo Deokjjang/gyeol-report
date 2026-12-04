@@ -6,14 +6,18 @@
  * - 양음력(④): 칸 값 「solar」 · 「lunar」 · 「leap」(음력 윤달). 날짜 칸은 입력한 달력의 날짜 그대로(음력이면 음력 날짜) — 서버가 KASI 음력으로 바꾼다.
  * - 시진 12칸(③): 출생지 · 그날 시계로 본 시작~끝 시각(time/slots.ts paidSlotOptions). 음력이면 양력으로 바꾼 날로 센다.
  * - 측정 확인(①) · MBTI 없음 줄(⑤): 측정 상태 조회(/api/paid/measure-status) 값으로.
- * - 만 19세(adult19)는 P-4c 주문서 확인 칸이 채운다. 그 전까지 이 모듈은 false로 둔다(서버가 PAID_ADULT_CONFIRM_REQUIRED로 막는다).
+ * - 만 19세(adult19)는 주문서 「만 19세 이상입니다」 칸이 채운다(P-4c — BookCheckout). 이 모듈은 false로 묶어 넘기고 주문서가 칸 값으로 바꿔 보낸다.
+ * P-4c(P-4b 답 1장 3 · 4 · 8 · 2장 a · h):
+ * - 음력 날짜 검사 · 양력 바꾸기는 calendar.ts(서버와 같은 셈 · 같은 말). 화면 검사는 음력이면 양력으로 바꾼 날로 v5 검사(날짜 · 나이)를 본다.
+ * - 주문서 표시: 출생지 이름 · 「음력」/「음력(윤달)」 · 출생지 기준 시진(paidReceiptLine). 나이(만 19세)는 A(결제하는 사람)의 양력 생년월일(solarA).
  */
 import KR from "@/data/paid/places-kr.json";
-import KoreanLunarCalendar from "korean-lunar-calendar";
 import { personErrors, type BookFormState } from "@/lib/book/form";
 import type { PersonInputState } from "@/lib/report-generation/reportInputPresentation";
 import { PAID_MAX_YEAR, PAID_MIN_YEAR, type BirthPlace } from "../time/policy";
 import { paidSlotOptions } from "../time/slots";
+import { PAID_LUNAR_INVALID_MESSAGE, solarDateOf, type CalendarClaim } from "./calendar";
+export type { CalendarClaim } from "./calendar";
 
 type KrRow = { readonly code: string; readonly sido: string; readonly name: string; readonly lon: number; readonly lat: number };
 const KR_ROWS: readonly KrRow[] = (KR as { places: KrRow[] }).places;
@@ -27,7 +31,6 @@ export type PlaceChoice =
   | { readonly kind: "abroad"; readonly id: number; readonly lon: number; readonly zone: string; readonly country: string; readonly name: string }
   | { readonly kind: "unknown" };
 export type PlaceClaim = { readonly kind: "kr"; readonly code: string } | { readonly kind: "abroad"; readonly id: number } | { readonly kind: "unknown" };
-export type CalendarClaim = { readonly calendar: "solar" } | { readonly calendar: "lunar"; readonly leapMonth: boolean };
 /** json.paid(P3 설계 2절 · order/input.ts). partnerInviteId는 궁합 초대(P-4f)가 채운다. */
 export type PaidClaim = {
   readonly places: { readonly A: PlaceClaim; readonly B?: PlaceClaim };
@@ -65,16 +68,14 @@ export type CalendarValue = "solar" | "lunar" | "leap";
 export const CALENDAR_CHOICES: readonly (readonly [CalendarValue, string])[] = [["solar", "양력"], ["lunar", "음력"], ["leap", "음력 윤달"]];
 export const calendarValueOf = (v: string | undefined): CalendarValue => (v === "lunar" || v === "leap" ? v : "solar");
 export const calendarClaimOf = (v: string | undefined): CalendarClaim => { const c = calendarValueOf(v); return c === "solar" ? { calendar: "solar" } : { calendar: "lunar", leapMonth: c === "leap" }; };
-/** 입력 날짜 → 양력 날짜(음력은 KASI 한국 음력 — ziwei/lunar.ts koreanLunarToSolar와 같은 라이브러리 · 같은 셈). 없는 날짜면 null. */
-export function paidSolarDate(date: string, calendar: string | undefined): string | null {
+/** 입력 날짜 → 양력 날짜(음력은 KASI 한국 음력 — calendar.ts solarDateOf, 서버와 같은 셈). 없는 날짜면 null. */
+export const paidSolarDate = (date: string, calendar: string | undefined): string | null => solarDateOf(date, calendarClaimOf(calendar));
+/** 양력에 있는 날짜인지(음력 → 양력으로 칸을 바꿀 때 「1990-02-30」 같은 값을 비운다). */
+export function isSolarDate(date: string): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  if (!m) return null;
-  const c = calendarValueOf(calendar);
-  if (c === "solar") return date;
-  const k = new KoreanLunarCalendar();
-  if (!k.setLunarDate(Number(m[1]), Number(m[2]), Number(m[3]), c === "leap")) return null;
-  const s = k.getSolarCalendar();
-  return `${s.year}-${String(s.month).padStart(2, "0")}-${String(s.day).padStart(2, "0")}`;
+  if (!m) return false;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
 }
 /** 대략 시각의 12칸(값은 v5와 같은 시진 값 — 표시만 출생지 · 그날 시계로). 날짜를 아직 못 읽으면 오늘로 센다. */
 export function paidSlotChoices(p: Pick<PersonInputState, "birthDate" | "birthPlace" | "calendar">, today: string): readonly { readonly value: string; readonly labelKo: string }[] {
@@ -91,25 +92,32 @@ export const PAID_SCREEN_COPY = {
   placeUnknown: "태어난 곳을 모르면 한국 기준 경도(127.5°)의 태양 시각으로 계산해요.",
   placeAbroadHint: "도시 이름(한글 · 영문)으로 찾아요.",
   slotHint: "시각은 태어난 곳 · 그날의 시계 기준이에요.",
+  /** P-4b 답 2장 h: A(나) 칸 제목 아래 — 책은 내 답(측정)과 A의 생년월일로 만든다(결정 3: 남의 책은 만들지 않음). */
+  selfNote: "내 답과 함께 읽으니 내 정보를 넣어 주세요",
+  /** P-4b 답 2장 a: 결제하는 사람(A)이 만 19세 미만이면 결제 단추 대신. 확인 칸 글. */
+  adultOnly: "만 19세 이상만 구매할 수 있어요.", // 서버 PAID_INPUT_MESSAGES.PAID_ADULT_ONLY와 같은 말(시험이 맞댄다)
+  adultConfirm: "만 19세 이상입니다",
 } as const;
 export const PAID_ERRORS = {
   birthPlace: "태어난 곳을 골라 주세요(모르면 「모르겠어요」).",
   year: `태어난 해는 ${PAID_MIN_YEAR}~${PAID_MAX_YEAR}년만 받아요.`,
-  lunar: "없는 음력 날짜예요. 날짜와 윤달 여부를 확인해 주세요.",
+  lunar: PAID_LUNAR_INVALID_MESSAGE,
   gender: "성별을 골라 주세요.",
 } as const;
 /** ⑤ MBTI 「모름」 아래 한 줄. 계산 유형을 모르면(측정 상태를 아직 못 읽음) 괄호를 뺀다. */
 export const paidMbtiNote = (computed: string | null): string => `모르면 내 답으로 계산한 유형${computed ? `(${computed})` : ""}을 쓰고, 책에 그렇게 적어요.`;
 
-/** paid 입력 칸 검사: v5 검사(이름 · 생년월일 · 시각) + 성별 필수(모든 사람) · 연도 1930~2050 · 없는 음력 날짜 · 출생지. 서버(normalizePaidV1Input)와 같은 기준. */
+/**
+ * paid 입력 칸 검사: v5 검사(이름 · 생년월일 · 시각) + 성별 필수(모든 사람) · 연도 1930~2050 · 없는 음력 날짜 · 출생지. 서버(normalizePaidV1Input)와 같은 기준.
+ * P-4c: 음력 · 윤달이면 양력으로 바꾼 날로 v5 검사를 본다(음력 2월 30일은 양력 칸 검사로는 「없는 날」이다). 없는 음력 날짜는 생년월일 칸 아래에 서버와 같은 말로.
+ */
 export function paidPersonErrors(person: PersonInputState, now: string): Record<string, string> {
-  const e = personErrors(person, now, true);
+  const lunar = calendarValueOf(person.calendar) !== "solar", whole = /^\d{4}-\d{2}-\d{2}$/.test(person.birthDate), solar = paidSolarDate(person.birthDate, person.calendar);
+  const e = personErrors(lunar && solar ? { ...person, birthDate: solar } : person, now, true);
   if (e.gender) e.gender = PAID_ERRORS.gender;
-  if (!e.birthDate) {
-    const y = Number(person.birthDate.slice(0, 4));
-    if (!(y >= PAID_MIN_YEAR && y <= PAID_MAX_YEAR)) e.birthDate = PAID_ERRORS.year;
-    else if (!paidSolarDate(person.birthDate, person.calendar)) e.calendar = PAID_ERRORS.lunar;
-  }
+  const y = Number(person.birthDate.slice(0, 4));
+  if (whole && !(y >= PAID_MIN_YEAR && y <= PAID_MAX_YEAR)) e.birthDate = PAID_ERRORS.year;
+  else if (whole && lunar && !solar) e.birthDate = PAID_ERRORS.lunar;
   if (!decodePlace(person.birthPlace)) e.birthPlace = PAID_ERRORS.birthPlace;
   return e;
 }
@@ -127,6 +135,28 @@ export function paidClaimOf(state: BookFormState, pair: boolean, o: { readonly a
     adult19: o.adult19,
     ...(pair && o.partnerInviteId ? { partnerInviteId: o.partnerInviteId } : {}),
   };
+}
+
+/** v5 사전 확인(dayun-readiness · validate-input)에 함께 보내는 달력(json.paid.calendars와 같은 꼴). */
+export const paidCalendarsOf = (state: BookFormState, pair: boolean): PaidClaim["calendars"] => ({ A: calendarClaimOf(state.person.calendar), ...(pair ? { B: calendarClaimOf(state.personB.calendar) } : {}) });
+
+/** 주문서 사람 줄(P-4b 답 1장 8): 날짜(「음력」 · 「음력(윤달)」) · 출생지 이름 · 시각(대략은 출생지 · 그날 시계 시진) · MBTI. */
+export function paidReceiptLine(p: PersonInputState, now: string): string {
+  const cal = calendarValueOf(p.calendar), place = decodePlace(p.birthPlace);
+  const date = `${p.birthDate}${cal === "lunar" ? " 음력" : cal === "leap" ? " 음력(윤달)" : ""}`;
+  const where = !place ? "" : place.kind === "unknown" ? "태어난 곳 모름" : placeLabel(place);
+  const time = p.paidBirthTimeMode === "exact" ? p.birthTime : p.paidBirthTimeMode === "approximate" ? `대략 · ${paidSlotChoices(p, now).find(o => o.value === p.timeBranch)?.labelKo ?? "미확인"}` : "시간 모름";
+  return [date, where, time, p.mbtiType || "MBTI 모름"].filter(Boolean).join(" · ");
+}
+/**
+ * 주문서에 넘기는 paid 묶음: claim(json.paid — adult19는 주문서 칸이 채운다) · 사람 줄 · solarA(결제하는 사람 A의 양력 생년월일 — 만 19세 · 동의 기록 나이).
+ * 출생지를 못 읽으면 null(입력 검사가 먼저 막는다).
+ */
+export type PaidCheckout = { readonly claim: PaidClaim; readonly people: readonly { readonly name: string; readonly line: string }[]; readonly solarA: string | null };
+export function paidCheckoutOf(state: BookFormState, pair: boolean, now: string): PaidCheckout | null {
+  const claim = paidClaimOf(state, pair, { adult19: false });
+  if (!claim) return null;
+  return { claim, people: (pair ? [state.person, state.personB] : [state.person]).map(p => ({ name: p.name.trim(), line: paidReceiptLine(p, now) })), solarA: paidSolarDate(state.person.birthDate, state.person.calendar) };
 }
 
 /**

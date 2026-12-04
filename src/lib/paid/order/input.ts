@@ -3,7 +3,9 @@
  * 출생지 · 음력 · 측정 · 받는 사람 · 초대 · 만 19세만 옆 열쇠 inputSnapshot.paidV1(판 1)에 붙인다. normalizeReportInputPayload는 고치지 않는다.
  * - 화면(P-4)은 출생지를 코드(국내) · id(해외) · 모름으로만 보낸다. 좌표 · 시간대는 서버가 표에서 채운다.
  * - 대략 시각(P3 답 2 · 1장 3, 2026-12-03): 시진 12칸 중 하나(approximateBirthTimeSlot)로 받는다. 계산은 time/resolve가 그 시진 가운데 시각으로 한다. 시진 이름이 표에 없으면 PAID_INPUT_INVALID.
- * - 만 19세(P3 답 6): 받는 사람(구매자 = 사람 책 본인 · 궁합 받는 사람) 생년월일로 서버가 다시 센다. 미만이면 거절, 법정대리인 길 없음.
+ * - 만 19세(P3 답 6 → P-4b 답 2장 a, 2026-12-04 다시 봄): 결제하는 사람 = A(측정한 본인 — 사람 책 본인 · 궁합 personA)의 생년월일(음력이면 양력으로 바꾼 날)로
+ *   결제일(at) 기준 서버가 다시 센다. 미만이면 거절, 법정대리인 길 없음. 궁합 상대(B)는 받는 사람이어도 나이로 막지 않는다(부모-자녀 등).
+ * - 음력 날짜(P-4c, P-4b 답 1장 3): 그해 그 달에 없는 30일 · 없는 윤달은 화면과 같은 말로 거절한다(calendar.ts).
  * paidPeopleOf: 주문 → PaidPerson(A · B) + 상품 명세. 표준 인물과 같은 값이면 같은 작가 입력이 나온다(시험).
  */
 import type { CompatCategory } from "@/lib/compat/score";
@@ -15,6 +17,7 @@ import type { Mbti, SnapshotRecord } from "../measure/snapshot";
 import type { PaidPerson } from "../people";
 import type { FindPerson, ProductSpec } from "../products/books";
 import { PAID_MAX_YEAR, PAID_MIN_YEAR, type BirthPlace } from "../time/policy";
+import { PAID_LUNAR_INVALID_MESSAGE, solarDateOf } from "./calendar";
 
 export const PAID_V1_INPUT_VERSION = 1 as const;
 export const PAID_ADULT19_VERSION = "paid-adult19-v1";
@@ -36,7 +39,7 @@ export type PaidV1Input = {
   readonly adult19: { readonly version: typeof PAID_ADULT19_VERSION; readonly at: string };
 };
 export type PaidInputCode = "PAID_LOGIN_REQUIRED" | "PAID_MEASURE_REQUIRED" | "PAID_INPUT_INVALID" | "PAID_PLACE_INVALID" | "PAID_YEAR_OUT_OF_RANGE"
-  | "PAID_GENDER_REQUIRED" | "PAID_ADULT_ONLY" | "PAID_ADULT_CONFIRM_REQUIRED" | "PAID_RECEIVER_INVALID";
+  | "PAID_GENDER_REQUIRED" | "PAID_ADULT_ONLY" | "PAID_ADULT_CONFIRM_REQUIRED" | "PAID_RECEIVER_INVALID" | "PAID_LUNAR_DATE_INVALID";
 export type PaidInputResult = { readonly ok: true; readonly value: PaidV1Input } | { readonly ok: false; readonly code: PaidInputCode; readonly message: string };
 export const PAID_INPUT_MESSAGES: Readonly<Record<PaidInputCode, string>> = {
   PAID_LOGIN_REQUIRED: "로그인한 뒤 구매할 수 있어요.",
@@ -48,6 +51,7 @@ export const PAID_INPUT_MESSAGES: Readonly<Record<PaidInputCode, string>> = {
   PAID_ADULT_ONLY: "만 19세 이상만 구매할 수 있어요.",
   PAID_ADULT_CONFIRM_REQUIRED: "「만 19세 이상입니다」를 확인해 주세요.",
   PAID_RECEIVER_INVALID: "받는 사람을 골라 주세요.",
+  PAID_LUNAR_DATE_INVALID: PAID_LUNAR_INVALID_MESSAGE,
 };
 const fail = (code: PaidInputCode): PaidInputResult => ({ ok: false, code, message: PAID_INPUT_MESSAGES[code] });
 const rec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -59,6 +63,7 @@ async function placeOf(v: unknown): Promise<BirthPlace | null> {
   if (v.kind === "abroad" && Number.isInteger(v.id)) return abroadPlaceById(Number(v.id));
   return null;
 }
+const calOf = (c: CalendarIn) => (c.calendar === "lunar" ? { calendar: "lunar" as const, leapMonth: c.leapMonth === true } : { calendar: "solar" as const });
 const calendarOf = (v: unknown): CalendarIn | null => !rec(v) ? null : v.calendar === "solar" ? { calendar: "solar" } : v.calendar === "lunar" ? { calendar: "lunar", leapMonth: v.leapMonth === true } : null;
 const personsOf = (p: ReportInputPayload): { A: ReportPersonInputPayload; B?: ReportPersonInputPayload } => ("personA" in p ? { A: p.personA, B: p.personB } : { A: p.person });
 const approx = (x: ReportPersonInputPayload) => !x.birthTimeUnknown && (x.birthTimePrecision === "approximate" || (!x.birthTime && Boolean(x.approximateBirthTimeSlot)));
@@ -88,9 +93,12 @@ export async function normalizePaidV1Input(a: { claim: unknown; payload: ReportI
   if (!placeA || (compat && !placeB)) return fail("PAID_PLACE_INVALID");
   const calA = calendarOf(c.calendars.A), calB = compat ? calendarOf(c.calendars.B) : null;
   if (!calA || (compat && !calB)) return fail("PAID_INPUT_INVALID");
-  // P3 답 6: 받는 사람 기준 만 19세. 화면 확인(adult19: true)과 서버 계산이 둘 다 맞아야 한다.
+  // P-4c: 음력 날짜가 그해 그 달에 있는지(화면 paidPersonErrors와 같은 셈 · 같은 말).
+  const solarA = solarDateOf(ps.A.birthDate, calOf(calA)), solarB = ps.B && calB ? solarDateOf(ps.B.birthDate, calOf(calB)) : null;
+  if (!solarA || (compat && !solarB)) return fail("PAID_LUNAR_DATE_INVALID");
+  // P-4b 답 2장 a(P3 답 6 고침): 결제하는 사람 = A 기준 만 19세(결제일). 받는 사람(receiver)이 B여도 A를 센다 — B는 나이로 막지 않는다. 화면 확인(adult19: true)과 서버 계산이 둘 다 맞아야 한다.
+  if (getCheckoutAgeGateStatus(solarA, a.at) !== "adult") return fail("PAID_ADULT_ONLY");
   const me = receiver === "B" ? ps.B! : ps.A;
-  if (getCheckoutAgeGateStatus(me.birthDate, a.at) !== "adult") return fail("PAID_ADULT_ONLY");
   if (c.adult19 !== true) return fail("PAID_ADULT_CONFIRM_REQUIRED");
   return { ok: true, value: {
     v: PAID_V1_INPUT_VERSION, buyerId: a.buyerId, measure: { snapshotId: a.measure.snapshotId, schema: a.measure.schema }, receiver,
