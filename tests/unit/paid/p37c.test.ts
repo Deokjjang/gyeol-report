@@ -1,4 +1,5 @@
 // P3-7c(P3-7b 답 1 · 2장, 2026-12-04): v15 지침(v14 + v13 두 줄) · 교차 장 단독 판정 중복 빼기(v15 계획만) · 배관 빌더 지침 · 생각 표시 주입(개발 도구만). 호출 0.
+// P3-8(P3-7c 답 2장, 2026-12-04)에서 v15 계획 규칙(MBTI 렌즈 카드 빼기 · 시선 장 카드 비교) · 입력 고침(궁 지지 꼴 · 카드 글 고침표) · 운영 기본 v15가 더해져 그에 맞췄다 — P3-8 몫은 p38.test.ts.
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import type { StreamCompletionInput, StreamCompletionResult } from "@/lib/llm";
@@ -9,7 +10,7 @@ import type { Judgement } from "@/lib/paid/judge";
 import { normalizePaidV1Input, paidPeopleOf } from "@/lib/paid/order/input";
 import { findPerson } from "@/lib/paid/people";
 import { buildProductBook, parseProductSpec, planOptionsOf } from "@/lib/paid/products/books";
-import { buildContinuationInput, PAID_GUIDES, PAID_WRITER_PROMPT_VERSION, PAID_WRITER_PROMPT_VERSION_V15, PAID_WRITER_SYSTEM, PAID_WRITER_SYSTEM_V14, PAID_WRITER_SYSTEM_V15, V13_FIX_SENTENCE, V13_READER_LINE, V14_FIX_SENTENCE } from "@/lib/paid/prompt";
+import { buildContinuationInput, inputFixV15, PAID_GUIDES, PAID_WRITER_PROMPT_VERSION, PAID_WRITER_PROMPT_VERSION_V15, PAID_WRITER_SYSTEM, PAID_WRITER_SYSTEM_V14, PAID_WRITER_SYSTEM_V15, V13_FIX_SENTENCE, V13_READER_LINE, V14_FIX_SENTENCE } from "@/lib/paid/prompt";
 import { buildPaidV1Snapshot, joinRawChapters, splitRawChapters, type PaidBuildArgs } from "@/lib/paid/publish";
 import type { ReportInputPayload } from "@/lib/report-generation/reportInputTypes";
 import { writerKnowledge } from "@/lib/writer/publish";
@@ -24,7 +25,7 @@ const crossOf = (b: ReturnType<typeof book>) => b.plan.find(c => c.id === "cross
 
 describe("v13 · v14 고정 — 원문 키 · 입력 해시", () => {
   it("v13 종합 P1(2026-12-03) = P3-6 1차 키", () => {
-    const a = book("comprehensive:P1", undefined, "2026-12-03");
+    const a = book("comprehensive:P1", "v13", "2026-12-03");
     expect(rawKey(SETTINGS.C4.model, a.input.system, a.input.user, thinkingKey(HIGH))).toBe("ad71eea985a2bc5b06abbd16bc225aa1");
   });
   it("v14 종합 P1(2026-12-03) = 7b(r6) 실제 호출 키 · 입력 해시", () => {
@@ -66,7 +67,7 @@ describe("v15 = v14 + v13 두 줄", () => {
     const strip = (t: string) => labels.reduce((acc, l) => acc.split(l).join(" "), t);
     expect(strings.filter(t => hasFirstPerson(t) && hasFirstPerson(strip(t)))).toEqual([]);
   });
-  it("notes (다) · 세운 · 대운 덧붙임은 v14와 같다", () => {
+  it("notes (다) · 세운 · 대운 덧붙임은 v14와 같다(사용자 입력은 P3-8 입력 고침만 다름)", () => {
     const b14 = book("comprehensive:P1", "v14"), b15 = book("comprehensive:P1", "v15");
     expect(b15.input.user.split(SCENE_NO_REPEAT).length - 1).toBe(0);
     expect(b15.input.system).toBe(PAID_WRITER_SYSTEM_V15);
@@ -74,7 +75,7 @@ describe("v15 = v14 + v13 두 줄", () => {
     for (const spec of ["annual:P2:2027", "major:P4"]) {
       const a = book(spec, "v14"), b = book(spec, "v15");
       expect(b.input.system.slice(PAID_WRITER_SYSTEM_V15.length)).toBe(a.input.system.slice(PAID_WRITER_SYSTEM_V14.length));
-      expect(b.input.user).toBe(a.input.user);
+      expect(b.input.user).toBe(JSON.stringify(inputFixV15(a.input.payload)));
     }
   });
 });
@@ -92,25 +93,25 @@ describe("교차 장 단독 판정 중복 빼기(v15 계획만)", () => {
     expect(planOptionsOf("v14")).toEqual({});
     expect(planOptionsOf("v15")).toEqual({ soloDedupe: true });
   });
-  it("종합 P1: 교차 장에서 j13(명리 을축 · 비견 — j5 을축 · j6 비견에 이미 있음)만 빠진다", () => {
+  it("종합 P1: 교차 장에서 j13(명리 을축 · 비견 — j5 을축 · j6 비견에 이미 있음, 7c) · j14(천문성 — 3장 명리 계획 카드, P3-8)가 빠진다", () => {
     const a = book("comprehensive:P1", "v14"), b = book("comprehensive:P1", "v15");
     expect(crossOf(a)!.judgements).toContain("j13");
-    expect(crossOf(b)!.judgements).toEqual(crossOf(a)!.judgements.filter(id => id !== "j13"));
+    expect(crossOf(b)!.judgements).toEqual(crossOf(a)!.judgements.filter(id => id !== "j13" && id !== "j14"));
     expect(b.plan.map(c => c.id)).toEqual(a.plan.map(c => c.id));
     expect(b.input.user).not.toBe(a.input.user);
   });
-  it("빠진 판정 목록(종합 P1~P4 · 커리어 · 연애) — 궁합 · 세운 · 대운은 계획이 같다", () => {
+  it("빠진 판정 목록(종합 P1~P4 · 커리어 · 연애, P3-8 규칙) — 궁합 · 세운 · 대운은 계획이 같다", () => {
     const dropped = (spec: string) => { const a = crossOf(book(spec, "v14"))?.judgements ?? [], b = crossOf(book(spec, "v15"))?.judgements ?? []; return a.filter(id => !b.includes(id)); };
     expect(Object.fromEntries(["comprehensive:P1", "comprehensive:P2", "comprehensive:P3", "comprehensive:P4", "career:P1", "career:P2", "career:P3", "career:P4", "love:P1", "love:P2", "love:P3", "love:P4"].map(s => [s, dropped(s)]))).toEqual({
-      "comprehensive:P1": ["j13"], "comprehensive:P2": [], "comprehensive:P3": ["j6"], "comprehensive:P4": ["j15"],
-      "career:P1": ["j13"], "career:P2": [], "career:P3": [], "career:P4": ["j15"],
-      "love:P1": [], "love:P2": [], "love:P3": ["j7"], "love:P4": ["j15"],
+      "comprehensive:P1": ["j14", "j13"], "comprehensive:P2": [], "comprehensive:P3": ["j6", "j4"], "comprehensive:P4": ["j13", "j15"],
+      "career:P1": ["j13"], "career:P2": [], "career:P3": ["j6", "j4"], "career:P4": ["j13", "j15"],
+      "love:P1": [], "love:P2": [], "love:P3": [], "love:P4": ["j15"],
     });
     for (const spec of ["compat-love:P1:P2:A", "compat-parentChild:K1nm:P1:B", "annual:P2:2027", "major:P4"]) expect(book(spec, "v15").plan).toEqual(book(spec, "v14").plan);
   }, 120_000);
 });
 
-describe("배관 빌더 — 지침 · 첫 호출 생각 표시 주입(개발 도구만), 운영 기본은 v13 · 표시 없음", () => {
+describe("배관 빌더 — 지침 · 첫 호출 생각 표시 주입(개발 도구만), 운영 기본은 v15(P3-8) · 표시 없음", () => {
   const P1 = findPerson("P1")!;
   const yuna = { name: "유나", birthDate: "1999-03-14", birthTime: "08:20", birthTimeUnknown: false, approximateBirthTimeSlot: "", gender: "FEMALE", mbtiType: "ENFP" };
   const payload = { productKey: "saju_mbti_full", productSlug: "saju-mbti-full", person: yuna, userContext: { relationshipStatus: "single", jobStatus: "employee", detailJob: "기획자", focusAreas: [] }, productOptions: {} } as unknown as ReportInputPayload;
@@ -154,17 +155,18 @@ describe("배관 빌더 — 지침 · 첫 호출 생각 표시 주입(개발 도
     expect((b2.snapshot.evidencePacket as { plan: { id: string; judgements: string[] }[] }).plan.find(c => c.id === "cross")!.judgements).not.toContain("j13");
   }, 120_000);
 
-  it("주입이 없으면(운영 감독 경로) v13 · high · 표시 없음 — 키 · 판 이름도 v13", async () => {
+  it("주입이 없으면(운영 감독 경로) 운영 기본 v15 · high · 표시 없음 — 키 · 판 이름도 v15(P3-8)", async () => {
     const norm = await normalizePaidV1Input({ claim: { places: { A: { kind: "kr", code: "11" } }, calendars: { A: { calendar: "solar" } }, adult19: true }, payload, buyerId: "u1", measure: { snapshotId: "0f6d3c1e-4b6a-4c8e-9a51-1b2c3d4e5f60", schema: 1 }, at: new Date(POLICY) });
     if (!norm.ok) throw new Error(norm.code);
     const people = paidPeopleOf(payload, norm.value, { self: P1.snapshot! });
-    const b13 = buildProductBook(people.spec, "2026-12-04", kv, dims, people.find), MS = mockManuscript(b13.plan), st = fake(MS);
-    const b = await buildPaidV1Snapshot({ payload, reportId: "r-p37c-v13", policyAt: POLICY, sink: sink(), deps: { provider: "anthropic", model: "claude-sonnet-5-5", budgetMs: 600_000, stream: st }, order: { input: norm.value, self: P1.snapshot! } });
-    expect(st.calls[0].system).toBe(PAID_WRITER_SYSTEM);
+    const b13 = buildProductBook(people.spec, "2026-12-04", kv, dims, people.find, "v15"), MS = mockManuscript(b13.plan), st = fake(MS);
+    const b = await buildPaidV1Snapshot({ payload, reportId: "r-p37c-default", policyAt: POLICY, sink: sink(), deps: { provider: "anthropic", model: "claude-sonnet-5-5", budgetMs: 600_000, stream: st }, order: { input: norm.value, self: P1.snapshot! } });
+    expect(st.calls[0].system).toBe(PAID_WRITER_SYSTEM_V15);
     expect(st.calls[0].user).toBe(b13.input.user);
     expect(st.calls[0].thinking).toEqual(HIGH);
     expect(b.meta.calls[0].key).toBe(rawKey("claude-sonnet-5-5", b13.input.system, b13.input.user, thinkingKey(HIGH)));
-    expect(b.meta.promptVersion).toBe(PAID_WRITER_PROMPT_VERSION);
-    expect((b.snapshot.evidencePacket as { versions: { prompt: string } }).versions.prompt).toBe(PAID_WRITER_PROMPT_VERSION);
+    expect(b.meta.promptVersion).toBe(PAID_WRITER_PROMPT_VERSION_V15);
+    expect((b.snapshot.evidencePacket as { versions: { prompt: string } }).versions.prompt).toBe(PAID_WRITER_PROMPT_VERSION_V15);
+    expect(PAID_WRITER_PROMPT_VERSION).toBe("paid-writer-v13");
   }, 120_000);
 });

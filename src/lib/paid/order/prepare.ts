@@ -12,6 +12,7 @@ import { writerKnowledge } from "@/lib/writer/publish";
 import { latestMeasureSnapshot, loadMeasureSnapshot } from "../measure/store";
 import type { SnapshotRecord } from "../measure/snapshot";
 import { buildProductBook } from "../products/books";
+import { PAID_DEFAULT_GUIDE } from "../prompt";
 import { firmContra, inputChecks, type InputFlag } from "../textChecks";
 import { normalizePaidV1Input, paidPeopleOf, PAID_INPUT_MESSAGES, type PaidV1Input } from "./input";
 import { inviteCall } from "./invite";
@@ -29,7 +30,8 @@ const rec = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v
 export function precheckPaidV1(payload: ReportInputPayload, input: PaidV1Input, records: { self: SnapshotRecord; partner?: SnapshotRecord | null }, at: Date): readonly InputFlag[] {
   const { spec, find } = paidPeopleOf(payload, input, records);
   const { k, version } = writerKnowledge();
-  const pb = buildProductBook(spec, kstDate(at), version, new Map(k.ontology.dimensions.map(d => [d.id, d.domains as readonly string[]])), find);
+  // P3-8: 워커(publish.ts)와 같은 운영 기본 지침(v15 — 계획 규칙 · 입력 고침 포함)으로 검사한다.
+  const pb = buildProductBook(spec, kstDate(at), version, new Map(k.ontology.dimensions.map(d => [d.id, d.domains as readonly string[]])), find, PAID_DEFAULT_GUIDE);
   return inputChecks(pb.input.payload, firmContra(pb.m));
 }
 

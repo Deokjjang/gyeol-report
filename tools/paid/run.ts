@@ -3,7 +3,7 @@
  *   NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/run.ts --round r1 --budget 3 --book P1:A --book P2:A … [--use-draft] [--dry] [--effort medium]
  * --effort low|medium|high: C4 작가의 effort만 바꾼다(모델 · 출력 한도는 그대로 — S5-C3 답 3장 E). 원문 키에 effort가 들어가 high 책과 겹치지 않는다.
  *   기본값은 6종 모두 high(book.ts SETTINGS.C4 — S5-E 답 0장 · 1: medium은 종합에서 지침이 본문에 샜다). --effort는 비교 시험 전용이다.
- * --guide v13|v14|v15: 작가 지침 판(기본 v13 — 운영 기본값과 같다). v14는 P3 답 2 · 2장 B + P3-7a 답 2 (다)(notes 장 넘나드는 금지 뺌). v15는 v14 + v13 두 줄(P3-7b 답 1) + 교차 장 단독 판정 중복 빼기(계획). 원문 키 · 해시가 판마다 다르다.
+ * --guide v13|v14|v15: 작가 지침 판(기본 PAID_DEFAULT_GUIDE = v15 — 운영 기본값과 같다, P3-8부터. 그 전 기본은 v13). v14는 P3 답 2 · 2장 B + P3-7a 답 2 (다)(notes 장 넘나드는 금지 뺌). v15는 v14 + v13 두 줄(P3-7b 답 1) + 교차 장 단독 판정 중복 빼기(계획). 원문 키 · 해시가 판마다 다르다.
  * --thinking-display summarized: C4 생각 요약 글을 받는다(P3-7a 답 3 — 7b · 7c 전용, 비용 같음). 원문 키에 들어가고, 요약 글은 책 json thinkingSummary에만 남는다.
  * --dry: 가짜 작가(호출 0, 장마다 받은 id를 그대로 인용하는 문단)로 편집 · 프롬프트 · 검사 · 저장 흐름만 시험한다(원장은 LLM_CACHE_DIR 임시).
  * 저장: .cache/paid/books/<round>-<인물>-<설정>.json · ~/Desktop/gyeol-review/paid-01/<round>/<인물>-<설정>.md · .raw.json · LOG.md 한 줄.
@@ -22,7 +22,7 @@ import { assemblePerson, type PersonMaterial } from "../../src/lib/paid/assemble
 import { buildBook, SETTINGS, type WriterRun, type WriterSetting } from "../../src/lib/paid/book";
 import { BLOCKING_IDS, checkBook } from "../../src/lib/paid/check";
 import { planComprehensive, type ChapterPlan } from "../../src/lib/paid/edit";
-import { buildWriterInput, PAYLOAD_DIRECTIVES, type PaidGuide, type WriterInput } from "../../src/lib/paid/prompt";
+import { buildWriterInput, PAID_DEFAULT_GUIDE, PAYLOAD_DIRECTIVES, type PaidGuide, type WriterInput } from "../../src/lib/paid/prompt";
 import { buildProductBook, parseProductSpec, planOptionsOf, type ProductSpec } from "../../src/lib/paid/products/books";
 import { firmContra, guidanceSources, inputChecks } from "../../src/lib/paid/textChecks";
 import { STANDARD_PEOPLE } from "../../src/lib/paid/people";
@@ -70,7 +70,8 @@ async function main() {
   const effort = argv.includes("--effort") ? argv[argv.indexOf("--effort") + 1] : null;
   if (effort !== null && !["low", "medium", "high"].includes(effort)) { console.error("--effort low|medium|high"); process.exit(2); }
   const withEffort = (st: WriterSetting): WriterSetting => (effort && st.name === "C4" ? { ...st, effort } : st);
-  const guide = (argv.includes("--guide") ? argv[argv.indexOf("--guide") + 1] : "v13") as PaidGuide;
+  // P3-8: 기본은 운영 기본 지침(PAID_DEFAULT_GUIDE = v15). v13 · v14는 --guide로만(기록 재현).
+  const guide = (argv.includes("--guide") ? argv[argv.indexOf("--guide") + 1] : PAID_DEFAULT_GUIDE) as PaidGuide;
   if (guide !== "v13" && guide !== "v14" && guide !== "v15") { console.error("--guide v13|v14|v15"); process.exit(2); }
   const display = argv.includes("--thinking-display") ? argv[argv.indexOf("--thinking-display") + 1] : null;
   if (display !== null && display !== "summarized") { console.error("--thinking-display summarized"); process.exit(2); }

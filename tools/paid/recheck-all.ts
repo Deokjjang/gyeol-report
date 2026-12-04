@@ -3,6 +3,8 @@
  *   NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/recheck-all.ts <보고 폴더> [--dump <json>] [--before <json>] [--guidance <json>]
  * --guidance: 책마다 그 책이 받은 지침 원문 { bookId: { system, directives } } — C36(지침 · 노트 되풀이)을 본다. 없으면 책 옆 <bookId>.system.txt(run.ts가 남김), 둘 다 없으면 C36은 안 본다.
  * --dump: 책마다 검사 결과(byId · 후보 줄)를 JSON으로 남긴다 — 고치기 전 코드로 떠 두고, 고친 뒤 --before로 나란히 본다.
+ * --snapshot <id>=<json>@<표준 인물>(여러 번, P3-8): 발행본(로컬 DB paid_report_snapshots.snapshot_json을 뜬 json)도 같은 셈으로 본다 — 원문 · 카드 · 판정 · 계획은 evidencePacket 그대로,
+ *   재료 바탕은 같은 생년월일 · 측정의 표준 인물, 지침 원문은 발행본 판(versions.prompt)의 지침(+ 상품 덧붙임).
  * 문체 횟수(「결이 뚜렷」 · 궁위 나열 · 겹침 문장 · 해명)와 해 볼 것 근거는 지금 textChecks에 그 함수가 있을 때만 센다(원문 글자 수라 전후가 같다).
  * 쓰기: ~/Desktop/gyeol-review/paid-01/<보고 폴더>/recheck.md
  */
@@ -15,7 +17,7 @@ import { assemblePerson, type PersonMaterial } from "@/lib/paid/assemble";
 import { checkBook, parseManuscript } from "@/lib/paid/check";
 import type { ChapterPlan } from "@/lib/paid/edit";
 import { findPerson } from "@/lib/paid/people";
-import { PAYLOAD_DIRECTIVES } from "@/lib/paid/prompt";
+import { PAID_GUIDES, PAYLOAD_DIRECTIVES, type PaidGuide } from "@/lib/paid/prompt";
 import { buildProductBook, parseProductSpec } from "@/lib/paid/products/books";
 import * as T from "@/lib/paid/textChecks";
 import { writerKnowledge } from "@/lib/writer/publish";
@@ -41,14 +43,27 @@ const fx = T as unknown as Record<string, unknown>;
 const limitCounts = fx.limitCounts as undefined | ((raw: string) => Record<string, number>);
 const tryLinked = fx.tryLinked as undefined | ((chapterRaw: string) => boolean | null);
 const GUIDE = arg("--guidance") ? (JSON.parse(readFileSync(arg("--guidance")!, "utf8")) as Record<string, { system: string; directives: readonly string[] }>) : null;
+type Entry = { id: string; raw: string; m: PersonMaterial; plan: ChapterPlan[]; g: { system: string; directives: readonly string[] } | null };
+const entries: Entry[] = [];
 for (const f of files) {
   const b = JSON.parse(readFileSync(join(BOOKS, f), "utf8"));
   if (b.usage?.requestId === "dry") continue;
   const id = String(b.bookId), spec = specOf(id);
   const base: PersonMaterial = spec && !spec.startsWith("comprehensive") ? buildProductBook(parseProductSpec(spec), String(b.createdAt ?? "2026-12-02").slice(0, 10), writerKnowledge().version, dims).m
     : assemblePerson(findPerson(b.person.id)!, String(b.createdAt ?? "2026-11-30").slice(0, 10), b.versions.knowledge);
-  const m: PersonMaterial = { ...base, cards: b.cards, judgements: b.judgements }, plan = b.plan as ChapterPlan[];
   const g = GUIDE?.[id] ?? (existsSync(join(BOOKS, `${id}.system.txt`)) ? { system: readFileSync(join(BOOKS, `${id}.system.txt`), "utf8"), directives: PAYLOAD_DIRECTIVES } : null);
+  entries.push({ id, raw: b.raw, m: { ...base, cards: b.cards, judgements: b.judgements }, plan: b.plan as ChapterPlan[], g });
+}
+for (const s of argv.flatMap((a, i) => (a === "--snapshot" ? [argv[i + 1]] : []))) {
+  const mm = /^([\w-]+)=(.+)@([A-Z]\d[a-z0-9]*)$/.exec(s); if (!mm) throw new Error(`--snapshot <id>=<json>@<표준 인물>: ${s}`);
+  const ev = JSON.parse(readFileSync(mm[2], "utf8")).evidencePacket as { raw: string; asOf: string; plan: ChapterPlan[]; cards: PersonMaterial["cards"]; judgements: PersonMaterial["judgements"]; spec: { kind: string }; versions: { prompt: string } };
+  const guide = (Object.keys(PAID_GUIDES) as PaidGuide[]).find(k2 => PAID_GUIDES[k2].version === ev.versions.prompt);
+  if (!guide || ev.spec.kind !== "comprehensive") throw new Error(`--snapshot: 종합 · 아는 지침 판만(${ev.spec.kind} · ${ev.versions.prompt})`);
+  const pb = buildProductBook(parseProductSpec(`comprehensive:${mm[3]}`), ev.asOf, writerKnowledge().version, dims, undefined, guide);
+  entries.push({ id: mm[1], raw: ev.raw, m: { ...pb.m, cards: ev.cards, judgements: ev.judgements }, plan: ev.plan, g: { system: pb.input.system, directives: PAYLOAD_DIRECTIVES } });
+}
+for (const { id, raw, m, plan, g } of entries) {
+  const b = { raw };
   const c = checkBook(b.raw, m, plan, g ? { guidance: T.guidanceSources(g.system, plan, g.directives) } : {});
   dump[id] = { byId: c.byId, flags: c.flags.map(x => ({ id: x.id, chapter: x.chapter, detail: x.detail.slice(0, 220) })) };
   const extra: Record<string, string> = {};

@@ -17,7 +17,8 @@ import { mockManuscript, ROUND_CAP } from "../../../tools/paid/run";
 
 const kv = writerKnowledge().version, AS_OF = "2026-12-02", k = loadKnowledge();
 const dims = new Map(k.ontology.dimensions.map(d => [d.id, d.domains as readonly string[]]));
-const B = (s: string) => buildProductBook(parseProductSpec(s), AS_OF, kv, dims);
+// P3-8: S5-C3 규칙(세운 · 대운 덧붙임 횟수 줄 포함)은 v13 판의 기록 — 상품 입구 기본(v15)이 아니라 v13을 직접 준다.
+const B = (s: string) => buildProductBook(parseProductSpec(s), AS_OF, kv, dims, undefined, "v13");
 const annual = B("annual:P2:2027"), major = B("major:P4");
 const units = (b: ReturnType<typeof B>) => b.plan.filter(p => /^(month|year)-/.test(p.id)).map(p => ({ p, c: b.m.cards.find(c => c.id === p.parts[0].card)! }));
 const linesOf = (c: { basis: Record<string, unknown> }) => (c.basis.lines as string[]) ?? [];

@@ -13,7 +13,7 @@ import { checkBook, parseManuscript, type Flag } from "@/lib/paid/check";
 import { normalizePaidV1Input, paidPeopleOf, type PaidV1Input } from "@/lib/paid/order/input";
 import { findPerson } from "@/lib/paid/people";
 import { buildProductBook } from "@/lib/paid/products/books";
-import { buildContinuationInput, PAID_WRITER_SYSTEM } from "@/lib/paid/prompt";
+import { buildContinuationInput, PAID_WRITER_SYSTEM_V15 } from "@/lib/paid/prompt";
 import { buildPaidV1Snapshot, clipMaxTokens, joinRawChapters, PAID_STORE_FORMAT, removeBlocking, removeSentence, splitRawChapters, type PaidBuildArgs } from "@/lib/paid/publish";
 import { validatePaidV1Publication } from "@/lib/paid/snapshot";
 import { isProductPreviewSnapshot } from "@/lib/report-generation/productPreviewSnapshot";
@@ -89,7 +89,7 @@ describe("P3-3 buildPaidV1Snapshot — 끝까지 받음", () => {
     expect((e.snapshot as { id: string }).id).toBe(P1.snapshot!.id);
     expect(b.meta.calls).toHaveLength(1);
     expect(b.meta.calls[0]).toMatchObject({ kind: "first", finish: "complete", maxTokens: 80_000, chars: MS.length });
-    expect(st.calls[0]).toMatchObject({ provider: "anthropic", model: "claude-sonnet-5-5", thinking: { type: "adaptive", effort: "high" }, cacheSystem: false, system: PAID_WRITER_SYSTEM, user: book.input.user });
+    expect(st.calls[0]).toMatchObject({ provider: "anthropic", model: "claude-sonnet-5-5", thinking: { type: "adaptive", effort: "high" }, cacheSystem: false, system: PAID_WRITER_SYSTEM_V15, user: book.input.user }); // P3-8: 운영 기본 지침 v15
     expect(b.meta.chapters.every(x => x.source === "writer")).toBe(true);
   }, 120_000);
 });
@@ -112,7 +112,7 @@ describe("P3-3 중간 끊김 → 이어 쓰기 1회(답 4)", () => {
     const b2 = await buildPaidV1Snapshot(args(s, { stream: cont, cache: c }));
     expect(verdictOf(b2)).toEqual({ kind: "complete", keysFilled: [] });
     const sent = cont.calls[0], u = JSON.parse(sent.user) as { continuation: { written: string }; chapters: unknown[] };
-    expect(sent.system.startsWith(PAID_WRITER_SYSTEM)).toBe(true);
+    expect(sent.system.startsWith(PAID_WRITER_SYSTEM_V15)).toBe(true);
     expect(sent.system).toContain("\"## 7. …\"부터");
     expect(u.chapters).toHaveLength(N);
     expect(u.continuation.written).toBe(joinRawChapters(splitRawChapters(MS).filter(x => x.n <= 6)));

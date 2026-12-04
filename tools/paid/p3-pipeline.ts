@@ -131,13 +131,13 @@ async function main() {
   const callLog: Record<string, unknown>[] = [], sent: Record<string, unknown>[] = [];
   let armed = true, cutDone = false;
   async function inner(input: StreamCompletionInput): Promise<StreamCompletionResult> {
-    const r = await streamCompletion(input);
+    const t0 = Date.now(), r = await streamCompletion(input), totalMs = Date.now() - t0;
     const no = callLog.length + 1;
     writeFileSync(join(OUT!, `${PREFIX}-call-${no}.md`), r.text);
     if (r.thinkingText) writeFileSync(join(OUT!, `${PREFIX}-call-${no}-thinking.md`), r.thinkingText);
     const cut = !cutDone && r.observed?.stop === "stop_sequence";
     callLog.push({ no, continuation: input.system.includes(CONT_MARK), finish: r.finishReason, error: r.error?.code ?? null, stop: r.observed?.stop ?? null, usage: r.usage, costUsd: r.costUsd, requestId: r.requestId, chars: r.text.length, maxTokens: input.maxOutputTokens,
-      thinking: input.thinking ?? null, thinkingTokens: r.observed?.thinkingTokens ?? null, firstTextMs: r.observed?.firstTextMs ?? null, totalMs: r.observed?.totalMs ?? null, blocks: r.observed?.blocks ?? null, thinkingChars: r.thinkingText?.length ?? 0, convertedToCut: cut });
+      thinking: input.thinking ?? null, thinkingTokens: r.observed?.thinkingTokens ?? null, firstTextMs: r.observed?.firstTextMs ?? null, totalMs, blocks: r.observed?.blocks ?? null, thinkingChars: r.thinkingText?.length ?? 0, convertedToCut: cut });
     if (!cut) return r;
     cutDone = true;
     return { ...r, finishReason: "error", error: { code: "stream_interrupted", message: `${step}: stop_sequences로 8장 머리 앞에서 일부러 끊음` } };
@@ -162,7 +162,7 @@ async function main() {
   const inject = { paidV1: {
     ops: { generation: ops0.generation, raw: ops0.raw, order: ops0.order, audit: (e: Parameters<typeof ops0.audit>[0]) => ops0.audit(e), db: ops0.db,
       refundNow: async (id: string) => { seen.refunds.push(id); return null; }, concluded: async (c: ConclusionNote) => { seen.concluded.push(c); return null; } },
-    env: { openAiKey: null, deps: { ...(MOCK ? { stream: fake } : { stream: gate!.stream, cache: gate!.cache, fetchImpl, apiKey: apiKey! }), ...(P37C ? { paidGuide: GUIDE, firstThinkingDisplay: DISPLAY } : {}) } },
+    env: { openAiKey: null, deps: { ...(MOCK ? { stream: fake } : { stream: gate!.stream, cache: gate!.cache, fetchImpl, apiKey: apiKey! }), paidGuide: GUIDE, ...(P37C ? { firstThinkingDisplay: DISPLAY } : {}) } },
     notify: async (t: string) => { seen.notified.push(t); return true; }, codeSha: P37C ? "p3-7c-local" : "p3-6-local" } } as never;
   const guard = { async call(action: string, d?: Record<string, unknown>) {
     const r = await store.call(action, d);

@@ -101,6 +101,12 @@ export function firstToSecond(text: string, who = "당신", angle = true): strin
 export const C37_TOKENS: ReadonlySet<string> = new Set(["내", "내가", "나를", "나에게"]);
 export const firstPersonHits = (text: string, keep: readonly string[] = []): string[] => fpHits(text, keep).hits.filter(h => C37_TOKENS.has(h.token)).map(h => h.token);
 
+/**
+ * C38(후보, P3-8 · P3-7c 답 2장 c): 지지 한 글자 + 「자리」(「술 자리 명궁의 천동」 — 戌을 한글로 풀어 「술자리」로 읽힘).
+ * 띄어 쓴 꼴만 본다(붙여 쓴 「술자리 · 묘자리」는 그 낱말 뜻의 장면일 수 있다). 앞이 한글이면(「회사 자리」) 지지가 아니다.
+ */
+export const BRANCH_SEAT = /(?<![가-힣])[자축인묘진사오미신유술해] 자리/g;
+
 // ── C25 · F2 ────────────────────────────────────────
 export type FirmContra = { readonly judgement: string; readonly topic: string; readonly firm: string; readonly against: string; readonly re: RegExp };
 /** 확실한 결마다 반대 극 핵심어. judgeWords에 없는 축은 빠진다. 확실한 결 = edit.firmJudgements와 같은 기준(일치 · 출처 묶음 2 이상 — 시험으로 맞춤, 순환 import를 피해 여기 다시 씀). */

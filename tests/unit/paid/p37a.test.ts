@@ -33,7 +33,8 @@ describe("B · v14 지침(만들기만 — 기본 v13)", () => {
   it("v13은 그대로: 판 이름 · 지침 글(해시) · 기본 입력", () => {
     expect(PAID_WRITER_PROMPT_VERSION).toBe("paid-writer-v13");
     expect(createHash("sha256").update(PAID_WRITER_SYSTEM).digest("hex").slice(0, 16)).toBe("a92c1a7db2195ded");
-    const b = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims);
+    // P3-8: 상품 입구 기본은 운영 기본 지침 v15 — v13 기록은 판을 직접 준다.
+    const b = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims, undefined, "v13");
     expect(b.input.system).toBe(PAID_WRITER_SYSTEM);
     expect(b.input.version).toBe("paid-writer-v13");
     expect(PAID_GUIDES.v13).toEqual({ version: PAID_WRITER_PROMPT_VERSION, system: PAID_WRITER_SYSTEM });
@@ -54,7 +55,7 @@ describe("B · v14 지침(만들기만 — 기본 v13)", () => {
   });
   it("guide: v14를 준 호출만 v14 — 재료 · 계획은 같고, 사용자 입력은 notes (다) 한 구절만(P3-7a 답 2) · 지침 · 해시 · 판 이름이 다르다", () => {
     for (const spec of ["comprehensive:P1", "career:P1", "love:P1", "compat-love:P1:P2:A"]) {
-      const a = buildProductBook(parseProductSpec(spec), AS_OF, kv, dims), b = buildProductBook(parseProductSpec(spec), AS_OF, kv, dims, undefined, "v14");
+      const a = buildProductBook(parseProductSpec(spec), AS_OF, kv, dims, undefined, "v13"), b = buildProductBook(parseProductSpec(spec), AS_OF, kv, dims, undefined, "v14");
       expect(b.input.user).toBe(a.input.user.replaceAll(SCENE_NO_REPEAT, "."));
       expect(b.plan).toEqual(a.plan);
       expect(b.input.hash).not.toBe(a.input.hash);
@@ -63,13 +64,13 @@ describe("B · v14 지침(만들기만 — 기본 v13)", () => {
       // 커리어 · 연애 · 궁합 덧붙임에는 횟수 상한이 없어 두 판이 같다.
       expect(b.input.system.slice(PAID_WRITER_SYSTEM_V14.length)).toBe(a.input.system.slice(PAID_WRITER_SYSTEM.length));
     }
-    const m = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims).m, plan = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims).plan;
+    const m = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims, undefined, "v13").m, plan = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims, undefined, "v13").plan;
     expect(buildWriterInput(m, plan, { useDraft: false }).system).toBe(PAID_WRITER_SYSTEM);
     expect(buildWriterInput(m, plan, { useDraft: false, guide: "v14" }).system).toBe(PAID_WRITER_SYSTEM_V14);
   });
   it("세운 · 대운 덧붙임: v13은 횟수 상한 5줄, v14는 0줄 — 합 · 충 규칙 · 표 · 해 볼 것 근거는 남는다", () => {
     for (const spec of ["annual:P2:2027", "major:P4"]) {
-      const a = buildProductBook(parseProductSpec(spec), "2026-12-02", kv, dims), b = buildProductBook(parseProductSpec(spec), "2026-12-02", kv, dims, undefined, "v14");
+      const a = buildProductBook(parseProductSpec(spec), "2026-12-02", kv, dims, undefined, "v13"), b = buildProductBook(parseProductSpec(spec), "2026-12-02", kv, dims, undefined, "v14");
       const addA = a.input.system.slice(PAID_WRITER_SYSTEM.length), addB = b.input.system.slice(PAID_WRITER_SYSTEM_V14.length);
       expect(addA.split("\n").filter(l => l.includes("책 전체")).length).toBe(5);
       expect(addB.split("\n").filter(l => COUNT_RULE.test(l))).toEqual([]);

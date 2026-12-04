@@ -139,19 +139,24 @@ export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<str
 /** 계획 선택 칸(지침 판이 고른다 — products/books.ts planOptionsOf). 비우면 v13 · v14 계획 그대로. */
 export type PlanOptions = { readonly soloDedupe?: boolean };
 /**
- * P3-7b 답 2장(2026-12-04): 교차 장 단독 판정 가운데, 그 판정의 카드가 모두 교차 장의 다른 판정(일치 · 갈림 · 앞서 남긴 단독)에 이미 있으면 뺀다 —
- * 같은 근거(예: P1 j13 명리 을축 · 비견 ⊂ j5 을축 · 천량)를 교차 장에서 두 번 쓰지 않게. 카드는 판정 렌즈 카드 그대로(judge.ts lenses[].cards). 빈자리는 채우지 않는다.
+ * P3-7b 답 2장(2026-12-04): 교차 장 단독 판정 가운데, 그 판정의 카드가 모두 이미 나온 카드면 뺀다 — 같은 근거를 두 번 쓰지 않게. 빈자리는 채우지 않는다.
+ * 비교 대상: 교차 장의 다른 판정(일치 · 갈림 · 앞서 남긴 단독)의 카드 + planCards.
+ * P3-8(P3-7c 답 1장 3, 2026-12-04):
+ * ① MBTI 렌즈 카드(유형 카드)는 비교에서 뺀다 — G1(judgeWords.judgementCardIds)과 같은 기준. 유형 카드만 가진 MBTI 단독은 「카드 없는 단독」이 되어 남는다.
+ * ② planCards = 같은 책 시선 장(측정 · 명리 · 자미 · MBTI) 계획의 카드 — 시선 장에서 이미 뜻을 풀어 쓴 카드뿐인 단독은 교차 장에서 뺀다(7c 6장 j14 천문성이 3장 문장을 옮김).
  */
-export function dedupeSolos(others: readonly Judgement[], solos: readonly Judgement[]): { readonly kept: Judgement[]; readonly dropped: Judgement[] } {
-  const cardsOf = (j: Judgement) => j.lenses.flatMap(l => l.cards);
+export function dedupeSolos(others: readonly Judgement[], solos: readonly Judgement[], planCards: ReadonlySet<string> = new Set()): { readonly kept: Judgement[]; readonly dropped: Judgement[] } {
+  const cardsOf = (j: Judgement) => j.lenses.filter(l => l.lens !== "mbti").flatMap(l => l.cards);
   const kept: Judgement[] = [], dropped: Judgement[] = [];
   for (const s of solos) {
-    const seen = new Set([...others, ...kept].flatMap(cardsOf)), cs = cardsOf(s);
+    const seen = new Set([...planCards, ...[...others, ...kept].flatMap(cardsOf)]), cs = cardsOf(s);
     (cs.length > 0 && cs.every(id => seen.has(id)) ? dropped : kept).push(s);
   }
   return { kept, dropped };
 }
 
+/** 시선 장(교차 장 앞의 렌즈별 장) id. */
+export const LENS_CHAPTERS: ReadonlySet<string> = new Set(["measure", "myeongri", "ziwei", "mbti"]);
 export function planPersonBook(m: PersonMaterial, dimDomains: ReadonlyMap<string, readonly string[]>, spec: BookSpec, o: PlanOptions = {}): ChapterPlan[] {
   const contra = new Set(contraCards(m).map(x => x.card));
   const onlyExtra = new Set((spec.extra ?? []).filter(x => x.exclusive).flatMap(x => x.cards(m).map(c => c.id)));
@@ -169,7 +174,6 @@ export function planPersonBook(m: PersonMaterial, dimDomains: ReadonlyMap<string
   // 단독은 세기 순: 측정 |%−50|/50 · 태그 |값| · MBTI 글자 0.4(세기 없음).
   const soloStrength = (j: Judgement) => { const l = j.lenses[0]; return l.lens === "mbti" ? 0.4 : l.lens === "measureSelf" || l.lens === "measureOthers" ? Math.abs(l.value - 50) / 50 : Math.abs(l.value); };
   const solos0 = m.judgements.filter(j => j.kind === "solo").sort((a, b) => soloStrength(b) - soloStrength(a) || a.id.localeCompare(b.id)).slice(0, SOLO_MAX);
-  const solos = o.soloDedupe ? dedupeSolos(cross, solos0).kept : solos0;
   const gaps = m.judgements.filter(j => j.kind === "gap");
   const top = m.judgements.filter(j => j.kind === "agree").sort((a, b) => b.groups - a.groups || b.lenses.length - a.lenses.length).slice(0, 3);
   const hasZiwei = Boolean(m.ziwei);
@@ -187,6 +191,9 @@ export function planPersonBook(m: PersonMaterial, dimDomains: ReadonlyMap<string
   const sameBody = Boolean(m.ziwei && (m.ziwei as unknown as { bodyPalace?: { palace?: string } }).bodyPalace?.palace === "myeong");
   if (hasZiwei) ch.push({ n: n++, id: "ziwei", title: spec.titles.ziwei, questions: LQ("ziwei", [has(c => c.lens === "ziwei" && String(c.basis.role).startsWith("life")) && "명궁 별이 말하는 기본 결은?", sameBody ? "타고난 결이 갈수록 더 짙어진다는 뜻은?" : has(c => c.basis.role === "body") && "갈수록 드러나는 당신(신궁)은?", has(c => c.key.startsWith("zw:mutagen:")) && "잘 풀리는 칸(화록)과 마음 쓰이는 칸(화기)은?"]), parts: byLens("ziwei"), judgements: [], notes: LN("ziwei", sameBody ? ["사실: 신궁이 명궁과 같은 칸이다(명신동궁) — 명궁의 결이 갈수록 더 짙어진다고 읽는다."] : []) });
   if (m.cards.some(c => c.lens === "mbti")) ch.push({ n: n++, id: "mbti", title: spec.titles.mbti, questions: LQ("mbti", ["유형의 기본 결은?", has(c => c.lens === "mbti" && c.key.includes(":fn:")) && "주기능 · 부기능이 일하는 모습은?", has(c => c.lens === "mbti" && c.overuse.length > 0) && "그림자(과사용)는?"]), parts: byLens("mbti"), judgements: [], notes: LN("mbti", computedMbtiNotes(m)) });
+  // P3-8(P3-7c 답 1장 3 ②): 단독 비교에 시선 장 계획의 카드도 넣는다(v15 계획만 — o.soloDedupe).
+  const lensCards = new Set(ch.filter(c => LENS_CHAPTERS.has(c.id)).flatMap(c => c.parts.map(p => p.card)));
+  const solos = o.soloDedupe ? dedupeSolos(cross, solos0, lensCards).kept : solos0;
   const crossJ = [...cross, ...solos];
   ch.push({ n: n++, id: "cross", title: spec.titles.cross, questions: q([crossJ.some(j => j.kind === "agree") && "여러 출처가 같은 쪽을 가리킨 곳은?(출처마다 근거 이름 한 번, 앞 장 설명 되풀이 금지, 소제목은 내용으로)", crossJ.some(j => j.kind === "split") && "갈린 결은 왜 갈리고, 어떻게 읽으면 되나?", solos.length > 0 && "한 렌즈만 말하는 결은?"]), parts: [], judgements: crossJ.map(j => j.id), notes: [] });
   // 컨설팅: 영역마다 그 영역 장면이 있는 카드(두드러진 순서, 카드당 컨설팅 2곳까지)와 그 영역에 걸린 판정.

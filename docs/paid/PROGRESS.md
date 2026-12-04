@@ -16,7 +16,7 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P5 상품 확장 | C c1 3권 → G1~G7(호출 0) → C2 c2 3권 → S5-C2 답(궁합 PASS · 세운 · 대운 PARTIAL) → H1~H6(호출 0) → C3 c3 2권(세운 P2 2027 $0.3134 · 대운 P4 $0.3453, 차단 0) → S5-C3 답(세운 · 대운 PASS) | … · 3e0e6012(G) · 89541811(127K) · 95213a21(C2) · a23d24d2(H1~H6) · (S5-C3 커밋) | S5-C2 `S5-C2.md` · 답 `S5-C2-answer.md` · S5-C3 `S5-C3.md` · 답 `S5-C3-answer.md` |
 | P-1 본문 마감(PAID-PLAN) | S5-C3 답 반영(호출 0) · 지도 경계 시험(유료 · 무료 같음) → E e1 2권 effort medium(종합 P4 $0.4751 · 세운 P2 2027 $0.1959, 차단 0) → S5-E 답(effort 6종 high) → 1 · 2장 반영(호출 0) | 65710b1d · 6c0e9dad · 5514620b | S5-E `S5-E.md` · 답 `S5-E-answer.md` |
 | P-2 남은 경우 | 판독본(호출 0) 경우 21권 · 궁합 7유형 표 · 연인 밖 궁합 「사랑」 영역 말 뺌 → P2-A 답 → P2-B(호출 0) 답 2 · 3 · 4 · 5 · 8 · 검수 목록 · 판독본 넷 → P2-B 답 → 고치기(호출 0) 0장 · 1장 · 2장 2 → P2-C 입력 확인에서 멈춤(연애 P1 공감 mild 검수 전, 호출 0) → P2-C 답 → 검수 반영(호출 0) → P2-C K1nm × P1 B 1권($0.3846, 차단 C24 1건 — 검사 오탐) → 연애 P1 안 부름 → P2-C2 고침 → P2-D 연애 P1 1권($0.6750, 차단 0) → P2-D 답(연애 P1 PASS) → P2-E 고침(호출 0) | 2b72d289 · 789f969f · d0669b94 · 92e2eab9 · f1e46836 · 17523258 · 6f558a44 · 7bdfc515 · 03ef581e · aa6f22c9 | P2-A `P2-A.md` · P2-B `P2-B.md` · P2-C `P2-C.md` · 입력 확인 `P2-C/input.md` · 검수 `P2-review-list.md` |
-| P-3 저장 · 발행 연결 | 설계안 → P3-설계 답 → P3-1~P3-5(호출 0, 시험 통과) → P3-6 배관 1권 **FAIL**(이어 쓰기가 주문 상한 $1.19 안 출력 23,216에서 생각 소진 → 결론 · 환불 요청, 재시도 0, $1.1761) — 「P3」에서 멈춤, 답 기다림(질문 4) | 1716234e(설계) · e93ff88c · 64e8d848 · 10cf509c · aa65a6cf · 038e8a57 · 13219cf6(P3-6) | P3 `~/Desktop/gyeol-review/paid-01/P3.md` · 설계 `P3-design.md` · 답 `P3-answer.md` |
+| P-3 저장 · 발행 연결 | 설계안 → P3-설계 답 → P3-1~P3-5(호출 0, 시험 통과) → P3-6 배관 1권 **FAIL**(이어 쓰기가 주문 상한 $1.19 안 출력 23,216에서 생각 소진 → 결론 · 환불 요청, 재시도 0, $1.1761) → P3-7a · 7b · 7c(7c PASS, v15 채택) → P3-8(호출 0) · P-4 설계안 — 「P3-8 · P4-설계」에서 멈춤 | 1716234e(설계) · e93ff88c · 64e8d848 · 10cf509c · aa65a6cf · 038e8a57 · 13219cf6(P3-6) · a987f910(7c 준비) · (이 커밋) | P3-8 `~/Desktop/gyeol-review/paid-01/P3-8.md` · P-4 설계 `P4-design.md` · 답 `P3-7c-answer.md` |
 
 ## P0에서 알아낸 것 (P1 출발점)
 
@@ -261,9 +261,23 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 생각 요약 갈래 표: 서브에이전트 2회 모두 Anthropic 안전 장치(`reasoning_extraction`)로 멈춤 → 만들지 못함(덕짱에게 전달).
 - 보고 `~/Desktop/gyeol-review/paid-01/P3-7c.md`, 원고 `~/Desktop/gyeol-review/paid-01/P3-7c/p37c-manuscript.md`(+ 호출 원문 · 결과 json · 열람 html).
 
+### 2026-12-04 P3-7c 답 → P3-8(호출 0) · P-4 설계안 → 「P3-8 · P4-설계」에서 멈춤
+- 답(`~/Desktop/gyeol-review/paid-01/P3-7c-answer.md`): 7c PASS · v15 채택 · 생각 요약 갈래 표는 하지 않음 · 생각 표시 기본 「표시 없음」(운영 · 개발 도구 모두) · 교차 장 규칙 ①(MBTI 유형 카드는 비교에서 뺌) ②(같은 책 시선 장 2~5장 계획 카드도 비교) · 감시 · task_budget 안 함 · 출력 한도 80K 그대로.
+- 덕짱 12-04 선택: c · d는 **v15 길에만**(v13 · v14 입력 · 해시 고정 시험은 기록 그대로) · 궁 지지는 「명궁(술궁)」 꼴, 子 · 未 · 申만 「지지 자 · 미 · 신」(자궁 · 미궁 · 신궁/身宮과 겹침).
+- a: `prompt.ts PAID_DEFAULT_GUIDE = "v15"` — 상품 입구 `books.ts buildProductBook` 기본값 → 발행 빌더(`publish.ts`) · 결제 전 점검(`order/prepare.ts precheckPaidV1`, 명시) · `tools/paid/run.ts` 기본 지침. 낮은 층 `buildWriterInput` · `annualBook` · `majorBook` 기본은 v13(기록). PAID_V1_PRODUCTS 빈 배열 그대로.
+- b: `edit.ts dedupeSolos(others, solos, planCards)` — 비교에서 mbti 렌즈 카드 뺌, `LENS_CHAPTERS`(measure · myeongri · ziwei · mbti) 장 카드를 비교에 넣음. 계획 전후(7c v15 → 지금): 빠짐 종합 P1 j14(천문성 = 3장 카드) · 종합 P3 j4 · 커리어 P3 j6 · j4 · 종합 P4 j13 · 커리어 P4 j13, 되살아남 연애 P3 j7(MBTI 단독), 그대로 커리어 P1 j14 · 연애 P4 j12(카드 없는 단독). 「한 렌즈만 말하는 결은?」 질문 빠짐 5권 · 생김 1권(연애 P3). 컨설팅 카드 배치 바뀜: 커리어 P3 6~9장(G1 따라). 궁합 · 세운 · 대운 같음.
+- c: `prompt.ts palaceBranchKo` · `inputFixV15`(v15 입력 전체 글에 적용). 검사 C38(후보, 차단 아님) `textChecks.ts BRANCH_SEAT` — 지지 한 글자 + 띄어 쓴 「자리」. 걸린 수: 31권 · r6 0, 7c 1(4장 「술 자리 명궁의 천동」).
+- d: 8장 비교표 장면 출처 = `src/data/knowledge-v5/myeongri/shinsal-01.json` 장성살(`shinsal:TWELVE_JANGSEONGSAL`) `scenes.money[2]`. 태그에 계획 축이 없어 확실한 결 핵심어(C25)로 안 걸림 → 데이터 고침표 `src/data/paid/input-fixes.json`(v15 입력에만, `fixInputText`).
+- e: 생각 표시 — 운영 `publish.ts`는 이미 표시 없음, 개발 도구 `run.ts writerRequest`는 `--thinking-display` 없으면 안 보냄, `p3-pipeline`은 `--p37c`에서만 첫 호출 표시 주입. 시험으로 고정.
+- 다시 검사(`recheck-all --snapshot p37c=…@P1` 새로): 33권(31권 · r6 · 7c) 후보 1,143 → 1,144(+1 = 7c C38), 다른 칸 같음.
+- 시험: p38 + 고친 시험 81/81 · paid/llm/writer 1,254/1,255(writerThinking 5초 시간 초과 — 혼자 돌리면 18/18) · 전체 6,490 통과 · 실패 14(P3-7c 전체 실행과 같은 14건, 신규 0) · tsc 0 · lint 0 · typecheck:all 25(기준선, 7c의 `p3-pipeline.ts` totalMs 오류 고침).
+- P-4 설계안 `~/Desktop/gyeol-review/paid-01/P4-design.md`(호출 0, 화면 코드 0) — 1~8번 + 정할 것 5.
+- 보고 `~/Desktop/gyeol-review/paid-01/P3-8.md`.
+
 ## 남은 것
 - **유료 완성 순서: `~/Desktop/gyeol-review/paid-01/PAID-PLAN.md`**(P-1 본문 마감 → P-2 남은 경우 → P-3 저장 · 발행 → P-4 화면 · U1 → P-5 약관 → P-6 서비스 상태 시험 → U2 → P-7 출시). 다음 단계는 이 표를 따른다.
-- **P3-7c 답 기다림(P-3):** `~/Desktop/gyeol-review/paid-01/P3-7c.md` — 설계 · 검수 창 원문 판정, v15 채택(운영 기본 지침 v13 → v15), 감시 안 · task_budget.
+- **P3-8 · P4-설계 답 기다림(P-3 → P-4):** `~/Desktop/gyeol-review/paid-01/P3-8.md` · `~/Desktop/gyeol-review/paid-01/P4-design.md` — 단독 빠짐(종합 · 커리어 P4 j13 등) 받을지, P-4 정할 것 1~5.
+- (끝) P3-7c 답: 위 「2026-12-04 P3-7c 답 → P3-8 · P-4 설계안」.
 - (끝) P3-7b 답: 위 「2026-12-04 P3-7b 답 → P3-7c」.
 - (끝) P3-7a 답: 위 「2026-12-03 P3-7a 답 → P3-7b」.
 - (끝) P3 답(P3.md 질문 1~4): 위 「2026-12-03 P3 답 2 → P3-7a」.
@@ -331,3 +345,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P-3 P3-7a | $0 (호출 0) | $14.0199 | — |
 | P-3 P3-7b (r6 종합 P1 · v14 · summarized) | $0.7162 (1회, 재시도 0) | $14.7361 | 단계 $1.00 · 전체 $25 |
 | P-3 P3-7c (배관 종합 P1 · v15 · 끊고 이어 쓰기) | $0.8751 (1차 $0.7336 · 이어 쓰기 $0.1415, 재시도 0) | $15.6112 | 단계 $1.66(덕짱 12-04 승인) · 전체 $25 |
+| P-3 P3-8 · P-4 설계안 | $0 (호출 0) | $15.6112 | — |

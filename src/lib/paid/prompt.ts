@@ -3,6 +3,7 @@
  * 검수 전 글감(draft: 측정 40줄 · 지식 보충)은 useDraft가 true일 때만 싣는다(S2 결정 5 — 덕짱 검수 전 생성 금지). false면 이름 · 근거 줄만.
  */
 import { createHash } from "node:crypto";
+import INPUT_FIXES_DATA from "@/data/paid/input-fixes.json";
 import type { PersonMaterial } from "./assemble";
 import { AREA_NAME, LENS_NAME, type PaidCard } from "./cards/types";
 import { CONTRA_TAG, carefulTopics, contraCards, firmJudgements, SCENE_NO_REPEAT, strongSelf, type ChapterPlan } from "./edit";
@@ -165,6 +166,30 @@ export const PAID_GUIDES: Readonly<Record<PaidGuide, { readonly version: string;
   v14: { version: PAID_WRITER_PROMPT_VERSION_V14, system: PAID_WRITER_SYSTEM_V14 },
   v15: { version: PAID_WRITER_PROMPT_VERSION_V15, system: PAID_WRITER_SYSTEM_V15 },
 };
+/**
+ * 운영 기본 지침(P3-7c 답 1장 1 · 2장 a, 2026-12-04): v15(계획 규칙 · 입력 고침 포함). 상품 입구(products/books.ts buildProductBook)의 기본값이고,
+ * 발행(publish.ts buildPaidV1Snapshot) · 결제 전 미리 검사(order/prepare.ts) · 개발 도구(run.ts)가 같은 값을 쓴다. 새로 발행하는 책부터 — 저장된 책 · 계획은 그대로.
+ * v13 · v14 판과 그 해시 고정 시험은 기록용으로 남긴다(낮은 층 buildWriterInput · annualBook · majorBook의 판 없는 기본값도 v13 그대로).
+ */
+export const PAID_DEFAULT_GUIDE: PaidGuide = "v15";
+/** 기록용 판(v13 · v14): 입력 · 계획 · 해시를 그 판을 부른 때 그대로 둔다 — 그 뒤의 계획 규칙 · 입력 고침은 v15부터. */
+export const legacyGuide = (g: PaidGuide): boolean => g === "v13" || g === "v14";
+
+/**
+ * P3-8(P3-7c 답 2장 c · d, 2026-12-04) — v15부터 작가 입력 전체(payload)에 거는 고침(덕짱 12-04 「v15 길에만」).
+ * c. 궁의 지지 한자(「명궁(戌)」)를 「명궁(술궁)」 꼴로 — 작가가 戌을 「술 자리 명궁」처럼 일상어(술자리)로 읽히게 풀어 쓰지 않게(7c 4장).
+ *    子 · 未 · 申은 「자궁 · 미궁 · 신궁」으로 읽혀(신궁은 자미 身宮과 같은 이름) 「지지 자 · 지지 미 · 지지 신」 꼴(덕짱 12-04).
+ * d. 카드 글 고침 표(src/data/paid/input-fixes.json): 카드 태그 · 확실한 결 핵심어로 걸러지지 않는 장면을 데이터에서 고친다(7c 8장 장성살 비교표).
+ */
+export const BRANCH_PALACE: Readonly<Record<string, string>> = { 子: "지지 자", 丑: "축궁", 寅: "인궁", 卯: "묘궁", 辰: "진궁", 巳: "사궁", 午: "오궁", 未: "지지 미", 申: "지지 신", 酉: "유궁", 戌: "술궁", 亥: "해궁" };
+export const palaceBranchKo = (s: string): string => s.replace(/궁\(([子丑寅卯辰巳午未申酉戌亥])\)/g, (_m, b: string) => `궁(${BRANCH_PALACE[b]})`);
+export type InputFix = { readonly where: string; readonly why: string; readonly from: string; readonly to: string };
+export const INPUT_FIXES: readonly InputFix[] = INPUT_FIXES_DATA.fixes;
+export const INPUT_FIXES_VERSION = INPUT_FIXES_DATA.version;
+export const fixInputText = (s: string): string => INPUT_FIXES.reduce((a, f) => a.replaceAll(f.from, f.to), s);
+const mapStrings = (v: unknown, f: (s: string) => string): unknown =>
+  typeof v === "string" ? f(v) : Array.isArray(v) ? v.map(x => mapStrings(x, f)) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, mapStrings(x, f)])) : v;
+export const inputFixV15 = <T>(payload: T): T => mapStrings(payload, x => palaceBranchKo(fixInputText(x))) as T;
 
 type WCard = Record<string, unknown>;
 /** 작가 입력 JSON에 넣는 고정 지시 글(C36 되풀이 대조에도 쓴다). S5-E 답 N1: 고객 문장처럼 읽히지 않는 지시형으로. */
@@ -263,7 +288,9 @@ export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[]
       judgements: ch.judgements.map(id => (ch.id.startsWith("consult-") ? consultJudgement(jById.get(id)!) : judgementFor(jById.get(id)!))),
     })),
   };
-  const full = opts.extra ? { ...payload, ...opts.extra } : payload;
+  const full0 = opts.extra ? { ...payload, ...opts.extra } : payload;
+  // P3-8: v15부터 궁 지지 꼴 · 카드 글 고침(inputFixV15). v13 · v14는 그대로(기록용 해시).
+  const full = legacyGuide(guide) ? full0 : inputFixV15(full0);
   const user = JSON.stringify(full);
   const g = PAID_GUIDES[guide];
   const system = opts.addendum ? `${g.system}\n${opts.addendum}` : g.system;

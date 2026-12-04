@@ -7,7 +7,7 @@ import { buildBook, SETTINGS } from "@/lib/paid/book";
 import { checkBook } from "@/lib/paid/check";
 import { SCENE_NO_REPEAT } from "@/lib/paid/edit";
 import { buildProductBook, parseProductSpec } from "@/lib/paid/products/books";
-import { guideNote, PAID_WRITER_SYSTEM } from "@/lib/paid/prompt";
+import { buildWriterInput, guideNote, PAID_DEFAULT_GUIDE, PAID_WRITER_SYSTEM } from "@/lib/paid/prompt";
 import { FP_KEEP, hasFirstPerson } from "@/lib/paid/textChecks";
 import { writerKnowledge } from "@/lib/writer/publish";
 import { rawKey, thinkingKey } from "@/lib/writer/runner";
@@ -20,16 +20,20 @@ const HIGH = { type: "adaptive", effort: "high" } as const;
 const strings = (v: unknown, acc: string[] = []): string[] => { if (typeof v === "string") acc.push(v); else if (Array.isArray(v)) v.forEach(x => strings(x, acc)); else if (v && typeof v === "object") Object.values(v).forEach(x => strings(x, acc)); return acc; };
 type Payload = { chapters: { title: string; notes?: string[] }[] };
 
-describe("v13 고정 — 운영 기본 지침 · 입력 · 원문 키", () => {
+describe("v13 고정 — 기록용 지침 · 입력 · 원문 키(P3-8부터 운영 기본은 v15)", () => {
   it("종합 P1(2026-12-03) v13 원문 키 = P3-6 1차 키, notes 금지 10번", () => {
-    const a = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims);
+    const a = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims, undefined, "v13");
     expect(a.input.system).toBe(PAID_WRITER_SYSTEM);
     expect(rawKey(SETTINGS.C4.model, a.input.system, a.input.user, thinkingKey(HIGH))).toBe("ad71eea985a2bc5b06abbd16bc225aa1");
     expect(a.input.user.split(CLAUSE).length - 1).toBe(10);
   });
-  it("guide를 주지 않으면 v13 — 「v13」을 준 것과 같다", () => {
-    const a = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims), b = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims, undefined, "v13");
+  it("guide를 주지 않으면 운영 기본 지침(P3-8부터 v15) — 「v15」를 준 것과 같다 · 낮은 층 buildWriterInput의 판 없는 기본은 v13 그대로", () => {
+    const a = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims), b = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims, undefined, PAID_DEFAULT_GUIDE);
+    expect(PAID_DEFAULT_GUIDE).toBe("v15");
     expect(b.input).toEqual(a.input);
+    expect(a.input.version).toBe("paid-writer-v15");
+    const v13 = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims, undefined, "v13");
+    expect(buildWriterInput(v13.m, v13.plan, { useDraft: false }).hash).toBe(v13.input.hash);
   });
 });
 
@@ -41,7 +45,7 @@ describe("notes (다) — v14만", () => {
     for (const x of ["여는 꼴: 장면부터 — 첫 문장이 바로 장면.", "첫 장면 없이 시작한다(장소가 다 찼다).", `${CLAUSE}.`]) expect(guideNote(x, "v14")).toBe(x);
   });
   it("종합 P1 v14 작가 입력: 금지 0번 · 여는 꼴 · 첫 장면 장소 배정 10 · 10 그대로 · 1인칭 0(이름표 빼고)", () => {
-    const a = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims), b = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims, undefined, "v14");
+    const a = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims, undefined, "v13"), b = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims, undefined, "v14");
     expect(b.input.user).not.toContain(CLAUSE);
     const notes = (x: typeof a) => (x.input.payload as Payload).chapters.flatMap(c => c.notes ?? []);
     for (const head of ["여는 꼴:", "첫 장면 장소:"]) expect(notes(b).filter(n => n.startsWith(head)).length).toBe(10);
@@ -54,13 +58,13 @@ describe("notes (다) — v14만", () => {
   });
   it("세운 달 장 · 대운 해 장 notes도 v14에서만 빠진다", () => {
     for (const spec of ["annual:P2:2027", "major:P4"]) {
-      const a = buildProductBook(parseProductSpec(spec), "2026-12-02", kv, dims), b = buildProductBook(parseProductSpec(spec), "2026-12-02", kv, dims, undefined, "v14");
+      const a = buildProductBook(parseProductSpec(spec), "2026-12-02", kv, dims, undefined, "v13"), b = buildProductBook(parseProductSpec(spec), "2026-12-02", kv, dims, undefined, "v14");
       expect(b.input.user).not.toContain(CLAUSE);
       expect(b.input.user).toBe(a.input.user.replaceAll(SCENE_NO_REPEAT, "."));
     }
   });
   it("검사는 계획으로 본다 — v13 · v14 계획이 같아 같은 원고면 같은 결과", () => {
-    const a = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims), b = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims, undefined, "v14");
+    const a = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims, undefined, "v13"), b = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims, undefined, "v14");
     const text = a.plan.map(ch => `## ${ch.n}. ${ch.title}\n\n### 소제목\n문단이에요. [c:${ch.parts[0]?.ref ?? "x"}]`).join("\n\n");
     expect(checkBook(text, b.m, b.plan).byId).toEqual(checkBook(text, a.m, a.plan).byId);
   });
@@ -119,7 +123,7 @@ describe("생각 표시 summarized — 시험 도구 칸만", () => {
     expect(on.json).toMatchObject({ thinkingSummary: "요약", prompt: { version: "paid-writer-v14" } });
     expect(off.json).not.toHaveProperty("thinkingSummary");
     expect(on.md.split("\n")[0]).toContain("지침 paid-writer-v14");
-    const v13 = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims);
+    const v13 = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims, undefined, "v13");
     expect(buildBook({ bookId: "t", round: "r6", m: v13.m, plan: v13.plan, input: v13.input, setting: SETTINGS.C4, run, check, codeSha: "x", useDraft: false }).md.split("\n")[0]).not.toContain("지침");
   });
 });
