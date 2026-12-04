@@ -251,9 +251,20 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 다시 검사(--guidance): 31권 1,118 그대로 + r6 13 = 1,131. 1,000자당 r6 1.12 · r5 1.53.
 - 보고 `~/Desktop/gyeol-review/paid-01/P3-7b.md`, 원고 `~/Desktop/gyeol-review/paid-01/r6/P1-C4.md`(+ 같은 책 json `.raw.json`).
 
+### 2026-12-04 P3-7b 답 → P3-7c 배관(종합 P1 · v15 · 끊고 이어 쓰기 → 발행 · 임시 보기 · 서재) → 「P3-7c」에서 멈춤
+- 답(`~/Desktop/gyeol-review/paid-01/P3-7b-answer.md`): 7b PARTIAL → v15(= v14 + v13 두 줄: 보완할 점 「장마다 한 번까지」 · 독자 3인칭 · 1인칭 줄) · 교차 장 단독 판정 중복 빼기 · 7c 진행. 출력 65K는 받음. 감시 안 · task_budget은 7c 뒤.
+- 예산(덕짱 12-04 채팅 승인): 「주문 상한 운영 기본값 계산」($1.65)과 「합 $1.10」이 관문(누적 + 이 호출 최악)에서 함께 안 됨 → 이번 실행만 $1.66.
+- 준비 a987f910(호출 0): `PAID_WRITER_SYSTEM_V15`(`paid-writer-v15`) · `guideNote` · 세운 · 대운 `UNIT_RULES_V14`는 v14와 같음 · `edit.ts dedupeSolos` + `books.ts planOptionsOf`(v15 계획만) · `publish.ts PaidBuildDeps.paidGuide · firstThinkingDisplay`(개발 배관만 — 운영 v13 · 표시 없음) · 발행본 판 이름 = 입력 판 · `p3-pipeline --p37c` · `run.ts --guide v15`. 시험 p37c 13(v13 키 ad71eea9 · v14 키 979c06fb = 7b 실제 키).
+- 계획 전후(v14 → v15, 빠진 단독): 종합 P1 j13 · P3 j6 · P4 j15, 커리어 P1 j13 · P4 j15, 연애 P3 j7(MBTI 단독 — 유형 카드가 겹쳐 빠짐) · P4 j15. 궁합 · 세운 · 대운 같음. G1 따라 컨설팅 카드 배치가 바뀐 장: 종합 P1 8 · 9 · 10장, P4 10장, 커리어 P1 8장.
+- 다시 검사(HEAD eaf186b3 → 지금, --guidance): 32권 1,131 → 1,131(31권 1,118 · r6 13, 책마다 같음).
+- 7c(10:47~10:58 KST, 주문 po_p37c_mx8bqe6j · report_38d0bd0e…): 1차 v15 high summarized — 8장 머리에서 끊음 · 저장 1~6장 · 469초(첫 글 400초) · 입력 31,476 · 출력 67,063(생각 53,928) · $0.7336. 2분 뒤 2차 이어 쓰기 medium — 7~11장 · 생각 0 · 첫 글 0.9초 · 42초 · 입력 40,101 · 출력 6,130 · $0.1415 · 한도 80,000(남은 주문 상한 $0.92). 발행 COMPLETED · 열람 검사 ok · 임시 보기 11장 · 서재 있음 · 장 번호 · 제목 이어짐 · 되풀이 문장 0 · 차단 0 · 후보 12(C17 4 · C23 3 · C16 2 · C37 1 · C11 1 · C6 1) · 1,000자당 1.06 · 운영 알림(잡아 둠) 이어 쓰기 1.
+- 생각 요약 갈래 표: 서브에이전트 2회 모두 Anthropic 안전 장치(`reasoning_extraction`)로 멈춤 → 만들지 못함(덕짱에게 전달).
+- 보고 `~/Desktop/gyeol-review/paid-01/P3-7c.md`, 원고 `~/Desktop/gyeol-review/paid-01/P3-7c/p37c-manuscript.md`(+ 호출 원문 · 결과 json · 열람 html).
+
 ## 남은 것
 - **유료 완성 순서: `~/Desktop/gyeol-review/paid-01/PAID-PLAN.md`**(P-1 본문 마감 → P-2 남은 경우 → P-3 저장 · 발행 → P-4 화면 · U1 → P-5 약관 → P-6 서비스 상태 시험 → U2 → P-7 출시). 다음 단계는 이 표를 따른다.
-- **P3-7b 답 기다림(P-3):** `~/Desktop/gyeol-review/paid-01/P3-7b.md` — 설계 · 검수 창 원문 판정과 v14 채택 · 되살릴 줄 · 7c(이어 쓰기 배관 $1.10) 여부.
+- **P3-7c 답 기다림(P-3):** `~/Desktop/gyeol-review/paid-01/P3-7c.md` — 설계 · 검수 창 원문 판정, v15 채택(운영 기본 지침 v13 → v15), 감시 안 · task_budget.
+- (끝) P3-7b 답: 위 「2026-12-04 P3-7b 답 → P3-7c」.
 - (끝) P3-7a 답: 위 「2026-12-03 P3-7a 답 → P3-7b」.
 - (끝) P3 답(P3.md 질문 1~4): 위 「2026-12-03 P3 답 2 → P3-7a」.
 - (끝) P3-설계 답: 위 「2026-12-03 P3-설계 답 → P3-1~P3-5 → P3-6 FAIL」.
@@ -319,3 +330,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P-3 P3-6 (범위 paid-v1) | $1.1761 (1차 $0.8617 · 이어 쓰기 $0.3144, FAIL · 재시도 0) · 새 충전 뒤 누적 $7.7163 | $14.0199 | 단계 $1.20 · 전체 $25 |
 | P-3 P3-7a | $0 (호출 0) | $14.0199 | — |
 | P-3 P3-7b (r6 종합 P1 · v14 · summarized) | $0.7162 (1회, 재시도 0) | $14.7361 | 단계 $1.00 · 전체 $25 |
+| P-3 P3-7c (배관 종합 P1 · v15 · 끊고 이어 쓰기) | $0.8751 (1차 $0.7336 · 이어 쓰기 $0.1415, 재시도 0) | $15.6112 | 단계 $1.66(덕짱 12-04 승인) · 전체 $25 |
