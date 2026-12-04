@@ -74,7 +74,7 @@ export type PaidOrder = {
 };
 /**
  * P3-7c(2026-12-04): 개발 배관 도구(tools/paid/p3-pipeline.ts)만 넘기는 칸 — 운영 감독은 넘기지 않는다.
- * P3-8(P3-7c 답 1장 1 · 2): 넘기지 않으면 지침은 운영 기본 PAID_DEFAULT_GUIDE(v15), 생각 표시는 없음(운영 · 개발 도구 모두 기본 「표시 없음」).
+ * P3-8(P3-7c 답 1장 1 · 2): 넘기지 않으면 지침은 운영 기본 PAID_DEFAULT_GUIDE(v16, P-4a), 생각 표시는 없음(운영 · 개발 도구 모두 기본 「표시 없음」).
  * paidGuide: 작가 지침 판(첫 호출 · 이어 쓰기 같은 판). firstThinkingDisplay: 첫 호출만 생각 요약을 받는다(이어 쓰기는 CONTINUATION_THINKING 그대로).
  */
 export type PaidBuildDeps = V5BuildDeps & { readonly paidGuide?: PaidGuide; readonly firstThinkingDisplay?: "summarized" };
@@ -235,7 +235,7 @@ export async function buildPaidV1Snapshot(a: PaidBuildArgs): Promise<PaidBuilt> 
   const { spec, find } = paidPeopleOf(a.payload, a.order.input, { self: a.order.self, partner: a.order.partner ?? null });
   const { k, version: kv } = writerKnowledge();
   const dims = new Map(k.ontology.dimensions.map(d => [d.id, d.domains as readonly string[]]));
-  // P3-7c 답 2장 a(P3-8): 운영 기본 지침 v15(PAID_DEFAULT_GUIDE). deps.paidGuide는 개발 배관만 넘긴다(기록 재현 v13 · v14).
+  // P3-7c 답 2장 a(P3-8) → P3-8 답 2장(P-4a): 운영 기본 지침 v16(PAID_DEFAULT_GUIDE). deps.paidGuide는 개발 배관만 넘긴다(기록 재현 v13 · v14 · v15).
   const pb = buildProductBook(spec, kstDate(a.policyAt), kv, dims, find, deps.paidGuide ?? PAID_DEFAULT_GUIDE);
   const plan = pb.plan, last = plan.at(-1)?.n ?? 0;
 

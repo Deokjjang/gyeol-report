@@ -106,6 +106,22 @@ export const firstPersonHits = (text: string, keep: readonly string[] = []): str
  * 띄어 쓴 꼴만 본다(붙여 쓴 「술자리 · 묘자리」는 그 낱말 뜻의 장면일 수 있다). 앞이 한글이면(「회사 자리」) 지지가 아니다.
  */
 export const BRANCH_SEAT = /(?<![가-힣])[자축인묘진사오미신유술해] 자리/g;
+/**
+ * C39 · P3-8 답 2장(덕짱 12-04, 후보만): 측정 41~59를 「가운데」로 쓴 곳 — 독자에게는 「균형」(「감정은 53%로 양쪽이 균형을 이뤄요」, 무료 21.13과 같은 말).
+ * 측정 뜻만 잡는다: 앞 14자 안에 「숫자%」가 있거나 뒤가 측정 꼬리(예요 · 이고 · 라서 · 에 찍혀 · 근처 · 값 · 쯤 · 괄호 · 쉼표 · 끝)인 「가운데」.
+ * 여럿 중(「~ 가운데 가장 · 하나 · 어느」「가운데는 여러」) · 「한가운데」 · 「가운데서」 · 「가운데 글자」는 아니다(저장된 31권 + r6 + 7c 원고의 「가운데」 76곳으로 맞춤).
+ */
+const MID_AMONG = /^(\s?(가장|하나|글자|어딘가|어느|무엇|몇)|서\s|는\s)/;
+const MID_TAIL = /^(예요|이에요|입니다|이고|고\s|라(서|고|,|\s)|인데|이라|쯤|\s?근처|\s?값|에 (찍|걸|놓|있)|\(|,|\.|$)/;
+export function midWordHits(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(/가운데/g)) {
+    const i = m.index ?? 0, before = text.slice(Math.max(0, i - 14), i), after = text.slice(i + 3);
+    if (before.endsWith("한") || MID_AMONG.test(after)) continue;
+    if (/\d+%/.test(before) || MID_TAIL.test(after)) out.push(text.slice(Math.max(0, i - 10), i + 7).trim());
+  }
+  return out;
+}
 
 // ── C25 · F2 ────────────────────────────────────────
 export type FirmContra = { readonly judgement: string; readonly topic: string; readonly firm: string; readonly against: string; readonly re: RegExp };

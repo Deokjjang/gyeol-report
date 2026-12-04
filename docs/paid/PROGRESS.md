@@ -274,9 +274,20 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - P-4 설계안 `~/Desktop/gyeol-review/paid-01/P4-design.md`(호출 0, 화면 코드 0) — 1~8번 + 정할 것 5.
 - 보고 `~/Desktop/gyeol-review/paid-01/P3-8.md`.
 
+### 2026-12-04 P3-8 답 → G1 풀기 · 「균형」(v16) · P-4a 스위치 · 상품 소개(호출 0) → 「P-4a」에서 멈춤
+- 답(`~/Desktop/gyeol-review/paid-01/P3-8-answer.md`): P3-8 PASS · 단독 7개 받음 · 커리어 P3 9장 채움(G1 풀기) · 결과표 「戌(술)」은 P-4e · 공유 연다(P-4g) · 「1장 먼저 읽기」 대신 결과지 표 먼저 · 대기 문구 넷(P-4d) · 이용권도 paid(P-6 전) · 측정 `next` 칸(무료 R6) · 「가운데」 → 「균형」(v16).
+- 덕짱 12-04 선택: v15는 **7c 실제 입력 그대로**(원문 키 9e661ca3 · 해시 1a83163d 고정 시험) — P3-8의 궁 지지 꼴 · 고침표 · 단독 규칙 ①②는 「균형」 · G1 풀기와 함께 v16으로. v16 sides 줄에 문장 꼴 예를 붙임.
+- 1장 2: `edit.ts` 컨설팅 장 카드가 `G1_THIN_CARDS`(2)보다 적으면 그 장에서만 G1 상한 3(`JUDGEMENT_CONSULT_MAX_THIN`)으로 다시 고르고 장에 `g1Max: 3`. 검사 C11 판정 줄은 `judgementConsultLimit`(같은 함수 — 판정이 지난 컨설팅 장 가운데 푼 장이 있으면 3). 41권 계획 전후: 바뀐 장은 커리어 P3 9장 하나(b4.mind → m2.mind · b4.mind).
+- 2장: `prompt.ts` v16 = v15 지침 두 줄(sides 「균형(53)」 + 문장 꼴 예 · careful 「스스로 매긴 점수가 균형」), 입력 고침 `inputFixV16` = 「가운데」 → 「균형」 고침표(`MID_TO_BALANCE`) + 궁 지지 꼴 + 카드 글 고침표. 결과지 표(`sheet.ts`)도 「균형」. 운영 기본값 `PAID_DEFAULT_GUIDE = "v16"`, v16 계획 = 시선 장 단독 규칙 + G1 풀기(`planOptionsOf`). 검사 C39(후보) `textChecks.ts midWordHits` — 측정 뜻 「가운데」만(숫자% 뒤 · 끝말 꼴).
+- 3장(P-4a): `flags.ts paidV1Open()`(= PAID_V1_PRODUCTS 하나라도, 지금 거짓). 상품 소개 `components/book/PaidIntro.tsx`(입력 0단계 FortuneIntro 자리, `paidProducts`에 든 상품만 — 운영은 빈 배열이라 지금 화면 그대로). 값 `lib/paid/intro.ts`: 가격 = 결제 카탈로그, 장 목록 = `src/data/paid/intro-toc.json`(paid 명세 계획에서 만듦 — `NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/intro-toc.ts`, 시험이 같은지 본다), 시간 줄 「책은 보통 8~11분 걸려요 · 30분 안에 못 드리면 자동 취소」. 캡처용 개발 화면 `/dev/paid-intro?product=<slug>`.
+- 다시 검사(33권, C39 더함): 후보 1,144 → 1,191(C39 0 → 47, 25권), 다른 칸 같음.
+- 시험: p4a 15/15 · paid · book · sharing · app · account · components 1,568 통과(실패 2파일 = 기준선 chapterTitles · paidDeliveryCompleteness) · 전체 6,506 통과 · 실패 14(기준선과 같은 14건, 신규 0) · tsc 0 · lint 0 · typecheck:all 25(기준선).
+- 보고 `~/Desktop/gyeol-review/paid-01/P-4a.md` · 캡처 `~/Desktop/gyeol-review/paid-01/P-4a/`(6종 × 아이폰 13 WebKit DPR 3 · 데스크톱 1440).
+
 ## 남은 것
 - **유료 완성 순서: `~/Desktop/gyeol-review/paid-01/PAID-PLAN.md`**(P-1 본문 마감 → P-2 남은 경우 → P-3 저장 · 발행 → P-4 화면 · U1 → P-5 약관 → P-6 서비스 상태 시험 → U2 → P-7 출시). 다음 단계는 이 표를 따른다.
-- **P3-8 · P4-설계 답 기다림(P-3 → P-4):** `~/Desktop/gyeol-review/paid-01/P3-8.md` · `~/Desktop/gyeol-review/paid-01/P4-design.md` — 단독 빠짐(종합 · 커리어 P4 j13 등) 받을지, P-4 정할 것 1~5.
+- **P-4a 답 기다림(P-4):** `~/Desktop/gyeol-review/paid-01/P-4a.md` — 상품 소개 글(한 줄 초안) · 다음 P-4b.
+- (끝) P3-8 · P4-설계 답: 위 「2026-12-04 P3-8 답 → G1 풀기 · 「균형」(v16) · P-4a」.
 - (끝) P3-7c 답: 위 「2026-12-04 P3-7c 답 → P3-8 · P-4 설계안」.
 - (끝) P3-7b 답: 위 「2026-12-04 P3-7b 답 → P3-7c」.
 - (끝) P3-7a 답: 위 「2026-12-03 P3-7a 답 → P3-7b」.
@@ -346,3 +357,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P-3 P3-7b (r6 종합 P1 · v14 · summarized) | $0.7162 (1회, 재시도 0) | $14.7361 | 단계 $1.00 · 전체 $25 |
 | P-3 P3-7c (배관 종합 P1 · v15 · 끊고 이어 쓰기) | $0.8751 (1차 $0.7336 · 이어 쓰기 $0.1415, 재시도 0) | $15.6112 | 단계 $1.66(덕짱 12-04 승인) · 전체 $25 |
 | P-3 P3-8 · P-4 설계안 | $0 (호출 0) | $15.6112 | — |
+| P-4 P-4a (G1 풀기 · 균형 v16 · 스위치 · 상품 소개) | $0 (호출 0) | $15.6112 | — |

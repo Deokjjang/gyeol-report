@@ -1,6 +1,6 @@
 {
   "version": "paid-input-fixes-v1",
-  "note": "P3-8(P3-7c 답 2장 d, 2026-12-04): v15부터 작가 입력에 거는 카드 글 고침(prompt.ts inputFixV15). v13 · v14 입력은 기록용이라 그대로(덕짱 12-04 「v15 길에만」). 카드 태그 · 확실한 결 핵심어로 걸러지지 않는데, 그 카드의 근거(태그)에 없는 성향을 덧붙여 확실한 결과 부딪치는 장면을 데이터에서 고친다.",
+  "note": "P3-8(P3-7c 답 2장 d, 2026-12-04): 작가 입력에 거는 카드 글 고침(prompt.ts inputFixV16 — P-4a에서 v15를 7c 기록으로 되돌려 v16부터). v13 · v14 · v15 입력은 기록용이라 그대로. 카드 태그 · 확실한 결 핵심어로 걸러지지 않는데, 그 카드의 근거(태그)에 없는 성향을 덧붙여 확실한 결과 부딪치는 장면을 데이터에서 고친다.",
   "fixes": [
     {
       "where": "src/data/knowledge-v5/myeongri/shinsal-01.json shinsal:TWELVE_JANGSEONGSAL scenes.money[2]",

@@ -1,0 +1,111 @@
+{
+ "version": "paid-intro-toc-v1",
+ "year": 2027,
+ "products": {
+  "saju_mbti_full": {
+   "from": "comprehensive:P1",
+   "lenses": [
+    "measure",
+    "myeongri",
+    "ziwei",
+    "mbti"
+   ],
+   "toc": [
+    "한눈에 보는 나",
+    "측정으로 본 나",
+    "명리로 본 나",
+    "자미두수로 본 나",
+    "MBTI로 본 나",
+    "결이 겹치는 곳, 갈리는 곳",
+    "일 · 돈 · 사랑 · 관계 · 마음: 강점 쓰는 법 · 보완할 점 · 이번 달 해 볼 것"
+   ]
+  },
+  "career_money_study": {
+   "from": "career:P1",
+   "lenses": [
+    "measure",
+    "myeongri",
+    "ziwei",
+    "mbti"
+   ],
+   "toc": [
+    "한눈에 보는 일하는 나",
+    "측정으로 본 일하는 나",
+    "명리로 본 일하는 나",
+    "자미두수로 본 일하는 나",
+    "MBTI로 본 일하는 나",
+    "일에서 결이 겹치는 곳, 갈리는 곳",
+    "일하는 방식 · 돈 버는 방식 · 함께 일하는 사람 · 배움과 다음 걸음: 강점 쓰는 법 · 보완할 점 · 이번 달 해 볼 것"
+   ]
+  },
+  "love_marriage_child": {
+   "from": "love:P1",
+   "lenses": [
+    "measure",
+    "myeongri",
+    "ziwei",
+    "mbti"
+   ],
+   "toc": [
+    "한눈에 보는 사랑하는 나",
+    "측정으로 본 사랑하는 나",
+    "명리로 본 사랑하는 나",
+    "자미두수로 본 사랑하는 나",
+    "MBTI로 본 사랑하는 나",
+    "사랑에서 결이 겹치는 곳, 갈리는 곳",
+    "끌림과 시작 · 이어 가기와 다툼 · 나를 지키는 사랑: 강점 쓰는 법 · 보완할 점 · 이번 달 해 볼 것",
+    "함께 사는 법(가정)",
+    "아이가 생긴다면(가정)"
+   ]
+  },
+  "saju_mbti_compatibility": {
+   "from": "compat-love:P1:P2:A",
+   "lenses": [
+    "measure",
+    "myeongri",
+    "ziwei",
+    "mbti"
+   ],
+   "toc": [
+    "한눈에 보는 두 사람",
+    "측정으로 본 두 사람",
+    "명리로 본 두 사람",
+    "자미두수로 본 두 사람",
+    "MBTI로 본 두 사람",
+    "맞는 곳, 부딪히는 곳",
+    "연락과 기다림 · 데이트 계획 · 친구 모임 · 기념일: 두 사람이 맞추는 법 · 부딪힐 때 · 이번 달 해 볼 것"
+   ]
+  },
+  "annual_fortune": {
+   "from": "annual:P2:{year}",
+   "lenses": [
+    "measure",
+    "myeongri",
+    "ziwei"
+   ],
+   "toc": [
+    "한눈에 보는 {year}년",
+    "{year}년의 결",
+    "{year}년 영역별 흐름",
+    "{year}년을 맞는 나의 방식",
+    "{year}년 1월 ~ {next}년 1월 · 달마다 한 장(13장)"
+   ]
+  },
+  "major_fortune": {
+   "from": "major:P4",
+   "lenses": [
+    "myeongri",
+    "ziwei"
+   ],
+   "toc": [
+    "한눈에 보는 10년",
+    "지금 대운",
+    "다음 대운",
+    "자미두수로 본 10년(대한)",
+    "해마다 한 장(지금 대운 · 다음 대운의 해)",
+    "10년 설계 — 일 · 돈",
+    "10년 설계 — 관계 · 마음"
+   ]
+  }
+ }
+}

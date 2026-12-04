@@ -31,6 +31,8 @@ export type ChapterPlan = {
   readonly notes: readonly string[];
   /** H3(S5-C2 답): 달 · 해 장에서 고를 수 있는 여는 꼴(TIME_OPENERS 열쇠 — 그 장 재료가 있는 것만). 없으면 옛 안내(첫 장면 없이). */
   readonly openers?: readonly string[];
+  /** P-4a(P3-8 답 1장 2): 이 컨설팅 장에서 G1을 푼 판정 상한(3). 카드가 G1_THIN_CARDS보다 적어 풀었을 때만 붙는다 — 검사(check.ts C11)가 같은 셈을 쓴다. */
+  readonly g1Max?: number;
 };
 export const CONSULT_AREAS: readonly Area[] = ["work", "money", "love", "rel", "mind"];
 export const CARD_CONSULT_MAX = 2;
@@ -41,6 +43,13 @@ export const AGREE_MAX = 4;
 export const SPLIT_MAX = 3;
 /** 판정 한 개가 놓이는 컨설팅 장 수 상한(S3 답 D). 설명은 6장(교차) 또는 2장(나와 남 차이) 한 곳, 1장 한 줄은 세지 않는다. */
 export const JUDGEMENT_CONSULT_MAX = 2;
+/**
+ * P-4a(P3-8 답 1장 2, 2026-12-04): 컨설팅 장 카드가 G1_THIN_CARDS(2)보다 적으면 그 장에서만 G1 상한을 JUDGEMENT_CONSULT_MAX_THIN(3)으로 푼다 — G1 때문에 빠졌던 카드가 돌아온다(v16 계획만).
+ * 판정 하나가 닿아도 되는 컨설팅 장 수 = 그 판정이 닿은 장 가운데 푼 장(g1Max)이 있으면 3, 아니면 2. 계획(planPersonBook)과 검사(check.ts judgementUse · C11)가 이 함수 하나를 쓴다.
+ */
+export const G1_THIN_CARDS = 2;
+export const JUDGEMENT_CONSULT_MAX_THIN = 3;
+export const judgementConsultLimit = (chs: readonly { readonly g1Max?: number }[]): number => Math.max(JUDGEMENT_CONSULT_MAX, ...chs.map(c => c.g1Max ?? 0));
 
 const FACET_AREA: Readonly<Record<string, Area>> = { 에너지: "rel", 관계: "rel", 일: "work", 생각: "mind", 마음: "mind", "가까운 관계": "love", 유머: "rel", 맞춤: "rel", "나만 아는 나": "mind" };
 const DIM_AREA: Readonly<Record<string, Area>> = { work: "work", study: "work", money: "money", love: "love", marriage: "love", relationships: "rel", alone: "mind" };
@@ -136,20 +145,25 @@ export const COMPREHENSIVE_SPEC: BookSpec = {
 export function planComprehensive(m: PersonMaterial, dimDomains: ReadonlyMap<string, readonly string[]>, o: PlanOptions = {}): ChapterPlan[] {
   return planPersonBook(m, dimDomains, COMPREHENSIVE_SPEC, o);
 }
-/** 계획 선택 칸(지침 판이 고른다 — products/books.ts planOptionsOf). 비우면 v13 · v14 계획 그대로. */
-export type PlanOptions = { readonly soloDedupe?: boolean };
+/**
+ * 계획 선택 칸(지침 판이 고른다 — products/books.ts planOptionsOf). 비우면 v13 · v14 계획 그대로.
+ * - soloDedupe: 교차 장 단독 판정 중복 빼기. "7c" = P3-7c 규칙(v15 기록 — 교차 장 다른 판정 카드와만, MBTI 카드 포함), "lens" = P3-8 규칙(v16 — ① MBTI 렌즈 카드 빼기 ② 시선 장 카드까지 비교).
+ * - g1Relax: 카드가 G1_THIN_CARDS보다 적은 컨설팅 장에서만 G1 2곳 → 3곳(v16).
+ */
+export type PlanOptions = { readonly soloDedupe?: "7c" | "lens"; readonly g1Relax?: boolean };
 /**
  * P3-7b 답 2장(2026-12-04): 교차 장 단독 판정 가운데, 그 판정의 카드가 모두 이미 나온 카드면 뺀다 — 같은 근거를 두 번 쓰지 않게. 빈자리는 채우지 않는다.
  * 비교 대상: 교차 장의 다른 판정(일치 · 갈림 · 앞서 남긴 단독)의 카드 + planCards.
- * P3-8(P3-7c 답 1장 3, 2026-12-04):
+ * planCards를 넘기지 않으면 7c 규칙(v15 기록): 판정 렌즈 카드 전부(MBTI 포함)를 교차 장 다른 판정 카드와만 비교한다.
+ * planCards를 넘기면 P3-8 규칙(P3-7c 답 1장 3 — v16):
  * ① MBTI 렌즈 카드(유형 카드)는 비교에서 뺀다 — G1(judgeWords.judgementCardIds)과 같은 기준. 유형 카드만 가진 MBTI 단독은 「카드 없는 단독」이 되어 남는다.
  * ② planCards = 같은 책 시선 장(측정 · 명리 · 자미 · MBTI) 계획의 카드 — 시선 장에서 이미 뜻을 풀어 쓴 카드뿐인 단독은 교차 장에서 뺀다(7c 6장 j14 천문성이 3장 문장을 옮김).
  */
-export function dedupeSolos(others: readonly Judgement[], solos: readonly Judgement[], planCards: ReadonlySet<string> = new Set()): { readonly kept: Judgement[]; readonly dropped: Judgement[] } {
-  const cardsOf = (j: Judgement) => j.lenses.filter(l => l.lens !== "mbti").flatMap(l => l.cards);
+export function dedupeSolos(others: readonly Judgement[], solos: readonly Judgement[], planCards?: ReadonlySet<string>): { readonly kept: Judgement[]; readonly dropped: Judgement[] } {
+  const cardsOf = (j: Judgement) => (planCards ? j.lenses.filter(l => l.lens !== "mbti") : j.lenses).flatMap(l => l.cards);
   const kept: Judgement[] = [], dropped: Judgement[] = [];
   for (const s of solos) {
-    const seen = new Set([...planCards, ...[...others, ...kept].flatMap(cardsOf)]), cs = cardsOf(s);
+    const seen = new Set([...(planCards ?? []), ...[...others, ...kept].flatMap(cardsOf)]), cs = cardsOf(s);
     (cs.length > 0 && cs.every(id => seen.has(id)) ? dropped : kept).push(s);
   }
   return { kept, dropped };
@@ -191,9 +205,9 @@ export function planPersonBook(m: PersonMaterial, dimDomains: ReadonlyMap<string
   const sameBody = Boolean(m.ziwei && (m.ziwei as unknown as { bodyPalace?: { palace?: string } }).bodyPalace?.palace === "myeong");
   if (hasZiwei) ch.push({ n: n++, id: "ziwei", title: spec.titles.ziwei, questions: LQ("ziwei", [has(c => c.lens === "ziwei" && String(c.basis.role).startsWith("life")) && "명궁 별이 말하는 기본 결은?", sameBody ? "타고난 결이 갈수록 더 짙어진다는 뜻은?" : has(c => c.basis.role === "body") && "갈수록 드러나는 당신(신궁)은?", has(c => c.key.startsWith("zw:mutagen:")) && "잘 풀리는 칸(화록)과 마음 쓰이는 칸(화기)은?"]), parts: byLens("ziwei"), judgements: [], notes: LN("ziwei", sameBody ? ["사실: 신궁이 명궁과 같은 칸이다(명신동궁) — 명궁의 결이 갈수록 더 짙어진다고 읽는다."] : []) });
   if (m.cards.some(c => c.lens === "mbti")) ch.push({ n: n++, id: "mbti", title: spec.titles.mbti, questions: LQ("mbti", ["유형의 기본 결은?", has(c => c.lens === "mbti" && c.key.includes(":fn:")) && "주기능 · 부기능이 일하는 모습은?", has(c => c.lens === "mbti" && c.overuse.length > 0) && "그림자(과사용)는?"]), parts: byLens("mbti"), judgements: [], notes: LN("mbti", computedMbtiNotes(m)) });
-  // P3-8(P3-7c 답 1장 3 ②): 단독 비교에 시선 장 계획의 카드도 넣는다(v15 계획만 — o.soloDedupe).
+  // P3-7c 규칙(v15) · P3-8 규칙(v16 — 단독 비교에 시선 장 계획의 카드도 넣는다, P3-7c 답 1장 3 ②).
   const lensCards = new Set(ch.filter(c => LENS_CHAPTERS.has(c.id)).flatMap(c => c.parts.map(p => p.card)));
-  const solos = o.soloDedupe ? dedupeSolos(cross, solos0, lensCards).kept : solos0;
+  const solos = o.soloDedupe === "lens" ? dedupeSolos(cross, solos0, lensCards).kept : o.soloDedupe === "7c" ? dedupeSolos(cross, solos0).kept : solos0;
   const crossJ = [...cross, ...solos];
   ch.push({ n: n++, id: "cross", title: spec.titles.cross, questions: q([crossJ.some(j => j.kind === "agree") && "여러 출처가 같은 쪽을 가리킨 곳은?(출처마다 근거 이름 한 번, 앞 장 설명 되풀이 금지, 소제목은 내용으로)", crossJ.some(j => j.kind === "split") && "갈린 결은 왜 갈리고, 어떻게 읽으면 되나?", solos.length > 0 && "한 렌즈만 말하는 결은?"]), parts: [], judgements: crossJ.map(j => j.id), notes: [] });
   // 컨설팅: 영역마다 그 영역 장면이 있는 카드(두드러진 순서, 카드당 컨설팅 2곳까지)와 그 영역에 걸린 판정.
@@ -207,17 +221,25 @@ export function planPersonBook(m: PersonMaterial, dimDomains: ReadonlyMap<string
   const extraCards = new Set((spec.extra ?? []).flatMap(x => x.cards(m).map(c => c.id)));
   for (const cs of spec.consult) {
     const area = cs.area;
-    const parts: PartRef[] = [];
-    for (const c of ranked) {
-      if (parts.length >= CONSULT_PARTS_MAX) break;
-      if (!(c.scenes[area]?.length) || (used.get(c.id) ?? 0) >= CARD_CONSULT_MAX || contra.has(c.id) || extraCards.has(c.id)) continue;
-      const os = owners.get(c.id) ?? [];
-      if (os.some(j => !reach.get(j.id)!.has(area) && reach.get(j.id)!.size >= JUDGEMENT_CONSULT_MAX)) continue;
-      parts.push({ ref: `${c.id}.${area}`, card: c.id, part: area }); used.set(c.id, (used.get(c.id) ?? 0) + 1);
-      for (const j of os) reach.get(j.id)!.add(area);
-    }
+    // 이 장 카드 고르기(상한 max) — 고른 뒤에만 used · reach에 반영한다(P-4a: 카드가 모자라면 상한 3으로 한 번 더 고른다).
+    const pick = (max: number) => {
+      const parts: PartRef[] = [], use = new Map(used), rc = new Map([...reach].map(([id, a]) => [id, new Set(a)]));
+      for (const c of ranked) {
+        if (parts.length >= CONSULT_PARTS_MAX) break;
+        if (!(c.scenes[area]?.length) || (use.get(c.id) ?? 0) >= CARD_CONSULT_MAX || contra.has(c.id) || extraCards.has(c.id)) continue;
+        const os = owners.get(c.id) ?? [];
+        if (os.some(j => !rc.get(j.id)!.has(area) && rc.get(j.id)!.size >= max)) continue;
+        parts.push({ ref: `${c.id}.${area}`, card: c.id, part: area }); use.set(c.id, (use.get(c.id) ?? 0) + 1);
+        for (const j of os) rc.get(j.id)!.add(area);
+      }
+      return { parts, use, rc };
+    };
+    const strict = pick(JUDGEMENT_CONSULT_MAX), loose = o.g1Relax && strict.parts.length < G1_THIN_CARDS ? pick(JUDGEMENT_CONSULT_MAX_THIN) : null;
+    const r = loose && loose.parts.length > strict.parts.length ? loose : strict;
+    for (const [id, x] of r.use) used.set(id, x);
+    for (const [id, a] of r.rc) reach.set(id, a);
     const js = [...cross, ...gaps].filter(j => reach.get(j.id)!.has(area) && judgementAreas(j, dimDomains).includes(area)).map(j => j.id);
-    ch.push({ n: n++, id: `consult-${area}`, title: cs.title, questions: cs.questions ?? CONSULT_Q, parts, judgements: js, notes: [CONSULT_NOTE, ...(cs.notes ?? [])] });
+    ch.push({ n: n++, id: `consult-${area}`, title: cs.title, questions: cs.questions ?? CONSULT_Q, parts: r.parts, judgements: js, notes: [CONSULT_NOTE, ...(cs.notes ?? [])], ...(r === loose ? { g1Max: JUDGEMENT_CONSULT_MAX_THIN } : {}) });
   }
   for (const x of spec.extra ?? []) ch.push({ n: n++, id: x.id, title: x.title, questions: x.questions, parts: x.cards(m).map(c => ({ ref: c.id, card: c.id, part: "core" as const })), judgements: [], notes: [CONSULT_NOTE, ...(x.notes ?? [])] });
   return finalizePlan(ch);

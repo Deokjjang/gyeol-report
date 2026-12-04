@@ -20,18 +20,18 @@ const HIGH = { type: "adaptive", effort: "high" } as const;
 const strings = (v: unknown, acc: string[] = []): string[] => { if (typeof v === "string") acc.push(v); else if (Array.isArray(v)) v.forEach(x => strings(x, acc)); else if (v && typeof v === "object") Object.values(v).forEach(x => strings(x, acc)); return acc; };
 type Payload = { chapters: { title: string; notes?: string[] }[] };
 
-describe("v13 고정 — 기록용 지침 · 입력 · 원문 키(P3-8부터 운영 기본은 v15)", () => {
+describe("v13 고정 — 기록용 지침 · 입력 · 원문 키(P-4a부터 운영 기본은 v16)", () => {
   it("종합 P1(2026-12-03) v13 원문 키 = P3-6 1차 키, notes 금지 10번", () => {
     const a = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims, undefined, "v13");
     expect(a.input.system).toBe(PAID_WRITER_SYSTEM);
     expect(rawKey(SETTINGS.C4.model, a.input.system, a.input.user, thinkingKey(HIGH))).toBe("ad71eea985a2bc5b06abbd16bc225aa1");
     expect(a.input.user.split(CLAUSE).length - 1).toBe(10);
   });
-  it("guide를 주지 않으면 운영 기본 지침(P3-8부터 v15) — 「v15」를 준 것과 같다 · 낮은 층 buildWriterInput의 판 없는 기본은 v13 그대로", () => {
+  it("guide를 주지 않으면 운영 기본 지침(P-4a부터 v16) — 「v16」을 준 것과 같다 · 낮은 층 buildWriterInput의 판 없는 기본은 v13 그대로", () => {
     const a = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims), b = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims, undefined, PAID_DEFAULT_GUIDE);
-    expect(PAID_DEFAULT_GUIDE).toBe("v15");
+    expect(PAID_DEFAULT_GUIDE).toBe("v16");
     expect(b.input).toEqual(a.input);
-    expect(a.input.version).toBe("paid-writer-v15");
+    expect(a.input.version).toBe("paid-writer-v16");
     const v13 = buildProductBook(parseProductSpec("comprehensive:P1"), AS_OF, kv, dims, undefined, "v13");
     expect(buildWriterInput(v13.m, v13.plan, { useDraft: false }).hash).toBe(v13.input.hash);
   });

@@ -160,23 +160,36 @@ const NAME_LINE_HEAD = "- 이름은 늘 「{callName}님」으로 부른다";
 export const PAID_WRITER_SYSTEM_V15 = PAID_WRITER_SYSTEM_V14.split("\n").flatMap(l =>
   l.includes(V14_FIX_SENTENCE) ? [l.replace(V14_FIX_SENTENCE, V13_FIX_SENTENCE)] : l.startsWith(NAME_LINE_HEAD) ? [l, V13_READER_LINE] : [l]).join("\n");
 
-export type PaidGuide = "v13" | "v14" | "v15";
+/**
+ * v16(P3-8 답 2장, 덕짱 12-04): 측정 41~59를 「가운데」 대신 「균형」으로 부른다(무료 21.13과 같은 말). 지침은 그 두 줄의 말만 바꾸고 뜻은 그대로 둔다 —
+ * 판정 sides 줄(문장 꼴 예 한 구절을 더함, 덕짱 12-04 「v16 지침 그 줄에 예로」) · careful 줄. 작가 입력의 표기는 inputFixV16(midToBalance)이 바꾼다.
+ * v15는 7c 실제 입력 그대로 기록용으로 남긴다(덕짱 12-04 「7c 그대로로 되돌림」) — P3-8의 계획 규칙 · 입력 고침은 v16부터.
+ */
+export const PAID_WRITER_PROMPT_VERSION_V16 = "paid-writer-v16";
+export const V15_MID_LINE = "- 판정 sides의 「가운데(53)」는 그 시선이 어느 쪽으로도 기울지 않았다는 뜻이다. 그 시선을 한쪽 극으로 쓰지 않는다(카드 where의 「가운데」도 같다).";
+export const V16_MID_LINE = "- 판정 sides의 「균형(53)」은 그 시선이 어느 쪽으로도 기울지 않았다는 뜻이다. 그 시선을 한쪽 극으로 쓰지 않는다(카드 where의 「균형」도 같다). 본문에서는 「감정은 53%로 양쪽이 균형을 이뤄요」 꼴로 쓴다.";
+export const V15_CAREFUL_MID = "스스로 매긴 점수가 가운데";
+export const V16_CAREFUL_MID = "스스로 매긴 점수가 균형";
+export const PAID_WRITER_SYSTEM_V16 = PAID_WRITER_SYSTEM_V15.split("\n").map(l => (l === V15_MID_LINE ? V16_MID_LINE : l.replace(V15_CAREFUL_MID, V16_CAREFUL_MID))).join("\n");
+
+export type PaidGuide = "v13" | "v14" | "v15" | "v16";
 export const PAID_GUIDES: Readonly<Record<PaidGuide, { readonly version: string; readonly system: string }>> = {
   v13: { version: PAID_WRITER_PROMPT_VERSION, system: PAID_WRITER_SYSTEM },
   v14: { version: PAID_WRITER_PROMPT_VERSION_V14, system: PAID_WRITER_SYSTEM_V14 },
   v15: { version: PAID_WRITER_PROMPT_VERSION_V15, system: PAID_WRITER_SYSTEM_V15 },
+  v16: { version: PAID_WRITER_PROMPT_VERSION_V16, system: PAID_WRITER_SYSTEM_V16 },
 };
 /**
- * 운영 기본 지침(P3-7c 답 1장 1 · 2장 a, 2026-12-04): v15(계획 규칙 · 입력 고침 포함). 상품 입구(products/books.ts buildProductBook)의 기본값이고,
+ * 운영 기본 지침(P3-7c 답 1장 1 · 2장 a → P3-8 답 2장, 2026-12-04): v16(계획 규칙 · 입력 고침 · 균형 포함). 상품 입구(products/books.ts buildProductBook)의 기본값이고,
  * 발행(publish.ts buildPaidV1Snapshot) · 결제 전 미리 검사(order/prepare.ts) · 개발 도구(run.ts)가 같은 값을 쓴다. 새로 발행하는 책부터 — 저장된 책 · 계획은 그대로.
- * v13 · v14 판과 그 해시 고정 시험은 기록용으로 남긴다(낮은 층 buildWriterInput · annualBook · majorBook의 판 없는 기본값도 v13 그대로).
+ * v13 · v14 · v15 판과 그 해시 고정 시험은 기록용으로 남긴다(v13 = P3-6 · v14 = 7b · v15 = 7c 실제 호출. 낮은 층 buildWriterInput · annualBook · majorBook의 판 없는 기본값은 v13 그대로).
  */
-export const PAID_DEFAULT_GUIDE: PaidGuide = "v15";
-/** 기록용 판(v13 · v14): 입력 · 계획 · 해시를 그 판을 부른 때 그대로 둔다 — 그 뒤의 계획 규칙 · 입력 고침은 v15부터. */
-export const legacyGuide = (g: PaidGuide): boolean => g === "v13" || g === "v14";
+export const PAID_DEFAULT_GUIDE: PaidGuide = "v16";
+/** 기록용 판(v13 · v14 · v15): 입력 · 계획 · 해시를 그 판을 부른 때 그대로 둔다 — 그 뒤의 계획 규칙 · 입력 고침은 v16부터. */
+export const legacyGuide = (g: PaidGuide): boolean => g === "v13" || g === "v14" || g === "v15";
 
 /**
- * P3-8(P3-7c 답 2장 c · d, 2026-12-04) — v15부터 작가 입력 전체(payload)에 거는 고침(덕짱 12-04 「v15 길에만」).
+ * P3-8(P3-7c 답 2장 c · d, 2026-12-04) — 작가 입력 전체(payload)에 거는 고침(덕짱 12-04 「v15 길에만」 → P-4a에서 v15를 7c 기록으로 되돌려 v16부터).
  * c. 궁의 지지 한자(「명궁(戌)」)를 「명궁(술궁)」 꼴로 — 작가가 戌을 「술 자리 명궁」처럼 일상어(술자리)로 읽히게 풀어 쓰지 않게(7c 4장).
  *    子 · 未 · 申은 「자궁 · 미궁 · 신궁」으로 읽혀(신궁은 자미 身宮과 같은 이름) 「지지 자 · 지지 미 · 지지 신」 꼴(덕짱 12-04).
  * d. 카드 글 고침 표(src/data/paid/input-fixes.json): 카드 태그 · 확실한 결 핵심어로 걸러지지 않는 장면을 데이터에서 고친다(7c 8장 장성살 비교표).
@@ -189,7 +202,17 @@ export const INPUT_FIXES_VERSION = INPUT_FIXES_DATA.version;
 export const fixInputText = (s: string): string => INPUT_FIXES.reduce((a, f) => a.replaceAll(f.from, f.to), s);
 const mapStrings = (v: unknown, f: (s: string) => string): unknown =>
   typeof v === "string" ? f(v) : Array.isArray(v) ? v.map(x => mapStrings(x, f)) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, mapStrings(x, f)])) : v;
-export const inputFixV15 = <T>(payload: T): T => mapStrings(payload, x => palaceBranchKo(fixInputText(x))) as T;
+/**
+ * P3-8 답 2장(덕짱 12-04): 측정 41~59 표기 「가운데」 → 「균형」. 작가 입력의 꼬리표 꼴만 바꾼다 — 「~ 가운데 가장」(여럿 중) · 「한가운데」 · 「가운데 글자」 같은 다른 뜻은 그대로.
+ * 출처: 판정 sides 「가운데(53)」(prompt judgementFor) · 측정 카드 where 「53%(가운데)」(assemble · cards/build) · 지도 카드 이름 「지도: 가운데」 · where 「(둘 다 가운데)」「(하나가 가운데 — …)」 ·
+ * 궁합 「누가 어느 쪽」 줄 「53%(가운데)」 · 「당신 가운데(확인 …)」(products/compat) · careful 「(스스로 53%, 가운데)」 · why 「측정 가운데」(edit carefulTopics).
+ */
+export const MID_TO_BALANCE: readonly (readonly [RegExp, string])[] = [
+  [/가운데\(/g, "균형("], [/%\(가운데\)/g, "%(균형)"], [/, 가운데\)/g, ", 균형)"], [/측정 가운데/g, "측정 균형"],
+  [/\(둘 다 가운데\)/g, "(둘 다 균형)"], [/\(하나가 가운데 /g, "(하나가 균형 "], [/(지도(?:\(친구들\))?: )가운데/g, "$1균형"],
+];
+export const midToBalance = (s: string): string => MID_TO_BALANCE.reduce((a, [re, to]) => a.replace(re, to), s);
+export const inputFixV16 = <T>(payload: T): T => mapStrings(payload, x => midToBalance(palaceBranchKo(fixInputText(x)))) as T;
 
 type WCard = Record<string, unknown>;
 /** 작가 입력 JSON에 넣는 고정 지시 글(C36 되풀이 대조에도 쓴다). S5-E 답 N1: 고객 문장처럼 읽히지 않는 지시형으로. */
@@ -255,7 +278,7 @@ function consultJudgement(j: Judgement): WCard {
  * 계획(plan) · 여는 꼴 · 장소 배정은 그대로라 v13 입력 · 해시는 바뀌지 않는다.
  */
 export const guideNote = (note: string, guide: PaidGuide): string => (guide !== "v13" && note.endsWith(SCENE_NO_REPEAT) ? `${note.slice(0, -SCENE_NO_REPEAT.length)}.` : note);
-export type WriterInput = { readonly system: string; readonly user: string; readonly hash: string; readonly payload: unknown; /** 지침 판(paid-writer-v13 · v14 · v15). 없으면 v13. */ readonly version?: string; /** F2로 뺀 문장(카드 · 칸 · 확실한 결 · 문장). */ readonly dropped: readonly { readonly where: string; readonly topic: string; readonly text: string }[] };
+export type WriterInput = { readonly system: string; readonly user: string; readonly hash: string; readonly payload: unknown; /** 지침 판(paid-writer-v13 · v14 · v15 · v16). 없으면 v13. */ readonly version?: string; /** F2로 뺀 문장(카드 · 칸 · 확실한 결 · 문장). */ readonly dropped: readonly { readonly where: string; readonly topic: string; readonly text: string }[] };
 export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[], opts: { readonly useDraft: boolean; readonly addendum?: string; readonly extra?: Readonly<Record<string, unknown>>; /** 지침 판 — 기본 v13. */ readonly guide?: PaidGuide }): WriterInput {
   const guide = opts.guide ?? "v13";
   const cardById = new Map(m.cards.map(c => [c.id, c]));
@@ -289,8 +312,8 @@ export function buildWriterInput(m: PersonMaterial, plan: readonly ChapterPlan[]
     })),
   };
   const full0 = opts.extra ? { ...payload, ...opts.extra } : payload;
-  // P3-8: v15부터 궁 지지 꼴 · 카드 글 고침(inputFixV15). v13 · v14는 그대로(기록용 해시).
-  const full = legacyGuide(guide) ? full0 : inputFixV15(full0);
+  // P3-8 · P-4a: v16부터 궁 지지 꼴 · 카드 글 고침 · 균형(inputFixV16). v13 · v14 · v15는 그대로(기록용 해시).
+  const full = legacyGuide(guide) ? full0 : inputFixV16(full0);
   const user = JSON.stringify(full);
   const g = PAID_GUIDES[guide];
   const system = opts.addendum ? `${g.system}\n${opts.addendum}` : g.system;

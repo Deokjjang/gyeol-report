@@ -14,6 +14,7 @@
  * · C33 책 전체 횟수 상한(「결이 뚜렷」 3 · 궁위 나열 1 · 「10년 흐름 … 겹쳐」 1 · 「~나쁘다는 뜻이 아니」 해명 1) · C34 달 · 해 장 해 볼 것이 그 장 근거에 이어지지 않음. 모두 후보만.
  * S5-E 답: C24에 관형형 낱말 + 조사(「카리스마 있는이에요」 — N2, 차단 갈래) · C35 본문 소제목 없는 달 장(1장 4) · C36 지침 · 노트 원문 12자 이상 되풀이(N1, opts.guidance가 있을 때). C35 · C36은 후보만.
  * P3-8(P3-7c 답 2장 c, 2026-12-04): C38 지지 한 글자 + 「자리」(「술 자리 명궁」, 후보만).
+ * P-4a(P3-8 답 2장, 2026-12-04): C39 측정 41~59 「가운데」 → 「균형」(후보만).
  * P2-D 답(2026-12-03): C6 가족 말은 따옴표 안 별명 · 호칭(「'등산 모임 언니'」)을 보지 않는다 · C37 원고 지문(따옴표 밖)의 1인칭 「내 · 내가 · 나를 · 나에게」(후보만) · C33에 「갈리는 지점 · 모순이 아니라」 2번(R2).
  * 차단 갈래(S5-B 답 3-2): C8 엔진 대조 · C14 사실 · C21 성별 · C24 조사 · C25 확실한 결 반대 — 걸리면 다음 권을 부르지 않는다(BLOCKING_IDS).
  * 판정 컨설팅 재사용(S4-r3 답 G1): id 표시 · 그 판정 카드 인용 · 핵심어(극 이름 · 카드 이름, judgeWords.ts)가 나온 컨설팅 장을 합쳐 2곳까지. C9 깨진 문장 · C10 구조(장 · 결론 줄 · 빈 장) · C11 카드 재사용(컨설팅 2곳 · 책 3번 · 같은 장면/근거 문장 되풀이) · 판정 재사용(설명 1곳 · 컨설팅 2곳, 1장 한 줄은 세지 않음). S1 문체 수치(기록만).
@@ -25,11 +26,11 @@ import { splitSentences } from "@/lib/writer/safety/patterns";
 import { INTERNAL, sentenceViolation, type SafetyFacts } from "@/lib/writer/safety/sentences";
 import { MAJOR_STARS, PALACE_NAMES, STAR_NAMES } from "@/lib/ziwei/ids";
 import type { PersonMaterial } from "./assemble";
-import type { ChapterPlan } from "./edit";
+import { judgementConsultLimit, type ChapterPlan } from "./edit";
 import { judgementCardIds, judgementMatcher } from "./judgeWords";
 import { bookMbti } from "./measure/mbti";
 import { FACET_IDS } from "./measure/snapshot";
-import { adnominalJosaErrors, BASIS_WORD, BRANCH_SEAT, firstPersonHits, ONE_SIDE_ROLE_MAX, C22_OK, contraHit, DELEGATE, echoIndex, firmContra, ganjiJosaErrors, guidanceEcho, type GuidanceSources, monthWithoutBodyHeading, GENERIC_TIP, GENERIC_TIP_MAX, JUDGE_HEADING, LIMIT_PATTERNS, limitCounts, REL_NEGATED, REL_VALUE, repeats, samePhrases, SCORE_WORD, THIRD_PERSON, timeWordHits, tryLinked } from "./textChecks";
+import { adnominalJosaErrors, BASIS_WORD, BRANCH_SEAT, midWordHits, firstPersonHits, ONE_SIDE_ROLE_MAX, C22_OK, contraHit, DELEGATE, echoIndex, firmContra, ganjiJosaErrors, guidanceEcho, type GuidanceSources, monthWithoutBodyHeading, GENERIC_TIP, GENERIC_TIP_MAX, JUDGE_HEADING, LIMIT_PATTERNS, limitCounts, REL_NEGATED, REL_VALUE, repeats, samePhrases, SCORE_WORD, THIRD_PERSON, timeWordHits, tryLinked } from "./textChecks";
 
 export type Paragraph = { readonly text: string; readonly cards: readonly string[]; readonly judgements: readonly string[]; readonly conclusion: boolean };
 export type ParsedChapter = { readonly n: number; readonly title: string; readonly paragraphs: readonly Paragraph[] };
@@ -254,6 +255,8 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
         for (const t of noQuote.match(THIRD_PERSON) ?? []) where("C26", `3인칭 「${t}」(당신 · 상대 이름으로): ${s}`);
         // P3-8 · C38(후보): 지지 한 글자 + 「자리」(「술 자리 명궁」 — 술자리로 읽힘). 따옴표 안 대사는 뺀다.
         for (const t of noQuote.match(BRANCH_SEAT) ?? []) where("C38", `지지 + 자리 「${t}」(궁은 「술궁」 꼴로): ${s}`);
+        // P-4a · C39(후보, P3-8 답 2장): 측정 41~59를 「가운데」로 — 독자에게는 「균형」. 따옴표 안 대사는 뺀다.
+        for (const t of midWordHits(noQuote)) where("C39", `측정 「가운데」 「${t}」(「균형」으로): ${s}`);
         { const sw = SCORE_WORD.exec(s); if (sw) where("C27", `점수 말 「${sw[0]}」: ${s}`); }
         for (const h of exposureHits(s)) where("C6", `등급 말 ${h.text}: ${s}`);
         const pi2 = s.match(PAID_INTERNAL); if (pi2) where("C6", `내부 말 「${pi2[0]}」: ${s}`);
@@ -345,7 +348,8 @@ export function checkBook(raw: string, m: PersonMaterial, plan: readonly Chapter
   for (const [id, s] of consultUse) if (s.size > 2) add("C11", [...s][0], 0, id, `카드 ${id} 컨설팅 ${s.size}곳`);
   for (const [id, s] of allUse) if (s.size > 3) add("C11", [...s][0], 0, id, `카드 ${id} 책 ${s.size}곳`);
   for (const [id, s] of jExplain) if (s.size > 1) add("C11", [...s][0], 0, id, `판정 ${id} 설명 ${s.size}곳`);
-  for (const u of judgementUse(chapters, m, plan)) { const cs = u.chapters.filter(x => x.consult); if (cs.length > 2) add("C11", cs[0].n, 0, u.id, `판정 ${u.id}(${u.topic}) 컨설팅 ${cs.length}곳 — ${cs.map(x => `${x.n}장 ${x.by.join(" · ")}`).join(" / ")}`); }
+  // P-4a(P3-8 답 1장 2): 판정이 닿은 컨설팅 장 가운데 G1을 푼 장(계획 g1Max)이 있으면 상한 3 — 계획과 같은 셈(edit.judgementConsultLimit).
+  for (const u of judgementUse(chapters, m, plan)) { const cs = u.chapters.filter(x => x.consult), max = judgementConsultLimit(cs.map(x => plan.find(p => p.n === x.n) ?? {})); if (cs.length > max) add("C11", cs[0].n, 0, u.id, `판정 ${u.id}(${u.topic}) 컨설팅 ${cs.length}곳${max > 2 ? `(상한 ${max})` : ""} — ${cs.map(x => `${x.n}장 ${x.by.join(" · ")}`).join(" / ")}`); }
   for (const r of rhetoricalByChapter(chapters)) if (r.count > RHETORICAL_MAX) add("C13", r.n, 0, "", `되묻는 문장 ${r.count}개(장마다 ${RHETORICAL_MAX}개까지)`);
   if (!timeKnown && plan.some(p => p.id === "ziwei")) add("C7", 0, 0, "", "시간 모름인데 자미 장이 계획에 있음");
   const byId: Record<string, number> = {};

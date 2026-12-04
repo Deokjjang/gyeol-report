@@ -7,3 +7,8 @@ export const PAID_V1_PRODUCTS: readonly string[] = [];
 export const isPaidV1Product = (product: string, products: readonly string[] = PAID_V1_PRODUCTS): boolean => products.includes(product);
 /** 주문 묶음 판(inputSnapshot.bookGeneration.version). 워커는 이 값으로만 paid 빌더로 간다. */
 export const PAID_V1_BINDING = "paid-v1";
+/**
+ * P-4a(P4-design 2절, 무료 19.10): paid가 열렸나 — 진열대 · 무료 COMING SOON 배너가 묻는 스위치 하나. PAID_V1_PRODUCTS에 하나라도 있으면 열림.
+ * 배너 연결(mirror/02 Record.tsx · MeApp.tsx)은 무료가 master에 들어간 뒤 paid를 올릴 때(P4-design 7절) 넣는다. products는 시험 전용.
+ */
+export const paidV1Open = (products: readonly string[] = PAID_V1_PRODUCTS): boolean => products.length > 0;

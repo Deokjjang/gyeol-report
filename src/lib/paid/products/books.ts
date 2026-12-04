@@ -33,9 +33,13 @@ export function parseProductSpec(s: string, find: FindPerson = findPerson): Prod
 }
 export const specSlug = (s: ProductSpec) => s.kind === "compat" ? `compat-${s.category}-${s.person}x${s.partner}-${s.receiver}` : s.kind === "annual" ? `annual-${s.person}-${s.year}` : `${s.kind}-${s.person}`;
 
-/** P3-7b 답 2장 · P3-8: v15 계획만 교차 장 단독 판정 중복을 뺀다(edit.ts dedupeSolos — MBTI 렌즈 카드 빼고, 시선 장 카드까지 비교). v13 · v14 계획 · 입력 · 해시는 그대로. */
-export const planOptionsOf = (guide: PaidGuide): PlanOptions => (guide === "v15" ? { soloDedupe: true } : {});
-/** guide: 작가 지침 판(기본 v13 — 운영 기본값). 지침 · 상품 덧붙임(세운 · 대운 UNIT_RULES)이 함께 바뀐다. 재료는 같고, 계획은 v15만 planOptionsOf대로 다르다. */
+/**
+ * 지침 판마다 계획 규칙(edit.ts PlanOptions). v13 · v14 계획 · 입력 · 해시는 그대로.
+ * - v15(7c 기록): 교차 장 단독 판정 중복 빼기 7c 규칙(P3-7b 답 2장).
+ * - v16(운영 기본): P3-8 규칙(MBTI 렌즈 카드 빼고 시선 장 카드까지 비교) + 카드가 2장보다 적은 컨설팅 장에서만 G1 3곳(P3-8 답 1장 2).
+ */
+export const planOptionsOf = (guide: PaidGuide): PlanOptions => (guide === "v15" ? { soloDedupe: "7c" } : guide === "v16" ? { soloDedupe: "lens", g1Relax: true } : {});
+/** guide: 작가 지침 판(기본 PAID_DEFAULT_GUIDE — 운영 기본값). 지침 · 상품 덧붙임(세운 · 대운 UNIT_RULES)이 함께 바뀐다. 재료는 같고, 계획은 v15 · v16만 planOptionsOf대로 다르다. */
 export function buildProductBook(spec: ProductSpec, asOf: string, kv: string, dims: ReadonlyMap<string, readonly string[]>, find: FindPerson = findPerson, guide: PaidGuide = PAID_DEFAULT_GUIDE): ProductBook {
   const P = (id: string) => find(id)!;
   const base = { spec, slug: specSlug(spec), product: PRODUCT_KEY[spec.kind], maxTokens: MAX_TOKENS[spec.kind] };
