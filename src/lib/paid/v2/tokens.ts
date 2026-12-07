@@ -1,0 +1,42 @@
+/**
+ * 유료 책 v2 토큰 — 한 파일(PAID-REDESIGN-01 3.4). 책 뿌리 요소의 style로 넣고, CSS(book.module.css)는 var(--이름)만 쓴다.
+ *  - 무료 토큰(FREE): src/components/mirror/mirror.module.css `.root`의 5.5 토큰과 이름 · 값이 같아야 한다(tests/unit/paid/v2/tokens.test.ts).
+ *    무료 .root는 화면 고정(position: fixed · overflow hidden)이라 긴 책의 뿌리로 쓸 수 없어서, 값을 옮겨 적고 시험으로 묶는다.
+ *  - 책에서만 더하는 색(BOOK): 상품 포인트 1(종합 금색) · 오행 5(결과지 · 만세력 · 오행 구슬에만) · 시선 4(점 · 선 · 빛줄기에만) · 운명 카드 보라 1.
+ *    오행 · 시선 색은 캔버스(redesign/canvas) 값이다. 무지개 그라데이션 · 이모지 · 기본 아이콘은 쓰지 않는다.
+ *  - 글자: 무료 단계 13 / 15 / 17 / 22 / 28 / 40 / 72(11은 각주만), 본문 15px · 줄 간격 1.7(긴 글이라 무료 1.6에서 이것만 바꿈).
+ */
+import type { Sight } from "./confidence";
+
+export const FREE_TOKENS = {
+  "--ink": "#000000", "--surface": "#0B0B0D", "--line": "rgba(255, 255, 255, 0.12)",
+  "--pearl": "#F2F2F2", "--mist": "rgba(255, 255, 255, 0.62)", "--faint": "rgba(255, 255, 255, 0.5)",
+  "--r-card": "20px", "--r-input": "16px", "--r-btn": "999px", "--side": "24px", "--max": "440px",
+  "--chip": "rgba(11, 11, 13, 0.85)", "--glass": "rgba(0, 0, 0, 0.35)",
+  "--font": 'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif',
+  "--ease": "cubic-bezier(.2, .75, .1, 1)",
+} as const;
+
+export type Element = "wood" | "fire" | "earth" | "metal" | "water";
+export const ELEMENTS: readonly Element[] = ["wood", "fire", "earth", "metal", "water"];
+export const ELEMENT_KO: Readonly<Record<Element, string>> = { wood: "목", fire: "화", earth: "토", metal: "금", water: "수" };
+/** 오행 색(캔버스 Sheet · Read): 글자 색 · 구슬 · 막대. */
+export const ELEMENT_COLOR: Readonly<Record<Element, string>> = { wood: "#5FE0A2", fire: "#FF8577", earth: "#F2C14E", metal: "#E9EDF2", water: "#7FA8FF" };
+/** 시선 색(캔버스 Main · Read 일치표). */
+export const SIGHT_COLOR: Readonly<Record<Sight, string>> = { measure: "#7FB2FF", myeongri: "#FF8A5C", ziwei: "#C59BFF", mbti: "#5FD3A8" };
+export const GOLD = "#F4D13D";
+export const VIOLET = "#C59BFF";
+
+export const BOOK_TOKENS = {
+  "--gold": GOLD, "--violet": VIOLET,
+  "--el-wood": ELEMENT_COLOR.wood, "--el-fire": ELEMENT_COLOR.fire, "--el-earth": ELEMENT_COLOR.earth, "--el-metal": ELEMENT_COLOR.metal, "--el-water": ELEMENT_COLOR.water,
+  "--sight-measure": SIGHT_COLOR.measure, "--sight-myeongri": SIGHT_COLOR.myeongri, "--sight-ziwei": SIGHT_COLOR.ziwei, "--sight-mbti": SIGHT_COLOR.mbti,
+  "--t-foot": "11px", "--t-13": "13px", "--t-15": "15px", "--t-17": "17px", "--t-22": "22px", "--t-28": "28px", "--t-40": "40px", "--t-72": "72px",
+  "--lh-body": "1.7",
+} as const;
+
+/** 책 뿌리 style(무료 토큰 + 책 토큰). */
+export const ROOT_STYLE: Readonly<Record<string, string>> = { ...FREE_TOKENS, ...BOOK_TOKENS };
+
+/** 글자 단계(3.4) — 시험이 CSS에 이 값 밖의 px 글자 크기가 없는지 본다. */
+export const TYPE_SCALE = [11, 13, 15, 17, 22, 28, 40, 72] as const;

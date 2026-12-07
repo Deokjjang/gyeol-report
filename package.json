@@ -7,6 +7,7 @@
     "dev:v5": "tsx scripts/dev/v5-dev.ts",
     "db:v5": "tsx scripts/dev/v5-db.ts",
     "mirror:trial": "tsx scripts/dev/mirror-trial.ts",
+    "paid:trial": "tsx scripts/dev/paid-trial.ts",
     "build": "node scripts/build/deploy-strip.mjs && next build",
     "start": "next start",
     "lint": "eslint",
