@@ -50,11 +50,13 @@ export function Stage({ seed, fate }: { seed: number; fate: { name: string; nume
     };
     if (!reduce) {
       const rvs = [...root.querySelectorAll<HTMLElement>(rvSel)];
-      for (const el of rvs) { const r = el.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) el.dataset.in = ""; }
+      // data-rv: 등장 연출을 받는 틀 표시(3D가 「틀이 보일 때」만 그리게 — scenes.ts frameShown).
+      for (const el of rvs) { el.dataset.rv = ""; const r = el.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) el.dataset.in = ""; }
       root.dataset.motion = "on"; root.dataset.scrub = "on";
       const io = new IntersectionObserver(es => es.forEach(e => {
         if (!e.isIntersecting) return;
         const el = e.target as HTMLElement; el.dataset.in = ""; countUp(el); io.unobserve(el);
+        settle(); // 틀이 미끄러져 들어오는 동안(1.1초) 멈춘 한 컷 등급도 3D를 틀 자리에 맞춰 다시 그린다(R-1.1 D).
       }), { rootMargin: "0px 0px -8% 0px" });
       rvs.forEach(el => { if (!("in" in el.dataset)) io.observe(el); });
       cleanup.push(() => io.disconnect());
@@ -95,7 +97,15 @@ export function Stage({ seed, fate }: { seed: number; fate: { name: string; nume
     /* 쉼(20초 · 탭 숨김) */
     let last = performance.now();
     const wake = () => { last = performance.now(); if (D.paused && !document.hidden) { D.paused = false; engine?.setActive(true); } engine?.invalidate(); };
-    const settle = () => { const until = performance.now() + 1300; const step = () => { engine?.invalidate(); if (performance.now() < until) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+    // 잠깐 매 프레임 다시 그리기(클릭 · 등장 연출 · 3D 시작 직후). 이어서 불리면 끝만 늘린다(줄 하나).
+    let settleUntil = 0, settling = false;
+    const settle = () => {
+      settleUntil = performance.now() + 1300;
+      if (settling) return;
+      settling = true;
+      const step = () => { engine?.invalidate(); if (!dead && performance.now() < settleUntil) requestAnimationFrame(step); else settling = false; };
+      requestAnimationFrame(step);
+    };
     on(window, "scroll", () => { wake(); kick(); }, { passive: true });
     on(window, "resize", () => { wake(); kick(); });
     for (const k of ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"]) on(window, k, wake, { passive: true });
@@ -134,7 +144,7 @@ export function Stage({ seed, fate }: { seed: number; fate: { name: string; nume
         if (!e) return;
         if (dead) { e.dispose(); return; }
         engine = e; D.dpr = e.dpr;
-        frame();
+        frame(); settle();
       } catch (err) { off(`불러오기 실패 ${(err as Error).message}`); }
     };
     const ric = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;

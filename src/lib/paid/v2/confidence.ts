@@ -50,3 +50,15 @@ export function matrixRow(j: Judgement, pole?: "+" | "-"): Readonly<Record<Sight
   const c = confidenceOf(j, pole);
   return Object.fromEntries(SIGHTS.map(s => [s, c.sights.includes(s) ? "same" : c.against.includes(s) ? "opposite" : "quiet"])) as Record<Sight, MatrixMark>;
 }
+
+/** 만든 방법 「네 시선」 줄(고객 말, R-1.1 G). 수는 판정 계산값 그대로 · 0인 항목은 뺀다. 강 · 중은 「같이 가리킨 결」 하나로 묶고 괄호에 나눈다. */
+export function sightsLine(n: Readonly<Partial<Record<ConfidenceLevel, number>>>): string {
+  const strong = n.strong ?? 0, medium = n.medium ?? 0;
+  const inner = [strong ? `강하게 ${strong}` : "", medium ? `대체로 ${medium}` : ""].filter(Boolean).join(" · ");
+  return [
+    strong + medium ? `네 시선이 같이 가리킨 결 ${strong + medium}(${inner})` : "",
+    n.split ? `장면에 따라 달라지는 결 ${n.split}` : "",
+    n.gap ? `나와 친구가 다르게 본 결 ${n.gap}` : "",
+    n.solo ? `한 시선만 본 결 ${n.solo}` : "",
+  ].filter(Boolean).join(" · ");
+}

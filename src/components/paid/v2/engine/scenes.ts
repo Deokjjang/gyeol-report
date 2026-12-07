@@ -4,9 +4,11 @@
  *  S1 책의 탄생: 무료 은하(GalaxyMesh · galaxyParams(책 id 해시)) + 은하에서 표지 둘레로 모이는 금빛 입자.
  *  S2 하이라이트 무대: 깊이가 다른 별 먼지(스크롤보다 느리게 — 카메라가 미끄러지는 느낌) + 가운데 카드 아래 금빛.
  *  S3 계기판: 측정 % = 빛나는 3D 고리(호 길이 = %, 친구 점), 오행 = 셰이더 구슬 다섯(크기 · 밝기 = 개수, 0은 빈 유리).
+ *     호는 빛 번짐 문턱 아래 금색(RING_GOLD_HDR)으로 앞면만 한 번 그리고, 빛은 호 바깥 띠(halo)로만 둔다(R-1.1 E).
  *  S4 만세력 · 명반: 네 기둥 = 유리 기둥(천간 → 지지 오행 색), 명반 = 명궁에서 삼방사정으로 빛줄기 + 사화 별.
  *  S5 네 줄기 빛: 네 시선(색 넷)에서 빛줄기가 카드 확신도 점으로 모인다(밝기 = 확신도, 반대쪽 시선은 중간에서 멈춘 옅은 줄기).
- *  S6 홀로그램 카드: 앞뒤 면(2D 캔버스 그림) + 기울기를 따라 지나가는 보라 · 금 박.
+ *  S6 홀로그램 카드: 앞뒤 면(2D 캔버스 그림) + 기울기를 따라 지나가는 넓고 부드러운 박 띠 하나(보라 → 금, 반복 줄 · 무지개 · 반짝이 없음, R-1.1 F).
+ * 화면에 한 픽셀이라도 들어온 항목은 그 2D 틀이 보이는 프레임부터 3D가 그린다(stage.ts entering · enterStep · enterK, R-1.1 D) — 3D가 맡은 장면은 2D 그림이 감춰지기 때문.
  * 등급(staging)은 입자 수(particles · density) · 셰이더(full · simple) · 움직임(motion)만 바꾼다.
  */
 import type * as T from "three";
@@ -14,10 +16,10 @@ import { GalaxyMesh, type Shared, type Three } from "../../../../lib/mirror/rend
 import { galaxyParams } from "../../../../lib/mirror/galaxy";
 import { seededRandom } from "../../../../lib/mirror/hash";
 import type { Staging } from "../../../../lib/paid/v2/staging";
-import { ELEMENT_COLOR, GOLD, SIGHT_COLOR, VIOLET, type Element as El } from "../../../../lib/paid/v2/tokens";
+import { ELEMENT_COLOR, GOLD, RING_DOT_HDR, RING_GOLD_HDR, SIGHT_COLOR, VIOLET, type Element as El } from "../../../../lib/paid/v2/tokens";
 import { SIGHTS, type Sight } from "../../../../lib/paid/v2/confidence";
 
-import type { SceneId } from "../../../../lib/paid/v2/stage";
+import { enterK, enterStep, type SceneId } from "../../../../lib/paid/v2/stage";
 export type { SceneId };
 export type LiveKey = "s3" | "s4" | "s6";
 export const LIVE_OF: Partial<Record<SceneId, LiveKey>> = { S3: "s3", S4: "s4", S6: "s6" };
@@ -53,6 +55,8 @@ function boxOf(el: Element | null, f: Frame): Box | null {
 }
 const onScreen = (b: Box | null, f: Frame, pad = 120): b is Box => !!b && b.bottom > -pad && b.top < f.H + pad;
 const ease = (x: number) => { const t = Math.min(1, Math.max(0, x)); return 1 - Math.pow(1 - t, 3); };
+/** 2D 틀이 보이나: 책 등장 연출(Stage — .rv에 data-rv, 들어오면 data-in)이 아직 안 연 조상이 있으면 틀은 투명(opacity 0)이다. 동작 줄이기면 data-rv가 없어 늘 보임. */
+const frameShown = (el: Element) => !el.closest("[data-rv]:not([data-in])");
 
 const QUAD_VS = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const GLOW_FS = /* glsl */ `
@@ -243,14 +247,36 @@ class S2 implements BookScene {
 
 /* ---------- S3 계기판 ---------- */
 
+// 호(R-1.1 E): 앞면만 한 번(겹쳐 더하지 않음), 색 = 문턱 아래 HDR 금색 × 0.86~1.0(면 방향 · 지나가는 띠로만 살짝). 예전 「앞뒷면 더하기 + fresnel + 띠」는 문턱을 넘어 번지고 ACES가 흰색 쪽으로 밀었다.
 const RING_FS = /* glsl */ `
 uniform vec3 uColor; uniform float uAlpha, uTime, uFull, uMotion, uDraw; varying vec3 vN; varying vec3 vV; varying vec2 vUv;
 void main() {
   if (vUv.x > uDraw) discard;
-  float fr = pow(1.0 - abs(dot(vN, vV)), 2.0);
+  float face = abs(dot(vN, vV));
   float band = uFull * uMotion * exp(-pow((fract(vUv.x * 0.999 - uTime * 0.12) - 0.5) * 10.0, 2.0));
-  gl_FragColor = vec4(uColor * (0.42 + 0.6 * fr + 0.7 * band) * uAlpha, 1.0);
+  gl_FragColor = vec4(uColor * min(1.0, 0.86 + 0.1 * face + 0.04 * band) * uAlpha, 1.0);
 }`;
+/** 고리 판 위 각도(12시 기준 호 시작 = 0, 고리 지역 좌표). 호 · 빛 띠 · 길이 같은 각도로 이어지게. */
+const RING_ANGLE = /* glsl */ `float ang(vec3 p) { float a = atan(p.y, p.x); return a < 0.0 ? a + 6.2831853 : a; }`;
+// 빛 띠: 관 가장자리 바깥(안 · 밖 양쪽)에만, 그려진 호 길이만큼. 관 위에는 더하지 않아 호 색이 흰색으로 밀리지 않는다.
+// 색은 토큰 GOLD 그대로(옅은 빛에서도 색상 44~48° — 호의 HDR 금색을 옅게 쓰면 ACES 발끝에서 주황 32~39°로 간다).
+const HALO_FS = /* glsl */ `
+uniform vec3 uColor; uniform float uAlpha, uArc, uDraw, uIn, uOut; varying vec3 vP;
+${RING_ANGLE}
+void main() {
+  float a = ang(vP), end = uArc * uDraw;
+  if (a > end) discard;
+  float d = abs(length(vP.xy) - 1.0);
+  if (d < uIn) discard;
+  float x = (d - uIn) / (uOut - uIn);
+  float tail = smoothstep(0.0, 0.12, end - a) * smoothstep(0.0, 0.12, a);
+  gl_FragColor = vec4(uColor * 0.16 * exp(-x * x * 5.0) * (1.0 - smoothstep(0.8, 1.0, x)) * tail * uAlpha, 1.0);
+}`;
+// 길: 아직 안 그려진 나머지에만(호 밑에 흰 길이 깔려 호가 희어지지 않게).
+const TRACK_FS = /* glsl */ `
+uniform float uAlpha, uArc, uDraw; varying vec3 vP;
+${RING_ANGLE}
+void main() { if (ang(vP) < uArc * uDraw) discard; gl_FragColor = vec4(vec3(1.0), 0.08 * uAlpha); }`;
 const ORB_FS = /* glsl */ `
 uniform vec3 uColor; uniform float uAlpha, uFill, uBright, uTime, uFull, uMotion; varying vec3 vN; varying vec3 vV; varying vec3 vP;
 void main() {
@@ -263,8 +289,8 @@ void main() {
   gl_FragColor = vec4(c * uAlpha, 1.0);
 }`;
 
-type Ring = { el: Element; group: T.Group; arc: T.Mesh; track: T.Mesh; dot: T.Mesh | null; mat: T.ShaderMaterial; seen: number };
-type Orb = { el: Element; mesh: T.Mesh; mat: T.ShaderMaterial; n: number; seen: number };
+type Ring = { el: Element; group: T.Group; mats: T.ShaderMaterial[]; uDraw: { value: number }; seen: number | null };
+type Orb = { el: Element; mesh: T.Mesh; mat: T.ShaderMaterial; n: number; seen: number | null };
 
 class S3 implements BookScene {
   readonly id = "S3" as const;
@@ -274,28 +300,35 @@ class S3 implements BookScene {
   private orbs: Orb[] = [];
   private readonly mats: T.Material[] = [];
   private readonly geos: T.BufferGeometry[] = [];
+  private frames = 0;
   constructor(private readonly THREE: Three, private readonly shared: Shared, private readonly root: HTMLElement, private readonly st: Staging) {
     this.group = new THREE.Group();
   }
   prepare() {
     if (this.ready) return;
-    const THREE = this.THREE, seg = this.st.shader === "full" ? 120 : 64;
-    const trackGeo = new THREE.TorusGeometry(1, 3.5 / 38, 8, seg); this.geos.push(trackGeo);
-    const trackMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.08, depthWrite: false, depthTest: false }); this.mats.push(trackMat);
+    const THREE = this.THREE, seg = this.st.shader === "full" ? 120 : 64, tube = 3.5 / 38;
+    const trackGeo = new THREE.TorusGeometry(1, tube, 8, seg); this.geos.push(trackGeo);
+    const haloGeo = new THREE.RingGeometry(1 - tube * 3.4, 1 + tube * 3.4, seg, 1); this.geos.push(haloGeo);
     const dotGeo = new THREE.SphereGeometry(1, 16, 8); this.geos.push(dotGeo);
-    const dotMat = new THREE.MeshBasicMaterial({ color: lin(THREE, "#F2F2F2"), depthTest: false }); this.mats.push(dotMat);
+    // 친구 점: 문턱 아래 회색, 호 다음에 그린다(renderOrder 2 — 호가 점 위에 더해져 희어지지 않게).
+    const dotMat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(RING_DOT_HDR, RING_DOT_HDR, RING_DOT_HDR), transparent: true, depthWrite: false, depthTest: false }); this.mats.push(dotMat);
+    const gold = new THREE.Color().setRGB(RING_GOLD_HDR[0], RING_GOLD_HDR[1], RING_GOLD_HDR[2]);
     for (const el of this.root.querySelectorAll('[data-gl="s3-ring"]')) {
-      const pct = Number((el as HTMLElement).dataset.pct ?? 0), fr = (el as HTMLElement).dataset.fr;
+      const pct = Number((el as HTMLElement).dataset.pct ?? 0), fr = (el as HTMLElement).dataset.fr, arcA = (Math.PI * 2 * pct) / 100;
       const g = new THREE.Group();
-      const arcGeo = new THREE.TorusGeometry(1, 3.5 / 38, 10, Math.max(8, Math.round(seg * pct / 100)), (Math.PI * 2 * pct) / 100); this.geos.push(arcGeo);
-      const mat = new THREE.ShaderMaterial({ uniforms: { uColor: { value: lin(THREE, GOLD) }, uAlpha: { value: 1 }, uTime: this.shared.uTime, uFull: { value: this.st.shader === "full" ? 1 : 0 }, uMotion: this.shared.uMotion, uDraw: { value: 1 } },
-        vertexShader: FRESNEL_VS, fragmentShader: RING_FS, ...ADD(THREE), side: THREE.DoubleSide });
-      const arc = new THREE.Mesh(arcGeo, mat), track = new THREE.Mesh(trackGeo, trackMat);
-      g.add(track, arc);
-      let dot: T.Mesh | null = null;
-      if (fr) { const a = (Number(fr) / 100) * Math.PI * 2; dot = new THREE.Mesh(dotGeo, dotMat); dot.position.set(Math.cos(a), Math.sin(a), 0.05); dot.scale.setScalar(4.5 / 38); g.add(dot); }
+      const arcGeo = new THREE.TorusGeometry(1, tube, 10, Math.max(8, Math.round(seg * pct / 100)), arcA); this.geos.push(arcGeo);
+      const uDraw = { value: 1 }, uAlpha = { value: 1 }, uArc = { value: arcA };
+      const arcMat = new THREE.ShaderMaterial({ uniforms: { uColor: { value: gold }, uAlpha, uTime: this.shared.uTime, uFull: { value: this.st.shader === "full" ? 1 : 0 }, uMotion: this.shared.uMotion, uDraw },
+        vertexShader: FRESNEL_VS, fragmentShader: RING_FS, ...ADD(THREE) });
+      const haloMat = new THREE.ShaderMaterial({ uniforms: { uColor: { value: lin(THREE, GOLD) }, uAlpha, uArc, uDraw, uIn: { value: tube * 1.2 }, uOut: { value: tube * 3.4 } },
+        vertexShader: FRESNEL_VS, fragmentShader: HALO_FS, ...ADD(THREE) });
+      const trackMat = new THREE.ShaderMaterial({ uniforms: { uAlpha, uArc, uDraw }, vertexShader: FRESNEL_VS, fragmentShader: TRACK_FS, transparent: true, depthWrite: false, depthTest: false });
+      const track = new THREE.Mesh(trackGeo, trackMat), halo = new THREE.Mesh(haloGeo, haloMat), arc = new THREE.Mesh(arcGeo, arcMat);
+      arc.renderOrder = 1;
+      g.add(track, halo, arc);
+      if (fr) { const a = (Number(fr) / 100) * Math.PI * 2, dot = new THREE.Mesh(dotGeo, dotMat); dot.position.set(Math.cos(a), Math.sin(a), 0.05); dot.scale.setScalar(4.5 / 38); dot.renderOrder = 2; g.add(dot); }
       g.rotation.order = "ZXY";
-      this.group.add(g); this.rings.push({ el, group: g, arc, track, dot, mat, seen: -1 });
+      this.group.add(g); this.rings.push({ el, group: g, mats: [arcMat, haloMat, trackMat], uDraw, seen: null });
     }
     const orbGeo = new THREE.SphereGeometry(1, this.st.shader === "full" ? 40 : 24, this.st.shader === "full" ? 24 : 14); this.geos.push(orbGeo);
     for (const el of this.root.querySelectorAll('[data-gl="s3-orb"]')) {
@@ -303,20 +336,20 @@ class S3 implements BookScene {
       const mat = new THREE.ShaderMaterial({ uniforms: { uColor: { value: lin(THREE, ELEMENT_COLOR[e] ?? "#FFFFFF") }, uAlpha: { value: 1 }, uFill: { value: n > 0 ? 1 : 0 }, uBright: { value: 0.55 + Math.min(n, 4) * 0.22 }, uTime: this.shared.uTime, uFull: { value: this.st.shader === "full" ? 1 : 0 }, uMotion: this.shared.uMotion },
         vertexShader: FRESNEL_VS, fragmentShader: ORB_FS, ...ADD(THREE) });
       const mesh = new THREE.Mesh(orbGeo, mat); mesh.frustumCulled = false;
-      this.group.add(mesh); this.orbs.push({ el, mesh, mat, n, seen: -1 });
+      this.group.add(mesh); this.orbs.push({ el, mesh, mat, n, seen: null });
     }
     this.ready = true;
   }
   update(f: Frame): boolean {
     let moving = false;
+    const first = this.frames++ === 0;
     for (const r of this.rings) {
       const svg = r.el.querySelector("svg"), b = boxOf(svg, f);
       r.group.visible = onScreen(b, f);
       if (!r.group.visible || !b) continue;
       const R = (b.w / 88) * 38;
-      if (r.seen < 0 && b.top < f.H * 0.92) r.seen = f.t;
-      const k = r.seen < 0 ? 0 : f.motion ? ease((f.t - r.seen) / 1.4) : 1;
-      r.mat.uniforms.uDraw.value = k;
+      r.seen = enterStep(r.seen, b.top, b.bottom, f.H, f.t, first, frameShown(r.el));
+      r.uDraw.value = enterK(r.seen, f.t, f.motion, 1.4);
       r.group.position.set(b.x, b.y, 0);
       r.group.scale.set(-R, R, R);
       r.group.rotation.set(f.motion ? 0.22 * Math.sin(f.t * 0.5 + b.x * 0.01) : 0, f.motion ? 0.3 * Math.sin(f.t * 0.37 + b.y * 0.01) : 0.25, -Math.PI / 2);
@@ -326,8 +359,8 @@ class S3 implements BookScene {
       const ball = o.el.querySelector("i"), b = boxOf(ball, f);
       o.mesh.visible = onScreen(b, f);
       if (!o.mesh.visible || !b) continue;
-      if (o.seen < 0 && b.top < f.H * 0.92) o.seen = f.t;
-      const k = o.seen < 0 ? 0 : f.motion ? ease((f.t - o.seen) / 1.1) : 1;
+      o.seen = enterStep(o.seen, b.top, b.bottom, f.H, f.t, first, frameShown(o.el));
+      const k = enterK(o.seen, f.t, f.motion, 1.1);
       o.mesh.position.set(b.x, b.y, 0); o.mesh.scale.setScalar((b.w / 2) * (0.4 + 0.6 * k));
       o.mesh.rotation.y = f.t * 0.4; o.mat.uniforms.uAlpha.value = k;
       moving ||= f.motion;
@@ -335,7 +368,7 @@ class S3 implements BookScene {
     this.group.visible = this.rings.some(r => r.group.visible) || this.orbs.some(o => o.mesh.visible);
     return moving;
   }
-  dispose() { this.mats.forEach(m => m.dispose()); this.rings.forEach(r => r.mat.dispose()); this.orbs.forEach(o => o.mat.dispose()); this.geos.forEach(g => g.dispose()); this.group.removeFromParent(); }
+  dispose() { this.mats.forEach(m => m.dispose()); this.rings.forEach(r => r.mats.forEach(m => m.dispose())); this.orbs.forEach(o => o.mat.dispose()); this.geos.forEach(g => g.dispose()); this.group.removeFromParent(); }
 }
 
 /* ---------- S4 만세력 · 명반 ---------- */
@@ -355,7 +388,8 @@ class S4 implements BookScene {
   readonly id = "S4" as const;
   readonly group: T.Group;
   ready = false;
-  private pillars: { el: HTMLElement; mesh: T.Mesh; mat: T.ShaderMaterial; seen: number }[] = [];
+  private pillars: { el: HTMLElement; mesh: T.Mesh; mat: T.ShaderMaterial; seen: number | null }[] = [];
+  private frames = 0;
   private beams: Beam[] = [];
   private stars: Glow[] = [];
   private boxGeo: T.BoxGeometry | null = null;
@@ -371,7 +405,7 @@ class S4 implements BookScene {
       const mat = new THREE.ShaderMaterial({ uniforms: { uTop: { value: lin(THREE, top) }, uBot: { value: lin(THREE, bot) }, uAlpha: { value: 1 }, uTime: this.shared.uTime, uFull: { value: this.st.shader === "full" ? 1 : 0 }, uMotion: this.shared.uMotion },
         vertexShader: FRESNEL_VS, fragmentShader: GLASS_FS, ...ADD(THREE), side: THREE.DoubleSide });
       const mesh = new THREE.Mesh(this.boxGeo, mat); mesh.frustumCulled = false;
-      this.group.add(mesh); this.pillars.push({ el, mesh, mat, seen: -1 });
+      this.group.add(mesh); this.pillars.push({ el, mesh, mat, seen: null });
     }
     this.beams = Array.from({ length: 4 }, () => new Beam(THREE, this.shared));
     this.stars = Array.from({ length: 4 }, () => new Glow(THREE, VIOLET, 5));
@@ -381,13 +415,14 @@ class S4 implements BookScene {
   update(f: Frame): boolean {
     const THREE = this.THREE;
     let moving = false;
+    const first = this.frames++ === 0;
     for (const p of this.pillars) {
       const cells = p.el.querySelectorAll("div"), a = boxOf(cells[0] ?? null, f), b = boxOf(cells[cells.length - 1] ?? null, f);
       const vis = onScreen(a, f) || onScreen(b, f);
       p.mesh.visible = vis && !!a && !!b;
       if (!p.mesh.visible || !a || !b) continue;
-      if (p.seen < 0 && a.top < f.H * 0.9) p.seen = f.t;
-      const k = p.seen < 0 ? 0 : f.motion ? ease((f.t - p.seen) / 1.3) : 1;
+      p.seen = enterStep(p.seen, a.top, b.bottom, f.H, f.t, first, frameShown(p.el));
+      const k = enterK(p.seen, f.t, f.motion, 1.3);
       const top = a.y + a.h / 2, bottom = b.y - b.h / 2, h = (top - bottom) * Math.max(0.02, k);
       p.mesh.position.set(a.x, bottom + h / 2, -24); p.mesh.scale.set(a.w * 0.92, h, 40);
       p.mesh.rotation.y = f.motion ? 0.35 + 0.08 * Math.sin(f.t * 0.6 + a.x * 0.02) : 0.35;
@@ -479,17 +514,19 @@ class S5 implements BookScene {
 
 /* ---------- S6 홀로그램 카드 ---------- */
 
+// 박(R-1.1 F): 카드 대각선(왼쪽 아래 → 오른쪽 위) 위의 넓고 부드러운 띠 하나(폭 = 대각선의 약 절반, 2D .holo 띠와 같은 꼴). 기울기(uTx · uTy)가 띠 가운데를 옮기고, 색은 띠 안에서 보라(uA) → 금(uB).
+// 예전 glint(sin 반복의 24제곱)는 같은 간격 흰 사선을, fract 띠는 카드 끝에서 두 번째 띠를 만들었다 — 둘 다 뺐다. 반복 · 무지개 · 반짝이 없음(3.4).
+// 한 픽셀 밝기(Rec.709)를 0.56에서 묶어 빛 번짐 문턱(0.62) 아래에 둔다.
 const HOLO_FS = /* glsl */ `
-uniform sampler2D uMap; uniform vec3 uA, uB; uniform float uTx, uTy, uTime, uFull, uMotion, uAlpha; varying vec3 vN; varying vec3 vV; varying vec2 vUv;
+uniform sampler2D uMap; uniform vec3 uA, uB; uniform float uTx, uTy, uAlpha; varying vec2 vUv;
 void main() {
   vec4 base = texture2D(uMap, vUv);
-  // 박: 기울기를 따라 한 줄 지나가는 보라 · 금 띠(좁고 옅게). 글자는 빛 번짐 문턱 근처로 낮춰 번지지 않게.
-  float k = (vUv.x + vUv.y) * 0.5 + uTx * 0.02 - uTy * 0.015 + 0.25;
-  float band = exp(-pow((fract(k) - 0.5) * 9.0, 2.0));
-  float fr = pow(1.0 - abs(dot(vN, vV)), 1.5);
-  vec3 foil = mix(uA, uB, smoothstep(0.42, 0.58, fract(k * 1.3))) * band * (0.35 + 0.5 * fr);
-  float glint = uFull * uMotion * 0.08 * pow(max(0.0, sin((vUv.x * 9.0 + vUv.y * 13.0) + uTime * 0.8 + uTx * 0.2)), 24.0);
-  gl_FragColor = vec4((base.rgb * 0.62 + foil * 0.22 * base.a + glint * base.a) * uAlpha, base.a * uAlpha);
+  float k = (vUv.x + vUv.y) * 0.5, c = 0.5 + uTx * 0.018 - uTy * 0.012;
+  float band = exp(-pow((k - c) * 4.0, 2.0));
+  vec3 foil = mix(uA, uB, smoothstep(c - 0.12, c + 0.12, k)) * band;
+  vec3 col = base.rgb * 0.62 + foil * 0.16 * base.a;
+  col *= min(1.0, 0.56 / max(dot(col, vec3(0.2126, 0.7152, 0.0722)), 1e-4));
+  gl_FragColor = vec4(col * uAlpha, base.a * uAlpha);
 }`;
 
 function cardFace(name: string, numeral: string, font: string, back: boolean): HTMLCanvasElement {
@@ -532,7 +569,7 @@ class S6 implements BookScene {
   private geo: T.PlaneGeometry | null = null;
   private flip = 0;
   private busy = false;
-  constructor(private readonly THREE: Three, private readonly shared: Shared, private readonly root: HTMLElement, private readonly st: Staging, private readonly name: string, private readonly numeral: string) {
+  constructor(private readonly THREE: Three, private readonly root: HTMLElement, private readonly name: string, private readonly numeral: string) {
     this.group = new THREE.Group(); this.pivot = new THREE.Group(); this.group.add(this.pivot);
   }
   prepare() {
@@ -544,7 +581,7 @@ class S6 implements BookScene {
       this.geo = new THREE.PlaneGeometry(1, 1);
       for (const back of [false, true]) {
         const t = new THREE.CanvasTexture(cardFace(this.name, this.numeral, font, back)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; this.tex.push(t);
-        const m = new THREE.ShaderMaterial({ uniforms: { uMap: { value: t }, uA: { value: lin(THREE, VIOLET) }, uB: { value: lin(THREE, GOLD) }, uTx: { value: 0 }, uTy: { value: 0 }, uTime: this.shared.uTime, uFull: { value: this.st.shader === "full" ? 1 : 0 }, uMotion: this.shared.uMotion, uAlpha: { value: 1 } },
+        const m = new THREE.ShaderMaterial({ uniforms: { uMap: { value: t }, uA: { value: lin(THREE, VIOLET) }, uB: { value: lin(THREE, GOLD) }, uTx: { value: 0 }, uTy: { value: 0 }, uAlpha: { value: 1 } },
           vertexShader: FRESNEL_VS, fragmentShader: HOLO_FS, transparent: true, depthWrite: false, depthTest: false });
         const mesh = new THREE.Mesh(this.geo, m); mesh.frustumCulled = false;
         if (back) mesh.rotation.y = Math.PI;
@@ -583,7 +620,7 @@ export function buildScene(id: SceneId, x: SceneInput): BookScene {
     case "S3": return new S3(x.THREE, x.shared, x.root, x.staging);
     case "S4": return new S4(x.THREE, x.shared, x.root, x.staging);
     case "S5": return new S5(x.THREE, x.shared, x.staging);
-    case "S6": return new S6(x.THREE, x.shared, x.root, x.staging, x.fate.name, x.fate.numeral);
+    case "S6": return new S6(x.THREE, x.root, x.fate.name, x.fate.numeral);
   }
 }
 export function isGalaxyScene(s: BookScene): s is BookScene & { limit(count: number): void } { return s.id === "S1"; }

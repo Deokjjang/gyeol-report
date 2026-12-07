@@ -1,13 +1,15 @@
 /**
  * 유료 책 v2 글 칸(PAID-REDESIGN-01 2.2 발견 카드 · 2.3 블록). R-1은 시안 글(.cache/paid/v2/<책>-slots.json, 저장소 밖)로 채우고,
  * R-2에서 작가가 같은 꼴을 채운다. 수치 · 표 · 그림 · 확신도 · 근거 칩은 코드가 계산값으로 만든다(view.ts) — 이 칸에는 글만 둔다.
- *  - source "canvas" = 캔버스 글 그대로 · "7c-cut" = 캔버스에 없는 칸을 7c 원고에서 칸 길이에 맞게 자른 글(화면에 「시안 글」 표시).
+ *  - source "canvas" = 캔버스 글 그대로 · "7c-cut" = 캔버스에 없는 칸을 7c 원고에서 칸 길이에 맞게 자른 글(화면에 「시안 글」 표시)
+ *    · "example" = 고객이 넣는 자리(고민 한 줄 등)에 캔버스 예시를 둔 글 — 이 책 주인이 넣은 것이 아니라서 「시안 글」 표시.
+ *    7c-cut은 7c 원문의 완결된 문장만 쓴다(새로 짓지 않는다). 앞 문장을 전제하는 문장(「…도 같은 쪽」 · 「거기에」 등)은 그 앞 문장까지 같이 자르거나 칸을 비운다.
  *  - 길이(2.2): 헤드라인 22자 안팎 · 한 줄 요약 30자 안팎 · 장면 1문장 · 풀이 2~3문장 · 해 볼 것 / 피할 것 각 1문장.
  *    「안팎」은 목표의 1.3배까지로 본다. 글자 수는 띄어쓰기를 포함한 글자(코드 포인트) 수다.
  */
 import type { Sight } from "./confidence";
 
-export type SlotSource = "canvas" | "7c-cut";
+export type SlotSource = "canvas" | "7c-cut" | "example";
 
 /** 발견 카드(2.2). 캔버스 카드는 장면을 풀이 첫 문장에 둔다(scene 없음). */
 export type DiscoveryCard = {
@@ -132,16 +134,34 @@ export function checkHighlight(h: HighlightSlot): SlotProblem[] {
   return out;
 }
 
-export function checkSlots(s: BookSlots): SlotProblem[] {
-  return [...discoveryCards(s).flatMap(checkCard), ...s.highlights.flatMap(checkHighlight)];
+/**
+ * 시안 설명 말 금지 목록(R-1.1 B): 고객이 읽는 칸에 시안 · 설계를 설명하는 말 · 예시 표시 · 다음 장 예고 · 개발 말을 두지 않는다.
+ * 칸 파일 맨 위 note(개발 메모, 화면에 안 나감)는 보지 않는다. 고객 입력 자리의 예시 글은 source "example"로 두고 화면이 「시안 글」을 단다.
+ * 「시안」 한 낱말은 원고에도 나오는 보통 말(「그날 밤 시안까지 만들어 오는」)이라 「시안 글 · 시안 설명 · (시안)」 꼴만 막는다.
+ */
+export const DRAFT_WORDS: readonly RegExp[] = [/예시/, /같은 꼴/, /시안 ?글/, /시안 ?설명/, /\(시안\)/, /캔버스/, /몰라도 읽히게/, /7c/i, /슬롯/, /판정/, /다음 장/, /이어지는 장/, /\bR-\d/, /TODO/, /더미/, /임시 글/];
+export function checkDraftWords(s: BookSlots): SlotProblem[] {
+  const out: SlotProblem[] = [];
+  const walk = (v: unknown, path: string): void => {
+    if (typeof v === "string") { for (const re of DRAFT_WORDS) if (re.test(v)) out.push({ card: path.split(".")[0], field: path, why: `시안 설명 말 「${v.match(re)![0]}」` }); return; }
+    if (Array.isArray(v)) { v.forEach((x, i) => walk(x, `${path}.${i}`)); return; }
+    if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (!(path === "" && (k === "note" || k === "book")) && k !== "source") walk(x, path ? `${path}.${k}` : k);
+  };
+  walk(s, "");
+  return out;
 }
 
-/** 「시안 글」 표시를 달 칸(7c-cut) 목록 — 보고서 · 화면 표시용. */
+export function checkSlots(s: BookSlots): SlotProblem[] {
+  return [...discoveryCards(s).flatMap(checkCard), ...s.highlights.flatMap(checkHighlight), ...checkDraftWords(s)];
+}
+
+/** 「시안 글」 표시를 달 칸(7c-cut · example) 목록 — 보고서 · 화면 표시용. */
 export function cutSlots(s: BookSlots): { readonly id: string; readonly where: string }[] {
   const out: { id: string; where: string }[] = [];
   for (const c of discoveryCards(s)) if (c.source === "7c-cut") out.push({ id: c.id, where: c.headline });
   if (s.others.wordsNote.source === "7c-cut") out.push({ id: "words", where: "단어 창 한 줄" });
   for (const k of s.consult) if (k.source === "7c-cut") out.push({ id: k.id, where: k.title });
   for (const h of s.highlights) if (h.source === "7c-cut") out.push({ id: h.id, where: h.label });
+  if (s.worry.source === "example") out.push({ id: "worry", where: "고민 한 줄에 대한 답(예시 고민)" });
   return out;
 }

@@ -26,6 +26,15 @@ export const ELEMENT_COLOR: Readonly<Record<Element, string>> = { wood: "#5FE0A2
 export const SIGHT_COLOR: Readonly<Record<Sight, string>> = { measure: "#7FB2FF", myeongri: "#FF8A5C", ziwei: "#C59BFF", mbti: "#5FD3A8" };
 export const GOLD = "#F4D13D";
 export const VIOLET = "#C59BFF";
+/**
+ * 3D 고리 % 호의 HDR 금색(선형 RGB, R-1.1 E). 후처리 사슬(무료 post.ts: 빛 번짐 문턱 0.62 · 밝기 상한 CAP · ACES · sRGB)을 지나
+ * 화면에서 GOLD 쪽 금빛(rgb 230,196,60 · 색상 48° · 채도 0.74)으로 읽히게 미리 맞춘 값. 밝기(Rec.709) 0.559 < 문턱 0.62라 호 자체는 번지지 않고,
+ * 빛은 호 바깥 띠(halo)로만 둔다. GOLD를 그대로 넣고 더하기로 겹치면 문턱을 넘어 번지고 ACES가 흰색 쪽으로 민다(R-1 캡처: 채도 0.32~0.53).
+ * 시험: tests/unit/paid/v2/ringColor.test.ts(무료 BLOOM · CAP 값을 읽어 같은 사슬을 CPU로 계산).
+ */
+export const RING_GOLD_HDR = [0.98, 0.49, 0.0] as const;
+/** 고리 친구 점(선형 회색): 문턱 아래라 번져 호를 희게 덮지 않는다(화면 약 rgb 203). */
+export const RING_DOT_HDR = 0.56;
 
 export const BOOK_TOKENS = {
   "--gold": GOLD, "--violet": VIOLET,

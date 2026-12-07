@@ -1,7 +1,7 @@
 // 칸 길이(2.2): 헤드라인 22자 안팎(상한 29) · 요약 30자 안팎(상한 39) · 장면 1문장 · 풀이 2~3문장 · 해 볼 것 / 피할 것 1문장. 하이라이트는 2.3.
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { charCount, checkCard, checkHighlight, checkSlots, cutSlots, SLOT_LIMITS, sentenceCount, type BookSlots, type DiscoveryCard } from "../../../../src/lib/paid/v2/slots";
+import { charCount, checkCard, checkDraftWords, checkHighlight, checkSlots, cutSlots, DRAFT_WORDS, SLOT_LIMITS, sentenceCount, type BookSlots, type DiscoveryCard } from "../../../../src/lib/paid/v2/slots";
 
 const card = (o: Partial<DiscoveryCard> = {}): DiscoveryCard => ({
   id: "c", source: "canvas", headline: "사람 속에서 충전되는 사람", summary: "모르는 자리에서도 금방 말이 트여요.",
@@ -45,10 +45,29 @@ describe("하이라이트", () => {
   });
 });
 
+describe("시안 설명 말 금지(R-1.1 B)", () => {
+  // 칸 파일 꼴만 맞춘 작은 책(검사는 모든 문자열 칸을 돈다).
+  const mini = (o: Record<string, unknown> = {}) => ({ v: 1, book: "x 예시 책", note: "시안 글 · 7c-cut 메모(화면에 안 나감)", sheet: { source: "canvas", sub: "숫자는 그림으로" }, core: [card()], ...o }) as unknown as BookSlots;
+  it("R-1에서 고친 말은 모두 걸린다", () => {
+    for (const bad of ["몰라도 읽히게, 숫자는 그림으로", "컨설팅 1 / 5 · 돈 · 사랑 · 관계 · 마음이 같은 꼴로 이어져요", "고민 한 줄에 대한 답 · 예시", "이 칸은 시안 글이에요", "판정 14개", "다음 장에서 이어져요", "캔버스 그대로", "7c 원고에서", "R-2에서 채움", "TODO", "더미 글", "슬롯"]) {
+      expect(checkDraftWords(mini({ sheet: { source: "canvas", sub: bad } })).length, bad).toBeGreaterThan(0);
+    }
+  });
+  it("원고의 보통 말 「시안까지 만들어 오는」은 걸리지 않는다 · 개발 메모(note · book) · source 칸은 보지 않는다", () => {
+    expect(checkDraftWords(mini({ core: [card({ body: "기획 회의에서 아이디어를 열 개 쏟아 놓고, 그중 하나가 채택되면 그날 밤 시안까지 만들어 오는 속도가 있어요. 거기에 맡은 일은 끝까지 가져가는 결이 붙어 있어요." })] }))).toEqual([]);
+    expect(checkDraftWords(mini({ worry: { source: "example", kicker: "고민 한 줄에 대한 답", question: "q", answer: "a" } }))).toEqual([]);
+  });
+  it("걸린 자리를 칸 경로로 알려 준다", () => {
+    expect(checkDraftWords(mini({ core: [card({ tip: "다음 장에서 더 봐요." })] }))[0]).toMatchObject({ field: "core.0.tip" });
+  });
+  it("금지 목록은 비어 있지 않다", () => expect(DRAFT_WORDS.length).toBeGreaterThan(10));
+});
+
 const SLOTS = ".cache/paid/v2/p37c-slots.json";
 describe.skipIf(!existsSync(SLOTS))("유나 p37c 칸 파일(로컬 .cache)", () => {
   const s = JSON.parse(existsSync(SLOTS) ? readFileSync(SLOTS, "utf8") : "{}") as BookSlots;
-  it("모든 칸이 길이 규칙을 지킨다", () => expect(checkSlots(s)).toEqual([]));
+  it("모든 칸이 길이 규칙을 지킨다 · 시안 설명 말 0", () => expect(checkSlots(s)).toEqual([]));
+  it("고민 한 줄은 예시 자리(example) — 화면에 「시안 글」", () => expect(cutSlots(s).find(c => c.id === "worry")).toBeDefined());
   it("캔버스에 없는 칸은 7c-cut으로 표시된다(시안 글)", () => {
     const cut = cutSlots(s);
     expect(cut.length).toBeGreaterThan(0);

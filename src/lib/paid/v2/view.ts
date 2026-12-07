@@ -20,7 +20,7 @@ import { heavenlyStemDisplays, earthlyBranchDisplays } from "../../report-tables
 import { PALACE_NAMES, PALACES, type PalaceId } from "../../ziwei/ids";
 import { hash32 } from "../../mirror/hash";
 import { MAIN_QUESTIONS } from "../../../data/mirror/questions";
-import { confidenceOf, matrixRow, SIGHTS, SIGHT_OF, SIGHT_NAME, type Confidence, type MatrixMark, type Sight } from "./confidence";
+import { confidenceOf, matrixRow, SIGHTS, SIGHT_OF, SIGHT_NAME, type Confidence, type ConfidenceLevel, type MatrixMark, type Sight } from "./confidence";
 import type { BookSlots } from "./slots";
 import type { Element } from "./tokens";
 
@@ -103,7 +103,7 @@ export type BookV2View = {
   readonly mbti: { readonly type: string | null; readonly letters: readonly MbtiLetter[]; readonly same: string | null };
   readonly matrix: readonly { readonly label: string; readonly marks: Readonly<Record<Sight, MatrixMark>> }[];
   readonly words: { readonly self: readonly string[]; readonly friends: readonly { readonly word: string; readonly count: number; readonly mine: boolean }[]; readonly people: number };
-  readonly made: { readonly questions: number; readonly people: number; readonly mbti: string | null; readonly counts: Readonly<Record<string, number>>; readonly judgements: number };
+  readonly made: { readonly questions: number; readonly people: number; readonly mbti: string | null; readonly counts: Readonly<Partial<Record<ConfidenceLevel, number>>>; readonly judgements: number };
 };
 
 const SIDE_TEXT = (f: FacetId, side: "+" | "-") => (side === "+" ? FACET_TEXT[f].high : FACET_TEXT[f].low);
@@ -213,8 +213,8 @@ export function buildBookV2View(book: StoredBookLike, slots: BookSlots): BookV2V
   const selfWords = (snap.selfWords ?? []).map(i => WORDS[i]).filter(Boolean) as string[];
   const words = { self: selfWords, friends: (snap.friendWords ?? []).map(w => ({ word: WORDS[w.word] as string, count: w.count, mine: (snap.selfWords ?? []).includes(w.word) })).filter(w => w.word), people: m.people };
 
-  const counts: Record<string, number> = {};
-  for (const j of ep.judgements) counts[conf[j.id].label] = (counts[conf[j.id].label] ?? 0) + 1;
+  const counts: Partial<Record<ConfidenceLevel, number>> = {};
+  for (const j of ep.judgements) counts[conf[j.id].level] = (counts[conf[j.id].level] ?? 0) + 1;
 
   return {
     id: book.id, seed: hash32(book.id), callName: book.draft.callName, title: book.draft.title, slots, conf, top3, gap, rings, rows, balanced, gapNote,

@@ -1,7 +1,9 @@
 // 확신도(PAID-REDESIGN-01 2.2) ← judge.ts 판정: 같은 쪽 시선 3~4 = 강 · 2 = 중 · 갈림 = 엇갈림 · 차이 · 단독. 측정은 나 + 친구 두 렌즈가 시선 하나.
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { confidenceOf, matrixRow, SIGHT_OF } from "../../../../src/lib/paid/v2/confidence";
+import { confidenceOf, matrixRow, SIGHT_OF, sightsLine } from "../../../../src/lib/paid/v2/confidence";
+import { buildBookV2View, type StoredBookLike } from "../../../../src/lib/paid/v2/view";
+import type { BookSlots } from "../../../../src/lib/paid/v2/slots";
 import type { Judgement, LensReading } from "../../../../src/lib/paid/judge";
 
 const r = (lens: LensReading["lens"], pole: LensReading["pole"]): LensReading => ({ lens, pole, value: pole === "+" ? 80 : 20, cards: [] });
@@ -46,4 +48,22 @@ describe.skipIf(!existsSync(P37C))("유나 p37c(로컬 .cache)", () => {
     for (const x of book.evidencePacket.judgements) { const l = confidenceOf(x).label; n[l] = (n[l] ?? 0) + 1; }
     expect(n).toEqual({ 강: 2, 중: 3, 엇갈림: 6, 차이: 1, 단독: 2 });
   });
+  const SLOTS = ".cache/paid/v2/p37c-slots.json";
+  it.skipIf(!existsSync(SLOTS))("만든 방법 줄(R-1.1 G)은 계산값으로 — 책 화면 그대로", () => {
+    const v = buildBookV2View(JSON.parse(readFileSync(P37C, "utf8")) as StoredBookLike, JSON.parse(readFileSync(SLOTS, "utf8")) as BookSlots);
+    expect(sightsLine(v.made.counts)).toBe("네 시선이 같이 가리킨 결 5(강하게 2 · 대체로 3) · 장면에 따라 달라지는 결 6 · 나와 친구가 다르게 본 결 1 · 한 시선만 본 결 2");
+  });
+});
+
+describe("네 시선 줄(R-1.1 G — 개발 말 「판정 14개」 대신)", () => {
+  it("다섯 수가 다 있으면 넷 묶음", () => {
+    expect(sightsLine({ strong: 2, medium: 3, split: 6, gap: 1, solo: 2 })).toBe("네 시선이 같이 가리킨 결 5(강하게 2 · 대체로 3) · 장면에 따라 달라지는 결 6 · 나와 친구가 다르게 본 결 1 · 한 시선만 본 결 2");
+  });
+  it("0인 항목은 뺀다(괄호 안도)", () => {
+    expect(sightsLine({ strong: 0, medium: 3, split: 0, gap: 1 })).toBe("네 시선이 같이 가리킨 결 3(대체로 3) · 나와 친구가 다르게 본 결 1");
+    expect(sightsLine({ strong: 4 })).toBe("네 시선이 같이 가리킨 결 4(강하게 4)");
+    expect(sightsLine({ split: 2, solo: 1 })).toBe("장면에 따라 달라지는 결 2 · 한 시선만 본 결 1");
+    expect(sightsLine({})).toBe("");
+  });
+  it("개발 말이 없다", () => expect(sightsLine({ strong: 1, medium: 1, split: 1, gap: 1, solo: 1 })).not.toMatch(/판정|엇갈림|단독|강 \d|중 \d|차이 \d/));
 });

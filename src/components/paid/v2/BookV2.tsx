@@ -1,7 +1,7 @@
 /**
  * 유료 책 v2 시안(R-1) — 종합 장 0~10을 한 장의 긴 세로 스크롤로(PAID-REDESIGN-01 2.4). 서버에서 다 그린다(첫 글 먼저).
  * 움직임 · 3D · 진단은 Stage(클라이언트, three는 첫 글 뒤 동적 import), 명반 누르기는 PalaceDial, 운명 카드 기울이기는 FateCard.
- * 숫자 · 표 · 그림 · 확신도 · 근거 칩은 view.ts 계산값, 글은 slots(캔버스 그대로 · 7c-cut은 「시안 글」 표시).
+ * 숫자 · 표 · 그림 · 확신도 · 근거 칩은 view.ts 계산값, 글은 slots(캔버스 그대로 · 7c-cut과 고객 입력 자리의 예시 글은 「시안 글」 표시).
  */
 import type { CSSProperties, ReactNode } from "react";
 import m from "../../mirror/mirror.module.css";
@@ -10,12 +10,13 @@ import { Stage } from "./Stage";
 import { PalaceDial } from "./PalaceDial";
 import { FateCard } from "./FateCard";
 import { ROOT_STYLE, ELEMENT_COLOR, SIGHT_COLOR } from "../../../lib/paid/v2/tokens";
-import { SIGHTS, SIGHT_NAME, type Sight } from "../../../lib/paid/v2/confidence";
+import { SIGHTS, SIGHT_NAME, sightsLine, type Sight } from "../../../lib/paid/v2/confidence";
 import type { BookV2View } from "../../../lib/paid/v2/view";
 import type { DiscoveryCard, SlotSource } from "../../../lib/paid/v2/slots";
 
 const css = (o: Record<string, string | number>) => o as CSSProperties;
-const Draft = ({ source }: { source: SlotSource }) => (source === "7c-cut" ? <span className={s.draft} title="캔버스에 없는 칸 — 7c 원고를 칸 길이에 맞게 자른 글">시안 글</span> : null);
+const DRAFT_NOTE: Partial<Record<SlotSource, string>> = { "7c-cut": "캔버스에 없는 칸 — 7c 원고를 칸 길이에 맞게 자른 글", example: "고객이 넣는 자리 — 캔버스 예시 글(이 책 주인이 넣은 것이 아님)" };
+const Draft = ({ source }: { source: SlotSource }) => (DRAFT_NOTE[source] ? <span className={s.draft} title={DRAFT_NOTE[source]}>시안 글</span> : null);
 const Check = () => <svg className={s.check} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>;
 const Share = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12" /><path d="M7 8l5-5 5 5" /><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>;
 const Down = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
@@ -190,7 +191,7 @@ export function BookV2({ v }: { v: BookV2View }) {
 
         {/* 2 결과지 (S3 계기판 · S4 만세력 · 명반) */}
         <Chapter n={2} scene="S3" kicker={S.sheet.kicker} title={S.sheet.title} lead={S.sheet.sub}>
-          <section className={`${s.panel} ${s.rv}`}>
+          <section className={`${s.panel} ${s.ringPanel} ${s.rv}`}>
             <div className={s.panelHead}><h3 className={s.panelTitle}>{S.sheet.measureTitle}</h3><span className={s.legend}><span><i className={s.dot} style={css({ "--c": "var(--gold)" })} />나</span><span><i className={s.dot} style={css({ "--c": "var(--pearl)" })} />친구들</span></span></div>
             <div className={s.rings}>
               {v.rings.map(r => {
@@ -349,7 +350,7 @@ export function BookV2({ v }: { v: BookV2View }) {
         <Chapter n={7} kicker="07" title="컨설팅" lead="일 · 돈 · 사랑 · 관계 · 마음에서 어떻게 쓰나">
           {S.consult.map(k => (
             <section key={k.id} className={`${s.consult} ${s.rv}`}>
-              <div className={s.cHead}><span className={s.cIcon}>{k.area}</span><div><b>{k.title}</b><span>{k.sub}</span></div></div>
+              <div className={s.cHead}><span className={s.cIcon}>{k.area}</span><div><b className={s.cTitle}>{k.title}</b><span className={s.cSub}>{k.sub}</span></div></div>
               <div className={s.cBox} data-k="good"><b>강점 쓰는 법</b>{k.strengths.map(t => <p key={t}>· {t}</p>)}</div>
               <div className={s.cBox} data-k="care"><b>조심할 점</b>{k.cautions.map(t => <p key={t}>· {t}</p>)}</div>
               <label className={s.cMonth}><input type="checkbox" /><span><b>이번 달</b> · {k.month}</span></label>
@@ -366,16 +367,17 @@ export function BookV2({ v }: { v: BookV2View }) {
         {/* 9 운명 카드 · 고민 답 (S6 홀로그램) */}
         <Chapter n={9} scene="S6" kicker="09" title="운명 카드 · 고민 답" lead="우연과 내 판이 만나면">
           <section className={`${s.fate} ${s.rv}`}>
-            <span>{S.fate.kicker}</span>
+            <span className={s.fateKicker}>{S.fate.kicker}</span>
             <FateCard name={S.fate.name} numeral={S.fate.numeral} />
             <b>{S.fate.headline}</b>
             <p>{S.fate.body}</p>
             <button type="button" className={`${s.violet} ${m.press}`}>{S.fate.share}</button>
           </section>
           <section className={`${s.worry} ${s.rv}`}>
-            <span>{S.worry.kicker}</span>
+            <span className={s.worryKicker}>{S.worry.kicker}</span>
             <blockquote>{S.worry.question}</blockquote>
             <p>{S.worry.answer.split("**").map((t, i) => (i % 2 ? <strong key={i}>{t}</strong> : <span key={i}>{t}</span>))}</p>
+            <Draft source={S.worry.source} />
           </section>
         </Chapter>
 
@@ -383,7 +385,7 @@ export function BookV2({ v }: { v: BookV2View }) {
         <Chapter n={10} kicker="10" title="만든 방법" lead="어떻게 믿나">
           <section className={`${s.made} ${s.rv}`}>
             <div className={s.madeRow}><span>재료</span><p>내가 답한 {v.made.questions}문항 · 친구 {v.made.people}명의 답 · 태어난 날 · 시각 · 곳{v.made.mbti ? ` · MBTI ${v.made.mbti}` : ""}</p></div>
-            <div className={s.madeRow}><span>네 시선</span><p>측정 · 명리 · 자미두수 · MBTI가 맞대 본 판정 {v.made.judgements}개 — {Object.entries(v.made.counts).map(([k, n]) => `${k} ${n}`).join(" · ")}</p></div>
+            <div className={s.madeRow}><span>네 시선</span><p>{sightsLine(v.made.counts)}</p></div>
             <div className={s.madeRow}><span>계산 기준</span><p>{v.chartLine?.replace(/^계산 기준: /, "")}</p></div>
             <div className={s.madeRow}><span>그림</span><p>숫자 · 표 · 그림 · 확신도는 모두 계산값 그대로예요</p></div>
           </section>

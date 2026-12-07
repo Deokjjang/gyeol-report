@@ -2,11 +2,13 @@
  * 유료 책 v2 시안(R-1) — PAID-REDESIGN-01 3.4. 색은 토큰(src/lib/paid/v2/tokens.ts ROOT_STYLE)만 var()로 쓴다. 글자는 무료 단계(13 · 15 · 17 · 22 · 28 · 40 · 72, 11은 각주).
  * 단추는 무료 mirror.module.css(.cta · .btn2 · .press)를 그대로 쓴다. 등장은 모두 스프링(var(--ease) — 빠르게 시작하고 천천히 멈춤).
  * 3D(WebGL)가 그 장면을 그리기 시작하면 뿌리에 data-gl-s3 · s4 · s6 = "live"가 붙고, 3D가 대신 그리는 2D 그림만 감춘다(끔이면 2D 그대로).
+ * 안쪽 부품(클래스가 있는 span 등)은 부모의 태그 선택자(.부모 span)로 꾸미지 않는다 — 부품 자기 규칙을 덮는다(R-1.1 A). 글 조각은 클래스로 이름 붙여 꾸민다.
  */
 .book {
   position: relative; isolation: isolate; width: 100%; min-height: 100dvh; background: var(--ink); color: var(--pearl);
   font-family: var(--font); font-size: var(--t-15); line-height: var(--lh-body); letter-spacing: -0.01em; word-break: keep-all; overflow-wrap: anywhere;
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; color-scheme: dark;
+  overflow-x: clip; /* 가로로 넘치는 것(돌아가는 명반 등)이 화면을 넓히지 않게 — clip은 스크롤 상자를 만들지 않아 장 목차 sticky가 그대로 붙는다. */
 }
 .book *, .book *::before, .book *::after { box-sizing: border-box; }
 .book p, .book h1, .book h2, .book h3 { margin: 0; }
@@ -172,8 +174,9 @@
 .hr { height: 1px; background: var(--line); }
 .sub { font-size: var(--t-15); font-weight: 800; }
 
-/* 명반 다이얼(S4): 12궁 원판, 누르면 그 궁이 위로 돈다. */
-.dialWrap { position: relative; width: 320px; height: 320px; margin: 4px auto 0; touch-action: manipulation; }
+/* 명반 다이얼(S4): 12궁 원판, 누르면 그 궁이 위로 돈다. 돌아간 원판의 네모 상자(최대 452px)가 문서를 넓히지 않게 잘라 둔다 —
+   보이는 것(원 · 궁 · 사화 별)은 모두 반지름 160 안이라 잘리지 않는다(R-1.1 D: 문서가 421px로 넓어져 화면이 축소되고 고정 3D 캔버스가 아래를 못 덮었다). */
+.dialWrap { position: relative; width: 320px; height: 320px; margin: 4px auto 0; touch-action: manipulation; overflow: hidden; }
 .dial { position: absolute; inset: 0; transform: rotate(calc(var(--rot, 0) * 1deg)); transition: transform 1.1s var(--ease); }
 .dial svg { position: absolute; inset: 0; width: 320px; height: 320px; overflow: visible; }
 .book[data-gl-s4="live"] .dialArt { opacity: 0; transition: opacity .6s var(--ease); }
@@ -250,8 +253,8 @@
 .consult { display: grid; gap: 14px; padding: 24px 18px; border-radius: 28px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 82%, transparent); }
 .cHead { display: flex; align-items: center; gap: 12px; }
 .cIcon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-btn); background: var(--gold); color: var(--ink); font-weight: 800; flex: none; }
-.cHead b { font-size: var(--t-17); }
-.cHead span { display: block; font-size: var(--t-13); color: var(--mist); }
+.cTitle { font-size: var(--t-17); }
+.cSub { display: block; font-size: var(--t-13); color: var(--mist); }
 .cBox { display: grid; gap: 8px; padding: 16px; border-radius: 18px; border: 1px solid var(--line); }
 .cBox > b { font-size: var(--t-15); }
 .cBox p { font-size: var(--t-15); line-height: 1.6; }
@@ -263,7 +266,7 @@
 
 /* ---------- 9 운명 카드(S6) · 고민 ---------- */
 .fate { display: grid; justify-items: center; gap: 16px; padding: 26px 20px; border-radius: 28px; border: 1px solid color-mix(in srgb, var(--violet) 30%, transparent); text-align: center; }
-.fate > span { font-size: var(--t-13); font-weight: 700; color: var(--violet); }
+.fateKicker { font-size: var(--t-13); font-weight: 700; color: var(--violet); }
 .fateStage { position: relative; width: 200px; height: 300px; perspective: 900px; touch-action: none; cursor: grab; }
 .fateCard { position: absolute; inset: 0; border-radius: 18px; transform-style: preserve-3d; transform: rotateX(calc(var(--ty, 0) * 1deg)) rotateY(calc(var(--tx, 0) * 1deg + var(--flip, 0) * 180deg)); transition: transform .5s var(--ease); }
 .fateCard[data-live] { transition: none; }
@@ -285,7 +288,7 @@
 .fate > p { font-size: var(--t-15); line-height: var(--lh-body); color: var(--mist); text-align: left; }
 .violet { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 20px; border-radius: var(--r-btn); border: 0; background: var(--violet); color: var(--ink); font-size: var(--t-15); font-weight: 700; font-family: inherit; cursor: pointer; }
 .worry { display: grid; gap: 12px; padding: 24px 18px; border-radius: 28px; border: 1px solid var(--line); }
-.worry > span { font-size: var(--t-13); font-weight: 700; color: var(--gold); }
+.worryKicker { font-size: var(--t-13); font-weight: 700; color: var(--gold); }
 .worry blockquote { margin: 0; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); font-size: var(--t-15); }
 .worry p { font-size: var(--t-15); line-height: var(--lh-body); color: var(--mist); }
 .worry strong { color: var(--pearl); }
@@ -308,7 +311,8 @@
 .book[data-gl="on"] .panel { background: color-mix(in srgb, var(--surface) 42%, transparent); }
 .book[data-gl="on"] .card, .book[data-gl="on"] .dcard, .book[data-gl="on"] .consult { background: color-mix(in srgb, var(--surface) 64%, transparent); }
 .book[data-gl="on"] .tile { background: color-mix(in srgb, var(--ink) 30%, transparent); }
-.book[data-gl-s3="live"] .ringTile { background: transparent; }
+/* 3D 고리가 그려지는 판은 바탕을 비운다(R-1.1 E): 캔버스는 판 뒤에 있어서, 판 바탕(surface 42%)이 3D 금색을 58%로 눌러 올리브색으로 보였다(측정 rgb 138,118,38). 판 뒤는 3D가 없는 곳은 검정이라 글 대비는 그대로. */
+.book[data-gl-s3="live"] .ringTile, .book[data-gl-s3="live"] .ringPanel { background: transparent; }
 
 /* ---------- 진단 미터(?diag=1) ---------- */
 .diag { position: fixed; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 60; min-width: 172px; max-width: 64vw; padding: 8px 10px; border-radius: 12px; background: var(--chip); border: 1px solid var(--line); color: var(--pearl); font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; pointer-events: none; white-space: pre-wrap; }
