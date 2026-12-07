@@ -56,7 +56,11 @@ async function handle(request: NextRequest, context: { params: Promise<{ action:
   // F: 시험 계정(관리자·누나 계정 + DB 「시험 계정 표」) — 세션 응답·로그인 콜백이 「시험」 브라우저 표시를 남긴다(퍼널·메타 전송 제외).
   const { liveTestAccountIds } = await import("../../../lib/ops/notify/deps");
   const testers = await liveTestAccountIds(), isTester = (id: string) => testers.has(id.toLowerCase());
-  if (action !== "session") return handleAccount(request, action, port, false, { isTester });
+  // 「남이 본 나」(명령 3/3): 이 서비스 시작 주소("/" — 정식 공개, "/start" — 숨은 공개)로 시작한 로그인만 동의 · 프로필을 그 화면이 받는다.
+  // 상품 · 결제 · 책 · 내 계정(/me)에서 시작한 로그인은 지금처럼 돌아갈 곳(next)으로 바로 간다 — 프로필 · 질문지로 빠지지 않는다.
+  const { mirrorRootEnabled, mirrorRoutesEnabled } = await import("../../../lib/mirror/gate");
+  const mirrorFlow = (next: string) => (next === "/" && mirrorRootEnabled()) || (next === "/start" && mirrorRoutesEnabled());
+  if (action !== "session") return handleAccount(request, action, port, false, { isTester, mirrorFlow });
   // 재동의 화면 맨 위 한 줄(P 본문 3): 안 쓴 보상 이용권이 있는 기존 회원에게만(읽기 전용 ops_comp_campaign 'popup').
   const { compCampaignStore } = await import("../../../lib/ops/comp/popup");
   const { createOpsStores } = await import("../../../lib/ops/store");
@@ -89,6 +93,8 @@ async function opsAccountAction(request: NextRequest, action: "profile" | "withd
     funnel: (user, steps) => scheduleServerFunnel(request.cookies, user.id, steps),
     unlinkKakao: id => kakaoUnlink(id, process.env.KAKAO_ADMIN_KEY),
     deleteUser: async id => { if (!ops.db) return false; const { error } = await ops.db.auth.admin.deleteUser(id, true); return !error; },
+    // 「남이 본 나」(20.4): 공개 관문과 상관없이 늘 — 저장소 설정이 있으면 탈퇴 정리, 두 번 실패면 운영 알림(user id만).
+    ...(await import("../../../lib/mirror/store")).mirrorWithdrawDep(),
   });
 }
 export const GET = handle;

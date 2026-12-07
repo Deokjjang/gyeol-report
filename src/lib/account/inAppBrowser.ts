@@ -30,3 +30,21 @@ export const IN_APP_MENU_HINT: Readonly<Record<InAppKind, string>> = {
   band: "메뉴에서 「다른 브라우저로 열기」를 눌러 주세요.",
   webview: "사파리나 크롬 같은 기본 브라우저에서 이 주소를 열어 주세요.",
 };
+
+/**
+ * 「남이 본 나」 주인 화면의 넘기는 길(R6 21.4 — 주인은 인앱에 남지 않는다): 카카오톡 = 스킴으로 자동 · 안드로이드의 다른 앱 = 크롬 intent 단추 ·
+ * 아이폰의 다른 앱 = 메뉴 그림 안내 + 링크 복사(웹이 기본 브라우저를 열 길이 없다).
+ */
+export type InAppPlan = "auto" | "intent" | "menu";
+export const inAppPlan = (kind: InAppKind, ua: string): InAppPlan => kind === "kakaotalk" ? "auto" : /Android/i.test(ua) ? "intent" : "menu";
+/** 메뉴 그림 안내(아이폰): 메뉴 단추 자리(위 · 아래 오른쪽)와 누를 항목 — IN_APP_MENU_HINT와 같은 말. */
+export const IN_APP_MENU: Readonly<Record<InAppKind, { at: "top" | "bottom"; item: string }>> = {
+  kakaotalk: { at: "bottom", item: "다른 브라우저로 열기" },
+  instagram: { at: "top", item: "외부 브라우저에서 열기" },
+  facebook: { at: "top", item: "외부 브라우저로 열기" },
+  naver: { at: "bottom", item: "다른 브라우저로 열기" },
+  line: { at: "top", item: "다른 앱으로 열기" },
+  daum: { at: "top", item: "다른 브라우저로 열기" },
+  band: { at: "top", item: "다른 브라우저로 열기" },
+  webview: { at: "top", item: "브라우저로 열기" },
+};

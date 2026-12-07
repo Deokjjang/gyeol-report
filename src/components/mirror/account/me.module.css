@@ -1,0 +1,20 @@
+/* 새 내 계정(/me) 설정 · 서재(REDESIGN-01 5.3): 줄 목록(mirror.module.css .list · .row)만 쓰고, 여기는 그 안 작은 조각. 색 · 크기는 .root 토큰 변수. */
+.root { overflow: hidden; }
+.who { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.who b { display: block; font-size: 17px; font-weight: 500; }
+.confirm { flex-wrap: wrap; row-gap: 8px; padding: 16px 0 8px; }
+.confirm > span:first-child { flex: 1 1 100%; line-height: 1.6; }
+.confirmBtns { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.small { width: auto; padding: 0 24px; }
+/* 로그인 계정 줄(11.5): 로고 24px + 「카카오 계정」. */
+.provider { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--mist); }
+.provider img, .provider svg { flex: none; width: 24px; height: 24px; border-radius: 0; }
+/* 로그아웃(텍스트 버튼) · 탈퇴(맨 아래, 흐린 작은 텍스트 버튼). */
+.leave { display: grid; justify-items: start; gap: 0; }
+.leave > button:first-child { margin-left: -16px; color: var(--pearl) !important; }
+.withdrawBtn { min-height: 48px; padding: 0; border: 0; background: transparent; font-size: 13px; color: var(--faint); cursor: pointer; }
+.withdraw { width: 100%; padding: 16px 0; }
+/* 내 리포트 목록: 기존 서재 부품(LibraryHome tone="ink") — 검정 바탕. */
+.library { display: grid; gap: 8px; font-family: var(--font); }
+.paperLink { margin: 0; font-size: 15px; }
+.paperLink a { color: var(--mist); }

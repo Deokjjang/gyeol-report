@@ -29,3 +29,26 @@
 .reasons legend{font-size:12px;font-weight:600;margin:0 0 8px;padding:0}
 .reasons label{font-size:14px!important;line-height:1.5}
 .button:disabled{opacity:.55;cursor:default}
+/* tone="ink": 어두운 화면(/me 「남이 본 나」 설정 · 서재) — 「남이 본 나」 디자인 토큰(REDESIGN-01 5.5: 표면 #0B0B0D · 선 · 둥근 값 20/16/999 · 글자 13/15/17)만. 기본(흰) 모양은 그대로. */
+.section.ink{border:0;border-radius:20px;background:var(--surface,#0B0B0D);margin:0;padding:16px 24px;color:var(--pearl,#F2F2F2)}
+.ink h2{font-size:17px;font-weight:600;letter-spacing:0;margin:0 0 8px}
+.ink > p,.ink .hint{font-size:13px;color:var(--faint,rgba(255,255,255,.38))}
+.ink .form{gap:16px;margin:16px 0}
+.ink .form label{gap:8px;font-size:13px;font-weight:400;color:var(--mist,rgba(255,255,255,.62))}
+.ink .form input[type=text],.ink .form input[type=email],.ink .form input[type=tel]{height:56px;box-sizing:border-box;font-size:17px;color:var(--pearl,#F2F2F2);background:var(--ink,#000);border:1px solid var(--line,rgba(255,255,255,.12));border-radius:16px;padding:0 16px}
+.ink .form input:focus{border-color:var(--pearl,#F2F2F2)}
+.ink .form input::placeholder{color:var(--faint,rgba(255,255,255,.38))}
+.ink .locked{font-size:15px;color:var(--pearl,#F2F2F2);border-bottom-color:var(--line,rgba(255,255,255,.12))}
+.ink .check{font-size:15px;color:var(--mist,rgba(255,255,255,.62))}
+.ink .check input{width:20px;height:20px;accent-color:var(--pearl,#F2F2F2)}
+.ink a,.ink .link{color:var(--mist,rgba(255,255,255,.62))}
+.ink .button{min-height:48px;padding:0 16px!important;font-size:15px!important;background:transparent;color:var(--pearl,#F2F2F2);border:1px solid var(--line,rgba(255,255,255,.12))!important;border-radius:999px}
+.ink .link{border:0!important;padding:0!important;min-height:48px}
+.ink .dark{min-height:56px;font-size:17px!important;font-weight:600;background:var(--pearl,#F2F2F2)!important;color:#000!important;border-color:var(--pearl,#F2F2F2)!important}
+.ink .message{font-size:13px;border-left-color:var(--pearl,#F2F2F2);padding-left:8px}
+.danger.ink{border-top:0;margin-top:0;padding:16px 24px;border-radius:20px;background:var(--surface,#0B0B0D);font-size:15px;color:var(--pearl,#F2F2F2)}
+.danger.ink b{font-size:15px}
+.danger.ink ul{padding-left:16px;margin:8px 0;font-size:13px;line-height:1.6;color:var(--mist,rgba(255,255,255,.62))}
+.danger.ink .actions{gap:8px;margin-top:16px}
+.ink .form select,.ink .form textarea{color:var(--pearl,#F2F2F2);background:var(--ink,#000);border:1px solid var(--line,rgba(255,255,255,.12));border-radius:16px;padding:8px 16px}
+.ink legend{font-size:13px;color:var(--mist,rgba(255,255,255,.62))}

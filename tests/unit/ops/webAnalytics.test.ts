@@ -16,6 +16,9 @@ describe("beforeSend 주소 정리", () => {
     expect(sanitizeAnalyticsUrl(`${O}/reports/rep_3b02d8abc`)).toBe(`${O}/reports/[reportId]`);
     expect(sanitizeAnalyticsUrl(`${O}/gift/g_TOKEN123`)).toBe(`${O}/gift/[token]`);
     expect(sanitizeAnalyticsUrl(`${O}/r/tok/book-og`)).toBe(`${O}/r/[token]/book-og`);
+    // 「남이 본 나」 공개 링크(16.3): 아이디를 보내지 않는다.
+    expect(sanitizeAnalyticsUrl(`${O}/@minji.kim?from=share`)).toBe(`${O}/@[handle]?from=share`);
+    expect(sanitizeAnalyticsUrl(`${O}/u/minji.kim`)).toBe(`${O}/u/[handle]`);
   });
   it("관리자 · API · 개발 · 결제 콜백은 보내지 않는다", () => {
     for (const p of ["/admin/orders/GR-6AA2", "/api/funnel", "/dev/book-flow", "/payments/toss/success?paymentKey=k&orderId=o", "/account/tickets/checkout/success"])
@@ -25,7 +28,7 @@ describe("beforeSend 주소 정리", () => {
 });
 
 describe("이벤트 속성", () => {
-  it("7개 이벤트 이름", () => expect([...WEB_EVENTS]).toEqual(["cover_open", "input_done", "checkout_open", "paid", "book_open", "share_click", "share_landing"]));
+  it("이벤트 이름 7개 + 「남이 본 나」 4개(16.3)", () => expect([...WEB_EVENTS]).toEqual(["cover_open", "input_done", "checkout_open", "paid", "book_open", "share_click", "share_landing", "mirror_signup", "mirror_done", "mirror_share", "mirror_friend_round"]));
   it("상품 키만(모르는 값 other), share_click만 channel", () => {
     expect(webEventProps("cover_open", { product: "love_marriage_child" })).toEqual({ product: "love_marriage_child" });
     expect(webEventProps("paid", { product: "홍길동 1990-01-01" })).toEqual({ product: "other" });
@@ -48,10 +51,12 @@ describe("보내기(track)", () => {
   afterEach(() => { vi.unstubAllGlobals(); va.track.mockReset(); });
   const browserLike = (tester = false) => { const m = new Map<string, string>(); const store = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
     vi.stubGlobal("window", { localStorage: store, sessionStorage: store }); vi.stubGlobal("localStorage", store); vi.stubGlobal("sessionStorage", store); if (tester) store.setItem("gyeol-test-browser-v1", "1"); };
-  it("7개 이벤트가 정해진 속성만으로 track에 넘어간다", () => {
+  it("이벤트가 정해진 속성만으로 track에 넘어간다(「남이 본 나」는 상품 키 없이 단계 · 채널 · 라운드만)", () => {
     browserLike();
-    for (const name of WEB_EVENTS) webEvent(name, { product: "career_money_study", channel: "copy", name: "홍길동", email: "a@b.co" } as never);
-    expect(va.track.mock.calls).toEqual(WEB_EVENTS.map(n => [n, n === "share_click" ? { product: "career_money_study", channel: "copy" } : { product: "career_money_study" }]));
+    for (const name of WEB_EVENTS) webEvent(name, { product: "career_money_study", channel: "copy", stage: "85", round: "2", name: "홍길동", email: "a@b.co", handle: "minji" } as never);
+    const want: Record<string, Record<string, string>> = { share_click: { product: "career_money_study", channel: "copy" }, mirror_signup: {}, mirror_done: { stage: "85" }, mirror_share: { channel: "copy" }, mirror_friend_round: { round: "2" } };
+    expect(va.track.mock.calls).toEqual(WEB_EVENTS.map(n => [n, want[n] ?? { product: "career_money_study" }]));
+    expect(webEventProps("mirror_done", { stage: "minji" })).toEqual({ stage: "other" });
   });
   it("한 번만(같은 키) · 시험 브라우저 · 서버에서는 보내지 않는다", () => {
     browserLike();

@@ -78,35 +78,36 @@ describe("refund policy constants", () => {
     expect(Object.values(handling).join("\n")).not.toMatch(/재처리|24시간|임시본/);
   });
 
-  it("운영 Q(2026-11-07)·결정 A(광고 측정 기본 허용): 약관 2026-11-06.1·환불정책 2026-11-07.1 그대로, 개인정보처리방침은 문서만 두 번 개정(동의 버전 2026-11-06.1 그대로), 방침 시행일은 결정 A 배포일 상수 하나, 변경 이력은 최신이 먼저", () => {
-    expect(CHECKOUT_POLICY_VERSIONS).toEqual({ terms: "2026-11-06.1", privacy: "2026-11-06.1", refund: "2026-11-07.1" });
-    expect(POLICY_EFFECTIVE_DATE).toBe("2026-11-06");
+  it("2026-12-03.1(「남이 본 나」 출시): 약관·방침 동의 버전을 올림(회원 재동의), 환불정책 2026-11-07.1 그대로, 13번 광고 측정 변경은 12월 10일 시행 그대로, 변경 이력은 최신이 먼저", () => {
+    expect(CHECKOUT_POLICY_VERSIONS).toEqual({ terms: "2026-12-03.1", privacy: "2026-12-03.1", refund: "2026-11-07.1" });
+    expect(POLICY_EFFECTIVE_DATE).toBe("2026-12-03");
     expect(OPS_Q_POLICY_EFFECTIVE_DATE).toBe("2026-11-07");
-    // 결정 A 13번 시행일 = 2026-12-10(덕짱님 결정: 30일 공지 뒤, 코드 동작 시각 META_DEFAULT_FROM과 같은 날). 방침 자체 시행일은 11월 7일 그대로.
+    // 결정 A 13번 시행일 = 2026-12-10(덕짱님 결정: 30일 공지 뒤, 코드 동작 시각 META_DEFAULT_FROM과 같은 날).
     expect(META_OPTOUT_POLICY_EFFECTIVE_DATE).toBe("2026-12-10"); expect(META_DEFAULT_FROM!.slice(0, 10)).toBe(META_OPTOUT_POLICY_EFFECTIVE_DATE);
     const optOut = "2026년 12월 10일";
-    expect(POLICY_EFFECTIVE_DATES_KO).toEqual({ terms: "2026년 11월 6일", privacy: "2026년 11월 7일", refund: "2026년 11월 7일" });
-    // 약관: 첫 줄 결제 증정 이용권 기한 정정(받은 날부터 30일, 동의 버전 그대로) → F 문서 개정(동의 버전 그대로) → 2026-11-06.1(현재) → 2026-11-05.1.
-    // AM: 맨 앞에 대운·세운 v5 문서 개정(새 상품·새 혜택, 동의 버전 그대로)이 더해졌다.
-    expect(POLICY_HISTORY.terms[0]).toMatch(/^2026년 12월 1일 개정\(문서 개정 — 동의 버전 2026-11-06\.1 그대로, 새 상품·새 혜택이라 다시 동의하지 않아도 됩니다\): 판매 상품에 대운 리포트/);
-    expect(POLICY_HISTORY.terms[1]).toMatch(/^2026년 11월 \d{1,2}일 개정\(문서 개정 — 동의 버전 2026-11-06\.1 그대로, 이용자에게 유리한 변경이라 다시 동의하지 않아도 됩니다\): 결제 1건마다 증정하는 이용권의 기한을 「2026년 11월 30일 23:59:59까지」에서 「받은 날부터 30일」로 늘림/);
-    expect(POLICY_HISTORY.terms[2]).toMatch(/^2026년 11월 \d{1,2}일 개정\(문서 개정 — 동의 버전 2026-11-06\.1 그대로, 이용자에게 유리한 변경이라 다시 동의하지 않아도 됩니다\): 이용권 조항에 「가입 이용권」/);
-    expect(POLICY_HISTORY.terms[3]).toMatch(/^2026년 11월 6일 시행\(현재, 문서 버전 2026-11-06\.1\)/);
-    expect(POLICY_HISTORY.terms[4]).toMatch(/^2026년 11월 6일 시행\(문서 버전 2026-11-05\.1\)/);
-    expect(termsPolicySections.at(-1)!.bodyKo[0]).toBe("시행일: 2026년 11월 6일");
+    expect(POLICY_EFFECTIVE_DATES_KO).toEqual({ terms: "2026년 12월 3일", privacy: "2026년 12월 3일", refund: "2026년 11월 7일" });
+    // 약관: 2026-12-03.1(현재) → AM 문서 개정 → 결제 증정 이용권 기한 정정 → F 문서 개정 → 2026-11-06.1 → 2026-11-05.1.
+    expect(POLICY_HISTORY.terms[0]).toMatch(/^2026년 12월 3일 시행\(현재, 문서 버전 2026-12-03\.1 — 회원은 다음에 서비스를 열 때 다시 동의합니다\): 무료 서비스 「남이 본 나」 조항을 더함/);
+    expect(POLICY_HISTORY.terms[0]).toContain("2026년 11월 30일에 끝난 결제 1건마다 이용권 1장 증정 이벤트의 기간 문구를 빼고");
+    expect(POLICY_HISTORY.terms[1]).toMatch(/^2026년 12월 1일 개정\(문서 개정 — 동의 버전 2026-11-06\.1 그대로, 새 상품·새 혜택이라 다시 동의하지 않아도 됩니다\): 판매 상품에 대운 리포트/);
+    expect(POLICY_HISTORY.terms[2]).toMatch(/^2026년 11월 \d{1,2}일 개정\(문서 개정 — 동의 버전 2026-11-06\.1 그대로, 이용자에게 유리한 변경이라 다시 동의하지 않아도 됩니다\): 결제 1건마다 증정하는 이용권의 기한을 「2026년 11월 30일 23:59:59까지」에서 「받은 날부터 30일」로 늘림/);
+    expect(POLICY_HISTORY.terms[3]).toMatch(/^2026년 11월 \d{1,2}일 개정\(문서 개정 — 동의 버전 2026-11-06\.1 그대로, 이용자에게 유리한 변경이라 다시 동의하지 않아도 됩니다\): 이용권 조항에 「가입 이용권」/);
+    expect(POLICY_HISTORY.terms[4]).toMatch(/^2026년 11월 6일 시행\(문서 버전 2026-11-06\.1\)/);
+    expect(POLICY_HISTORY.terms[5]).toMatch(/^2026년 11월 6일 시행\(문서 버전 2026-11-05\.1\)/);
+    expect(POLICY_HISTORY.terms.filter(line => line.includes("(현재,"))).toHaveLength(1);
+    expect(termsPolicySections.at(-1)!.bodyKo[0]).toBe("시행일: 2026년 12월 3일");
     // 환불정책: 2026-11-07.1(현재) → 2026-11-06.1 → 2026-11-05.1.
-    // 개인정보처리방침: 결정 A 문서 개정(현재) → 11월 7일 문서 개정(Telegram) → 2026-11-06.1 → 2026-11-05.1. 동의 버전은 모두 그대로.
     expect(POLICY_HISTORY.refund[0]).toMatch(/^2026년 11월 7일 시행\(현재, 문서 버전 2026-11-07\.1\)/);
-    // F: 처리방침 첫 줄은 가입 이용권 지급 기록·방문 통계 문서 개정(동의 버전 그대로).
-    // AM: 처리방침 맨 앞에 세운 소망 입력칸 문서 개정(동의 버전 그대로).
-    expect(POLICY_HISTORY.privacy[0]).toMatch(/^2026년 12월 1일 개정\(문서 개정 — 동의 버전 2026-11-06\.1 그대로\): 리포트 입력 항목에 세운 리포트의/);
-    expect(POLICY_HISTORY.privacy[1]).toMatch(/^2026년 11월 \d{1,2}일 개정\(문서 개정 — 동의 버전 2026-11-06\.1 그대로\): 가입 이용권 중복 지급을 막는 기록/);
-    expect(POLICY_HISTORY.privacy[2].startsWith(`${optOut} 시행(2026년 11월 9일부터 공지, 문서 개정 — 동의 버전 2026-11-06.1 그대로라 다시 동의하지 않아도 됩니다)`)).toBe(true);
-    expect(POLICY_HISTORY.privacy[2]).toContain("「광고 설정」에서 거부할 수 있음");
-    expect(POLICY_HISTORY.privacy[3]).toMatch(/^2026년 11월 7일 시행\(문서 개정 — 동의 버전 2026-11-06\.1 그대로\)/);
-    expect(POLICY_HISTORY.privacy[3]).toContain("Telegram Messenger Inc.");
+    // 개인정보처리방침: 2026-12-03.1 → AM 문서 개정 → F 문서 개정 → 결정 A(12월 10일 시행) → 11월 7일 문서 개정(Telegram) → 2026-11-06.1 → 2026-11-05.1.
+    expect(POLICY_HISTORY.privacy[0]).toMatch(/^2026년 12월 3일 시행\(문서 버전 2026-12-03\.1 — 회원은 다음에 서비스를 열 때 다시 동의합니다\): 「남이 본 나」에서 처리하는 정보를 더함/);
+    expect(POLICY_HISTORY.privacy[1]).toMatch(/^2026년 12월 1일 개정\(문서 개정 — 동의 버전 2026-11-06\.1 그대로\): 리포트 입력 항목에 세운 리포트의/);
+    expect(POLICY_HISTORY.privacy[2]).toMatch(/^2026년 11월 \d{1,2}일 개정\(문서 개정 — 동의 버전 2026-11-06\.1 그대로\): 가입 이용권 중복 지급을 막는 기록/);
+    expect(POLICY_HISTORY.privacy[3].startsWith(`${optOut} 시행(2026년 11월 9일부터 공지, 문서 개정 — 동의 버전 2026-11-06.1 그대로라 다시 동의하지 않아도 됩니다)`)).toBe(true);
+    expect(POLICY_HISTORY.privacy[3]).toContain("「광고 설정」에서 거부할 수 있음");
+    expect(POLICY_HISTORY.privacy[4]).toMatch(/^2026년 11월 7일 시행\(문서 개정 — 동의 버전 2026-11-06\.1 그대로\)/);
+    expect(POLICY_HISTORY.privacy[4]).toContain("Telegram Messenger Inc.");
     expect(POLICY_HISTORY.privacy.join("\n")).not.toContain("2026-11-07.1");
-    for (const [kind, from] of [["privacy", 4], ["refund", 1]] as const) {
+    for (const [kind, from] of [["privacy", 5], ["refund", 1]] as const) {
       const lines = POLICY_HISTORY[kind];
       expect(lines[from]).toMatch(/^2026년 11월 6일 시행\(문서 버전 2026-11-06\.1\)/);
       expect(lines[from + 1]).toMatch(/^2026년 11월 6일 시행\(문서 버전 2026-11-05\.1\)/);
@@ -115,7 +116,9 @@ describe("refund policy constants", () => {
     }
     expect(POLICY_HISTORY.refund[0]).toContain("맨 위에 요약 세 줄");
     const privacyEnd = privacyPolicySections.at(-1)!.blocks[0];
-    expect(privacyEnd.kind === "p" && privacyEnd.text).toBe(`이 방침은 2026년 11월 7일부터 시행합니다. 다만 13번 광고 성과 측정의 변경(아래 변경 이력 첫 줄)은 ${optOut}부터 시행합니다. 내용이 바뀌면 시행 7일 전(이용자에게 불리한 변경은 30일 전)부터 서비스 화면에 알립니다.`);
+    expect(privacyEnd.kind === "p" && privacyEnd.text).toBe(`이 방침은 2026년 12월 3일부터 시행합니다. 다만 13번 광고 성과 측정의 변경(아래 변경 이력의 「${optOut} 시행」 줄)은 ${optOut}부터 시행합니다. 내용이 바뀌면 시행 7일 전(이용자에게 불리한 변경은 30일 전)부터 서비스 화면에 알립니다. 다시 동의를 받는 변경은 이용자가 동의한 때부터 적용합니다.`); // R6 20.2: 다시 동의 버전 → 동의한 때부터 적용
+    // 시행일 문장이 가리키는 변경 이력 줄이 실제로 있다.
+    expect(POLICY_HISTORY.privacy.filter(line => line.startsWith(`${optOut} 시행(`))).toHaveLength(1);
     expect(refundPolicyHistoryLinesKo[0]).toBe("시행일: 2026년 11월 7일");
     expect(refundPolicyHistoryLinesKo.slice(1)).toEqual(POLICY_HISTORY.refund.map(line => `변경 이력: ${line}`));
   });

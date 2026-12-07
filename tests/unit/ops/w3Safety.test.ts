@@ -290,6 +290,8 @@ describe("AM2-9 2부 세운·대운 — 판매 닫힘이 이기고, 열면 판�
     body: JSON.stringify({ consent: adultCheckoutConsent(), buyer: TEST_BUYER, provider: "toss", productType, inputSnapshot: { displayName: person.name, birthDate: person.birthDate, reportInputPayload: { ...payload, productKey: productType } } }) });
   const open = () => { vi.stubEnv("FORTUNE_SALES_OPEN", "1"); vi.stubEnv("FORTUNE_SALES_OPEN_AT_TEST", "2026-01-01T00:00:00+09:00"); vi.stubEnv("FORTUNE_PRICE_ANNUAL_KRW", "9900"); vi.stubEnv("FORTUNE_PRICE_MAJOR_KRW", "12900"); };
   const toss = () => { vi.stubEnv("NEXT_PUBLIC_TOSS_PAYMENTS_CLIENT_KEY", "test_toss_client_key"); vi.stubEnv("TOSS_PAYMENTS_SECRET_KEY", "test_toss_secret_key"); };
+  // 닫힘 쪽은 판매 시작 시각을 먼 뒤로 고정(R5 16.2 — 기본 시작 12-01이 지나 「닫힘」이 아니게 된 날짜 묶임을 푼다). open()이 다시 당긴다.
+  beforeEach(() => { vi.stubEnv("FORTUNE_SALES_OPEN_AT_TEST", "2099-01-01T00:00:00+09:00"); });
   it.each(["annual_fortune", "major_fortune"])("%s 결제 준비: 닫힘이면 멈춤이어도 PRODUCT_SALES_CLOSED, 열면 멈춤이 PRODUCT_SALES_PAUSED(주문 쓰기 전)", async product => {
     toss(); pause.on = true;
     const closed = await prepareCheckout(amReq(product));

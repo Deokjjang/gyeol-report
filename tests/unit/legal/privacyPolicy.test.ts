@@ -29,8 +29,10 @@ describe("privacy policy (v5 최종3)", () => {
       "개인정보의 처리 목적", "처리하는 개인정보 항목", "개인정보의 보유 기간", "개인정보의 파기 절차와 방법", "개인정보의 제3자 제공",
       "개인정보 처리 위탁", "개인정보의 국외 이전", "정보주체의 권리와 행사 방법", "만 14세 미만 아동과 미성년자",
       "자동 수집 장치(쿠키 등)의 설치·운영과 거부", "개인정보의 안전성 확보 조치", "개인정보 보호책임자", "행태정보와 광고 성과 측정(Meta)",
-      "권익침해 구제 방법", "자동화된 결정", "방침의 변경과 시행일",
+      "권익침해 구제 방법", "자동화된 결정", "「남이 본 나」에서 친구 답을 다루는 방식", "방침의 변경과 시행일",
     ]);
+    // 번호는 1부터 차례로(「아래 13번」 같은 안내가 그대로 맞게 — 「남이 본 나」는 16번, 변경과 시행일은 17번).
+    expect(privacyPolicySections.map(s => Number(s.titleKo.split(".")[0]))).toEqual(privacyPolicySections.map((_, i) => i + 1));
     expect(copy).toContain("개인정보 보호책임자: 장덕민(대표) · 이메일 support@gyeolreport.com · 전화 050-6664-8562");
     expect(copy).toContain("10일 안에 처리");
     for (const body of ["1833-6972", "118", "182"]) expect(copy).toContain(body);
@@ -98,8 +100,55 @@ describe("privacy policy (v5 최종3)", () => {
     expect(metaOptInNotice.startsWith("광고 성과 측정은 선택 사항입니다. 허용하면 ")).toBe(true);
     expect(metaOptInTransferNotice).toContain("위 측정 항목은 동의 후 이벤트 발생 시");
     // 정적으로 만든 화면이 시행일 앞뒤에 틀리지 않게: 「(현재」「예정」「지금은」처럼 시각에 따라 틀려지는 말을 13·16번에 쓰지 않는다(「현재 하는 일」 같은 항목 이름은 괜찮음).
+    const end = privacyPolicySections.find(s => s.titleKo.endsWith("방침의 변경과 시행일"))!;
+    for (const block of [...s13.blocks, ...end.blocks]) expect(JSON.stringify(block)).not.toMatch(/\(현재|확정 전|시행 예정|변경 예정|지금은/);
+  });
+
+  // 「남이 본 나」 출시 R5(REDESIGN-01 16.1, REDESIGN-03 5장): 실제 저장 항목(mirror_core.sql)과 표시 규칙(report.ts)만 적는다.
+  it("2026-12-03.1: 「남이 본 나」 — 수집 항목(회원·친구·기기), 보유 기간, 쿠키, 3명·반영 규칙, 답 받기, 친구가 지우는 방법, 탈퇴 때 지움·익명으로 남음", () => {
+    const sources = privacyPolicyCollectionRows.map(([source]) => source);
+    for (const source of ["「남이 본 나」 가입·프로필", "「남이 본 나」 내 답", "「남이 본 나」 친구 답(공개 링크로 답한 사람)", "「남이 본 나」 기기·남용 방지"]) expect(sources).toContain(source);
+    const items = privacyPolicyCollectionItems.join("\n");
+    for (const item of ["MBTI(선택)", "만 14세 이상 확인 일시", "질문 85개와 「나만 아는 나」 질문 15개", "다시 하기 이력(이전 답 포함)", "단어 3개", "친밀도(아는 사이·친구·가까운 사이 중 하나)", "브라우저 식별값(되돌릴 수 없게 바꾼 값)", "IP 주소 원래 값은 저장하지 않음"]) expect(items).toContain(item);
+    const rows = Object.fromEntries(privacyPolicyRetentionRows.map(([k, v]) => [k, v]));
+    expect(rows["「남이 본 나」 요청 수를 세는 값"]).toMatch(/^하루가 지나면 지움/);
+    expect(rows["「남이 본 나」 탈퇴한 회원의 아이디(글자만, 계정과 연결 없음)"]).toMatch(/^계속 보관/);
+    expect(privacyPolicyCookieRows.find(([kind]) => kind === "「남이 본 나」 브라우저 식별값")?.[2]).toBe("400일");
     const s16 = privacyPolicySections.find(s => s.titleKo.startsWith("16. "))!;
-    for (const block of [...s13.blocks, ...s16.blocks]) expect(JSON.stringify(block)).not.toMatch(/\(현재|확정 전|시행 예정|변경 예정|지금은/);
+    expect(s16.titleKo).toBe("16. 「남이 본 나」에서 친구 답을 다루는 방식");
+    const s16Text = policyText([s16]).join("\n");
+    for (const marker of [
+      "친구는 로그인하지 않고 답하며, 회사는 친구의 이름이나 연락처를 받지 않습니다.",
+      "회원에게 친구의 이름, 답한 시각, 친구 한 사람이 어떤 질문에 어떻게 답했는지는 보이지 않습니다.",
+      "3명 규칙: 질문별로 친구들이 어떻게 답했는지(분포)는 그 질문에 친구 3명 이상이 답했을 때만 보입니다.",
+      "반영 규칙: 새 친구 답은 마지막으로 결과에 반영한 뒤 서로 다른 친구 2명 이상의 새 답이 모였을 때 한꺼번에 반영합니다.",
+      "다만 지금까지 답한 친구가 1명뿐이면 그 답을 바로 반영합니다.",
+      "고르지 않아도 끝낸 답은 셉니다.",
+      "「답 받기」를 끌 수 있습니다. 끄면 그때부터 링크로 새 답을 받지 않고",
+      "「다시 하기」가 보입니다. 누르면 그 회원에게 남긴 답과 단어를 지우고",
+      "탈퇴한 회원이 다른 회원의 링크에 친구로 남긴 답은 그 회원의 결과에 익명으로 남습니다.",
+      "누구도 다시 쓰지 못하게 합니다.",
+    ]) expect(s16Text).toContain(marker);
+    expect(copy).toContain("「남이 본 나」는 가입 첫 화면에서 만 14세 이상임을 확인하고, 확인한 일시를 기록합니다.");
+  });
+
+  // REDESIGN-01 20.6(R6): 문장을 실제 동작대로 — 「잘 모르겠어요」 없음(21.2 d) · 반영 사본 · 다시 하기가 보이는 때 · 친구별 싱크로율 · 로컬 저장소 · 이 화면의 광고 설정.
+  it("R6 20.6: 「남이 본 나」 문장이 실제 동작과 같다", () => {
+    const all = [...privacyPolicyCollectionRows.flat(), ...privacyPolicyRetentionRows.flat(), ...privacyPolicyCookieRows.flat(), ...policyText(privacyPolicySections)].join("\n");
+    expect(all).not.toContain("잘 모르겠어요");
+    expect(all).toContain("질문 답(네 칸 중 하나)과 답한 시각");
+    const rows = Object.fromEntries(privacyPolicyRetentionRows.map(([k, v]) => [k, v]));
+    expect(rows["「남이 본 나」 친구로 남긴 답(친밀도·단어·브라우저 식별값 포함)"]).toContain("회원의 결과 기록에 함께 남은 사본은 답을 받은 회원이 탈퇴할 때 지움");
+    expect(privacyPolicyCookieRows.find(([kind]) => kind === "브라우저 저장소(로컬)")?.[1]).toContain("보내거나 「다시 하기」를 누르면 지움), 첫 화면 연출·안내를 이미 봤는지와 처음 공유했을 때의 친구 수 기억");
+    const s16Text = policyText([privacyPolicySections.find(s => s.titleKo.startsWith("16. "))!]).join("\n");
+    for (const marker of [
+      "그 친구와의 싱크로율(그 친구 답이 12개 이상일 때)과 가장 다르게 본 면 한 줄이 보입니다.",
+      "(답 17개가 8초 안에 들어온 경우)",
+      "「남이 본 나」에서는 「광고 설정」이 설정 화면 맨 아래에만 있으니", // R7 22.8-5: 설정 푸터에만 둔다.
+      "같은 브라우저에서 답하다가 중간에 나간 뒤 다시 열면 「다시 하기」가 보입니다.",
+      "질문 17개를 다 보낸 뒤 다시 열었을 때는 화면에 「다시 하기」가 없습니다.",
+    ]) expect(s16Text).toContain(marker);
+    expect(s16Text).not.toContain("쿠키를 지우기 전에 「다시 하기」로 지워 주세요");
   });
 
   it("운영 Q(2026-11-07 개정): Telegram 행 — 목적·항목·보유·이전받는 자·국가·이전 방법(공식 문서 telegram.org/privacy·faq만)", () => {

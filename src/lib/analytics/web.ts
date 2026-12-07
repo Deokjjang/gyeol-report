@@ -5,7 +5,9 @@
 import { track } from "@vercel/analytics";
 import { testerBrowser } from "./funnel";
 
-export const WEB_EVENTS = ["cover_open", "input_done", "checkout_open", "paid", "book_open", "share_click", "share_landing"] as const;
+export const WEB_EVENTS = ["cover_open", "input_done", "checkout_open", "paid", "book_open", "share_click", "share_landing",
+  // 「남이 본 나」 출시 첫 주 지표(16.3): 가입 · 85 / 100문항 완료 · 공유 · 친구 라운드(17개) 끝. 속성은 정해진 값만(아이디 · 이름 없음).
+  "mirror_signup", "mirror_done", "mirror_share", "mirror_friend_round"] as const;
 export type WebEventName = typeof WEB_EVENTS[number];
 export const SHARE_CHANNELS = ["kakao", "native", "copy", "card"] as const;
 export type ShareChannel = typeof SHARE_CHANNELS[number];
@@ -15,13 +17,19 @@ const PRODUCTS = ["saju_mbti_full", "career_money_study", "love_marriage_child",
 export const productProp = (v: unknown): string => (PRODUCTS as readonly string[]).includes(String(v)) ? String(v) : "other";
 
 /** 이벤트 속성: 이름마다 정해진 칸만. */
-export function webEventProps(name: WebEventName, a: { product?: unknown; channel?: unknown }): Record<string, string> {
+const MIRROR_STAGES = ["85", "100"], MIRROR_SHARE = ["kakao", "copy", "save"], ROUNDS = ["1", "2", "3", "4", "5"];
+const pick = (v: unknown, ok: readonly string[]) => (ok.includes(String(v)) ? String(v) : "other");
+export function webEventProps(name: WebEventName, a: { product?: unknown; channel?: unknown; stage?: unknown; round?: unknown }): Record<string, string> {
+  if (name === "mirror_signup") return {};
+  if (name === "mirror_done") return { stage: pick(a.stage, MIRROR_STAGES) };
+  if (name === "mirror_share") return { channel: pick(a.channel, MIRROR_SHARE) };
+  if (name === "mirror_friend_round") return { round: pick(a.round, ROUNDS) };
   const props: Record<string, string> = { product: productProp(a.product) };
   if (name === "share_click") props.channel = (SHARE_CHANNELS as readonly string[]).includes(String(a.channel)) ? String(a.channel) : "other";
   return props;
 }
 
-export function webEvent(name: WebEventName, a: { product?: unknown; channel?: unknown } = {}): boolean {
+export function webEvent(name: WebEventName, a: { product?: unknown; channel?: unknown; stage?: unknown; round?: unknown } = {}): boolean {
   if (typeof window === "undefined" || testerBrowser()) return false;
   try { track(name, webEventProps(name, a)); return true; } catch { return false; }
 }
@@ -41,6 +49,9 @@ const DYNAMIC: readonly [RegExp, string][] = [
   [/^\/r\/[^/]+/, "/r/[token]"],
   [/^\/gift\/[^/]+/, "/gift/[token]"],
   [/^\/reports\/[^/]+/, "/reports/[reportId]"],
+  // 「남이 본 나」 공개 링크(16.3): 아이디는 보내지 않는다.
+  [/^\/@[^/]+/, "/@[handle]"],
+  [/^\/u\/[^/]+/, "/u/[handle]"],
 ];
 const FROM_VALUES = ["share"];
 

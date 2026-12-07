@@ -55,6 +55,8 @@ describe("신규 가입 → 이용권 1장 → 책 생성 → 책 끝 줄", () =
   it("가입 정보 첫 저장(가입 완료) 직후 1장, 응답에 팝업용 기한(+7일)·1+1 공개 정보. 같은 요청이 동시에 두 번 와도 1장", async () => {
     await consented(user);
     vi.stubEnv("GIFT_EVENT_ENABLED", "1"); // 운영 설정과 같게(1+1 켜짐)
+    // 이벤트 기간을 지금 둘레로 고정(R5 16.2 — 기본 기간 11-30이 지나 「during」이 아니게 된 날짜 묶임을 푼다).
+    vi.stubEnv("GIFT_EVENT_START", new Date(Date.now() - 3_600_000).toISOString()); vi.stubEnv("GIFT_EVENT_END", new Date(Date.now() + 86_400_000).toISOString());
     const [a, b] = await Promise.all([profilePost(user, depsFor()), profilePost(user, depsFor())]);
     vi.unstubAllEnvs();
     const bodies = [await a.json(), await b.json()];

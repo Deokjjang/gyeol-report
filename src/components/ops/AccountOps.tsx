@@ -10,16 +10,17 @@ type Prefill = { name: string; email: string; emailLocked: boolean; emailFrom?: 
 /** 가입 정보 화면(P6d-ops 2). 로그인 직후 서재 위에 보인다. 마치기 전에도 서재·책 열람은 된다(결제·이용권 사용만 막힘). */
 /** onSaved(next, joined): joined(F) = 이번 저장이 가입 완료였는지 + 가입 이용권(signupGift: 기한·1+1 공개 정보)을 받았는지. */
 export type ProfileSaved = { joined: boolean; signupGift: { expiresAt: string; event: PopupEvent | null } | null };
-export function ProfileForm({ base = "/auth", onSaved }: { base?: string; onSaved: (next?: string, joined?: ProfileSaved) => void }) {
+/** tone="ink": 어두운 화면(/me 「남이 본 나」 계정)에서 계정 줄과 같은 검은 칸으로(기본은 기존 흰 화면 모양 그대로). */
+export function ProfileForm({ base = "/auth", onSaved, tone = "paper" }: { base?: string; onSaved: (next?: string, joined?: ProfileSaved) => void; tone?: "paper" | "ink" }) {
   const [prefill, setPrefill] = useState<Prefill | null>(null), [error, setError] = useState("");
   const [v, setV] = useState({ name: "", email: "", emailConfirm: "", phone: "", marketing: false }), [useProvider, setUseProvider] = useState(false), [busy, setBusy] = useState(false);
   const requestId = useRef("");
   useEffect(() => {
     void fetch(`${base}/profile`, { cache: "no-store" }).then(async r => {
-      const b = await r.json(); if (!r.ok || !b.prefill) { setError(b.error ?? "가입 정보를 불러오지 못했어요. 새로고침해 주세요."); return; }
+      const b = await r.json(); if (!r.ok || !b.prefill) { setError(b.error ?? "가입 정보를 불러오지 못했습니다. 새로고침해 주세요."); return; }
       setPrefill(b.prefill); setUseProvider(Boolean(b.prefill.emailLocked));
       setV(x => ({ ...x, name: b.prefill.name ?? "", email: b.prefill.emailLocked ? b.prefill.email : (b.prefill.email ?? "") }));
-    }).catch(() => setError("가입 정보를 불러오지 못했어요. 새로고침해 주세요."));
+    }).catch(() => setError("가입 정보를 불러오지 못했습니다. 새로고침해 주세요."));
   }, [base]);
   async function submit() {
     if (busy) return;
@@ -31,12 +32,12 @@ export function ProfileForm({ base = "/auth", onSaved }: { base?: string; onSave
     try {
       const r = await fetch(`${base}/profile`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, requestId: requestId.current }) });
       const b = await r.json();
-      if (!r.ok) { setError(b.error ?? "저장하지 못했어요."); return; }
+      if (!r.ok) { setError(b.error ?? "저장하지 못했습니다."); return; }
       onSaved(typeof b.next === "string" ? b.next : undefined, { joined: b.joined === true, signupGift: b.signupGift && typeof b.signupGift.expiresAt === "string" ? { expiresAt: b.signupGift.expiresAt, event: b.signupGift.event && typeof b.signupGift.event.phase === "string" ? b.signupGift.event : null } : null });
-    } catch { setError("저장하지 못했어요. 다시 시도해 주세요."); }
+    } catch { setError("저장하지 못했습니다. 다시 시도해 주세요."); }
     finally { setBusy(false); }
   }
-  return <section className={s.section} aria-labelledby="profile-title" data-profile-form>
+  return <section className={tone === "ink" ? `${s.section} ${s.ink}` : s.section} aria-labelledby="profile-title" data-profile-form>
     <h2 id="profile-title">가입 정보</h2>
     <p>주문 확인과 환불 안내를 위해 한 번만 입력해 주세요. 입력 전에도 서재와 책은 그대로 볼 수 있어요.</p>
     {!prefill && !error ? <p role="status">불러오는 중</p> : null}
@@ -48,8 +49,9 @@ export function ProfileForm({ base = "/auth", onSaved }: { base?: string; onSave
         {prefill.emailNotice ? <p className={s.hint}>{prefill.emailNotice}</p> : null}
       </>}
       <label>휴대폰(선택)<input type="tel" inputMode="numeric" value={v.phone} maxLength={13} placeholder="010-0000-0000" autoComplete="tel" onChange={e => setV({ ...v, phone: e.target.value })} /></label>
-      <label className={s.check}><input type="checkbox" checked={v.marketing} onChange={e => setV({ ...v, marketing: e.target.checked })} />{MARKETING_CONSENT_LABEL}</label>
-      <p className={s.hint}>이름·이메일·휴대폰은 회원 확인, 주문 확인, 환불 안내, 서비스 공지에 씁니다. 마케팅 소식은 따로 동의한 경우에만 보냅니다. <a className={s.link} href="/privacy" target="_blank" rel="noopener">개인정보처리방침 보기</a></p>
+      {/* 혜택 알림(REDESIGN-01 11.3): 「남이 본 나」 /me(tone ink)에서는 두지 않는다 — 화면에서만 뺀다(저장 값은 false, DB 칸 · 저장 함수는 그대로). */}
+      {tone !== "ink" ? <label className={s.check}><input type="checkbox" checked={v.marketing} onChange={e => setV({ ...v, marketing: e.target.checked })} />{MARKETING_CONSENT_LABEL}</label> : null}
+      <p className={s.hint}>이름·이메일·휴대폰은 회원 확인, 주문 확인, 환불 안내, 서비스 공지에 씁니다.{tone !== "ink" ? " 마케팅 소식은 따로 동의한 경우에만 보냅니다." : ""} <a className={s.link} href="/privacy" target="_blank" rel="noopener">개인정보처리방침 보기</a></p>
       <button type="button" className={`${s.button} ${s.dark}`} disabled={busy} onClick={() => void submit()}>저장하고 계속하기 →</button>
     </div> : null}
     {error ? <p className={s.message} role="alert">{error}</p> : null}
@@ -72,10 +74,10 @@ export function MarketingPanel({ base = "/auth" }: { base?: string }) {
     try {
       const r = await fetch(`${base}/profile`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "marketing", marketing, requestId: crypto.randomUUID() }) });
       const b = await r.json();
-      if (!r.ok || !b.marketing) { setMessage(b.error ?? "저장하지 못했어요. 다시 시도해 주세요."); return; }
+      if (!r.ok || !b.marketing) { setMessage(b.error ?? "저장하지 못했습니다. 다시 시도해 주세요."); return; }
       setState(b.marketing);
       setMessage(marketing ? "혜택 알림을 켰어요." : "혜택 알림을 껐어요. 이제 혜택 소식을 보내지 않아요.");
-    } catch { setMessage("저장하지 못했어요. 다시 시도해 주세요."); } finally { setBusy(false); }
+    } catch { setMessage("저장하지 못했습니다. 다시 시도해 주세요."); } finally { setBusy(false); }
   }
   if (!state) return null;
   return <div data-marketing-panel>
@@ -86,16 +88,20 @@ export function MarketingPanel({ base = "/auth" }: { base?: string }) {
 }
 
 /** 회원 탈퇴: 먼저 "열람이 불가해진다"를 알리고, '탈퇴'를 입력해야 진행된다. */
-export function WithdrawPanel({ base = "/auth", onDone }: { base?: string; onDone: () => void }) {
-  const [open, setOpen] = useState(false), [books, setBooks] = useState<number | null>(null), [confirm, setConfirm] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
-  async function start() { setOpen(true); try { const r = await fetch(`${base}/withdraw`, { cache: "no-store" }); const b = await r.json(); setBooks(r.ok ? Number(b.books ?? 0) : null); } catch { setBooks(null); } }
+/** extra: 화면마다 더 알릴 줄(새 내 계정은 「남이 본 나」 데이터 처리). 없으면 기존 /account 그대로. */
+/** tone="ink" · openNow: 새 내 계정(/me) 설정 줄 「탈퇴」에서 바로 펼친 어두운 모양(기본은 기존 /account 흰 모양 그대로). */
+export function WithdrawPanel({ base = "/auth", onDone, extra = [], tone = "paper", openNow = false, onCancel }: { base?: string; onDone: () => void; extra?: readonly string[]; tone?: "paper" | "ink"; openNow?: boolean; onCancel?: () => void }) {
+  const [open, setOpen] = useState(openNow), [books, setBooks] = useState<number | null>(null), [confirm, setConfirm] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const loadBooks = () => fetch(`${base}/withdraw`, { cache: "no-store" }).then(async r => { const b = await r.json(); setBooks(r.ok ? Number(b.books ?? 0) : null); }).catch(() => setBooks(null));
+  async function start() { setOpen(true); await loadBooks(); }
   async function submit() {
     if (confirm !== "탈퇴" || busy) return;
     setBusy(true); setError("");
-    try { const r = await fetch(`${base}/withdraw`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ confirm }) }); const b = await r.json(); if (!r.ok) { setError(b.error ?? "탈퇴하지 못했어요."); return; } onDone(); }
-    catch { setError("탈퇴하지 못했어요. 다시 시도해 주세요."); } finally { setBusy(false); }
+    try { const r = await fetch(`${base}/withdraw`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ confirm }) }); const b = await r.json(); if (!r.ok) { setError(b.error ?? "탈퇴하지 못했습니다."); return; } onDone(); }
+    catch { setError("탈퇴하지 못했습니다. 다시 시도해 주세요."); } finally { setBusy(false); }
   }
-  return <div className={s.danger} data-withdraw>
+  useEffect(() => { if (openNow) void loadBooks(); }, [openNow]); // eslint-disable-line react-hooks/exhaustive-deps -- 펼친 채로 열 때 한 번만
+  return <div className={tone === "ink" ? `${s.danger} ${s.ink}` : s.danger} data-withdraw>
     {!open ? <button type="button" className={`${s.button} ${s.link}`} onClick={() => void start()}>회원 탈퇴</button> : <>
       <b>탈퇴하기 전에 확인해 주세요</b>
       <ul>
@@ -103,9 +109,10 @@ export function WithdrawPanel({ base = "/auth", onDone }: { base?: string; onDon
         <li>남은 이용권과 이벤트 이용권은 사라집니다.</li>
         <li>계정·연락처·출생 입력은 바로 지웁니다. 주문·결제 기록은 전자상거래법에 따라 5년 동안 따로 보관한 뒤 지웁니다.</li>
         <li>카카오로 가입했다면 결리포트와 카카오 계정 연결도 끊습니다.</li>
+        {extra.map(x => <li key={x}>{x}</li>)}
       </ul>
       <label className={s.form}>확인을 위해 &apos;탈퇴&apos;를 입력해 주세요<input type="text" value={confirm} onChange={e => setConfirm(e.target.value)} /></label>
-      <div className={s.actions}><button type="button" className={`${s.button} ${s.dark}`} disabled={confirm !== "탈퇴" || busy} onClick={() => void submit()}>탈퇴하기</button><button type="button" className={s.button} onClick={() => { setOpen(false); setConfirm(""); }}>취소</button></div>
+      <div className={s.actions}><button type="button" className={`${s.button} ${s.dark}`} disabled={confirm !== "탈퇴" || busy} onClick={() => void submit()}>탈퇴하기</button><button type="button" className={s.button} onClick={() => { setOpen(false); setConfirm(""); onCancel?.(); }}>취소</button></div>
       {error ? <p className={s.message} role="alert">{error}</p> : null}
     </>}
   </div>;

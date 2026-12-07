@@ -1,0 +1,63 @@
+// 「남이 본 나」 문항 통계(/admin/mirror-items): 공개 관문이 닫혀 있으면 404(로그인 확인 · DB 읽기 없음), 열려 있어도 관리자만. 본문은 빈 상태 · 데이터 상태를 그린다.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+vi.mock("server-only", () => ({}));
+
+const ADMIN = "11111111-1111-4111-8111-111111111111", MEMBER = "22222222-2222-4222-8222-222222222222";
+const h = vi.hoisted(() => ({ user: null as null | { id: string; lastSignInAt?: string | null }, ports: 0, loads: 0 }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ cookie: "sb=1" }) }));
+vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NEXT_NOT_FOUND"); }, useRouter: () => ({ refresh() {} }) }));
+vi.mock("@/lib/account/supabase", () => ({ createAccountPort: () => { h.ports++; return { currentUser: async () => h.user, finish: (r: unknown) => r }; } }));
+vi.mock("@/lib/ops/store", () => ({ OPS_RPC_TIMEOUT_MS: 1000, createOpsStores: () => ({ db: null }) }));
+vi.mock("@/lib/mirror/itemStatsStore", () => ({ loadItemStatsInput: async () => { h.loads++; return { ok: false, code: "NO_TABLES" }; } }));
+
+import Page from "@/app/admin/mirror-items/page";
+import { ItemStatsView } from "@/app/admin/mirror-items/ui";
+import { QUESTIONS } from "@/data/mirror/questions";
+
+beforeEach(() => { h.user = null; h.ports = 0; h.loads = 0; vi.stubEnv("ADMIN_USER_IDS", ADMIN); });
+afterEach(() => { vi.unstubAllEnvs(); });
+const empty = { profiles: 0, attempts: [], self: [], sessions: [], answers: [], devices: [], voids: [] };
+
+describe("문항 통계 화면 접근", () => {
+  it("공개 관문이 닫혀 있으면(배포 빌드) 관리자여도 404 — 로그인 확인 · DB 읽기 없음", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    h.user = { id: ADMIN, lastSignInAt: new Date().toISOString() };
+    await expect(Page()).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(h.ports).toBe(0);
+    expect(h.loads).toBe(0);
+  });
+  it("관문이 열려도 관리자가 아니면 404, DB를 읽지 않는다", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    await expect(Page()).rejects.toThrow("NEXT_NOT_FOUND");
+    h.user = { id: MEMBER, lastSignInAt: new Date().toISOString() };
+    await expect(Page()).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(h.loads).toBe(0);
+  });
+  it("관리자는 열리고 읽기 한 번", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    h.user = { id: ADMIN, lastSignInAt: new Date().toISOString() };
+    await expect(Page()).resolves.toBeTruthy();
+    expect(h.loads).toBe(1);
+  });
+});
+
+describe("문항 통계 본문", () => {
+  it("데이터가 없으면 「아직 데이터 없음」", () => {
+    expect(renderToStaticMarkup(<ItemStatsView input={empty} capped={false} />)).toContain("아직 데이터 없음");
+  });
+  it("데이터가 있으면 일곱 점검 · 100문항 전체를 그린다", () => {
+    // 40명이 모든 문항에 레벨 3 — ① 내 답 100%로 100문항 모두 점검, ② · ⑤는 모두 같은 답이라 계산하지 않음.
+    const self = Array.from({ length: 40 }, (_, u) => QUESTIONS.map(q => ({ userId: `u${u}`, attemptNo: 1, questionId: q.id, version: q.version, level: 3 }))).flat();
+    const attempts = Array.from({ length: 40 }, (_, u) => ({ userId: `u${u}`, attemptNo: 1, completed: true }));
+    const html = renderToStaticMarkup(<ItemStatsView input={{ ...empty, profiles: 41, attempts, self }} capped />);
+    for (const t of ["⑦ 85문항 완주율(첫 시도) 100% · 40/40명", "① 한쪽으로 85% 넘게 쏠린 문항", "② 같은 면의 다른 문항과 따로 노는 문항",
+      "④ 면끼리 상관 0.7 초과", "⑤ 면별 신뢰도", "⑥ 먼저 점검할 겹침", "93번 지키기", "55번 확인", "100문항 전체", "앞부분(표마다 20만 행)만"]) expect(html).toContain(t);
+    // 「잘 모르겠어요」 지표는 뺐다(REDESIGN-01 4장 — 친구 답에서 모르겠어요를 없앴다).
+    expect(html).not.toContain("③ 친구의 「잘 모르겠어요」");
+    expect(html.match(/data-flag-item=/g)?.length).toBe(100);
+    expect(html.match(/data-item=/g)?.length).toBe(100);
+    expect(html.match(/data-humor-item=/g)?.length).toBe(10);
+    expect(html).toContain("모두 같은 답");
+  });
+});
