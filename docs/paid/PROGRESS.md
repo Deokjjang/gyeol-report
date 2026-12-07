@@ -329,6 +329,37 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 시험: p4d 24 · p4e 19 · 지침 해시(p37a · p37b · p37c · p38) 51 · paid 48파일 563/563 · 진행 · 대기 20 · 열람 입구 경계 28 · 열람 · 서재 · 공유 12파일 214/214 · v5 입력 · 결제 17파일 254 중 247(실패 7 = 기준선) · 전체 실패 18건 = 기준선(신규 0) · tsc 0 · lint 0 · typecheck:all 25(기준선 — 진행 꼴 `book` 때문에 시험 고정값 3곳에 `book: "v5"`).
 - 보고 `~/Desktop/gyeol-review/paid-01/P-4d.md` · 캡처 `~/Desktop/gyeol-review/paid-01/P-4d/`(waiting · before · after).
 
+### 2026-12-08 P-4d 답 → 1장 2~4 · 2장 a · b · U1 묶음(호출 0) → 「U1 준비」에서 멈춤
+- 답(`~/Desktop/gyeol-review/paid-01/P-4d-answer.md`): P-4d PASS. 정한 것은 넷이다.
+  - 뒷장 서재 자리는 그대로 둔다(해당 없음 — 늘 서재에 있음).
+  - 대운 시간 모름 줄을 14년 표 밑에 보인다.
+  - 세운 「원국과 관계」는 767px 이하에서 행 아래 한 줄로 내린다.
+  - 완성 알림은 머리 띠 바로 아래에 둔다.
+  - 2장: a 세운 해 줄, b 「오행 글자 + 숫자」. c(서재 카드 안 한 줄)는 하지 않는다.
+- 1장 2: `sheetView.ts readFacts`의 표 밑 한 줄(`FACT_NOTE`)에 대운 `DAYUN_MONTHS`를 더했다. 꼴은 궁합 「기본 40점」과 같다. 달 범위는 엔진 값이다(P3 = 「3~7월」).
+  - 같은 줄이 만세력 블록(`sheet.ts` 115행)에도 전부터 있다. 그래서 대운 결과지 쪽에 두 번 보인다(덕짱 질문).
+- 1장 3: 세운 「원국과 관계」는 767px 이하에서 행 아래 전체 폭 한 줄(`data-below`)이 되고, 데스크톱은 그대로다.
+  - 코드: `SheetTable.below` · `PaidResultSheet Row` · `paidReader.module.css`.
+  - 아이폰 표 폭 342/345 → 342/342, 한 칸 최대 10줄 → 2줄, 표 높이 1,682 → 1,215px.
+- 1장 4: `BookDoneToast`가 `main > header` 아래 8px에 선다(`toastTop`, 순수 · 시험). 머리 띠가 없으면 CSS 기본 자리다.
+- 2장 a: `timeline.ts` 세운 사실 줄 맨 위에 해 줄(굵게)을 더했다. 칸: 「2027년 · 정미년」 · 입춘 절입 · 간지 · 십성 둘 · 원국 관계.
+  - 해 줄은 `yearCard.where`와 같은 셈(yi)이고, 시작 칸 = 2월 줄 시작이다(시험).
+  - `TimelineBook.table` · 카드 · addendum은 그대로다. 지침 해시는 51/51로 바뀌지 않았다.
+- 2장 b: `keepCount`가 「수 0」처럼 오행 글자와 숫자 사이를 줄이 안 바뀌는 칸으로 묶는다(`sheetCell`, 표시만).
+- U1 묶음(`~/Desktop/gyeol-review/paid-01/U1/`): 그림 21장 · `index.html` · `U1.md` · `u1.json`.
+  - 도구: `node tools/paid/u1.mjs u1 <U1 폴더> <대기 e2e 폴더>`, 1 · 2장 전후는 `u1.mjs prep <폴더>`. 개발 서버 3230 · WebKit iPhone 13을 쓴다.
+  - Next 「N」 표는 감추고, Meta 카드는 닫고 찍는다. 07 주문서는 쿠폰 칸(개발 전용)을 감추고 「결제하기 →」로 찍는다.
+  - 대기 08~12는 `p4d-waiting.ts` e2e 그림을 그대로 쓴다(개발 표시 감춤 한 줄 더함).
+  - 시간 모름 대운 저장본은 대역 작가로 묶었다: `reader-fixtures.ts --mock u1-major-P3=major:P3`. 장 글은 가짜이고, 결과지 · 사실 줄은 실물이다.
+- 다시 검사(33권): 후보 1,195 → 1,195, 모든 칸 · 후보 줄이 같다.
+  - P-4d의 `--guidance` 파일이 scratchpad 정리로 지워져 같은 방법으로 다시 만들었다(옛 코드 판 지침, 29권 길이 같음 · 3권은 책 옆 system.txt).
+- 시험 결과
+  - 새 `u1prep` 9/9. 지침 해시 51/51. paid 49파일 572/572. 진행 · 대기 · 열람 입구 경계 통과.
+  - 이미 산 책 12파일 214/214. v5 입력 · 결제 254 중 247(실패 7 = 기준선).
+  - 전체 실패 19건 = 기준선 18 + `writerThinking` 1. 그 1건은 부하 시간 초과(5초)이고, 혼자 돌리면 18/18이다.
+  - tsc 0 · lint 0 · typecheck:all 25(P-4e · P-4d와 같은 자리).
+- 보고 `~/Desktop/gyeol-review/paid-01/U1-prep.md` · 전후 캡처 `~/Desktop/gyeol-review/paid-01/U1-prep/`(before · after · waiting).
+
 ## P-6 전 볼 것 (P-4e 답 2장 d)
 - ① 날짜에 걸린 시험 18건(tossConfirm 2 · chapterTitles 1 · accountOps 2 · freeBookFlow 1 · w3Safety 6 · eventTickets 6 등, v5 판매 닫힘(덕짱 12-03) 뒤 낡은 기대): master에 올리기 전에 시계를 고정해 0으로 만든다.
 - ② 세운 끝 문장의 시제: c3 세운(옛 지침 원고)의 「2027년은 … 해였어요」는 앞으로 올 해를 지난 일로 썼다. v16 세운에도 같은 꼴이 있는지 후보 검사로 본다.
@@ -336,7 +367,8 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 
 ## 남은 것
 - **유료 완성 순서: `~/Desktop/gyeol-review/paid-01/PAID-PLAN.md`**(P-1 본문 마감 → P-2 남은 경우 → P-3 저장 · 발행 → P-4 화면 · U1 → P-5 약관 → P-6 서비스 상태 시험 → U2 → P-7 출시). 다음 단계는 이 표를 따른다.
-- **P-4d 답 기다림(P-4):** `~/Desktop/gyeol-review/paid-01/P-4d.md` — 뒷장 서재 자리 · 대운 시간 모름 전환 달 한 줄 · 세운 「달마다」 아이폰 꼴 · 완성 알림 자리. 다음 차례(P-4c 답): U1 → P-4f → P-4g.
+- **U1 답 기다림(P-4):** U1 묶음 `~/Desktop/gyeol-review/paid-01/U1/`(덕짱이 볼 것 다섯 줄 · `U1.md` 끝)과 보고 `~/Desktop/gyeol-review/paid-01/U1-prep.md`. 다음 차례(P-4c 답): U1 → P-4f → P-4g.
+- (끝) P-4d 답: 위 「2026-12-08 P-4d 답 → 1장 2~4 · 2장 a · b · U1 묶음」.
 - (끝) P-4e 답: 위 「2026-12-07 P-4e 답 → 1 · 2장 · P-4d」.
 - (끝) P-4c 답: 위 「2026-12-07 P-4c 답 → P-4e」.
 - (끝) P-4b 답: 위 「2026-12-04 P-4b 답 → P-4c」.
@@ -416,3 +448,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P-4 P-4c (얇은 장 2장 · 만 19세 A 기준 · 음력 칸 · 사전 확인 달력 · 화면 자리) | $0 (호출 0) | $15.6112 | — |
 | P-4 P-4e (주문서 a~g · 열람 · 결과지 표) | $0 (호출 0) | $15.6112 | — |
 | P-4 P-4d (까닭 줄 · 사실 표 · 뒷장 · 「측정」 · 대기 · 결과지 먼저 보기 · 서재 알림) | $0 (호출 0) | $15.6112 | — |
+| P-4 U1 준비 (대운 시간 모름 줄 · 세운 아이폰 꼴 · 알림 자리 · 세운 해 줄 · 「수 0」 · U1 묶음 21장) | $0 (호출 0) | $15.6112 | — |

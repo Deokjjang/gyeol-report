@@ -154,6 +154,8 @@ async function main() {
   const devs: Device[] = [];
   for (const [i, label] of (["iphone", "desktop"] as const).entries()) {
     const ctx = await browsers[i].newContext(label === "iphone" ? { ...devices["iPhone 13"] } : { viewport: { width: 1440, height: 900 } });
+    // U1 준비(P-4d 답 3장): 개발 서버 표시(Next 개발 배지 · 「Issue」 표)는 운영 화면에 없다 — 찍을 때 뺀다.
+    await ctx.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = "nextjs-portal { display: none !important; }"; document.head.append(st); }));
     const waiting = await ctx.newPage();
     await waiting.goto(`${BASE}/dev/v5-login?next=${encodeURIComponent(`/reports/${reportId}`)}`, { waitUntil: "load", timeout: 180000 });
     devs.push({ label, ctx, waiting });

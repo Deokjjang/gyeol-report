@@ -5,7 +5,8 @@
  * - 결과지 · 사실 줄: 같은 명세 · 같은 기준일(원고를 만든 날, 서울)로 지금 코드의 buildProductBook(궁합은 상대 표까지 — sheet.ts pairSheet). 엔진 계산은 그대로다.
  * - 발행 때의 차단 문장 빼기는 하지 않는다(저장된 원문 그대로).
  * - --snapshot <이름>=<json>: 로컬 DB에서 뜬 발행본(paid_report_snapshots.snapshot_json)을 그대로 옮긴다(7c).
- *   NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/reader-fixtures.ts <id…> [--snapshot p37c=<json>]
+ * - --mock <이름>=<명세>: 저장된 원고가 없는 명세(U1 대운 시간 모름 등)는 대역 작가 원고(run.ts mockManuscript, 호출 0)로 묶는다. 기준일은 오늘(서울). 장 글은 가짜이고 결과지 · 사실 줄만 실물이다.
+ *   NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/reader-fixtures.ts <id…> [--snapshot p37c=<json>] [--mock u1-major-P3=major:P3]
  */
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,6 +18,7 @@ import { createPaidV1Snapshot, PAID_V1_DRAFT_VERSION, PAID_V1_PRODUCT_VERSION, t
 import type { ProductPreviewProductType } from "@/lib/report-generation/productPreviewSnapshot";
 import { writerKnowledge } from "@/lib/writer/publish";
 import { ROOT } from "../llm/env";
+import { mockManuscript } from "./run";
 
 const BOOKS = join(ROOT, ".cache/paid/books"), OUT = join(ROOT, ".cache/paid/reader");
 /** publish.ts PRODUCT_TITLE과 같은 말(발행본 제목). */
@@ -33,20 +35,25 @@ function specOf(bookId: string): string {
 }
 const kst = (iso: string) => new Date(Date.parse(iso) + 9 * 3_600_000).toISOString().slice(0, 10);
 
-const argv = process.argv.slice(2), ids: string[] = [], snaps: [string, string][] = [];
-for (let i = 0; i < argv.length; i++) { if (argv[i] === "--snapshot") { const [n, f] = argv[++i].split("="); snaps.push([n, f]); } else ids.push(argv[i]); }
+const argv = process.argv.slice(2), ids: string[] = [], snaps: [string, string][] = [], mocks: [string, string][] = [];
+for (let i = 0; i < argv.length; i++) { if (argv[i] === "--snapshot" || argv[i] === "--mock") { const [n, f] = argv[i + 1].split("="); (argv[i++] === "--mock" ? mocks : snaps).push([n, f]); } else ids.push(argv[i]); }
 mkdirSync(OUT, { recursive: true });
 const { k, version } = writerKnowledge(), dims = new Map(k.ontology.dimensions.map(d => [d.id, d.domains as readonly string[]]));
-for (const id of ids) {
-  const raw = JSON.parse(readFileSync(join(BOOKS, `${id}.json`), "utf8")) as { product: string; createdAt: string; raw: string; plan: { n: number; id: string }[] };
-  const product = (PRODUCT_OF[raw.product] ?? raw.product) as ProductPreviewProductType, spec = parseProductSpec(specOf(id)), asOf = kst(raw.createdAt);
-  const pb = buildProductBook(spec, asOf, version, dims), callName = pb.m.person.callName;
-  const chapters = splitRawChapters(raw.raw).map(c => ({ n: c.n, id: raw.plan.find(p => p.n === c.n)?.id ?? "", title: c.title, text: readableText(c.text).replace(/\n{3,}/g, "\n\n").trim() }));
+function emit(id: string, specText: string, createdAt: string, raw: string | null, plan: readonly { n: number; id: string }[] | null, from: string) {
+  const spec = parseProductSpec(specText), asOf = kst(createdAt);
+  const pb = buildProductBook(spec, asOf, version, dims), callName = pb.m.person.callName, product = (PRODUCT_OF[pb.product] ?? pb.product) as ProductPreviewProductType;
+  const ids = plan ?? pb.plan;
+  const chapters = splitRawChapters(raw ?? mockManuscript(pb.plan)).map(c => ({ n: c.n, id: ids.find(p => p.n === c.n)?.id ?? "", title: c.title, text: readableText(c.text).replace(/\n{3,}/g, "\n\n").trim() }));
   const draft: PaidV1Draft = { version: PAID_V1_DRAFT_VERSION, productType: product, productVersion: PAID_V1_PRODUCT_VERSION,
     title: `${product === "annual_fortune" && spec.year ? `${spec.year} ` : ""}${PRODUCT_TITLE[product]}${callName ? ` · ${callName}님` : ""}`, callName, sheet: pb.sheet, facts: pb.facts, chapters };
   const reportId = `local-${id}`;
-  const snap = createPaidV1Snapshot({ reportId, createdAtIso: raw.createdAt, draft, evidence: { format: PAID_BOOK_FORMAT, productType: product, reportId, generatedAt: raw.createdAt, fixture: { from: `.cache/paid/books/${id}.json`, spec: specOf(id), asOf } } });
+  const snap = createPaidV1Snapshot({ reportId, createdAtIso: createdAt, draft, evidence: { format: PAID_BOOK_FORMAT, productType: product, reportId, generatedAt: createdAt, fixture: { from, spec: specText, asOf } } });
   writeFileSync(join(OUT, `${id}.json`), `${JSON.stringify(snap, null, 1)}\n`);
-  console.log(`썼음 ${id} · ${product} · ${specOf(id)} · 장 ${chapters.length} · 결과지 ${pb.sheet.length}줄`);
+  console.log(`썼음 ${id} · ${product} · ${specText} · 장 ${chapters.length} · 결과지 ${pb.sheet.length}줄 · 사실 ${pb.facts.length}줄`);
 }
+for (const id of ids) {
+  const raw = JSON.parse(readFileSync(join(BOOKS, `${id}.json`), "utf8")) as { product: string; createdAt: string; raw: string; plan: { n: number; id: string }[] };
+  emit(id, specOf(id), raw.createdAt, raw.raw, raw.plan, `.cache/paid/books/${id}.json`);
+}
+for (const [name, specText] of mocks) emit(name, specText, new Date().toISOString(), null, null, "대역 작가(tools/paid/run.ts mockManuscript, 호출 0)");
 for (const [name, file] of snaps) { copyFileSync(file, join(OUT, `${name}.json`)); console.log(`옮김 ${name} ← ${file}`); }
