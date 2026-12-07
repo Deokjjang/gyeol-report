@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BookReader } from "../../app/dev/book-preview/BookReader";
 import { DetailSheet } from "../../app/dev/book-preview/BookLegal";
 import type { BookData, BookNote } from "../../app/dev/book-preview/bookTypes";
@@ -34,7 +34,8 @@ export function BookEndNotice({ view, home = "/" }: { view: BookEndNoticeView; h
 
 /** example(최종 A 15, /example): 맨 위 작은 회색 표시(tag)와 끝 쪽 버튼(cta)만 바꾼다 — 공유·서재 저장은 없음.
  * endNotice(F): 주인 화면 마지막 쪽의 1+1·가입 이용권 책 안내(서버가 지금 이벤트 기간·이 책이 가입 이용권 책인지 정해 넘긴다). */
-export function BookReading({ data: stored, edition, today, share, home = "/", saveToLibrary, shareOwner, shared = false, local = false, example, endNotice }: { data: BookData; edition?: string; today?: string; share: BookShareModel; home?: string; saveToLibrary?: { reportId: string; local?: boolean }; shareOwner?: { reportId: string; local?: boolean }; shared?: boolean; local?: boolean; example?: { tag: string; cta: { label: string; href: string } }; endNotice?: BookEndNoticeView }) {
+/** P-4e paid 열람: shareClosed — 뒷장 공유 자리를 비운다(paid 공유는 P-4g까지 닫힘). backExtra — 뒷장 서재 저장 아래에 붙일 것(문의 링크). v4 · v5는 넘기지 않는다(그대로). */
+export function BookReading({ data: stored, edition, today, share, home = "/", saveToLibrary, shareOwner, shared = false, local = false, example, endNotice, shareClosed = false, backExtra }: { data: BookData; edition?: string; today?: string; share: BookShareModel; home?: string; saveToLibrary?: { reportId: string; local?: boolean }; shareOwner?: { reportId: string; local?: boolean }; shared?: boolean; local?: boolean; example?: { tag: string; cta: { label: string; href: string } }; endNotice?: BookEndNoticeView; shareClosed?: boolean; backExtra?: ReactNode }) {
   useEffect(() => { interaction(shared && share.referral ? "referral_landing_opened" : "report_opened", share.productType); }, [shared, share.referral, share.productType]);
   const data = readerBook(edition ? { ...stored, edition } : stored, today);
   const [page, setPage] = useState(0), [note, setNote] = useState<BookNote | null>(null), [message, setMessage] = useState(""), [toc, setToc] = useState(false);
@@ -98,8 +99,9 @@ export function BookReading({ data: stored, edition, today, share, home = "/", s
       }}>
       <div className={s.pageScroll} ref={scroll} onScroll={() => { gesture.current = null; }} tabIndex={-1} role="region" aria-label="책 내용" data-page={data.pages[page].kind} data-page-number={page + 1} id={data.pages[page].id} data-chapter-id={data.pages[page].id}>
         <BookReader data={data} page={data.pages[page]} onNote={setNote} onPage={jump} onShare={() => { if (local) setMessage("미리보기입니다. 실제 공유나 복사는 실행하지 않습니다."); }}
-          shareActions={example ? <a className={shareStyle.cta} href={example.cta.href} data-example-end>{example.cta.label}</a> : shared || shareOwner ? <BookShareActions owner={shared ? undefined : shareOwner} model={shared ? share : undefined} local={local || shareOwner?.local} /> : local ? undefined : <p className={shareStyle.notice}>이 책은 공유할 수 없습니다.</p>}
+          shareActions={shareClosed ? false : example ? <a className={shareStyle.cta} href={example.cta.href} data-example-end>{example.cta.label}</a> : shared || shareOwner ? <BookShareActions owner={shared ? undefined : shareOwner} model={shared ? share : undefined} local={local || shareOwner?.local} /> : local ? undefined : <p className={shareStyle.notice}>이 책은 공유할 수 없습니다.</p>}
           backAction={example ? undefined : shared && share.referral ? <ReferralBookCta share={share} local={local} home={home} /> : shared ? <a className={shareStyle.cta} href={home} onClick={() => bookShareEvent("shared_cta_clicked", share.productType, local)}>나도 내 책 만들기 ↗</a>
+            : data.pages[page].kind === "back" && backExtra ? <>{saveToLibrary ? <SaveToLibrary {...saveToLibrary} /> : null}{backExtra}</>
             : data.pages[page].kind === "back" && saveToLibrary ? <SaveToLibrary {...saveToLibrary} /> : undefined}
           endNotice={!example && !shared && shareOwner && endNotice ? <BookEndNotice view={endNotice} home={home} /> : undefined}
           keywordActions={!example && !shared && shareOwner && data.pages[page].kind === "keywords" ? <KeywordCardActions owner={shareOwner} local={local || shareOwner.local} /> : undefined} />

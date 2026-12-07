@@ -141,3 +141,14 @@ export function resultSheet(m: PersonMaterial, asOf: string | number = m.asOf) {
   }
   return { markdown: md, dayun: dy, four, elements };
 }
+/**
+ * P-4e(덕짱 12-07): 궁합 발행본의 결과지 줄 — 받는 사람(「나」) 표 뒤에 상대 표를 「## 2. 상대 결과지 (코드 표)」 머리 아래 붙인다(열람 「나」 · 「상대」 두 사람 표).
+ * 결과지 줄은 작가 입력이 아니다(작가 입력 · 해시는 그대로). 상대 표는 상대 재료(m.partner)로 같은 resultSheet를 부른다 — 측정이 없는 상대는 측정 줄이 빠진다.
+ */
+export const PARTNER_SHEET_HEAD = "## 2. 상대 결과지 (코드 표)";
+export function pairSheet(m: PersonMaterial): string[] {
+  const mine = resultSheet(m).markdown;
+  if (!m.partner) return mine;
+  const theirs = resultSheet(m.partner, m.asOf).markdown;
+  return [...mine, PARTNER_SHEET_HEAD, ...theirs.slice(1)];
+}

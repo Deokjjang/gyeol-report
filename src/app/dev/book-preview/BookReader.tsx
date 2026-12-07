@@ -9,6 +9,8 @@ import { FlowBar, GanjiChip } from "./BookPeriodData";
 import { AmPage } from "./BookAm";
 import { MAJOR_HALF_CTA, MAJOR_HALF_CTA_CLOSED } from "../../../lib/book/product";
 import { fortuneOpenByClock } from "../../../lib/ops/config";
+import { PaidResultSheet } from "../../../components/paid/PaidResultSheet";
+import paidStyle from "../../../components/paid/paidReader.module.css";
 
 export function BookInputSummary({ data }: { data: BookData }) {
   return <><div className={s.personSpread} data-pair={data.people.length === 2}>{data.people.map(p => <section key={p.role}><p className={s.micro}>{p.role}</p><h2>{p.name}</h2><dl className={s.coreSummary}>
@@ -140,9 +142,11 @@ export function BookReader({ data, page, onNote, onShare, onPage, backAction, sh
     <p>{fortuneOpenByClock() ? <a className={s.continueLink} href={page.href} data-continue-major>{MAJOR_HALF_CTA} →</a> : <span className={s.continueLink} aria-disabled="true" data-continue-major="closed">{MAJOR_HALF_CTA} · {MAJOR_HALF_CTA_CLOSED}</span>}</p></>;
   // AM2-3 5부: 흐름표 · 10년표 · 달·해 카드 · 평생 지도 띠(AM 세운·대운 책만 — 그 밖의 책은 아래 예전 쪽 그대로).
   if (page.kind === "flowTable" || page.kind === "decadeTable" || page.kind === "periodCard" || page.kind === "chapterHead" || page.kind === "threshold" || page.kind === "domainMap" || (page.kind === "lifetime" && page.bands)) return <AmPage page={page} title={data.title} onPage={onPage} text={text} />;
+  // P-4e paid 열람: 결과지 표 쪽.
+  if (page.kind === "paidSheet") return <><p className={s.eyebrow}>RESULT SHEET / {data.names}</p><h1>{text(page.title)}</h1><PaidResultSheet lines={page.lines} pair={page.pair} /></>;
   if (page.kind === "lifetime") return <><p className={s.eyebrow}>{data.title}</p><h1>{text(page.title)}</h1><p className={s.hint}>대운은 10년마다 바뀌는 큰 흐름이에요. 나이는 만 나이, 대운수는 첫 대운이 시작되는 나이예요.</p>
     <ol className={s.ledger}>{page.cycles.map(c => <li key={c.label} data-current={c.current ? "true" : undefined}><div><strong>{text(c.label)}</strong>{c.current ? <span className={s.transitionLabel}> 지금</span> : null}</div><p className={s.hint}>{c.ages} · {text(c.tenGod)} · {text(c.theme)}</p></li>)}</ol></>;
   const titleLines = text(page.title).split("\n");
-  return <><p className={s.eyebrow}>{titleLines.length > 1 ? titleLines[0] : `PERSONAL EDITION / ${data.names}`}</p><h1>{titleLines.length > 1 ? titleLines.slice(1).join("\n") : titleLines[0]}</h1><Prose key={page.id ?? page.title} data={data} page={page} text={text} onNote={onNote} />
+  return <>{page.band ? <p className={paidStyle.band} data-lens-band>{page.band}</p> : null}<p className={s.eyebrow}>{titleLines.length > 1 ? titleLines[0] : `PERSONAL EDITION / ${data.names}`}</p><h1>{titleLines.length > 1 ? titleLines.slice(1).join("\n") : titleLines[0]}</h1>{page.lead ? <p className={paidStyle.conclusion} data-paid-conclusion>{page.lead}</p> : null}<Prose key={page.id ?? page.title} data={data} page={page} text={text} onNote={onNote} />
     {page.notes.length ? <section className={s.chapterNotes} aria-label="이 장의 각주"><ol>{page.notes.map((note, i) => <li key={i} value={i + 1}><div><strong>{text(note.name)}</strong>{" "}<p>{text(note.text)}</p></div></li>)}</ol></section> : null}</>;
 }

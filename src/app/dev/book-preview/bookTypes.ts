@@ -31,7 +31,10 @@ export type BookPage = (
   | { kind: "pair"; title: string; category: string; characters: { name: string; core: string; strength: string; relationship: string }[]; directions: { title: string; effect: string; term?: string; page: number }[]; relations: string[]; image?: string; relationsPlain?: string[]; relationsSummary?: string; relationsTotal?: number }
   | { kind: "manse"; title: string; person: number }
   | { kind: "mbti"; title: string; person: number }
-  | { kind: "narrative"; title: string; paragraphs: BookParagraph[]; notes: BookNote[] }
+  /** band · lead(P-4e paid 열람만): 엔진별 장 머리의 시선 이름 띠, 1장 결론 줄. 없으면(v4 · v5) 예전 그대로. */
+  | { kind: "narrative"; title: string; paragraphs: BookParagraph[]; notes: BookNote[]; band?: string; lead?: string }
+  /** P-4e paid 열람: 결과지 표 쪽(발행본 결과지 줄 그대로 — components/paid/PaidResultSheet). pair: 궁합(「나」 · 「상대」). */
+  | { kind: "paidSheet"; title: string; lines: string[]; pair: boolean }
   | { kind: "contents"; title: string; entries: { title: string; targetId: string; page: number }[] }
   | { kind: "score"; versionLabel?: string; scoreVersion?: string; explanations?: string[]; title: string; total: number; band?: string; scores: { label: string; value: number; max: number; reason?: string }[]; verdict: string; notice: string; limitations: string[] }
   | { kind: "timeline"; title: string; years: BookYear[]; transitions: { date: string; exact?: string; before: string; after: string; page: number }[] }

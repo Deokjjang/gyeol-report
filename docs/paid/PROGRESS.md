@@ -306,9 +306,21 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 시험: p4c 24 · p4cCheckout 8 · paid 44파일 504 · 열람 · 서재 · 공유 12파일 214/214 · v5 입력 · 결제 17파일(실패 7 = 기준선) · 바뀐 라우트 8파일 111/111 · 전체 530파일 6,564 통과 · 실패 14(기준선과 같음, 신규 0) · tsc 0 · lint 0 · typecheck:all 25(기준선).
 - 보고 `~/Desktop/gyeol-review/paid-01/P-4c.md` · 캡처 `~/Desktop/gyeol-review/paid-01/P-4c/`.
 
+### 2026-12-07 P-4c 답 → P-4e(답 2장 a~g · 열람, 호출 0) → 「P-4e」에서 멈춤
+- 답(`~/Desktop/gyeol-review/paid-01/P-4c-answer.md`): P-4c PASS · 14 · 19세 칸 합치기는 P-5 · 주문서 차례는 대표 목차(궁합은 관계별) · 대운 시간대 이름은 출생지 기준 · 다음 차례 P-4e → P-4d → U1 → P-4f → P-4g. 덕짱 12-07: 궁합 상대 표는 발행 때 같이 저장 · 뒷장 AI 고지는 주문서와 같은 시선 줄(과거형) · 판 표시 「제7판 · {발행일} 발행」.
+- 먼저 작은 것: a 주문서 「이 책의 차례」 = `PaidReceiptToc`(intro.ts `paidReceiptToc` — 소개와 같은 대표 목차 · 안내 줄, 세운은 고른 해, 궁합은 고른 관계). `intro-toc.json` v3에 궁합 관계 7개 목차(`relations`, `introRelationToc` = compat-{관계}:P1:P2:A 계획). b AI 줄 `paidAiLine` 「{읽는 시선}을/를 바탕으로 AI가 작성해요」(조사 `objectJosa` — 로마자는 글자 이름). c 대운 시간대 묻기 이름 `paidDayunSlotLabels`(값 그대로, 이름만 `paidSlotChoices`). d 19세 미만 잠긴 동의 칸 흐리게(`data-consents-locked`, paid만). e `INTRO_FACTOR_KO.people` 지움. f `/dev/book-flow/api` validate가 `paid.calendars`를 받음(`validateLocalBookInput` → `solarPayloadOf`). g 캡처 도구 `tools/paid/capture.mjs`가 요소 · 쪽 전체 캡처 때 고정 쪽 막대를 숨김(열람 · 주문서 쪽 스크롤 상자를 펼쳐 찍음, 세운 「읽고 싶은 한 해」 지남).
+- 열람: `lib/paid/readerBook.ts projectPaidV1Book`(발행본 → v5 열람 틀 BookData) — 표지(진열대 표지 · 머리말 = 1장 결론 줄 · 판 표시) → 결과지 표(`paidSheet` 쪽) → 장마다 한 쪽(엔진별 장 시선 띠 · 1장 결론 줄 · 「###」 소제목) → 뒷장(마지막 문장 · AI 줄 과거형 · 서재 저장 · 카카오톡 문의, 공유 자리 비움 `shareClosed`). `storedReport.tsx paidStoredBook` → `BookReadingPresentation`. 임시 보기 `PaidV1TempView` 지움.
+- 결과지 표: `components/paid/PaidResultSheet.tsx`(결과지 줄만 받음 — P-4d 대기 화면이 다시 씀) + `lib/paid/sheetView.ts`(저장된 줄만 읽음 · 「균형」(`paidReaderText`) · 독음 「戌(술)」 · 「己卯(기묘)」 · 「偏財(편재)」 · 빈 칸 까닭 한 줄: 시간 모름 시주 · 명반, 친구 답 0(「답 부족」은 칸이 말하므로 까닭 없음), 상대 측정 없음, MBTI도 측정도 없음). 궁합은 `sheet.ts pairSheet`로 발행 때 상대 표도 저장(「## 2. 상대 결과지」 — 작가 입력 · 해시 그대로) → 「나」 · 「상대」.
+- 대기 중 결과지 줄: 저장된 값으로 만들 수 있음(고치지 않음, 방법만 보고) — 주문 `report_input_snapshots.payload_json`(reportInputPayload · paidV1 · evaluatedAt) → `loadPaidV1Records` → `paidPeopleOf` → `buildProductBook(…, kstDate(evaluatedAt), …).sheet`(결제 준비 `precheckPaidV1`과 같은 셈).
+- 캡처용(개발 전용): `/dev/paid-reader?book=<id>`(로컬 발행본 꼴 `.cache/paid/reader/<id>.json` — `tools/paid/reader-fixtures.ts`가 저장된 원고 r6 · c1~c4로 만듦, 호출 0). 7c는 실제 경로 `/reports/<id>`(로컬 개발 로그인).
+- 다시 검사(33권): 후보 1,195 → 1,195(모든 칸 같음).
+- 시험: p4e 19 · p4eCheckout 6 · p4eReader 10 · p3Read 5 · paid 47파일 539/539 · 열람 · 서재 · 공유 12파일 214/214 · v5 입력 · 결제 17파일 254 중 247(실패 7 = 기준선) · 전체 실패 = 오늘 날짜의 깨끗한 HEAD와 같은 18건(신규 0) · tsc 0 · lint 0 · typecheck:all 25(기준선).
+- 보고 `~/Desktop/gyeol-review/paid-01/P-4e.md` · 캡처 `~/Desktop/gyeol-review/paid-01/P-4e/`.
+
 ## 남은 것
 - **유료 완성 순서: `~/Desktop/gyeol-review/paid-01/PAID-PLAN.md`**(P-1 본문 마감 → P-2 남은 경우 → P-3 저장 · 발행 → P-4 화면 · U1 → P-5 약관 → P-6 서비스 상태 시험 → U2 → P-7 출시). 다음 단계는 이 표를 따른다.
-- **P-4c 답 기다림(P-4):** `~/Desktop/gyeol-review/paid-01/P-4c.md` — 만 14세 · 19세 칸 겹침 · 주문서 「이 책의 차례」 · 다음 단계(P-4d · P-4e · P-4f).
+- **P-4e 답 기다림(P-4):** `~/Desktop/gyeol-review/paid-01/P-4e.md` — 까닭 줄 글 · 상대 측정 없음의 「남이 본 나」 줄(resultSheet) · 결과지 쪽 사실 줄 · 다음 P-4d(대기).
+- (끝) P-4c 답: 위 「2026-12-07 P-4c 답 → P-4e」.
 - (끝) P-4b 답: 위 「2026-12-04 P-4b 답 → P-4c」.
 - (끝) P-4a 답: 위 「2026-12-04 P-4a 답 → 2장 a~f · P-4b」.
 - (끝) P3-8 · P4-설계 답: 위 「2026-12-04 P3-8 답 → G1 풀기 · 「균형」(v16) · P-4a」.
@@ -384,3 +396,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P-4 P-4a (G1 풀기 · 균형 v16 · 스위치 · 상품 소개) | $0 (호출 0) | $15.6112 | — |
 | P-4 P-4b (카드 한도 · C39 소제목 · 열람 균형 · 소개 · 입력 칸 ①~⑤) | $0 (호출 0) | $15.6112 | — |
 | P-4 P-4c (얇은 장 2장 · 만 19세 A 기준 · 음력 칸 · 사전 확인 달력 · 화면 자리) | $0 (호출 0) | $15.6112 | — |
+| P-4 P-4e (주문서 a~g · 열람 · 결과지 표) | $0 (호출 0) | $15.6112 | — |

@@ -1,12 +1,13 @@
-// P3-5 열람 갈래: paid-v1 저장본 → validateBookPublication(paid 검사기) · storedBook은 받지 않음(v4 · v5 전용) · readableStoredBook · StoredBookReport 임시 보기
-// (책 제목 · 장 번호 · 제목 · 소제목 · 본문, 근거 표시 없음, 서재 담기) · 공유는 여전히 v4 · v5만. 호출 0. v5 · v4 출력 불변은 p3Golden.
+// P3-5 열람 갈래: paid-v1 저장본 → validateBookPublication(paid 검사기) · storedBook은 받지 않음(v4 · v5 전용) · readableStoredBook · StoredBookReport
+// (P-4e: 임시 보기 대신 v5 열람 틀 — 표지 · 결과지 · 장 · 뒷장, 근거 표시 없음, 서재 담기, 공유 자리 비움) · 공유는 여전히 v4 · v5만. 호출 0. v5 · v4 출력 불변은 p3Golden. 열람 쪽 자세히는 p4eReader.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import type { StreamCompletionInput, StreamCompletionResult } from "@/lib/llm";
 import { paidV1StoredDraft, readableStoredBook, storedBook, StoredBookReport, validateBookPublication } from "@/lib/book/storedReport";
 import { isShareableBookVersion, loadBookShare } from "@/lib/book/shareServer";
-import { paidV1Blocks } from "@/components/paid/PaidV1TempView";
+import { paidV1Blocks } from "@/lib/paid/readerBook";
+import type { BookData } from "@/app/dev/book-preview/bookTypes";
 import { normalizePaidV1Input, paidPeopleOf } from "@/lib/paid/order/input";
 import { findPerson } from "@/lib/paid/people";
 import { buildProductBook } from "@/lib/paid/products/books";
@@ -49,16 +50,17 @@ describe("P3-5 paid-v1 열람 갈래", () => {
     expect(readableStoredBook(broken)).toBe(false);
     expect(renderToStaticMarkup(StoredBookReport({ snapshot: broken }))).toContain("저장된 책 정보를 확인할 수 없습니다");
   });
-  it("임시 보기: 책 제목 · 차례 · 장 번호와 제목 · 소제목 · 본문, 근거 표시 · [결론] 없음, 공유 버튼 없음(서재 담기는 브라우저에서 세션을 읽은 뒤 그린다)", () => {
-    const html = renderToStaticMarkup(StoredBookReport({ snapshot: snap, saveToLibrary: { reportId: "report_p3read" }, shareOwner: { reportId: "report_p3read" } }));
-    expect(html).toContain('data-paid-view="temp"');
-    expect(html).toContain(`<h1 style="font-size:24px;margin-bottom:24px">${draft.title}</h1>`);
-    for (const c of draft.chapters) { expect(html).toContain(`data-chapter="${c.n}"`); expect(html).toContain(`>${c.n}. ${c.title}</h2>`); expect(html).toContain(`<a href="#ch-${c.n}">${c.title}</a>`); }
-    expect(html).not.toMatch(/\[[cj]:/); expect(html).not.toContain("[결론]"); expect(html).not.toContain("공유");
+  it("열람(P-4e — 임시 보기를 바꿈): 표지 → 결과지 → 장마다 한 쪽 → 뒷장, 근거 표시 · [결론] 없음, 공유 자리 비움 · 서재 담기 넘김", () => {
+    const el = StoredBookReport({ snapshot: snap, saveToLibrary: { reportId: "report_p3read" }, shareOwner: { reportId: "report_p3read" } }) as { props: { data: BookData; shareClosed: boolean; saveToLibrary: unknown; shareOwner?: unknown } };
+    expect(el.props.data.pages.map(p => p.kind)).toEqual(["cover", "paidSheet", ...draft.chapters.map(() => "narrative"), "back"]);
+    expect(el.props.shareClosed).toBe(true);
+    expect(el.props.saveToLibrary).toEqual({ reportId: "report_p3read" });
+    expect(el.props.shareOwner).toBeUndefined();
+    const json = JSON.stringify(el.props.data);
+    expect(json).not.toMatch(/\[[cj]:/); expect(json).not.toContain("[결론]");
     const blocks = draft.chapters.flatMap(c => paidV1Blocks(c.text));
     expect(blocks.filter(b => b.kind === "h3").length).toBeGreaterThan(0);
     expect(blocks.every(b => b.text.length > 0 && !b.text.startsWith("### "))).toBe(true);
-    expect(html.split('<p style="white-space:pre-line').length - 1).toBe(blocks.filter(b => b.kind === "p").length);
   });
   it("소제목 · 문단 나누기: 「### 」 줄은 소제목, 빈 줄로 문단, 문단 안 줄바꿈은 그대로", () => {
     expect(paidV1Blocks("### 가\n첫 줄\n둘째 줄\n\n셋째 문단\n### 나\n넷째")).toEqual([{ kind: "h3", text: "가" }, { kind: "p", text: "첫 줄\n둘째 줄" }, { kind: "p", text: "셋째 문단" }, { kind: "h3", text: "나" }, { kind: "p", text: "넷째" }]);
