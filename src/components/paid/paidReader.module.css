@@ -15,6 +15,10 @@
 .table.table th, .table.table td { padding: 6px 6px 6px 0; border-bottom: 1px solid var(--g-rule, #ddd); text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: normal; }
 .table.table thead th { font-size: 11px; color: var(--muted, #666); border-bottom-color: var(--g111, #111); }
 .table.table tbody th { font-weight: 600; white-space: nowrap; }
+/* 사실 표(P-4d): 「합계」 줄 굵게. 궁합은 「나」 · 「상대」 표 뒤라 사람 사이와 같은 굵은 선으로 나눈다. */
+.table.table tr[data-strong] td { font-weight: 600; }
+.facts.facts { margin-top: 26px; }
+.sheet[data-pair] > .facts.facts { margin-top: 44px; padding-top: 28px; border-top: 2px solid var(--g111, #111); }
 .chips.chips { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; padding: 0; list-style: none; }
 .chips.chips li { padding: 1px 8px; border: 1px solid var(--g-rule, #ccc); border-radius: 999px; font-size: 12px; white-space: nowrap; }
 .note.note { margin-top: 8px; font-size: 12px; color: var(--muted, #666); }
@@ -25,3 +29,6 @@
 .conclusion.conclusion { margin: 6px 0 0; font-size: 21px; line-height: 1.7; font-weight: 600; letter-spacing: -.02em; word-break: keep-all; overflow-wrap: anywhere; }
 .support.support { margin-top: 18px; font-size: 14px; }
 .support.support a { text-decoration: underline; text-underline-offset: 4px; }
+/* P-4d(P-4e 답 1장 4): paid 표지 머리말 한 단계 작게(아이폰 24 · 데스크톱 26, 굵기 그대로). 열람 공통 .pageScroll h1보다 앞서도록 클래스 둘. */
+.coverHeadline.coverHeadline { font-size: 26px; }
+@media (max-width: 767px) { .coverHeadline.coverHeadline { font-size: 24px; } }

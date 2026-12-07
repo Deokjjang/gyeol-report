@@ -99,9 +99,10 @@ export function resultSheet(m: PersonMaterial, asOf: string | number = m.asOf) {
   md.push("## 1. 요약 결과지 (코드 표)", "", "| 렌즈 | 핵심 |", "| --- | --- |");
   // P3-8 답 2장(덕짱 12-04): 측정 41~59는 「균형」(무료 21.13과 같은 말).
   if (self.length) md.push(`| 내가 본 나(측정) | ${self.map(x => `${FACET_TEXT[x.f].name} ${x.pct}%(${poleOf(x.pct) === "mid" ? "균형" : poleOf(x.pct) === "+" ? FACET_TEXT[x.f].high : FACET_TEXT[x.f].low})`).join(" · ")} |`);
-  md.push(`| 남이 본 나 | ${m.measure && m.measure.people ? `친구 ${m.measure.people}명${Object.values(m.measure.facets).some(f => f.others) ? "" : " · 면마다 답이 5개 미만이라 비교는 아직"}` : "아직 친구 답 없음"} |`);
+  // P-4e 답 1장 2(P-4d): 측정이 없는 사람(궁합 상대)은 「남이 본 나」 줄을 쓰지 않는다. 책을 만든 때 기준 — 친구 0 「친구 답 없음」, 답 부족 「… 비교하지 않음」(「아직」을 쓰지 않는다).
+  if (m.measure) md.push(`| 남이 본 나 | ${m.measure.people ? `친구 ${m.measure.people}명${Object.values(m.measure.facets).some(f => f.others) ? "" : " · 면마다 답이 5개가 안 돼 비교하지 않음"}` : "친구 답 없음"} |`);
   md.push(`| 명리 | 원국 ${four} · 오행 ${elements} |`);
-  md.push(`| 자미두수 | ${m.ziwei && lifeStars ? `명궁(${m.ziwei.lifePalace.branch}) ${lifeStars} · ${FIVE_CLASS_INFO[m.ziwei.fiveClass.id].ko}` : "태어난 시간을 알면 자미두수 장이 더해져요."} |`);
+  md.push(`| 자미두수 | ${m.ziwei && lifeStars ? `명궁(${m.ziwei.lifePalace.branch}) ${lifeStars} · ${FIVE_CLASS_INFO[m.ziwei.fiveClass.id].ko}` : "태어난 시간을 몰라 비움"} |`);
   // P2-A 답 4 · 5: 입력 MBTI(구매자 입력 → 측정 때 입력). 입력이 없으면 계산한 유형을 그렇다고 밝혀 적는다.
   const bm = bookMbti(m.person);
   md.push(`| MBTI | ${bm.type ? (bm.computed ? `입력 없음 · 내 답으로 계산한 유형 ${bm.type}` : bm.type) : "입력 없음"} |`, "");

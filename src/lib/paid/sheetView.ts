@@ -5,26 +5,30 @@
  * - 독자에게 보일 때만 바꾼다(저장본은 그대로): 「균형」(reader.ts paidReaderText) · 독음(P3-8 답 3 — 간지 「己卯(기묘)」 · 지지 「戌(술)」, 같은 꼴로 십성 「偏財(편재)」).
  * - 값이 없는 칸(「—」)은 비우고 까닭 한 줄을 단다: 시간 모름의 시주 · 명반, MBTI 없음, 측정 없음(궁합 상대), 친구 답 0.
  * - 사람: 「## 」 머리마다 한 사람. 궁합은 첫째가 「나」(받는 사람), 둘째가 「상대」(sheet.ts pairSheet).
+ * P-4d(P-4e 답 1장 1 · 3 · 2장 c):
+ * - 까닭 줄은 원인 하나에 한 줄, 책을 만든 때 기준(「아직」을 쓰지 않는다). 측정이 없는 상대는 「측정 표들」 한 줄 — 빈 「MBTI」 머리는 그리지 않는다.
+ * - 사실 줄(draft.facts — 궁합 · 세운 · 대운)은 표만 읽는다(readFacts). 글머리 줄은 작가에게 준 말이 섞여 그리지 않는다. 궁합만 점수 표 밑에 「기본 40점에 …」 한 문장.
+ * - 「 · 」 앞 띄어쓰기는 줄이 안 바뀌는 칸(U+00A0)으로 보인다 — 구분점이 줄 머리에 오지 않게(표시만, 저장본은 그대로).
  */
 import { earthlyBranchDisplays, heavenlyStemDisplays } from "@/lib/report-tables/displayDictionaries";
 import { paidReaderText } from "./reader";
 
-export type SheetTable = { readonly head: readonly string[]; readonly rows: readonly (readonly string[])[] };
+/** strong: 굵게 보일 줄 번호(사실 표의 「**합계**」 줄). */
+export type SheetTable = { readonly head: readonly string[]; readonly rows: readonly (readonly string[])[]; readonly strong?: readonly number[] };
 export type SheetItem = { readonly label: string; readonly values: readonly string[] };
-export type SheetBlockKey = "summary" | "manse" | "ziwei" | "measure" | "mbti" | "other";
+export type SheetBlockKey = "summary" | "manse" | "ziwei" | "measure" | "mbti" | "facts" | "other";
 export type SheetBlock = { readonly key: SheetBlockKey; readonly title: string; readonly table: SheetTable | null; readonly items: readonly SheetItem[]; readonly notes: readonly string[]; readonly reasons: readonly string[] };
 export type SheetPerson = { readonly role: string | null; readonly blocks: readonly SheetBlock[] };
 export type SheetView = { readonly people: readonly SheetPerson[] };
 
-/** 까닭 한 줄(값이 없는 칸). 글은 초안 — 설계 · 검수 창이 정한다. */
+/** 까닭 한 줄(값이 없는 칸) — P-4e 답 1장 1(설계 · 검수 창 글). 원인 하나에 한 줄, 책을 만든 때 기준. */
 export const SHEET_REASONS = {
   hour: "태어난 시간을 몰라 시주는 비워 두었어요.",
   ziwei: "태어난 시간을 몰라 자미두수 명반은 비워 두었어요.",
-  measurePartner: "상대는 측정하지 않아 측정 칸은 비워 두었어요.",
+  measurePartner: "상대는 측정하지 않아 측정 표들은 비워 두었어요.",
   measureSelf: "측정 기록이 없어 측정 칸은 비워 두었어요.",
-  friends: "친구 답이 아직 없어 남이 본 나 칸은 비워 두었어요.",
+  friends: "책을 만들 때 친구 답이 없어 남이 본 나 칸은 비워 두었어요.",
   mbtiNone: "MBTI를 입력하지 않아 MBTI 칸은 비워 두었어요.",
-  mbtiNoMeasure: "측정하지 않아 MBTI와 측정을 맞댄 표는 비워 두었어요.",
 } as const;
 export const SHEET_ROLES = ["나", "상대"] as const;
 
@@ -46,8 +50,10 @@ export function withReading(s: string): string {
   });
 }
 const EMPTY = "—";
-/** 독자에게 보이는 칸 글: 균형 → 독음. 빈 값(「—」)은 빈 칸. */
-export const sheetCell = (s: string): string => (s.trim() === EMPTY ? "" : withReading(paidReaderText(s.trim())));
+/** P-4e 답 2장 c: 「 · 」 앞 띄어쓰기를 줄이 안 바뀌는 칸으로 — 구분점 「·」이 줄 머리에 오지 않는다(줄은 「· 」 뒤에서 바뀐다). 열람 장 제목 · 표지 머리말도 같은 함수. */
+export const keepDot = (s: string): string => s.replace(/ ·/g, "\u00a0·");
+/** 독자에게 보이는 칸 글: 균형 → 독음 → 「·」 붙임. 빈 값(「—」)은 빈 칸. */
+export const sheetCell = (s: string): string => (s.trim() === EMPTY ? "" : keepDot(withReading(paidReaderText(s.trim()))));
 /** 한 줄 안의 빈 값 낱말(「원국 己卯 丁卯 乙丑 —」의 「—」)을 뺀다. */
 const dropEmptyWords = (s: string) => s.replace(/(^|\s)—(?=\s|$)/g, "").replace(/\s{2,}/g, " ").trim();
 
@@ -109,12 +115,36 @@ function withReasons(blocks: readonly SheetBlock[], role: string | null): SheetB
   const add = (key: SheetBlockKey, title: string, reason: string) => out.splice(after(key), 0, { key, title, table: null, items: [], notes: [], reasons: [reason] });
   if (!out.some(b => b.key === "ziwei") && /태어난 시간/.test(sumRow(/^자미두수/)?.[1] ?? "")) add("ziwei", "명반 (자미두수)", SHEET_REASONS.ziwei);
   const measure = out.find(b => b.key === "measure");
+  // 측정이 없으면 측정 자리 한 줄이 측정 표들(20면 · MBTI와 맞댄 표)을 함께 말한다(P-4e 답 1장 1 — 두 줄을 한 줄로).
   if (!measure) add("measure", "측정", role === "상대" ? SHEET_REASONS.measurePartner : SHEET_REASONS.measureSelf);
   else {
     const col = measure.table?.head.findIndex(h => h === "남") ?? -1;
     // 친구 답이 하나도 없을 때만(칸이 모두 비었을 때). 「답 부족」은 칸이 스스로 까닭을 말한다(친구는 있고 답이 모자람).
     if (col > 0 && measure.table!.rows.every(r => r[col] === "" || r[col] === "(나만)")) measure.reasons.push(SHEET_REASONS.friends);
   }
-  if (!out.some(b => b.key === "mbti")) add("mbti", "MBTI", /입력 없음$/.test(sumRow(/^MBTI/)?.[1] ?? "") || !sumRow(/^MBTI/) ? SHEET_REASONS.mbtiNone : SHEET_REASONS.mbtiNoMeasure);
+  // MBTI 자리는 MBTI를 입력하지 않았을 때만(측정이 없어 빈 MBTI 표는 위 측정 한 줄이 말한다 — 빈 「MBTI」 머리를 그리지 않는다).
+  const mbtiCell = sumRow(/^MBTI/)?.[1];
+  if (!out.some(b => b.key === "mbti") && (mbtiCell === undefined || /입력 없음$/.test(mbtiCell))) add("mbti", "MBTI", SHEET_REASONS.mbtiNone);
   return out;
+}
+
+/** 사실 표 블록 이름(P-4e 답 1장 3). 사실 줄이 있는 상품만(종합 · 커리어 · 연애는 비어 있다). */
+export const FACT_TITLES: Readonly<Record<string, string>> = { major_fortune: "14년 흐름", annual_fortune: "달마다", saju_mbti_compatibility: "궁합 점수" };
+/** 궁합 점수 표 밑에 같이 보이는 한 문장 — 없으면 합계가 항목 합과 맞지 않아 보인다. 저장된 글머리 줄에서 이 문장만 그대로 뗀다. */
+const SCORE_BASE = /기본 \d+점에 [^.]*\./;
+/** 사실 줄(draft.facts) → 표 블록. 표만 읽고(첫 표), 글머리 줄은 그리지 않는다. 「**합계**」 줄은 굵게(strong). 상품 밖이면 빈 목록. */
+export function readFacts(lines: readonly string[], productType: string): SheetBlock[] {
+  const title = FACT_TITLES[productType];
+  if (!title) return [];
+  const rows: string[][] = [];
+  for (const line of lines) {
+    const t = line.trim();
+    if (!t.startsWith("|")) { if (rows.length) break; continue; }
+    if (!/^\|\s*-{3}/.test(t)) rows.push(cells(t));
+  }
+  const [head, ...body] = rows;
+  if (!head) return [];
+  const strong = body.flatMap((r, i) => (/^\*\*.+\*\*$/.test(r[0] ?? "") ? [i] : []));
+  const notes = productType === "saju_mbti_compatibility" ? lines.flatMap(l => { const m = SCORE_BASE.exec(l); return m ? [sheetCell(m[0])] : []; }).slice(0, 1) : [];
+  return [{ key: "facts", title, table: { head: head.map(sheetCell), rows: body.map(r => r.map(c => sheetCell(c.replace(/\*\*/g, "")))), ...(strong.length ? { strong } : {}) }, items: [], notes, reasons: [] }];
 }

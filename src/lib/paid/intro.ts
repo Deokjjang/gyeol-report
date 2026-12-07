@@ -19,7 +19,8 @@ import { formatKrw, majorHalfPriceKrw, reportPriceKrw } from "@/lib/payment/repo
 import type { ReportProductType } from "@/lib/payment/reportProductTypes";
 
 export const PAID_INTRO_TIME_LINE = "책은 보통 8~11분 걸려요 · 30분 안에 못 드리면 결제는 자동으로 취소돼요";
-export const INTRO_LENS_KO: Readonly<Record<string, string>> = { measure: "내가 본 나", myeongri: "명리", ziwei: "자미두수", mbti: "MBTI" };
+/** 읽는 시선 이름(소개 「읽는 시선」 · AI 줄 · 열람 띠). P-4d(P-4e 답 2장 b): 측정 시선은 「측정」 — 결과지 행 「내가 본 나(측정)」 · 「남이 본 나」는 요소 이름으로 그대로. */
+export const INTRO_LENS_KO: Readonly<Record<string, string>> = { measure: "측정", myeongri: "명리", ziwei: "자미두수", mbti: "MBTI" };
 /** 무엇을 보는 책인지 한 줄(P-4a 답 1장 1 — 설계 · 검수 창 글). {year}는 세운 판매 연도. */
 export const INTRO_LINES: Readonly<Record<string, string>> = {
   saju_mbti_full: "여러 시선이 같이 가리키는 나와 다르게 보는 나를 읽고, 일 · 돈 · 사랑 · 관계 · 마음에서 쓰는 법까지 담았어요.",

@@ -69,13 +69,14 @@ describe("a · 주문서 「이 책의 차례」 = 대표 목차(궁합은 고�
 
 describe("b · AI 줄 「{읽는 시선}을/를 바탕으로 AI가 작성해요」", () => {
   it("6종 문장 고정 · 시선은 소개의 「읽는 시선」과 같은 값", () => {
-    const four = "내가 본 나 · 명리 · 자미두수 · MBTI를 바탕으로 AI가 작성해요";
+    // P-4d(P-4e 답 2장 b): 측정 시선 이름은 「측정」.
+    const four = "측정 · 명리 · 자미두수 · MBTI를 바탕으로 AI가 작성해요";
     expect(Object.fromEntries(Object.keys(T.products).map(p => [p, paidAiLine(p)]))).toEqual({
       saju_mbti_full: four, career_money_study: four, love_marriage_child: four, saju_mbti_compatibility: four,
-      annual_fortune: "내가 본 나 · 명리 · 자미두수를 바탕으로 AI가 작성해요", major_fortune: "명리 · 자미두수를 바탕으로 AI가 작성해요",
+      annual_fortune: "측정 · 명리 · 자미두수를 바탕으로 AI가 작성해요", major_fortune: "명리 · 자미두수를 바탕으로 AI가 작성해요",
     });
     for (const p of Object.keys(T.products)) expect(paidAiLine(p), p).toBe(`${paidIntroView(p, 2027)!.lenses.join(" · ")}${objectJosa(paidIntroView(p, 2027)!.lenses.at(-1)!)} 바탕으로 AI가 작성해요`);
-    expect(paidAiLine("saju_mbti_full", true)).toBe("내가 본 나 · 명리 · 자미두수 · MBTI를 바탕으로 AI가 작성했어요."); // 열람 뒷장(과거형)
+    expect(paidAiLine("saju_mbti_full", true)).toBe("측정 · 명리 · 자미두수 · MBTI를 바탕으로 AI가 작성했어요."); // 열람 뒷장(과거형)
     expect(paidAiLine("v5_unknown")).toBeNull();
     expect(AI_WRITTEN_RECEIPT_LINE_KO).toBe("명리 계산과 MBTI 자료를 바탕으로 AI가 작성해요"); // v5 줄은 그대로
   });
@@ -193,7 +194,10 @@ describe("궁합 결과지 「나」 · 「상대」(덕짱 12-07: 발행 때 �
       expect(they.role, spec).toBe("상대");
       expect(they.blocks.find(x => x.key === "measure"), spec).toMatchObject({ table: null, reasons: [SHEET_REASONS.measurePartner] });
       expect(they.blocks.find(x => x.key === "summary")!.table!.rows.map(r => r[0]).join(" "), spec).not.toContain("남이 본 나");
-      expect(they.blocks.find(x => x.key === "mbti")!.reasons, spec).toEqual([SHEET_REASONS.mbtiNoMeasure]);
+      // P-4d(P-4e 답 1장 1): 측정 자리 한 줄이 측정 표들을 함께 말한다 — 상대 MBTI(입력)는 있으니 빈 「MBTI」 머리는 없다. 저장된 줄에도 「남이 본 나」가 없다(sheet.ts).
+      expect(they.blocks.some(x => x.key === "mbti"), spec).toBe(false);
+      expect(they.blocks.flatMap(x => x.reasons), spec).toEqual([SHEET_REASONS.measurePartner]);
+      expect(b.sheet.slice(b.sheet.indexOf("## 2. 상대 결과지 (코드 표)")).some(l => l.startsWith("| 남이 본 나 |")), spec).toBe(false);
     }
   }, 120_000);
 });

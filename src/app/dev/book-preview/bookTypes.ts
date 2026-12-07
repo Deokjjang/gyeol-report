@@ -26,7 +26,8 @@ export type AmRow = { key: string; name: string; sub: string; ganji: string; els
 export type AmYearHead = { ganji: string; els: AmEl[]; name: string; verdict?: string; sky: string; ground: string; skyLine: string; groundLine: string; flow: number; flowWord: string };
 export type AmElement = { el: AmEl; label: string; count: number; incoming: boolean };
 export type BookPage = (
-  | { kind: "cover"; title: string; names: string; headline: string }
+  /** paid(P-4d · P-4e 답 1장 4): paid 열람 표지 — 머리말 한 단계 작게. 없으면(v4 · v5) 예전 그대로. */
+  | { kind: "cover"; title: string; names: string; headline: string; paid?: true }
   | { kind: "input"; title: string }
   | { kind: "pair"; title: string; category: string; characters: { name: string; core: string; strength: string; relationship: string }[]; directions: { title: string; effect: string; term?: string; page: number }[]; relations: string[]; image?: string; relationsPlain?: string[]; relationsSummary?: string; relationsTotal?: number }
   | { kind: "manse"; title: string; person: number }
@@ -34,7 +35,8 @@ export type BookPage = (
   /** band · lead(P-4e paid 열람만): 엔진별 장 머리의 시선 이름 띠, 1장 결론 줄. 없으면(v4 · v5) 예전 그대로. */
   | { kind: "narrative"; title: string; paragraphs: BookParagraph[]; notes: BookNote[]; band?: string; lead?: string }
   /** P-4e paid 열람: 결과지 표 쪽(발행본 결과지 줄 그대로 — components/paid/PaidResultSheet). pair: 궁합(「나」 · 「상대」). */
-  | { kind: "paidSheet"; title: string; lines: string[]; pair: boolean }
+  /** facts · product(P-4d · P-4e 답 1장 3): 사실 줄(궁합 · 세운 · 대운 표)과 상품 키 — 사람 표 뒤에 표만. */
+  | { kind: "paidSheet"; title: string; lines: string[]; pair: boolean; facts?: string[]; product?: string }
   | { kind: "contents"; title: string; entries: { title: string; targetId: string; page: number }[] }
   | { kind: "score"; versionLabel?: string; scoreVersion?: string; explanations?: string[]; title: string; total: number; band?: string; scores: { label: string; value: number; max: number; reason?: string }[]; verdict: string; notice: string; limitations: string[] }
   | { kind: "timeline"; title: string; years: BookYear[]; transitions: { date: string; exact?: string; before: string; after: string; page: number }[] }
@@ -59,8 +61,8 @@ export type BookPage = (
   | { kind: "periodCard"; unit: "달" | "해"; title: string; eyebrow: string; sub: string; ganji: string; els: AmEl[]; flow: number; flowWord: string; line: string; good?: { label: string; text: string }; caution?: string; one?: { label: string; text: string }; paragraphs: BookParagraph[]; relations: { name: string; plain: string }[]; sky: string; ground: string; past: boolean; now: boolean; star: boolean;
     /** AM2-4 1부·6부: 카드(결정론)가 맡는 사실 — 하늘·땅 쉬운 뜻 · 영역 신호 · 오행 채움 · 핵심 한 줄. */
     skyLine?: string; groundLine?: string; ups?: string[]; cautions?: string[]; fills?: string; core?: string }
-  /** aiNotice: 책 끝 AI 작성 고지(v5 최종3, v5 책만). */
-  | { kind: "back"; title: string; finalLine: string; aiNotice?: string }) & { id?: string; anchors?: string[] };
+  /** aiNotice: 책 끝 AI 작성 고지(v5 최종3, v5 책만). finalLine이 없으면(P-4d paid — 끝 문장은 앞 문맥에 기대 떼어 쓰지 않는다) 그 칸을 그리지 않는다. */
+  | { kind: "back"; title: string; finalLine?: string; aiNotice?: string }) & { id?: string; anchors?: string[] };
 export type BookData = {
   bookId: Book["id"]; title: string; names: string; people: BookPerson[];
   context: { label: string; value: string }[]; pages: BookPage[];
