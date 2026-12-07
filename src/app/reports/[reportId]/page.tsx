@@ -8,7 +8,7 @@ import { accountPublicEnabled } from "../../../lib/account/gate";
 import { createPaidReportReliabilityStore } from "../../../lib/payment/paidReportReliabilityStore";
 import { validateProductPublication } from "../../../lib/report-generation/productPublishGate";
 import { ReportGenerationStatus } from "../../../components/report/ReportGenerationStatus";
-import { readGenerationProgress, readRefundedBeforePublish } from "../../../components/report/generationProgressServer";
+import { readGenerationProgress, readRefundedBeforePublish, readWaitingSheet } from "../../../components/report/generationProgressServer";
 import type { GenerationProgress } from "../../../components/report/generationProgress";
 import { ReportStatusView } from "../../../components/report/ReportStatusView";
 import type { ReactNode } from "react";
@@ -1602,7 +1602,9 @@ export default async function ReportResultPage({
     // W3 P2: 실제 상태(Book·주문·환불·감독·저장된 장, 읽기 전용)로 문구·단계를 그리고, 화면은 결론(책·결제 취소)까지 계속 묻는다.
     const reportId = routeParams.reportId ?? "";
     const progress = state.progress ?? await readGenerationProgress(reportId, { knownStatus: state.status });
-    return <>{progress.state === "refunded" ? null : <MetaPurchaseTracker reportId={reportId} />}<ReportGenerationStatus reportId={reportId} progress={progress} /></>;
+    // P-4d 「결과지 먼저 보기」: 만드는 중인 paid-v1 책만, 주인 확인 뒤(readWaitingSheet). 공개 진행 API에는 싣지 않는다.
+    const sheet = progress.book === "paid-v1" && progress.state === "making" ? await readWaitingSheet(reportId) : null;
+    return <>{progress.state === "refunded" ? null : <MetaPurchaseTracker reportId={reportId} />}<ReportGenerationStatus reportId={reportId} progress={progress} sheet={sheet} /></>;
   }
 
   if (state.kind === "attention") {

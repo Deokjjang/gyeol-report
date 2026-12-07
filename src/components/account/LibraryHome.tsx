@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cardResult, stillMaking, type ShelfBook } from "../../lib/library/shelf";
+import { BookDoneToast, useBookLive } from "../book/BookDoneNotice";
 import { REQUEST_COPY, SUPPORT_CHAT_LABEL, SUPPORT_CHAT_URL } from "../../lib/legal/socialLinks";
 import { EVENT_TICKET_DAYS, fortuneOpenByClock } from "../../lib/ops/config";
 import { MAJOR_HALF_CTA, MAJOR_HALF_CTA_CLOSED } from "../../lib/book/product";
@@ -80,7 +81,7 @@ export function ShelfCard({ book, onChanged }: { book: ShelfBook; onChanged: () 
     : book.state === "refunded" ? "환불된 주문" : book.state === "returned" ? "이용권을 돌려드렸어요"
     : `${kst(book.publishedAt)} 발행 · ${book.openEnded ? "언제든 다시 읽을 수 있어요" : `${kst(book.expiresAt)}까지 열람`}`;
   const label = `${book.title.replace("\n", " ")}${book.displayName ? ` ${book.displayName}` : ""} ${book.state === "ready" ? "열기" : when}`;
-  const body = <>{cover}<span className={s.meta}><b>{book.title.replace("\n", " ")}</b>{book.displayName ? <span>{book.displayName}</span> : null}<span data-state={book.state}>{when}</span></span></>;
+  const live = useBookLive(stillMaking(book) ? book.reportId : null, onChanged), body = <>{cover}<span className={s.meta}><b>{book.title.replace("\n", " ")}</b>{book.displayName ? <span>{book.displayName}</span> : null}<span data-state={book.state}>{when}{live.label ? <span data-card-chapters> · {live.label}</span> : null}</span></span></>;
   // 운영 Q 2부: 처리 결과 한 줄(7일). 열린 요청이 있으면 버튼이 「접수됨」. 환불된 주문은 문의 버튼 없이 결과만(7일 뒤 서재에서 사라진다).
   // W3 P2: 결제 취소 중·이용권 반환 카드도 이미 결론이 난 책이라 문의 버튼이 없다.
   const result = cardResult(book), open = book.request?.status === "open", concluded = book.state === "refunded" || book.state === "refunding" || book.state === "returned";
@@ -95,6 +96,7 @@ export function ShelfCard({ book, onChanged }: { book: ShelfBook; onChanged: () 
     </div>
     {/* 접수 직후: 서재를 다시 읽어 문의 창이 닫혀도 접수 안내 한 줄은 이 카드에 남긴다(새로 고치기 전까지). */}
     {sent && open ? <p className={s.result} role="status" data-request-accepted>{REQUEST_COPY.accepted}</p> : null}
+    {live.done ? <BookDoneToast reportId={book.reportId} onClose={live.dismiss} /> : null}
     {result ? <p className={s.result} data-card-result={result.kind}>{result.text}{result.channel ? <a href={SUPPORT_CHAT_URL} target="_blank" rel="noopener noreferrer">{SUPPORT_CHAT_LABEL} ↗</a> : null}</p> : null}
     {ask && !open && !concluded ? <OrderRequestForm orderCode={book.orderCode ?? undefined} reportId={book.orderCode ? undefined : book.reportId} ticketBook={!book.orderCode}
       making={stillMaking(book)} startOpen onClose={() => setAsk(false)} onSubmitted={() => { setSent(true); onChanged(); }} /> : null}

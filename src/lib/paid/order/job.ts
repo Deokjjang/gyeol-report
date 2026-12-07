@@ -5,36 +5,17 @@
  * - 같은 고객 이전 책(v5 원장)은 보지 않는다(paid는 원장이 따로 없다).
  * - 운영 알림(답 2장): 정산 뒤 처리 봇으로 — 기계로 뺀 문장 · 이어 쓰기(발행 때), 입력 검사 걸림(결론 때). 시험 주입(opts.ops)이면 opts.notify만.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ReliabilityResult } from "@/lib/payment/paidReportReliabilityStore";
 import { runQueueJob, type PaidJobOpts, type PaidQueueJob } from "@/lib/ops/generation/paidJob";
 import type { BuildFn } from "@/lib/ops/generation/supervisor";
-import { loadMeasureSnapshot } from "../measure/store";
-import type { SnapshotRecord } from "../measure/snapshot";
 import { buildPaidV1Snapshot } from "../publish";
 import { paidAlertsAfter } from "./alerts";
 import type { PaidV1Input } from "./input";
-import { inviteCall } from "./invite";
+import { loadPaidV1Records } from "./records";
 
 export type PaidV1JobOpts = PaidJobOpts & { readonly notify?: (text: string) => Promise<unknown>; readonly codeSha?: string | null };
-type Db = Pick<SupabaseClient, "from" | "rpc">;
-
-/** 주문의 측정 스냅샷(받는 사람 · 궁합 상대)을 읽는다. 실패 코드는 빌더가 그대로 사유로 남긴다(UNAVAILABLE로 끝나면 연결 실패 — 2분 뒤 2차). */
-export async function loadPaidV1Records(db: Db | null, input: PaidV1Input, orderId: string): Promise<{ self: SnapshotRecord | null; partner: SnapshotRecord | null; loadError: string | null }> {
-  const fail = (loadError: string, self: SnapshotRecord | null = null) => ({ self, partner: null, loadError });
-  if (!db) return fail("MEASURE_UNAVAILABLE");
-  const s = await loadMeasureSnapshot(db, { snapshotId: input.measure.snapshotId, userId: input.buyerId });
-  if (!s.ok) return fail(s.code);
-  if (s.record.data.schema !== input.measure.schema) return fail("MEASURE_SCHEMA");
-  if (!input.partner) return { self: s.record, partner: null, loadError: null };
-  const g = await inviteCall(db, "get", { inviteId: input.partner.inviteId });
-  if (g === "error") return fail("INVITE_UNAVAILABLE", s.record);
-  if (g.ok !== true || g.status !== "used" || g.usedOrderId !== orderId || g.inviterId !== input.buyerId || g.snapshotId !== input.partner.snapshotId || typeof g.inviteeId !== "string") return fail("INVITE_INVALID", s.record);
-  const p = await loadMeasureSnapshot(db, { snapshotId: input.partner.snapshotId, userId: g.inviteeId });
-  if (!p.ok) return fail(`PARTNER_${p.code}`, s.record);
-  if (p.record.data.schema !== input.partner.schema) return fail("PARTNER_MEASURE_SCHEMA", s.record);
-  return { self: s.record, partner: p.record, loadError: null };
-}
+/** P-4d: 측정 읽기(loadPaidV1Records)는 records.ts로 옮겼다(셈 그대로 — 대기 화면 결과지 먼저 보기가 작업 모듈을 끌어오지 않게). 부르던 곳은 그대로. */
+export { loadPaidV1Records } from "./records";
 
 const productOf = (p: unknown) => { const k = (p as { productKey?: unknown } | null)?.productKey; return typeof k === "string" ? k : null; };
 

@@ -1,5 +1,6 @@
 import "server-only";
-import { describeProgress, type BookFacts, type GenerationChapters, type GenerationProgress } from "./generationProgress";
+import { describeProgress, type BookFacts, type GenerationBook, type GenerationChapters, type GenerationProgress } from "./generationProgress";
+import type { PaidSheetPreview } from "../../lib/paid/order/sheetPreview";
 
 /** 결제·이용권 Book 주소 형식(report_ + 영숫자). 다른 값은 저장소를 읽지 않는다. */
 export const PROGRESS_REPORT_ID = /^report_[a-z0-9]{13,64}$/;
@@ -38,7 +39,12 @@ async function readBookRow(reportId: string, rows: RowReader, now: number): Prom
   return book ? { status: str(book.status), orderId: str(book.order_id), redemptionId: str(book.ticket_redemption_id), expired: passed(book.expires_at, now),
     failures: Number(gen?.failures) || 0, phase: str(gen?.phase) } : null;
 }
-/** ② 결제 책 = 주문(paid_at·status)·환불(state), 이용권 책 = 접수(policy_at·state·주인). */
+/** P-4d: 결제 책의 주문 묶음 판(report_input_snapshots.payload_json.bookGeneration.version). 묶음을 못 읽으면 v5(문구 · 단계가 예전 그대로). 묶음 내용은 밖으로 내지 않는다. */
+const bookOf = (row: Record<string, unknown> | null): GenerationBook => {
+  const p = row?.payload_json, g = p && typeof p === "object" ? (p as { bookGeneration?: { version?: unknown } }).bookGeneration : undefined;
+  return g?.version === "paid-v1" ? "paid-v1" : "v5";
+};
+/** ② 결제 책 = 주문(paid_at·status)·환불(state)·묶음 판, 이용권 책 = 접수(policy_at·state·주인). */
 async function readOrigin(book: BookRow, rows: RowReader): Promise<ServerBookFacts | null> {
   const base = { bookStatus: book.status, expired: book.expired, failures: book.failures, phase: book.phase };
   if (book.redemptionId) {
@@ -47,8 +53,9 @@ async function readOrigin(book: BookRow, rows: RowReader): Promise<ServerBookFac
       redemptionId: book.redemptionId, ownerId: str(r?.user_id) };
   }
   if (!book.orderId) return null;
-  const [order, refund] = await Promise.all([rows("payment_orders", "status,paid_at", ["payment_order_id", book.orderId]), rows("order_refunds", "state", ["payment_order_id", book.orderId])]);
-  return { ...base, origin: "paid", startedAt: iso(order?.paid_at), paymentStatus: str(order?.status), refundState: str(refund?.state), ticketState: null, redemptionId: null, ownerId: null };
+  const [order, refund, input] = await Promise.all([rows("payment_orders", "status,paid_at", ["payment_order_id", book.orderId]), rows("order_refunds", "state", ["payment_order_id", book.orderId]),
+    rows("report_input_snapshots", "payload_json", ["order_id", book.orderId]).catch(() => null)]);
+  return { ...base, origin: "paid", startedAt: iso(order?.paid_at), paymentStatus: str(order?.status), refundState: str(refund?.state), ticketState: null, redemptionId: null, ownerId: null, book: bookOf(input) };
 }
 /** 이 Book의 결론에 필요한 사실(W3 P2). Book 행이 없으면 null, 읽기 실패는 예외. */
 export async function readBookFacts(reportId: string, rows: RowReader, now = Date.now()): Promise<ServerBookFacts | null> {
@@ -103,4 +110,25 @@ export async function readGenerationProgress(reportId: string, opts: { readonly 
     if (!viewer || viewer !== facts.ownerId) return describeProgress({ facts: null, now });
   }
   return describeProgress({ facts, chapters, now });
+}
+
+/** 결과지 먼저 보기 주입(시험): 주인 확인 · DB · 시계. 운영은 비워 둔다. */
+export type WaitingSheetDeps = { readonly rows?: RowReader; readonly owner?: (reportId: string) => Promise<boolean>; readonly db?: Parameters<typeof import("../../lib/paid/order/sheetPreview").paidSheetPreview>[0]; readonly now?: () => number };
+/**
+ * P-4d 「결과지 먼저 보기」(P3-8 답 5 · P-4e 답 3장): 만드는 중인 paid-v1 결제 책의 결과지 줄 · 사실 줄. 대기 화면을 그리는 서버(페이지)만 부른다 — 공개 진행 API에는 싣지 않는다.
+ * - 주인 확인을 먼저 한다(「1장 먼저 읽기」와 같은 확인: 구매 회원 · 구매 확인 쿠키 → am_writer_progress owner). 주인이 아니면 주문 입력 · 측정을 읽지 않는다.
+ * - 읽는 것: Book 행(주문 id · 상태)뿐 → 주인 확인 → 주문 묶음 · 측정(paidSheetPreview — 워커와 같은 셈, 기준일 evaluatedAt).
+ * - 발행됐거나 · 열람 끝 · 이용권 책 · 못 읽음 · 측정을 못 읽음 · 입력 기한 지남 · 상대 초대 확인 전이면 null(표 없이 기다림만). 예외를 밖으로 내지 않는다.
+ */
+export async function readWaitingSheet(reportId: string, deps: WaitingSheetDeps = {}): Promise<PaidSheetPreview | null> {
+  if (!PROGRESS_REPORT_ID.test(reportId)) return null;
+  try {
+    const now = deps.now?.() ?? Date.now();
+    const book = await readBookRow(reportId, deps.rows ?? await serviceRows(), now);
+    if (!book?.orderId || book.redemptionId || book.expired || book.status === "COMPLETED" || book.status === "EXPIRED") return null;
+    const owner = deps.owner ?? (async (id: string) => (await import("../../lib/book/ownerAccess")).ownsMakingPaidBook(id));
+    if (!(await owner(reportId))) return null;
+    const { paidSheetPreview } = await import("../../lib/paid/order/sheetPreview");
+    return await paidSheetPreview(deps.db !== undefined ? deps.db : (await import("../../lib/ops/store")).createOpsStores().db, book.orderId, now);
+  } catch { return null; }
 }

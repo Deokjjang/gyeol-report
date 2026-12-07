@@ -66,3 +66,16 @@ export async function purchaserOf(reportId: string): Promise<{ readonly userId: 
     return { userId: member?.id ?? null, claimHash: secret && /^[a-f0-9]{64}$/.test(secret) ? claimHash(secret) : null };
   } catch { return { userId: null, claimHash: null }; }
 }
+
+/**
+ * P-4d 「결과지 먼저 보기」: 만드는 중인 결제 책의 주인인가. 「1장 먼저 읽기」(api/reports/[id]/preview)와 같은 확인 —
+ * 확인된 회원 id · 구매 확인 쿠키 해시(purchaserOf)를 구매 묶음과 맞댄다(am_writer_progress owner). 둘 다 없거나 못 읽으면 false.
+ */
+export async function ownsMakingPaidBook(reportId: string): Promise<boolean> {
+  const who = await purchaserOf(reportId);
+  if (!who.userId && !who.claimHash) return false;
+  try {
+    const p = await (await import("../ops/store")).createOpsStores().progress.call("read", { reportId, ...who });
+    return p.ok === true && p.owner === true;
+  } catch { return false; }
+}

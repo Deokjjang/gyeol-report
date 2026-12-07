@@ -13,6 +13,7 @@ import { GiftEventCountdown } from "../growth/GiftEventCountdown";
 import { EventPopupHost } from "../event/EventPopup";
 import { FORTUNE_REOPEN_LINE } from "../../lib/ops/config";
 import { useSalesPaused } from "./useSalesPaused";
+import { ShelfDoneWatch } from "./BookDoneNotice";
 
 export function BookShelf({ inputPath, year, authEnabled = false, closed = [] }: { inputPath: string; year: number; authEnabled?: boolean; closed?: readonly string[] }) {
   const [current, setCurrent] = useState(0);
@@ -45,6 +46,7 @@ export function BookShelf({ inputPath, year, authEnabled = false, closed = [] }:
     {paused ? <p className={s.salesPausedLine} role="status" data-sales-paused>{paused}</p> : null}
     <GiftEventCountdown signupStrip={authEnabled && inputPath !== "/dev/book-flow/input"} />
     {inputPath === "/dev/book-flow/input" ? null : <EventPopupHost />}
+    <ShelfDoneWatch />
     <section className={s.home} aria-label="여섯 권의 책 고르기" tabIndex={0}
       onKeyDown={e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); select(current + (e.key === "ArrowRight" ? 1 : -1)); } }}
       onPointerEnter={e => { if (e.pointerType === "mouse" && matchMedia("(hover: hover) and (pointer: fine)").matches) { hovering.current = true; refresh.current(); } }} onPointerLeave={e => { hovering.current = false; if (e.pointerType === "mouse") { gesture.current = null; dragged.current = true; } refresh.current(); }}

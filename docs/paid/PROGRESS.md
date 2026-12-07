@@ -317,9 +317,27 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 - 시험: p4e 19 · p4eCheckout 6 · p4eReader 10 · p3Read 5 · paid 47파일 539/539 · 열람 · 서재 · 공유 12파일 214/214 · v5 입력 · 결제 17파일 254 중 247(실패 7 = 기준선) · 전체 실패 = 오늘 날짜의 깨끗한 HEAD와 같은 18건(신규 0) · tsc 0 · lint 0 · typecheck:all 25(기준선).
 - 보고 `~/Desktop/gyeol-review/paid-01/P-4e.md` · 캡처 `~/Desktop/gyeol-review/paid-01/P-4e/`.
 
+### 2026-12-07 P-4e 답 → 1 · 2장 · P-4d(대기 · 서재, 호출 0) → 「P-4d」에서 멈춤
+- 답(`~/Desktop/gyeol-review/paid-01/P-4e-answer.md`): P-4e PASS · 까닭 줄 원인 하나에 한 줄(만든 때 기준) · `sheet.ts` 원천 고침 · 사실 줄은 표만 · 표지 머리말 한 단계 작게 · 뒷장 마지막 문장 뺌 · 시선 이름 「측정」 · 「·」 줄 머리 막기 · P-6 전 볼 것 셋 · 다음 P-4d. 덕짱 12-07: 결과지 먼저 보기의 「측정 만료」 = 읽기 실패 + 주문 입력 기한(새 기한 규칙 없음 — 측정 기록에는 기한 칸이 없다).
+- 1장: 까닭 줄 `sheetView.ts SHEET_REASONS`(상대 측정 없음은 측정 자리 한 줄 「상대는 측정하지 않아 측정 표들은 비워 두었어요.」 · 빈 「MBTI」 머리 없음 · 친구 0 「책을 만들 때 친구 답이 없어 남이 본 나 칸은 비워 두었어요.」). `sheet.ts` 102행 측정 없는 사람은 「남이 본 나」 줄 없음 · 「친구 답 없음」 · 「친구 {n}명 · 면마다 답이 5개가 안 돼 비교하지 않음」, 자미 칸 「태어난 시간을 몰라 비움」(작가 입력 아님 — 지침 v13~v16 해시 시험 그대로 통과). 사실 줄 `readFacts`: 대운 「14년 흐름」 · 세운 「달마다」 · 궁합 「궁합 점수」 표만(글머리 줄은 안 그림, 궁합 「기본 40점에 …」 한 문장만 표 밑). 표지 머리말 아이폰 24px · 데스크톱 26px.
+- 2장: a paid 뒷장 마지막 문장 칸 없음(제목 → 문의 → AI 줄 → 판 표시 → END OF BOOK, v5 그대로). b `INTRO_LENS_KO.measure = "측정"`(띠 · AI 줄 · 소개 시선, 결과지 행 이름 그대로). c `keepDot`(「 ·」 → 줄이 안 바뀌는 칸 + 「·」) — 장 제목 · 표지 머리말 · 결과지 칸, 표시만. d 아래 「P-6 전 볼 것」.
+- P-4d 대기: `readGenerationProgress`가 `book`(v5 | paid-v1, 주문 묶음 `bookGeneration.version`)을 싣는다. paid 문구 = P3-8 답 6 그대로(`PAID_WAITING_COPY` · 12분 `PAID_DELAY_NOTICE_MS` · 20분 `PAID_APOLOGY_NOTICE_MS` · 2차이고 저장된 장이 있으면 「쓰던 장 다음부터 이어 쓰고 있어요.」를 본문 앞에). paid 0장 단계 「책 쓰기」. v5 그대로.
+- 결과지 먼저 보기: `lib/paid/order/sheetPreview.ts paidSheetPreview`(주문 id → 결과지 줄 · 사실 줄, 기준일 evaluatedAt — 워커와 같은 셈). 페이지 서버 렌더에서만 `readWaitingSheet` → 주인 확인 `ownsMakingPaidBook`(「1장 먼저 읽기」와 같은 확인) 뒤에 읽는다. 공개 진행 API에는 싣지 않음. 측정 못 읽음 · 입력 기한 지남 · 상대 초대 확인 전이면 기다림만. 화면 `WaitingSheet`가 `<PaidResultSheet>`를 다시 씀. 열람 입구 경계(readPathProtection) 때문에 `writerKnowledge` → `writer/knowledge.ts` · `loadPaidV1Records` → `order/records.ts`로 같은 글 그대로 옮김(원래 자리에서 다시 내보냄).
+- 서재 · 진열대: 서재 카드 「만드는 중 · n/{장 수}장」(`BookDoneNotice.tsx useBookLive` — paid만 계속 묻고 v5는 한 번 묻고 멈춤). 완성 알림 「책이 다 됐어요 · 펼치기」는 서재 · 진열대가 열려 있을 때만(진열대는 이 기기에서 대기 화면을 연 책만, 40분). 푸시 · 카톡 · 메일 없음. `LibraryHome.tsx` 3줄(mirror/02와 같은 줄 0).
+- e2e(호출 0): `NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/p4d-waiting.ts`(로컬 Supabase · 개발 서버 3230 · 대역 작가 · `paid_at` 앞당겨 시계 주입) — 0장 → 4/11장 → 12분 → 이어 쓰기 8/11장 → 20분 → 완성(대기 화면이 스스로 책으로) · 서재 · 진열대 알림 · 환불 0 · 결론 0. 뒷장 서재 저장 단추는 paid-v1(로그인 구매 = 늘 주인 책)에서 그려지지 않음(덕짱 질문).
+- 다시 검사(33권): 후보 1,195 → 1,195(모든 칸 같음).
+- 시험: p4d 24 · p4e 19 · 지침 해시(p37a · p37b · p37c · p38) 51 · paid 48파일 563/563 · 진행 · 대기 20 · 열람 입구 경계 28 · 열람 · 서재 · 공유 12파일 214/214 · v5 입력 · 결제 17파일 254 중 247(실패 7 = 기준선) · 전체 실패 18건 = 기준선(신규 0) · tsc 0 · lint 0 · typecheck:all 25(기준선 — 진행 꼴 `book` 때문에 시험 고정값 3곳에 `book: "v5"`).
+- 보고 `~/Desktop/gyeol-review/paid-01/P-4d.md` · 캡처 `~/Desktop/gyeol-review/paid-01/P-4d/`(waiting · before · after).
+
+## P-6 전 볼 것 (P-4e 답 2장 d)
+- ① 날짜에 걸린 시험 18건(tossConfirm 2 · chapterTitles 1 · accountOps 2 · freeBookFlow 1 · w3Safety 6 · eventTickets 6 등, v5 판매 닫힘(덕짱 12-03) 뒤 낡은 기대): master에 올리기 전에 시계를 고정해 0으로 만든다.
+- ② 세운 끝 문장의 시제: c3 세운(옛 지침 원고)의 「2027년은 … 해였어요」는 앞으로 올 해를 지난 일로 썼다. v16 세운에도 같은 꼴이 있는지 후보 검사로 본다.
+- ③ 주문서 법적 줄(환불 · AI 고지 · 동의)을 니다체로 할지는 P-5에서 본다(덕짱 12-03).
+
 ## 남은 것
 - **유료 완성 순서: `~/Desktop/gyeol-review/paid-01/PAID-PLAN.md`**(P-1 본문 마감 → P-2 남은 경우 → P-3 저장 · 발행 → P-4 화면 · U1 → P-5 약관 → P-6 서비스 상태 시험 → U2 → P-7 출시). 다음 단계는 이 표를 따른다.
-- **P-4e 답 기다림(P-4):** `~/Desktop/gyeol-review/paid-01/P-4e.md` — 까닭 줄 글 · 상대 측정 없음의 「남이 본 나」 줄(resultSheet) · 결과지 쪽 사실 줄 · 다음 P-4d(대기).
+- **P-4d 답 기다림(P-4):** `~/Desktop/gyeol-review/paid-01/P-4d.md` — 뒷장 서재 자리 · 대운 시간 모름 전환 달 한 줄 · 세운 「달마다」 아이폰 꼴 · 완성 알림 자리. 다음 차례(P-4c 답): U1 → P-4f → P-4g.
+- (끝) P-4e 답: 위 「2026-12-07 P-4e 답 → 1 · 2장 · P-4d」.
 - (끝) P-4c 답: 위 「2026-12-07 P-4c 답 → P-4e」.
 - (끝) P-4b 답: 위 「2026-12-04 P-4b 답 → P-4c」.
 - (끝) P-4a 답: 위 「2026-12-04 P-4a 답 → 2장 a~f · P-4b」.
@@ -397,3 +415,4 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
 | P-4 P-4b (카드 한도 · C39 소제목 · 열람 균형 · 소개 · 입력 칸 ①~⑤) | $0 (호출 0) | $15.6112 | — |
 | P-4 P-4c (얇은 장 2장 · 만 19세 A 기준 · 음력 칸 · 사전 확인 달력 · 화면 자리) | $0 (호출 0) | $15.6112 | — |
 | P-4 P-4e (주문서 a~g · 열람 · 결과지 표) | $0 (호출 0) | $15.6112 | — |
+| P-4 P-4d (까닭 줄 · 사실 표 · 뒷장 · 「측정」 · 대기 · 결과지 먼저 보기 · 서재 알림) | $0 (호출 0) | $15.6112 | — |

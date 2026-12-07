@@ -65,6 +65,9 @@ export const CONCLUSION_DEADLINE_MS = 30 * 60_000;
 export const DELAY_NOTICE_MS = 5 * 60_000;
 /** 대기 화면: 시작 뒤 이만큼 지나면 「기다리게 해서 죄송해요」 + 카카오톡 문의. */
 export const APOLOGY_NOTICE_MS = 15 * 60_000;
+/** P-4d(P3-8 답 6): paid-v1 책은 정상도 8~11분이라 늦음 안내 12분 · 사과 20분(30분 결론은 위 값 그대로). */
+export const PAID_DELAY_NOTICE_MS = 12 * 60_000;
+export const PAID_APOLOGY_NOTICE_MS = 20 * 60_000;
 
 /**
  * HOTFIX-W1 3부 4: AUTO_REFUND_HOURS(1~72시간, 기본 6시간). W3 P2부터 고객 주문의 결론은 위 30분(CONCLUSION_DEADLINE_MS)이고,

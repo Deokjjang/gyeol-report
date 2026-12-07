@@ -37,7 +37,7 @@ describe("실제 표 읽기(PGlite)", () => {
     const paidAt = (await h.db.query<{ paid_at: Date }>("select paid_at from payment_orders where payment_order_id='po_conclusion_1'")).rows[0].paid_at;
     expect(facts?.startedAt).toBe(new Date(paidAt).toISOString());
     const first = await readGenerationProgress(reportId, { deps });
-    expect(first).toEqual({ state: "making", stage: "writing", origin: "paid", attempt: 1, chapters: { done: 3, total: 13, firstReady: true }, serverNow: new Date(NOW).toISOString(), startedAt: facts?.startedAt });
+    expect(first).toEqual({ state: "making", stage: "writing", origin: "paid", attempt: 1, chapters: { done: 3, total: 13, firstReady: true }, book: "v5", serverNow: new Date(NOW).toISOString(), startedAt: facts?.startedAt });
     expect(progressCalls.at(-1)).toEqual({ reportId }); // 결제 책은 주소로 장 진행률을 읽는다
     expect(JSON.stringify(first)).not.toMatch(/po_conclusion|1290|amount|paymentKey|title/);
 
@@ -91,6 +91,7 @@ describe("실제 표 읽기(PGlite)", () => {
   it("공개 진행 주소는 상태·단계·시각만, 캐시 없이 돌려준다", async () => {
     const res = await GET(new Request("http://localhost/api/reports/x/progress") as never, { params: Promise.resolve({ reportId: "not-a-report" }) });
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(Object.keys(await res.json()).sort()).toEqual(["attempt", "chapters", "origin", "serverNow", "stage", "startedAt", "state"]);
+    // P-4d: 책 판(v5 | paid-v1)이 붙는다 — 문구 · 단계 · 서재 카드 장 수만 가른다(주문 묶음 내용은 내지 않는다).
+    expect(Object.keys(await res.json()).sort()).toEqual(["attempt", "book", "chapters", "origin", "serverNow", "stage", "startedAt", "state"]);
   });
 });

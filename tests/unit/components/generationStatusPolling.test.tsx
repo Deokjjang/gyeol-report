@@ -18,7 +18,7 @@ import { AutoOpen, AUTO_OPEN_MS } from "../../../src/components/ops/OrderParts";
 const ID = "report_0123456789abcdef0123456789abcdef";
 const T = "2026-11-14T03:00:00.000Z", at = (min: number) => new Date(Date.parse(T) + min * 60_000).toISOString();
 /** 서버 응답 한 개(기본: 결제 책 1차, 방금 시작). */
-const P = (o: Partial<GenerationProgress> = {}): GenerationProgress => ({ state: "making", stage: "compute", origin: "paid", attempt: 1, chapters: null, serverNow: T, startedAt: T, ...o });
+const P = (o: Partial<GenerationProgress> = {}): GenerationProgress => ({ state: "making", stage: "compute", origin: "paid", attempt: 1, chapters: null, book: "v5", serverNow: T, startedAt: T, ...o });
 let doc: EventTarget & { visibilityState: string }, win: EventTarget, reload: ReturnType<typeof vi.fn>, fetchMock: ReturnType<typeof vi.fn>;
 const answer = (body: unknown, ok = true) => fetchMock.mockResolvedValueOnce({ ok, json: async () => body });
 const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };

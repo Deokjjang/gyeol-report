@@ -188,7 +188,7 @@ describe("status refresh lifecycle", () => {
     vi.useFakeTimers();
     const document = { visibilityState: "visible" };
     vi.stubGlobal("document", document);
-    renderToStaticMarkup(<ReportGenerationStatus progress={{ state, stage: "compute", origin: "paid", attempt: 1, chapters: null, serverNow: "2026-11-14T03:00:00Z", startedAt: null }} />);
+    renderToStaticMarkup(<ReportGenerationStatus progress={{ state, stage: "compute", origin: "paid", attempt: 1, chapters: null, book: "v5", serverNow: "2026-11-14T03:00:00Z", startedAt: null }} />);
     const cleanup = mocks.effects[0]();
     vi.advanceTimersByTime(9999); expect(mocks.refresh).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1); expect(mocks.refresh).toHaveBeenCalledTimes(1);
@@ -207,7 +207,7 @@ describe("status refresh lifecycle", () => {
     vi.useFakeTimers();
     for (const state of ["refunded", "returned"] as const) {
       mocks.effects = [];
-      renderToStaticMarkup(<ReportGenerationStatus reportId="report_0123456789abcdef0123456789abcdef" progress={{ state, stage: "compute", origin: "paid", attempt: 1, chapters: null, serverNow: "2026-11-14T03:00:00Z", startedAt: null }} />);
+      renderToStaticMarkup(<ReportGenerationStatus reportId="report_0123456789abcdef0123456789abcdef" progress={{ state, stage: "compute", origin: "paid", attempt: 1, chapters: null, book: "v5", serverNow: "2026-11-14T03:00:00Z", startedAt: null }} />);
       mocks.effects[0](); mocks.effects[2]();
       expect(vi.getTimerCount()).toBe(0);
     }

@@ -90,7 +90,7 @@ describe("결론 상태(실제 표 값)", () => {
   });
   it("응답 모양: 1차/2차(failures) · 서버 시각 · 시작 시각, 주문 정보 없음", () => {
     const p = describeProgress({ facts: paid({ failures: 1 }), chapters: { done: 2, total: 13, firstReady: true }, now: Date.parse("2026-11-14T03:07:00Z") });
-    expect(p).toEqual({ state: "making", stage: "writing", origin: "paid", attempt: 2, chapters: { done: 2, total: 13, firstReady: true }, serverNow: "2026-11-14T03:07:00.000Z", startedAt: "2026-11-14T03:00:00.000Z" });
+    expect(p).toEqual({ state: "making", stage: "writing", origin: "paid", attempt: 2, chapters: { done: 2, total: 13, firstReady: true }, book: "v5", serverNow: "2026-11-14T03:07:00.000Z", startedAt: "2026-11-14T03:00:00.000Z" }); // P-4d: 책 판(묶음을 못 읽으면 v5)
     expect(describeProgress({ facts: paid(), now: 0 }).attempt).toBe(1);
     expect(elapsedMs(p)).toBe(7 * MIN);
     expect(elapsedMs(p, 30_000)).toBe(7 * MIN + 30_000); // 받은 뒤 화면에서 흐른 시간만 더한다

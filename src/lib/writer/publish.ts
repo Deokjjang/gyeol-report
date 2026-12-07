@@ -8,11 +8,8 @@
  */
 import { thinSections } from "./safety/orphan";
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { BookPerson } from "@/app/dev/book-preview/bookTypes";
-import { buildBrief, loadKnowledge, type Knowledge } from "@/lib/brief";
-import { DEFAULT_KNOWLEDGE_ROOT } from "@/lib/brief/knowledge";
+import { buildBrief, type Knowledge } from "@/lib/brief";
 import { stableStringify } from "@/lib/brief/seed";
 import type { Brief } from "@/lib/brief/schema";
 import { generateV4ShadowReport } from "@/lib/interpretation-v4/runtimeShadow";
@@ -32,6 +29,7 @@ import type { ReportInputPayload } from "@/lib/report-generation/reportInputType
 import { withV5NatalRows } from "@/lib/report-tables/v5NatalRows";
 import { analyzeChartDetections } from "@/lib/saju/detections";
 import { assembleV5Book, createV5Snapshot, payloadToBriefInput, type WriterMeta } from "./book";
+import { writerKnowledge } from "./knowledge";
 import { buildWriterPrompt, personProfileOf, renderMarkTableFor, renderWriterBrief, WRITER_PROMPT_VERSION, type WriterChapter } from "./prompt";
 import { materialTable } from "./prompt/materials";
 import { completeText, runWriter, WRITER_TIME_BUDGET_MS, type ChapterSink, type WriterOptions, type WriterRun } from "./runner";
@@ -66,16 +64,8 @@ import type { PriorBooks } from "./prior";
 import { buildChunkedSnapshot } from "./chunked/publish";
 import { writerModeOf } from "./mode";
 
-let knowledgeCache: { k: Knowledge; version: string } | null = null;
-/** 지식 DB와 그 내용 해시(Book 메타데이터의 지식 버전). ZW-1: ziwei/(자미 단독 상품 DB)는 4종 · 세운 · 대운이 읽지 않으므로 세지 않는다(legacy와 같음). */
-export function writerKnowledge(root = DEFAULT_KNOWLEDGE_ROOT): { k: Knowledge; version: string } {
-  if (knowledgeCache) return knowledgeCache;
-  const h = createHash("sha256");
-  const walk = (dir: string) => { for (const f of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) { const p = join(dir, f.name); if (f.isDirectory()) { if (f.name !== "legacy" && f.name !== "ziwei") walk(p); } else if (f.name.endsWith(".json")) h.update(f.name).update(readFileSync(p)); } };
-  walk(root);
-  knowledgeCache = { k: loadKnowledge(root), version: `knowledge-v5:${h.digest("hex").slice(0, 12)}` };
-  return knowledgeCache;
-}
+// P-4d: 지식 DB · 해시(writerKnowledge)는 writer/knowledge.ts로 옮겼다(셈 그대로). 이 모듈을 부르던 곳은 그대로 쓴다.
+export { writerKnowledge } from "./knowledge";
 
 export const briefHash = (b: Brief) => createHash("sha256").update(stableStringify(b)).digest("hex").slice(0, 16);
 /** KST 기준 날짜(YYYY-MM-DD). */
