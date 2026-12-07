@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { paidIntroView } from "../../lib/paid/intro";
+import { paidIntroView, paidReceiptToc } from "../../lib/paid/intro";
 import s from "../../app/dev/book-preview/book.module.css";
 import p from "./paidIntro.module.css";
 
@@ -28,4 +28,14 @@ export function PaidIntro({ productKey, title, year, gate }: { productKey: strin
 /** 입력 칸 바로 위의 제목(paid 0단계 — 소개 아래). */
 export function PaidSubjectHeading() {
   return <h2 className={p.subject}>이 책의 주인공</h2>;
+}
+/**
+ * P-4e(P-4c 답 2장 a): 주문서 「이 책의 차례」(paid) — v5 장 제목(BOOK_CHAPTER_TITLES) 대신 소개와 같은 대표 목차. 궁합은 고른 관계의 목차, 세운은 고른 해.
+ * 접힘 · 자리는 v5 목록(BookChapterList)과 같다. 대표 목차라 장 수는 적지 않고, 소개와 같은 안내 줄을 단다.
+ */
+export function PaidReceiptToc({ productKey, year, relation }: { productKey: string; year: number; relation?: string }) {
+  const v = paidReceiptToc(productKey, year, relation);
+  if (!v) return null;
+  return <details className={`${s.receiptNote} ${s.receiptChapters}`} data-book-chapters data-paid-toc={relation ?? productKey}><summary>이 책의 차례</summary><ol>{v.toc.map((t, i) => <li key={i}>{t}</li>)}</ol>
+    {v.note ? <p data-paid-toc-note>{v.note}</p> : null}</details>;
 }

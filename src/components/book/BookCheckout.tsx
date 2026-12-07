@@ -1,6 +1,7 @@
 "use client";
 import { PAID_SCREEN_COPY, type PaidCheckout } from "../../lib/paid/order/screen";
-import { PAID_INTRO_TIME_LINE } from "../../lib/paid/intro";
+import { PAID_INTRO_TIME_LINE, paidAiLine } from "../../lib/paid/intro";
+import { PaidReceiptToc } from "./PaidIntro";
 import { useEffect, useRef, useState } from "react";
 import { getReportProduct } from "../../lib/payment/reportProductCatalog";
 import { CHECKOUT_CONSENT_UI_VERSION, createCheckoutConsentAssertion, getCheckoutAgeGateStatus, MEMBER_SIGNUP_CONSENT_TEXT, type CheckoutConsentUiClaim, type CheckoutLegalConfirmations } from "../../lib/payment/checkoutConsent";
@@ -27,7 +28,7 @@ import { checkoutReturnKey, useTicketPublication } from "./useTicketPublication"
 import { recordBookReturn } from "../../lib/tickets/shopClient";
 import { receiptMethodKey } from "../../lib/tickets/shopContract";
 import { PROFILE_REQUIRED_MESSAGE } from "../../lib/account/contact";
-import { EVENT_TICKET_DAYS, kstMonthDayLabel, ticketProductAllowed } from "../../lib/ops/config";
+import { annualProductYear, EVENT_TICKET_DAYS, kstMonthDayLabel, ticketProductAllowed } from "../../lib/ops/config";
 import type { SupportedEasyPay } from "../../lib/payment/tossClientCheckoutTypes";
 import { webEvent } from "../../lib/analytics/web";
 
@@ -272,18 +273,18 @@ function BookCheckoutReceipt({ payload, now, internal, onPublishing, onError, se
     {ticketPending && publication.retryable ? <button disabled={!ready || publication.submitting || accountChanged} onClick={() => void publication.submit(payload, effective, accountScope.current || undefined, consentUi)}>같은 발행 요청 다시 확인</button> : null}
     {!internal && publication.completedUrl ? <a href={publication.completedUrl}>책 보러 가기</a> : null}
     {internal?<CouponChooser productType={payload.productKey} disabled={busy||method==="ticket"||couponOrder!==null} ticketSelected={method==="ticket"} member={session.status==="member"} onChange={setCoupon} />:null}
-    {loginFirst ? <p className={s.receiptNote} data-login-first>결제는 로그인한 뒤에 할 수 있어요. 결제하기를 누르면 카카오·Google 로그인으로 이어지고, 입력한 내용은 그대로 남아요.</p> : <fieldset className={s.consents}><legend className={s.srOnly}>구매 동의</legend><label className={s.allConsent}><input ref={allRef} type="checkbox" checked={all} disabled={!allowed || busy} onChange={e => { check(items, e.target.checked); if (paid) setAdult19(e.target.checked); }} />전체 동의</label>
+    {loginFirst ? <p className={s.receiptNote} data-login-first>결제는 로그인한 뒤에 할 수 있어요. 결제하기를 누르면 카카오·Google 로그인으로 이어지고, 입력한 내용은 그대로 남아요.</p> : <fieldset className={`${s.consents}${paid && !allowed ? ` ${pf.locked}` : ""}`} data-consents-locked={paid && !allowed ? "" : undefined}><legend className={s.srOnly}>구매 동의</legend><label className={s.allConsent}><input ref={allRef} type="checkbox" checked={all} disabled={!allowed || busy} onChange={e => { check(items, e.target.checked); if (paid) setAdult19(e.target.checked); }} />전체 동의</label>
       {items.map(c => <div className={s.consentRow} key={c.id}><label><input type="checkbox" checked={isChecked(c)} disabled={!allowed || busy} onChange={e => check([c], e.target.checked)} />[필수] {label(c.id)}</label><button type="button" onClick={() => setDetail(c.id)} aria-label={`${label(c.id)} 상세 보기`}>보기 ›</button></div>)}
       {paid ? <div className={s.consentRow} data-paid-adult19><label><input type="checkbox" checked={adult19} disabled={!allowed || busy} onChange={e => setAdult19(e.target.checked)} />[필수] {PAID_SCREEN_COPY.adultConfirm}</label></div> : null}
     </fieldset>}
     {/* 운영 Q 1부 ④: 동의 칸 바로 옆 링크 둘(동의 문구는 그대로). 새 탭이라 주문서 입력이 남는다. */}
     <p className={s.receiptNote} data-consent-links><a href="/refund" target="_blank" rel="noopener" className={s.quietLink}>{CONSENT_LINK_LABELS.refund}</a> · <a href="/example" target="_blank" rel="noopener" className={s.quietLink}>{CONSENT_LINK_LABELS.example}</a></p>
-    <BookChapterList payload={payload} />
+    {paid ? <PaidReceiptToc productKey={payload.productKey} year={payload.productKey === "annual_fortune" && "selectedYear" in payload.productOptions ? Number(payload.productOptions.selectedYear) || annualProductYear() : annualProductYear()} relation={payload.productKey === "saju_mbti_compatibility" ? payload.relationshipType : undefined} /> : <BookChapterList payload={payload} />}
     {!allowed && !paid ? <p role="alert">만 14세 이상만 이용할 수 있어요.</p> : null}
     <p className={s.receiptNote}><a href="/privacy" target="_blank" rel="noopener">개인정보처리방침 보기 ›</a></p>
     {paid && !allowed ? <p role="alert" className={pf.adultBlock} data-paid-adult-block>{PAID_SCREEN_COPY.adultOnly}</p>
       : <button type="button" className={s.orderButton} disabled={loginFirst ? !allowed : !ready || blocked || (method === "ticket" && !tickets) || (internal&&method==="payment"&&!coupon.quote&&!couponOrder)} onClick={submit}>{ticketPending ? "책 발행 상태 확인 중" : busy && method === "ticket" ? "이용권으로 책을 만드는 중" : method === "ticket" ? "이용권 1장으로 책 발행하기" : internal ? "모의 결제 · 책 발행" : "결제하기"} →</button>}
-    <p className={s.receiptNote} data-refund-notice>{ticketSelected ? RECEIPT_TICKET_REFUND_LINE_KO : RECEIPT_REFUND_LINE_KO}{v5Book ? <><br /><span data-ai-notice>{AI_WRITTEN_RECEIPT_LINE_KO}</span></> : null}</p>
+    <p className={s.receiptNote} data-refund-notice>{ticketSelected ? RECEIPT_TICKET_REFUND_LINE_KO : RECEIPT_REFUND_LINE_KO}{v5Book ? <><br /><span data-ai-notice>{paid ? paidAiLine(payload.productKey) : AI_WRITTEN_RECEIPT_LINE_KO}</span></> : null}</p>
     {payPick ? <DetailSheet title="결제수단 선택" closeLabel="결제수단 닫기" onClose={() => setPayPick(false)}>
       <div className={s.payMethods} data-pay-methods>{PAY_METHODS.map(m => <button key={m.easyPay} type="button" data-easy-pay={m.easyPay} disabled={blocked || !ready} onClick={() => void pay(m.easyPay)}>{m.label}</button>)}</div>
       <p className={s.receiptNote}>{(discount?.amount ?? product.amount).toLocaleString("ko-KR")}원 · 고른 수단의 결제 화면으로 바로 이어져요.</p>

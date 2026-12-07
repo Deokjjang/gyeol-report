@@ -82,6 +82,14 @@ export function paidSlotChoices(p: Pick<PersonInputState, "birthDate" | "birthPl
   const solar = paidSolarDate(p.birthDate, p.calendar) ?? today.slice(0, 10);
   return paidSlotOptions(solar, placeForSlots(decodePlace(p.birthPlace))).map(o => ({ value: o.slot, labelKo: o.labelKo }));
 }
+/**
+ * P-4e(P-4c 답 1장 3 · 2장 c): 대운 사전 확인(dayun-readiness)이 되묻는 시간대 이름 — 값(12시진)은 그대로, 이름만 출생지 기준 시진 표시(paidSlotOptions — 입력 칸과 같은 말).
+ * 모르는 값이면 받은 이름 그대로.
+ */
+export function paidDayunSlotLabels(slots: readonly { readonly value: string; readonly label: string }[], p: Pick<PersonInputState, "birthDate" | "birthPlace" | "calendar">, today: string): string[] {
+  const byValue = new Map(paidSlotChoices(p, today).map(o => [o.value, o.labelKo] as const));
+  return slots.map(x => byValue.get(x.value) ?? x.label);
+}
 
 /** 화면 문구(P4-design 3절 — 글은 설계 · 검수 창이 정한다. 측정 안내 본문은 설계안 글 그대로). */
 export const PAID_SCREEN_COPY = {

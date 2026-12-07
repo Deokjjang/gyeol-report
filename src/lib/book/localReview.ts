@@ -13,6 +13,7 @@ import { validateBookPublication } from "./storedReport";
 import { isRecord } from "../report-generation/productPublishGate";
 import { publishLocalLibrary } from "../library/localReview";
 import { publishedReportExpiresAt } from "../payment/paidProductReportFulfillment";
+import { PAID_LUNAR_INVALID_MESSAGE, solarPayloadOf } from "../paid/order/calendar";
 
 type LocalOrder = { expires: number; payload: unknown; createdAt: string; snapshot?: unknown; pending?: Promise<unknown> };
 // Explicit local mock store for the SAME read/validation boundary, not another
@@ -23,9 +24,12 @@ const allowed = () => process.env.NODE_ENV === "development" || process.env.NODE
 const failure = (error: string) => ({ ok: false as const, error });
 function live(id: string) { const row = orders().get(id); if (row && row.expires > Date.now()) return row; orders().delete(id); return null; }
 
-export function validateLocalBookInput(payload: unknown, now = new Date()) {
+/** P-4e(P-4c 답 2장 f): paid 입력은 paid: { calendars }를 함께 받는다 — 운영 validate-input과 같이 음력이면 양력으로 바꾼 사본으로 본다(없는 음력 날짜는 같은 말로 거절). */
+export function validateLocalBookInput(payload: unknown, now = new Date(), paid?: unknown) {
   if (!allowed()) return failure("NOT_FOUND");
-  const result = normalizeReportInputPayload(payload, { now: () => now });
+  const view = paid !== undefined ? solarPayloadOf(payload, paid) : null;
+  if (view && !view.ok) return failure(PAID_LUNAR_INVALID_MESSAGE);
+  const result = normalizeReportInputPayload(view?.ok ? view.payload : payload, { now: () => now });
   return result.ok ? { ok: true as const } : failure(result.error);
 }
 export function prepareLocalBook(request: unknown, now = new Date()) {

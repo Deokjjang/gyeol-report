@@ -8,6 +8,11 @@
  * - 궁합: 목차 머리에 「(연인 예)」(대표 인물이 연애 궁합), 관계 줄 하나(관계를 고르면 장면이 바뀜 — varies relation).
  * P-4c(P-4b 답 1장 7): 안내 줄은 까닭을 쉼표로 잇고, 궁합 까닭 말은 「상대도 측정했는지」 · 「두 사람 결과」(「결」을 쓰지 않는다) —
  *   「대표 목차예요. 태어난 시간, 상대도 측정했는지, 두 사람 결과에 따라 장이 조금 달라져요.」
+ * P-4e(P-4c 답 2장 a · b · e):
+ * - 주문서 「이 책의 차례」도 이 대표 목차를 쓴다(paidReceiptToc). 궁합은 고른 관계의 대표 목차(intro-toc.json relations — 관계 7개).
+ * - AI 줄(paidAiLine): 「{읽는 시선}을/를 바탕으로 AI가 작성해요」 — 시선은 소개의 「읽는 시선」과 같은 값, 조사는 마지막 말의 받침(로마자는 글자 이름 「아이」 · 「엠」으로 읽는다).
+ *   주문서는 「작성해요」, 열람 뒷장은 「작성했어요.」(덕짱 12-07: 뒷장 고지도 같은 시선 줄). v5 상품의 줄은 그대로(aiNotice.ts).
+ * - 쓰이지 않던 까닭 말 people(「사람마다의 결」)을 지웠다.
  */
 import TOC from "@/data/paid/intro-toc.json";
 import { formatKrw, majorHalfPriceKrw, reportPriceKrw } from "@/lib/payment/reportProductCatalog";
@@ -26,7 +31,7 @@ export const INTRO_LINES: Readonly<Record<string, string>> = {
 };
 /** 장이 바뀌는 까닭 → 안내 줄 말(products/introToc.ts INTRO_FACTORS). relation은 따로 한 줄(INTRO_RELATION_LINE). */
 export const INTRO_FACTOR_KO: Readonly<Record<string, string>> = {
-  time: "태어난 시간", friends: "친구 답", mbti: "MBTI", place: "태어난 곳", people: "사람마다의 결", partnerMeasure: "상대도 측정했는지", pair: "두 사람 결과",
+  time: "태어난 시간", friends: "친구 답", mbti: "MBTI", place: "태어난 곳", partnerMeasure: "상대도 측정했는지", pair: "두 사람 결과",
 };
 export const INTRO_RELATION_LINE = "관계를 고르면 그 관계의 장면으로 바뀌어요.";
 /** 궁합 대표 목차 머리의 예(대표 인물 compat-love — introToc.ts INTRO_FROM). */
@@ -40,14 +45,40 @@ export type PaidIntroView = {
   readonly line: string; readonly price: string; readonly tocLabel: string; readonly toc: readonly string[];
   readonly relationLine: string | null; readonly tocNote: string | null; readonly lenses: readonly string[]; readonly timeLine: string;
 };
-type TocData = { readonly products: Readonly<Record<string, { readonly lenses: readonly string[]; readonly toc: readonly string[]; readonly varies: readonly string[] }>> };
+type TocData = { readonly products: Readonly<Record<string, { readonly lenses: readonly string[]; readonly toc: readonly string[]; readonly varies: readonly string[]; readonly relations?: Readonly<Record<string, readonly string[]>> }>> };
+const fillYear = (s: string, year: number) => s.replaceAll("{year}", String(year)).replaceAll("{next}", String(year + 1));
 /** 상품 키 → 소개 화면 값. 6종 밖이면 null. */
 export function paidIntroView(productKey: string, year: number): PaidIntroView | null {
   const t = (TOC as TocData).products[productKey], line = INTRO_LINES[productKey];
   if (!t || !line) return null;
-  const fill = (s: string) => s.replaceAll("{year}", String(year)).replaceAll("{next}", String(year + 1));
+  const fill = (s: string) => fillYear(s, year);
   const price = productKey === "major_fortune" ? `${formatKrw(reportPriceKrw("major_fortune"))} · 세운을 산 분은 ${formatKrw(majorHalfPriceKrw())}` : formatKrw(reportPriceKrw(productKey as ReportProductType));
   const note = introTocNote(t.varies), ex = INTRO_TOC_EXAMPLE[productKey];
   const tocLabel = note || t.varies.includes("relation") ? `대표 목차${ex ? `(${ex} 예)` : ""}` : "목차";
   return { line: fill(line), price, tocLabel, toc: t.toc.map(fill), relationLine: t.varies.includes("relation") ? INTRO_RELATION_LINE : null, tocNote: note, lenses: t.lenses.map(l => INTRO_LENS_KO[l] ?? l), timeLine: PAID_INTRO_TIME_LINE };
+}
+/**
+ * 주문서 「이 책의 차례」(P-4c 답 1장 2 · 2장 a): 소개와 같은 대표 목차. 궁합은 고른 관계의 대표 목차(relations), 세운은 고른 해로 채운다.
+ * note: 소개와 같은 안내 줄(관계는 이미 골랐으니 관계 줄은 없다). 6종 밖이면 null.
+ */
+export function paidReceiptToc(productKey: string, year: number, relation?: string): { readonly toc: readonly string[]; readonly note: string | null } | null {
+  const t = (TOC as TocData).products[productKey];
+  if (!t) return null;
+  const toc = (relation ? t.relations?.[relation] : undefined) ?? t.toc;
+  return { toc: toc.map(x => fillYear(x, year)), note: introTocNote(t.varies) };
+}
+/** 로마자 글자 이름의 받침(L 엘 · M 엠 · N 엔 · R 알만 받침이 있다). */
+const LATIN_BATCHIM = new Set(["L", "M", "N", "R"]);
+/** 「을/를」: 마지막 말이 한글이면 마지막 음절 받침, 로마자(MBTI)면 마지막 글자 이름으로 읽는다. */
+export function objectJosa(word: string): "을" | "를" {
+  const w = word.trim(), last = w.slice(-1);
+  if (/[가-힣]/.test(last)) return (last.charCodeAt(0) - 0xac00) % 28 === 0 ? "를" : "을";
+  return /[A-Za-z]/.test(last) && LATIN_BATCHIM.has(last.toUpperCase()) ? "을" : "를";
+}
+/** AI 작성 줄(P-4c 답 2장 b): 읽는 시선 + 조사. past = 열람 뒷장(「작성했어요.」). 6종 밖이면 null. */
+export function paidAiLine(productKey: string, past = false): string | null {
+  const t = (TOC as TocData).products[productKey];
+  if (!t) return null;
+  const lenses = t.lenses.map(l => INTRO_LENS_KO[l] ?? l).join(" · ");
+  return `${lenses}${objectJosa(lenses)} 바탕으로 AI가 ${past ? "작성했어요." : "작성해요"}`;
 }

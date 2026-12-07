@@ -5,6 +5,7 @@
  * - 같은 꼬리(「: 강점 쓰는 법 · …」)를 가진 장이 이어지면 앞말만 모아 한 줄(「일 · 돈 · …: 강점 쓰는 법 · …」).
  * - 대운 장 제목의 간지(「지금 대운 기미」)는 뺀다. 세운 연도는 {year} · {next}로 둔다(소개 화면이 판매 연도로 채운다).
  * P-4b(P-4a 답 2장 c · d): 상품마다 대표 목차가 바뀌는 까닭(varies)도 계획에서 뽑아 같이 적는다 — 소개 화면의 목차 안내 줄이 이것으로 문장을 만든다(intro.ts).
+ * P-4e(P-4c 답 1장 2): 궁합은 관계 7개의 대표 목차(relations — 표준 짝 P1 × P2, 받는 사람 A)도 적는다. 주문서 「이 책의 차례」가 고른 관계의 목차를 보인다.
  * 결과는 src/data/paid/intro-toc.json(화면 묶음에 계획 코드를 넣지 않으려고 — v5 BOOK_CHAPTER_TITLES와 같은 방식). tests/unit/paid/p4a.test.ts가 이 함수 결과와 같은지 본다.
  * 다시 만들기: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/intro-toc.ts
  */
@@ -13,7 +14,7 @@ import type { ChapterPlan } from "../edit";
 import { findPerson, type PaidPerson } from "../people";
 import { buildProductBook, parseProductSpec, type FindPerson } from "./books";
 
-export const INTRO_TOC_VERSION = "paid-intro-toc-v2";
+export const INTRO_TOC_VERSION = "paid-intro-toc-v3";
 /** 대표 인물(products/books.ts 명세 꼴). 세운은 판매 연도를 끼운다. */
 export const INTRO_FROM: Readonly<Record<string, string>> = {
   saju_mbti_full: "comprehensive:P1", career_money_study: "career:P1", love_marriage_child: "love:P1",
@@ -28,7 +29,14 @@ export type IntroLens = (typeof INTRO_LENSES)[number];
  */
 export const INTRO_FACTORS = ["time", "friends", "mbti", "place", "people", "relation", "partnerMeasure", "pair"] as const;
 export type IntroFactor = (typeof INTRO_FACTORS)[number];
-export type IntroToc = { readonly version: string; readonly year: number; readonly products: Readonly<Record<string, { readonly from: string; readonly lenses: readonly IntroLens[]; readonly toc: readonly string[]; readonly varies: readonly IntroFactor[] }>> };
+export type IntroToc = { readonly version: string; readonly year: number; readonly products: Readonly<Record<string, { readonly from: string; readonly lenses: readonly IntroLens[]; readonly toc: readonly string[]; readonly varies: readonly IntroFactor[]; readonly relations?: Readonly<Record<string, readonly string[]>> }>> };
+/** 궁합 관계 7개(reportInputTypes COMPATIBILITY_RELATIONSHIP_TYPES · compat.ts COMPAT_TYPE_KO 차례). */
+export const INTRO_RELATIONS = ["love", "marriage", "parentChild", "coworker", "managerReport", "businessPartner", "friendship"] as const;
+/** 관계 하나의 대표 목차(compat-{관계}:P1:P2:A의 계획). */
+export function introRelationToc(relation: string, asOf: string): string[] {
+  const { k, version } = writerKnowledge(), dims = new Map(k.ontology.dimensions.map(d => [d.id, d.domains as readonly string[]]));
+  return introTocOf(buildProductBook(parseProductSpec(`compat-${relation}:P1:P2:A`), asOf, version, dims).plan, null);
+}
 
 const UNIT = /^(month|year)-/;
 const lensOf = (l: string): IntroLens | null => (l === "measureSelf" || l === "measureOthers" ? "measure" : (INTRO_LENSES as readonly string[]).includes(l) ? (l as IntroLens) : null);
@@ -88,7 +96,8 @@ export function paidIntroToc(year: number, asOf = `${year - 1}-12-04`): IntroToc
     const spec = from.replace("{year}", String(year)), b = buildProductBook(parseProductSpec(spec), asOf, version, dims);
     const byId = new Map(b.m.cards.map(c => [c.id, c.lens as string]));
     const used = new Set(b.plan.flatMap(ch => ch.parts.map(p => lensOf(byId.get(p.card) ?? ""))).filter((x): x is IntroLens => Boolean(x)));
-    return [product, { from, lenses: INTRO_LENSES.filter(l => used.has(l)), toc: introTocOf(b.plan, product === "annual_fortune" ? year : null), varies: introVaries(product, year, asOf) }];
+    const relations = product === "saju_mbti_compatibility" ? { relations: Object.fromEntries(INTRO_RELATIONS.map(r => [r, introRelationToc(r, asOf)])) } : {};
+    return [product, { from, lenses: INTRO_LENSES.filter(l => used.has(l)), toc: introTocOf(b.plan, product === "annual_fortune" ? year : null), varies: introVaries(product, year, asOf), ...relations }];
   }));
   return { version: INTRO_TOC_VERSION, year, products };
 }

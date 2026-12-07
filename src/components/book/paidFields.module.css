@@ -17,3 +17,7 @@
 .people.people div:last-child { padding-top: 5px; margin-top: 0; border-top: 0; }
 .people.people dd, .people.people div:last-child dd { font-size: 13px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
 .adultBlock.adultBlock { margin: 18px 0 8px; padding: 14px 0; border-top: 1px solid var(--rule, #111); border-bottom: 1px solid var(--rule, #111); font-size: 15px; font-weight: 600; line-height: 1.6; text-align: center; }
+/* P-4e(P-4c 답 2장 d): 만 19세 미만이면 잠긴 동의 칸을 흐리게 · 누를 수 없게 보인다(칸은 이미 disabled). v5 주문서는 그대로. */
+.locked.locked { opacity: .42; }
+.locked.locked label, .locked.locked input, .locked.locked button { cursor: not-allowed; }
+.locked.locked input { pointer-events: none; }

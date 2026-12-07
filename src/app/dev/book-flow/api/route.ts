@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     if (!user || !snapshot || accountSession(user, snapshot).status !== "member") return NextResponse.json({ ok: false, error: "현재 약관 동의를 다시 확인해 주세요." }, { status: 401 });
   }
   const review = await import("../../../../lib/book/localReview");
-  const result = body.operation === "validate" ? review.validateLocalBookInput(body.payload)
+  const result = body.operation === "validate" ? review.validateLocalBookInput(body.payload, undefined, body.paid)
     : body.operation === "prepare" ? review.prepareLocalBook(body.request)
       : body.operation === "publish" && typeof body.orderId === "string" ? await review.publishLocalBook(body.orderId) : { ok: false, error: "검수 요청을 확인해 주세요." };
   const response = NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });

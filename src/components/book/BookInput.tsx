@@ -23,7 +23,7 @@ import { EventPopupHost } from "../event/EventPopup";
 import { webEvent } from "../../lib/analytics/web";
 import { PaidIntro, PaidSubjectHeading } from "./PaidIntro";
 import { PaidMbtiNote, PaidMeasureGate, PaidPersonFields, usePaidMeasure } from "./PaidFields";
-import { calendarClaimOf, paidCalendarsOf, paidCheckoutOf, paidMbtiNote, paidPersonErrors } from "../../lib/paid/order/screen";
+import { calendarClaimOf, paidCalendarsOf, paidCheckoutOf, paidDayunSlotLabels, paidMbtiNote, paidPersonErrors } from "../../lib/paid/order/screen";
 
 export function Fields({ person, change, prefix, role, errors, now, requiredGender }: { person: PersonInputState; change: (value: PersonInputState) => void; prefix: string; role: string; errors: Record<string, string>; now: string; requiredGender: boolean }) {
   const error = (key: string) => errors[`${prefix}.${key}`] ? <small id={`${prefix}-${key}-error`} role="alert" className={f.error}>{errors[`${prefix}.${key}`]}</small> : null;
@@ -205,7 +205,7 @@ function BookForm({ book, internal, now, initial, authEnabled, ticketShopEnabled
         if (attempt !== validationId.current) return;
         if (!r.ok && r.code === "DAYUN_NEED_SLOT") {
           setState(st => ({ ...st, person: { ...st.person, paidBirthTimeMode: "approximate", birthTimeUnknown: false, birthTime: "", timeBranch: "" } }));
-          setMessage(`${r.message ?? ""}${r.slots?.length ? ` (계산할 수 있는 시간대: ${r.slots.map(x => x.label).join(", ")})` : ""}`); setAnnualLink(false); return;
+          setMessage(`${r.message ?? ""}${r.slots?.length ? ` (계산할 수 있는 시간대: ${(paidBook ? paidDayunSlotLabels(r.slots, p, now) : r.slots.map(x => x.label)).join(", ")})` : ""}`); setAnnualLink(false); return;
         }
         if (!r.ok && r.code === "DAYUN_UNDETERMINABLE") { setMessage(r.message ?? "이 생일은 대운을 정확히 계산할 수 없어요."); setAnnualLink(true); return; }
       } catch { setMessage("입력을 확인하지 못했습니다. 다시 시도해 주세요."); return; }
@@ -215,7 +215,7 @@ function BookForm({ book, internal, now, initial, authEnabled, ticketShopEnabled
       setChecking(true); const attempt = ++validationId.current;
       try {
         const localValidation = internal && !requiredGender;
-        const response = await fetch(localValidation ? "/dev/book-flow/api" : "/api/reports/validate-input", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(localValidation ? { operation: "validate", payload } : paidBook ? { ...payload, paid: { calendars: paidCalendarsOf(state, pair) } } : payload) });
+        const response = await fetch(localValidation ? "/dev/book-flow/api" : "/api/reports/validate-input", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(localValidation ? { operation: "validate", payload, ...(paidBook ? { paid: { calendars: paidCalendarsOf(state, pair) } } : {}) } : paidBook ? { ...payload, paid: { calendars: paidCalendarsOf(state, pair) } } : payload) });
         // Public preflight endpoint accepts Dayun products and compatibility;
         // other public products are checked by the unchanged checkout server.
         const result = await response.json();
