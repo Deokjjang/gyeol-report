@@ -197,11 +197,11 @@ describe("세션 · 프로필", () => {
 describe("내 측정", () => {
   it("85문항: 4단계 레벨만 · 다 답해야 완료 · 완료 뒤 85는 고정, 15는 85를 끝낸 뒤에만", async () => {
     const f = fakes({ snapshot: consented });
-    expect((await post(f, "answer", { questionId: "soc-1", version: 1, level: 3 })).status).toBe(409);
+    expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 3 })).status).toBe(409);
     await post(f, "profile", profileBody());
     expect((await post(f, "answer", { questionId: "soc-9", version: 1, level: 3 })).status).toBe(400);
-    expect((await post(f, "answer", { questionId: "soc-1", version: 2, level: 3 })).status).toBe(400);
-    expect((await post(f, "answer", { questionId: "soc-1", version: 1, level: 4 })).status).toBe(400);
+    expect((await post(f, "answer", { questionId: "soc-3", version: 2, level: 3 })).status).toBe(400);
+    expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 4 })).status).toBe(400);
     expect((await post(f, "answer", { questionId: "gain-1", version: 1, level: 3 })).status).toBe(409);
     await answerAll(f, MAIN_QUESTIONS.slice(0, 84));
     expect((await post(f, "complete")).status).toBe(409);
@@ -209,7 +209,7 @@ describe("내 측정", () => {
     const done = await (await post(f, "complete")).json();
     expect(done.self.mainCompletedAt).toBe("2026-11-30T00:00:00.000Z");
     expect(Object.keys(done.self.answers)).toHaveLength(85);
-    expect((await post(f, "answer", { questionId: "soc-1", version: 1, level: 0 })).status).toBe(409);
+    expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 0 })).status).toBe(409);
     await answerAll(f, HIDDEN_QUESTIONS, 3);
   });
   it("단어 3개: 정확히 3개 · 85 뒤 · 저장하면 측정 스냅샷 한 장(유료 연결부 1)", async () => {
@@ -326,13 +326,13 @@ describe("내 측정", () => {
     const f = fakes({ snapshot: consented });
     await post(f, "profile", profileBody());
     await answerAll(f); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
-    // soc-1의 저장된 답이 옛 버전(0)이라고 친다.
-    f.attempts[0].answers.set("soc-1", { questionId: "soc-1", version: 0, level: 2 });
+    // soc-3의 저장된 답이 옛 버전(0)이라고 친다(soc-1 · soc-2는 R7 22.8-1에서 버전 2라 버전 1 문항 soc-3 · soc-4를 쓴다).
+    f.attempts[0].answers.set("soc-3", { questionId: "soc-3", version: 0, level: 2 });
     const view = await (await run(f, "session")).json();
-    expect(view.self.answers["soc-1"]).toBeUndefined();
-    expect((await post(f, "answer", { questionId: "soc-1", version: 1, level: 3 })).status).toBe(200);
-    expect((await post(f, "answer", { questionId: "soc-1", version: 1, level: 0 })).status).toBe(409);
-    expect((await post(f, "answer", { questionId: "soc-2", version: 1, level: 0 })).status).toBe(409);
+    expect(view.self.answers["soc-3"]).toBeUndefined();
+    expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 3 })).status).toBe(200);
+    expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 0 })).status).toBe(409);
+    expect((await post(f, "answer", { questionId: "soc-4", version: 1, level: 0 })).status).toBe(409);
   });
   it("세션은 로그인한 기기를 기록한다(주인 기기 답 제외용)", async () => {
     const f = fakes({ snapshot: consented });

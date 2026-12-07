@@ -14,7 +14,7 @@ import { BirthName, FirstLight, HIDDEN_OPENED, HiddenOffer, IntroScreen, Layer, 
 import type { SkyPhase } from "./sky/Sky";
 import { SkyCanvas, type SkyCanvasHandle } from "./sky/SkyCanvas";
 import type { SkyGalaxy } from "../../lib/mirror/render/scene";
-import { Record } from "./record/Record";
+import { Record, ShareGlyph } from "./record/Record";
 import { SHARED_KEY, ShareSheet, STORY_HINT_KEY } from "./share/ShareSheet";
 import s from "./mirror.module.css";
 import { webEvent } from "../../lib/analytics/web";
@@ -271,7 +271,10 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
       {friendCard.agree !== null ? <b>싱크로율 {friendCard.agree}%</b> : null}
       {friendCard.line ? <p>{friendCard.line}</p> : null}
     </div> : null}
-    {overlay === "record" ? <Layer label="기록" onClose={closeOverlay}><Record onShare={() => setSheet(true)} /></Layer> : null}
+    {/* 22.7: 기록 오른쪽 위 공유 — 지금 공유 시트(카드 · 링크 복사 · 사진 저장)를 그대로 연다. 기록판 통째 공개 링크는 없다. */}
+    {overlay === "record" ? <Layer label="기록" onClose={closeOverlay} action={<button className={`${s.headAction} ${s.press}`} type="button" onClick={() => setSheet(true)} aria-label="공유하기" data-record-share><ShareGlyph /></button>}>
+      <Record onShare={() => setSheet(true)} />
+    </Layer> : null}
     {sheet && member?.profile ? <ShareSheet handle={handle} name={member.profile.name} seed={member.profile.galaxySeed} halo={hiddenDone} share={member.profile.share} state={liveCard}
       onSaved={share => setSession(v => v && v.account !== "guest" && v.profile ? { ...v, profile: { ...v.profile, share } } : v)} onClose={() => setSheet(false)} say={say}
       shot={(frame, w, h, o) => sky.current?.shot(frame, w, h, o) ?? null} /> : null}

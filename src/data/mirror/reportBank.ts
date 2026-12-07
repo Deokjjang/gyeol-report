@@ -3,7 +3,7 @@
  *  작업 6 끝 2026-11-30 07:48 — 「미정비」 0칸). 고칠 문장은 아래 C_FIX 표에만 둔다.
  * v2는 변형이 객체({text, flags, changed, new, reason, orig})다. flags: friends(친구 언급 · 전제 — 일반 언급까지 잡아서 거르는 데 쓰지 않는다) · opp(반대쪽 전제) ·
  *  dup(같은 칸에서 뜻이 거의 같은 변형 번호, 1부터). 「미정비」 칸이 생기면 flags가 null이고 원문 그대로다.
- * 이 파일에는 C에 없는 칸만 둔다: 영역 표 · 요약 판정(이름이 같을 때 · 혼자) · 이름 한 줄 · 가운데 줄 · 조용한 유머 · 금지 표현. 고르는 규칙은 src/lib/mirror/report.ts.
+ * 이 파일에는 C에 없는 칸만 둔다: 영역 표 · 요약 판정(이름이 같을 때 · 혼자) · 이름 한 줄 · 조용한 유머 · 금지 표현. 고르는 규칙은 src/lib/mirror/report.ts.
  */
 import type { FacetId } from "./questions";
 import bankC from "./reportBankC.json";
@@ -63,12 +63,6 @@ export const C_DROPPED: ReadonlySet<string> = new Set(C.meta.check.failed.map(f 
 export const C_UNREVIEWED: readonly string[] = C.meta.v2.unreviewed.map(u => u.path);
 
 // ── C에 없는 칸(내가 쓴 문장) ───────────────────────────
-/** 가까운 관계 · 얻기·지키기: 두 값이 다 40~59일 때 한 줄(유형 이름 · 단정 문장 없음). */
-export const MIDDLE_LINE = {
-  attach: "가까운 사이에서는 어느 쪽으로도 기울지 않았어요. 상대와 그날 상황에 따라 달라지는 쪽이에요.",
-  focus: "얻는 쪽과 지키는 쪽, 어느 쪽으로도 기울지 않았어요.",
-  attachOthers: "친구들은 가까운 사이의 나를 어느 쪽으로도 기울지 않게 봤어요.",
-} as const;
 /** 유머 4면이 다 50 아래(C에 없는 칸). */
 export const HUMOR_QUIET = { head: "웃기는 쪽보다 웃어 주는 쪽이에요.", strength: "남의 농담에 잘 웃어 주는 사람이라, 말하는 사람이 신나요.", direct: "다만 내 재밌는 면은 친한 사람만 알고 있을 수 있어요." } as const;
 
@@ -86,7 +80,10 @@ export const BANNED: readonly RegExp[] = [
   /반드시|무조건\s(?!쓸모)|틀림없이|확실히\s일어/, /우울|불안장애|장애가|정신병|ADHD/, /못생|뚱뚱|머리가 나쁘/, /\b(soc|lead|emp|trust|plan|drive|imag|inq|emo|worry|check|dist|mood|cope|tease|selfdp|adapt|gain|guard|sense)\b/,
   /n\/\(n\+1\)|가중\s*평균|100\s*−|\{이름|\{글자|\{나\}|\{남\}/, /은는|을를|이\(가\)|을\(를\)/,
 ];
-/** 「내가 본 나」 이름 아래 한 줄(명사 쪽 끝마다). 1호 요약의 결론. */
+/**
+ * 명사 문장(명사 쪽 끝마다 · 균형가). 이름 아래 한 줄(R7 22.2b — report.ts nameLine)은 이 문장의 첫 문장 + 아래 덧붙임(NAME_ADDON)이다.
+ * 둘째 문장은 어색한 짝(NAME_LINE_AVOID)일 때만 덧붙임 대신 쓴다. 균형가는 이 두 문장 그대로.
+ */
 export const NAME_LINE: Readonly<Record<string, string>> = {
   분위기메이커: "사람이 모이면 먼저 켜지는 쪽이에요. 자리가 조용하면 그게 신호예요.",
   관찰자: "말보다 보는 게 먼저인 사람이에요. 모임이 끝나면 누가 무슨 표정이었는지 기억해요.",
@@ -110,3 +107,30 @@ export const NAME_LINE: Readonly<Record<string, string>> = {
   낙천가: "일단 부딪혀 보는 사람이에요. 걱정은 일이 생기면 그때 해요.",
   균형가: "어느 쪽에도 크게 기울지 않는 사람이에요. 그래서 어떤 자리에서도 잘 섞여요.",
 };
+/**
+ * 덧붙임 한 문장(R7 22.2b): 이름의 구절과 같은 면 · 같은 쪽(둘째로 먼 면의 끝)마다 하나 — 10면 × 높은 쪽 · 낮은 쪽 = 20문장, 20자 안팎 해요체.
+ * 명사 문장의 첫 문장 뒤에 붙어 「명사 20 × 다른 면 끝 18 = 360」가지 한 줄이 된다. 그 끝의 두 구절(names.ts)과 같은 말을 되풀이하지 않는다.
+ */
+export const NAME_ADDON: Readonly<Partial<Record<FacetId, { high: string; low: string }>>> = {
+  soc: { high: "혼자 있는 주말이 오히려 심심해요.", low: "넓은 모임보다 친한 몇 명이 좋아요." },
+  lead: { high: "조별 과제에선 어느새 조장이에요.", low: "메뉴 투표는 다수결을 따라요." },
+  emp: { high: "누가 서운한지 말 안 해도 알아요.", low: "슬픈 영화에도 눈물이 잘 안 나요." },
+  trust: { high: "처음 만난 사람에게도 경계가 적어요.", low: "친해지는 데 시간이 조금 걸려요." },
+  plan: { high: "약속 장소엔 늘 10분 일찍 가 있어요.", low: "갑자기 생긴 약속도 반갑게 가요." },
+  drive: { high: "목표가 생기면 눈빛부터 달라져요.", low: "쉴 땐 아무것도 안 하고 푹 쉬어요." },
+  imag: { high: "가끔 혼자 딴생각에 빠져 웃어요.", low: "뜬구름 잡는 얘기엔 금방 지루해져요." },
+  inq: { high: "새로 배운 얘기를 자주 꺼내요.", low: "이론보다 요령을 빨리 익혀요." },
+  emo: { high: "좋은 일은 숨기지 못하고 바로 말해요.", low: "속얘기는 친한 한두 명에게만 해요." },
+  worry: { high: "작은 실수도 자꾸 곱씹는 편이에요.", low: "지난 실수는 금방 털고 다음으로 가요." },
+};
+/**
+ * 어색한 짝(R7 22.2b — NAME_AVOID와 같은 방법): 이 덧붙임(면 · 쪽) + 이 명사(면 · 쪽)가 만나면 덧붙임 대신 그 명사 문장의 둘째 문장을 쓴다.
+ *  - 관찰자 「말보다 보는 게 먼저인 사람이에요.」 + 「좋은 일은 숨기지 못하고 바로 말해요.」(뜻이 부딪힘)
+ *  - 관찰자 「말보다 보는 게 먼저인 사람이에요.」 + 「새로 배운 얘기를 자주 꺼내요.」(뜻이 부딪힘)
+ *  - 분위기메이커 「사람이 모이면 먼저 켜지는 쪽이에요.」 + 「친해지는 데 시간이 조금 걸려요.」(뜻이 부딪힘)
+ */
+export const NAME_LINE_AVOID: readonly { addon: readonly [FacetId, "high" | "low"]; noun: readonly [FacetId, "high" | "low"] }[] = [
+  { addon: ["emo", "high"], noun: ["soc", "low"] },
+  { addon: ["inq", "high"], noun: ["soc", "low"] },
+  { addon: ["trust", "low"], noun: ["soc", "high"] },
+];

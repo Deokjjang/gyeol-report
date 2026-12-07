@@ -6,12 +6,12 @@
  */
 import { NAME_DICT, WORDS } from "../../data/mirror/names";
 import { FACETS, FACET_BY_ID, HUMOR_FACETS, QUESTION_BY_ID, questionsOf, type FacetId, type Question } from "../../data/mirror/questions";
-import { BANNED, C, C_DROPPED, DOMAINS, type Band5, type Variant } from "../../data/mirror/reportBank";
+import { BANNED, C, C_DROPPED, DOMAINS, NAME_ADDON, NAME_LINE, NAME_LINE_AVOID, type Band5, type Variant } from "../../data/mirror/reportBank";
 import type { CardState } from "./card";
 import { hash32 } from "./hash";
 import {
   ATTACHMENT_LABEL, attachment, counted, FOCUS_LABEL, focusType, humorLabel, mapTypeLabel, MBTI_FACET_OF_ROW, MBTI_ROWS, mbtiFromFacets, mbtiLetter, nameOf, openState,
-  band, leanOf, othersScoreMap, othersScores, overallAgreement, people, poleOf, ROUND_SIZE, selfScores, wordFrequency, type Closeness, type FriendSession, type Level, type Mbti, type SelfAnswers,
+  band, leanOf, othersScoreMap, othersScores, overallAgreement, people, poleOf, ROUND_SIZE, selfScores, wordFrequency, type Closeness, type FriendSession, type GyeolName, type Level, type Mbti, type SelfAnswers,
 } from "./measure";
 
 export type Stage = "solo" | "words" | "domains" | "full";
@@ -62,15 +62,13 @@ export const MBTI_NOTE = "내 답 · 친구 답 유형은 결리포트 문항의
  */
 /**
  * 리포트 배너(21.7 — 19.10을 대신한다): 누르는 동작 · 시트 없음, 우리 책 표지 모양. 지금 본 결과(내가 본 나 · 남이 본 나)까지 묶어 한 권으로 읽는 책이
- * 곧 나온다는 것과 여러 권이 나온다는 것을 함께 보인다(눈도장). 시안 두 개(look) — 덕짱이 고른다.
+ * 곧 나온다는 것과 여러 권이 나온다는 것을 함께 보인다(눈도장). 시안은 A(표지 한 권)로 정했다(R7 22.8-17).
  */
 export const COMING_SOON = {
   tag: "COMING SOON", title: "나의 모든 결, 한 권으로",
   line: "지금 본 결과(내가 본 나 · 남이 본 나)에 사주 · 자미두수 · MBTI를 더해 한 권으로 읽는 책",
   more: "여러 권이 곧 나와요",
 } as const;
-export const BANNER_LOOKS = ["cover", "shelf"] as const;
-export type BannerLook = typeof BANNER_LOOKS[number];
 /** 문항 버전이 바뀌어 내 점수가 없는 면(감사 F3). */
 export const STALE_LINE = "바뀐 질문에 다시 답하면 열려요.";
 export const HIDDEN_LOCKED = "나만 아는 15문항에 답하면 열려요.";
@@ -114,7 +112,7 @@ export type ResultSheet = {
   summary: {
     top: Chip[]; topOthers: Chip[] | null; types: TypeChip[];
     words: Chip[] | null; split: Pair[] | null; same: Pair[] | null;
-    names: { self: string | null; others: string | null };
+    /** selfLine · othersLine = 이름 아래 한 줄(R7 22.2b — nameLine). */ names: { self: string | null; others: string | null; selfLine: string | null; othersLine: string | null };
   };
   indicators: Indicator[];
   mbti: { rows: { axis: string; input: string | null; self: MbtiCell | null; others: MbtiCell | null }[]; input: string | null; self: string | null; others: string | null; friendsOpen: boolean; note: string };
@@ -166,6 +164,19 @@ const strongOf = (level: Level) => level === 0 || level === 3;
 const cellOf = (q: Question, level: Level): Cell => (sideOf(q, level) === "a" ? (strongOf(level) ? 0 : 1) : strongOf(level) ? 3 : 2);
 const sit = (t: string) => t.replace(/"/g, "'");
 const ko = (a: string, b: string) => a.localeCompare(b, "ko");
+
+/**
+ * 이름 아래 한 줄(R7 22.2b): 명사 문장(NAME_LINE)의 첫 문장 + 구절과 같은 면 · 같은 쪽의 덧붙임(NAME_ADDON) — 360가지, 모두 두 문장.
+ * 어색한 짝(NAME_LINE_AVOID)은 덧붙임 대신 명사 문장의 둘째 문장으로 돌린다(NAME_AVOID와 같은 방법). 균형가는 지금 한 줄 그대로. 이름이 없으면 null.
+ */
+export function nameLine(n: GyeolName | null): string | null {
+  if (!n) return null;
+  if (!n.noun || !n.phrase) return NAME_LINE["균형가"] ?? null;
+  const { noun, phrase } = n, whole = NAME_LINE[NAME_DICT[noun.facet]![noun.side].noun]!;
+  const [, first, second] = /^(.+?[.!?])\s+(.+)$/.exec(whole) ?? [whole, whole, ""];
+  const avoid = NAME_LINE_AVOID.some(a => a.addon[0] === phrase.facet && a.addon[1] === phrase.side && a.noun[0] === noun.facet && a.noun[1] === noun.side);
+  return `${first} ${avoid ? second : NAME_ADDON[phrase.facet]![phrase.side]}`;
+}
 
 /**
  * 공유 카드 · 링크 미리보기의 숫자 · 이름(src/lib/mirror/card.ts): 결과지 머리와 같은 계산(싱크로율은 친구 답 17개부터 · 남이 본 나 이름은 비교 분석이 열린 뒤).
@@ -275,7 +286,10 @@ export function buildResultSheet(input: SheetInput): ResultSheet {
     words: st.words ? freq.slice(0, 3).map(w => ({ label: WORDS[w.word], count: w.count, mine: selfWords.has(w.word) })) : null,
     split: STAGE_RANK[stage] >= 2 ? pairs.filter(x => x.diff >= DIFF).sort((a, b) => b.diff - a.diff || order(a.facet) - order(b.facet)).slice(0, 3) : null,
     same: STAGE_RANK[stage] >= 2 ? pairs.filter(x => x.diff < DIFF).sort((a, b) => a.diff - b.diff || order(a.facet) - order(b.facet)).slice(0, 3) : null,
-    names: { self: card.selfName, others: st.full ? card.othersName : null },
+    names: {
+      self: card.selfName, others: st.full ? card.othersName : null,
+      selfLine: nameLine(nameOf(selfScores(input.self), input.seed)), othersLine: st.full ? nameLine(nameOf(othersRaw, `${input.seed}:others`)) : null,
+    },
   };
 
   // ── D. MBTI ──
@@ -422,8 +436,8 @@ export function sheetToText(s: ResultSheet): string {
   const pair = (x: Pair) => `${x.name}(나 ${x.self} / 친구 ${x.others})`;
   if (sm.split) L.push(`  가장 크게 갈린 3 — ${sm.split.map(pair).join(" · ") || "없음"}`);
   if (sm.same) L.push(`  가장 같게 본 3 — ${sm.same.map(pair).join(" · ") || "없음"}`);
-  if (sm.names.self) L.push(`  내가 본 나 — ${sm.names.self}`);
-  if (sm.names.others) L.push(`  남이 본 나 — ${sm.names.others}`);
+  if (sm.names.self) L.push(`  내가 본 나 — ${sm.names.self}`, ...(sm.names.selfLine ? [`    ${sm.names.selfLine}`] : []));
+  if (sm.names.others) L.push(`  남이 본 나 — ${sm.names.others}`, ...(sm.names.othersLine ? [`    ${sm.names.othersLine}`] : []));
   L.push("", "■ 20개 지표");
   let group = "";
   for (const x of s.indicators) {

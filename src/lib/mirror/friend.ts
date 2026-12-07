@@ -66,7 +66,7 @@ export const FRIEND_ROUTES: Readonly<Record<string, "GET" | "POST">> = {
 export const RATE = { start: { dev: 30, ip: 400 }, finish: { dev: 40, ip: 400 }, view: { dev: 300, ip: 3000 } } as const;
 /** 새 세션 상한(감사 B2, 시험 서버에서 조정): 같은 IP → 같은 주인 1시간 10개 · 주인 한 명에게 1시간 60개. 한 기기는 한 주인에게 세션 1개(유일 색인). */
 export const NEW_SESSION_LIMIT = { ipOwner: 10, owner: 60 } as const;
-/** 친구 다시 하기: 세션당 하루 3번(감사 B1). */
+/** 친구 다시 하기: 세션당 하루 3번(감사 B1). 하루는 한국 시간 자정에 새로 센다(R7 22.8-9 — SQL mirror_rate_hit의 86400초 칸이 한국 자정에 시작). */
 export const RESET_PER_DAY = 3;
 /** 친구에게 일치율을 보내는 최소 답 수(감사 B1 — 옛 빈 답은 세지 않는다). */
 export const AGREEMENT_MIN_ANSWERS = 12;

@@ -33,6 +33,7 @@
 .pairs b { font-size: 15px; font-weight: 500; color: var(--pearl); }
 .names { display: grid; gap: 0; }
 .names p { margin: 0; font-size: 15px; color: var(--mist); }
+.names .nameLine { margin: 2px 0 8px; font-size: 13px; color: var(--faint); line-height: 1.6; }
 
 /* 부분 */
 .part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
@@ -120,9 +121,8 @@
 
 .bridgeTitle { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
 
-/* 리포트 배너(21.7): 누르지 않는 정적인 배너 — 표면 위 책 표지(서재 표지와 같은 배치 · 책 색) + 글. cover = 표지 한 권 왼쪽 · 글 오른쪽, shelf = 여러 권 줄 위 · 글 아래. */
+/* 리포트 배너(21.7): 누르지 않는 정적인 배너 — 표면 위 책 표지(서재 표지와 같은 배치 · 책 색) + 글. 표지 한 권 왼쪽 · 글 오른쪽. */
 .soon { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 16px; width: 100%; padding: 20px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--pearl); text-align: left; }
-.soonShelfLook { grid-template-columns: minmax(0, 1fr); }
 .soonText { display: grid; gap: 4px; min-width: 0; }
 .soonTag { font-size: 11px; font-weight: 600; letter-spacing: .18em; line-height: 1.6; color: var(--mist); }
 .soonTitle { font-size: 17px; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; }
@@ -133,9 +133,3 @@
 .cover small { font-size: 7px; letter-spacing: .4px; line-height: 1.2; }
 .cover strong { margin-top: 12px; font-size: 15px; font-weight: 800; line-height: 1.2; letter-spacing: -.5px; white-space: pre-line; word-break: keep-all; }
 .cover small:last-child { margin-top: auto; }
-/* 여러 권: 한 줄로 조금씩 겹쳐 놓는다(넘치면 오른쪽이 잘린다). */
-.soonShelf { display: flex; overflow: hidden; padding: 4px 0 8px 4px; }
-.coverSmall { flex: none; width: 64px; padding: 6px 5px; }
-.coverSmall + .coverSmall { margin-left: -8px; }
-.coverSmall strong { margin-top: 8px; font-size: 10px; letter-spacing: -.3px; }
-.coverSmall small { font-size: 5px; }

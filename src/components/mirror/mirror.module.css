@@ -122,6 +122,7 @@
 .footer p { margin: 0; font-size: 11px; line-height: 1.5; color: var(--faint); word-break: keep-all; overflow-wrap: anywhere; }
 .footer a { color: var(--faint); text-decoration: underline; text-underline-offset: 2px; }
 .footer b { font-weight: 600; }
+.footerAd { justify-self: center; margin: 4px 0 0; padding: 4px 8px; border: 0; background: transparent; font: inherit; font-size: 11px; line-height: 1.5; color: var(--faint); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 
 /* ---------- 입력 ---------- */
 .form { display: grid; gap: 24px; padding: 24px 0 8px; animation: up .7s var(--ease) both; }
@@ -164,6 +165,8 @@ select.input { appearance: none; -webkit-appearance: none; }
 .quizWrap { justify-content: flex-end; gap: 16px; }
 .qhead { display: flex; align-items: center; gap: 16px; min-height: 48px; }
 .backIcon { width: 48px; height: 48px; margin-left: -16px; flex: none; display: grid; place-items: center; border: 0; background: transparent; color: var(--mist) !important; cursor: pointer; }
+/* 층 머리 오른쪽 위 아이콘 단추(22.7 기록 공유): 48px 누름 칸 · 오른쪽 끝에 붙임. */
+.headAction { width: 48px; height: 48px; margin: 0 -12px 0 auto; flex: none; display: grid; place-items: center; border: 0; background: transparent; color: var(--pearl); cursor: pointer; }
 .qline { flex: 1; height: 2px; background: var(--line); position: relative; overflow: hidden; }
 .qline i { position: absolute; inset: 0; background: var(--pearl); transform-origin: left; transition: transform .6s var(--ease); }
 .qcount { flex: none; font-size: 13px; color: var(--mist); font-variant-numeric: tabular-nums; text-align: right; min-width: 48px; }

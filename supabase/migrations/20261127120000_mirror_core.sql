@@ -297,7 +297,8 @@ returns integer language plpgsql security invoker set search_path = '' as $$
 declare w timestamptz; n integer;
 begin
   if p_window_seconds is null or p_window_seconds not between 10 and 86400 then raise exception 'MIRROR_RATE_WINDOW'; end if;
-  w := pg_catalog.to_timestamp(floor(extract(epoch from now()) / p_window_seconds) * p_window_seconds);
+  -- 칸은 한국 시간(UTC+9, 32400초)으로 자른다: 하루(86400) 칸은 한국 자정에 바뀐다(R7 22.8-9). 32400을 나누는 칸(1시간 · 10분 …)은 UTC로 자른 것과 같다.
+  w := pg_catalog.to_timestamp(floor((extract(epoch from now()) + 32400) / p_window_seconds) * p_window_seconds - 32400);
   if pg_catalog.random() < 0.02 then delete from public.mirror_rate_hits where window_start < now() - interval '1 day'; end if;
   insert into public.mirror_rate_hits(key, window_start) values (p_key, w)
     on conflict (key, window_start) do update set hits = public.mirror_rate_hits.hits + 1 returning hits into n;

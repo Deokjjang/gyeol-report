@@ -1,10 +1,12 @@
 // 결 리포트 결과지(REDESIGN-03 v3): 1장 표기 · 2.1 칩 · 2.2 지도 경계 · 4장 단계별 노출 · 5장 분포 3명 · 반영 규칙 · 자동 점검 · 공유 카드 · 링크 미리보기.
 import { describe, expect, it } from "vitest";
-import { QUESTIONS, type FacetId } from "../../../src/data/mirror/questions";
+import { BASE_FACETS, QUESTIONS, type FacetId } from "../../../src/data/mirror/questions";
+import { BALANCED_NAME, NAME_DICT } from "../../../src/data/mirror/names";
+import { BANNED, NAME_ADDON, NAME_LINE, NAME_LINE_AVOID } from "../../../src/data/mirror/reportBank";
 import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
 import BANK_C from "../../../src/data/mirror/reportBankC.json";
 import {
-  answerCounts, ATTACHMENT_LABEL, attachment, FOCUS_LABEL, focusType, humorLabel, mapTypeLabel, mbtiFromFacets, pickRound, ROUND_SIZE,
+  answerCounts, ATTACHMENT_LABEL, attachment, FOCUS_LABEL, focusType, humorLabel, mapTypeLabel, mbtiFromFacets, nameOf, pickRound, ROUND_SIZE, selfScores,
   type Answer, type Closeness, type FriendSession, type Level,
 } from "../../../src/lib/mirror/measure";
 import { cardFace, previewPath, previewVersion, sceneText, type CardState } from "../../../src/lib/mirror/card";
@@ -12,7 +14,7 @@ import { galaxySvg } from "../../../src/lib/mirror/galaxy";
 import { skySvg } from "../../../src/lib/mirror/ogSky";
 import { skyLayout } from "../../../src/lib/mirror/render/layout";
 import {
-  buildResultSheet, cardState, COMING_SOON, evidenceRows, finishedFriends, headLine, heldText, ISSUE_MARK, ITEM_MIN_PEOPLE, leanLabel, MBTI_NOTE, PENDING_LINE, rawPercent, recordDue, reflectedSessions, reflectFriends,
+  buildResultSheet, cardState, COMING_SOON, evidenceRows, finishedFriends, headLine, heldText, ISSUE_MARK, ITEM_MIN_PEOPLE, leanLabel, MBTI_NOTE, nameLine, PENDING_LINE, rawPercent, recordDue, reflectedSessions, reflectFriends,
   sheetProblems, sheetToText, stageProblems, typeChip, type ReflectedFriend, type ResultSheet, type StoredSheet,
 } from "../../../src/lib/mirror/report";
 
@@ -61,21 +63,43 @@ describe("1장 표기 · 2.1 유형 칩 · MBTI 글자", () => {
   });
 });
 
-describe("2.2 지도 유형(v4: L = 40 이하 · M은 H가 아닌 것으로 센다 · 유료 K6)", () => {
+describe("2.2 지도 유형(v4: L = 40 이하 · M은 H가 아닌 것으로 센다 · 유료 K6) · R7 22.1 하나만 균형이면 「두 칸 사이」", () => {
   const A = (x: number, y: number) => mapTypeLabel(attachment(x, y), ATTACHMENT_LABEL), F = (x: number, y: number) => mapTypeLabel(focusType(x, y), FOCUS_LABEL);
-  it("설계본 예(v4): 확인 33 · 거리 47 → 안정형에 가까움 · 확인 33 · 거리 40 → 안정형 · 얻기 30 · 지키기 50 → 유유자적에 가까움 · 얻기 53 · 지키기 80 → 수비형에 가까움 · 확인 70 · 거리 55 → 불안형에 가까움", () => {
-    expect(A(33, 47)).toBe("안정형에 가까움"); expect(A(33, 40)).toBe("안정형");
-    expect(F(30, 50)).toBe("유유자적에 가까움"); expect(F(53, 80)).toBe("수비형에 가까움"); expect(A(70, 55)).toBe("불안형에 가까움");
+  it("22.1 표: 확인 균형 · 거리 높음 → 회피형 · 불안-회피형 사이 · 확인 균형 · 거리 낮음 → 안정형 · 불안형 사이 · 얻기 높음 · 지키기 균형 → 공격형 · 전천후 사이 · 둘 다 균형 → 균형 · 둘 다 아님 → 칸 이름", () => {
+    expect(A(50, 75)).toBe("회피형 · 불안-회피형 사이");
+    expect(A(50, 25)).toBe("안정형 · 불안형 사이");
+    expect(F(75, 50)).toBe("공격형 · 전천후 사이");
+    expect([A(50, 50), F(50, 50)]).toEqual(["균형", "균형"]);
+    expect([A(25, 75), F(75, 25)]).toEqual(["회피형", "공격형"]);
+  });
+  it("22.1 아홉 경우(두 면 × 낮음 25 · 균형 50 · 높음 75) — 가까운 관계 · 나만 아는 나", () => {
+    const lv = [25, 50, 75] as const;
+    const got = lv.flatMap(x => lv.map(y => [A(x, y), F(x, y)]));
+    expect(got).toEqual([
+      ["안정형", "유유자적"], ["안정형 · 회피형 사이", "유유자적 · 수비형 사이"], ["회피형", "수비형"],
+      ["안정형 · 불안형 사이", "유유자적 · 공격형 사이"], ["균형", "균형"], ["회피형 · 불안-회피형 사이", "수비형 · 전천후 사이"],
+      ["불안형", "공격형"], ["불안형 · 불안-회피형 사이", "공격형 · 전천후 사이"], ["불안-회피형", "전천후"],
+    ]);
+  });
+  it("22.1 덕짱 캡처 두 경우: 확인이 균형 띠 안 가운데보다 조금 오른쪽(55) · 거리 높음(72) → 회피형 · 불안-회피형 사이(예전 「회피형에 가까움」) · 얻기 높음(72) · 지키기 균형 띠 안 조금 위(55) → 공격형 · 전천후 사이(예전 「공격형에 가까움」)", () => {
+    expect(A(55, 72)).toBe("회피형 · 불안-회피형 사이");
+    expect(F(72, 55)).toBe("공격형 · 전천후 사이");
+    expect(attachment(55, 72).type).toBe("avoidant"); // type 값은 그대로(보고서 글은 이 값으로 고른다)
+    expect(focusType(72, 55).type).toBe("attack");
+  });
+  it("설계본 예(v4 → R7): 확인 33 · 거리 47 → 안정형 · 회피형 사이 · 확인 33 · 거리 40 → 안정형 · 얻기 30 · 지키기 50 → 유유자적 · 수비형 사이 · 얻기 53 · 지키기 80 → 수비형 · 전천후 사이 · 확인 70 · 거리 55 → 불안형 · 불안-회피형 사이", () => {
+    expect(A(33, 47)).toBe("안정형 · 회피형 사이"); expect(A(33, 40)).toBe("안정형");
+    expect(F(30, 50)).toBe("유유자적 · 수비형 사이"); expect(F(53, 80)).toBe("수비형 · 전천후 사이"); expect(A(70, 55)).toBe("불안형 · 불안-회피형 사이");
   });
   it("경계 40 · 41 · 59 · 60 · 20 · 21 · 79 · 80", () => {
     expect([A(40, 40), A(60, 40), A(40, 60), A(60, 60)]).toEqual(["안정형", "불안형", "회피형", "불안-회피형"]);
     expect([A(20, 21), A(80, 21), A(21, 80), A(79, 79)]).toEqual(["안정형", "불안형", "회피형", "불안-회피형"]);
     expect([A(41, 41), A(41, 59), A(59, 41), A(59, 59)]).toEqual(["균형", "균형", "균형", "균형"]);
-    expect([A(40, 41), A(40, 59), A(41, 40), A(59, 40)]).toEqual(["안정형에 가까움", "안정형에 가까움", "안정형에 가까움", "안정형에 가까움"]);
-    expect([A(60, 41), A(60, 59), A(41, 60), A(59, 60)]).toEqual(["불안형에 가까움", "불안형에 가까움", "회피형에 가까움", "회피형에 가까움"]);
+    expect([A(40, 41), A(40, 59), A(41, 40), A(59, 40)]).toEqual(["안정형 · 회피형 사이", "안정형 · 회피형 사이", "안정형 · 불안형 사이", "안정형 · 불안형 사이"]);
+    expect([A(60, 41), A(60, 59), A(41, 60), A(59, 60)]).toEqual(["불안형 · 불안-회피형 사이", "불안형 · 불안-회피형 사이", "회피형 · 불안-회피형 사이", "회피형 · 불안-회피형 사이"]);
     expect([F(60, 40), F(40, 60), F(60, 60), F(40, 40)]).toEqual(["공격형", "수비형", "전천후", "유유자적"]);
-    expect([F(60, 41), F(59, 40), F(41, 60), F(40, 59)]).toEqual(["공격형에 가까움", "유유자적에 가까움", "수비형에 가까움", "유유자적에 가까움"]);
-    expect(A(59.4, 60.4)).toBe("회피형에 가까움");
+    expect([F(60, 41), F(59, 40), F(41, 60), F(40, 59)]).toEqual(["공격형 · 전천후 사이", "유유자적 · 공격형 사이", "수비형 · 전천후 사이", "유유자적 · 수비형 사이"]);
+    expect(A(59.4, 60.4)).toBe("회피형 · 불안-회피형 사이");
   });
   it("「가운데」 → 「균형」(R6 21.13): 측정값 41~59를 「가운데」로 쓰는 곳 0 — 뱅크 문장(비유 「무대 한가운데」 · 「반가운데」만 남음) · 결과지 글", () => {
     const left: string[] = [];
@@ -92,12 +116,12 @@ describe("2.2 지도 유형(v4: L = 40 이하 · M은 H가 아닌 것으로 센�
       expect(sheetToText(s).replace(/무대 한가운데|반가운데/g, "")).not.toMatch(/가운데/);
     }
   });
-  it("거울(0~100): H/L 구간이 거울이라, 둘 다 M이 아니면 두 값을 100에서 뺀 유형은 칸이 거울(안정 ↔ 불안-회피, 불안 ↔ 회피) · 둘 다 M이면 둘 다 균형", () => {
+  it("거울(0~100): H/L 구간이 거울이라, 두 값을 100에서 뺀 유형은 칸이 거울(안정 ↔ 불안-회피, 불안 ↔ 회피) · 둘 다 M이면 둘 다 균형 · 하나만 M이면 「사이」 두 칸이 거울(R7 22.1 — 예전 「~에 가까움」은 거울이 아니었다)", () => {
     const flip: Record<string, string> = { 안정형: "불안-회피형", "불안-회피형": "안정형", 불안형: "회피형", 회피형: "불안형", 균형: "균형" };
+    const cells = (t: string) => t.replace(/ 사이$/, "").split(" · ").sort();
     for (let x = 0; x <= 100; x += 1) for (const y of [0, 20, 21, 40, 41, 50, 59, 60, 79, 80, 100]) {
       const a = A(x, y), b = A(100 - x, 100 - y);
-      if (a.endsWith("에 가까움")) continue; // 하나만 M: M은 H가 아닌 것으로 세므로(2.2) 거울이 아니다 — 설계 그대로.
-      expect(b).toBe(flip[a]);
+      expect(cells(b)).toEqual(cells(a).map(c => flip[c]).sort());
     }
   });
   it("유머: 가장 높은 면 · 가장 높은 값이 59 이하면 「골고루」 · 면이 비면 없음", () => {
@@ -105,6 +129,61 @@ describe("2.2 지도 유형(v4: L = 40 이하 · M은 H가 아닌 것으로 센�
     expect(humorLabel({ mood: 59, cope: 59, tease: 59, selfdp: 59 })).toBe("골고루");
     expect(humorLabel({ mood: 10, cope: 10, tease: 10, selfdp: 61 })).toBe("자학형");
     expect(humorLabel({ mood: 10, cope: 10, tease: 10 })).toBeNull();
+  });
+});
+
+describe("R7 22.2b 이름 아래 한 줄: 명사 첫 문장 + 구절 쪽 덧붙임(360가지) · 어색한 짝은 명사 둘째 문장 · 균형가 그대로", () => {
+  const SIDES = ["high", "low"] as const;
+  const firstOf = (t: string) => /^(.+?[.!?])\s/.exec(t)?.[1] ?? t;
+  const lineFor = (nf: FacetId, ns: "high" | "low", pf: FacetId, ps: "high" | "low") =>
+    nameLine({ text: "", noun: { facet: nf, side: ns }, phrase: { facet: pf, side: ps, pick: 0 } })!;
+  it("덧붙임 20문장: 10면 × 높은 쪽 · 낮은 쪽, 해요체 한 문장, 공백 빼고 10~20자, 금지 표현 0, 서로 다름, 그 끝의 두 구절과 같은 말(2글자 이상 어절) 되풀이 0", () => {
+    const all = BASE_FACETS.flatMap(f => SIDES.map(side => ({ f, side, t: NAME_ADDON[f]![side] })));
+    expect(all).toHaveLength(20);
+    expect(new Set(all.map(x => x.t)).size).toBe(20);
+    for (const { f, side, t } of all) {
+      expect(t).toMatch(/요\.$/);
+      expect(t.match(/[.!?]/g)).toHaveLength(1);
+      const n = t.replace(/\s/g, "").length;
+      expect(n, t).toBeGreaterThanOrEqual(10); expect(n, t).toBeLessThanOrEqual(20);
+      for (const re of BANNED) expect(re.test(t), `${t} ${re}`).toBe(false);
+      const words = new Set(NAME_DICT[f]![side].phrases.join(" ").replace(/["\d%]/g, "").split(/\s+/).filter(w => w.length >= 2));
+      for (const w of t.replace(/[.]/g, "").split(/\s+/)) expect(words.has(w), `${t} ↔ ${w}`).toBe(false);
+    }
+  });
+  it("360가지 모두 두 문장 · 서로 다름(어색한 짝 3개는 명사 문장 그대로) · 첫 문장은 명사 문장의 첫 문장", () => {
+    const lines = new Map<string, string>();
+    for (const nf of BASE_FACETS) for (const ns of SIDES) for (const pf of BASE_FACETS) {
+      if (pf === nf) continue;
+      for (const ps of SIDES) {
+        const t = lineFor(nf, ns, pf, ps), whole = NAME_LINE[NAME_DICT[nf]![ns].noun]!;
+        expect(t.match(/[.!?](\s|$)/g), t).toHaveLength(2);
+        expect(t.startsWith(firstOf(whole) + " "), t).toBe(true);
+        const avoid = NAME_LINE_AVOID.some(a => a.addon[0] === pf && a.addon[1] === ps && a.noun[0] === nf && a.noun[1] === ns);
+        expect(t).toBe(avoid ? whole : `${firstOf(whole)} ${NAME_ADDON[pf]![ps]}`);
+        lines.set(`${pf}.${ps}>${nf}.${ns}`, t);
+      }
+    }
+    expect(lines.size).toBe(360);
+    // 덧붙임 줄 357(360 − 어색한 짝 3)은 모두 다르고, 어색한 짝은 명사 문장 2개(관찰자 둘 · 분위기메이커 하나)로 간다 → 서로 다른 줄 359.
+    const isAvoid = (k: string) => NAME_LINE_AVOID.some(a => k === `${a.addon[0]}.${a.addon[1]}>${a.noun[0]}.${a.noun[1]}`);
+    expect(new Set([...lines].filter(([k]) => !isAvoid(k)).map(([, t]) => t)).size).toBe(360 - NAME_LINE_AVOID.length);
+    expect(new Set(lines.values()).size).toBe(359);
+    // 어색한 짝의 명사는 둘째 문장이 있어야 돌릴 수 있다.
+    for (const a of NAME_LINE_AVOID) expect(NAME_LINE[NAME_DICT[a.noun[0]]![a.noun[1]].noun]).not.toBe(firstOf(NAME_LINE[NAME_DICT[a.noun[0]]![a.noun[1]].noun]!));
+    expect(lines.get("emo.high>soc.low")).toBe(NAME_LINE["관찰자"]);
+  });
+  it("균형가는 지금 한 줄 그대로 · 이름 없음은 null · 결과지 이름 아래 줄은 nameLine(nameOf)와 같다 · 글 출력에도 나온다", () => {
+    const b: P = Object.fromEntries(BASE_FACETS.map(f => [f, 50]));
+    expect(nameOf(b, "x")!.text).toBe(BALANCED_NAME);
+    expect(nameLine(nameOf(b, "x"))).toBe(NAME_LINE["균형가"]);
+    expect(nameLine(null)).toBeNull();
+    const s = make(friends(5, 5, seen, "nl"));
+    expect(s.summary.names.selfLine).toBe(nameLine(nameOf(selfScores(selfOf(base, "s")), "u")));
+    expect(s.summary.names.othersLine).not.toBeNull();
+    expect(sheetToText(s)).toContain(`    ${s.summary.names.selfLine}`);
+    const solo = make([]);
+    expect(solo.summary.names.othersLine).toBeNull();
   });
 });
 
@@ -296,7 +375,7 @@ describe("공유 카드(D6)", () => {
   it("장면 공유 글: 친구 쪽 선택이 2명 이상일 때만 · 친구에게 보인 문장 그대로(주어 = 이름) · 나만 아는 문항은 없음", () => {
     expect(sceneText({ q: "soc-2", side: "b", n: 1, k: 1 }, "민지")).toBeNull();
     expect(sceneText({ q: "gain-1", side: "a", n: 3, k: 2 }, "민지")).toBeNull();
-    expect(sceneText({ q: "soc-2", side: "a", n: 3, k: 2 }, "민지")).toEqual({ count: "친구 3명 중 2명", text: "민지는 모임이 끝나고 나면 아직 텐션이 남아 있다" });
+    expect(sceneText({ q: "soc-2", side: "a", n: 3, k: 2 }, "민지")).toEqual({ count: "친구 3명 중 2명", text: "민지는 모임이 끝날 때쯤 \"벌써 가? 더 놀자\" 한다" }); // R7 22.8-1 친구 문장
   });
   it("미리보기 주소 꼬리(덕짱 3 답): 이름 · % · 한마디 · 친구 수 스위치가 바뀌면 바뀌고, 답 받기를 끄면 값과 상관없이 하나", () => {
     const st: CardState = { selfName: "A", othersName: null, agreement: 70, friends: 3 }, base = { state: st, line: null, showCount: false, receiving: true };

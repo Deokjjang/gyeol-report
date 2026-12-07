@@ -146,20 +146,22 @@ describe("단계 · 지도 · 이름 · MBTI · 단어", () => {
       expect(band(100 - v)).toBe(4 - band(v));
     }
   });
-  it("지도 4유형(2.2 v4): 60 이상 H · 40 이하 L · 하나가 41~59면 H가 아닌 것으로 세고 「~에 가까움」 · 둘 다면 가운데 · 유머 대표", () => {
+  it("지도 4유형(2.2 v4): 60 이상 H · 40 이하 L · 하나가 41~59면 H가 아닌 것으로 세고 alt = 그 띠에 닿은 다른 칸(R7 22.1 「사이」) · 둘 다면 균형(type null) · 유머 대표", () => {
     expect(attachment(30, 30)).toEqual({ type: "secure", near: false });
     expect(attachment(70, 30).type).toBe("anxious");
     expect(attachment(30, 70).type).toBe("avoidant");
-    expect(attachment(70, 55)).toEqual({ type: "anxious", near: true });
-    expect(attachment(33, 47)).toEqual({ type: "secure", near: true });
+    expect(attachment(70, 55)).toEqual({ type: "anxious", near: true, alt: "fearful" });
+    expect(attachment(33, 47)).toEqual({ type: "secure", near: true, alt: "avoidant" });
     expect(attachment(33, 40)).toEqual({ type: "secure", near: false }); // v4: 거리 40은 L
-    expect(attachment(33, 41)).toEqual({ type: "secure", near: true });
+    expect(attachment(33, 41)).toEqual({ type: "secure", near: true, alt: "avoidant" });
+    expect(attachment(50, 25)).toEqual({ type: "secure", near: true, alt: "anxious" });
     expect(attachment(60, 40)).toEqual({ type: "anxious", near: false });
     expect(attachment(59, 41)).toEqual({ type: null, near: false });
     expect(attachment(55, 45)).toEqual({ type: null, near: false });
     expect(attachment(70, 70).type).toBe("fearful");
     expect([focusType(70, 30), focusType(30, 70), focusType(70, 70), focusType(30, 30)].map(x => x.type)).toEqual(["attack", "defend", "allround", "easy"]);
-    expect(focusType(53, 80)).toEqual({ type: "defend", near: true });
+    expect(focusType(53, 80)).toEqual({ type: "defend", near: true, alt: "allround" });
+    expect(focusType(75, 50)).toEqual({ type: "attack", near: true, alt: "allround" });
     expect(humorStyle({ mood: 40, cope: 60, tease: 20, selfdp: 75 })).toBe("selfdp");
   });
   it("이름: 맨 끝 면 명사 + 두 번째 면 놀리는 구절, 구절 선택은 사람마다 고정, 균형가", () => {
@@ -200,6 +202,23 @@ describe("단계 · 지도 · 이름 · MBTI · 단어", () => {
     expect(got.get("emp.high>emo.low")).toEqual(new Set(["괜찮냐부터 묻는 포커페이스"]));
     // 그 밖의 조합은 ① · ② 둘 다 그대로 나온다(717쌍 × 2 = 1,434 중 위 3쌍만 하나로).
     expect([...got.values()].reduce((n, x) => n + x.size, 0)).toBe(720 - NAME_AVOID.length);
+  });
+  it("R7 22.2a 동점 가르기: 같은 거리면 표 순서가 아니라 사람 씨앗으로 — 같은 사람은 늘 같은 이름, 사람마다 어느 면이든 명사가 된다", () => {
+    const base: Partial<Record<FacetId, number>> = Object.fromEntries(BASE_FACETS.map(f => [f, 50]));
+    // 사교 · 걱정이 똑같이 멀다(예전에는 표 앞 면인 사교가 늘 명사였다).
+    const tied = { ...base, soc: 90, worry: 10, plan: 70 };
+    const nouns = new Set(Array.from({ length: 40 }, (_, i) => nameOf(tied, `t${i}`)!.noun!.facet));
+    expect(nouns).toEqual(new Set(["soc", "worry"]));
+    for (let i = 0; i < 40; i++) expect(nameOf(tied, `t${i}`)).toEqual(nameOf(tied, `t${i}`));
+    // 두 번째 자리 동점도 씨앗으로(구절 면이 사람마다 갈린다).
+    const second = { ...base, imag: 95, lead: 75, emo: 25 };
+    expect(new Set(Array.from({ length: 40 }, (_, i) => nameOf(second, `u${i}`)!.phrase!.facet))).toEqual(new Set(["lead", "emo"]));
+    // 소수 오차 동점: 73.4(367/5)와 26.6(133/5)은 50에서 같은 거리 — 예전에는 늘 높은 쪽이 이겼다.
+    const mirror = { ...base, drive: 367 / 5, inq: 133 / 5 };
+    expect(Math.abs(367 / 5 - 50)).not.toBe(Math.abs(133 / 5 - 50));
+    expect(new Set(Array.from({ length: 40 }, (_, i) => nameOf(mirror, `m${i}`)!.noun!.facet))).toEqual(new Set(["drive", "inq"]));
+    // 동점이 아니면 씨앗과 상관없이 거리 순서 그대로.
+    for (let i = 0; i < 20; i++) expect(nameOf({ ...base, imag: 92, inq: 10 }, `v${i}`)!.noun).toEqual({ facet: "imag", side: "high" });
   });
   it("MBTI 글자(3D): 설계본 예 — 내 답 INFJ · 친구 ISFJ", () => {
     expect(mbtiFromFacets({ soc: 41, imag: 92, emp: 80, plan: 58 })).toBe("INFJ");

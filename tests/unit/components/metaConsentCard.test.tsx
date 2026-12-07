@@ -76,5 +76,8 @@ describe("Meta consent card (mobile visible, once, footer settings)", () => {
     expect(read("src/components/analytics/MetaSettingsLink.tsx")).toContain(">광고 설정</button>");
     expect(read("src/components/legal/BusinessFooter.tsx")).toContain("<MetaSettingsLink />");
     expect(read("src/app/dev/book-preview/BookPages.tsx")).toContain("<MetaSettingsLink /></nav>");
+    // 「남이 본 나」(R7 22.8-5): 설정 화면 푸터(links)에만 — 첫 화면 푸터(full) · 다른 화면에는 없다.
+    expect(read("src/components/mirror/Footer.tsx")).toContain('{kind === "links" ? <MetaSettingsLink className={s.footerAd} /> : null}');
+    expect(read("src/components/mirror/Footer.tsx").match(/<MetaSettingsLink/g)).toHaveLength(1);
   });
 });

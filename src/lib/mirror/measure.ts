@@ -249,34 +249,38 @@ export const ATTACHMENT_LABEL: Readonly<Record<AttachmentType, string>> = { secu
 /** 지도 값 구분(REDESIGN-03 v4 2.2 — leanOf 하나로, 반올림 값): H = 60 이상, L = 40 이하, M = 41~59(균형). */
 export type Pole = "H" | "M" | "L";
 export const poleOf = (v: number): Pole => { const l = leanOf(v); return l.band === "balance" ? "M" : l.high ? "H" : "L"; };
-/** 지도 유형 판정. type null = 둘 다 M(「균형」 — R6 21.13, 예전 「가운데」). near = 하나만 M(「~에 가까움」). */
-export type MapType<T extends string> = { type: T | null; near: boolean };
 /**
- * 두 면 → 2×2 칸(true = 높은 쪽 H). 하나가 M이면 M은 H가 아닌 것으로 센다(REDESIGN-03 v3 2.2 · 유료 K6) — 유형은 어느 면이 H인지로 정하고 「~에 가까움」.
- * 예: 확인 33 · 거리 40 → 안정형에 가까움, 얻기 53 · 지키기 80 → 수비형에 가까움, 확인 70 · 거리 55 → 불안형에 가까움.
+ * 지도 유형 판정. type null = 둘 다 M(「균형」 — R6 21.13, 예전 「가운데」). near = 하나만 M.
+ * alt = 하나만 M일 때 그 균형 띠에 닿은 다른 칸(M 면을 H로 센 칸) — 화면 이름 「type · alt 사이」(R7 22.1). type 값은 그대로다.
  */
-function quadrant(x: number, y: number): { x: boolean; y: boolean; near: boolean } | null {
+export type MapType<T extends string> = { type: T | null; near: boolean; alt?: T };
+type Cell = { x: boolean; y: boolean };
+/**
+ * 두 면 → 2×2 칸(true = 높은 쪽 H). 하나가 M이면 M은 H가 아닌 것으로 센다(REDESIGN-03 v3 2.2 · 유료 K6) — 유형은 어느 면이 H인지로 정한다.
+ * alt는 그 M 면을 H로 센 이웃 칸(균형 띠를 사이에 둔 두 칸).
+ * 예: 확인 33 · 거리 40 → 안정형, 확인 33 · 거리 47 → 안정형 · 회피형 사이, 확인 55 · 거리 70 → 회피형 · 불안-회피형 사이, 얻기 80 · 지키기 53 → 공격형 · 전천후 사이.
+ */
+function quadrant(x: number, y: number): (Cell & { near: boolean; alt: Cell | null }) | null {
   const px = poleOf(x), py = poleOf(y);
   if (px === "M" && py === "M") return null;
-  return { x: px === "H", y: py === "H", near: px === "M" || py === "M" };
+  const c = { x: px === "H", y: py === "H" };
+  return { ...c, near: px === "M" || py === "M", alt: px === "M" ? { x: true, y: c.y } : py === "M" ? { x: c.x, y: true } : null };
 }
+const mapType = <T extends string>(q: ReturnType<typeof quadrant>, cell: (c: Cell) => T): MapType<T> =>
+  !q ? { type: null, near: false } : q.alt ? { type: cell(q), near: true, alt: cell(q.alt) } : { type: cell(q), near: false };
 /** 가까운 관계 4유형: 확인 × 거리. LL 안정 · HL 불안 · LH 회피 · HH 불안-회피. */
 export function attachment(check: number, dist: number): MapType<AttachmentType> {
-  const q = quadrant(check, dist);
-  if (!q) return { type: null, near: false };
-  return { type: q.x ? (q.y ? "fearful" : "anxious") : q.y ? "avoidant" : "secure", near: q.near };
+  return mapType(quadrant(check, dist), c => (c.x ? (c.y ? "fearful" : "anxious") : c.y ? "avoidant" : "secure"));
 }
 export type FocusType = "attack" | "defend" | "allround" | "easy";
 export const FOCUS_LABEL: Readonly<Record<FocusType, string>> = { attack: "공격형", defend: "수비형", allround: "전천후", easy: "유유자적" };
 /** 얻기 × 지키기 4칸: 얻기만 H 공격 · 지키기만 H 수비 · 둘 다 H 전천후 · 둘 다 L 유유자적. */
 export function focusType(gain: number, guard: number): MapType<FocusType> {
-  const q = quadrant(gain, guard);
-  if (!q) return { type: null, near: false };
-  return { type: q.x ? (q.y ? "allround" : "attack") : q.y ? "defend" : "easy", near: q.near };
+  return mapType(quadrant(gain, guard), c => (c.x ? (c.y ? "allround" : "attack") : c.y ? "defend" : "easy"));
 }
-/** 지도 유형 글자: 「균형」(둘 다 41~59 — 띠 이름 leanOf 균형과 같은 말, R6 21.13) · 「수비형에 가까움」 · 「수비형」. */
+/** 지도 유형 글자(화면 이름): 「균형」(둘 다 41~59 — 띠 이름 leanOf 균형과 같은 말, R6 21.13) · 「회피형 · 불안-회피형 사이」(하나만 균형 — R7 22.1) · 「수비형」. */
 export const mapTypeLabel = <T extends string>(r: MapType<T>, labels: Readonly<Record<T, string>>): string =>
-  r.type === null ? "균형" : r.near ? `${labels[r.type]}에 가까움` : labels[r.type];
+  r.type === null ? "균형" : r.alt ? `${labels[r.type]} · ${labels[r.alt]} 사이` : labels[r.type];
 /** 유머 대표 스타일: 4면 중 가장 높은 면(같으면 표 순서). */
 export function humorStyle(scores: Partial<Record<FacetId, number | null>>): FacetId | null {
   let best: FacetId | null = null;
@@ -296,12 +300,14 @@ export function humorLabel(scores: Partial<Record<FacetId, number | null>>): str
 export type GyeolName = { text: string; noun: { facet: FacetId; side: "high" | "low" } | null; phrase: { facet: FacetId; side: "high" | "low"; pick: 0 | 1 } | null };
 /**
  * 이름: 기본 10면 중 50에서 가장 먼 면 → 명사, 두 번째로 먼 면 → 앞 구절. 모든 면이 50±15 안이면 균형가.
- * 구절 ① · ② 선택은 사람(seed)마다 고정. 같은 거리면 표 순서. 10면이 다 없으면 null.
+ * 구절 ① · ② 선택은 사람(seed)마다 고정. 같은 거리면 사람 씨앗으로 가른다(R7 22.2a — 예전 표 순서는 앞 면(사교)이 늘 이겨 명사가 기울었다).
+ * 거리는 0.01 단위로 견준다 — 소수 오차 때문에 같은 거리(예: 73.4와 26.6)가 늘 한쪽(높은 쪽)으로 갈리던 것을 동점으로 본다.
+ * 같은 사람 · 같은 점수면 늘 같은 이름이다. 10면이 다 없으면 null.
  */
 export function nameOf(scores: Partial<Record<FacetId, number | null>>, seed: string): GyeolName | null {
-  const list = BASE_FACETS.map(f => ({ f, s: scores[f] }));
+  const list = BASE_FACETS.map(f => ({ f, s: scores[f], d: Math.round(Math.abs((scores[f] ?? 50) - 50) * 100), tie: hash32(`${seed}:rank:${f}`) }));
   if (list.some(x => x.s == null)) return null;
-  const ranked = [...list].sort((x, y) => Math.abs(y.s! - 50) - Math.abs(x.s! - 50) || BASE_FACETS.indexOf(x.f) - BASE_FACETS.indexOf(y.f));
+  const ranked = [...list].sort((x, y) => y.d - x.d || x.tie - y.tie || BASE_FACETS.indexOf(x.f) - BASE_FACETS.indexOf(y.f));
   if (Math.abs(ranked[0].s! - 50) <= 15) return { text: BALANCED_NAME, noun: null, phrase: null };
   const side = (s: number): "high" | "low" => (s >= 50 ? "high" : "low");
   const n = ranked[0], p = ranked[1], nSide = side(n.s!), pSide = side(p.s!);

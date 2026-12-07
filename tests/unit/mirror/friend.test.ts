@@ -172,7 +172,7 @@ describe("친구 흐름", () => {
     expect(even[16]).toBe(17_000);
     const honest = stampRound(list.map((x, i) => ({ ...x, t: i * 1500 })), 0, 60_000).map(a => a.at);
     expect(honest[16]).toBe(24_000);
-    expect(roundAnswers([{ questionId: "soc-1", version: 1, level: 3, t: -5 }], ["soc-1"])).toEqual([{ questionId: "soc-1", version: 1, level: 3, t: null }]);
+    expect(roundAnswers([{ questionId: "soc-3", version: 1, level: 3, t: -5 }], ["soc-3"])).toEqual([{ questionId: "soc-3", version: 1, level: 3, t: null }]);
   });
   it("한 사람 최대 85(다섯 번), 그 뒤 새 문항은 없다", async () => {
     const f = fakeStore();

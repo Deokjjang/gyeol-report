@@ -7,9 +7,8 @@
  */
 import { startTransition, useEffect, useState, type ReactNode } from "react";
 import { BOOKS } from "../../../lib/book/product";
-import { onTrialHost } from "../../../lib/mirror/trial";
 import {
-  type BannerLook, CELL_LABELS, chipText, COMING_SOON, evidenceRows, headLine, heldText, HIDDEN_LOCKED, mbtiCellText, NEXT_TITLE, nextLeftText, PENDING_LINE,
+  CELL_LABELS, chipText, COMING_SOON, evidenceRows, headLine, heldText, HIDDEN_LOCKED, mbtiCellText, NEXT_TITLE, nextLeftText, PENDING_LINE,
   type Chip, type Indicator, type MapView, type Pair, type ResultSheet,
 } from "../../../lib/mirror/report";
 import { mirrorApi } from "../client";
@@ -57,8 +56,11 @@ export function Record({ onShare }: { onShare: () => void }) {
       {s.summary.split ? <Row label="가장 크게 갈린 3개">{s.summary.split.length ? <Pairs list={s.summary.split} /> : <p className={r.sub}>20점 넘게 갈린 면이 없어요</p>}</Row> : null}
       {s.summary.same ? <Row label="가장 같게 본 3개">{s.summary.same.length ? <Pairs list={s.summary.same} /> : <p className={r.sub}>같게 본 면이 아직 없어요</p>}</Row> : null}
       <div className={r.names}>
+        {/* 이름 아래 한 줄(R7 22.2b): 이름마다 두 문장. */}
         {s.summary.names.self ? <p data-name-self>내가 본 나 — {s.summary.names.self}</p> : null}
+        {s.summary.names.self && s.summary.names.selfLine ? <p className={r.nameLine} data-name-line="self">{s.summary.names.selfLine}</p> : null}
         {s.summary.names.others ? <p data-name-others>남이 본 나 — {s.summary.names.others}</p> : null}
+        {s.summary.names.others && s.summary.names.othersLine ? <p className={r.nameLine} data-name-line="others">{s.summary.names.othersLine}</p> : null}
       </div>
     </section>
 
@@ -181,7 +183,7 @@ function IndicatorView({ x }: { x: Indicator }) {
   </article>;
 }
 
-/** 2×2 지도: 칸 이름(2.2 표) · 가운데 띠(41~59 = M — measure.ts leanOf, 「~에 가까움」 · 「균형」) · ○ 나 · ● 친구들. 가로 = 첫 면, 세로 = 둘째 면(위가 높음). */
+/** 2×2 지도: 칸 이름(2.2 표) · 가운데 띠(41~59 = M — measure.ts leanOf, 하나만 M이면 「두 칸 사이」(R7 22.1) · 둘 다 M이면 「균형」) · ○ 나 · ● 친구들. 가로 = 첫 면, 세로 = 둘째 면(위가 높음). */
 function MapBox({ title, m }: { title: string; m: MapView | null }) {
   if (!m) return <div className={r.map} data-map={title}><h4>{title}</h4><p className={r.sub}>{HIDDEN_LOCKED}</p></div>;
   return <div className={r.map} data-map={title}>
@@ -217,29 +219,22 @@ function Next({ s, onShare }: { s: ResultSheet; onShare: () => void }) {
 
 /**
  * 리포트 배너(21.7 — 19.10을 대신한다): 결과지 맨 아래 · 설정 「내 리포트」가 비었을 때. 누르는 동작 · 시트 없이 놓인 정적인 배너 하나(눈도장).
- * 우리 책 표지 모양(서재의 표지와 같은 색 · 글자 배치)을 쓴다. 시안 둘: cover = 표지 한 권(종합) + 글, shelf = 여러 권(곧 나올 책들) 위 + 글.
- * 시안 고르기 전까지 기본은 cover, 시험 서버 · 개발에서는 주소 ?banner=shelf로 다른 시안을 본다(고른 뒤 하나만 남긴다).
+ * 우리 책 표지 모양(서재의 표지와 같은 색 · 글자 배치)을 쓴다: 표지 한 권(종합) + 글(시안 A — R7 22.8-17에서 B 「여러 권」 시안은 지웠다).
  */
-export function ComingSoonBanner({ look }: { look?: BannerLook }) {
-  const [pick] = useState<BannerLook>(() => {
-    if (look) return look;
-    const q = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("banner");
-    return q === "shelf" && (onTrialHost(location.hostname) || process.env.NODE_ENV === "development") ? "shelf" : "cover";
-  });
+export function ComingSoonBanner() {
   const text = <div className={r.soonText}>
     <small className={r.soonTag}>{COMING_SOON.tag}</small>
     <b className={r.soonTitle}>{COMING_SOON.title}</b>
     <p className={r.soonLine}>{COMING_SOON.line}</p>
     <p className={r.soonMore}>{COMING_SOON.more}</p>
   </div>;
-  return <section className={cx(r.soon, pick === "shelf" && r.soonShelfLook)} aria-label={`${COMING_SOON.tag} · ${COMING_SOON.title}`} data-coming-soon={pick}>
-    {pick === "cover" ? <><Cover book={BOOKS[0]} title={"나의\n모든 결"} />{text}</>
-      : <><div className={r.soonShelf} aria-hidden="true">{BOOKS.map(b => <Cover key={b.id} book={b} small />)}</div>{text}</>}
+  return <section className={r.soon} aria-label={`${COMING_SOON.tag} · ${COMING_SOON.title}`} data-coming-soon="cover">
+    <Cover book={BOOKS[0]} title={"나의\n모든 결"} />{text}
   </section>;
 }
 /** 책 표지(서재 LibraryHome과 같은 배치 — 결리포트 · 제목 · PERSONAL EDITION, 책 색 그대로). 그림이라 읽기 도구에는 숨긴다. */
-function Cover({ book, title, small }: { book: typeof BOOKS[number]; title?: string; small?: boolean }) {
-  return <div className={cx(r.cover, small && r.coverSmall)} style={{ background: book.color, color: book.ink }} aria-hidden="true" data-token-skip="book-cover">
+function Cover({ book, title }: { book: typeof BOOKS[number]; title?: string }) {
+  return <div className={r.cover} style={{ background: book.color, color: book.ink }} aria-hidden="true" data-token-skip="book-cover">
     <small>결리포트</small><strong>{title ?? book.title}</strong><small>PERSONAL EDITION</small>
   </div>;
 }

@@ -5,15 +5,17 @@
  *  - R6(21.2 f, 진단 기록): 아이폰 저전력 모드 · 30Hz 화면은 프레임이 30fps(33.3ms)에 묶인다 — GPU가 느린 것이 아니다. 예전 기준(20 · 33ms, 50fps)은
  *    그 폰을 low(DPR 1 · 알갱이 12k)로 두 단계 내려 「큰 동그라미」가 됐다. 이제 25fps(40ms) 아래만 내리고(17fps 아래 두 단계), 아이폰(Apple GPU)은 맥과 같은 high로 시작한다.
  *  - 단계별: DPR 상한(high 2 · mid 1.5 · low 1) · 블룸(전체 · 절반 해상도 · 끔) · 입자 수(내 은하 60k/30k/12k, 가까이 보이는 친구 8k/4k/2k)
- *    · impostor 크기(256² · 192² · 128²) · 동작(low는 회전 · 반짝임 끄고 카메라 이동은 0.3초 페이드).
+ *    · impostor 크기(320² · 256² · 168²) · 동작(low는 회전 · 반짝임 끄고 카메라 이동은 0.3초 페이드).
+ *  - R7(22.4): impostor 크기는 친구 은하를 1.4배로 키운 뒤에도 가장 큰 구운 그림(화면 지름 REAL_AT 120px × 판 여유 1.3 × 그 단계 DPR)이 칸(여백 3px씩 뺌)에
+ *    늘려 그리지 않고 들어가는 값(R6 256² · 192² · 128²는 그 그림을 1.25배 늘렸다). 그리는 방식(입자 수 · 굽기 예산)은 그대로.
  */
 export type Tier = "high" | "mid" | "low";
 export const TIER_ORDER: readonly Tier[] = ["high", "mid", "low"];
 export type TierSpec = { dpr: number; bloom: 0 | 0.5 | 1; me: number; near: number; tile: number; bake: number; motion: boolean };
 export const TIERS: Record<Tier, TierSpec> = {
-  high: { dpr: 2, bloom: 1, me: 60000, near: 8000, tile: 256, bake: 5000, motion: true },
-  mid: { dpr: 1.5, bloom: 0.5, me: 30000, near: 4000, tile: 192, bake: 3500, motion: true },
-  low: { dpr: 1, bloom: 0, me: 12000, near: 2000, tile: 128, bake: 2000, motion: false },
+  high: { dpr: 2, bloom: 1, me: 60000, near: 8000, tile: 320, bake: 5000, motion: true },
+  mid: { dpr: 1.5, bloom: 0.5, me: 30000, near: 4000, tile: 256, bake: 3500, motion: true },
+  low: { dpr: 1, bloom: 0, me: 12000, near: 2000, tile: 168, bake: 2000, motion: false },
 };
 export const lower = (t: Tier): Tier => TIER_ORDER[Math.min(TIER_ORDER.length - 1, TIER_ORDER.indexOf(t) + 1)];
 

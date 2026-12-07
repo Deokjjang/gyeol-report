@@ -137,6 +137,18 @@ describe("mirror v2 migration", () => {
     await expect(db.query("select public.mirror_rate_hit($1,600)", ["bad key"])).rejects.toThrow(/check/);
   });
 
+  it("폭주 제한 칸(R7 22.8-9): 하루 칸은 한국 자정에 시작하고, 1시간 칸은 정시에 시작한다", async () => {
+    const day = `reset:ses:${"d".repeat(32)}`, hour = `start:dev:${"e".repeat(32)}`;
+    await db.query("select public.mirror_rate_hit($1,86400), public.mirror_rate_hit($2,3600)", [day, hour]);
+    const at = async (key: string) => (await db.query<{ h: number; m: number; s: number; age: number }>(
+      "select extract(hour from window_start at time zone 'Asia/Seoul')::int h, extract(minute from window_start)::int m, extract(second from window_start)::int s, extract(epoch from now() - window_start)::int age from public.mirror_rate_hits where key=$1", [key])).rows[0];
+    const d = await at(day), h = await at(hour);
+    expect([d.h, d.m, d.s]).toEqual([0, 0, 0]);
+    expect(d.age).toBeGreaterThanOrEqual(0); expect(d.age).toBeLessThan(86_400);
+    expect([h.m, h.s]).toEqual([0, 0]);
+    expect(h.age).toBeGreaterThanOrEqual(0); expect(h.age).toBeLessThan(3_600);
+  });
+
   it("탈퇴: 내 답 · 받은 친구 답 · 단어 · 보고서 · 스냅샷이 지워지고, 남의 링크에 남긴 답은 연결만 끊기며, 아이디는 누구도 못 쓴다", async () => {
     expect(await save(C, "지우", "jiwoo")).toEqual({ ok: true });
     const mine = await session(B, 2, "9", A);

@@ -451,11 +451,11 @@ export function SkyScreen({ initial, name, guide, covered, quiet, onAccount, onR
   </div></section>;
 }
 
-/** 기록 층의 틀: 왼쪽 위 닫기(‹)만(맨 위 내 은하 띠는 11.10에서 뺐다). */
-export function Layer({ label, onClose, children }: { label: string; onClose: () => void; children?: ReactNode }) {
+/** 기록 층의 틀: 왼쪽 위 닫기(‹)(맨 위 내 은하 띠는 11.10에서 뺐다) · 오른쪽 위 단추 하나(action — 기록은 공유, R7 22.7). */
+export function Layer({ label, onClose, action, children }: { label: string; onClose: () => void; action?: ReactNode; children?: ReactNode }) {
   return <section className={s.page} aria-label={label} data-mirror-layer={label}>
     <div className={s.pg}>
-      <div className={s.pghead}><button className={cx(s.backIcon, s.press)} type="button" onClick={onClose} aria-label="닫기"><BackIcon /></button></div>
+      <div className={s.pghead}><button className={cx(s.backIcon, s.press)} type="button" onClick={onClose} aria-label="닫기"><BackIcon /></button>{action}</div>
       {children}
     </div>
   </section>;

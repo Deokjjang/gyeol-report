@@ -57,23 +57,23 @@ add({ id: "12-15-full", what: "15문항 함 · 비교 분석 열림(친구 5명)
 add({ id: "13-no15-full", what: "15문항 안 함 · 비교 분석 열림", mbti: "INFP", self: selfOf(base, "s13", false), sessions: friends(5, 1, seenBy, "f13") });
 add({ id: "14-stage51-thin", what: "51 단계 · 문항마다 1명(분포 대신 「3명부터」)", mbti: "INFP", self: selfOf(base, "s14"), sessions: friends(1, 3, seenBy, "f14", 1) });
 add({ id: "15-stage34", what: "친구 2명(34개) — 17 단계 · 3번째 친구 답이 반영을 기다림(대기 줄)", mbti: "ESTP", self: selfOf(flip(base), "s15"), sessions: friends(2, 1, seenBy, "f15", 2), pending: 1 });
-add({ id: "16-focus-near", what: "얻기 53 · 지키기 80(「수비형에 가까움」, 2.2 예시)", mbti: "INFJ", self: setFacet(setFacet(selfOf(base, "s16"), "gain", [3, 3, 1, 1, 0]), "guard", [3, 3, 3, 2, 1]), sessions: [] });
+add({ id: "16-focus-near", what: "얻기 53 · 지키기 80(「수비형 · 전천후 사이」, 2.2 예시 · R7 22.1)", mbti: "INFJ", self: setFacet(setFacet(selfOf(base, "s16"), "gain", [3, 3, 1, 1, 0]), "guard", [3, 3, 3, 2, 1]), sessions: [] });
 add({ id: "17-attach-edge", what: "확인 40(39.8 반올림) · 거리 60(v4 경계 — 회피형, L · H)", mbti: "INTP", self: setFacet(setFacet(selfOf(base, "s17"), "check", [3, 1, 1, 1, 0]), "dist", [3, 2, 2, 1, 1]), sessions: friends(3, 1, seenBy, "f17") });
 add({ id: "18-quiet-humor", what: "유머 4면이 다 낮은 사람(「골고루」)", mbti: "ISTJ", self: selfOf(quietHumor, "s18"), sessions: friends(5, 1, quietHumor, "f18") });
 add({ id: "19-friends-split", what: "친구들끼리 갈림(한쪽은 높게 · 한쪽은 낮게)", mbti: "ENFP", self: selfOf(base, "s19"), sessions: [...friends(3, 1, { ...base, soc: 95 }, "f19a"), ...friends(3, 1, { ...base, soc: 5 }, "f19b")] });
-add({ id: "20-near-attach", what: "가까운 관계가 가운데(확인 · 거리 둘 다 41~59)", mbti: "INTP", self: selfOf(nearAttach, "s20"), sessions: [] });
+add({ id: "20-near-attach", what: "가까운 관계가 균형(확인 · 거리 둘 다 41~59)", mbti: "INTP", self: selfOf(nearAttach, "s20"), sessions: [] });
 
-// 2.2 경계값 표(v4: 40 · 41 · 59 · 60 · 20 · 21 · 79 · 80): 규칙 함수가 표와 같은가. H = 60 이상 · L = 40 이하 · M = 41~59.
+// 2.2 경계값 표(v4: 40 · 41 · 59 · 60 · 20 · 21 · 79 · 80): 규칙 함수가 표와 같은가. H = 60 이상 · L = 40 이하 · M = 41~59. 둘 다 M = 균형, 하나만 M = 두 칸 사이(R7 22.1).
 const T = (x: number, y: number) => [x, y] as const;
 const ATTACH_TABLE: readonly [readonly [number, number], string][] = [
   [T(40, 40), "안정형"], [T(60, 40), "불안형"], [T(40, 60), "회피형"], [T(60, 60), "불안-회피형"], [T(20, 21), "안정형"], [T(80, 21), "불안형"], [T(21, 80), "회피형"], [T(79, 79), "불안-회피형"],
-  [T(41, 41), "가운데"], [T(41, 59), "가운데"], [T(59, 41), "가운데"], [T(59, 59), "가운데"],
-  [T(33, 47), "안정형에 가까움"], [T(33, 40), "안정형"], [T(70, 55), "불안형에 가까움"], [T(40, 41), "안정형에 가까움"], [T(40, 59), "안정형에 가까움"], [T(59, 40), "안정형에 가까움"], [T(41, 40), "안정형에 가까움"],
-  [T(60, 59), "불안형에 가까움"], [T(60, 41), "불안형에 가까움"], [T(41, 60), "회피형에 가까움"], [T(59, 60), "회피형에 가까움"],
+  [T(41, 41), "균형"], [T(41, 59), "균형"], [T(59, 41), "균형"], [T(59, 59), "균형"],
+  [T(33, 47), "안정형 · 회피형 사이"], [T(33, 40), "안정형"], [T(70, 55), "불안형 · 불안-회피형 사이"], [T(40, 41), "안정형 · 회피형 사이"], [T(40, 59), "안정형 · 회피형 사이"], [T(59, 40), "안정형 · 불안형 사이"], [T(41, 40), "안정형 · 불안형 사이"],
+  [T(60, 59), "불안형 · 불안-회피형 사이"], [T(60, 41), "불안형 · 불안-회피형 사이"], [T(41, 60), "회피형 · 불안-회피형 사이"], [T(59, 60), "회피형 · 불안-회피형 사이"],
 ];
 const FOCUS_TABLE: readonly [readonly [number, number], string][] = [
-  [T(60, 40), "공격형"], [T(40, 60), "수비형"], [T(60, 60), "전천후"], [T(40, 40), "유유자적"], [T(80, 20), "공격형"], [T(21, 79), "수비형"], [T(41, 59), "가운데"], [T(53, 80), "수비형에 가까움"], [T(30, 50), "유유자적에 가까움"],
-  [T(59, 40), "유유자적에 가까움"], [T(40, 41), "유유자적에 가까움"], [T(60, 41), "공격형에 가까움"], [T(60, 59), "공격형에 가까움"], [T(41, 60), "수비형에 가까움"], [T(59, 60), "수비형에 가까움"],
+  [T(60, 40), "공격형"], [T(40, 60), "수비형"], [T(60, 60), "전천후"], [T(40, 40), "유유자적"], [T(80, 20), "공격형"], [T(21, 79), "수비형"], [T(41, 59), "균형"], [T(53, 80), "수비형 · 전천후 사이"], [T(30, 50), "유유자적 · 수비형 사이"],
+  [T(59, 40), "유유자적 · 공격형 사이"], [T(40, 41), "유유자적 · 수비형 사이"], [T(60, 41), "공격형 · 전천후 사이"], [T(60, 59), "공격형 · 전천후 사이"], [T(41, 60), "수비형 · 전천후 사이"], [T(59, 60), "수비형 · 전천후 사이"],
 ];
 const HUMOR_TABLE: readonly [P, string][] = [[{ mood: 60, cope: 59, tease: 10, selfdp: 0 }, "분위기형"], [{ mood: 59, cope: 59, tease: 59, selfdp: 59 }, "골고루"], [{ mood: 10, cope: 10, tease: 10, selfdp: 60 }, "자학형"], [{ mood: 40, cope: 70, tease: 70, selfdp: 10 }, "회복형"]];
 const ruleRows: string[] = [];

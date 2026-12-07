@@ -21,8 +21,14 @@ export type GalaxyParams = {
   /** 별 · 먼지 비율(밀도 차): 원반에 흩어진 별, 먼지. */ disk: number; dustiness: number;
 };
 
-/** 팔레트 12색: OKLCH 밝기 0.80 · 진하기 0.09에서 색상만 30도씩(형광색 없음, 서로 튀지 않게). */
-export const PALETTE: readonly (readonly [number, number, number])[] = Array.from({ length: 12 }, (_, i) => oklchToRgb(0.8, 0.09, 15 + i * 30));
+/**
+ * 팔레트 12색: OKLCH 밝기 0.80에서 색상만 30도씩(형광색 없음, 서로 튀지 않게). R7(22.5): 진하기 0.09 → 0.12(은하끼리 색으로도 구별되게, 파스텔 밝기는 그대로).
+ * sRGB 밖으로 나가는 색상(파랑 · 보라 쪽)은 그 색상에서 들어가는 가장 큰 진하기로 줄인다(잘라 내면 색상이 틀어진다).
+ */
+export const PALETTE_L = 0.8, PALETTE_C = 0.12;
+export const PALETTE: readonly (readonly [number, number, number])[] = Array.from({ length: 12 }, (_, i) => oklchToRgb(PALETTE_L, inGamutChroma(PALETTE_L, PALETTE_C, 15 + i * 30), 15 + i * 30));
+/** R7(22.5) 중심 물듦: 빛번짐 · 타원 별빛이 은하 색으로 물드는 정도 — 나선 · 막대 · 고리는 CENTER_TINT + 색조(0~0.15), 타원은 색조 × ELL_TINT(R6 0 + 색조 · 0.12). */
+export const CENTER_TINT = 0.08, ELL_TINT = 0.2;
 export const paletteCss = (i: number, a = 1): string => { const [r, g, b] = PALETTE[((i % 12) + 12) % 12]; return `rgba(${r},${g},${b},${a})`; };
 /**
  * 모양 비율(누적): 나선 38% · 막대나선 25% · 고리 13% · 타원 8.3%(12개 중 1개) · 불규칙 15.7%.
@@ -252,7 +258,7 @@ export function fillParticles(p: GalaxyParams, out: Particles, from: number, to:
           x = g() * s; y = g() * s * p.flat; z = g() * s * p.flat * 0.85;
           // 색(7.5): 금색 3,800~4,500K, 가운데만 흰 쪽(5,500K). 은하 색조(tone)는 아주 조금만(예전 흰분홍 대신).
           const d = Math.min(1, Math.hypot(x, y) / 0.6), gold = halo ? mix3(K4500, K3800, 0.7) : d < 0.3 ? mix3(K5500, K4500, d / 0.3) : mix3(K4500, K3800, (d - 0.3) / 0.7);
-          col = mix3(gold, halo ? sh.dustHue : sh.hue, p.tone * 0.12);
+          col = mix3(gold, halo ? sh.dustHue : sh.hue, p.tone * ELL_TINT);
           // 크고 흐린 입자로 매끈하게(목표의 금빛 타원은 알갱이가 보이지 않는다).
           kind = halo ? PK.halo : PK.bulge; bright = halo ? 0.016 + r() * 0.016 : 0.04 + r() * 0.03; size = halo ? 2.8 + r() * 2 : 2.6 + r() * 1.8;
           break;
@@ -345,7 +351,7 @@ export function galaxyGlow(p: GalaxyParams): GlowLayer & { axis: number; outer: 
   const ell = p.kind === "elliptical", k = ell ? 1.3 : p.kind === "irregular" ? 0.7 : 1;
   return {
     // 타원(7.5)은 금색(4,500K 쪽, 바깥 헤일로 3,800K) — 은하 색조는 조금만.
-    radius: Math.min(0.9, p.core * 2.6 * k), alpha: p.glow * (p.kind === "irregular" ? 0.55 : 0.9), rgb: ell ? mixRgb(GOLD_RGB, PALETTE[p.color], p.tone * 0.12) : mixRgb(WARM_RGB, PALETTE[p.color], p.tone),
+    radius: Math.min(0.9, p.core * 2.6 * k), alpha: p.glow * (p.kind === "irregular" ? 0.55 : 0.9), rgb: ell ? mixRgb(GOLD_RGB, PALETTE[p.color], p.tone * ELL_TINT) : mixRgb(WARM_RGB, PALETTE[p.color], CENTER_TINT + p.tone),
     axis: Math.max(0.3, Math.cos(p.tilt) * p.flat),
     outer: ell ? { radius: 0.72 + p.halo * 0.3, alpha: 0.05 + p.halo * 0.13, rgb: mixRgb(AMBER_RGB, PALETTE[p.dust], 0.1) } : null,
   };
@@ -452,10 +458,19 @@ export function galaxySvg(seed: number, size: number, opts: { count?: number; px
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><defs>${paint.defs.join("")}</defs>${body}</svg>`;
 }
 
-function oklchToRgb(L: number, C: number, hDeg: number): [number, number, number] {
+function oklchLinear(L: number, C: number, hDeg: number): number[] {
   const h = (hDeg * Math.PI) / 180, a = C * Math.cos(h), b = C * Math.sin(h);
   const l_ = L + 0.3963377774 * a + 0.2158037573 * b, m_ = L - 0.1055613458 * a - 0.0638541728 * b, s_ = L - 0.0894841775 * a - 1.291485548 * b;
   const l = l_ ** 3, m = m_ ** 3, s = s_ ** 3;
-  const lin = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+}
+/** 그 밝기 · 색상에서 sRGB 안에 드는 진하기(C 이하, 0.0025씩 줄임). */
+function inGamutChroma(L: number, C: number, hDeg: number): number {
+  let c = C;
+  while (c > 0 && oklchLinear(L, c, hDeg).some(v => v < 0 || v > 1)) c -= 0.0025;
+  return Math.max(0, c);
+}
+function oklchToRgb(L: number, C: number, hDeg: number): [number, number, number] {
+  const lin = oklchLinear(L, C, hDeg);
   return lin.map(v => { const c = Math.max(0, Math.min(1, v)); return Math.round((c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055) * 255); }) as [number, number, number];
 }

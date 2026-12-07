@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dustCount, fillParticles, galaxyDistance, galaxyGlow, galaxyParams, galaxyStars, galaxySvg, FINAL_KINDS, lightCount, makeParticles, paintStars, PALETTE, PK, pickDiverseSeed, preGalaxy, preGalaxyCrosses } from "../../../src/lib/mirror/galaxy";
+import { CENTER_TINT, dustCount, ELL_TINT, fillParticles, galaxyDistance, galaxyGlow, galaxyParams, galaxyStars, galaxySvg, FINAL_KINDS, lightCount, makeParticles, paintStars, PALETTE, PALETTE_C, PALETTE_L, PK, pickDiverseSeed, preGalaxy, preGalaxyCrosses } from "../../../src/lib/mirror/galaxy";
 import { DISTANT_COLORS, SPIKE_BRIGHT, SPIKE_COUNT } from "../../../src/lib/mirror/render/starfield";
 import { hash32 } from "../../../src/lib/mirror/hash";
 
@@ -22,6 +22,23 @@ describe("절차적 은하", () => {
     const lum = PALETTE.map(([r, g, b]) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255);
     expect(Math.max(...lum) - Math.min(...lum)).toBeLessThan(0.12);
     expect(PALETTE).toHaveLength(12);
+  });
+  it("R7 22.5: 팔레트 진하기 0.12(R6 0.09) — 밝기 0.80 그대로, sRGB 밖 색상은 들어가는 데까지만 · 중심 물듦은 CENTER_TINT만큼 더", () => {
+    // sRGB → OKLab 밝기 · 진하기(반올림 오차 여유).
+    const okLC = ([r, g, b]: readonly number[]) => {
+      const [R, G, B] = [r, g, b].map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B), m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B), s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
+      const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+      return [L, Math.hypot(a, bb)];
+    };
+    const lc = PALETTE.map(okLC);
+    for (const [L, C] of lc) { expect(L).toBeCloseTo(PALETTE_L, 1); expect(C).toBeLessThanOrEqual(PALETTE_C + 0.005); expect(C).toBeGreaterThan(0.09); }
+    expect(lc.filter(([, C]) => C > PALETTE_C - 0.005).length).toBeGreaterThanOrEqual(8); // 대부분 0.12 그대로, 파랑 · 보라 쪽만 줄임
+    const spiral = galaxyParams(Array.from({ length: 200 }, (_, i) => hash32(`tint${i}`)).find(s => galaxyParams(s).kind === "spiral")!);
+    expect(spiral.tone).toBeLessThanOrEqual(0.15); // 모양 값(색조)은 R6 그대로 — 물듦은 그릴 때만 더한다
+    const w = [255, 246, 232], want = w.map((v, i) => Math.round(v + (PALETTE[spiral.color][i] - v) * (CENTER_TINT + spiral.tone)));
+    expect(galaxyGlow(spiral).rgb).toEqual(want);
+    expect(ELL_TINT).toBeGreaterThan(0.12);
   });
   it("별은 작고 또렷하다: 별 · 별무리 크기 중앙값 1.3 이하 · 밝은 별도 2.5 미만, 큰 점은 팔 빛 안개 · 먼지 · 타원 헤일로뿐", () => {
     for (const seed of [hash32("size"), hash32("size2"), hash32("size3")]) {
