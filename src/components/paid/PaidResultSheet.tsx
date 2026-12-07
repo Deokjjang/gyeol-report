@@ -6,14 +6,26 @@
 import { readFacts, readSheet, type SheetBlock } from "../../lib/paid/sheetView";
 import r from "./paidReader.module.css";
 
+/**
+ * 표 한 행. below(세운 「원국과 관계」 — P-4d 답 1장 3): 데스크톱은 그 칸 그대로, 767px 이하는 그 칸을 감추고 행 아래 전체 폭 한 줄(data-below)로 보인다.
+ * 한쪽만 보이므로(display) 읽기 도구도 한 번만 읽는다. 빈 칸이면 아래 줄을 두지 않는다.
+ */
+function Row({ row, head, below, strong }: { row: readonly string[]; head: readonly string[]; below?: number; strong: boolean }) {
+  const s = strong ? { "data-strong": "" } : {}, wide = below !== undefined && Boolean(row[below]);
+  return <>
+    <tr {...s} {...(wide ? { "data-has-below": "" } : {})}>{row.map((c, j) => j === 0 ? <th key={j} scope="row">{c}</th> : <td key={j} {...(j === below ? { "data-wide": "" } : {})}>{c}</td>)}</tr>
+    {wide ? <tr {...s} data-below=""><td colSpan={row.length - 1}><span className={r.belowLabel}>{head[below!]}</span> {row[below!]}</td></tr> : null}
+  </>;
+}
+
 function Block({ b, sub }: { b: SheetBlock; sub: boolean }) {
   const H = sub ? "h3" : "h2";
   return <section className={r.block} data-sheet-block={b.key}>
     {b.key === "summary" ? null : <H className={r.blockTitle}>{b.title}</H>}
     {b.table ? (b.key === "summary"
       ? <dl className={r.summary}>{b.table.rows.map((row, i) => <div key={i}><dt>{row[0]}</dt><dd>{row.slice(1).join(" ")}</dd></div>)}</dl>
-      : <div className={r.tableWrap}><table className={r.table}><thead><tr>{b.table.head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
-        <tbody>{b.table.rows.map((row, i) => <tr key={i} {...(b.table!.strong?.includes(i) ? { "data-strong": "" } : {})}>{row.map((c, j) => j === 0 ? <th key={j} scope="row">{c}</th> : <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>) : null}
+      : <div className={r.tableWrap}><table className={r.table}><thead><tr>{b.table.head.map((h, i) => <th key={i} scope="col" {...(i === b.table!.below ? { "data-wide": "" } : {})}>{h}</th>)}</tr></thead>
+        <tbody>{b.table.rows.map((row, i) => <Row key={i} row={row} head={b.table!.head} below={b.table!.below} strong={Boolean(b.table!.strong?.includes(i))} />)}</tbody></table></div>) : null}
     {b.items.length ? <dl className={r.items}>{b.items.map((it, i) => <div key={i}>{it.label ? <dt>{it.label}</dt> : null}<dd>{it.values.length > 1 ? <ul className={r.chips}>{it.values.map((v, j) => <li key={j}>{v}</li>)}</ul> : it.values[0]}</dd></div>)}</dl> : null}
     {b.notes.map((n, i) => <p key={i} className={r.note}>{n}</p>)}
     {b.reasons.map((n, i) => <p key={i} className={r.reason} data-sheet-reason>{n}</p>)}

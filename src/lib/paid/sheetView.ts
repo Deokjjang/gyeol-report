@@ -13,8 +13,8 @@
 import { earthlyBranchDisplays, heavenlyStemDisplays } from "@/lib/report-tables/displayDictionaries";
 import { paidReaderText } from "./reader";
 
-/** strong: 굵게 보일 줄 번호(사실 표의 「**합계**」 줄). */
-export type SheetTable = { readonly head: readonly string[]; readonly rows: readonly (readonly string[])[]; readonly strong?: readonly number[] };
+/** strong: 굵게 보일 줄 번호(사실 표의 「**합계**」 · 세운 해 줄). below: 좁은 화면(767px 이하)에서 행 아래 전체 폭 한 줄로 내리는 칸 번호(세운 「원국과 관계」 — P-4d 답 1장 3). */
+export type SheetTable = { readonly head: readonly string[]; readonly rows: readonly (readonly string[])[]; readonly strong?: readonly number[]; readonly below?: number };
 export type SheetItem = { readonly label: string; readonly values: readonly string[] };
 export type SheetBlockKey = "summary" | "manse" | "ziwei" | "measure" | "mbti" | "facts" | "other";
 export type SheetBlock = { readonly key: SheetBlockKey; readonly title: string; readonly table: SheetTable | null; readonly items: readonly SheetItem[]; readonly notes: readonly string[]; readonly reasons: readonly string[] };
@@ -52,8 +52,10 @@ export function withReading(s: string): string {
 const EMPTY = "—";
 /** P-4e 답 2장 c: 「 · 」 앞 띄어쓰기를 줄이 안 바뀌는 칸으로 — 구분점 「·」이 줄 머리에 오지 않는다(줄은 「· 」 뒤에서 바뀐다). 열람 장 제목 · 표지 머리말도 같은 함수. */
 export const keepDot = (s: string): string => s.replace(/ ·/g, "\u00a0·");
-/** 독자에게 보이는 칸 글: 균형 → 독음 → 「·」 붙임. 빈 값(「—」)은 빈 칸. */
-export const sheetCell = (s: string): string => (s.trim() === EMPTY ? "" : keepDot(withReading(paidReaderText(s.trim()))));
+/** P-4d 답 2장 b: 「오행 글자 + 숫자」(「수 0」)도 줄이 안 바뀌는 칸으로 — 숫자가 다음 줄 머리에 오지 않게(keepDot과 같은 표시 규칙, 결과지 칸만). 앞 글자가 한글이면(「지금 2」) 오행 글자가 아니다. */
+export const keepCount = (s: string): string => s.replace(/(^|[^가-힣])([목화토금수]) (\d)/g, "$1$2\u00a0$3");
+/** 독자에게 보이는 칸 글: 균형 → 독음 → 「·」 붙임 → 오행 글자 + 숫자 붙임. 빈 값(「—」)은 빈 칸. */
+export const sheetCell = (s: string): string => (s.trim() === EMPTY ? "" : keepCount(keepDot(withReading(paidReaderText(s.trim())))));
 /** 한 줄 안의 빈 값 낱말(「원국 己卯 丁卯 乙丑 —」의 「—」)을 뺀다. */
 const dropEmptyWords = (s: string) => s.replace(/(^|\s)—(?=\s|$)/g, "").replace(/\s{2,}/g, " ").trim();
 
@@ -132,7 +134,13 @@ function withReasons(blocks: readonly SheetBlock[], role: string | null): SheetB
 export const FACT_TITLES: Readonly<Record<string, string>> = { major_fortune: "14년 흐름", annual_fortune: "달마다", saju_mbti_compatibility: "궁합 점수" };
 /** 궁합 점수 표 밑에 같이 보이는 한 문장 — 없으면 합계가 항목 합과 맞지 않아 보인다. 저장된 글머리 줄에서 이 문장만 그대로 뗀다. */
 const SCORE_BASE = /기본 \d+점에 [^.]*\./;
-/** 사실 줄(draft.facts) → 표 블록. 표만 읽고(첫 표), 글머리 줄은 그리지 않는다. 「**합계**」 줄은 굵게(strong). 상품 밖이면 빈 목록. */
+/** P-4d 답 1장 2: 대운 시간 모름 — 14년 표 「전환」 칸의 달이 범위인 까닭(sheet.ts dayunMonthLine). 저장된 글머리 줄에서 이 문장만 그대로 뗀다. */
+const DAYUN_MONTHS = /태어난 시간을 몰라 대운이 바뀌는 달은 [^.]*\./;
+/** 표 밑에 같이 보이는 한 문장(상품마다 하나까지). */
+const FACT_NOTE: Readonly<Record<string, RegExp>> = { saju_mbti_compatibility: SCORE_BASE, major_fortune: DAYUN_MONTHS };
+/** 좁은 화면에서 행 아래로 내리는 칸(머리 이름). */
+const BELOW_COLUMN: Readonly<Record<string, string>> = { annual_fortune: "원국과 관계" };
+/** 사실 줄(draft.facts) → 표 블록. 표만 읽고(첫 표), 글머리 줄은 그리지 않는다. 「**합계**」 · 해 줄은 굵게(strong). 상품 밖이면 빈 목록. */
 export function readFacts(lines: readonly string[], productType: string): SheetBlock[] {
   const title = FACT_TITLES[productType];
   if (!title) return [];
@@ -145,6 +153,7 @@ export function readFacts(lines: readonly string[], productType: string): SheetB
   const [head, ...body] = rows;
   if (!head) return [];
   const strong = body.flatMap((r, i) => (/^\*\*.+\*\*$/.test(r[0] ?? "") ? [i] : []));
-  const notes = productType === "saju_mbti_compatibility" ? lines.flatMap(l => { const m = SCORE_BASE.exec(l); return m ? [sheetCell(m[0])] : []; }).slice(0, 1) : [];
-  return [{ key: "facts", title, table: { head: head.map(sheetCell), rows: body.map(r => r.map(c => sheetCell(c.replace(/\*\*/g, "")))), ...(strong.length ? { strong } : {}) }, items: [], notes, reasons: [] }];
+  const note = FACT_NOTE[productType], notes = note ? lines.flatMap(l => { const m = note.exec(l); return m ? [sheetCell(m[0])] : []; }).slice(0, 1) : [];
+  const below = BELOW_COLUMN[productType] ? head.indexOf(BELOW_COLUMN[productType]) : -1;
+  return [{ key: "facts", title, table: { head: head.map(sheetCell), rows: body.map(r => r.map(c => sheetCell(c.replace(/\*\*/g, "")))), ...(strong.length ? { strong } : {}), ...(below > 0 ? { below } : {}) }, items: [], notes, reasons: [] }];
 }

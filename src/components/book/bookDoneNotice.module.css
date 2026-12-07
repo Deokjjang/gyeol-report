@@ -1,4 +1,4 @@
-/* P-4d 완성 알림: 화면 위 가운데 한 줄(서재 · 진열대). 결리포트 여백 스타일(흰 바탕 · 검은 선). */
+/* P-4d 완성 알림: 화면 위 가운데 한 줄(서재 · 진열대). 결리포트 여백 스타일(흰 바탕 · 검은 선). P-4d 답 1장 4: 자리는 머리 띠 바로 아래(BookDoneToast가 top을 잰다) — 아래 top은 머리 띠가 없을 때의 기본 자리. */
 .toast{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;
   width:max-content;max-width:calc(100vw - 32px);padding:12px 12px 12px 18px;border:1.5px solid #111;background:#fff;color:#111;box-shadow:0 6px 18px #0002;font-size:15px;line-height:1.4}
 .toast p{margin:0;font-weight:600;word-break:keep-all}

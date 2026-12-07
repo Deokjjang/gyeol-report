@@ -250,7 +250,9 @@ export function annualBook(person: PaidPerson, year: number, asOf: string, kv: s
     notes: [`사실: 이 달은 ${koDate(String(mc.basis.startKst))}(절입)부터 ${koDate(String(mc.basis.endKst))} 절입 전까지(엔진).`, ...(mc.basis.repeatOf ? [`같은 십성: 이 달 천간 ${TEN_GOD_KO[String(mc.basis.tenGod)]} 풀이는 ${String(mc.basis.repeatOf)}에 이미 넘겼다 — 피할 문장: 「${String(mc.basis.repeatText)}」`] : [])],
     openers: openersOf(mc.basis.lines as string[]) });
   const table = monthCards.map(mc => ({ 달: mc.name.replace(/\(.*$/, ""), 시작: String(mc.basis.startKst).slice(0, 16).replace("T", " "), 월주: GANJI_KO(String(mc.basis.ganji)), 천간: TEN_GOD_KO[String(mc.basis.tenGod)], 지지: TEN_GOD_KO[String(mc.basis.branchTenGod)], 원국: mc.where.includes("원국") ? mc.where.split("원국 ")[1] : "—" }));
-  const facts = ["| 달 | 시작(절입, KST) | 월주 | 천간 십성 | 지지 본기 십성 | 원국과 관계 |", "| --- | --- | --- | --- | --- | --- |", ...table.map(r => `| ${r.달} | ${r.시작} | ${r.월주} | ${r.천간} | ${r.지지} | ${r.원국} |`), "", `- ${yearCard.where}`, `- ${sureScreen}`];
+  // P-4d 답 2장 a: 「달마다」 표 맨 위 해 줄(굵게) — 글머리 줄(yearCard.where)과 같은 셈(yi). 시작 = 입춘 절입(인월 = 2월 줄의 시작). 사실 줄(화면)만 — table · 카드 · addendum(작가 입력)은 그대로.
+  const yearRow = `| **${year}년 · ${GANJI_KO(yg)}년** | ${months[0].startKst.slice(0, 16).replace("T", " ")} | ${GANJI_KO(yg)} | ${TEN_GOD_KO[yi.tg]} | ${TEN_GOD_KO[yi.btg]} | ${yi.rels.length ? yi.rels.join(" · ") : "—"} |`;
+  const facts = ["| 달 | 시작(절입, KST) | 월주 | 천간 십성 | 지지 본기 십성 | 원국과 관계 |", "| --- | --- | --- | --- | --- | --- |", yearRow, ...table.map(r => `| ${r.달} | ${r.시작} | ${r.월주} | ${r.천간} | ${r.지지} | ${r.원국} |`), "", `- ${yearCard.where}`, `- ${sureScreen}`];
   const addendum = `
 # 이 책: ${year}년 세운
 - 「올해」는 ${year}년 ${GANJI_KO(yg)}년이다(입춘 기준). 달은 절입으로 나뉜다 — 달 장의 시작 · 끝 날짜와 월주는 notes · 카드 그대로 쓴다.

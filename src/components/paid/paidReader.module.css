@@ -18,6 +18,15 @@
 /* 사실 표(P-4d): 「합계」 줄 굵게. 궁합은 「나」 · 「상대」 표 뒤라 사람 사이와 같은 굵은 선으로 나눈다. */
 .table.table tr[data-strong] td { font-weight: 600; }
 .facts.facts { margin-top: 26px; }
+/* P-4d 답 1장 3: 세운 「원국과 관계」 — 767px 이하에서는 그 칸을 감추고 그 달 행 아래 전체 폭 한 줄로(데스크톱은 그대로 한 칸). */
+.table.table tr[data-below] { display: none; }
+.belowLabel.belowLabel { margin-right: 2px; font-size: 11px; font-weight: 400; color: var(--muted, #666); }
+@media (max-width: 767px) {
+  .table.table [data-wide] { display: none; }
+  .table.table tr[data-below] { display: table-row; }
+  .table.table tr[data-has-below] > * { padding-bottom: 2px; border-bottom-color: transparent; }
+  .table.table tr[data-below] td { padding-top: 0; overflow-wrap: anywhere; }
+}
 .sheet[data-pair] > .facts.facts { margin-top: 44px; padding-top: 28px; border-top: 2px solid var(--g111, #111); }
 .chips.chips { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; padding: 0; list-style: none; }
 .chips.chips li { padding: 1px 8px; border: 1px solid var(--g-rule, #ccc); border-radius: 999px; font-size: 12px; white-space: nowrap; }

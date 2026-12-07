@@ -8,7 +8,7 @@
  *   40분(30분 결론 + 여유)이 지난 id는 버리고, 결론이 나면 잊는다.
  */
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isConcluded, pollDelay, type GenerationProgress } from "../report/generationProgress";
 import n from "./bookDoneNotice.module.css";
 
@@ -87,9 +87,18 @@ export function useBookLive(reportId: string | null, onConcluded?: (p: Generatio
   return { label, done, dismiss: () => setDone(false) };
 }
 
+/** P-4d 답 1장 4: 알림 자리 = 머리 띠(서재 · 진열대의 main > header) 바로 아래 — 머리 띠 글자를 덮지 않게. 머리 띠가 없거나 화면 위로 지나갔으면 null(CSS 기본 자리, 화면 위 12px). 순수, 시험. */
+export function toastTop(headerBottom: number | null | undefined): number | null {
+  return typeof headerBottom === "number" && headerBottom > 0 ? Math.round(headerBottom) + 8 : null;
+}
 /** 화면 위 알림 「책이 다 됐어요 · 펼치기」. 펼치기 = 그 책 주소. */
 export function BookDoneToast({ reportId, onClose }: { reportId: string; onClose: () => void }) {
-  return <div className={n.toast} role="status" data-book-done={reportId}>
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const top = toastTop(document.querySelector("main > header")?.getBoundingClientRect().bottom);
+    if (top !== null && box.current) box.current.style.top = `${top}px`;
+  }, []);
+  return <div ref={box} className={n.toast} role="status" data-book-done={reportId}>
     <p><span>{BOOK_DONE_COPY.title}</span><span aria-hidden="true"> · </span><Link href={`/reports/${encodeURIComponent(reportId)}`} data-book-done-open>{BOOK_DONE_COPY.open}</Link></p>
     <button type="button" className={n.close} aria-label="알림 닫기" onClick={onClose}>×</button>
   </div>;
