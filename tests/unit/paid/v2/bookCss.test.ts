@@ -1,6 +1,8 @@
 // R-1.1 A · D: 책 CSS 겹침 시험. BookV2를 정적 마크업으로 그리고(호출 0), book.module.css 규칙을 이 파일 안의 작은 선택자 엔진으로 직접 맞춰 본다(jsdom 없음).
 //  A: 컨설팅 아이콘 글자(「일」「돈」…)는 금색 원 가운데 · 검은 글자. 부모의 태그 선택자(.cHead span 등)가 부품 자기 규칙을 덮지 않는다 — 책 전체 같은 꼴 0.
 //  D: 문서가 화면보다 넓어지지 않게(.book overflow-x clip · .dialWrap overflow hidden — 넓어지면 모바일이 축소해 캔버스가 화면 아래를 못 덮는다).
+//  R-1.2 A: 장 목차 띠는 불투명 바탕(--ink) · 아래 선 · 끈적 — 띠 아래로 본문이 비치지 않고, 칩을 눌러 온 장 머리는 띠 아래에 온다(scroll-margin-top ≥ 띠 높이).
+//  R-1.2 E: 발견 카드 · 갈림 상자 칸 차례 = 설계 2.2(헤드라인 → 확신도 · 근거 칩 → 요약 → 장면 → 풀이 → 해 볼 것 → 근거 보기).
 // 엔진이 다루는 것: 태그 · 클래스 · [속성] · [속성="값"] · 자손 / 자식 결합자 · :first-child · :last-child · :first-of-type · :nth-child(an+b) · :not(단순).
 // 가상 요소(::before 등) · @media(동작 줄이기) · @keyframes 규칙은 요소 자체에 안 붙으므로 뺀다. 형제 결합자(+ ~)가 나오면 시험이 실패해 엔진을 넓히라고 알린다.
 import { existsSync, readFileSync } from "node:fs";
@@ -163,6 +165,27 @@ describe("D: 문서가 화면보다 넓어지지 않는다", () => {
   it(".dialWrap overflow hidden(돌아가는 명반 상자가 문서를 넓히지 않게)", () => expect(decl(".dialWrap").overflow).toBe("hidden"));
 });
 
+describe("R-1.2 A: 장 목차 띠 바탕(비침 0)", () => {
+  const decl = (sel: string) => RAW.filter(r => r.sel === sel).reduce<Decls>((a, r) => ({ ...a, ...r.decls }), {});
+  const px = (v: string) => Number(/^(\d+(?:\.\d+)?)px$/.exec(v.trim())?.[1] ?? NaN);
+  const navH = px(decl(".book")["--nav-h"] ?? "");
+  it("띠: 끈적(top 0) · 불투명 잉크 바탕 · 아래 선 · 높이 = --nav-h", () => {
+    expect(decl(".nav")).toMatchObject({ position: "sticky", top: "0", background: "var(--ink)", height: "var(--nav-h)" });
+    expect(decl(".nav")["border-bottom"]).toMatch(/^1px solid /);
+    expect(navH).toBeGreaterThanOrEqual(36 + 2 * 10); // 칩 36 + 위아래 10
+  });
+  it("띠 바탕을 반투명 · 투명으로 바꾸는 규칙이 없다(상태 규칙 포함)", () => {
+    const bad = RAW.filter(r => /(^|[\s>])\.nav(?![\w-])/.test(r.sel) && !/\.nav\s+a|::/.test(r.sel))
+      .flatMap(r => Object.entries(r.decls).filter(([k, v]) => /^(background|background-color|opacity|backdrop-filter)$/.test(k) && !(k === "background" && v === "var(--ink)")).map(([k, v]) => `${r.sel} ${k}: ${v}`));
+    expect(bad).toEqual([]);
+  });
+  it("장: scroll-margin-top ≥ 띠 높이(칩으로 온 장 머리가 띠에 가리지 않는다)", () => {
+    const m = /^calc\(var\(--nav-h\) \+ (\d+)px\)$/.exec(decl(".chapter")["scroll-margin-top"] ?? "");
+    expect(m, decl(".chapter")["scroll-margin-top"]).not.toBeNull();
+    expect(Number(m![1])).toBeGreaterThanOrEqual(0);
+  });
+});
+
 const BOOK = ".cache/paid/reader/p37c.json", SLOTS = ".cache/paid/v2/p37c-slots.json";
 describe.skipIf(!existsSync(BOOK) || !existsSync(SLOTS))("A: 그린 책(유나 p37c, 로컬 .cache)", () => {
   const html = existsSync(BOOK) && existsSync(SLOTS)
@@ -214,4 +237,67 @@ describe.skipIf(!existsSync(BOOK) || !existsSync(SLOTS))("A: 그린 책(유나 p
       });
     });
   }
+
+  describe("R-1.2: 그린 책의 띠 · 카드 차례", () => {
+    it("A: 그린 목차 띠(nav)는 정적 · 3D 켬 모두 잉크 바탕 · 끈적, 모든 장(section)은 scroll-margin-top 띠 높이 이상", () => {
+      const nav = els.find(n => n.tag === "nav");
+      expect(nav).toBeDefined();
+      const chapters = els.filter(n => n.classes.includes("chapter"));
+      expect(chapters.length).toBeGreaterThanOrEqual(8);
+      for (const attrs of Object.values(STATES)) {
+        if (root) { for (const k of Object.keys(STATES["3D 켬"])) delete root.attrs[k]; Object.assign(root.attrs, attrs); }
+        expect(cascade(nav!, RULES).value).toMatchObject({ position: "sticky", background: "var(--ink)", height: "var(--nav-h)" });
+        for (const ch of chapters) expect(cascade(ch, RULES).value["scroll-margin-top"]).toBe("calc(var(--nav-h) + 8px)");
+      }
+    });
+    /** 칸 이름 → 2.2 차례 번호. 그림(오행 막대 · 대운 해)은 요약 뒤 · 장면 앞. 시안 표시는 맨 끝. */
+    const ROLE: [string, (n: Node) => boolean][] = [
+      ["헤드라인", n => n.classes.includes("dHead") || n.tag === "b"],
+      ["확신도 · 칩", n => n.classes.includes("conf") || n.classes.includes("chips")],
+      ["요약", n => n.classes.includes("dSum")],
+      ["그림", n => n.classes.includes("bars5") || n.classes.includes("years")],
+      ["장면", n => n.classes.includes("dScene")],
+      ["풀이", n => n.classes.includes("dBody") || n.classes.includes("body")],
+      ["해 볼 것 · 피할 것", n => n.classes.includes("try")],
+      ["근거 보기", n => n.classes.includes("why")],
+      ["시안", n => n.classes.includes("draft")],
+    ];
+    const order = (box: Node) => box.kids.filter(k => !(box.classes.includes("split") && k.tag === "span" && !k.classes.length)).map(k => {
+      const i = ROLE.findIndex(([, f]) => f(k));
+      return { i, name: i < 0 ? `모르는 칸 ${k.tag}.${k.classes.join(".")}` : ROLE[i][0] };
+    });
+    it("E: 발견 카드 전부 — 헤드라인 → 확신도 · 칩 → 요약 → (그림) → 장면 → 풀이 → 해 볼 것 → 근거 보기", () => {
+      const cards = els.filter(n => n.classes.includes("dcard"));
+      expect(cards.length).toBeGreaterThan(15);
+      const bad: string[] = [];
+      for (const c of cards) {
+        const o = order(c), head = c.kids[0];
+        if (!head?.classes.includes("dHead")) bad.push(`첫 칸이 헤드라인이 아님: ${o.map(x => x.name).join(" → ")}`);
+        if (o.some(x => x.i < 0) || o.some((x, k) => k > 0 && x.i < o[k - 1].i)) bad.push(`${head?.text ?? "?"}: ${o.map(x => x.name).join(" → ")}`);
+      }
+      expect(bad).toEqual([]);
+    });
+    it("B: 3D 켬에 감추는 2D는 3D가 같은 정보를 그리는 셋뿐(고리 그림 · 채운 구슬 · 운명 카드) — 명반 원판 · 세모 · 별, 만세력 칸 · 글자, 빈 구슬 점선은 그대로", () => {
+      const look = (el: Node) => { const v = cascade(el, RULES).value; return { opacity: v.opacity ?? "1", visibility: v.visibility ?? "visible", display: v.display ?? "", color: v.color ?? "" }; };
+      const set = (attrs: Record<string, string>) => { if (root) { for (const k of Object.keys(STATES["3D 켬"])) delete root.attrs[k]; Object.assign(root.attrs, attrs); } };
+      const MOTION = { "data-motion": "on" }; // 등장 연출(.rv)은 3D와 무관 — 같은 움직임 상태끼리 견준다
+      set(MOTION); const before = els.map(look);
+      set(STATES["3D 켬"]); const after = els.map(look);
+      const hidden = els.filter((el, i) => (after[i].opacity === "0" && before[i].opacity !== "0") || (after[i].visibility === "hidden" && before[i].visibility !== "hidden") || (after[i].display === "none" && before[i].display !== "none"));
+      const name = (el: Node) => `${el.parent?.classes[0] ?? el.parent?.tag} > ${el.tag}${el.classes.length ? "." + el.classes.join(".") : ""}${"data-empty" in el.attrs ? "[data-empty]" : ""}`;
+      expect([...new Set(hidden.map(name))].sort()).toEqual(["orbBall > i", "ring > svg", "fateStage > div.fateCard"].sort());
+      // 명반 원판(svg)과 그 안 세모 · 별 · 칸 이름, 만세력 칸은 3D 켬에도 정적과 같다.
+      const dial = els.find(n => n.classes.includes("dialWrap"));
+      expect(dial && all(dial).some(n => n.tag === "svg")).toBe(true);
+      for (const el of [...all(dial!), ...els.filter(n => n.classes.includes("cell"))]) expect(after[els.indexOf(el)], name(el)).toEqual(before[els.indexOf(el)]);
+      const cellBg = (st: Record<string, string>) => { set(st); return els.filter(n => n.classes.includes("cell")).map(n => cascade(n, RULES).value.background); };
+      expect(cellBg(STATES["3D 켬"])).toEqual(cellBg(MOTION));
+      set(STATES.정적);
+    });
+    it("E: 갈림 상자(x1) — 이름표 다음 헤드라인 → 확신도 · 칩 → 풀이(칩이 풀이 아래로 가지 않는다)", () => {
+      const box = els.find(n => n.classes.includes("split"));
+      expect(box).toBeDefined();
+      expect(order(box!).map(x => x.name)).toEqual(["헤드라인", "확신도 · 칩", "풀이"]);
+    });
+  });
 });

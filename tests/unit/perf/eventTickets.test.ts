@@ -40,6 +40,9 @@ async function member(id: string) {
 }
 
 beforeAll(async () => {
+  // 준비(이용권 · 원장 지급 · migration)는 migration 시점(11-07) 시각으로 고정한다(R-1.2 G — 무료 쪽 7dc4ad58 · F와 같은 방법, 제품 코드 그대로).
+  // 오늘이 12-06 기한을 지나면 기한 12-06 원장 지급이 거절되고 누나 계정 5장이 이미 끝난 것으로 읽혀 D · Q 10부가 날짜에 묶여 깨지던 것을 푼다. PGlite now()도 같이 움직인다.
+  vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-07T09:00:00+09:00"));
   h = await opsSql();
   await h.db.exec(`reset role; ${readFileSync(FINAL4, "utf8")} ${readFileSync(FIX, "utf8")} set role service_role;`);
   const n = normalizeReportInputPayload(RAW_FULL, { now: () => new Date() }); if (!n.ok) throw new Error("payload"); payload = n.value;
@@ -54,10 +57,14 @@ beforeAll(async () => {
   await h.db.query("select report_tickets('grant',$1,$2::jsonb)", [OTHER, JSON.stringify({ quantity: 1, sourceType: "manual", sourceRef: "admin-before", key: "admin:before", reason: "ADMIN_GRANT" })]);
   await h.db.query("select report_tickets('grant',$1,$2::jsonb)", [OTHER, JSON.stringify({ quantity: 1, sourceType: "promotion", sourceRef: "gift-self:old", key: "gift-self:00000000-0000-4000-8000-0000000000aa", reason: "EVENT_PAYMENT_GIFT", expiresAt: "2026-12-06T12:00:00+09:00" })]);
   await h.db.exec(`reset role; ${readFileSync(PERF, "utf8")} set role service_role;`);
+  vi.useRealTimers();
 }, 180_000);
 afterAll(async () => { await h?.db.close(); });
 
 describe("D 기존 행 기한 당기기(migration)", () => {
+  // 누나 계정 5장 기한(12-06 11:06 KST) 전 시각으로 고정(R-1.2 G, F와 같은 방법).
+  beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-20T00:00:00+09:00")); });
+  afterAll(() => { vi.useRealTimers(); });
   const at = async (sql: string, p: unknown[]) => Date.parse(String((await one<{ e: string }>(sql, p)).e));
   it("보상 캠페인 이용권과 캠페인 기록 두 표만 11-30 23:59:59 KST로, 원래 기한은 기록표에 남는다", async () => {
     expect(await at("select expires_at::text e from gift_rewards where owner_user_id=$1", [OLD])).toBe(TARGET);

@@ -2,15 +2,15 @@
 /**
  * 명반 다이얼(PAID-REDESIGN-01 3.2 S4): 12궁을 지지 자리(子 위 · 시계 방향 — 명반 네모 판을 원으로 편 꼴)에 놓는다.
  * 누르면 그 궁이 위로 돌아오고, 가운데와 아래 줄에 그 궁의 쉬운 이름 · 주성 · 사화를 한 줄로 보인다.
- * 2D 그림(.dialArt): 삼방사정 보라 선(명궁 · +4 · +8 세모와 맞은편 +6) · 사화 별. 3D(S4)가 켜지면 2D 그림만 숨고 같은 자리에 빛줄기를 그린다
- * (엔진은 [data-gl="s4-dial"]의 data-rot와 각 궁 버튼 자리를 읽는다).
+ * 2D 그림(svg): 원판 · 12칸 · 삼방사정 보라 선(명궁 · +4 · +8 세모와 맞은편 +6) · 사화 별. 3D(S4)가 켜져도 2D 그림은 그대로 두고(R-1.2 B — 3D는 덧입힌다),
+ * 3D는 같은 자리(세모 꼭짓점 반지름 data-tri-r · 사화 별 반지름 data-rim-r, 각도 = 궁 data-a + 지금 회전)에 빛줄기 · 별빛만 더한다.
  */
 import { useState, type CSSProperties } from "react";
 import s from "./book.module.css";
 import type { Palace } from "../../../lib/paid/v2/view";
 
 const BRANCHES = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
-const C = 160, R = 122;
+const C = 160, R = 122, TRI_R = R - 26, RIM_R = 150;
 
 export function angleOf(branch: string): number {
   const i = BRANCHES.indexOf(branch);
@@ -42,17 +42,17 @@ export function PalaceDial({ palaces, life }: { palaces: readonly Palace[]; life
   const cur = palaces.find(p => p.id === sel) ?? lifeP;
 
   const la = angleOf(lifeP.branch);
-  const tri = [0, 4, 8].map(k => point(la + k * 30, R - 26));
-  const opp = point(la + 180, R - 26);
-  const lp = point(la, R - 26);
+  const tri = [0, 4, 8].map(k => point(la + k * 30, TRI_R));
+  const opp = point(la + 180, TRI_R);
+  const lp = point(la, TRI_R);
 
   const pick = (p: Palace) => { setSel(p.id); setRot(r => nextRotation(r, -angleOf(p.branch))); };
 
   return (
     <>
-      <div className={s.dialWrap} data-gl="s4-dial" data-rot={rot} data-sel={cur.id} style={{ "--rot": rot } as CSSProperties}>
+      <div className={s.dialWrap} data-gl="s4-dial" data-tri-r={TRI_R} data-rim-r={RIM_R} data-rot={rot} data-sel={cur.id} style={{ "--rot": rot } as CSSProperties}>
         <div className={s.dial}>
-          <svg className={s.dialArt} viewBox="0 0 320 320" aria-hidden="true">
+          <svg viewBox="0 0 320 320" aria-hidden="true">
             <circle cx={C} cy={C} r={150} fill="none" stroke="var(--line)" />
             <circle cx={C} cy={C} r={96} fill="none" stroke="var(--line)" />
             {BRANCHES.map((_, i) => {
@@ -62,7 +62,7 @@ export function PalaceDial({ palaces, life }: { palaces: readonly Palace[]; life
             <polygon points={tri.map(p => p.join(",")).join(" ")} fill="color-mix(in srgb, var(--violet) 8%, transparent)" stroke="var(--violet)" strokeWidth={1.4} strokeOpacity={0.8} />
             <line x1={lp[0]} y1={lp[1]} x2={opp[0]} y2={opp[1]} stroke="var(--violet)" strokeWidth={1.2} strokeOpacity={0.6} strokeDasharray="4 5" />
             {palaces.filter(p => p.hwa).map(p => {
-              const [x, y] = point(angleOf(p.branch), 150);
+              const [x, y] = point(angleOf(p.branch), RIM_R);
               return <path key={p.id} className={s.hwaStar} data-k={p.hwa?.kind} d={[[0, -6], [1.6, -1.6], [6, 0], [1.6, 1.6], [0, 6], [-1.6, 1.6], [-6, 0], [-1.6, -1.6]].map(([dx, dy], i) => `${i ? "L" : "M"}${(x + dx).toFixed(2)} ${(y + dy).toFixed(2)}`).join(" ") + "Z"} />;
             })}
           </svg>

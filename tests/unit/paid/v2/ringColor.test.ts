@@ -4,6 +4,8 @@
 import { describe, expect, it } from "vitest";
 import { BLOOM, CAP } from "../../../../src/lib/mirror/render/post";
 import { GOLD, RING_DOT_HDR, RING_GOLD_HDR } from "../../../../src/lib/paid/v2/tokens";
+import { readFileSync } from "node:fs";
+import { GLASS_CAP } from "../../../../src/components/paid/v2/engine/scenes";
 
 type V = readonly [number, number, number];
 const lum = (c: V) => 0.2126729 * c[0] + 0.7151522 * c[1] + 0.072175 * c[2];
@@ -60,4 +62,13 @@ describe("빛 띠 · 친구 점", () => {
     expect(hsv(screen(scale(RING_GOLD_HDR, 0.08))).h).toBeLessThan(40);
   });
   it("친구 점(회색) 문턱 아래", () => expect(lum([RING_DOT_HDR, RING_DOT_HDR, RING_DOT_HDR])).toBeLessThan(BLOOM.threshold));
+});
+
+describe("만세력 유리 기둥(R-1.2 F)", () => {
+  it("한 면 밝기 상한 × 앞뒤 두 면 < 빛 번짐 문턱 — 판 바탕이 투명해도 기둥 빛이 칸 위아래 글자로 번지지 않는다", () => {
+    expect(2 * GLASS_CAP).toBeLessThan(BLOOM.threshold);
+    const src = readFileSync("src/components/paid/v2/engine/scenes.ts", "utf8"), fs = src.slice(src.indexOf("const GLASS_FS"), src.indexOf("const HWA_COLOR"));
+    expect(fs).toMatch(/col \*= min\(1\.0, \$\{GLASS_CAP\.toFixed\(2\)\} \/ max\(dot\(col, vec3\(0\.2126, 0\.7152, 0\.0722\)\), 1e-4\)\);/);
+    expect(fs).toMatch(/gl_FragColor = vec4\(col, 1\.0\)/);
+  });
 });

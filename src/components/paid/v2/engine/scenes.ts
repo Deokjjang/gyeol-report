@@ -5,9 +5,9 @@
  *  S2 하이라이트 무대: 깊이가 다른 별 먼지(스크롤보다 느리게 — 카메라가 미끄러지는 느낌) + 가운데 카드 아래 금빛.
  *  S3 계기판: 측정 % = 빛나는 3D 고리(호 길이 = %, 친구 점), 오행 = 셰이더 구슬 다섯(크기 · 밝기 = 개수, 0은 빈 유리).
  *     호는 빛 번짐 문턱 아래 금색(RING_GOLD_HDR)으로 앞면만 한 번 그리고, 빛은 호 바깥 띠(halo)로만 둔다(R-1.1 E).
- *  S4 만세력 · 명반: 네 기둥 = 유리 기둥(천간 → 지지 오행 색), 명반 = 명궁에서 삼방사정으로 빛줄기 + 사화 별.
+ *  S4 만세력 · 명반: 네 기둥 = 칸 둘레의 유리 기둥 빛(천간 → 지지 오행 색), 명반 = 2D 세모 · 점선 위 빛줄기 + 사화 별 자리 별빛(2D 칸 · 원판은 그대로 — 덧입힘, R-1.2 B).
  *  S5 네 줄기 빛: 네 시선(색 넷)에서 빛줄기가 카드 확신도 점으로 모인다(밝기 = 확신도, 반대쪽 시선은 중간에서 멈춘 옅은 줄기).
- *  S6 홀로그램 카드: 앞뒤 면(2D 캔버스 그림) + 기울기를 따라 지나가는 넓고 부드러운 박 띠 하나(보라 → 금, 반복 줄 · 무지개 · 반짝이 없음, R-1.1 F).
+ *  S6 홀로그램 카드: 앞뒤 면(2D 카드와 같은 색 캔버스 그림, 후처리 역산으로 원래 색) + 기울기를 따라 지나가는 좁은 박 띠 둘(보라 · 금 따로, R-1.2 C).
  * 화면에 한 픽셀이라도 들어온 항목은 그 2D 틀이 보이는 프레임부터 3D가 그린다(stage.ts entering · enterStep · enterK, R-1.1 D) — 3D가 맡은 장면은 2D 그림이 감춰지기 때문.
  * 등급(staging)은 입자 수(particles · density) · 셰이더(full · simple) · 움직임(motion)만 바꾼다.
  */
@@ -16,7 +16,8 @@ import { GalaxyMesh, type Shared, type Three } from "../../../../lib/mirror/rend
 import { galaxyParams } from "../../../../lib/mirror/galaxy";
 import { seededRandom } from "../../../../lib/mirror/hash";
 import type { Staging } from "../../../../lib/paid/v2/staging";
-import { ELEMENT_COLOR, GOLD, RING_DOT_HDR, RING_GOLD_HDR, SIGHT_COLOR, VIOLET, type Element as El } from "../../../../lib/paid/v2/tokens";
+import { ELEMENT_COLOR, FREE_TOKENS, GOLD, RING_DOT_HDR, RING_GOLD_HDR, SIGHT_COLOR, VIOLET, type Element as El } from "../../../../lib/paid/v2/tokens";
+import { TONE_INV_GLSL } from "../../../../lib/paid/v2/tone";
 import { SIGHTS, type Sight } from "../../../../lib/paid/v2/confidence";
 
 import { enterK, enterStep, type SceneId } from "../../../../lib/paid/v2/stage";
@@ -373,6 +374,9 @@ class S3 implements BookScene {
 
 /* ---------- S4 만세력 · 명반 ---------- */
 
+/** 유리 기둥 한 면의 밝기 상한(Rec.709). 앞뒤 두 면이 더해져도(× 2) 빛 번짐 문턱(post.ts BLOOM.threshold 0.62) 아래 —
+ *  기둥 빛이 번져 칸 위아래 글자(십신 · 기둥 이름)를 덮지 않는다(R-1.2 F: 판 바탕을 비우자 번짐이 글자를 씻던 것). 색상은 그대로, 밝기만 묶는다. */
+export const GLASS_CAP = 0.3;
 const GLASS_FS = /* glsl */ `
 uniform vec3 uTop, uBot; uniform float uAlpha, uTime, uFull, uMotion; varying vec3 vN; varying vec3 vV; varying vec3 vP;
 void main() {
@@ -380,7 +384,9 @@ void main() {
   float t = clamp(vP.y + 0.5, 0.0, 1.0);
   vec3 c = mix(uBot, uTop, smoothstep(0.35, 0.65, t));
   float shine = uFull * uMotion * 0.5 * exp(-pow((fract(t - uTime * 0.18) - 0.5) * 8.0, 2.0));
-  gl_FragColor = vec4(c * (0.16 + 0.8 * fr + shine) * uAlpha, 1.0);
+  vec3 col = c * (0.16 + 0.8 * fr + shine) * uAlpha;
+  col *= min(1.0, ${GLASS_CAP.toFixed(2)} / max(dot(col, vec3(0.2126, 0.7152, 0.0722)), 1e-4));
+  gl_FragColor = vec4(col, 1.0);
 }`;
 const HWA_COLOR: Readonly<Record<string, string>> = { rok: ELEMENT_COLOR.wood, gwon: ELEMENT_COLOR.earth, gwa: ELEMENT_COLOR.water, gi: ELEMENT_COLOR.fire };
 
@@ -423,32 +429,35 @@ class S4 implements BookScene {
       if (!p.mesh.visible || !a || !b) continue;
       p.seen = enterStep(p.seen, a.top, b.bottom, f.H, f.t, first, frameShown(p.el));
       const k = enterK(p.seen, f.t, f.motion, 1.3);
-      const top = a.y + a.h / 2, bottom = b.y - b.h / 2, h = (top - bottom) * Math.max(0.02, k);
-      p.mesh.position.set(a.x, bottom + h / 2, -24); p.mesh.scale.set(a.w * 0.92, h, 40);
+      // 칸(2D)은 3D 모드에서도 끔과 같은 불투명 바탕이다(R-1.2 B — 글자 대비 그대로). 유리 기둥은 칸 둘레보다 조금 크게(가로 × 1.08 · 위아래 + 6px) 세워 칸 가장자리 빛으로 보인다.
+      // 깊이 16: 돌린 기둥(0.35 ± 0.08 rad)의 화면 폭(약 79px)이 기둥 사이 간격(82px)보다 좁아 이웃 기둥 빛이 겹쳐 번짐 문턱을 넘지 않는다(R-1.2 F).
+      const top = a.y + a.h / 2 + 6, bottom = b.y - b.h / 2 - 6, h = (top - bottom) * Math.max(0.02, k);
+      p.mesh.position.set(a.x, bottom + h / 2, -24); p.mesh.scale.set(a.w * 1.08, h, 16);
       p.mesh.rotation.y = f.motion ? 0.35 + 0.08 * Math.sin(f.t * 0.6 + a.x * 0.02) : 0.35;
       moving ||= f.motion;
     }
-    // 명반: 다이얼 버튼 자리(돌아가는 중에도 그대로 읽는다).
+    // 명반(R-1.2 B): 2D 그림(원판 · 12칸 · 삼방사정 세모 · 맞은편 점선 · 사화 별)은 3D 모드에서도 그대로 있고, 3D는 그 선 위에 빛줄기 · 별 자리에 별빛만 더한다.
+    // 자리는 2D 그림과 같은 식 — 다이얼 가운데에서 각도(궁 data-a + 지금 회전) · 반지름(data-tri-r 세모 꼭짓점 · data-rim-r 사화 별). 회전은 돌아가는 중에도 .dial의 계산된 transform을 읽는다.
     const dial = f.root.querySelector<HTMLElement>('[data-gl="s4-dial"]'), db = boxOf(dial, f);
     const showDial = onScreen(db, f);
     this.beams.forEach(b => b.hide()); this.stars.forEach(s => (s.mesh.visible = false));
     if (showDial && dial && db) {
-      const ps = [...dial.querySelectorAll<HTMLElement>("[data-p]")].map(el => ({ el, b: boxOf(el, f)!, a: Number(el.dataset.a ?? 0), role: el.dataset.role, hwa: el.dataset.hwa }));
+      const m = new DOMMatrixReadOnly(getComputedStyle(dial.firstElementChild ?? dial).transform);
+      const rot = (Math.atan2(m.b, m.a) * 180) / Math.PI, triR = Number(dial.dataset.triR ?? 96), rimR = Number(dial.dataset.rimR ?? 150);
+      const at = (a: number, r: number) => { const t = ((a + rot) * Math.PI) / 180; return [db.x + r * Math.sin(t), db.y + r * Math.cos(t)] as const; };
+      const ps = [...dial.querySelectorAll<HTMLElement>("[data-p]")].map(el => ({ a: Number(el.dataset.a ?? 0), role: el.dataset.role, hwa: el.dataset.hwa }));
       const life = ps.find(p => p.role === "life");
       if (life) {
-        const tri = ps.filter(p => p.role === "tri");
-        const opp = tri.find(p => ((p.a - life.a + 360) % 360) === 180), sides = tri.filter(p => p !== opp);
-        const at = (p: typeof life) => { const dx = p.b.x - db.x, dy = p.b.y - db.y, d = Math.hypot(dx, dy) || 1, r = d - 14; return [db.x + (dx / d) * r, db.y + (dy / d) * r] as const; };
-        const L = at(life), draw = f.motion ? 0.75 + 0.25 * Math.sin(f.t * 1.6) : 1;
-        let i = 0;
-        for (const s of sides) { const P = at(s); this.beams[i++].set(THREE, L[0], L[1], P[0], P[1], 5, VIOLET, 0.9 * draw, this.st.shader === "full"); }
-        if (sides.length === 2) { const P = at(sides[0]), Q = at(sides[1]); this.beams[i++].set(THREE, P[0], P[1], Q[0], Q[1], 4, VIOLET, 0.45, false); }
-        if (opp) { const P = at(opp); this.beams[i++].set(THREE, L[0], L[1], P[0], P[1], 3, VIOLET, 0.35, false); }
+        const L = at(life.a, triR), S1 = at(life.a + 120, triR), S2 = at(life.a + 240, triR), O = at(life.a + 180, triR);
+        const draw = f.motion ? 0.75 + 0.25 * Math.sin(f.t * 1.6) : 1, full = this.st.shader === "full";
+        this.beams[0].set(THREE, L[0], L[1], S1[0], S1[1], 5, VIOLET, 0.9 * draw, full);
+        this.beams[1].set(THREE, L[0], L[1], S2[0], S2[1], 5, VIOLET, 0.9 * draw, full);
+        this.beams[2].set(THREE, S1[0], S1[1], S2[0], S2[1], 4, VIOLET, 0.45, false);
+        this.beams[3].set(THREE, L[0], L[1], O[0], O[1], 3, VIOLET, 0.35, false);
       }
       ps.filter(p => p.hwa).slice(0, 4).forEach((p, i) => {
-        const dx = p.b.x - db.x, dy = p.b.y - db.y, d = Math.hypot(dx, dy) || 1, r = d + 30;
-        const tw = f.motion ? 0.75 + 0.25 * Math.sin(f.t * 2.4 + i * 1.7) : 1;
-        this.stars[i].color(THREE, HWA_COLOR[p.hwa!] ?? GOLD); this.stars[i].set(db.x + (dx / d) * r, db.y + (dy / d) * r, 30, 0.95 * tw);
+        const tw = f.motion ? 0.75 + 0.25 * Math.sin(f.t * 2.4 + i * 1.7) : 1, [x, y] = at(p.a, rimR);
+        this.stars[i].color(THREE, HWA_COLOR[p.hwa!] ?? GOLD); this.stars[i].set(x, y, 30, 0.95 * tw);
       });
       moving ||= f.motion;
     }
@@ -514,27 +523,35 @@ class S5 implements BookScene {
 
 /* ---------- S6 홀로그램 카드 ---------- */
 
-// 박(R-1.1 F): 카드 대각선(왼쪽 아래 → 오른쪽 위) 위의 넓고 부드러운 띠 하나(폭 = 대각선의 약 절반, 2D .holo 띠와 같은 꼴). 기울기(uTx · uTy)가 띠 가운데를 옮기고, 색은 띠 안에서 보라(uA) → 금(uB).
-// 예전 glint(sin 반복의 24제곱)는 같은 간격 흰 사선을, fract 띠는 카드 끝에서 두 번째 띠를 만들었다 — 둘 다 뺐다. 반복 · 무지개 · 반짝이 없음(3.4).
-// 한 픽셀 밝기(Rec.709)를 0.56에서 묶어 빛 번짐 문턱(0.62) 아래에 둔다.
+// 박(R-1.2 C): 카드 대각선(왼쪽 아래 → 오른쪽 위, k = (u + v) / 2) 위의 좁은 띠 둘 — 보라(uA)와 금(uB)이 섞이지 않게 HOLO_GAP만큼 떨어져 따로 지나간다.
+// 기울기(uTx · uTy)가 두 띠의 가운데를 같이 옮긴다. 띠 꼴은 exp(-x⁴)(가운데는 차고 가장자리는 가파름 — 옅은 꼬리가 넓게 올리브 · 주황으로 번지지 않게), |x| > 1.6이면 0.
+// 바탕: 카드 그림(2D 카드와 같은 색으로 그린 캔버스)을 후처리 역산(tone.ts unTone)으로 되돌려, 띠 밖은 2D 카드 원래 색 그대로 보인다(예전: 바탕 × 0.62 + 넓은 띠 = 카드 전체가 올리브색).
+// 한 픽셀 밝기(Rec.709)는 0.56에서 묶어 빛 번짐 문턱(0.62) 아래에 둔다 — 반복 줄 · 무지개 · 반짝이 없음(3.4).
+export const HOLO = { gap: 0.12, width: 0.04, peak: 0.55 } as const;
 const HOLO_FS = /* glsl */ `
 uniform sampler2D uMap; uniform vec3 uA, uB; uniform float uTx, uTy, uAlpha; varying vec2 vUv;
+${TONE_INV_GLSL}
+float foil(float k, float c) { float x = (k - c) / ${HOLO.width}; return abs(x) < 1.6 ? exp(-x * x * x * x) : 0.0; }
 void main() {
   vec4 base = texture2D(uMap, vUv);
   float k = (vUv.x + vUv.y) * 0.5, c = 0.5 + uTx * 0.018 - uTy * 0.012;
-  float band = exp(-pow((k - c) * 4.0, 2.0));
-  vec3 foil = mix(uA, uB, smoothstep(c - 0.12, c + 0.12, k)) * band;
-  vec3 col = base.rgb * 0.62 + foil * 0.16 * base.a;
+  vec3 col = unTone(base.rgb) + (uA * foil(k, c - ${HOLO.gap}) + uB * foil(k, c + ${HOLO.gap})) * ${HOLO.peak} * base.a;
   col *= min(1.0, 0.56 / max(dot(col, vec3(0.2126, 0.7152, 0.0722)), 1e-4));
   gl_FragColor = vec4(col * uAlpha, base.a * uAlpha);
 }`;
+
+/** 2D 카드 면 바탕(book.module.css .fateFace: color-mix(in srgb, var(--violet) 8%, var(--ink)))과 같은 색. */
+export const CARD_FACE = (() => {
+  const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const v = hex(VIOLET), k = hex(FREE_TOKENS["--ink"]);
+  return `rgb(${v.map((x, i) => Math.round(x * 0.08 + k[i] * 0.92)).join(",")})`;
+})();
 
 function cardFace(name: string, numeral: string, font: string, back: boolean): HTMLCanvasElement {
   const W = 400, H = 600, c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d")!;
   const rr = (x: number, y: number, w: number, h: number, r: number) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-  g.fillStyle = "#0A0710"; rr(0, 0, W, H, 36); g.fill();
-  g.fillStyle = "rgba(197,155,255,0.08)"; rr(0, 0, W, H, 36); g.fill();
+  g.fillStyle = CARD_FACE; rr(0, 0, W, H, 36); g.fill(); // 2D .fateFace 바탕과 같은 색(보라 8% + 먹)
   g.lineWidth = 3; g.strokeStyle = "rgba(197,155,255,0.7)"; rr(1.5, 1.5, W - 3, H - 3, 35); g.stroke();
   const s = W / 168;
   g.save(); g.scale(s, s); g.strokeStyle = VIOLET; g.fillStyle = "#E9E1FF";

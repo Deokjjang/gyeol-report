@@ -46,13 +46,14 @@ function Conf({ v, id }: { v: BookV2View; id?: string }) {
   );
 }
 
+/** 발견 카드(2.2) — 칸 차례: 헤드라인 → 확신도 · 근거 칩 → 요약 → (그림) → 장면 → 풀이 → 해 볼 것 · 피할 것 → 근거 보기(R-1.2 E: 모든 카드 같은 차례). */
 function Discovery({ v, c, sight }: { v: BookV2View; c: DiscoveryCard; sight?: Sight }) {
   const conf = c.judgement ? v.conf[c.judgement] : null;
   const lines = conf ? conf.chips.flatMap(ch => ch.where.map(w => ({ sight: ch.sight, w }))) : [];
   return (
     <article className={`${s.dcard} ${s.rv}`} data-gl={conf ? "s5-card" : undefined} data-sights={conf ? conf.sights.join(",") : undefined} data-against={conf ? conf.against.join(",") : undefined} data-level={conf?.level}>
-      {c.judgement ? <Conf v={v} id={c.judgement} /> : c.chips ? <div className={s.chips}>{c.chips.map(t => <span key={t} className={s.chip} style={css({ "--c": SIGHT_COLOR[sight ?? "myeongri"] })}>{t}</span>)}</div> : null}
       <h3 className={s.dHead}>{c.headline}</h3>
+      {c.judgement ? <Conf v={v} id={c.judgement} /> : c.chips ? <div className={s.chips}>{c.chips.map(t => <span key={t} className={s.chip} style={css({ "--c": SIGHT_COLOR[sight ?? "myeongri"] })}>{t}</span>)}</div> : null}
       <p className={s.dSum}>{c.summary}</p>
       {c.figure === "elements" ? <Bars5 v={v} /> : null}
       {c.figure === "dayun" ? <Years v={v} /> : null}
@@ -226,7 +227,7 @@ export function BookV2({ v }: { v: BookV2View }) {
             {v.gapNote ? <div className={s.note}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16.5v.5" /></svg><p>{v.gapNote}</p></div> : null}
           </section>
 
-          <section className={`${s.panel} ${s.rv}`}>
+          <section className={`${s.panel} ${s.orbPanel} ${s.rv}`}>
             <div className={s.panelHead}><h3 className={s.panelTitle}>{S.sheet.elementsTitle}</h3><span className={s.mist} style={{ fontSize: "var(--t-13)" }}>명리 · 드러난 여덟 글자</span></div>
             <div className={s.orbs}>
               {v.elements.map(e => (
@@ -258,7 +259,7 @@ export function BookV2({ v }: { v: BookV2View }) {
 
         <section className={s.chapter} data-scene="S4" style={{ paddingTop: 14 }}>
           <div className={s.stack}>
-            <section className={`${s.panel} ${s.rv}`}>
+            <section className={`${s.panel} ${s.natalPanel} ${s.rv}`}>
               <div className={s.panelHead}><h3 className={s.panelTitle}>{S.sheet.natalTitle}</h3><span className={s.mist} style={{ fontSize: "var(--t-13)" }}>명리</span></div>
               <div className={s.pillars}>
                 {v.pillars.map(p => (
@@ -293,7 +294,7 @@ export function BookV2({ v }: { v: BookV2View }) {
               </div>
             </section>
 
-            <section className={`${s.panel} ${s.rv}`}>
+            <section className={`${s.panel} ${s.dialPanel} ${s.rv}`}>
               <div className={s.panelHead}><h3 className={s.panelTitle}>{S.sheet.ziweiTitle}</h3><span className={s.mist} style={{ fontSize: "var(--t-13)" }}>{S.sheet.ziweiHint}</span></div>
               <PalaceDial palaces={v.palaces} life={life ? { stars: S.sheet.ziweiLifeStars, note: S.sheet.ziweiCenterNote } : null} />
               <p className={s.legendText}><b style={{ color: "var(--violet)" }}>보라 선</b>{S.sheet.ziweiLegend.replace(/^보라 선/, "")}</p>
@@ -341,7 +342,7 @@ export function BookV2({ v }: { v: BookV2View }) {
               ))}
             </div>
             <p className={s.mist} style={{ fontSize: "var(--t-13)" }}>{S.cross.legend}</p>
-            <div className={`${s.split} ${s.tile}`}><span>{S.cross.split.label}</span><b>{S.cross.split.headline}</b><p className={s.body}>{S.cross.split.body}</p><Conf v={v} id={S.cross.split.judgement} /></div>
+            <div className={`${s.split} ${s.tile}`}><span>{S.cross.split.label}</span><b>{S.cross.split.headline}</b><Conf v={v} id={S.cross.split.judgement} /><p className={s.body}>{S.cross.split.body}</p></div>
           </section>
           {S.cross.cards.map(c => <Discovery key={c.id} v={v} c={c} />)}
         </Chapter>

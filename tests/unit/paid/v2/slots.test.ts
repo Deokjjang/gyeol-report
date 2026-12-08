@@ -63,7 +63,7 @@ describe("시안 설명 말 금지(R-1.1 B)", () => {
   it("금지 목록은 비어 있지 않다", () => expect(DRAFT_WORDS.length).toBeGreaterThan(10));
 });
 
-const SLOTS = ".cache/paid/v2/p37c-slots.json";
+const SLOTS = ".cache/paid/v2/p37c-slots.json", BOOK7C = ".cache/paid/reader/p37c.json";
 describe.skipIf(!existsSync(SLOTS))("유나 p37c 칸 파일(로컬 .cache)", () => {
   const s = JSON.parse(existsSync(SLOTS) ? readFileSync(SLOTS, "utf8") : "{}") as BookSlots;
   it("모든 칸이 길이 규칙을 지킨다 · 시안 설명 말 0", () => expect(checkSlots(s)).toEqual([]));
@@ -74,4 +74,48 @@ describe.skipIf(!existsSync(SLOTS))("유나 p37c 칸 파일(로컬 .cache)", () 
     expect(new Set(cut.map(c => c.id)).size).toBe(cut.length);
   });
   it("운명 카드는 「다리」 고정", () => expect(s.fate.name).toBe("다리"));
+  // R-1.2 D: 가리키는 말(그래서 · 그만큼 · 이 결 · 그 자리 …)로 시작하는 칸은, 7c 원문에서 그 바로 앞 문장이 같은 카드의 펼침 밖 · 바로 위 칸 끝에 보여야 한다.
+  describe.skipIf(!existsSync(BOOK7C))("R-1.2 D: 가리키는 말의 앞 문장이 바로 위에 보인다(7c 원문 대조)", () => {
+    const d7 = JSON.parse(existsSync(BOOK7C) ? readFileSync(BOOK7C, "utf8") : '{"draft":{"chapters":[]}}') as { draft: { chapters: { text: string }[] } };
+    const sentsOf = (t: string) => t.trim().split(/(?<=[.?!…])\s+/).filter(Boolean);
+    const all7c = d7.draft.chapters.flatMap(c => c.text.split("\n").flatMap(sentsOf)).map(x => x.replace(/[ \t]+/g, " ").trim());
+    const bare = (x: string) => x.replace(/[\s.,?!…"'「」]/g, "");
+    const POINT = /^(그래서|그러니|그런데|그만큼|그 덕에|그 자리|그런 날|이 결|이 칸|이 힘|반면|다만|거기에|게다가)/;
+    const cards = [...s.core, s.others.gapCard, ...s.others.cards, ...Object.values(s.depth).flat(), ...s.cross.cards, ...s.flow] as DiscoveryCard[];
+    /** 7c 바로 앞 문장이 가리키는 대상이 아닌 곳(사람이 읽고 정함, 보고서 R-1.2.md D): 가리키는 문장 → 바로 위에 있어야 할 문장의 첫머리.
+     *  x3 풀이 「그래서」 = 앞 두 문장(Ne · 음 구성 — 명령이 짚은 앞 문장), 7c 바로 앞 「쏟으려는 입과 …」은 그 둘을 다시 말한 문장으로 요약 칸에.
+     *  x3 해 볼 것 「그런 날」 = 「어떤 날은 듣기만 하다 끝나요」. dz3 「이 칸」 = 「화기가 놓인 칸」. */
+    const REVIEWED: Record<string, string> = { "x3.body:그래서 어떤 날은": "반면 명리로 보면", "x3.tip:그런 날은": "그래서 어떤 날은", "dz3.body:이 칸의 일은": "화기가 놓인 칸은" };
+    it("x3 풀이는 「그래서」로 시작하지 않고, 앞 문장 둘(Ne · 음 구성)이 풀이 안 바로 앞에 있다 · 근거 칸에 설명 문장 없음", () => {
+      const x3 = cards.find(c => c.id === "x3")!;
+      expect(x3.body.startsWith("그래서")).toBe(false);
+      const b = sentsOf(x3.body);
+      expect(b[b.length - 1].startsWith("그래서")).toBe(true);
+      expect(b.slice(0, -1).join(" ")).toMatch(/Ne.*음이 많은 구성/);
+      expect(x3.why ?? "").not.toMatch(/음이 많은 구성/);
+    });
+    it("발견 카드 전부: 보이는 칸(요약 → 장면 → 풀이 → 해 볼 것 → 피할 것)에서 가리키는 말로 시작하는 문장의 7c 앞 문장이 바로 위에 있다", () => {
+      const bad: string[] = [];
+      for (const c of cards) {
+        const seen = (["summary", "scene", "body", "tip", "avoid"] as const).flatMap(f => (c[f] ? sentsOf(String(c[f])).map(t => ({ f, t })) : []));
+        seen.forEach(({ f, t }, i) => {
+          if (!POINT.test(t)) return;
+          const at = all7c.findIndex(x => bare(x) === bare(t));
+          if (at <= 0) return; // 7c와 글자가 다른 문장(요약 다듬기 등)은 길이 규칙 · 보고서 D 목록에서 본다
+          const prev = bare(all7c[at - 1]), above = i > 0 ? bare(seen[i - 1].t) : "";
+          const rev = Object.entries(REVIEWED).find(([k]) => k === `${c.id}.${f}:${t.slice(0, k.length - c.id.length - f.length - 2)}`);
+          if (rev && i > 0 && seen[i - 1].t.startsWith(rev[1])) return;
+          if (!above || !(prev.includes(above) || above.includes(prev))) bad.push(`${c.id}.${f}: 「${t.slice(0, 18)}…」 앞 문장 「${all7c[at - 1].slice(0, 18)}…」이 바로 위에 없음`);
+        });
+      }
+      expect(bad).toEqual([]);
+    });
+    it("x2 풀이: 「그래서」의 7c 앞 문장(Ne · 안장의 무게)이 바로 위에 있다 — 칸 셋이 7c에 같은 차례로 붙어 있다", () => {
+      const x2 = cards.find(c => c.id === "x2")!, b = sentsOf(x2.body);
+      expect(b[b.length - 1].startsWith("그래서")).toBe(true);
+      const at = all7c.findIndex(x => bare(x) === bare(b[0]));
+      expect(at).toBeGreaterThan(0);
+      expect(b.map(bare)).toEqual(all7c.slice(at, at + b.length).map(bare));
+    });
+  });
 });
