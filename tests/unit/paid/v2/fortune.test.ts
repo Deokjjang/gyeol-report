@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  AREAS, AREA_CUTS, AREA_NOTE, GOOD, LEVEL_KO, LUCKS, MAX_PICKS, PERIOD_SHINSAL, POINTS, QUIET_NOTE, REST_KINDS, REST_LUCKS, RELATION_LUCK, SEAT_AREAS, SHINSAL_AREAS, SHINSAL_LUCK, STAGE_CONDITION, STAGE_REST, TEN_GOD_AREAS,
+  SAENG, natalWealth, AREAS, AREA_CUTS, AREA_NOTE, GOOD, LEVEL_KO, LUCKS, MAX_PICKS, PERIOD_SHINSAL, POINTS, QUIET_NOTE, REST_KINDS, REST_LUCKS, RELATION_LUCK, SEAT_AREAS, SHINSAL_AREAS, SHINSAL_LUCK, STAGE_CONDITION, STAGE_REST, TEN_GOD_AREAS,
   areaCutsText, areaLevelOf, computeFortune, dotsOf, engineOf, fortuneInputOf, levelOf, picks, rulesTable, signalsOf, type AreaId, type FortuneUnit, type NatalPillars,
 } from "../../../../src/lib/paid/v2/fortune";
 import { factsCheck, natalOf, type AnnualBookLike } from "../../../../src/lib/paid/v2/annualView";
@@ -26,7 +26,7 @@ describe("운 계산 — 결정론", () => {
 });
 
 describe("규칙 1 · 무게: 천간 · 지지 본기 십성 2점, 합 · 충 · 형 · 신살 · 12운성 1점", () => {
-  it("표", () => expect(POINTS).toEqual({ stem: 2, branch: 2, hap: 1, chung: 1, hyeong: 1, shinsal: 1, stage: 1 }));
+  it("표", () => expect(POINTS).toEqual({ stem: 2, branch: 2, hap: 1, chung: 1, hyeong: 1, shinsal: 1, stage: 1, saeng: 1 }));
   it("모든 신호의 점수가 표와 같고, 운 점수 = 그 운 신호 점수의 합", () => {
     for (const u of ALL) {
       for (const s of u.signals) expect(s.pts).toBe(POINTS[s.kind]);
@@ -60,13 +60,13 @@ describe("규칙 2 · 운 세기 표기(그대로): 1점 = 은은 · 2~3점 = �
 
 describe("규칙 10 · 영역 기준선(MATERIALS-03 §3): 영역마다 은은 · 보통 · 뚜렷 시작 점수 — 규칙표 한 곳", () => {
   it("표(v2-area-calibrate.ts로 맞춘 값 · 은은은 모두 1점 — 덕짱 12-09 답)", () => {
-    expect(AREA_CUTS).toEqual({ work: [1, 5, 6], money: [1, 2, 4], love: [1, 2, 3], people: [1, 3, 4], condition: [1, 2, 4], change: [1, 2, 4] });
+    expect(AREA_CUTS).toEqual({ work: [1, 5, 6], money: [1, 2, 3], love: [1, 2, 3], people: [1, 3, 4], condition: [1, 2, 4], change: [1, 2, 4] });
     for (const a of AREAS) { const [x, y, z] = AREA_CUTS[a.id]; expect(x).toBe(1); expect(x < y && y < z).toBe(true); }
   });
   it("경계: 첫 기준선 아래 조용 · 그다음 은은 · 보통 · 뚜렷", () => {
     const at = (id: AreaId) => [0, 1, 2, 3, 4, 5, 6, 7].map(n => areaLevelOf(id, n));
     expect(at("work")).toEqual([0, 1, 1, 1, 1, 2, 3, 3]);
-    expect(at("money")).toEqual([0, 1, 2, 2, 3, 3, 3, 3]);
+    expect(at("money")).toEqual([0, 1, 2, 3, 3, 3, 3, 3]);
     expect(at("love")).toEqual([0, 1, 2, 3, 3, 3, 3, 3]);
     expect(at("people")).toEqual([0, 1, 1, 2, 3, 3, 3, 3]);
   });
@@ -223,6 +223,7 @@ describe("운 계산 — 유나 2027 새 값 고정(MAT-2a 전 → 후는 보고
       "천간 정(丁) · 식신", "지지 미(未) 본기 기(己) · 편재",
       "미(未) ↔ 연지 · 월지 묘(卯) 두 자리 · 삼합 반쪽(해묘미)", "미(未) ↔ 일지 축(丑) · 충", "미(未) ↔ 일지 축(丑) · 형(축술미)",
       "미(未) · 화개(연지 묘(卯) 기준)",
+      "천간 정(丁) 식신 + 원국 재성(연간 기(己) 편재 · 일지 축(丑) 본기 편재 · 시지 진(辰) 본기 정재) · 식상생재",
     ]);
   });
   it("들어오는 운 TOP 3: 재능·표현운 보통 · 기회 재물운 보통 · 인연·계약운 은은", () => {
@@ -230,7 +231,7 @@ describe("운 계산 — 유나 2027 새 값 고정(MAT-2a 전 → 후는 보고
   });
   it("영역 여섯: 점수 · 세기(영역 기준선) · 좋은 달 목록(변화는 움직임이 큰 달) — MAT-2a.1", () => {
     expect(F.areas.map(a => [a.name, a.n, LEVEL_KO[a.level], a.bestMonths])).toEqual([
-      ["일·학업", 4, "은은", ["m11"]], ["돈", 2, "보통", ["m6", "m7", "m12"]], ["사랑·인연", 2, "보통", ["m6", "m9", "m11"]], ["사람·관계", 1, "은은", ["m1", "m3", "m11"]], ["컨디션", 3, "보통", ["m1", "m5", "m6"]], ["변화", 2, "보통", ["m11"]],
+      ["일·학업", 4, "은은", ["m11"]], ["돈", 3, "뚜렷", ["m6"]], ["사랑·인연", 2, "보통", ["m6", "m9", "m11"]], ["사람·관계", 1, "은은", ["m1", "m3", "m11"]], ["컨디션", 3, "보통", ["m1", "m5", "m6"]], ["변화", 2, "보통", ["m11"]],
     ]);
   });
   it("가장 좋은 달 8월(무신) · 쉬어 갈 달 9월(기유) — 비김 없음", () => {
@@ -246,13 +247,13 @@ describe("운 계산 — 유나 2027 새 값 고정(MAT-2a 전 → 후는 보고
   });
   it("히트맵(달 × 영역 점수)", () => {
     expect(F.months.map(m => AREAS.map(a => m.areas[a.id]))).toEqual([
-      [2, 2, 0, 0, 0, 0], [4, 0, 0, 3, 3, 1], [2, 0, 0, 2, 1, 2], [0, 2, 0, 3, 1, 1], [3, 0, 1, 2, 0, 3], [5, 0, 0, 1, 3, 0], [4, 2, 2, 1, 3, 2],
+      [2, 2, 0, 0, 0, 0], [4, 0, 0, 3, 3, 1], [2, 0, 0, 2, 1, 2], [0, 2, 0, 3, 1, 1], [3, 1, 1, 2, 0, 3], [5, 2, 0, 1, 3, 0], [4, 3, 2, 1, 3, 2],
       [3, 2, 1, 2, 0, 1], [3, 2, 1, 1, 0, 2], [3, 2, 2, 1, 0, 2], [5, 0, 0, 1, 2, 0], [7, 0, 2, 3, 2, 4], [2, 2, 0, 0, 0, 2],
     ]);
   });
   it("히트맵 칸 세기(영역 기준선 — 0 조용 · 1 은은 · 2 보통 · 3 뚜렷) — MAT-2a.1", () => {
     expect(F.months.map(m => AREAS.map(a => areaLevelOf(a.id, m.areas[a.id])))).toEqual([
-      [1, 2, 0, 0, 0, 0], [1, 0, 0, 2, 2, 1], [1, 0, 0, 1, 1, 2], [0, 2, 0, 2, 1, 1], [1, 0, 1, 1, 0, 2], [2, 0, 0, 1, 2, 0], [1, 2, 2, 1, 2, 2],
+      [1, 2, 0, 0, 0, 0], [1, 0, 0, 2, 2, 1], [1, 0, 0, 1, 1, 2], [0, 2, 0, 2, 1, 1], [1, 1, 1, 1, 0, 2], [2, 2, 0, 1, 2, 0], [1, 3, 2, 1, 2, 2],
       [1, 2, 1, 1, 0, 1], [1, 2, 1, 1, 0, 2], [1, 2, 2, 1, 0, 2], [2, 0, 0, 1, 2, 0], [3, 0, 2, 2, 2, 3], [1, 2, 0, 0, 0, 2],
     ]);
   });
@@ -298,6 +299,42 @@ describe("운 계산 — 입춘 경계", () => {
     expect(input.months.at(-1)!.endKst).toBe(input.annual.endKst);
     expect(input.months.length).toBe(13);
   });
+});
+
+describe("규칙 12 · 식상생재(학파 표 ⑫ · MAT-3 SELECT-01 §1): 기간 식신 · 상관 + 원국 재성 → 돈 +1(신호마다)", () => {
+  const gen = (n: NatalPillars, pos: "annual" | "monthly", stem: string, branch: string) => signalsOf(n, pos, { stem, branch } as NatalPillars["year"]);
+  /** 일간 乙: 戊 · 己 · 辰 · 丑 · 未 · 戌 = 재성, 丙 · 丁 · 巳 · 午 = 식상. */
+  const NO_WEALTH: NatalPillars = { year: { stem: "甲", branch: "寅" }, month: { stem: "丙", branch: "午" }, day: { stem: "乙", branch: "卯" }, hour: { stem: "壬", branch: "子" } };
+  const HOUR_ONLY: NatalPillars = { ...NO_WEALTH, hour: { stem: "己", branch: "子" } };
+  it("표: 식신 · 상관 → 돈, 재성 = 정재 · 편재, 1점", () => expect(SAENG).toEqual({ gods: ["食神", "傷官"], wealth: ["正財", "偏財"], area: "money", pts: 1 }));
+  it("원국 재성 있음(유나 — 연간 기 · 일지 축 · 시지 진): 천간 식신 · 지지 본기 식신이면 신호마다 돈 +1, 운 이름 · 좋은 · 쉬어 갈 셈 밖", () => {
+    expect(natalWealth(YUNA)).toEqual(["연간 기(己) 편재", "일지 축(丑) 본기 편재", "시지 진(辰) 본기 정재"]);
+    const ss = gen(YUNA, "monthly", "丙", "午").filter(s => s.kind === "saeng");
+    expect(ss.map(s => [s.text.split(" + ")[0], s.areas, s.luck, s.good, s.rest, s.pts])).toEqual([
+      ["천간 병(丙) 상관", { money: 1 }, null, false, false, 1], ["지지 오(午) 본기 정(丁) 식신", { money: 1 }, null, false, false, 1],
+    ]);
+    expect(gen(YUNA, "monthly", "甲", "申").filter(s => s.kind === "saeng")).toEqual([]);
+  });
+  it("원국 재성 없음 → 식상이 와도 돈 신호 없음", () => {
+    expect(natalWealth(NO_WEALTH)).toEqual([]);
+    expect(gen(NO_WEALTH, "annual", "丁", "巳").filter(s => s.kind === "saeng")).toEqual([]);
+  });
+  it("시주를 모르면 있는 기둥만 본다(재성이 시간에만 있으면 시주 모름 = 없음)", () => {
+    expect(natalWealth(HOUR_ONLY)).toEqual(["시간 기(己) 편재"]);
+    expect(gen(HOUR_ONLY, "annual", "丁", "巳").filter(s => s.kind === "saeng").length).toBe(2);
+    expect(natalWealth({ ...HOUR_ONLY, hour: null })).toEqual([]);
+    expect(gen({ ...HOUR_ONLY, hour: null }, "annual", "丁", "巳").filter(s => s.kind === "saeng")).toEqual([]);
+  });
+  it("운 세기 · 좋은 달 셈은 그대로 — 식상생재는 운 이름 없음 · 돈만", () => {
+    for (const u of ALL) {
+      const without = u.signals.filter(s => s.kind !== "saeng");
+      expect(u.good).toBe(without.filter(s => s.good).reduce((a, s) => a + s.pts, 0));
+      expect(u.rest).toBe(without.filter(s => s.rest).reduce((a, s) => a + s.pts, 0));
+      expect(u.lucks.reduce((a, l) => a + l.n, 0)).toBe(without.filter(s => s.luck).reduce((a, s) => a + s.pts, 0));
+      for (const s of u.signals.filter(x => x.kind === "saeng")) expect(Object.keys(s.areas)).toEqual(["money"]);
+    }
+  });
+  it("「만든 방법」 돈 줄은 규칙표에서 자동으로", () => expect(rulesTable().areas.find(r => r[0] === "돈")![1]).toBe("십성 정재 · 편재(2점) · 식상생재 — 십성 식신 · 상관 + 원국에 정재 · 편재(1점)"));
 });
 
 describe("운 계산 — 규칙표 한 곳", () => {

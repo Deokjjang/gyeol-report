@@ -5,9 +5,9 @@ import { describe, expect, it } from "vitest";
 import { BAND, CHECK_SEED_DEFAULT, FIT_SEED, YEARS, chooseCuts, samplePeople, scores, share, type Dist } from "../../../../tools/paid/v2-area-calibrate";
 import { AREAS, AREA_CUTS, areaLevelOf, computeFortune, fortuneInputOf, type AreaId } from "../../../../src/lib/paid/v2/fortune";
 
-/** 보고서(MAT-2a.1.md 기준선 표)와 같은 판정: 맞춘 표본에서 띠 안에 드는 정수가 없어 가장 가까운 값을 쓴 칸. */
+/** 보고서(MAT-2a.1.md 기준선 표 · MAT-3에서 돈은 식상생재(⑫)를 더해 다시 맞춰 띠 안)와 같은 판정: 맞춘 표본에서 띠 안에 드는 정수가 없어 가장 가까운 값을 쓴 칸. */
 const OUT_OF_BAND: Readonly<Record<AreaId, { mid: boolean; strong: boolean }>> = {
-  work: { mid: false, strong: false }, money: { mid: false, strong: true }, love: { mid: true, strong: true },
+  work: { mid: false, strong: false }, money: { mid: false, strong: false }, love: { mid: true, strong: true },
   people: { mid: false, strong: false }, condition: { mid: false, strong: true }, change: { mid: false, strong: false },
 };
 
