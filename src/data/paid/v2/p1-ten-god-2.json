@@ -1,0 +1,1717 @@
+{
+  "version": "paid-v2-materials-1",
+  "row": "P1",
+  "note": "P1 기간 십성 × 영역 장면 보강 2/2(正財 偏官 正官 偏印 正印): 십성마다 영역 6칸에 1개씩(상황 변형 2~3) + 결혼 6(기혼 2 · 연애 중 2 · 솔로 2) + 컨디션 6. 기존 periodScenes · annual-domain 장면과 겹치지 않는 장면.",
+  "units": [
+    {
+      "id": "p1.正財.work.1",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "freelancer"
+      },
+      "kind": "장면",
+      "text": "들쭉날쭉한 외주 수입 대신 매달 고정으로 들어오는 계약 하나를 잡고 싶어지는 때예요. 단가가 조금 낮아도 꾸준한 일감이 마음을 안정시키기 쉬워요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正財.money.1",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "비상금, 경조사비, 여행비처럼 쓰임새별로 통장을 나눠 관리하고 싶어지는 때예요. 이름 붙인 통장이 생기면 돈이 어디로 가는지 한눈에 보여요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正財.study.1",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "study",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "연말정산, 적금 금리, 보험 약관처럼 생활에 바로 닿는 돈 공부에 관심이 생기기 쉬운 때예요. 내 통장에 직접 대어 보며 익히면 오래 남아요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正財.love.1",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "연인과 함께 여행 통장이나 데이트 통장을 만들어 보자는 이야기가 나오기 쉬운 때예요. 작은 금액이라도 같이 모으는 재미가 둘 사이를 단단하게 해요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正財.relationships.1",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "relationships",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "모임 회비나 공동 경비를 맡아 관리하는 역할이 나에게 돌아오기 쉬운 때예요. 쓴 내역을 한 장으로 정리해 공유하면 믿음이 쌓여요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正財.alone.1",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "alone",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "오래 쓴 물건을 버리기보다 손질해서 아끼며 쓰는 일에서 묘한 뿌듯함을 느끼는 때예요. 혼자 하는 작은 정리 시간이 마음을 가지런히 해 줘요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正財.marriage.1",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "배우자와 함께 1년 뒤의 목표 하나를 정하고 매달 조금씩 모으는 재미가 생기기 쉬운 때예요. 여행이든 이사든 목표에 이름을 붙이면 아끼는 일이 덜 답답해요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正財.marriage.2",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "장보기 목록을 미리 적고 냉장고 재료부터 쓰는 식으로 살림이 알뜰해지기 쉬운 때예요. 함께 사는 사람과 역할을 정해 두면 집안 일이 수월해져요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正財.marriage.3",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "결혼 이야기가 오가면서 각자의 저축액과 빚, 매달 나가는 돈을 솔직하게 꺼내 보게 되는 때예요. 숫자를 미리 맞춰 두면 준비가 훨씬 차분해져요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正財.marriage.4",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "결혼 준비 비용을 항목별 예산으로 나눠 계획대로 쓰고 싶어지는 때예요. 꼭 필요한 것과 줄여도 되는 것을 둘이 미리 갈라 두면 다툼이 줄어요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正財.marriage.5",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "결혼 여부와 상관없이 혼자서도 안정적으로 살 수 있는 생활의 바탕을 다지고 싶어지는 때예요. 보증금이나 목돈 목표를 세워 차곡차곡 모으기 쉬워요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正財.marriage.6",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "혼자 살 집의 월세와 생활비를 계산해 보며 독립할 시기를 가늠하게 되는 때예요. 한 달 살림 규모를 미리 적어 보면 막연함이 줄어요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正財.condition.1",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "식사와 잠을 정해진 시간에 맞출수록 컨디션이 안정되기 쉬운 해예요. 주말에도 평일과 비슷한 시각에 일어나면 월요일이 덜 무거워요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.正財.condition.2",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "몸 관리도 큰 결심보다 하루 10분 스트레칭처럼 꾸준히 쌓는 방식이 잘 맞는 때예요. 기록 앱에 체크만 해도 이어 가기 쉬워요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.正財.condition.3",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "통장 잔액이 줄어드는 걸 보면 입맛이 떨어지거나 잠이 얕아지는 날이 있어요. 숫자는 한 번 정리하고 덮은 뒤 몸을 움직이면 긴장이 풀리기 쉬워요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.正財.condition.4",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "에너지도 돈처럼 아끼며 나눠 쓰는 감각이 생기는 해예요. 하루에 꼭 할 일 세 가지만 정하고 나머지는 내일로 넘기면 기운이 덜 바닥나요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.正財.condition.5",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "성실하게 버티는 힘이 큰 해라 피곤해도 쉬는 걸 미루기 쉬워요. 일하는 날과 쉬는 날의 비율을 미리 정해 두면 몸이 꾸준히 버텨 줘요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.正財.condition.6",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "외식을 줄이고 집밥과 도시락을 챙기면서 속이 편해지기 쉬운 때예요. 식비도 아끼고 몸도 가벼워지는 일석이조가 되기 좋아요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.偏官.work.1",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "장면",
+      "text": "직원 공백이나 갑작스러운 대량 주문처럼 운영의 무게가 한꺼번에 어깨에 얹히는 때가 있어요. 버텨 낸 방식을 매뉴얼로 남겨 두면 다음에는 훨씬 가벼워져요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏官.money.1",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "책임질 일이 늘면서 경조사, 가족 행사, 팀 회식처럼 내가 앞장서 내야 하는 돈이 부담으로 다가오기 쉬운 때예요. 연초에 그런 지출 칸을 따로 잡아 두면 덜 흔들려요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏官.study.1",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "study",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "장면",
+      "text": "어려운 전공 과목이나 팀 프로젝트의 리더를 맡아 학기 내내 긴장이 이어지기 쉬운 때예요. 버거운 만큼 끝까지 버티고 나면 실력이 한 단계 붙어요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏官.love.1",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "연인이 큰 시험이나 일의 위기를 지날 때 옆에서 함께 버티는 역할을 하게 되기 쉬운 때예요. 해결해 주려 하기보다 곁에 있어 주는 것이 큰 힘이 돼요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏官.relationships.1",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "relationships",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "친구들 사이의 갈등이나 곤란한 부탁을 정리해야 하는 어려운 일이 나에게 오기 쉬운 때예요. 단호하게 말해야 할 순간에는 짧고 분명하게 하는 쪽이 덜 지쳐요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏官.alone.1",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "alone",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "혼자 있는 시간에 지금 짊어진 책임들의 무게를 하나씩 따져 보게 되는 날이 있어요. 내려놓아도 되는 것 하나를 찾으면 마음에 숨통이 트여요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏官.marriage.1",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "집수리, 가족 돌봄, 일의 변화처럼 무거운 결정을 함께 내려야 하는 일이 겹치기 쉬운 때예요. 누가 어떤 몫을 맡을지 먼저 나누면 배우자와 덜 부딪혀요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏官.marriage.2",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "집안 행사나 부모님 일처럼 책임질 일이 한 사람에게 쏠리기 쉬운 때예요. 버티는 쪽이 지치기 전에 일정과 역할을 다시 나눠 보면 좋아요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏官.marriage.3",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "결혼 이야기가 오가면서 집, 일, 가족 문제처럼 무게 있는 결정이 한꺼번에 몰려오기 쉬운 때예요. 서둘러 정하기보다 하나씩 순서를 정하면 부담이 줄어요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏官.marriage.4",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "결혼 준비와 일 마감이 겹쳐 체력이 바닥나기 쉬운 때예요. 둘 중 여유 있는 사람이 일정을 맡는 식으로 번갈아 버티면 덜 지쳐요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏官.marriage.5",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "결혼을 생각하기 전에 지금의 일과 생활을 감당할 수 있는지 스스로를 시험대에 올려 보는 때예요. 버거운 시기를 지나며 원하는 삶의 모습이 단단해지기 쉬워요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏官.marriage.6",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "혼자 사는 집의 문제를 혼자 해결해야 하는 날이 늘어, 고장 난 것을 고치고 계약을 챙기는 책임이 실감 나기 쉬운 때예요. 그 과정이 생활력을 단련시켜요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏官.condition.1",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "긴장이 이어지는 날에는 숨이 얕아지고 목덜미가 뻣뻣해지기 쉬운 해예요. 한 시간에 한 번 크게 숨을 내쉬는 것만으로도 몸이 조금 풀려요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.偏官.condition.2",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "마감 주간에는 끼니와 잠을 미루고 몰아서 해결하려는 패턴이 생기기 쉬워요. 마감이 끝난 다음 날은 회복하는 날로 미리 비워 두면 좋아요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.偏官.condition.3",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "체력이 버텨 주는 만큼 일을 받아 들기 쉬운 해라, 체력 자체를 키우는 시간이 중요해져요. 짧더라도 근력 운동을 주 2~3회 이어 가면 버티는 힘이 달라지기 쉬워요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.偏官.condition.4",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "중요한 발표나 결단을 앞둔 전날에는 잠이 얕아지기 쉬워요. 그날만큼은 완벽한 잠보다 누워서 눈을 감고 있는 것도 회복이라 여기면 부담이 줄어요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.偏官.condition.5",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "압박이 큰 날에는 단 음식이나 카페인으로 버티려는 습관이 생기기 쉬운 때예요. 물을 자주 마시고 짧게 걷는 것으로 바꿔 보면 오후가 덜 출렁여요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.偏官.condition.6",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "쉬는 날에도 휴대폰 알림에 바로 반응하느라 몸이 늘 대기 상태로 있기 쉬운 해예요. 정해 둔 시간에는 업무 알림을 끄는 통제 장치를 만들면 쉼이 깊어져요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.正官.work.1",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "job_seeker"
+      },
+      "kind": "장면",
+      "text": "공채 일정이나 공고 마감에 맞춰 서류와 증빙을 하나씩 갖추는 일이 손에 잘 붙는 때예요. 정해진 절차를 차근차근 밟는 사람이 돋보이기 쉬운 해예요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正官.money.1",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "충동구매를 막는 나만의 소비 원칙을 세우고 지키는 일이 뿌듯해지는 때예요. 한 달 기다렸다 사기 같은 기준 하나가 지갑을 지켜 주기 쉬워요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正官.study.1",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "study",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "독학보다 출석과 평가가 있는 정규 과정에 등록할 때 끝까지 가기 쉬운 때예요. 수료 기준이 분명한 과정이 마음을 붙잡아 줘요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正官.love.1",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "지인 소개나 동료의 주선처럼 믿고 거쳐 온 경로로 만나는 자리가 편하게 느껴지기 쉬운 때예요. 첫 만남에서 약속 시간을 지키는 모습이 좋은 인상으로 남아요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正官.relationships.1",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "relationships",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "새로 들어간 조직이나 모임에서 그곳의 규칙과 분위기를 먼저 익히려는 마음이 커지는 때예요. 처음 몇 주를 조용히 지켜보면 자리 잡기가 수월해져요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正官.alone.1",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "alone",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "남들 앞에서는 반듯하게 지내다가 혼자 있으면 긴장이 확 풀려 멍해지는 날이 있어요. 그 시간을 게으름이 아니라 체면을 내려놓는 쉼으로 여기면 좋아요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正官.marriage.1",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "명절, 생신 같은 양가 행사의 격식을 어디까지 지킬지 둘이 기준을 정해야 하는 때가 있어요. 미리 정한 원칙이 있으면 그때그때 서운할 일이 줄어요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正官.marriage.2",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "집 계약, 보험, 각종 명의처럼 공식 서류를 둘이 함께 정리하기 좋은 때예요. 누구 이름으로 무엇이 되어 있는지 한 번 맞춰 보면 마음이 놓여요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正官.marriage.3",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "결혼 이야기가 오가면서 서로의 가족에게 공식적으로 인사하는 자리가 신경 쓰이기 쉬운 때예요. 형식보다 진심이 전해지도록 준비하면 부담이 덜해요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正官.marriage.4",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "결혼 준비에서 예식 순서, 하객 자리 배치처럼 격식과 절차를 따져야 할 일이 많아지기 쉬운 때예요. 할 일을 날짜순으로 정리해 두면 둘 다 덜 지쳐요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正官.marriage.5",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "결혼을 해야 어른으로 인정받는다는 주변의 기준이 유난히 신경 쓰이는 때예요. 내 기준을 먼저 세워 두면 명절의 질문에도 덜 흔들려요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正官.marriage.6",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "혼자 살 집을 구할 때 계약 조건과 관리 규칙을 꼼꼼히 따지게 되는 때예요. 집주인과의 약속을 문서로 남기는 습관이 든든한 바탕이 되기 쉬워요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正官.condition.1",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "출근, 식사, 취침이 규칙적으로 맞춰질 때 몸이 가장 편안해지기 쉬운 해예요. 리듬이 깨진 날은 다음 날 아침부터 원래 자리로 돌아오면 돼요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.正官.condition.2",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "남의 평가를 의식하는 자리가 많아지면 어깨와 등이 굳기 쉬운 때예요. 발표나 면담이 끝난 뒤 가볍게 몸을 풀어 주는 시간을 두면 좋아요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.正官.condition.3",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "자기 전 화면 끄기, 같은 시각에 불 끄기처럼 나만의 잠자리 원칙을 세우면 잠이 잘 붙기 쉬운 해예요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.正官.condition.4",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "맡은 책임을 다하느라 힘든 티를 내지 않다 보면 피로가 늦게 드러나기 쉬운 때예요. 편한 사람 앞에서는 지쳤다고 말해도 괜찮아요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.正官.condition.5",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "공식 일정이 많은 주에는 겉으로 멀쩡해도 저녁이면 기운이 쭉 빠지기 쉬워요. 격식 있는 자리 다음 날에는 일정을 가볍게 잡아 두면 회복이 빨라요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.正官.condition.6",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "쉬는 것에도 순서와 질서가 있으면 마음이 놓이는 때예요. 쉬는 날 아침에는 짧은 산책, 오후에는 낮잠처럼 쉼의 순서를 정해 두면 제대로 쉬었다는 느낌이 들기 쉬워요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.偏印.work.1",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "employee"
+      },
+      "kind": "장면",
+      "text": "맡은 업무와 전혀 다른 직무나 부서로 관심이 바뀌기 쉬운 때예요. 바로 옮기기보다 사내 교육이나 작은 협업으로 먼저 맛보면 방향을 가늠하기 좋아요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏印.money.1",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "지금 버는 방식과 다른 길로 돈을 벌 수 있을지 골똘히 궁리하는 밤이 늘기 쉬운 때예요. 생각만 길게 끌기보다 작은 실험 하나로 확인해 보면 좋아요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏印.study.1",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "study",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "장면",
+      "text": "전공과 거리가 먼 교양 수업에서 새 분야의 재미를 발견하기 쉬운 학기예요. 그 관심이 전공과 만나는 지점을 찾아보면 나만의 강점이 되기 좋아요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏印.love.1",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "연인의 말투나 표정이 조금만 달라져도 촉이 먼저 반응하기 쉬운 때예요. 짐작만 키우기보다 궁금한 걸 가볍게 물어보면 오해가 줄어요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏印.relationships.1",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "relationships",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "여럿이 모인 자리에서 분위기를 눈치로 먼저 읽고 한발 물러서 있게 되는 때가 있어요. 꼭 하고 싶은 말 하나만 정해 두고 가면 덜 겉돌아요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏印.alone.1",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "alone",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "혼자만의 작업실이나 구석 자리를 만들고 싶어지는 때예요. 방 한쪽에 나만 쓰는 책상 하나만 있어도 생각이 깊어지기 쉬워요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏印.marriage.1",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "같은 집에 살면서도 각자 몰두하는 관심사가 달라 저녁 시간이 따로 흐르기 쉬운 때예요. 일주일에 한 번은 서로의 관심사를 소개하는 시간을 가지면 거리가 좁혀져요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏印.marriage.2",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "배우자와 사는 동네나 생활 방식을 통째로 바꿔 보는 상상을 나누기 쉬운 때예요. 주말 시골살이처럼 작게 시험해 보는 전환이 둘에게 새 바람이 되기도 해요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏印.marriage.3",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "결혼 이야기가 나오면 정해진 순서대로 가는 게 맞는지 골똘히 생각하게 되는 때예요. 남들과 다른 길을 택하고 싶다면 그 이유를 상대와 차분히 나눠 보면 좋아요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏印.marriage.4",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "결혼 준비 중에 문득 이 길이 맞는지 직감적으로 멈칫하는 순간이 오기도 해요. 불안을 혼자 키우기보다 그 느낌을 연인에게 솔직히 말하면 생각이 정리되기 쉬워요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏印.marriage.5",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "결혼이라는 형태 말고도 다양한 삶의 방식을 연구하듯 찾아보게 되는 때예요. 혼자 사는 사람들의 기록이나 책을 읽으며 나에게 맞는 모양을 그려 보기 쉬워요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏印.marriage.6",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "혼자 살 집을 상상할 때 남들이 잘 고르지 않는 특이한 구조나 조용한 동네에 끌리기 쉬운 때예요. 생각에 깊이 잠길 수 있는 작은 방 하나가 집을 고르는 기준이 되곤 해요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏印.condition.1",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "몸은 지쳤는데 머리만 골똘히 돌아가는 밤이 잦아지기 쉬운 해예요. 잠자리에서는 빗소리 같은 잔잔한 소리를 틀어 생각의 방향을 돌려 주면 좋아요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.偏印.condition.2",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "한 가지에 몰두하면 끼니와 물 마시기를 잊고 몇 시간씩 앉아 있기 쉬운 때예요. 타이머를 맞춰 두고 중간에 일어나는 습관이 몸을 지켜 줘요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.偏印.condition.3",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "몸의 작은 변화를 직감적으로 먼저 알아채는 편이라 피로 신호를 일찍 느끼기 쉬운 해예요. 그 감각을 믿고 일찍 쉬어 주면 덜 지치기 좋아요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.偏印.condition.4",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "요가, 명상, 호흡법처럼 낯선 방식의 몸 돌보기에 관심이 생기기 쉬운 때예요. 혼자 조용히 해 보는 방식이 이 해의 몸에는 잘 맞아요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.偏印.condition.5",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "불안할 때 검색을 이어 가며 정보를 파고들다 오히려 더 예민해지기 쉬운 때예요. 찾아보는 시간을 정해 두고 그 뒤엔 화면을 덮으면 좋아요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.偏印.condition.6",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "평소 리듬이 갑자기 바뀌는 전환기에는 잠드는 시간과 식사 시간이 흐트러지기 쉬운 해예요. 새 리듬이 자리 잡을 때까지 기상 시간 하나만이라도 고정해 두면 좋아요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.正印.work.1",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "other"
+      },
+      "kind": "장면",
+      "text": "쉬는 동안 다음 길을 준비하며 무료 강의나 직업 교육 과정을 알아보기 좋은 때예요. 서두르기보다 배움을 하나 채워 두면 다시 시작할 때 든든해져요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正印.money.1",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "돈 관리가 막막할 때 믿을 만한 어른이나 선배에게 조언을 구하면 길이 보이기 쉬운 때예요. 들은 이야기를 내 상황에 맞게 한 장으로 적어 두면 좋아요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正印.study.1",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "study",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "도서관이나 동네 책방에서 보내는 시간이 공부의 리듬을 잡아 주기 쉬운 때예요. 집보다 조용한 공공 공간에서 책을 펴면 집중이 오래가요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正印.love.1",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "혼자인 시간에 관계를 다룬 책이나 강의를 찾아보며 내 연애 습관을 배워 보는 때가 있어요. 그렇게 정리한 마음이 다음 만남을 한결 편하게 해 줘요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正印.relationships.1",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "relationships",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "아파트 커뮤니티나 동네 모임처럼 가까이 사는 사람들과 작은 도움을 주고받기 쉬운 때예요. 택배를 대신 받아 주는 정도의 친절이 든든한 이웃을 만들어요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正印.alone.1",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "alone",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "지친 날 나를 다그치기보다 오늘은 쉬어도 된다고 스스로 말해 주는 일이 잘 되는 때예요. 따뜻한 차 한 잔과 이불 속 시간이 마음을 보살펴 줘요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正印.marriage.1",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "양가 어른들께 도움을 받거나 반대로 돌봐 드려야 하는 일이 생기기 쉬운 때예요. 받는 것과 드리는 것을 둘이 미리 이야기해 두면 마음이 편해요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正印.marriage.2",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "함께 사는 사람과 같은 강의를 듣거나 같은 책을 읽으며 대화 거리가 늘기 쉬운 때예요. 배우는 시간을 나누면 집 안 분위기가 차분해져요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正印.marriage.3",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "결혼 이야기가 오가면서 혼인신고나 신혼부부 지원 제도처럼 챙겨야 할 서류와 문서를 함께 알아보게 되는 때예요. 하나씩 목록으로 적어 두면 든든해요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正印.marriage.4",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "결혼 준비를 하며 먼저 결혼한 선배나 가까운 어른의 조언이 큰 도움이 되기 쉬운 때예요. 들은 조언을 둘이 함께 정리해 보면 준비의 큰 그림이 잡혀요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正印.marriage.5",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "결혼보다 먼저 나를 더 배우고 채우는 시간이 필요하다고 느끼는 때예요. 공부나 자격증 같은 준비가 앞으로의 생활을 든든하게 받쳐 주기 쉬워요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正印.marriage.6",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "혼자 살 집을 알아볼 때 부모님이나 경험 많은 어른에게 계약서 보는 법을 물어보며 배우기 쉬운 때예요. 그렇게 쌓은 생활 지식이 독립의 든든한 바탕이 돼요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正印.condition.1",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "몸이 쉬어 달라는 신호를 보낼 때 그 말을 잘 들어 주기 쉬운 해예요. 무리한 날 다음에는 일찍 눕는 것만으로도 회복이 빨라지기 좋아요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.正印.condition.2",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "잠자리 옆에 책 한 권을 두고 몇 장 읽다 잠드는 습관이 잘 맞는 때예요. 화면 대신 종이를 넘기면 잠이 한결 부드럽게 와요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.正印.condition.3",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "누군가 챙겨 주는 밥이나 따뜻한 말에 기운이 확 살아나기 쉬운 해예요. 혼자 버티기보다 가까운 사람에게 도와 달라고 말하는 것도 몸 관리예요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.正印.condition.4",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "걱정이 쌓일 때 믿는 사람에게 털어놓고 응원을 받으면 몸의 긴장까지 풀리기 쉬운 때예요. 혼자 삭이지 말고 짧게라도 이야기를 나눠 보면 좋아요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.正印.condition.5",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "쉬는 방법도 배우면 달라지는 해예요. 스트레칭 영상이나 호흡 수업처럼 제대로 쉬는 법을 하나 익혀 두면 피로가 덜 쌓이기 쉬워요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.正印.condition.6",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "계절이 바뀔 때 몸을 미리 챙겨 두면 덜 지치기 쉬운 해예요. 두꺼운 이불, 따뜻한 차처럼 작은 준비가 컨디션을 든든하게 받쳐 줘요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    }
+  ]
+}
