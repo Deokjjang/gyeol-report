@@ -221,7 +221,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
                   </div>
                 </div>
                 {t ? <><Lead t={t.lead} /><Text t={t.body} /><Tip t={t.tip} /></> : null}
-                <Why lines={a.lines.length ? a.lines : ["올해 기둥에는 이 영역을 가리키는 신호가 없어요"]} extra={a.bests.length ? <>{a.bests.map(b => <p key={b.month.key}>{a.bestLabel} {b.month.label}({b.month.term}부터) · {b.lines.join(" · ")}</p>)}</> : null} />
+                <Why lines={a.lines.length ? a.lines : ["올해 기둥에는 이 영역을 가리키는 신호가 없어요"]} extra={a.bests.length ? <>{a.bests.map(b => <p key={b.month.key}>{a.bestLabel} {b.month.label}({b.month.term}부터) · {b.lines.join(" · ")}</p>)}{a.bests.length > 1 ? <p>점수가 같아 모두 적었어요</p> : null}</> : null} />
                 {t ? <Draft sources={[t.source]} /> : null}
               </article>
             );

@@ -168,6 +168,20 @@ describe.skipIf(!existsSync(BOOK) || !existsSync(SLOTS))("그린 신년운(유�
     expect(areas).toMatch(/움직임이 큰 달 · /);
     expect(html).toMatch(/aria-label="세기 (은은|보통|뚜렷)"/);
   });
+  it("MAT-2a.1 화면: 확신도 범례 높음 · 중간 · 낮음, 영역 기준표(만든 방법 · 읽는 법), 조용 칸, 비긴 달은 모두", () => {
+    const text = html.replace(/<[^>]+>/g, " ");
+    expect(text).toMatch(/●●●● 높음/); expect(text).toMatch(/●●●○ 중간/); expect(text).toMatch(/●●○○ 낮음/);
+    expect(text).not.toMatch(/●●●● 강|●●○○ 약/);
+    for (const [, , cuts] of v!.rules.areas) { expect(chapterHtml(10)).toContain(cuts); expect(chapterHtml(2)).toContain(cuts); }
+    expect(chapterHtml(2)).toContain(READING_GUIDE.area.quiet);
+    expect(text).not.toMatch(/세기 없음/);
+    const quiet = v!.heat.rows.flatMap(r => r.cells).filter(c => c.level === 0).length;
+    expect(quiet).toBeGreaterThan(0);
+    expect(count(/aria-label="[^"]* 조용"/g)).toBe(quiet);
+    const tied = v!.areas.filter(a => a.bests.length > 1).length + (v!.best.length > 1 ? 1 : 0) + (v!.rest.length > 1 ? 1 : 0);
+    expect(tied).toBeGreaterThan(0);
+    expect(count(/점수가 같아 모두 적었어요/g)).toBe(tied);
+  });
   it("달 표 대조 0건 · 6장 성향 = 상상 · 분위기 · 얻기", () => {
     expect(v!.factsProblems).toEqual([]);
     expect(v!.traits.map(x => x.facet)).toEqual(["imag", "mood", "gain"]);
