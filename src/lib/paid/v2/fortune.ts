@@ -6,7 +6,8 @@
  *  - 신살: saju/shinsalConstants shinsalRulesFor(SAJU_CALENDAR_VERSION)의 표를 유입 지지에 그대로 댄다(도화 · 역마 · 화개 = 연지 기준, 천을귀인 · 홍염 · 문창 = 일간 기준 — 엔진 표 그대로)
  *  - 12운성: saju/detections/twelveStages getTwelveStage(일간, 유입 지지) — 엔진 학파 그대로(화토동법)
  *  - 세운 · 월운: saju/detections/timeline getAnnualPillar · getMonthlyPillars(입춘 · 절입 시각), 절기 이름 report-knowledge/annualMonthJie
- * 규칙표(LUCKS · POINTS · TEN_GOD_AREAS · SEAT_AREAS · SHINSAL_* · STAGE_* · GOOD · REST_*)는 이 파일 한 곳에만 두고, 책의 「만든 방법」이 rulesTable()로 같은 표를 보인다.
+ * 규칙표(LUCKS · POINTS · TEN_GOD_AREAS · SEAT_AREAS · SHINSAL_* · STAGE_* · AREA_CUTS · GOOD · REST_* · MAX_PICKS)는 이 파일 한 곳에만 두고, 책의 「만든 방법」 · 「이 책 읽는 법」이 rulesTable()로 같은 표를 보인다.
+ * MAT-2a.1(MATERIALS-03 §3~§5): 영역 세기는 영역마다 기준선(AREA_CUTS) · 첫 기준선 아래 「조용」, 좋은 달 · 쉬어 갈 달은 「좋은 − 쉬어 갈」 차이로 · 비기면 모두(최대 3).
  * 쓰지 않는 것: 신강 · 신약 · 용신 · 성별. 합 = 좋음 · 충 = 나쁨으로 매기지 않는다 — 세기는 「그 운을 가리키는 신호의 점수」일 뿐 좋고 나쁨이 아니다.
  * 사랑·인연은 일지 합 · 충 · 형, 일간 천간합, 도화 · 홍염만 센다. 재성 · 관성은 돈 · 일에만 센다(MAT-2a — R-1.3 검토 결정).
  */
@@ -64,10 +65,13 @@ export const STAGE_CONDITION: readonly TwelveStage[] = ["長生", "冠帶", "建
 export const STAGE_REST: readonly TwelveStage[] = ["病", "死", "墓", "絶"];
 export const STAGE_KO: Readonly<Record<TwelveStage, string>> = { 長生: "장생", 沐浴: "목욕", 冠帶: "관대", 建祿: "건록", 帝旺: "제왕", 衰: "쇠", 病: "병", 死: "사", 墓: "묘", 絶: "절", 胎: "태", 養: "양" };
 
-/** 세기 3단계(MAT-2a): 1점 = 은은 · 2~3점 = 보통 · 4점 이상 = 뚜렷. 0 = 신호 없음. 점수 숫자는 보이지 않는다. 「약」이라는 말은 쓰지 않는다. */
+/**
+ * 운 세기 3단계(MAT-2a — 그대로): 1점 = 은은 · 2~3점 = 보통 · 4점 이상 = 뚜렷. 운 15개 · TOP 3만 이 표를 쓴다. 점수 숫자는 보이지 않는다. 「약」이라는 말은 쓰지 않는다.
+ * 영역 세기(MAT-2a.1 · MATERIALS-03 §3 · §4)는 영역마다 기준선(AREA_CUTS)을 따로 둔다 — areaLevelOf. 첫 기준선 아래 = 0 「조용」(○○○). 「없음」은 쓰지 않는다.
+ */
 export type Level = 0 | 1 | 2 | 3;
 export const levelOf = (pts: number): Level => (pts <= 0 ? 0 : pts === 1 ? 1 : pts <= 3 ? 2 : 3);
-export const LEVEL_KO: Readonly<Record<Level, string>> = { 0: "없음", 1: "은은", 2: "보통", 3: "뚜렷" };
+export const LEVEL_KO: Readonly<Record<Level, string>> = { 0: "조용", 1: "은은", 2: "보통", 3: "뚜렷" };
 export const dotsOf = (l: Level): string => "●".repeat(l) + "○".repeat(3 - l);
 
 // ---------- 규칙표 3: 영역 6개 ----------
@@ -82,6 +86,13 @@ export const AREAS: readonly { readonly id: AreaId; readonly name: string; reado
   { id: "change", name: "변화", best: "움직임이 큰 달" },
 ];
 const AREA_ORDER: readonly AreaId[] = AREAS.map(a => a.id);
+/**
+ * 규칙표 3-2 · 영역 세기 기준선(MAT-2a.1 · MATERIALS-03 §3): 은은 · 보통 · 뚜렷이 시작하는 점수. 첫 기준선 아래 = 「조용」.
+ * 영역마다 신호가 모이는 길의 수가 달라(일·학업은 십성 6 · 월주 · 신살 4종) 같은 영역 안에서 견줘 정한다. 해 · 달 · 히트맵이 모두 이 표를 쓴다.
+ * 값은 tools/paid/v2-area-calibrate.ts(합성 200명 × 2026~2030 × 13달)로 맞춰 고정했다 — 해마다 다시 맞추지 않는다.
+ */
+export const AREA_CUTS: Readonly<Record<AreaId, readonly [number, number, number]>> = { work: [1, 5, 6], money: [1, 2, 4], love: [1, 2, 3], people: [1, 3, 4], condition: [1, 2, 4], change: [1, 2, 4] };
+export const areaLevelOf = (id: AreaId, pts: number): Level => { const [a, b, c] = AREA_CUTS[id]; return pts >= c ? 3 : pts >= b ? 2 : pts >= a ? 1 : 0; };
 /** 십성 → 영역(신호 하나가 그 영역마다 2점). 돈은 들어오는 돈(재성)만 — 겁재는 「나가는 돈」이라 사람·관계(학파 표 ⑧). 재성 · 관성은 사랑·인연에 세지 않는다. */
 export const TEN_GOD_AREAS: Readonly<Record<TenGod, readonly AreaId[]>> = {
   食神: ["work", "condition"], 傷官: ["work"], 正財: ["money"], 偏財: ["money"], 正官: ["work"], 偏官: ["work"],
@@ -98,12 +109,14 @@ export const SHINSAL_AREAS: Readonly<Partial<Record<ShinsalCode, readonly [AreaI
   HWAGAE: ["work", "condition"], CHEON_EUL_GWIIN: ["people", "work"], MUN_CHANG_GWIIN: ["work", "people"],
 };
 
-// ---------- 규칙표 4: 좋은 달 · 쉬어 갈 달 ----------
-/** 좋은 달 = 재능·표현 · 재물(안정 · 기회) · 자리·명예 · 공부·도움 · 귀인 신호의 점수가 가장 큰 달. */
+// ---------- 규칙표 4: 좋은 달 · 쉬어 갈 달(MAT-2a.1 · MATERIALS-03 §5) ----------
+/** 좋은 신호 = 재능·표현 · 재물(안정 · 기회) · 자리·명예 · 공부·도움 · 귀인. 좋은 달 = 「좋은 점수 − 쉬어 갈 점수」가 가장 크고 0보다 큰 달. */
 export const GOOD: readonly LuckId[] = ["talent", "steadyMoney", "chanceMoney", "rank", "study", "helper"];
-/** 쉬어 갈 달 = 충 · 형 · 경쟁·지출 · 압박 · 12운성 병 · 사 · 묘 · 절 신호의 점수가 가장 큰 달. */
+/** 쉬어 갈 신호 = 충 · 형 · 경쟁·지출 · 압박 · 12운성 병 · 사 · 묘 · 절. 쉬어 갈 달 = 「쉬어 갈 점수 − 좋은 점수」가 가장 크고 0보다 큰 달. */
 export const REST_KINDS: readonly SignalKind[] = ["chung", "hyeong"];
 export const REST_LUCKS: readonly LuckId[] = ["rival", "pressure"];
+/** 비기면 모두 보여 준다 — 최대 3달. 넘으면 좋은 달은 좋은 점수 · 쉬어 갈 달은 쉬어 갈 점수 · 영역의 좋은 달은 「좋은 − 쉬어 갈」이 큰 순. 이른 달이 이기는 규칙은 없다. */
+export const MAX_PICKS = 3;
 
 // ---------- 계산 ----------
 export type NatalPillars = { readonly year: Pillar; readonly month: Pillar; readonly day: Pillar; readonly hour: Pillar | null };
@@ -131,10 +144,12 @@ export type FortuneUnit = {
   readonly areas: Readonly<Record<AreaId, number>>; readonly good: number; readonly rest: number;
   readonly engine: UnitEngine;
 };
-export type AreaResult = { readonly id: AreaId; readonly name: string; readonly n: number; readonly level: Level; readonly lucks: readonly UnitLuck[]; readonly bestMonth: string | null; readonly bestLabel: string };
+/** bestMonths = 영역의 좋은 달(변화는 움직임이 큰 달) 키 — 비기면 모두(최대 3, 달 차례). */
+export type AreaResult = { readonly id: AreaId; readonly name: string; readonly n: number; readonly level: Level; readonly lucks: readonly UnitLuck[]; readonly bestMonths: readonly string[]; readonly bestLabel: string };
+/** best · rest = 가장 좋은 달 · 쉬어 갈 달 키 목록(비기면 모두, 최대 3, 달 차례). 없으면 빈 목록. */
 export type Fortune = {
   readonly year: number; readonly yearUnit: FortuneUnit; readonly lucks: readonly UnitLuck[]; readonly areas: readonly AreaResult[];
-  readonly months: readonly FortuneUnit[]; readonly best: string | null; readonly rest: string | null;
+  readonly months: readonly FortuneUnit[]; readonly best: readonly string[]; readonly rest: readonly string[];
 };
 
 const STEMS = "甲乙丙丁戊己庚辛壬癸", BRANCHES = "子丑寅卯辰巳午未申酉戌亥";
@@ -266,11 +281,22 @@ function unitOf(n: NatalPillars, pos: TemporalPosition, u: FortuneUnitInput, key
   };
 }
 
-/** 가장 큰 값의 달(같으면 tie 값이 작은 달 → 이른 달). 가장 큰 값이 0이면 null. */
-function pick(units: readonly FortuneUnit[], val: (u: FortuneUnit) => number, tie: (u: FortuneUnit) => number): string | null {
-  let best: FortuneUnit | null = null;
-  for (const u of units) if (val(u) > 0 && (!best || val(u) > val(best) || (val(u) === val(best) && tie(u) < tie(best)))) best = u;
-  return best?.key ?? null;
+/**
+ * 가장 큰 값(0보다 클 때만)의 달 전부(MATERIALS-03 §5): 비기면 모두, 최대 3. 넘으면 more가 큰 순으로 셋.
+ * 셋째 자리에서 more까지 비기면 그 비긴 무리는 뺀다 — 그래서 하나도 안 남으면 그때만 비긴 달을 모두 보인다(덕짱 12-09 답 · 이른 달이 이기지 않게).
+ * 돌려주는 차례는 달 차례.
+ */
+export function picks(units: readonly FortuneUnit[], val: (u: FortuneUnit) => number, more: (u: FortuneUnit) => number): string[] {
+  const top = Math.max(0, ...units.map(val));
+  if (top <= 0) return [];
+  const tied = units.filter(u => val(u) === top);
+  let chosen = tied;
+  if (tied.length > MAX_PICKS) {
+    const sorted = [...tied].sort((a, b) => more(b) - more(a)), cut = more(sorted[MAX_PICKS - 1]);
+    chosen = more(sorted[MAX_PICKS]) === cut ? sorted.filter(u => more(u) > cut) : sorted.slice(0, MAX_PICKS);
+    if (!chosen.length) chosen = tied;
+  }
+  return units.filter(u => chosen.includes(u)).map(u => u.key);
 }
 
 export function computeFortune(input: FortuneInput): Fortune {
@@ -282,9 +308,9 @@ export function computeFortune(input: FortuneInput): Fortune {
   });
   const areas: AreaResult[] = AREAS.map(a => {
     const ss = yearUnit.signals.filter(s => (s.areas[a.id] ?? 0) > 0);
-    return { id: a.id, name: a.name, n: yearUnit.areas[a.id], level: levelOf(yearUnit.areas[a.id]), lucks: lucksOf(ss), bestMonth: pick(months, u => u.areas[a.id], u => u.rest), bestLabel: a.best };
+    return { id: a.id, name: a.name, n: yearUnit.areas[a.id], level: areaLevelOf(a.id, yearUnit.areas[a.id]), lucks: lucksOf(ss), bestMonths: picks(months, u => u.areas[a.id], u => u.good - u.rest), bestLabel: a.best };
   });
-  return { year: input.year, yearUnit, lucks: yearUnit.lucks, areas, months, best: pick(months, u => u.good, u => u.rest), rest: pick(months, u => u.rest, u => u.good) };
+  return { year: input.year, yearUnit, lucks: yearUnit.lucks, areas, months, best: picks(months, u => u.good - u.rest, u => u.good), rest: picks(months, u => u.rest - u.good, u => u.rest) };
 }
 
 /**
@@ -313,13 +339,26 @@ export function areaRule(id: AreaId): string {
   ].filter(Boolean).join(" · ");
 }
 
-/** 「만든 방법」에 보이는 규칙표(이 파일의 표 그대로). */
-export function rulesTable(): { readonly signals: readonly (readonly [string, string, string])[]; readonly areas: readonly (readonly [string, string])[]; readonly levels: string; readonly good: string; readonly rest: string } {
+/** 영역 하나의 기준표 한 줄: 「조용 0점 · 은은 1~4점 · 보통 5점 · 뚜렷 6점 이상」(AREA_CUTS에서 만든다). */
+export function areaCutsText(id: AreaId): string {
+  const [a, b, c] = AREA_CUTS[id], span = (lo: number, hi: number) => (lo === hi ? `${lo}점` : `${lo}~${hi}점`);
+  return [`${LEVEL_KO[0]} ${span(0, a - 1)}`, `${LEVEL_KO[1]} ${span(a, b - 1)}`, `${LEVEL_KO[2]} ${span(b, c - 1)}`, `${LEVEL_KO[3]} ${c}점 이상`].join(" · ");
+}
+/** 영역 세기 설명(MATERIALS-03 §3 문장 · §4 조용의 뜻) — 「이 책 읽는 법」(해요체)이 그대로 쓴다. */
+export const AREA_NOTE = "영역마다 신호가 모이는 길의 수가 달라, 같은 영역 안에서 견줘 세기를 정해요.";
+export const QUIET_NOTE = "조용(○○○)은 그 영역으로 크게 들고 나는 신호가 적은 때예요. 나쁘다는 뜻이 아니에요.";
+
+/** 「만든 방법」 · 「이 책 읽는 법」이 같이 읽는 규칙표(이 파일의 표 그대로). areas = [영역, 올리는 신호, 기준선]. */
+export function rulesTable(): {
+  readonly signals: readonly (readonly [string, string, string])[]; readonly areas: readonly (readonly [string, string, string])[];
+  readonly levels: string; readonly areaLevels: string; readonly good: string; readonly rest: string;
+} {
   return {
     signals: LUCKS.map(l => [l.basis, l.name, l.mean] as const),
-    areas: AREAS.map(a => [a.name, areaRule(a.id)] as const),
-    levels: "천간 · 지지 본기 십성 2점, 합 · 충 · 형 · 신살 · 12운성 1점. 1점 = 은은(●○○) · 2~3점 = 보통(●●○) · 4점 이상 = 뚜렷(●●●). 원국의 같은 글자에 같은 관계가 여러 자리로 닿으면 운 세기는 한 번만 세고, 영역은 자리마다 더한다",
-    good: `${GOOD.map(id => LUCK_OF[id].name).join(" · ")} 신호의 점수가 가장 큰 달. 변화 영역은 「움직임이 큰 달」로 적는다`,
-    rest: `충 · 형 · 경쟁·지출운 · 큰일·압박운 · 12운성 ${STAGE_REST.map(s => STAGE_KO[s]).join(" · ")} 신호의 점수가 가장 큰 달`,
+    areas: AREAS.map(a => [a.name, areaRule(a.id), areaCutsText(a.id)] as const),
+    levels: "운의 세기 — 천간 · 지지 본기 십성 2점, 합 · 충 · 형 · 신살 · 12운성 1점. 1점 = 은은(●○○) · 2~3점 = 보통(●●○) · 4점 이상 = 뚜렷(●●●). 원국의 같은 글자에 같은 관계가 여러 자리로 닿으면 운 세기는 한 번만 세고, 영역은 자리마다 더한다",
+    areaLevels: "영역 세기 — 영역마다 신호가 모이는 길의 수가 달라, 같은 영역 안에서 견줘 기준선을 따로 둔다(위 표의 기준). 첫 기준선 아래는 조용(○○○): 그 영역으로 크게 들고 나는 신호가 적은 때이고, 나쁘다는 뜻이 아니다. 해 · 달 · 히트맵이 같은 기준선을 쓴다",
+    good: `「좋은 신호 점수 − 쉬어 갈 신호 점수」가 가장 크고 0보다 큰 달. 좋은 신호 = ${GOOD.map(id => LUCK_OF[id].name).join(" · ")}. 비기면 모두 보인다(최대 ${MAX_PICKS}달 — 넘으면 좋은 점수가 큰 순, 셋째 자리에서 또 비기면 그 무리를 빼고, 다 빠지면 비긴 달 모두). 영역의 좋은 달은 그 영역 점수가 가장 큰 달(같은 규칙 · 넘으면 「좋은 − 쉬어 갈」이 큰 순)이고, 변화 영역은 「움직임이 큰 달」로 적는다`,
+    rest: `「쉬어 갈 신호 점수 − 좋은 신호 점수」가 가장 크고 0보다 큰 달. 쉬어 갈 신호 = 충 · 형 · 경쟁·지출운 · 큰일·압박운 · 12운성 ${STAGE_REST.map(s => STAGE_KO[s]).join(" · ")}. 비기면 모두 보인다(최대 ${MAX_PICKS}달 — 넘으면 쉬어 갈 점수가 큰 순, 같은 빼기 규칙)`,
   };
 }

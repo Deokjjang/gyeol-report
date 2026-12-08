@@ -1,11 +1,10 @@
 /**
  * 신년운 2027 화면 값(R-1.3, PAID-REDESIGN-02 §5) — 저장된 세운 책 한 권(reader-fixtures --mock 결과) + 글 칸 → 화면이 그리는 값. 순수 함수, 서버에서만 부른다(DB · 외부 호출 0).
- * 운 · 세기 · 히트맵 · 좋은 달은 fortune.ts가 엔진 값으로 계산하고, 원국 · 측정 · MBTI · 계산 기준 줄은 책의 결과지(draft.sheet, 코드 표)에서 읽는다.
+ * 운 · 세기 · 히트맵 · 좋은 달은 fortune.ts가 엔진 값으로 계산하고(MAT-2a.1: 영역 세기는 영역 기준선 · 좋은 달 · 쉬어 갈 달은 비기면 목록), 원국 · 측정 · MBTI · 계산 기준 줄은 책의 결과지(draft.sheet, 코드 표)에서 읽는다.
  * 책의 달 표(draft.facts, timeline.ts 코드 표)는 엔진 관계 값(unit.engine.relations)과 맞는지 대조만 한다(factsCheck — 시험이 0건을 본다).
  * 운명 카드는 저장된 뽑기(TarotDraw)만 읽는다(MAT-2a — 책 id 해시 씨앗은 뺐다).
  */
-import { computeFortune, fortuneInputOf, rulesTable, LUCK_OF, AREAS, TEN_GOD_KO, TEN_GOD_LUCK, charKo, type Fortune, type FortuneUnit, type UnitLuck, type NatalPillars, type AreaId, type Level } from "./fortune";
-import { levelOf } from "./fortune";
+import { computeFortune, fortuneInputOf, rulesTable, areaLevelOf, LUCK_OF, AREAS, TEN_GOD_KO, TEN_GOD_LUCK, charKo, type Fortune, type FortuneUnit, type UnitLuck, type NatalPillars, type AreaId, type Level } from "./fortune";
 import { FACET_IDS, FACET_TEXT, type FacetId } from "../measure/snapshot";
 import { leanBand, leanPct } from "../measure/read";
 import { GROUP_GODS } from "../products/common";
@@ -117,10 +116,12 @@ export type AnnualView = {
   readonly yearPillar: { readonly ganji: string; readonly ko: string; readonly stemEl: Element; readonly branchEl: Element; readonly stemGod: string; readonly branchGod: string; readonly stemLuck: string; readonly branchLuck: string; readonly startKst: string; readonly term: string };
   readonly natal: readonly NatalCol[]; readonly hasHour: boolean;
   readonly top3: readonly UnitLuck[]; readonly otherLucks: readonly UnitLuck[];
-  readonly best: MonthView | null; readonly rest: MonthView | null;
+  /** 가장 좋은 달 · 쉬어 갈 달 — 비기면 모두(최대 3, 달 차례). 없으면 빈 목록. */
+  readonly best: readonly MonthView[]; readonly rest: readonly MonthView[];
   readonly months: readonly MonthView[];
   readonly heat: { readonly cols: readonly { readonly id: AreaId; readonly name: string }[]; readonly rows: readonly { readonly key: string; readonly label: string; readonly cells: readonly { readonly n: number; readonly level: Level }[]; readonly best: boolean; readonly rest: boolean }[] };
-  readonly areas: readonly (Fortune["areas"][number] & { readonly best: MonthView | null; readonly lines: readonly string[]; readonly bestLines: readonly string[] })[];
+  /** bests = 영역의 좋은 달(변화는 움직임이 큰 달) — 비기면 모두(최대 3), 달마다 그 영역 근거 줄. */
+  readonly areas: readonly (Fortune["areas"][number] & { readonly bests: readonly { readonly month: MonthView; readonly lines: readonly string[] }[]; readonly lines: readonly string[] })[];
   readonly traits: readonly Trait[];
   readonly tarot: TarotShown;
   readonly quarters: readonly { readonly label: string; readonly keys: readonly string[] }[];
@@ -141,7 +142,7 @@ export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot:
   const monthView = (u: FortuneUnit): MonthView => ({
     ...u, termLine: `${u.term}부터`, ganjiLine: `${u.ganjiKo}월`,
     before: u.startKst < y.startKst ? `입춘 전 · 올해 운은 아직 ${year - 1} ${charKo(prevYear.stem)}${charKo(prevYear.branch)}년` : null,
-    top: u.lucks.slice(0, 2), isBest: u.key === fortune.best, isRest: u.key === fortune.rest,
+    top: u.lucks.slice(0, 2), isBest: fortune.best.includes(u.key), isRest: fortune.rest.includes(u.key),
   });
   const months = fortune.months.map(monthView), byKey = new Map(months.map(m => [m.key, m] as const));
 
@@ -167,12 +168,11 @@ export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot:
       stemLuck: LUCK_OF[y.signals[0].luck!].name, branchLuck: LUCK_OF[y.signals[1].luck!].name, startKst: kstDate(y.startKst), term: y.term },
     natal: cols, hasHour: !!natal.hour,
     top3: fortune.lucks.slice(0, 3), otherLucks: fortune.lucks.slice(3),
-    best: fortune.best ? byKey.get(fortune.best)! : null, rest: fortune.rest ? byKey.get(fortune.rest)! : null, months,
-    heat: { cols: AREAS.map(a => ({ id: a.id, name: a.name })), rows: months.map(m => ({ key: m.key, label: m.label, cells: AREAS.map(a => ({ n: m.areas[a.id], level: levelOf(m.areas[a.id]) })), best: m.isBest, rest: m.isRest })) },
+    best: fortune.best.map(k => byKey.get(k)!), rest: fortune.rest.map(k => byKey.get(k)!), months,
+    heat: { cols: AREAS.map(a => ({ id: a.id, name: a.name })), rows: months.map(m => ({ key: m.key, label: m.label, cells: AREAS.map(a => ({ n: m.areas[a.id], level: areaLevelOf(a.id, m.areas[a.id]) })), best: m.isBest, rest: m.isRest })) },
     areas: fortune.areas.map(a => {
       const inArea = (u: FortuneUnit) => u.signals.filter(s => (s.areas[a.id] ?? 0) > 0).map(s => s.text);
-      const best = a.bestMonth ? byKey.get(a.bestMonth)! : null;
-      return { ...a, best, lines: inArea(y), bestLines: best ? inArea(best) : [] };
+      return { ...a, bests: a.bestMonths.map(k => { const month = byKey.get(k)!; return { month, lines: inArea(month) }; }), lines: inArea(y) };
     }),
     traits: traitsOf(rows, y.stemGod, y.branchGod),
     tarot: shownTarot(tarot), quarters, rules: rulesTable(),

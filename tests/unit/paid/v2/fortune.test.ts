@@ -1,9 +1,10 @@
-// 운 계산 층(src/lib/paid/v2/fortune.ts — R-1.3 → MAT-2a, PAID-REDESIGN-02 §3.2 · §9 · MATERIALS-02): 같은 입력 → 같은 출력 · 규칙마다 시험 · 유나 2027 새 값 고정 · 입춘 경계 · 엔진 값 그대로.
+// 운 계산 층(src/lib/paid/v2/fortune.ts — R-1.3 → MAT-2a → MAT-2a.1, PAID-REDESIGN-02 §3.2 · §9 · MATERIALS-02 · MATERIALS-03 §3~§5): 같은 입력 → 같은 출력 · 규칙마다 시험 · 유나 2027 새 값 고정 · 입춘 경계 · 엔진 값 그대로.
+// 영역 기준선 띠(맞춘 표본 · 검증 표본)는 areaCalibrate.test.ts.
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  AREAS, GOOD, LEVEL_KO, LUCKS, PERIOD_SHINSAL, POINTS, REST_KINDS, REST_LUCKS, RELATION_LUCK, SEAT_AREAS, SHINSAL_AREAS, SHINSAL_LUCK, STAGE_CONDITION, STAGE_REST, TEN_GOD_AREAS,
-  computeFortune, dotsOf, engineOf, fortuneInputOf, levelOf, rulesTable, signalsOf, type FortuneUnit, type NatalPillars,
+  AREAS, AREA_CUTS, AREA_NOTE, GOOD, LEVEL_KO, LUCKS, MAX_PICKS, PERIOD_SHINSAL, POINTS, QUIET_NOTE, REST_KINDS, REST_LUCKS, RELATION_LUCK, SEAT_AREAS, SHINSAL_AREAS, SHINSAL_LUCK, STAGE_CONDITION, STAGE_REST, TEN_GOD_AREAS,
+  areaCutsText, areaLevelOf, computeFortune, dotsOf, engineOf, fortuneInputOf, levelOf, picks, rulesTable, signalsOf, type AreaId, type FortuneUnit, type NatalPillars,
 } from "../../../../src/lib/paid/v2/fortune";
 import { factsCheck, natalOf, type AnnualBookLike } from "../../../../src/lib/paid/v2/annualView";
 import { analyzeIncoming } from "../../../../src/lib/saju/detections/analyze";
@@ -37,13 +38,16 @@ describe("규칙 1 · 무게: 천간 · 지지 본기 십성 2점, 합 · 충 ·
   });
 });
 
-describe("규칙 2 · 세기 표기: 1점 = 은은 · 2~3점 = 보통 · 4점 이상 = 뚜렷(「약」 없음)", () => {
+describe("규칙 2 · 운 세기 표기(그대로): 1점 = 은은 · 2~3점 = 보통 · 4점 이상 = 뚜렷(「약」 없음)", () => {
   it("문턱", () => expect([0, 1, 2, 3, 4, 7].map(levelOf)).toEqual([0, 1, 2, 2, 3, 3]));
-  it("이름 · 점", () => {
-    expect([1, 2, 3].map(l => LEVEL_KO[l as 1 | 2 | 3])).toEqual(["은은", "보통", "뚜렷"]);
-    expect(Object.values(LEVEL_KO).some(x => /약|강/.test(x))).toBe(false);
-    expect(([1, 2, 3] as const).map(dotsOf)).toEqual(["●○○", "●●○", "●●●"]);
+  it("이름 · 점(0 = 조용 ○○○ — 영역만 쓴다)", () => {
+    expect(([0, 1, 2, 3] as const).map(l => LEVEL_KO[l])).toEqual(["조용", "은은", "보통", "뚜렷"]);
+    expect(Object.values(LEVEL_KO).some(x => /약|강|없음/.test(x))).toBe(false);
+    expect(([0, 1, 2, 3] as const).map(dotsOf)).toEqual(["○○○", "●○○", "●●○", "●●●"]);
     expect(rulesTable().levels).not.toMatch(/약/);
+  });
+  it("운(15개 · TOP 3)은 운 세기 표만 쓴다 — 영역 기준선을 쓰지 않는다", () => {
+    for (const u of ALL) for (const l of u.lucks) expect(l.level).toBe(levelOf(l.n));
   });
   it("화면 고정 글(이 책 읽는 법 · 만든 방법)도 세기를 「신호의 수」가 아닌 무게(점수)로 설명한다", () => {
     for (const f of ["src/lib/paid/v2/guide.ts", "src/components/paid/v2/AnnualV2.tsx"]) {
@@ -51,6 +55,42 @@ describe("규칙 2 · 세기 표기: 1점 = 은은 · 2~3점 = 보통 · 4점 �
       expect(t, f).not.toMatch(/신호의 수/);
       expect(t, f).toMatch(/신호의 무게/);
     }
+  });
+});
+
+describe("규칙 10 · 영역 기준선(MATERIALS-03 §3): 영역마다 은은 · 보통 · 뚜렷 시작 점수 — 규칙표 한 곳", () => {
+  it("표(v2-area-calibrate.ts로 맞춘 값 · 은은은 모두 1점 — 덕짱 12-09 답)", () => {
+    expect(AREA_CUTS).toEqual({ work: [1, 5, 6], money: [1, 2, 4], love: [1, 2, 3], people: [1, 3, 4], condition: [1, 2, 4], change: [1, 2, 4] });
+    for (const a of AREAS) { const [x, y, z] = AREA_CUTS[a.id]; expect(x).toBe(1); expect(x < y && y < z).toBe(true); }
+  });
+  it("경계: 첫 기준선 아래 조용 · 그다음 은은 · 보통 · 뚜렷", () => {
+    const at = (id: AreaId) => [0, 1, 2, 3, 4, 5, 6, 7].map(n => areaLevelOf(id, n));
+    expect(at("work")).toEqual([0, 1, 1, 1, 1, 2, 3, 3]);
+    expect(at("money")).toEqual([0, 1, 2, 2, 3, 3, 3, 3]);
+    expect(at("love")).toEqual([0, 1, 2, 3, 3, 3, 3, 3]);
+    expect(at("people")).toEqual([0, 1, 1, 2, 3, 3, 3, 3]);
+  });
+  it("해(세운) 영역 세기도 같은 기준선 — 점수는 그대로", () => {
+    for (const a of F.areas) { expect(a.n).toBe(F.yearUnit.areas[a.id]); expect(a.level).toBe(areaLevelOf(a.id, a.n)); }
+  });
+  it("기준표 글은 AREA_CUTS에서 만든다", () => {
+    expect(areaCutsText("work")).toBe("조용 0점 · 은은 1~4점 · 보통 5점 · 뚜렷 6점 이상");
+    expect(areaCutsText("love")).toBe("조용 0점 · 은은 1점 · 보통 2점 · 뚜렷 3점 이상");
+    expect(rulesTable().areas.map(r => r[2])).toEqual(AREAS.map(a => areaCutsText(a.id)));
+  });
+});
+
+describe("규칙 11 · 점수가 첫 기준선 아래면 「조용」(○○○) — 「없음」은 화면 · 규칙표 · 글 어디에도 없다(MATERIALS-03 §4)", () => {
+  it("유나 1월(소한 신축) 사랑·인연 0점 → 조용", () => expect(areaLevelOf("love", F.months[0].areas.love)).toBe(0));
+  it("규칙표 · 읽는 법 · 만든 방법에 「조용」의 뜻이 있고, 세기 「없음」이 없다", () => {
+    expect(JSON.stringify(rulesTable())).not.toMatch(/없음/);
+    expect(rulesTable().areaLevels).toMatch(/조용/);
+    expect(QUIET_NOTE).toBe("조용(○○○)은 그 영역으로 크게 들고 나는 신호가 적은 때예요. 나쁘다는 뜻이 아니에요.");
+    expect(AREA_NOTE).toBe("영역마다 신호가 모이는 길의 수가 달라, 같은 영역 안에서 견줘 세기를 정해요.");
+    const guide = readFileSync("src/lib/paid/v2/guide.ts", "utf8"), screen = readFileSync("src/components/paid/v2/AnnualV2.tsx", "utf8");
+    expect(guide).toMatch(/AREA_NOTE/); expect(guide).toMatch(/QUIET_NOTE/);
+    expect(screen).toMatch(/v\.rules\.areas/); expect(screen).toMatch(/조용/);
+    expect(screen).not.toMatch(/세기 없음|「없음」/);
   });
 });
 
@@ -143,7 +183,22 @@ describe("규칙 8 · 변화 영역은 「움직임이 큰 달」, 나머지는 
   });
 });
 
-describe("규칙 9 · 좋은 달 · 쉬어 갈 달(점수)", () => {
+describe("규칙 9 · 좋은 달 · 쉬어 갈 달 — 「좋은 − 쉬어 갈」 차이 · 비기면 모두(최대 3) · 이른 달이 이기지 않는다(MATERIALS-03 §5)", () => {
+  const mk = (key: string, good: number, rest: number) => ({ key, good, rest }) as unknown as FortuneUnit;
+  const diff = (u: FortuneUnit) => u.good - u.rest;
+  it("가장 큰 값이 0 이하면 빈 목록", () => expect(picks([mk("m0", 1, 1), mk("m1", 0, 2)], diff, u => u.good)).toEqual([]));
+  it("비기면 모두(달 차례로)", () => expect(picks([mk("m0", 1, 0), mk("m1", 3, 1), mk("m2", 2, 0), mk("m3", 0, 0)], diff, u => u.good)).toEqual(["m1", "m2"]));
+  it("넷 이상 비기면 more(좋은 점수)가 큰 셋", () => expect(picks([mk("m0", 2, 1), mk("m1", 4, 3), mk("m2", 3, 2), mk("m3", 5, 4)], diff, u => u.good)).toEqual(["m1", "m2", "m3"]));
+  it("셋째 자리에서 more까지 비기면 그 무리는 뺀다(이른 달이 이기지 않음)", () => expect(picks([mk("m0", 3, 2), mk("m1", 5, 4), mk("m2", 3, 2), mk("m3", 3, 2)], diff, u => u.good)).toEqual(["m1"]));
+  it("그래서 하나도 안 남으면 비긴 달을 모두 보인다(덕짱 12-09 답)", () => expect(picks([mk("m0", 3, 2), mk("m1", 3, 2), mk("m2", 3, 2), mk("m3", 3, 2)], diff, u => u.good)).toEqual(["m0", "m1", "m2", "m3"]));
+  it("최대 3 · 계산 결과는 규칙 그대로(유나 2027)", () => {
+    expect(MAX_PICKS).toBe(3);
+    const top = (val: (u: FortuneUnit) => number) => Math.max(...F.months.map(val));
+    expect(F.best.every(k => diff(F.months.find(m => m.key === k)!) === top(diff))).toBe(true);
+    expect(F.rest.every(k => { const m = F.months.find(x => x.key === k)!; return m.rest - m.good === top(u => u.rest - u.good); })).toBe(true);
+    for (const a of F.areas) expect(a.bestMonths.every(k => F.months.find(m => m.key === k)!.areas[a.id] === top(u => u.areas[a.id]))).toBe(true);
+  });
+
   it("합은 좋은 신호도 쉬어 갈 신호도 아니다 · 충은 운 이름(변화·이동운)을 받는다", () => {
     const hap = ALL.flatMap(u => u.signals).filter(s => s.kind === "hap");
     expect(hap.length).toBeGreaterThan(0);
@@ -173,13 +228,13 @@ describe("운 계산 — 유나 2027 새 값 고정(MAT-2a 전 → 후는 보고
   it("들어오는 운 TOP 3: 재능·표현운 보통 · 기회 재물운 보통 · 인연·계약운 은은", () => {
     expect(F.lucks.slice(0, 3).map(l => [l.name, LEVEL_KO[l.level]])).toEqual([["재능·표현운", "보통"], ["기회 재물운", "보통"], ["인연·계약운", "은은"]]);
   });
-  it("영역 여섯: 점수 · 세기 · 좋은 달(변화는 움직임이 큰 달)", () => {
-    expect(F.areas.map(a => [a.name, a.n, LEVEL_KO[a.level], a.bestMonth])).toEqual([
-      ["일·학업", 4, "뚜렷", "m11"], ["돈", 2, "보통", "m7"], ["사랑·인연", 2, "보통", "m6"], ["사람·관계", 1, "은은", "m1"], ["컨디션", 3, "보통", "m5"], ["변화", 2, "보통", "m11"],
+  it("영역 여섯: 점수 · 세기(영역 기준선) · 좋은 달 목록(변화는 움직임이 큰 달) — MAT-2a.1", () => {
+    expect(F.areas.map(a => [a.name, a.n, LEVEL_KO[a.level], a.bestMonths])).toEqual([
+      ["일·학업", 4, "은은", ["m11"]], ["돈", 2, "보통", ["m6", "m7", "m12"]], ["사랑·인연", 2, "보통", ["m6", "m9", "m11"]], ["사람·관계", 1, "은은", ["m1", "m3", "m11"]], ["컨디션", 3, "보통", ["m1", "m5", "m6"]], ["변화", 2, "보통", ["m11"]],
     ]);
   });
-  it("가장 좋은 달 8월(무신) · 쉬어 갈 달 9월(기유)", () => {
-    expect([F.best, F.rest]).toEqual(["m7", "m8"]);
+  it("가장 좋은 달 8월(무신) · 쉬어 갈 달 9월(기유) — 비김 없음", () => {
+    expect([F.best, F.rest]).toEqual([["m7"], ["m8"]]);
     expect(F.months[7].ganji).toBe("戊申");
     expect(F.months[8].ganji).toBe("己酉");
   });
@@ -193,6 +248,12 @@ describe("운 계산 — 유나 2027 새 값 고정(MAT-2a 전 → 후는 보고
     expect(F.months.map(m => AREAS.map(a => m.areas[a.id]))).toEqual([
       [2, 2, 0, 0, 0, 0], [4, 0, 0, 3, 3, 1], [2, 0, 0, 2, 1, 2], [0, 2, 0, 3, 1, 1], [3, 0, 1, 2, 0, 3], [5, 0, 0, 1, 3, 0], [4, 2, 2, 1, 3, 2],
       [3, 2, 1, 2, 0, 1], [3, 2, 1, 1, 0, 2], [3, 2, 2, 1, 0, 2], [5, 0, 0, 1, 2, 0], [7, 0, 2, 3, 2, 4], [2, 2, 0, 0, 0, 2],
+    ]);
+  });
+  it("히트맵 칸 세기(영역 기준선 — 0 조용 · 1 은은 · 2 보통 · 3 뚜렷) — MAT-2a.1", () => {
+    expect(F.months.map(m => AREAS.map(a => areaLevelOf(a.id, m.areas[a.id])))).toEqual([
+      [1, 2, 0, 0, 0, 0], [1, 0, 0, 2, 2, 1], [1, 0, 0, 1, 1, 2], [0, 2, 0, 2, 1, 1], [1, 0, 1, 1, 0, 2], [2, 0, 0, 1, 2, 0], [1, 2, 2, 1, 2, 2],
+      [1, 2, 1, 1, 0, 1], [1, 2, 1, 1, 0, 2], [1, 2, 2, 1, 0, 2], [2, 0, 0, 1, 2, 0], [3, 0, 2, 2, 2, 3], [1, 2, 0, 0, 0, 2],
     ]);
   });
 });
@@ -246,6 +307,7 @@ describe("운 계산 — 규칙표 한 곳", () => {
     expect(t.signals.map(r => r[0])).toEqual(["식신", "상관", "정재", "편재", "정관", "편관", "정인 · 문창", "편인 · 화개", "비견", "겁재", "충", "합", "도화 · 홍염", "역마", "천을귀인"]);
     expect(t.areas.map(r => r[0])).toEqual(AREAS.map(a => a.name));
     expect(t.areas.find(r => r[0] === "사랑·인연")![1]).toBe("일지에 닿는 합 · 충 · 형(자리마다 1점) · 일간 천간합(1점) · 도화 · 홍염(1점)");
+    expect(t.areas.find(r => r[0] === "사랑·인연")![2]).toBe("조용 0점 · 은은 1점 · 보통 2점 · 뚜렷 3점 이상");
   });
   it("인연 신호는 성별 입력이 없다", () => expect(Object.keys(fortuneInputOf(YUNA, 2027)).sort()).toEqual(["annual", "months", "natal", "year"]));
 });

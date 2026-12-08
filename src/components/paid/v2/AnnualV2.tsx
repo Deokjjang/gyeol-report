@@ -3,6 +3,7 @@
  * 블록 꼴(02 §4): [그림] → 결론 한 줄(굵게) → 해설 2~4문장 → 해 볼 것. 블록마다 data-block(figure · lead · text · tip · quote · list · share)을 달아 리듬 시험이 차례를 본다.
  * 3D는 01의 장면만 다시 쓴다: S1 표지 책 · S4 만세력 기둥(3장) · S3 성향 고리(6장) · S6 운명 카드(8장). 히트맵 · 운 카드 · 달 카드는 2D + 등장 움직임.
  * 숫자 · 점 · 표 · 히트맵 · 근거 줄은 annualView.ts(엔진 값) 계산값, 글은 slots(모두 「시안 글」 표시). 공유는 두 곳뿐(운명 카드 · 뒷장 대표 카드).
+ * MAT-2a.1: 영역 세기는 영역 기준선(첫 기준선 아래 「조용」 ○○○) · 가장 좋은 달 · 쉬어 갈 달 · 영역의 좋은 달은 비기면 모두(최대 3) · 확신도 범례 높음 · 중간 · 낮음(MATERIALS-03 §3~§6).
  */
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import m from "../../mirror/mirror.module.css";
@@ -71,6 +72,19 @@ function MonthCard({ v, mo }: { v: AnnualView; mo: MonthView }) {
   );
 }
 
+/** 가장 좋은 달 · 쉬어 갈 달 칸 — 비긴 달은 모두(최대 3) 적고, 달마다 절기 · 간지 · 두 점수를 한 줄씩. */
+function PairTile({ k, title, ms }: { k: "best" | "rest"; title: string; ms: readonly MonthView[] }) {
+  return (
+    <div className={`${s.pairTile} ${s.tile}`} data-k={k === "rest" ? "rest" : undefined}>
+      <span className={s.pairKey}>{title}</span><b className={s.pairMonth}>{ms.map(m => m.label).join(" · ")}</b>
+      <span className={s.pairSub}>
+        {ms.map((m, i) => <Fragment key={m.key}>{i ? <br /> : null}{ms.length > 1 ? `${m.label} ` : ""}{m.termLine} · {m.ganjiLine}<br />{k === "best" ? `좋은 신호 ${m.good} · 쉬어 갈 신호 ${m.rest}` : `쉬어 갈 신호 ${m.rest} · 좋은 신호 ${m.good}`}</Fragment>)}
+        {ms.length > 1 ? <><br />점수가 같아 모두 적었어요</> : null}
+      </span>
+    </div>
+  );
+}
+
 export function AnnualV2({ v }: { v: AnnualView }) {
   const S = v.slots, y = v.yearPillar, R = 38, C = 2 * Math.PI * R;
   const fateNumeral = `${v.tarot.card.roman} · ${v.tarot.card.en}`;
@@ -126,8 +140,8 @@ export function AnnualV2({ v }: { v: AnnualView }) {
           <Lead t={S.glance.lead.text} />
           <Text t={S.glance.comfort.text} />
           <section className={`${s.pair} ${s.rv}`} data-block="figure">
-            {v.best ? <div className={`${s.pairTile} ${s.tile}`}><span className={s.pairKey}>가장 좋은 달</span><b className={s.pairMonth}>{v.best.label}</b><span className={s.pairSub}>{v.best.termLine} · {v.best.ganjiLine}<br />좋은 신호 {v.best.good} · 쉬어 갈 신호 {v.best.rest}</span></div> : null}
-            {v.rest ? <div className={`${s.pairTile} ${s.tile}`} data-k="rest"><span className={s.pairKey}>쉬어 갈 달</span><b className={s.pairMonth}>{v.rest.label}</b><span className={s.pairSub}>{v.rest.termLine} · {v.rest.ganjiLine}<br />쉬어 갈 신호 {v.rest.rest} · 좋은 신호 {v.rest.good}</span></div> : null}
+            {v.best.length ? <PairTile k="best" title="가장 좋은 달" ms={v.best} /> : null}
+            {v.rest.length ? <PairTile k="rest" title="쉬어 갈 달" ms={v.rest} /> : null}
           </section>
           <Lead t={S.glance.monthLead.text} />
           <Text t={S.glance.monthBody.text} />
@@ -138,13 +152,18 @@ export function AnnualV2({ v }: { v: AnnualView }) {
         <Chapter n={2} title="이 책 읽는 법" q={READING_GUIDE.question}>
           <section className={`${s.panel} ${s.rv}`} data-block="list">
             {READING_GUIDE.terms.map(t => <div key={t.term} className={s.readItem}><b className={s.readTerm}>{t.term}</b><p className={s.readText}>{t.text}</p></div>)}
+            <div className={s.readItem} data-guide="area">
+              <b className={s.readTerm}>{READING_GUIDE.area.term}</b><p className={s.readText}>{READING_GUIDE.area.text}</p>
+              <div className={s.rules2}>{v.rules.areas.map(([a, , cuts]) => <Fragment key={a}><b className={s.rulesHead}>{a}</b><span>{cuts}</span></Fragment>)}</div>
+              <p className={s.readText}>{READING_GUIDE.area.quiet}</p>
+            </div>
           </section>
           <section className={`${s.mini3} ${s.rv}`} data-block="figure">
             {READING_GUIDE.figures.map(f => (
               <div key={f.kind} className={`${s.mini} ${s.tile}`}>
                 <div className={s.miniArt} aria-hidden="true">
                   {f.kind === "strength" ? ([3, 2, 1] as const).map(l => <span key={l}>{dotsOf(l)} {LEVEL_KO[l]}</span>) : null}
-                  {f.kind === "confidence" ? <><span>●●●● 강</span><span>●●●○ 중</span><span>●●○○ 약</span></> : null}
+                  {f.kind === "confidence" ? <><span>●●●● 높음</span><span>●●●○ 중간</span><span>●●○○ 낮음</span></> : null}
                   {f.kind === "heat" ? <span className={s.swatches}>{([0, 1, 2, 3] as const).map(l => <i key={l} className={s.heatCell} data-l={l} />)}</span> : null}
                 </div>
                 <b className={s.miniTitle}>{f.title}</b>
@@ -198,11 +217,11 @@ export function AnnualV2({ v }: { v: AnnualView }) {
                   <div className={s.areaTop}><b className={s.areaName}>{a.name}</b><Dots l={a.level} /><span className={s.lvl}>{LEVEL_KO[a.level]}</span></div>
                   <div className={s.chips}>
                     {a.lucks.map(l => <LuckChip key={l.id} l={l} />)}
-                    {a.best ? <span className={s.chip} data-k="best">{a.bestLabel} · {a.best.label}({a.best.term}부터){a.best.isRest ? " · 쉬어 갈 달과 같음" : ""}</span> : null}
+                    {a.bests.length ? <span className={s.chip} data-k="best">{a.bestLabel} · {a.bests.map(b => `${b.month.label}(${b.month.term}부터)${b.month.isRest ? " · 쉬어 갈 달과 같음" : ""}`).join(" · ")}</span> : null}
                   </div>
                 </div>
                 {t ? <><Lead t={t.lead} /><Text t={t.body} /><Tip t={t.tip} /></> : null}
-                <Why lines={a.lines.length ? a.lines : ["올해 기둥에는 이 영역을 가리키는 신호가 없어요"]} extra={a.best ? <p>{a.bestLabel} {a.best.label}({a.best.term}부터) · {a.bestLines.join(" · ")}</p> : null} />
+                <Why lines={a.lines.length ? a.lines : ["올해 기둥에는 이 영역을 가리키는 신호가 없어요"]} extra={a.bests.length ? <>{a.bests.map(b => <p key={b.month.key}>{a.bestLabel} {b.month.label}({b.month.term}부터) · {b.lines.join(" · ")}</p>)}</> : null} />
                 {t ? <Draft sources={[t.source]} /> : null}
               </article>
             );
@@ -301,7 +320,8 @@ export function AnnualV2({ v }: { v: AnnualView }) {
           <section className={`${s.made} ${s.rv}`} data-block="list">
             <div className={s.madeRow}><span>재료</span><p>태어난 날 · 시각 · 곳, 내가 답한 성향 {v.made.facets}가지{v.made.friends ? ` · ${v.made.friends}의 답` : ""}{v.made.mbti ? ` · MBTI ${v.made.mbti}` : ""}입니다.</p></div>
             <div className={s.madeRow}><span>계산 기준</span><p>{v.made.chartLine?.replace(/^계산 기준: /, "")}</p></div>
-            <div className={s.madeRow}><span>운의 세기</span><p>이 책의 운의 세기는 세운 · 월운의 십성, 원국과의 합 · 충, 신살을 정해진 규칙표로 계산한 값입니다. 달은 절기 기준이며 {v.year}년 입춘부터 셉니다.</p></div>
+            <div className={s.madeRow}><span>운의 세기</span><p>이 책의 운의 세기는 세운 · 월운의 십성, 원국과의 합 · 충 · 형, 신살, 12운성을 정해진 규칙표로 계산한 값입니다. 달은 절기 기준이며 {v.year}년 입춘부터 셉니다.</p></div>
+            <div className={s.madeRow}><span>영역 세기</span><p>영역마다 신호가 모이는 길의 수가 달라, 같은 영역 안에서 견줘 세기를 정합니다. 영역마다 기준선을 따로 두고, 첫 기준선 아래는 「조용」으로 적습니다. 조용은 나쁘다는 뜻이 아닙니다.</p></div>
             <details className={s.more}>
                 <summary><span>규칙표 · 신호 → 운 이름 · 영역 · 좋은 달</span><b>펼치기</b></summary>
                 <div className={s.moreBody}>
@@ -310,14 +330,15 @@ export function AnnualV2({ v }: { v: AnnualView }) {
                     {v.rules.signals.map(([b, n, d]) => <Fragment key={n}><span>{b}</span><span className={s.rulesName}>{n}</span><span>{d}</span></Fragment>)}
                   </div>
                   <div className={s.rules2}>
-                    {v.rules.areas.map(([a, ls]) => <Fragment key={a}><b className={s.rulesHead}>{a}</b><span>{ls}</span></Fragment>)}
-                    <b className={s.rulesHead}>세기</b><span>{v.rules.levels}</span>
+                    {v.rules.areas.map(([a, ls, cuts]) => <Fragment key={a}><b className={s.rulesHead}>{a}</b><span>{ls}<br />기준 · {cuts}</span></Fragment>)}
+                    <b className={s.rulesHead}>운의 세기</b><span>{v.rules.levels}</span>
+                    <b className={s.rulesHead}>영역 세기</b><span>{v.rules.areaLevels}</span>
                     <b className={s.rulesHead}>좋은 달</b><span>{v.rules.good}</span>
                     <b className={s.rulesHead}>쉬어 갈 달</b><span>{v.rules.rest}</span>
                   </div>
                 </div>
               </details>
-            <div className={s.madeRow}><span>그림</span><p>숫자 · 점 · 표 · 히트맵은 모두 계산값 그대로입니다. 운의 세기는 좋고 나쁨이 아니라 그 운을 가리키는 신호의 무게(점수)입니다.</p></div>
+            <div className={s.madeRow}><span>그림</span><p>숫자 · 점 · 표 · 히트맵은 모두 계산값 그대로입니다. 운의 세기는 좋고 나쁨이 아니라 그 운을 가리키는 신호의 무게(점수)입니다. 영역 세기와 히트맵은 영역마다 정한 기준선으로 나눈 단계입니다.</p></div>
             <div className={s.madeRow}><span>기준일</span><p>{v.asOf} 기준으로 만들었습니다. 같은 입력이면 언제 열어도 같은 값이 나옵니다.</p></div>
             <div className={s.madeRow}><span>알림</span><p>운세는 참고용 해석이며, 투자 · 의료 · 법률 판단을 대신하지 않습니다.</p></div>
           </section>
