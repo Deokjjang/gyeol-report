@@ -5,6 +5,8 @@
  * 목표는 정하지 않는다(값을 보고 설계 창이 정한다).
  * MAT-3.1: 상황은 늘 배정한다(상황 필수 — SELECT-02 §1). 나의 한 줄도 고정 씨앗으로 정한다(종류 2 × 영역 6, 예문은 영역마다 둘 — 입력 검증 parseAnnualInput을 지난다).
  *   같은 사람을 상황 모름으로 넣으면 입력 검증 · 브리프 둘 다 오류로 막히는지(막힌 수)를 함께 낸다.
+ *   한 줄 20명마다 1명은 위기 낱말 한 줄, 1명은 의료 · 법률 · 투자 결정 한 줄(돌아가며)로 바꿔 7 · 8 · 9장 갈래도 잰다.
+ *   더 잰다(MAT-3.1 5): 영역 카드 장면 수가 need(2)보다 적은 카드 · 해 볼 것이 첫 장면과 같은 신호인 비율 · 생활 장면이 간 곳 · 닿은 영역 밖 단위(순위 100+) · 위로 칸 갈래 · 큰 흐름 문단 수.
  * 함께 쓴 비율(한 쌍) = 두 책이 함께 쓴 단위 수 ÷ 두 책 단위 수의 평균(= 2|A∩B| / (|A| + |B|)). 운명 카드(T1)는 카드가 같을 때만 겹치므로 「T1 빼고」도 함께 낸다.
  * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/v2-brief-spread.ts <출력 폴더> [--year 2027] [--n 200]
  */
@@ -12,7 +14,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { calculateSaju } from "@/lib/saju/calculateSaju";
 import { computeFortune, fortuneInputOf, AREAS } from "@/lib/paid/v2/fortune";
-import { buildAnnualBrief, briefProblems, SITUATION_KO, UNKNOWN_SITUATION, type AnnualBrief, type BriefJob, type BriefLove, type BriefSituation } from "@/lib/paid/v2/annualBrief";
+import { buildAnnualBrief, briefPool, briefProblems, isLifeScene, SITUATION_KO, UNKNOWN_SITUATION, type AnnualBrief, type BriefJob, type BriefLove, type BriefProblemKind, type BriefSituation } from "@/lib/paid/v2/annualBrief";
 import { parseAnnualInput, type AnnualLine } from "@/lib/paid/v2/annualInput";
 import { GROUP_FACETS, type MeasureRow } from "@/lib/paid/v2/annualView";
 import { TAROT_DRAW_VERSION, type TarotDraw } from "@/lib/paid/v2/tarot";
@@ -37,6 +39,14 @@ const LINES: Readonly<Record<string, readonly [string, string]>> = {
   love: ["소개팅이 잘 안 돼요", "좋은 인연을 만나고 싶어요"], people: ["직장 동료와 사이가 불편해요", "친구들과 더 가까워지고 싶어요"],
   condition: ["번아웃이 온 것 같아요", "운동을 꾸준히 하고 싶어요"], change: ["올해 이사를 가도 될까요?", "해외로 떠나 보고 싶어요"],
 };
+/** 갈래 한 줄: 위기 낱말(영역은 고객이 고른 컨디션) · 결정 셋(투자 = 돈 · 의료 = 고객이 고른 컨디션 · 법률 = 사랑). */
+const CRISIS_LINE = { kind: "고민", text: "요즘은 그냥 사라지고 싶다는 생각만 들어요", area: "condition" } as const;
+const DECISION_LINES = [
+  { kind: "고민", text: "주식 투자를 시작해도 될까요?" },
+  { kind: "고민", text: "수술 날짜를 언제로 잡을지 고민이에요", area: "condition" },
+  { kind: "고민", text: "전 남자친구에게 소송을 걸어도 될까요?" },
+] as const;
+const PROBLEM_KINDS: readonly BriefProblemKind[] = ["빈 칸", "같은 단위", "조건 어긋남", "쓰는 법 둘", "같은 신호 같은 영역 · 종류", "영역 카드 첫 장면", "해 볼 것 신호", "신호 묶음", "위로 칸", "7장 칸", "8장 칸", "9장 칸"];
 
 type Person = { id: number; birth: string; natal: string; dayStem: string; sit: BriefSituation; line: AnnualLine; brief: AnnualBrief; ids: Set<string>; idsNoT1: Set<string> };
 
@@ -60,12 +70,13 @@ function main() {
     const tarot: TarotDraw = { version: TAROT_DRAW_VERSION, n: Math.floor(mRnd() * 22), reversed: mRnd() < 0.5, drawnAt: "2026-12-09T00:00:00.000Z", by: "spread-seed" };
     const key = `annual:S${i + 1}:${YEAR}`, sit = order[i];
     const areaId = AREAS[Math.floor(lRnd() * AREAS.length)].id, kindI = lRnd() < 0.5 ? 0 : 1;
-    const parsed = parseAnnualInput({ jobStatus: RAW_JOB[sit.job!], relationshipStatus: sit.love!, line: { kind: kindI ? "소망" : "고민", text: LINES[areaId][kindI] } });
+    const rawLine = i % 20 === 7 ? CRISIS_LINE : i % 20 === 13 ? DECISION_LINES[Math.floor(i / 20) % DECISION_LINES.length] : { kind: kindI ? "소망" : "고민", text: LINES[areaId][kindI] };
+    const parsed = parseAnnualInput({ jobStatus: RAW_JOB[sit.job!], relationshipStatus: sit.love!, line: rawLine });
     if (!parsed.ok) throw new Error(`합성 입력 오류 S${i + 1}: ${parsed.errors.map(e => e.field).join(",")}`);
     const { line } = parsed.input;
     const brief = buildAnnualBrief({ key, callName: `S${i + 1}`, fortune, situation: parsed.input.situation, measure, tarot, line });
     // 같은 사람을 상황 모름으로: 입력 검증 · 브리프 둘 다 막혀야 한다.
-    if (!parseAnnualInput({ jobStatus: "", relationshipStatus: "", line: { kind: line.kind, text: LINES[areaId][kindI] } }).ok) blockedInput++;
+    if (!parseAnnualInput({ jobStatus: "", relationshipStatus: "", line: rawLine }).ok) blockedInput++;
     try { buildAnnualBrief({ key, callName: `S${i + 1}`, fortune, situation: { job: null, love: null }, measure, tarot, line }); } catch (e) { if ((e as Error).message === UNKNOWN_SITUATION) blockedBrief++; }
     const us = brief.slots.flatMap(s => s.units);
     people.push({ id: i + 1, birth: `${date} ${time}`, natal: [natal.year, natal.month, natal.day, natal.hour].map(p => (p ? `${p.stem}${p.branch}` : "—")).join(" "), dayStem: natal.day.stem, sit, line, brief,
@@ -74,7 +85,7 @@ function main() {
 
   // ---- 책마다 ----
   const probs = people.map(p => briefProblems(p.brief));
-  const kinds = [...new Set(["빈 칸", "같은 단위", "조건 어긋남", "쓰는 법 둘", "같은 신호 같은 영역 · 종류", ...probs.flat().map(x => x.kind)])];
+  const kinds = [...new Set([...PROBLEM_KINDS, ...probs.flat().map(x => x.kind)])];
   const count = (ps: ReturnType<typeof briefProblems>[], k: string) => ps.flat().filter(x => x.kind === k).length;
   const units = people.map(p => p.brief.slots.flatMap(s => s.units));
   const legacyShare = units.map(us => us.filter(u => u.legacy).length / us.length);
@@ -116,6 +127,30 @@ function main() {
     "| 쌍 | 쌍 수 | 평균 | 상위 5% 경계 · 평균 | 최대 | T1 빼고 평균 | T1 빼고 상위 5% 경계 · 평균 | T1 빼고 최대 |", "| --- | --- | --- | --- | --- | --- | --- | --- |",
     row("무작위 쌍(모든 쌍)", pairs), row("같은 일간 쌍", sameStem), row("같은 일간 · 같은 상황 쌍", sameStemSit), row("같은 상황 쌍", pairs.filter(p => p.sameSit)), "",
     "- 가장 많이 겹친 쌍(T1 빼고) 5:", ...topPairs.map(p => { const A = people[p.a - 1], B = people[p.b - 1]; return `  - S${p.a}(${A.natal} · ${SITUATION_KO.job[A.sit.job!]} · ${SITUATION_KO.love[A.sit.love!]}) × S${p.b}(${B.natal} · ${SITUATION_KO.job[B.sit.job!]} · ${SITUATION_KO.love[B.sit.love!]}) — ${pct(p.noT1)}`; }), "");
+  // ---- MAT-3.1 새 칸 · 글 규칙 ----
+  const src = new Map(briefPool().all.map(u => [u.id, u] as const));
+  const slotsOf = (pre: string) => people.flatMap(p => p.brief.slots.filter(s => s.path.startsWith(pre)).map(s => ({ p, s })));
+  const cards = slotsOf("areas.").map(({ p, s }) => {
+    const a = p.brief.calc.areas.find(x => `areas.${x.id}` === s.path)!, sc = s.units.filter(u => u.kind === "장면"), tip = s.units.find(u => u.kind === "쓰는 법");
+    return { p, a, sc, tip, lineArea: !p.brief.calc.line.crisis && p.brief.calc.line.area === a.id };
+  });
+  const short = cards.filter(c => c.a.n > 0 && c.sc.length < 2);
+  const lifeAt = new Map<string, number>();
+  for (const p of people) for (const s of p.brief.slots) for (const u of s.units) { const x = src.get(u.id); if (x && isLifeScene(x)) { const k = s.path.split(".").slice(0, 2).join("."); lifeAt.set(k.startsWith("months") ? "months" : k, (lifeAt.get(k.startsWith("months") ? "months" : k) ?? 0) + 1); } }
+  const off = people.flatMap(p => p.brief.slots.flatMap(s => s.units.filter(u => u.why.rank >= 100).map(() => s.path.startsWith("months") ? "달 카드" : s.path)));
+  const lines = people.map(p => p.brief.calc.line), ls = slotsOf("line").map(x => x.s);
+  const flowN = people.map(p => p.brief.slots.filter(s => s.path.startsWith("flow.signal.")).length);
+  L.push("## 4. MAT-3.1 새 칸 · 글 규칙(SELECT-02 §2 · §4 · §5)", "",
+    `- 7장: 고민 ${lines.filter(l => !l.crisis && l.kind === "고민").length} · 소망 ${lines.filter(l => !l.crisis && l.kind === "소망").length} · 위기 낱말(고정 안내) ${lines.filter(l => l.crisis).length} · 결정(흐름 · 시기만) ${lines.filter(l => l.decision).map(l => l.decision).join(" · ") || "0"} · 영역이 조용 ${lines.filter(l => !l.crisis && l.quiet).length}`,
+    `- 7장 해 볼 것이 장면과 같은 신호: ${ls.filter(s => s.units.length === 2 && s.units[0].why.key === s.units[1].why.key).length}/${ls.filter(s => s.units.length === 2).length}`,
+    `- 8장 칸: ${["work", "money", "love", "relationships", "condition", "year"].map(f => `${f} ${lines.filter(l => l.cardField === f).length}`).join(" · ")}(위기 낱말은 올해 · 조언)`,
+    `- 9장 다시 부를 분기: ${[0, 1, 2, 3].map(q => `${q + 1}분기 ${lines.filter(l => l.recall?.quarter === q).length}`).join(" · ")} · 없음 ${lines.filter(l => !l.recall).length}`,
+    `- 위로 칸: 쉬어 갈 신호 R1 ${people.filter(p => p.brief.calc.restSignal).length} · 가장 센 운의 뜻 ${people.filter(p => !p.brief.calc.restSignal).length} · 신호 ${[...new Set(people.flatMap(p => (p.brief.calc.restSignal ? [p.brief.calc.restSignal.key] : [])))].map(k => `${k} ${people.filter(p => p.brief.calc.restSignal?.key === k).length}`).join(" · ")}`,
+    `- 영역 카드 해 볼 것이 첫 장면과 같은 재료 열쇠: ${cards.filter(c => c.tip && c.sc[0] && c.tip.why.key === c.sc[0].why.key).length}/${cards.length} · 같은 신호(이름) ${cards.filter(c => c.tip && c.sc[0] && c.tip.why.signal === c.sc[0].why.signal).length}/${cards.length}`,
+    `- 조용 아닌 영역 카드 가운데 장면 2개 미만: ${short.length}/${cards.filter(c => c.a.n > 0).length} — 7장과 같은 영역 ${short.filter(c => c.lineArea).length} · ${AREAS.map(a => `${a.name} ${short.filter(c => c.a.id === a.id).length}`).join(" · ")}`,
+    `- 생활 장면이 간 곳: ${[...lifeAt.entries()].map(([k, n]) => `${k} ${n}`).join(" · ") || "없음"}(사랑 카드 · 사랑 7장은 0이어야 — 1번 표 「영역 카드 첫 장면」)`,
+    `- 닿은 영역 밖 단위(순위 100+): ${[...new Set(off)].map(k => `${k} ${off.filter(x => x === k).length}`).join(" · ") || "없음"}`,
+    `- 큰 흐름 문단 수: ${[0, 1, 2, 3, 4, 5].map(n => `${n}개 ${flowN.filter(x => x === n).length}권`).join(" · ")}`, "");
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "brief-spread.md"), L.join("\n"));
   const csv = (rows: (string | number)[][]) => "﻿" + rows.map(r => r.map(v => { const s = String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(",")).join("\n") + "\n";

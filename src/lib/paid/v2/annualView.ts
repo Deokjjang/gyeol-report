@@ -130,6 +130,8 @@ export type AnnualView = {
   readonly factsProblems: readonly string[];
 };
 
+/** 9장 분기 자르기(달 13개: 3 · 3 · 3 · 4) — 화면과 브리프(나의 한 줄 다시 부르기)가 같은 자르기를 쓴다. */
+export const quarterCuts = (n: number): readonly (readonly [number, number])[] => [[0, 3], [3, 6], [6, 9], [9, n]];
 const POS_LABEL: Readonly<Record<ChartPosition, string>> = { hour: "시주", day: "일주 · 나", month: "월주", year: "연주" };
 const kstDate = (iso: string) => `${iso.slice(0, 4)}.${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
 
@@ -155,7 +157,7 @@ export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot:
       topGod: k === "day" ? "나" : TEN_GOD_KO[getTenGod(dm, p.stem)], botGod: TEN_GOD_KO[getTenGod(dm, main)], touches: touchesOf(k) }];
   });
 
-  const quarters = [[0, 3], [3, 6], [6, 9], [9, months.length]].map(([a, b]) => {
+  const quarters = quarterCuts(months.length).map(([a, b]) => {
     const ms = months.slice(a, b);
     return { label: `${ms[0].label} ~ ${ms.at(-1)!.label}`, keys: ms.map(m => m.key) };
   });

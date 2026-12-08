@@ -157,7 +157,7 @@ describe("검사기 — 규칙마다 걸리는 예", () => {
     const run = (c: Record<string, unknown>) => checkTarotFile("tarot.json", { version: PAID_V2_TAROT_VERSION, note: "시험용 타로 파일이에요.", cards: [c] }).map(p => p.check);
     const NEW = ["타로 돈 칸 · 투자 지시", "타로 컨디션 칸 · 의료 지시", "타로 시기 말", "재료 꼴 · 조용 낱말"];
     expect(run(card({})).filter(c => NEW.includes(c) || c === "스키마 · 길이")).toEqual([]);
-    const { money: _m, ...noMoney } = side;
+    const noMoney = Object.fromEntries(Object.entries(side).filter(([k]) => k !== "money"));
     expect(run(card({ upright: noMoney }))).toContain("스키마 · 길이");
     expect(run(card({ upright: { ...side, money: "돈에서는 남는 돈을 주식에 나눠 넣어 두는 흐름이 잘 맞아요." } }))).toContain("타로 돈 칸 · 투자 지시");
     expect(run(card({ upright: { ...side, money: "돈에서는 펀드처럼 오래 묶어 두는 방식에 마음이 가는 카드예요." } }))).toContain("타로 돈 칸 · 투자 지시");

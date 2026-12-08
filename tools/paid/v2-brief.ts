@@ -48,16 +48,29 @@ export function briefMarkdown(br: AnnualBrief): string {
     ...c.areas.map(a => `| ${a.name} | ${a.level} | ${a.n} | ${a.bestLabel} ${a.bestMonths.join(" · ") || "없음"} | ${a.lucks.join(" · ")} | ${a.signals.join(" / ")} |`), "",
     "| 달 | 절기 · 간지 | 운(세기) | 좋은/쉬어 갈 | 영역 세기(일 · 돈 · 사랑 · 사람 · 컨디션 · 변화) |", "| --- | --- | --- | --- | --- |",
     ...c.months.map(m => `| ${m.label}${m.best ? " ★좋은 달" : ""}${m.restMonth ? " ☾쉬어 갈 달" : ""} | ${m.term} · ${m.ganjiKo} | ${m.lucks.map(l => `${l.name} ${l.level}`).join(" · ")} | ${m.good}/${m.rest} | ${Object.values(m.areas).join(" · ")} |`), "",
-    `- 6장 성향: ${c.traits.map(t => `${t.name} ${t.me}%(${t.desc}) · ${t.from}`).join(" / ")}`, `- 운명 카드: ${c.tarot.roman} ${c.tarot.ko} · ${c.tarot.en} · ${c.tarot.reversed ? "역방향" : "정방향"} · ${c.tarot.words.join(" · ")}`, "");
+    `- 6장 성향: ${c.traits.map(t => `${t.name} ${t.me}%(${t.desc}) · ${t.from}`).join(" / ")}`, `- 운명 카드: ${c.tarot.roman} ${c.tarot.ko} · ${c.tarot.en} · ${c.tarot.reversed ? "역방향" : "정방향"} · ${c.tarot.words.join(" · ")}`,
+    `- 위로 한 줄: ${c.restSignal ? `가장 센 쉬어 갈 신호 ${c.restSignal.text}(${c.restSignal.key})` : "쉬어 갈 신호 없음 — 가장 센 운의 뜻"}`, "");
+  const ln = c.line;
+  L.push("## 7장 나의 한 줄 — 계산 값", "", `- 한 줄(${ln.kind} · 고객 글 — 자기 칸에 글자 그대로, 생성 문장 안에 넣지 않음): 「${ln.text}」${ln.masked.length ? ` · 가림 ${ln.masked.join(" · ")}` : ""}`,
+    `- 영역 ${ln.areaName}(${ln.areaFrom}) · ${ln.level} ${ln.n}점${ln.quiet ? " · 조용 — 「크게 움직이는 해는 아니에요」" : ""} · ${ln.bestLabel} ${ln.bestMonths.join(" · ") || "없음"} · 쉬어 갈 달 ${ln.restMonths.join(" · ") || "없음"}`,
+    `- 닿는 신호: ${ln.signals.join(" / ") || "없음"} · 운: ${ln.lucks.join(" · ") || "없음"}`,
+    `- 답의 결: ${ln.askAs}${ln.decision ? ` · ${ln.decision} 결정 — 흐름 · 시기만` : ""}${ln.crisis ? " · 위기 낱말 — 고정 안내(운세 답 없음)" : ""}`,
+    `- 8장 카드 칸: ${ln.cardField} · 9장 다시 부를 분기: ${ln.recall ? `${ln.recall.label}(${ln.recall.months.join(" · ")})` : "없음"}`, "");
   L.push("## 칸마다 고른 단위", "");
   for (const s of br.slots) {
     L.push(`### ${s.path} — ${s.need}`, "");
-    if (!s.units.length) { L.push("- (재료 없음 — 계산 값만)", ""); continue; }
-    for (const u of s.units) L.push(`- \`${u.id}\` (${u.kind} · ${u.domain}${u.legacy ? " · 옛 장면" : ""}) ${u.text}`, `  - 까닭: ${u.why.signal} · 순위 ${u.why.rank} · ${u.why.cond} · 같은 순위 후보 ${u.why.ties}`);
+    if (!s.units.length) { L.push("- (재료 없음)", ""); continue; }
+    s.groups.forEach((g, gi) => {
+      L.push(`- 묶음 ${gi + 1} · ${g.signal}`);
+      for (const id of g.ids) {
+        const u = s.units.find(x => x.id === id)!;
+        L.push(`  - \`${u.id}\` (${u.kind} · ${u.domain}${u.legacy ? " · 옛 장면" : ""}) ${u.text}`, `    - 까닭: 순위 ${u.why.rank}${u.why.rank >= 100 ? "(닿은 영역 밖)" : ""} · ${u.why.cond} · 같은 순위 후보 ${u.why.ties}`);
+      }
+    });
     L.push("");
   }
   const probs = briefProblems(br);
-  L.push("## 브리프 검사", "", probs.length ? probs.map(p => `- ${p.kind} · ${p.path} · ${p.detail}`).join("\n") : "- 빈 칸 0 · 같은 단위 0 · 조건 어긋남 0 · 쓰는 법 둘 0 · 같은 신호 같은 영역 · 종류 0", "");
+  L.push("## 브리프 검사", "", probs.length ? probs.map(p => `- ${p.kind} · ${p.path} · ${p.detail}`).join("\n") : "- 빈 칸 0 · 같은 단위 0 · 조건 어긋남 0 · 쓰는 법 둘 0 · 같은 신호 같은 영역 · 종류 0 · 영역 카드 첫 장면 0 · 해 볼 것 신호 0 · 신호 묶음 0 · 위로 칸 0 · 7장 칸 0 · 8장 칸 0 · 9장 칸 0", "");
   return L.join("\n");
 }
 

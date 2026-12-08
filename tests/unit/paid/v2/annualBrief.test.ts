@@ -1,11 +1,12 @@
 // 신년운 브리프(src/lib/paid/v2/annualBrief.ts — MAT-3 2, SELECT-01 §2~§4): 규칙마다 시험 · 결정론 · 다른 열쇠 → 다를 수 있음 · 빈 칸 0 · 같은 단위 0 · 조건 어긋남 0 · 상황 모름이면 오류(MAT-3.1 · SELECT-02 §1).
+// MAT-3.1(SELECT-02 §2 · §4 · §5): 7장 나의 한 줄 · 8장 영역 카드 칸 · 9장 다시 부르기 · 위로 칸 · 영역 카드 첫 장면(생활 장면은 변화로) · 해 볼 것 = 결론과 같은 신호 · 신호 묶음 · 큰 흐름 장면은 닿은 영역.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  ANNUAL_BRIEF_VERSION, UNKNOWN_SITUATION, areaDomains, briefPool, briefProblems, buildAnnualBrief, condTier, situationFromInput,
+  ANNUAL_BRIEF_VERSION, AREA_CARD_FIELD, ASK_AS, BOOK_ORDER, DECISION_ONLY, LIFE_SCENE, NEED, UNKNOWN_SITUATION, areaDomains, briefPool, briefProblems, buildAnnualBrief, condTier, domainOf, isLifeScene, recallOf, situationFromInput,
   type AnnualBrief, type BriefJob, type BriefLove, type BriefSituation,
 } from "../../../../src/lib/paid/v2/annualBrief";
-import { computeFortune, fortuneInputOf, type NatalPillars, type Signal } from "../../../../src/lib/paid/v2/fortune";
+import { AREAS, computeFortune, fortuneInputOf, type AreaId, type NatalPillars, type Signal } from "../../../../src/lib/paid/v2/fortune";
 import { GROUP_FACETS, type MeasureRow } from "../../../../src/lib/paid/v2/annualView";
 import { TAROT_DRAW_VERSION, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import type { V2Requires } from "../../../../src/data/paid/v2/schema";
@@ -22,6 +23,7 @@ const TAROT: TarotDraw = { version: TAROT_DRAW_VERSION, n: 15, reversed: false, 
 const F = computeFortune(fortuneInputOf(YUNA, 2027));
 /** 나의 한 줄(시안 유나 — 돈 · 소망). */
 const LINE: AnnualLine = { kind: "소망", text: "올해는 내 작업으로 부수입을 만들고 싶어요", area: "money", areaFrom: "낱말 표", suggested: "money", masked: [], crisis: false, decision: null };
+const lineOf = (area: AreaId, over: Partial<AnnualLine> = {}): AnnualLine => ({ ...LINE, area, suggested: area, ...over });
 const brief = (sit: BriefSituation, key = "annual:P1:2027", natal = YUNA, tarot = TAROT, line = LINE) =>
   buildAnnualBrief({ key, callName: "유나", fortune: natal === YUNA ? F : computeFortune(fortuneInputOf(natal, 2027)), situation: sit, measure: MEASURE, tarot, line });
 const JOBS: BriefJob[] = ["employee", "job_seeker", "student", "business", "freelancer", "other"];
@@ -121,13 +123,16 @@ describe("규칙 · 상황 맞춤(§3-2)", () => {
     expect(b.some(x => x.includes("status:freelancer"))).toBe(true);
     expect(b.some(x => x.includes("love:married"))).toBe(true);
   });
-  it("옛 장면(knowledge-v5)은 v2가 모자랄 때만: 영역 칸에는 없고, 고른 신호의 v2 장면은 이미 썼거나 같은 영역 장면이 그 신호로 쓰였다", () => {
+  it("옛 장면(knowledge-v5)은 v2가 모자랄 때만: 영역 칸 · 7장에는 없고, 그 신호가 닿은 영역의 v2 장면은 이미 썼거나 같은 영역 장면이 그 신호로 쓰였다(MAT-3.1 — 큰 흐름 · 달 카드 장면은 닿은 영역)", () => {
+    const sigByText = new Map<string, Signal>();
+    for (const u of [F.yearUnit, ...F.months]) for (const x of u.signals) if (!sigByText.has(x.text)) sigByText.set(x.text, x);
     for (const s of ALL_SITS) {
       const br = brief(s), us = units(br), used = new Set(us.map(u => u.id));
       const sigDom = new Set(us.map(u => `${u.why.key}|${u.domain}|${u.kind}`));
       for (const u of us.filter(x => x.legacy)) {
-        expect(u.path.startsWith("areas."), u.id).toBe(false);
-        const v2 = [...src.values()].filter(x => x.row === "P1" && x.key === u.why.key.split("|")[1] && x.kind === "장면" && condTier(x.requires, s) !== null && !(x.domain === "marriage" && condTier(x.requires, s) !== 0));
+        expect(u.path.startsWith("areas.") || u.path === "line", u.id).toBe(false);
+        const sg = sigByText.get(u.why.signal)!, doms = Object.entries(sg.areas).filter(([, v]) => (v ?? 0) > 0).flatMap(([a]) => areaDomains(a as AreaId, s));
+        const v2 = [...src.values()].filter(x => x.row === "P1" && x.key === u.why.key.split("|")[1] && x.kind === "장면" && (!doms.length || doms.includes(domainOf(x))) && condTier(x.requires, s) !== null && !(x.domain === "marriage" && condTier(x.requires, s) !== 0));
         for (const x of v2) expect(used.has(x.id) || sigDom.has(`${u.why.key}|${x.domain}|장면`), `${u.id} 앞에 ${x.id}`).toBe(true);
       }
     }
@@ -159,14 +164,14 @@ describe("규칙 · 칸 → 재료(§2)", () => {
     const top = [...F.yearUnit.signals].sort((a, b) => b.pts - a.pts)[0];
     expect(slot(B, "flow.tip").units.map(u => [u.kind, u.why.key])).toEqual([["쓰는 법", sigKeyOf(top)]]);
   });
-  it("영역 카드: 장면 2~3(조용이면 1) · 쓰는 법 1, 장면은 그 영역 domain, 닿은 신호(조용이면 세운 십성)에서", () => {
+  it("영역 카드: 장면 2~3(조용이면 1 · 7장과 같은 영역이면 1~3 — 7장이 먼저 고른다) · 쓰는 법 1, 장면은 그 영역 domain(생활 장면은 변화), 닿은 신호(조용이면 세운 십성)에서", () => {
     for (const s of ALL_SITS) {
       const br = brief(s);
       for (const a of br.calc.areas) {
         const us = slot(br, `areas.${a.id}`).units, sc = us.filter(u => u.kind === "장면");
         expect(us.filter(u => u.kind === "쓰는 법").length, `${a.id}`).toBe(1);
-        if (a.n === 0) expect(sc.length).toBe(1); else { expect(sc.length).toBeGreaterThanOrEqual(2); expect(sc.length).toBeLessThanOrEqual(3); }
-        for (const u of us) expect(areaDomains(a.id, s), `${a.id} ${u.id}`).toContain(u.domain);
+        if (a.n === 0) expect(sc.length).toBe(1); else { expect(sc.length).toBeGreaterThanOrEqual(a.id === br.calc.line.area ? 1 : 2); expect(sc.length).toBeLessThanOrEqual(3); }
+        for (const u of sc) expect(areaDomains(a.id, s), `${a.id} ${u.id}`).toContain(domainOf(src.get(u.id)!));
         if (a.n === 0) for (const u of sc) expect(["P1|" + F.yearUnit.stemGod, "P1|" + F.yearUnit.branchGod, ...(s.job ? [`P1s|${GROUP[F.yearUnit.stemGod]}@status:${s.job}`, `P1s|${GROUP[F.yearUnit.branchGod]}@status:${s.job}`] : []), ...(s.love ? [`P1s|${GROUP[F.yearUnit.stemGod]}@love:${s.love}`, `P1s|${GROUP[F.yearUnit.branchGod]}@love:${s.love}`] : [])]).toContain(u.why.key);
       }
     }
@@ -217,11 +222,17 @@ describe("규칙 · 칸 → 재료(§2)", () => {
       expect(u.map(x => x.id)).toEqual([`m6.${t.facet}:${raw >= 50 ? "high" : "low"}@${g[0]}`]);
     }
   });
-  it("운명 카드: 뽑힌 카드 · 방향의 T1 칸 셋(뜻 · 올해 · 조언) — 역방향이면 reversed", () => {
-    expect(slot(B, "fate").units.map(u => u.id)).toEqual(["t1.15.upright.meaning", "t1.15.upright.year", "t1.15.upright.advice"]);
-    const r = brief({ job: "freelancer", love: "married" }, "annual:P2:2027", YUNA, { ...TAROT, n: 18, reversed: true });
-    expect(slot(r, "fate").units.map(u => u.id)).toEqual(["t1.18.reversed.meaning", "t1.18.reversed.year", "t1.18.reversed.advice"]);
-    expect(r.calc.tarot).toMatchObject({ n: 18, ko: "달", roman: "XVIII", reversed: true });
+  it("운명 카드(8장 — SELECT-02 §2.2-2 · §3): 뽑힌 카드 · 방향의 T1 뜻 + 한 줄 영역의 카드 칸(일 work · 돈 money · 사랑 love · 사람 relationships · 컨디션 condition · 변화 year) — 역방향이면 reversed · 위기 낱말이면 뜻 · 올해 · 조언", () => {
+    expect(AREA_CARD_FIELD).toEqual({ work: "work", money: "money", love: "love", people: "relationships", condition: "condition", change: "year" });
+    expect(slot(B, "fate").units.map(u => u.id)).toEqual(["t1.15.upright.meaning", "t1.15.upright.money"]);
+    for (const a of AREAS) {
+      const r = brief({ job: "freelancer", love: "married" }, "annual:P2:2027", YUNA, { ...TAROT, n: 18, reversed: true }, lineOf(a.id));
+      expect(slot(r, "fate").units.map(u => u.id), a.id).toEqual(["t1.18.reversed.meaning", `t1.18.reversed.${AREA_CARD_FIELD[a.id]}`]);
+      expect(r.calc.line.cardField).toBe(AREA_CARD_FIELD[a.id]);
+      expect(r.calc.tarot).toMatchObject({ n: 18, ko: "달", roman: "XVIII", reversed: true });
+    }
+    const c = brief({ job: "employee", love: "single" }, "annual:P1:2027", YUNA, TAROT, lineOf("condition", { crisis: true }));
+    expect(slot(c, "fate").units.map(u => u.id)).toEqual(["t1.15.upright.meaning", "t1.15.upright.year", "t1.15.upright.advice"]);
   });
   it("관계(P2) 단위는 그 신호가 닿은 자리(seat)의 것만", () => {
     const seats = new Map<string, Set<string>>();
@@ -239,12 +250,203 @@ describe("규칙 · 책 안(§4)", () => {
     }
     expect([...per.values()].every(n => n === 1)).toBe(true);
   });
-  it("칸 차례는 책 차례(표지 · 한눈에 · 큰 흐름 · 영역 · 열두 달 · 내 결로 · 운명 카드 · 계획 · 고민)", () => {
+  it("칸 차례는 책 차례(표지 · 한눈에 · 큰 흐름 · 영역 · 열두 달 · 6 내 결로 · 7 나의 한 줄 · 8 운명 카드 · 9 계획 — SELECT-02 §2.2)", () => {
     const order = [...new Set(B.slots.map(s => s.path.split(".")[0]))];
-    expect(order).toEqual(["cover", "glance", "flow", "areas", "months", "traits", "fate", "plan", "worry"]);
+    expect(order).toEqual(["cover", "glance", "flow", "areas", "months", "traits", "line", "fate", "plan"]);
+    expect([...BOOK_ORDER]).toEqual(order);
+    expect(B.slots.some(s => s.path.startsWith("worry"))).toBe(false);
   });
   it("브리프는 서버 전용(import \"server-only\") · 화면 쪽 파일은 브리프를 읽지 않는다", () => {
     expect(readFileSync("src/lib/paid/v2/annualBrief.ts", "utf8").startsWith('import "server-only";')).toBe(true);
     for (const f of ["src/components/paid/v2/AnnualV2.tsx"]) expect(readFileSync(f, "utf8")).not.toMatch(/annualBrief/);
+  });
+});
+
+describe("MAT-3.1 · 7장 나의 한 줄(SELECT-02 §2.2-1)", () => {
+  const byPts = (ss: readonly Signal[]) => ss.map((s, i) => ({ s, i })).sort((a, b) => b.s.pts - a.s.pts || a.i - b.i).map(x => x.s);
+  it("계산 값: 한 줄 · 종류 · 영역 · 세기 · 좋은 달 · 쉬어 갈 달(책 전체) · 닿는 신호 · 답의 결 · 카드 칸 · 다시 부를 분기", () => {
+    const ln = B.calc.line, a = F.areas.find(x => x.id === "money")!, label = (k: string) => F.months.find(m => m.key === k)!.label;
+    expect(ln).toMatchObject({ kind: "소망", text: LINE.text, area: "money", areaName: "돈", areaFrom: "낱말 표", n: a.n, quiet: a.n === 0, bestLabel: a.bestLabel, crisis: false, decision: null, askAs: "언제 · 무엇부터", cardField: "money" });
+    expect(ln.bestMonths).toEqual(a.bestMonths.map(label));
+    expect(ln.restMonths).toEqual(F.rest.map(label));
+    expect(ln.signals).toEqual(B.calc.areas.find(x => x.id === "money")!.signals);
+    expect(ASK_AS).toEqual({ 고민: "언제 · 무엇을 조심", 소망: "언제 · 무엇부터" });
+  });
+  it("장면 1 · 해 볼 것 1 — 그 영역에서 가장 센 신호(영역 카드보다 먼저 고른다) · 해 볼 것은 같은 신호 · 한 묶음", () => {
+    const l7 = slot(B, "line");
+    expect(l7.units.map(u => u.kind)).toEqual(["장면", "쓰는 법"]);
+    expect(l7.units[0].why.key).toBe(l7.units[1].why.key);
+    expect(l7.groups.length).toBe(1);
+    const touch = F.yearUnit.signals.filter(s => (s.areas.money ?? 0) > 0).map((s, i) => ({ s, i })).sort((x, y) => (y.s.areas.money ?? 0) - (x.s.areas.money ?? 0) || x.i - y.i);
+    expect(l7.units[0].why.signal).toBe(touch[0].s.text);
+    expect(l7.need).toContain(ASK_AS.소망);
+    // 같은 영역 카드는 7장이 쓴 신호의 그 영역 장면을 다시 쓰지 않는다.
+    expect(slot(B, "areas.money").units.some(u => u.why.key === l7.units[0].why.key && u.kind === "장면")).toBe(false);
+  });
+  it("고민이면 「언제 · 무엇을 조심」 · 결정 한 줄(의료 · 법률 · 투자)이면 흐름 · 시기만 표시", () => {
+    const w = brief({ job: "freelancer", love: "married" }, "annual:P2:2027", YUNA, TAROT, lineOf("work", { kind: "고민", text: "프리랜서를 접고 회사에 들어가도 될까요?" }));
+    expect(w.calc.line.askAs).toBe("언제 · 무엇을 조심"); expect(slot(w, "line").need).toContain("언제 · 무엇을 조심");
+    expect(briefProblems(w)).toEqual([]);
+    for (const d of ["의료", "법률", "투자"] as const) {
+      const r = brief({ job: "employee", love: "single" }, "annual:P1:2027", YUNA, TAROT, lineOf("money", { kind: "고민", decision: d }));
+      expect(slot(r, "line").need, d).toContain(`${d} 결정 — ${DECISION_ONLY}`);
+      expect(r.calc.line.decision).toBe(d);
+      expect(briefProblems(r)).toEqual([]);
+    }
+  });
+  it("위기 낱말이면 고정 안내(단위 0) · 8장은 한 줄과 잇지 않음(뜻 · 올해 · 조언) · 9장 다시 부르기 없음", () => {
+    const r = brief({ job: "employee", love: "single" }, "annual:P1:2027", YUNA, TAROT, lineOf("condition", { kind: "고민", crisis: true }));
+    expect(slot(r, "line").units).toEqual([]);
+    expect(slot(r, "line").need.startsWith(NEED.guide)).toBe(true);
+    expect(r.calc.line.crisis).toBe(true); expect(r.calc.line.recall).toBeNull(); expect(r.calc.line.cardField).toBe("year");
+    expect(slot(r, "plan.quarters").need).not.toContain("다시 부른다");
+    expect(briefProblems(r)).toEqual([]);
+  });
+  it("영역이 조용이면 세운 십성(천간 · 지지 본기) × 그 영역 장면 · 쓰는 법(다른 일간 2027 · 사람·관계 0)", () => {
+    const FO = computeFortune(fortuneInputOf(OTHER, 2027)), sit: BriefSituation = { job: "freelancer", love: "married" };
+    const r = brief(sit, "annual:X:2027", OTHER, TAROT, lineOf("people", { kind: "고민", text: "직장 동료와 사이가 불편해요" }));
+    expect(r.calc.line.quiet).toBe(true);
+    expect(slot(r, "line").need.startsWith("조용")).toBe(true);
+    const gods = [FO.yearUnit.stemGod, FO.yearUnit.branchGod];
+    expect(gods.map(g => `P1|${g}`)).toContain(slot(r, "line").units[0].why.key);
+    expect(briefProblems(r)).toEqual([]);
+  });
+  it.each(AREAS.map(a => [a.id] as const))("영역마다 7장 칸이 차고 검사 0 — 유나 2027 · 18 상황 · %s", area => {
+    for (const s of ALL_SITS) {
+      const r = brief(s, "annual:P1:2027", YUNA, TAROT, lineOf(area));
+      expect(briefProblems(r), `${s.job} ${s.love}`).toEqual([]);
+      const l7 = slot(r, "line").units;
+      expect(l7.map(u => u.kind)).toEqual(["장면", "쓰는 법"]);
+      expect(areaDomains(area, s)).toContain(l7[0].domain);
+    }
+  });
+  it("그해 가장 센 쉬어 갈 신호(위로 한 줄 — SELECT-02 §4): 있으면 R1 1, 없으면 가장 센 운의 뜻(새 단위 없음)", () => {
+    const top = byPts(F.yearUnit.signals.filter(s => s.rest))[0];
+    expect(B.calc.restSignal).toEqual({ text: top.text, key: top.ref.key });
+    const c = slot(B, "glance.comfort");
+    expect(c.units.length).toBe(1); expect(c.units[0].row).toBe("R1"); expect(c.units[0].why.key).toBe(`R1|${top.ref.key}`);
+    const FO = computeFortune(fortuneInputOf(OTHER, 2027));
+    expect(FO.yearUnit.signals.some(s => s.rest)).toBe(false);
+    const o = brief({ job: "employee", love: "single" }, "annual:X:2027", OTHER);
+    expect(o.calc.restSignal).toBeNull();
+    expect(slot(o, "glance.comfort").units).toEqual([]);
+    expect(slot(o, "glance.comfort").need.startsWith(NEED.topMeaning)).toBe(true);
+    expect(slot(o, "glance.comfort").need).toContain(`glance.lucks.${FO.lucks[0].id}`);
+    // 다른 해: 유나 2029(편관 · 충 · 절) · 2032(형 · 병) — 가장 센 것.
+    for (const y of [2029, 2032]) {
+      const FY = computeFortune(fortuneInputOf(YUNA, y)), t = byPts(FY.yearUnit.signals.filter(s => s.rest))[0];
+      const r = buildAnnualBrief({ key: `annual:P1:${y}`, callName: "유나", fortune: FY, situation: { job: "employee", love: "single" }, measure: MEASURE, tarot: TAROT, line: LINE });
+      expect(slot(r, "glance.comfort").units.map(u => u.why.key)).toEqual([`R1|${t.ref.key}`]);
+      expect(briefProblems(r)).toEqual([]);
+    }
+  });
+});
+
+describe("MAT-3.1 · 9장 다시 부르기(SELECT-02 §2.2-3)", () => {
+  const L13 = ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월", "2028년 1월"];
+  it("recallOf: 화면과 같은 분기 자르기(3 · 3 · 3 · 4)에서 좋은 달이 처음 든 분기 · 없거나 위기면 null", () => {
+    expect(recallOf(L13, ["7월"], false)).toEqual({ quarter: 2, label: "7월 ~ 9월", months: ["7월"] });
+    expect(recallOf(L13, ["2028년 1월"], false)).toEqual({ quarter: 3, label: "10월 ~ 2028년 1월", months: ["2028년 1월"] });
+    expect(recallOf(L13, ["5월", "11월"], false)).toEqual({ quarter: 1, label: "4월 ~ 6월", months: ["5월"] });
+    expect(recallOf(L13, [], false)).toBeNull();
+    expect(recallOf(L13, ["7월"], true)).toBeNull();
+  });
+  it("유나(돈 좋은 달 7월) → 3분기 한 줄에서 나의 한 줄을 다시 부른다", () => {
+    expect(B.calc.line.recall).toEqual(recallOf(B.calc.months.map(m => m.label), B.calc.line.bestMonths, false));
+    expect(slot(B, "plan.quarters").need).toContain(`${B.calc.line.recall!.label} 분기 한 줄에서 나의 한 줄을 다시 부른다`);
+  });
+});
+
+describe("MAT-3.1 · 글 규칙(SELECT-02 §5)", () => {
+  const SITS_OTHER = ALL_SITS.filter((_, i) => i % 2 === 0);
+  const books = () => [...ALL_SITS.map(s => ({ s, br: brief(s) })), ...SITS_OTHER.map(s => ({ s, br: brief(s, "annual:X:2027", OTHER) }))];
+  it("생활 장면 꼴: 솔로 조건 결혼 domain의 집 · 독립 · 살림 단위만(장면 12 · 쓰는 법 3) — 기혼 · 연애 중 결혼 단위는 아님", () => {
+    const life = [...src.values()].filter(u => isLifeScene(u));
+    expect(life.filter(u => u.kind === "장면").length).toBe(12);
+    expect(life.filter(u => u.kind === "쓰는 법").length).toBe(3);
+    expect(life.every(u => u.domain === "marriage" && u.requires.relationship === "single")).toBe(true);
+    const homeTwo = [...src.values()].filter(u => u.domain === "marriage" && u.requires.relationship !== "single" && /집/.test(u.text)); // 「신혼집」 · 「집수리」처럼 둘의 이야기는 사랑 재료 그대로
+    expect(homeTwo.length).toBeGreaterThan(0);
+    expect(homeTwo.some(u => isLifeScene(u))).toBe(false);
+    expect(LIFE_SCENE.test("살 집을 알아본다면")).toBe(true);
+    expect(life.map(u => u.id)).toContain("p1.偏財.marriage.6"); // MAT-3 예 「집을 알아볼 때 …」
+    expect(domainOf(src.get("p1.偏財.marriage.6")!)).toBe("change");
+  });
+  it("영역 카드 첫 장면 = 그 영역 domain(사랑은 love · marriage) · 사랑 카드 · 사랑 7장에 생활 단위 0 · 생활 장면은 변화 카드(첫 장면 뒤)와 변화에 닿은 신호에만", () => {
+    for (const { s, br } of books()) {
+      for (const a of br.calc.areas) {
+        const us = slot(br, `areas.${a.id}`).units, f0 = us.find(u => u.kind === "장면")!;
+        expect(areaDomains(a.id, s), `${a.id} ${f0.id}`).toContain(f0.domain);
+        expect(isLifeScene(src.get(f0.id)!), f0.id).toBe(false);
+        if (a.id === "love") for (const u of us) { const x = src.get(u.id); expect(x && isLifeScene(x), u.id).toBeFalsy(); }
+      }
+      for (const sl of br.slots) for (const u of sl.units) {
+        const x = src.get(u.id);
+        if (!x || !isLifeScene(x)) continue;
+        expect(sl.path === "areas.change" || sl.path.startsWith("flow.") || sl.path.startsWith("months.") || (sl.path === "line" && br.calc.line.area === "change"), `${sl.path} ${u.id}`).toBe(true);
+      }
+    }
+  });
+  it("MAT-3 예: 솔로 유나 사랑 카드에 「집을 알아볼 때 …」가 없다 · 첫 장면은 love", () => {
+    const love = slot(B, "areas.love").units;
+    expect(love.map(u => u.id)).not.toContain("p1.偏財.marriage.6");
+    expect(love.find(u => u.kind === "장면")!.domain).toBe("love");
+  });
+  it("해 볼 것 = 첫 장면(카드 결론)과 같은 재료 열쇠 · 같은 영역 — 다른 열쇠면 그 열쇠의 그 영역 쓰는 법이 남지 않았을 때만(검사 0)", () => {
+    let same = 0, all = 0;
+    for (const { br } of books()) {
+      expect(briefProblems(br).filter(p => p.kind === "해 볼 것 신호")).toEqual([]);
+      for (const a of br.calc.areas) {
+        const us = slot(br, `areas.${a.id}`).units, f0 = us.find(u => u.kind === "장면")!, tip = us.find(u => u.kind === "쓰는 법")!;
+        all++; if (tip.why.key === f0.why.key) same++;
+      }
+    }
+    expect(same / all).toBeGreaterThan(0.75);
+  });
+  it("신호 묶음: 칸 안 단위를 신호별로(처음 나온 차례) — 묶음 id를 이으면 단위 차례 그대로, 한 묶음 = 한 신호", () => {
+    for (const { br } of books()) for (const s of br.slots) {
+      expect(s.groups.flatMap(g => g.ids)).toEqual(s.units.map(u => u.id));
+      for (const g of s.groups) for (const id of g.ids) expect(s.units.find(u => u.id === id)!.why.signal).toBe(g.signal);
+      expect(new Set(s.groups.map(g => g.signal)).size).toBe(s.groups.length);
+    }
+    expect(slot(B, "areas.work").groups.length).toBeGreaterThanOrEqual(2);
+  });
+  it("큰 흐름 장면은 그 신호가 닿은 영역 domain(영역 없는 옛 장면 · 닿은 영역 없는 신호는 예외) — MAT-3 예 「재주가 돈을 낳는 … 동네를 걷는 오후」", () => {
+    const sigByText = new Map<string, Signal>();
+    for (const x of F.yearUnit.signals) sigByText.set(x.text, x);
+    for (const s of ALL_SITS) for (const sl of brief(s).slots.filter(x => x.path.startsWith("flow.signal."))) for (const u of sl.units.filter(x => x.kind === "장면")) {
+      const sg = sigByText.get(u.why.signal)!, doms = Object.entries(sg.areas).filter(([, v]) => (v ?? 0) > 0).flatMap(([a]) => areaDomains(a as AreaId, s));
+      if (u.legacy || !doms.length) continue;
+      expect(doms, `${sl.path} ${u.id}`).toContain(domainOf(src.get(u.id)!));
+    }
+  });
+});
+
+describe("MAT-3.1 · 브리프 검사기가 새 규칙을 잡는다", () => {
+  const swap = (br: AnnualBrief, path: string, f: (s: AnnualBrief["slots"][number]) => AnnualBrief["slots"][number]): AnnualBrief => ({ ...br, slots: br.slots.map(s => (s.path === path ? f(s) : s)) });
+  const kinds = (br: AnnualBrief) => briefProblems(br).map(p => `${p.kind} ${p.path}`);
+  it("영역 카드 첫 장면: 사랑 카드 첫 장면에 생활 장면 · 그 영역 밖 장면", () => {
+    const life = src.get("p1.偏財.marriage.6")!;
+    const bad = swap(B, "areas.love", s => { const u0 = s.units[0]; const units = [{ ...u0, id: life.id, domain: life.domain, text: life.text }, ...s.units.slice(1)]; return { ...s, units, groups: [{ signal: u0.why.signal, key: u0.why.key, ids: units.filter(u => u.why.signal === u0.why.signal).map(u => u.id) }, ...s.groups.slice(1)] }; });
+    expect(kinds(bad)).toContain("영역 카드 첫 장면 areas.love");
+  });
+  it("해 볼 것 신호: 해 볼 것 없음 · 같은 열쇠 쓰는 법이 남았는데 다른 신호 것", () => {
+    const noTip = swap(B, "areas.work", s => { const units = s.units.filter(u => u.kind !== "쓰는 법"); return { ...s, units, groups: s.groups.map(g => ({ ...g, ids: g.ids.filter(id => units.some(u => u.id === id)) })).filter(g => g.ids.length) }; });
+    expect(kinds(noTip)).toContain("해 볼 것 신호 areas.work");
+    const w = slot(B, "areas.work"), f0 = w.units.find(u => u.kind === "장면")!, tip = w.units.find(u => u.kind === "쓰는 법")!;
+    expect(tip.why.key).toBe(f0.why.key);
+    const other = w.units.find(u => u.kind === "장면" && u.why.key !== f0.why.key)!;
+    const alt = [...src.values()].find(x => `${x.row}|${x.key}` === other.why.key && x.kind === "쓰는 법" && areaDomains("work", { job: "employee", love: "single" }).includes(x.domain) && !units(B).some(u => u.id === x.id));
+    if (alt) {
+      const bad = swap(B, "areas.work", s => { const units2 = s.units.map(u => (u.id === tip.id ? { ...u, id: alt.id, domain: alt.domain, why: { ...other.why } } : u)); return { ...s, units: units2, groups: s.groups.map(g => ({ ...g, ids: g.ids.map(id => (id === tip.id ? alt.id : id)) })) }; });
+      expect(briefProblems(bad).some(p => p.kind === "해 볼 것 신호" && p.path === "areas.work")).toBe(true);
+    }
+  });
+  it("위로 칸 · 7장 칸 · 8장 칸 · 9장 칸 · 신호 묶음", () => {
+    expect(kinds(swap(B, "glance.comfort", s => ({ ...s, units: [], groups: [] })))).toContain("위로 칸 glance.comfort");
+    expect(kinds(swap(B, "line", s => ({ ...s, units: s.units.slice(0, 1), groups: [{ ...s.groups[0], ids: [s.units[0].id] }] })))).toContain("7장 칸 line");
+    expect(kinds(swap(B, "fate", s => ({ ...s, units: [s.units[0], { ...s.units[1], id: "t1.15.upright.year" }], groups: [{ ...s.groups[0], ids: [s.units[0].id, "t1.15.upright.year"] }] })))).toContain("8장 칸 fate");
+    expect(kinds({ ...B, calc: { ...B.calc, line: { ...B.calc.line, recall: { quarter: 0, label: "1월 ~ 3월", months: ["1월"] } } } })).toContain("9장 칸 plan.quarters");
+    expect(kinds(swap(B, "areas.work", s => ({ ...s, groups: [...s.groups].reverse() })))).toContain("신호 묶음 areas.work");
   });
 });
