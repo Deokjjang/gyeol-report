@@ -1,9 +1,9 @@
 /**
  * 신년운 2027 화면 값(R-1.3, PAID-REDESIGN-02 §5) — 저장된 세운 책 한 권(reader-fixtures --mock 결과) + 글 칸 → 화면이 그리는 값. 순수 함수, 서버에서만 부른다(DB · 외부 호출 0).
  * 운 · 세기 · 히트맵 · 좋은 달은 fortune.ts가 엔진 값으로 계산하고, 원국 · 측정 · MBTI · 계산 기준 줄은 책의 결과지(draft.sheet, 코드 표)에서 읽는다.
- * 책의 달 표(draft.facts, timeline.ts 코드 표)는 계산과 맞는지 대조만 한다(factsCheck — 시험이 0건을 본다).
+ * 책의 달 표(draft.facts, timeline.ts 코드 표)는 엔진 관계 값(unit.engine.relations)과 맞는지 대조만 한다(factsCheck — 시험이 0건을 본다).
+ * 운명 카드는 저장된 뽑기(TarotDraw)만 읽는다(MAT-2a — 책 id 해시 씨앗은 뺐다).
  */
-import tarotData from "../../../data/paid/tarot-major.json";
 import { computeFortune, fortuneInputOf, rulesTable, LUCK_OF, AREAS, TEN_GOD_KO, TEN_GOD_LUCK, charKo, type Fortune, type FortuneUnit, type UnitLuck, type NatalPillars, type AreaId, type Level } from "./fortune";
 import { levelOf } from "./fortune";
 import { FACET_IDS, FACET_TEXT, type FacetId } from "../measure/snapshot";
@@ -15,6 +15,7 @@ import { getAnnualPillar } from "../../saju/detections/timeline";
 import type { ChartPosition } from "../../saju/detections/types";
 import type { EarthlyBranch, HeavenlyStem, Pillar, TenGod } from "../../saju/types";
 import { hash32 } from "../../mirror/hash";
+import { shownTarot, type TarotDraw, type TarotShown } from "./tarot";
 import type { AnnualSlots } from "./annualSlots";
 import type { Element } from "./tokens";
 
@@ -24,15 +25,6 @@ export type AnnualBookLike = {
   readonly draft: { readonly title: string; readonly callName: string; readonly sheet: readonly string[]; readonly facts: readonly string[] };
   readonly evidencePacket: { readonly fixture?: { readonly spec?: string; readonly asOf?: string }; readonly generatedAt?: string };
 };
-
-// ---------- 타로(02 §7) ----------
-export type TarotCard = { readonly n: number; readonly roman: string; readonly ko: string; readonly en: string; readonly upright: readonly string[]; readonly reversed: readonly string[] };
-export const TAROT: readonly TarotCard[] = (tarotData as { cards: TarotCard[] }).cards;
-/** 시안: 대기 화면에서 고른 한 장을 씨앗으로 대신한다(R-3에서 고객의 고름으로 바뀐다). 번호 = 씨앗 % 22, 방향 = (씨앗 / 22)의 홀짝. */
-export function tarotOf(bookId: string): { readonly card: TarotCard; readonly reversed: boolean; readonly words: readonly string[] } {
-  const seed = hash32(`${bookId}:tarot`), card = TAROT[seed % TAROT.length], reversed = Math.floor(seed / TAROT.length) % 2 === 1;
-  return { card, reversed, words: reversed ? card.reversed : card.upright };
-}
 
 // ---------- 결과지(코드 표) 읽기 ----------
 const cellsOf = (line: string) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim());
@@ -67,7 +59,8 @@ const summaryCell = (sheet: readonly string[], key: string) => cellsOf(sheet.fin
 
 // ---------- 달 표(코드 표) 대조 ----------
 const FACT_HAP = /천간합|육합|삼합|방합/;
-/** draft.facts 달 표와 계산(십성 · 합 · 충 · 형 건수)이 맞는지. 틀린 줄 목록(빈 목록이면 맞음). 파 · 해 · 원진은 이번 운 계산에 쓰지 않아 대조하지 않는다. */
+const ENGINE_HAP = new Set(["STEM_HAP", "YUKHAP", "SAMHAP", "BANGHAP"]);
+/** draft.facts 달 표와 엔진 값(십성 · 합 · 충 · 형 건수 — unit.engine.relations, 겹침 규칙 전의 엔진 건수)이 맞는지. 틀린 줄 목록(빈 목록이면 맞음). 파 · 해 · 원진은 운 계산에 쓰지 않아 대조하지 않는다. */
 export function factsCheck(facts: readonly string[], f: Fortune): string[] {
   const rows = facts.filter(l => /^\|\s*(\*\*)?\d/.test(l)).map(cellsOf);
   const units = [f.yearUnit, ...f.months], out: string[] = [];
@@ -76,7 +69,7 @@ export function factsCheck(facts: readonly string[], f: Fortune): string[] {
     const u = units[i]; if (!u) return;
     const rel = (c[5] ?? "").split(" · ").map(x => x.trim()).filter(Boolean);
     const cnt = { hap: rel.filter(x => FACT_HAP.test(x)).length, chung: rel.filter(x => /와 충$/.test(x)).length, hyeong: rel.filter(x => /와 형$/.test(x)).length };
-    const mine = { hap: u.signals.filter(s => s.kind === "hap").length, chung: u.signals.filter(s => s.kind === "chung").length, hyeong: u.signals.filter(s => s.kind === "hyeong").length };
+    const rs = u.engine.relations, mine = { hap: rs.filter(r => ENGINE_HAP.has(r.kind)).length, chung: rs.filter(r => r.kind === "CHUNG").length, hyeong: rs.filter(r => r.kind === "HYEONG").length };
     const want = [c[2], TEN_GOD_KO[u.stemGod], TEN_GOD_KO[u.branchGod]], got = [u.ganjiKo, c[3], c[4]];
     if (want[0] !== got[0] || want[1] !== got[1] || want[2] !== got[2]) out.push(`${c[0]}: 표 ${c[2]} ${c[3]} ${c[4]} ≠ 계산 ${u.ganjiKo} ${TEN_GOD_KO[u.stemGod]} ${TEN_GOD_KO[u.branchGod]}`);
     if (cnt.hap !== mine.hap || cnt.chung !== mine.chung || cnt.hyeong !== mine.hyeong) out.push(`${c[0]}: 표 합 ${cnt.hap} · 충 ${cnt.chung} · 형 ${cnt.hyeong} ≠ 계산 ${mine.hap} · ${mine.chung} · ${mine.hyeong}`);
@@ -129,7 +122,7 @@ export type AnnualView = {
   readonly heat: { readonly cols: readonly { readonly id: AreaId; readonly name: string }[]; readonly rows: readonly { readonly key: string; readonly label: string; readonly cells: readonly { readonly n: number; readonly level: Level }[]; readonly best: boolean; readonly rest: boolean }[] };
   readonly areas: readonly (Fortune["areas"][number] & { readonly best: MonthView | null; readonly lines: readonly string[]; readonly bestLines: readonly string[] })[];
   readonly traits: readonly Trait[];
-  readonly tarot: ReturnType<typeof tarotOf>;
+  readonly tarot: TarotShown;
   readonly quarters: readonly { readonly label: string; readonly keys: readonly string[] }[];
   readonly rules: ReturnType<typeof rulesTable>;
   readonly made: { readonly mbti: string | null; readonly friends: string | null; readonly chartLine: string | null; readonly facets: number };
@@ -139,7 +132,7 @@ export type AnnualView = {
 const POS_LABEL: Readonly<Record<ChartPosition, string>> = { hour: "시주", day: "일주 · 나", month: "월주", year: "연주" };
 const kstDate = (iso: string) => `${iso.slice(0, 4)}.${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
 
-export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots): AnnualView {
+export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot: TarotDraw): AnnualView {
   const sheet = book.draft.sheet, natal = natalOf(sheet), spec = book.evidencePacket.fixture?.spec ?? "";
   const year = Number(/:(\d{4})$/.exec(spec)?.[1] ?? /(\d{4})/.exec(book.draft.title)?.[1]);
   const fortune = computeFortune(fortuneInputOf(natal, year)), y = fortune.yearUnit, dm = natal.day.stem;
@@ -177,12 +170,12 @@ export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots): Annua
     best: fortune.best ? byKey.get(fortune.best)! : null, rest: fortune.rest ? byKey.get(fortune.rest)! : null, months,
     heat: { cols: AREAS.map(a => ({ id: a.id, name: a.name })), rows: months.map(m => ({ key: m.key, label: m.label, cells: AREAS.map(a => ({ n: m.areas[a.id], level: levelOf(m.areas[a.id]) })), best: m.isBest, rest: m.isRest })) },
     areas: fortune.areas.map(a => {
-      const inArea = (u: FortuneUnit) => u.signals.filter(s => s.luck && AREAS.find(x => x.id === a.id)!.lucks.includes(s.luck)).map(s => s.text);
+      const inArea = (u: FortuneUnit) => u.signals.filter(s => (s.areas[a.id] ?? 0) > 0).map(s => s.text);
       const best = a.bestMonth ? byKey.get(a.bestMonth)! : null;
       return { ...a, best, lines: inArea(y), bestLines: best ? inArea(best) : [] };
     }),
     traits: traitsOf(rows, y.stemGod, y.branchGod),
-    tarot: tarotOf(book.id), quarters, rules: rulesTable(),
+    tarot: shownTarot(tarot), quarters, rules: rulesTable(),
     made: { mbti: summaryCell(sheet, "MBTI"), friends: summaryCell(sheet, "남이 본 나"), chartLine: sheet.find(l => l.startsWith("> 계산 기준: "))?.slice(2) ?? null, facets: rows.length },
     factsProblems: factsCheck(book.draft.facts, fortune),
   };

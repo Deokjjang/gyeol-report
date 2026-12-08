@@ -20,7 +20,8 @@ import { analyzeChartDetections, analyzeIncoming } from "@/lib/saju/detections/a
 import { getAnnualPillar, getMonthlyPillars } from "@/lib/saju/detections/timeline";
 import { annualFlow } from "@/lib/ziwei/horoscope";
 import { computeFortune, fortuneInputOf, LUCKS } from "@/lib/paid/v2/fortune";
-import { buildAnnualView, TAROT, type AnnualBookLike } from "@/lib/paid/v2/annualView";
+import { buildAnnualView, type AnnualBookLike } from "@/lib/paid/v2/annualView";
+import { TAROT, TAROT_DRAW_VERSION, isTarotDraw, type TarotDraw } from "@/lib/paid/v2/tarot";
 import { annualTexts, type AnnualSlots } from "@/lib/paid/v2/annualSlots";
 import { READING_GUIDE } from "@/lib/paid/v2/guide";
 
@@ -395,7 +396,7 @@ addRow("P1s", "3.3", "명리·기간", "세운 · 월운 십성 묶음 × 상황
   v => { const [g, s] = v.split("@"); return flat([["상황 장면", 1]], () => by(u => u.group === "deep:annual-situation" && u.key === s && u.vid === `periodGroup:${g}`).length); });
 addRow("P2", "3.3", "명리·기간", "관계 9종 × 닿는 원국 자리 4 × 영역 8 → 장면 6", RELK.flatMap(r => ["year", "month", "day", "hour"].map(p => `${r}@${p}`)), ["신년운"], "annual-relation은 자리마다 쓸 거리 · 살필 거리 한 쌍(장면 아님 · 방합 없음) — 장면 0",
   () => per(D8, PERIOD_A, () => 0), () => flat(PERIOD_A, () => 0));
-const PSHIN = ["DOHWASAL", "YEOKMASAL", "HWAGAESAL", "CHEON_EUL_GWIIN", "MUN_CHANG_GWIIN", "HONGYEOMSAL"];
+const PSHIN = ["DOHWASAL", "YEOKMASAL", "HWAGAE", "CHEON_EUL_GWIIN", "MUN_CHANG_GWIIN", "HONGYEOMSAL"];
 addRow("P3", "3.3", "명리·기간", "기간 신살(도화 · 역마 · 화개 · 천을귀인 · 문창 + 홍염) × 영역 8 → 장면 6", PSHIN, ["신년운"], "엔진도 부분(fortune.ts 4종). love-attract의 도화 · 홍염은 타고난 연애 재료라 셈에 넣지 않음",
   () => per(D8, PERIOD_A, () => 0), () => flat(PERIOD_A, () => 0));
 const STAGES = ["長生", "沐浴", "冠帶", "建祿", "帝旺", "衰", "病", "死", "墓", "絶", "胎", "養"];
@@ -484,7 +485,9 @@ for (const b of books) {
 {
   const bookP = ".cache/paid/reader/r13-annual-P1-2027.json", slotP = ".cache/paid/v2/r13-annual-P1-2027-slots.json";
   if (existsSync(join(ROOT, bookP)) && existsSync(join(ROOT, slotP))) {
-    const book = readJson(bookP) as AnnualBookLike, slots = readJson(slotP) as AnnualSlots, view = buildAnnualView(book, slots);
+    const tarotP = ".cache/paid/v2/r13-annual-P1-2027-tarot.json", stored: unknown = existsSync(join(ROOT, tarotP)) ? readJson(tarotP) : null;
+    const draw: TarotDraw = isTarotDraw(stored) ? stored : { version: TAROT_DRAW_VERSION, n: 0, reversed: false, drawnAt: "1970-01-01T00:00:00.000Z", by: "test" };
+    const book = readJson(bookP) as AnnualBookLike, slots = readJson(slotP) as AnnualSlots, view = buildAnnualView(book, slots, draw);
     const slotSet = new Set(annualTexts(slots).map(t => t.text)), luckMean = new Set(LUCKS.map(l => l.mean)), luckName = new Set(LUCKS.map(l => l.name));
     const tarotWords = new Set(TAROT.flatMap(c => [...c.upright, ...c.reversed])), guide = new Set(JSON.stringify(READING_GUIDE).match(/[가-힣][^"\\]{8,}/g) ?? []);
     const facetWords = new Set(FACET_IDS.flatMap(f => [FACET_TEXT[f].name, FACET_TEXT[f].low, FACET_TEXT[f].high]));

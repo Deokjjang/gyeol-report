@@ -198,11 +198,11 @@ export function AnnualV2({ v }: { v: AnnualView }) {
                   <div className={s.areaTop}><b className={s.areaName}>{a.name}</b><Dots l={a.level} /><span className={s.lvl}>{LEVEL_KO[a.level]}</span></div>
                   <div className={s.chips}>
                     {a.lucks.map(l => <LuckChip key={l.id} l={l} />)}
-                    {a.best ? <span className={s.chip} data-k="best">좋은 달 · {a.best.label}({a.best.term}부터){a.best.isRest ? " · 쉬어 갈 달과 같음" : ""}</span> : null}
+                    {a.best ? <span className={s.chip} data-k="best">{a.bestLabel} · {a.best.label}({a.best.term}부터){a.best.isRest ? " · 쉬어 갈 달과 같음" : ""}</span> : null}
                   </div>
                 </div>
                 {t ? <><Lead t={t.lead} /><Text t={t.body} /><Tip t={t.tip} /></> : null}
-                <Why lines={a.lines.length ? a.lines : ["올해 기둥에는 이 영역을 가리키는 신호가 없어요"]} extra={a.best ? <p>좋은 달 {a.best.label}({a.best.term}부터) · {a.bestLines.join(" · ")}</p> : null} />
+                <Why lines={a.lines.length ? a.lines : ["올해 기둥에는 이 영역을 가리키는 신호가 없어요"]} extra={a.best ? <p>{a.bestLabel} {a.best.label}({a.best.term}부터) · {a.bestLines.join(" · ")}</p> : null} />
                 {t ? <Draft sources={[t.source]} /> : null}
               </article>
             );

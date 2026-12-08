@@ -4,7 +4,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AnnualV2 } from "../../../../src/components/paid/v2/AnnualV2";
-import { buildAnnualView, GROUP_FACETS, TAROT, tarotOf, traitsOf, type AnnualBookLike } from "../../../../src/lib/paid/v2/annualView";
+import { buildAnnualView, GROUP_FACETS, traitsOf, type AnnualBookLike } from "../../../../src/lib/paid/v2/annualView";
+import { TAROT, TAROT_DRAW_VERSION, isTarotDraw, shownTarot, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import { annualDraftList, annualTexts, checkAnnualSlots, checkMonthRepeat, checkProphecy, checkRhythm, maskMonth, type AnnualSlots, type BlockKind } from "../../../../src/lib/paid/v2/annualSlots";
 import { DRAFT_WORDS } from "../../../../src/lib/paid/v2/slots";
 import { READING_GUIDE } from "../../../../src/lib/paid/v2/guide";
@@ -66,10 +67,14 @@ describe("운명 카드 = 메이저 아르카나 22장(02 §7)", () => {
     const words = TAROT.flatMap(c => [...c.upright, ...c.reversed]).map(w => ({ path: "tarot", text: w }));
     expect(checkProphecy(words, "유나")).toEqual([]);
   });
-  it("뽑기는 책 id 씨앗으로 결정론 — 유나 2027 = 황제(IV) 정방향", () => {
-    expect(tarotOf("paid-v1-local-r13-annual-P1-2027")).toEqual(tarotOf("paid-v1-local-r13-annual-P1-2027"));
-    const x = tarotOf("paid-v1-local-r13-annual-P1-2027");
-    expect([x.card.ko, x.card.roman, x.card.en, x.reversed]).toEqual(["황제", "IV", "THE EMPEROR", false]);
+  it("화면 값은 저장된 뽑기에서만 나온다(MAT-2a — 책 id 해시 씨앗 없음)", () => {
+    const d: TarotDraw = { version: TAROT_DRAW_VERSION, n: 16, reversed: true, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" };
+    const x = shownTarot(d);
+    expect([x.card.ko, x.card.roman, x.reversed, x.words]).toEqual(["탑", "XVI", true, TAROT[16].reversed]);
+    expect(() => shownTarot({ ...d, n: 22 })).toThrow();
+    expect(isTarotDraw({ ...d, version: "x" })).toBe(false);
+    const view = readFileSync("src/lib/paid/v2/annualView.ts", "utf8");
+    expect(view).not.toMatch(/tarotOf|:tarot`|hash32\(`\$\{book/);
   });
 });
 
@@ -98,7 +103,9 @@ const BOOK = ".cache/paid/reader/r13-annual-P1-2027.json", SLOTS = ".cache/paid/
 describe.skipIf(!existsSync(BOOK) || !existsSync(SLOTS))("그린 신년운(유나 2027, 로컬 .cache)", () => {
   const book = existsSync(BOOK) ? (JSON.parse(readFileSync(BOOK, "utf8")) as AnnualBookLike) : null;
   const slots = existsSync(SLOTS) ? (JSON.parse(readFileSync(SLOTS, "utf8")) as AnnualSlots) : null;
-  const v = book && slots ? buildAnnualView(book, slots) : null;
+  /** 시험은 고정 뽑기를 넣는다(개발 화면은 .cache의 저장된 뽑기 — 아래 시험이 꼴만 본다). */
+  const DRAW: TarotDraw = { version: TAROT_DRAW_VERSION, n: 4, reversed: false, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" };
+  const v = book && slots ? buildAnnualView(book, slots, DRAW) : null;
   const html = v ? renderToStaticMarkup(createElement(AnnualV2, { v })) : "";
   /** 장 n의 HTML 조각: id="chN"부터 다음 장 앞까지. */
   const chapterHtml = (n: number) => { const a = html.indexOf(`id="ch${n}"`), b = html.indexOf(`id="ch${n + 1}"`); return html.slice(a, b < 0 ? undefined : b); };
@@ -149,6 +156,17 @@ describe.skipIf(!existsSync(BOOK) || !existsSync(SLOTS))("그린 신년운(유�
     expect(made).toContain(`${v!.asOf} 기준으로 만들었습니다`);
     expect(made).not.toMatch(/(해요|예요|이에요)[.\s]/);
     expect(v!.rules.signals.length).toBe(15);
+  });
+  it("운명 카드 = 넣은 뽑기 그대로 · 개발 화면의 저장된 뽑기 파일은 꼴이 맞다", () => {
+    expect([v!.tarot.card.ko, v!.tarot.reversed]).toEqual(["황제", false]);
+    const TAROT_FILE = ".cache/paid/v2/r13-annual-P1-2027-tarot.json";
+    if (existsSync(TAROT_FILE)) expect(isTarotDraw(JSON.parse(readFileSync(TAROT_FILE, "utf8")))).toBe(true);
+  });
+  it("세기 말은 은은 · 보통 · 뚜렷, 변화 영역 카드는 「움직임이 큰 달」", () => {
+    const areas = chapterHtml(4).replace(/<[^>]+>/g, " ");
+    expect(areas).not.toMatch(/세기 약|\b약\b/);
+    expect(areas).toMatch(/움직임이 큰 달 · /);
+    expect(html).toMatch(/aria-label="세기 (은은|보통|뚜렷)"/);
   });
   it("달 표 대조 0건 · 6장 성향 = 상상 · 분위기 · 얻기", () => {
     expect(v!.factsProblems).toEqual([]);

@@ -1,26 +1,28 @@
 /**
- * 신년운 「운 계산」 층(R-1.3, PAID-REDESIGN-02 §3.2 · §9). 원국 + 세운 + 월운(엔진 값) → 들어오는 운 · 영역 세기 · 달 × 영역 히트맵 · 가장 좋은 달 · 쉬어 갈 달.
- * 결정론 · 순수 함수 · 호출 0. 엔진 계산은 바꾸지 않고 그대로 부른다:
+ * 신년운 「운 계산」 층(R-1.3 → MAT-2a, PAID-REDESIGN-02 §3.2 · §9 · MATERIALS-02 §3-1). 원국 + 세운 + 월운(엔진 값) → 들어오는 운 · 영역 세기 · 달 × 영역 히트맵 · 가장 좋은 달 · 쉬어 갈 달.
+ * 결정론 · 순수 함수 · 호출 0. 엔진 계산은 바꾸지 않고 그대로 부른다(MAT-2a 기초 공사 원칙 — 새 값은 이 v2 층에서만 계산):
  *  - 십성: saju/tenGods getTenGod(일간, 천간) · 지지는 본기(saju/constants HIDDEN_STEMS의 MAIN)
  *  - 원국과의 관계: saju/detections/relations detectRelations — analyzeIncoming과 같은 식(유입 기둥이 구성원인 관계만)
- *  - 신살: saju/shinsalConstants shinsalRulesFor(SAJU_CALENDAR_VERSION)의 표를 유입 지지에 그대로 댄다(도화 · 역마 = 연지 기준, 천을귀인 · 홍염 = 일간 기준 — 엔진 표 그대로)
+ *  - 신살: saju/shinsalConstants shinsalRulesFor(SAJU_CALENDAR_VERSION)의 표를 유입 지지에 그대로 댄다(도화 · 역마 · 화개 = 연지 기준, 천을귀인 · 홍염 · 문창 = 일간 기준 — 엔진 표 그대로)
+ *  - 12운성: saju/detections/twelveStages getTwelveStage(일간, 유입 지지) — 엔진 학파 그대로(화토동법)
  *  - 세운 · 월운: saju/detections/timeline getAnnualPillar · getMonthlyPillars(입춘 · 절입 시각), 절기 이름 report-knowledge/annualMonthJie
- * 규칙표(LUCKS · RELATION_LUCK · SHINSAL_LUCK · AREAS · GOOD · REST · levelOf)는 이 파일 한 곳에만 두고, 책의 「만든 방법」이 rulesTable()로 같은 표를 보인다.
- * 이번에 쓰지 않는 것(R-1.3 명령): 신강 · 신약 · 용신. 합 = 좋음 · 충 = 나쁨으로 매기지 않는다 — 세기는 「그 운을 가리키는 신호 수」일 뿐 좋고 나쁨이 아니다.
- * 인연 신호는 재성 · 관성 둘 다다(전통은 성별로 나누지만 여기서는 성별로 가르지 않는다 — 02 §3.2).
+ * 규칙표(LUCKS · POINTS · TEN_GOD_AREAS · SEAT_AREAS · SHINSAL_* · STAGE_* · GOOD · REST_*)는 이 파일 한 곳에만 두고, 책의 「만든 방법」이 rulesTable()로 같은 표를 보인다.
+ * 쓰지 않는 것: 신강 · 신약 · 용신 · 성별. 합 = 좋음 · 충 = 나쁨으로 매기지 않는다 — 세기는 「그 운을 가리키는 신호의 점수」일 뿐 좋고 나쁨이 아니다.
+ * 사랑·인연은 일지 합 · 충 · 형, 일간 천간합, 도화 · 홍염만 센다. 재성 · 관성은 돈 · 일에만 센다(MAT-2a — R-1.3 검토 결정).
  */
 import { getTenGod } from "../../saju/tenGods";
 import { HIDDEN_STEMS } from "../../saju/constants";
 import { detectRelations } from "../../saju/detections/relations";
+import { getTwelveStage } from "../../saju/detections/twelveStages";
 import { getAnnualPillar, getMonthlyPillars } from "../../saju/detections/timeline";
 import { getAnnualJieBoundaries } from "../../report-knowledge/annualMonthJie";
 import { shinsalRulesFor } from "../../saju/shinsalConstants";
 import { SAJU_CALENDAR_VERSION } from "../../saju/calendarVersion";
-import type { ChartPosition, PositionedPillar, RelationHit, RelationKind, TemporalPosition } from "../../saju/detections/types";
+import type { AnyPosition, ChartPosition, PositionedPillar, RelationHit, RelationKind, TemporalPosition, TwelveStage } from "../../saju/detections/types";
 import type { EarthlyBranch, HeavenlyStem, Pillar, TenGod } from "../../saju/types";
 import type { ShinsalCode } from "../../saju/shinsalTypes";
 
-// ---------- 규칙표 1: 운 이름(02 §3.2 표 그대로, 그 차례) ----------
+// ---------- 규칙표 1: 운 이름(02 §3.2 표 그대로, 그 차례. 화개 · 문창은 MAT-2a 덕짱 답으로 있는 운에 붙임) ----------
 export type LuckId = "talent" | "challenge" | "steadyMoney" | "chanceMoney" | "rank" | "pressure" | "study" | "intuition" | "peer" | "rival" | "change" | "bond" | "charm" | "move" | "helper";
 export const LUCKS: readonly { readonly id: LuckId; readonly basis: string; readonly name: string; readonly mean: string }[] = [
   { id: "talent", basis: "식신", name: "재능·표현운", mean: "만들고 보여 줄수록 반응이 오는 운" },
@@ -29,8 +31,8 @@ export const LUCKS: readonly { readonly id: LuckId; readonly basis: string; read
   { id: "chanceMoney", basis: "편재", name: "기회 재물운", mean: "움직이면서 생기는 돈 · 부수입 · 새 일" },
   { id: "rank", basis: "정관", name: "자리·명예운", mean: "인정 · 자리 · 합격과 가까운 운" },
   { id: "pressure", basis: "편관", name: "큰일·압박운", mean: "책임과 압박이 커지지만, 버티면 자라는 운" },
-  { id: "study", basis: "정인", name: "공부·도움운", mean: "배움 · 자격 · 문서 · 윗사람의 도움" },
-  { id: "intuition", basis: "편인", name: "직감·전환운", mean: "새 분야 · 혼자 깊이 파기" },
+  { id: "study", basis: "정인 · 문창", name: "공부·도움운", mean: "배움 · 자격 · 문서 · 윗사람의 도움" },
+  { id: "intuition", basis: "편인 · 화개", name: "직감·전환운", mean: "새 분야 · 혼자 깊이 파기" },
   { id: "peer", basis: "비견", name: "독립·동료운", mean: "내 힘으로 서는 운, 동료와 나란히" },
   { id: "rival", basis: "겁재", name: "경쟁·지출운", mean: "사람이 몰리고 돈이 나가기 쉬움" },
   { id: "change", basis: "충", name: "변화·이동운", mean: "자리를 옮기거나 묵은 것을 비우는 일" },
@@ -43,46 +45,63 @@ export const LUCK_OF: Readonly<Record<LuckId, (typeof LUCKS)[number]>> = Object.
 export const TEN_GOD_LUCK: Readonly<Record<TenGod, LuckId>> = { 食神: "talent", 傷官: "challenge", 正財: "steadyMoney", 偏財: "chanceMoney", 正官: "rank", 偏官: "pressure", 正印: "study", 偏印: "intuition", 比肩: "peer", 劫財: "rival" };
 export const TEN_GOD_KO: Readonly<Record<TenGod, string>> = { 比肩: "비견", 劫財: "겁재", 食神: "식신", 傷官: "상관", 偏財: "편재", 正財: "정재", 偏官: "편관", 正官: "정관", 偏印: "편인", 正印: "정인" };
 
-// ---------- 규칙표 2: 신호(R-1.3 기본안) ----------
-/** 신호 종류: 천간 십성 · 지지 본기 십성 · 원국과의 합 · 충 · 형 · 신살. 파 · 해 · 원진 · 천간충은 기본안에 없어 세지 않는다(보고서 후보 표). */
-export type SignalKind = "stem" | "branch" | "hap" | "chung" | "hyeong" | "shinsal";
-const KIND_ORDER: Readonly<Record<SignalKind, number>> = { stem: 0, branch: 1, hap: 2, chung: 3, hyeong: 4, shinsal: 5 };
+// ---------- 규칙표 2: 신호와 무게(MAT-2a) ----------
+/** 신호 종류: 천간 십성 · 지지 본기 십성 · 원국과의 합 · 충 · 형 · 신살 · 12운성. 파 · 해 · 원진 · 천간충은 세지 않는다(학파 표 — 엔진 값은 engine.relations에 싣는다). */
+export type SignalKind = "stem" | "branch" | "hap" | "chung" | "hyeong" | "shinsal" | "stage";
+/** 무게: 기간 천간 · 지지 본기 십성 2점, 합 · 충 · 형 · 신살 · 12운성 1점. */
+export const POINTS: Readonly<Record<SignalKind, number>> = { stem: 2, branch: 2, hap: 1, chung: 1, hyeong: 1, shinsal: 1, stage: 1 };
+const KIND_ORDER: Readonly<Record<SignalKind, number>> = { stem: 0, branch: 1, hap: 2, chung: 3, hyeong: 4, shinsal: 5, stage: 6 };
 /** 관계 → 신호 종류(엔진 관계 이름). 합 = 천간합 · 육합 · 삼합(반합 포함 — 엔진 학파 기본값) · 방합. 형 = 삼형(두 글자 partial 포함) · 상형 · 자형. */
 export const RELATION_SIGNAL: Partial<Record<RelationKind, "hap" | "chung" | "hyeong">> = { STEM_HAP: "hap", YUKHAP: "hap", SAMHAP: "hap", BANGHAP: "hap", CHUNG: "chung", HYEONG: "hyeong" };
-/** 관계 신호 → 운. 형은 02 §3.2 운 이름표에 없어 운 이름을 주지 않는다 — 쉬어 갈 신호로만 센다(보고서 후보 표: 「형 → 변화·이동운」). */
+/** 관계 신호 → 운. 형은 02 §3.2 운 이름표에 없어 운 이름을 주지 않는다 — 영역과 쉬어 갈 신호로만 센다(학파 표 ①). */
 export const RELATION_LUCK: Readonly<Record<"hap" | "chung" | "hyeong", LuckId | null>> = { hap: "bond", chung: "change", hyeong: null };
-/** 신살 → 운(02 §3.2가 이름을 댄 넷만. 「등」으로 넓힐 후보는 보고서 표). 표는 엔진 것을 그대로 쓴다. */
-export const SHINSAL_LUCK: Readonly<Partial<Record<ShinsalCode, LuckId>>> = { DOHWASAL: "charm", HONGYEOMSAL: "charm", YEOKMASAL: "move", CHEON_EUL_GWIIN: "helper" };
-const SHINSAL_KO: Readonly<Partial<Record<ShinsalCode, string>>> = { DOHWASAL: "도화", HONGYEOMSAL: "홍염", YEOKMASAL: "역마", CHEON_EUL_GWIIN: "천을귀인" };
+/** 기간 신살 6종(MATERIALS-02 §1 P3) → 운. 표는 엔진 것을 그대로 쓴다. */
+export const PERIOD_SHINSAL: readonly ShinsalCode[] = ["DOHWASAL", "YEOKMASAL", "HWAGAE", "CHEON_EUL_GWIIN", "MUN_CHANG_GWIIN", "HONGYEOMSAL"];
+export const SHINSAL_LUCK: Readonly<Partial<Record<ShinsalCode, LuckId>>> = { DOHWASAL: "charm", HONGYEOMSAL: "charm", YEOKMASAL: "move", CHEON_EUL_GWIIN: "helper", HWAGAE: "intuition", MUN_CHANG_GWIIN: "study" };
+export const SHINSAL_KO: Readonly<Partial<Record<ShinsalCode, string>>> = { DOHWASAL: "도화", HONGYEOMSAL: "홍염", YEOKMASAL: "역마", CHEON_EUL_GWIIN: "천을귀인", HWAGAE: "화개", MUN_CHANG_GWIIN: "문창" };
+/** 12운성(세운 · 월운 지지, 일간 기준): 장생 · 관대 · 건록 · 제왕 = 컨디션 +1, 병 · 사 · 묘 · 절 = 쉬어 갈 신호 +1, 나머지는 세지 않는다. */
+export const STAGE_CONDITION: readonly TwelveStage[] = ["長生", "冠帶", "建祿", "帝旺"];
+export const STAGE_REST: readonly TwelveStage[] = ["病", "死", "墓", "絶"];
+export const STAGE_KO: Readonly<Record<TwelveStage, string>> = { 長生: "장생", 沐浴: "목욕", 冠帶: "관대", 建祿: "건록", 帝旺: "제왕", 衰: "쇠", 病: "병", 死: "사", 墓: "묘", 絶: "절", 胎: "태", 養: "양" };
 
-/** 세기 3단계(02 §3.2): 신호 1개 = 약 · 2개 = 보통 · 3개 이상 = 강. 0 = 신호 없음. 점수 숫자는 보이지 않는다. */
+/** 세기 3단계(MAT-2a): 1점 = 은은 · 2~3점 = 보통 · 4점 이상 = 뚜렷. 0 = 신호 없음. 점수 숫자는 보이지 않는다. 「약」이라는 말은 쓰지 않는다. */
 export type Level = 0 | 1 | 2 | 3;
-export const levelOf = (n: number): Level => (n <= 0 ? 0 : n === 1 ? 1 : n === 2 ? 2 : 3);
-export const LEVEL_KO: Readonly<Record<Level, string>> = { 0: "없음", 1: "약", 2: "보통", 3: "강" };
+export const levelOf = (pts: number): Level => (pts <= 0 ? 0 : pts === 1 ? 1 : pts <= 3 ? 2 : 3);
+export const LEVEL_KO: Readonly<Record<Level, string>> = { 0: "없음", 1: "은은", 2: "보통", 3: "뚜렷" };
 export const dotsOf = (l: Level): string => "●".repeat(l) + "○".repeat(3 - l);
 
 // ---------- 규칙표 3: 영역 6개 ----------
 export type AreaId = "work" | "money" | "love" | "people" | "condition" | "change";
-/**
- * 영역마다 그 영역을 가리키는 운(R-1.3에서 정함 — 보고서 「정할 것」). 한 신호가 여러 영역을 가리킬 수 있다.
- *  - 돈: 들어오는 돈의 신호(재성 — 안정 · 기회 재물운)만. 경쟁·지출운(겁재)은 「나가는 돈」이라 돈 칸을 진하게 하지 않고 사람·관계와 쉬어 갈 신호로 센다
- *    (넣으면 겁재 달이 돈의 「좋은 달」로 뽑힌다 — 유나 2027 4월).
- *  - 사랑·인연: 인연 신호 = 재성 · 관성 둘 다(성별로 가르지 않음) + 인기·매력운 + 인연·계약운.
- *  - 컨디션: 받쳐 주는 신호 — 재능·표현운(식신: 먹고 쉬는 여유) · 공부·도움운(정인: 돌봄) · 귀인운(도움). 부담 신호(충 · 형 · 경쟁·지출 · 압박)는 쉬어 갈 달이 맡는다.
- */
-export const AREAS: readonly { readonly id: AreaId; readonly name: string; readonly lucks: readonly LuckId[] }[] = [
-  { id: "work", name: "일·학업", lucks: ["talent", "challenge", "rank", "pressure", "study", "intuition"] },
-  { id: "money", name: "돈", lucks: ["steadyMoney", "chanceMoney"] },
-  { id: "love", name: "사랑·인연", lucks: ["steadyMoney", "chanceMoney", "rank", "pressure", "charm", "bond"] },
-  { id: "people", name: "사람·관계", lucks: ["peer", "rival", "helper", "bond"] },
-  { id: "condition", name: "컨디션", lucks: ["talent", "study", "helper"] },
-  { id: "change", name: "변화", lucks: ["change", "move", "intuition"] },
+/** best = 영역의 「좋은 달」 이름. 변화는 좋고 나쁨이 아니라 움직임의 크기라 「움직임이 큰 달」. */
+export const AREAS: readonly { readonly id: AreaId; readonly name: string; readonly best: string }[] = [
+  { id: "work", name: "일·학업", best: "좋은 달" },
+  { id: "money", name: "돈", best: "좋은 달" },
+  { id: "love", name: "사랑·인연", best: "좋은 달" },
+  { id: "people", name: "사람·관계", best: "좋은 달" },
+  { id: "condition", name: "컨디션", best: "좋은 달" },
+  { id: "change", name: "변화", best: "움직임이 큰 달" },
 ];
+const AREA_ORDER: readonly AreaId[] = AREAS.map(a => a.id);
+/** 십성 → 영역(신호 하나가 그 영역마다 2점). 돈은 들어오는 돈(재성)만 — 겁재는 「나가는 돈」이라 사람·관계(학파 표 ⑧). 재성 · 관성은 사랑·인연에 세지 않는다. */
+export const TEN_GOD_AREAS: Readonly<Record<TenGod, readonly AreaId[]>> = {
+  食神: ["work", "condition"], 傷官: ["work"], 正財: ["money"], 偏財: ["money"], 正官: ["work"], 偏官: ["work"],
+  正印: ["work", "condition"], 偏印: ["work", "change"], 比肩: ["people"], 劫財: ["people"],
+};
+/** 관계가 닿는 원국 자리 → 영역(MATERIALS-02 §1.2 · R-1.3 검토 결정): 연주 = 사람·관계, 월주 = 일·학업, 일지 = 사랑·인연 + 변화, 시주 = 변화, 일간 천간합 = 사랑·인연. */
+export const SEAT_AREAS: Readonly<Record<"stem" | "branch", Readonly<Record<ChartPosition, readonly AreaId[]>>>> = {
+  branch: { year: ["people"], month: ["work"], day: ["love", "change"], hour: ["change"] },
+  stem: { year: ["people"], month: ["work"], day: ["love"], hour: ["change"] },
+};
+/** 기간 신살 → 닿는 영역 2(MAT-2a 덕짱 답). 사랑·인연은 도화 · 홍염만. */
+export const SHINSAL_AREAS: Readonly<Partial<Record<ShinsalCode, readonly [AreaId, AreaId]>>> = {
+  DOHWASAL: ["love", "people"], HONGYEOMSAL: ["love", "people"], YEOKMASAL: ["change", "work"],
+  HWAGAE: ["work", "condition"], CHEON_EUL_GWIIN: ["people", "work"], MUN_CHANG_GWIIN: ["work", "people"],
+};
 
-// ---------- 규칙표 4: 좋은 달 · 쉬어 갈 달(R-1.3 기본안) ----------
-/** 좋은 달 = 재능·표현 · 재물(안정 · 기회) · 자리·명예 · 공부·도움 · 귀인 신호가 가장 많은 달. */
+// ---------- 규칙표 4: 좋은 달 · 쉬어 갈 달 ----------
+/** 좋은 달 = 재능·표현 · 재물(안정 · 기회) · 자리·명예 · 공부·도움 · 귀인 신호의 점수가 가장 큰 달. */
 export const GOOD: readonly LuckId[] = ["talent", "steadyMoney", "chanceMoney", "rank", "study", "helper"];
-/** 쉬어 갈 달 = 충 · 형 · 경쟁·지출 · 압박 신호가 가장 많은 달. */
+/** 쉬어 갈 달 = 충 · 형 · 경쟁·지출 · 압박 · 12운성 병 · 사 · 묘 · 절 신호의 점수가 가장 큰 달. */
 export const REST_KINDS: readonly SignalKind[] = ["chung", "hyeong"];
 export const REST_LUCKS: readonly LuckId[] = ["rival", "pressure"];
 
@@ -91,17 +110,28 @@ export type NatalPillars = { readonly year: Pillar; readonly month: Pillar; read
 export type FortuneUnitInput = { readonly pillar: Pillar; readonly startKst: string; readonly endKst: string; readonly term: string };
 export type FortuneInput = { readonly natal: NatalPillars; readonly year: number; readonly annual: FortuneUnitInput; readonly months: readonly FortuneUnitInput[] };
 
-/** at = 이 신호가 닿는 원국 자리(관계 신호만 — 3장 「원국 × 2027」 그림이 쓴다). */
-export type Signal = { readonly kind: SignalKind; readonly luck: LuckId | null; readonly text: string; readonly rest: boolean; readonly good: boolean; readonly at: readonly ChartPosition[] };
+/** pts = 무게, at = 이 신호가 닿는 원국 자리(관계 신호만 — 3장 「원국 × 2027」 그림이 쓴다), areas = 영역별 점수(관계는 닿는 자리마다 더한다). */
+export type Signal = {
+  readonly kind: SignalKind; readonly luck: LuckId | null; readonly pts: number; readonly text: string;
+  readonly rest: boolean; readonly good: boolean; readonly at: readonly ChartPosition[]; readonly areas: Readonly<Partial<Record<AreaId, number>>>;
+};
+/** n = 점수(무게 합). */
 export type UnitLuck = { readonly id: LuckId; readonly name: string; readonly n: number; readonly level: Level; readonly lines: readonly string[] };
+/** 엔진 값 보강(MAT-2a 2) — 점수에 쓰든 안 쓰든 그 단위에 걸린 엔진 값 전부: 12운성 · 기간 신살 6종 · 원국에 닿는 관계(파 · 해 · 원진 · 천간충 포함)와 닿는 자리. */
+export type UnitEngine = {
+  readonly twelveStage: TwelveStage;
+  readonly shinsal: readonly { readonly code: ShinsalCode; readonly ko: string; readonly basis: string }[];
+  readonly relations: readonly { readonly kind: RelationKind; readonly key: string; readonly name: string; readonly at: readonly ChartPosition[]; readonly chars: string }[];
+};
 export type FortuneUnit = {
   readonly key: string; readonly label: string; readonly calYear: number; readonly calMonth: number;
   readonly pillar: Pillar; readonly ganji: string; readonly ganjiKo: string; readonly startKst: string; readonly endKst: string; readonly term: string;
   readonly stemGod: TenGod; readonly branchGod: TenGod;
   readonly signals: readonly Signal[]; readonly lucks: readonly UnitLuck[];
   readonly areas: Readonly<Record<AreaId, number>>; readonly good: number; readonly rest: number;
+  readonly engine: UnitEngine;
 };
-export type AreaResult = { readonly id: AreaId; readonly name: string; readonly n: number; readonly level: Level; readonly lucks: readonly UnitLuck[]; readonly bestMonth: string | null };
+export type AreaResult = { readonly id: AreaId; readonly name: string; readonly n: number; readonly level: Level; readonly lucks: readonly UnitLuck[]; readonly bestMonth: string | null; readonly bestLabel: string };
 export type Fortune = {
   readonly year: number; readonly yearUnit: FortuneUnit; readonly lucks: readonly UnitLuck[]; readonly areas: readonly AreaResult[];
   readonly months: readonly FortuneUnit[]; readonly best: string | null; readonly rest: string | null;
@@ -114,67 +144,115 @@ export const ganjiKo = (p: Pillar): string => `${charKo(p.stem)}${charKo(p.branc
 const hk = (c: string) => `${charKo(c)}(${c})`;
 const POS_STEM: Readonly<Record<ChartPosition, string>> = { year: "연간", month: "월간", day: "일간", hour: "시간" };
 const POS_BRANCH: Readonly<Record<ChartPosition, string>> = { year: "연지", month: "월지", day: "일지", hour: "시지" };
-const REL_KO: Readonly<Partial<Record<RelationKind, string>>> = { STEM_HAP: "천간합", YUKHAP: "육합", SAMHAP: "삼합", BANGHAP: "방합", CHUNG: "충", HYEONG: "형" };
+const POS_ORDER: readonly ChartPosition[] = ["year", "month", "day", "hour"];
+const COUNT_KO = ["", "한", "두", "세", "네"];
+const REL_KO: Readonly<Record<RelationKind, string>> = { STEM_HAP: "천간합", STEM_CHUNG: "천간충", YUKHAP: "육합", SAMHAP: "삼합", BANGHAP: "방합", CHUNG: "충", HYEONG: "형", PA: "파", HAE: "해", WONJIN: "원진" };
 const mainStem = (b: EarthlyBranch) => HIDDEN_STEMS[b].find(h => h.kind === "MAIN")!.stem as HeavenlyStem;
 const natalEntries = (n: NatalPillars): PositionedPillar[] => [
   { position: "year", pillar: n.year }, { position: "month", pillar: n.month }, { position: "day", pillar: n.day }, ...(n.hour ? [{ position: "hour" as const, pillar: n.hour }] : []),
 ];
+const isChart = (p: AnyPosition): p is ChartPosition => (POS_ORDER as readonly string[]).includes(p);
 
-/** 관계 한 건의 근거 줄: 「미(未) ↔ 일지 축(丑) · 충」, 반합 「미(未) ↔ 연지 묘(卯) · 삼합 반쪽(해묘미)」. */
-function relationText(r: RelationHit, pos: TemporalPosition): string {
-  const inc = r.members.find(m => m.position === pos)!, others = r.members.filter(m => m.position !== pos);
-  const isStem = r.kind === "STEM_HAP";
-  const where = others.map(m => `${(isStem ? POS_STEM : POS_BRANCH)[m.position as ChartPosition]} ${hk(m.char)}`).join(" · ");
+/** 관계 이름: 「충」 · 「삼합 반쪽(해묘미)」 · 「형(축술미)」 · 「방합(인묘진)」. */
+function relName(r: RelationHit): string {
   const keyKo = [...r.key].map(charKo).join("");
-  const name = r.kind === "SAMHAP" && r.completeness === "half" ? `삼합 반쪽(${keyKo})` : r.kind === "HYEONG" ? `형(${keyKo})` : r.kind === "SAMHAP" || r.kind === "BANGHAP" ? `${REL_KO[r.kind]}(${keyKo})` : REL_KO[r.kind] ?? r.kind;
-  return `${hk(inc.char)} ↔ ${where} · ${name}`;
+  return r.kind === "SAMHAP" && r.completeness === "half" ? `삼합 반쪽(${keyKo})` : r.kind === "HYEONG" ? `형(${keyKo})` : r.kind === "SAMHAP" || r.kind === "BANGHAP" ? `${REL_KO[r.kind]}(${keyKo})` : REL_KO[r.kind];
+}
+const othersOf = (r: RelationHit, pos: TemporalPosition) => r.members.filter(m => m.position !== pos && isChart(m.position)) as readonly { readonly position: ChartPosition; readonly char: string }[];
+
+/** 유입 기둥이 구성원인 엔진 관계 전부(MAT-2a 엔진 값 — 파 · 해 · 원진 · 천간충 포함). */
+function incomingRelations(n: NatalPillars, pos: TemporalPosition, p: Pillar): RelationHit[] {
+  return detectRelations([...natalEntries(n), { position: pos, pillar: p }]).filter(r => r.members.some(m => m.position === pos));
 }
 
-/** 유입 지지 하나에 엔진 신살 표(도화 · 홍염 · 역마 · 천을귀인)를 댄다. 기준 글자(연지 · 일간)는 엔진 규칙 종류 그대로. */
-function shinsalSignals(n: NatalPillars, branch: EarthlyBranch): Signal[] {
-  const out: Signal[] = [];
+/**
+ * 관계 신호(겹침 규칙, MAT-2a): 원국의 같은 글자에 같은 관계가 여러 자리로 닿으면 신호 하나 — 운 세기는 한 번만 센다.
+ * 영역은 닿는 자리마다 더하고, 근거 줄에는 「두 자리」로 적는다. 예 「미(未) ↔ 연지 · 월지 묘(卯) 두 자리 · 삼합 반쪽(해묘미)」.
+ */
+function relationSignals(rels: readonly RelationHit[], pos: TemporalPosition): Signal[] {
+  const groups = new Map<string, RelationHit[]>();
+  for (const r of rels) {
+    if (!RELATION_SIGNAL[r.kind]) continue;
+    const k = `${r.kind}|${relName(r)}|${othersOf(r, pos).map(m => m.char).sort().join("")}`;
+    groups.set(k, [...(groups.get(k) ?? []), r]);
+  }
+  return [...groups.values()].map(hs => {
+    const r0 = hs[0], kind = RELATION_SIGNAL[r0.kind]!, isStem = r0.kind === "STEM_HAP";
+    const inc = r0.members.find(m => m.position === pos)!;
+    const at = POS_ORDER.filter(p => hs.some(h => othersOf(h, pos).some(m => m.position === p)));
+    // 글자마다 닿는 자리를 모은다: 「연지 · 월지 묘(卯) 두 자리 · 시지 진(辰)」.
+    const seats = new Map<string, ChartPosition[]>();
+    for (const p of at) for (const m of hs.flatMap(h => othersOf(h, pos)).filter(m => m.position === p)) if (!seats.get(m.char)?.includes(p)) seats.set(m.char, [...(seats.get(m.char) ?? []), p]);
+    const where = [...seats.entries()].map(([c, ps]) => `${ps.map(p => (isStem ? POS_STEM : POS_BRANCH)[p]).join(" · ")} ${hk(c)}${ps.length > 1 ? ` ${COUNT_KO[ps.length] ?? ps.length} 자리` : ""}`).join(" · ");
+    const areas: Partial<Record<AreaId, number>> = {};
+    for (const p of at) for (const a of SEAT_AREAS[isStem ? "stem" : "branch"][p]) areas[a] = (areas[a] ?? 0) + POINTS[kind];
+    const luck = RELATION_LUCK[kind];
+    return { kind, luck, pts: POINTS[kind], text: `${hk(inc.char)} ↔ ${where} · ${relName(r0)}`, rest: REST_KINDS.includes(kind) || (!!luck && REST_LUCKS.includes(luck)), good: !!luck && GOOD.includes(luck), at, areas };
+  });
+}
+
+/** 유입 지지 하나에 엔진 신살 표(기간 신살 6종)를 댄다. 기준 글자(연지 · 일간)는 엔진 규칙 종류 그대로. */
+function periodShinsal(n: NatalPillars, branch: EarthlyBranch): { readonly code: ShinsalCode; readonly ko: string; readonly basis: string }[] {
+  const out: { code: ShinsalCode; ko: string; basis: string }[] = [];
   for (const rule of shinsalRulesFor(SAJU_CALENDAR_VERSION)) {
-    const luck = SHINSAL_LUCK[rule.code];
-    if (!luck) continue;
+    if (!PERIOD_SHINSAL.includes(rule.code)) continue;
     const src = rule.source;
-    let ref: string | null = null;
-    if (src.kind === "YEAR_BRANCH_TO_BRANCH" && src.table[n.year.branch]?.includes(branch)) ref = `연지 ${hk(n.year.branch)} 기준`;
-    else if (src.kind === "DAY_STEM_TO_BRANCH" && src.table[n.day.stem]?.includes(branch)) ref = `일간 ${hk(n.day.stem)} 기준`;
-    if (ref) out.push({ kind: "shinsal", luck, text: `${hk(branch)} · ${SHINSAL_KO[rule.code]}(${ref})`, rest: false, good: GOOD.includes(luck), at: [] });
+    if (src.kind === "YEAR_BRANCH_TO_BRANCH" && src.table[n.year.branch]?.includes(branch)) out.push({ code: rule.code, ko: SHINSAL_KO[rule.code]!, basis: `연지 ${hk(n.year.branch)} 기준` });
+    else if (src.kind === "DAY_STEM_TO_BRANCH" && src.table[n.day.stem]?.includes(branch)) out.push({ code: rule.code, ko: SHINSAL_KO[rule.code]!, basis: `일간 ${hk(n.day.stem)} 기준` });
   }
   return out;
 }
 
-const signal = (kind: SignalKind, luck: LuckId | null, text: string, at: readonly ChartPosition[] = []): Signal => ({ kind, luck, text, rest: REST_KINDS.includes(kind) || (!!luck && REST_LUCKS.includes(luck)), good: !!luck && GOOD.includes(luck), at });
+const tenGodSignal = (kind: "stem" | "branch", tg: TenGod, text: string): Signal => {
+  const luck = TEN_GOD_LUCK[tg], pts = POINTS[kind];
+  return { kind, luck, pts, text, rest: REST_LUCKS.includes(luck), good: GOOD.includes(luck), at: [], areas: Object.fromEntries(TEN_GOD_AREAS[tg].map(a => [a, pts])) };
+};
 
-/** 기둥 하나(세운 · 월운)의 신호: 천간 십성 · 지지 본기 십성 · 원국과의 합 · 충 · 형(한 건 = 신호 하나, 같은 글자가 두 자리면 두 건 — 엔진이 내는 그대로) · 신살. */
+/** 단위 하나(세운 · 월운)의 엔진 값: 12운성 · 기간 신살 6종 · 원국에 닿는 관계 전부. */
+export function engineOf(n: NatalPillars, pos: TemporalPosition, p: Pillar): UnitEngine {
+  return {
+    twelveStage: getTwelveStage(n.day.stem, p.branch),
+    shinsal: periodShinsal(n, p.branch),
+    relations: incomingRelations(n, pos, p).map(r => {
+      const os = othersOf(r, pos);
+      return { kind: r.kind, key: r.key, name: relName(r), at: POS_ORDER.filter(x => os.some(m => m.position === x)), chars: os.map(m => m.char).join("") };
+    }),
+  };
+}
+
+/** 기둥 하나(세운 · 월운)의 신호: 천간 십성 · 지지 본기 십성 · 원국과의 합 · 충 · 형(겹침 규칙) · 기간 신살 · 12운성(센 넷 · 쉴 넷만). */
 export function signalsOf(n: NatalPillars, pos: TemporalPosition, p: Pillar): Signal[] {
   const dm = n.day.stem, sg = getTenGod(dm, p.stem), bm = mainStem(p.branch), bg = getTenGod(dm, bm);
   const out: Signal[] = [
-    signal("stem", TEN_GOD_LUCK[sg], `천간 ${hk(p.stem)} · ${TEN_GOD_KO[sg]}`),
-    signal("branch", TEN_GOD_LUCK[bg], `지지 ${hk(p.branch)} 본기 ${hk(bm)} · ${TEN_GOD_KO[bg]}`),
+    tenGodSignal("stem", sg, `천간 ${hk(p.stem)} · ${TEN_GOD_KO[sg]}`),
+    tenGodSignal("branch", bg, `지지 ${hk(p.branch)} 본기 ${hk(bm)} · ${TEN_GOD_KO[bg]}`),
+    ...relationSignals(incomingRelations(n, pos, p), pos),
   ];
-  const rels = detectRelations([...natalEntries(n), { position: pos, pillar: p }]).filter(r => r.members.some(m => m.position === pos));
-  for (const r of rels) {
-    const kind = RELATION_SIGNAL[r.kind];
-    if (kind) out.push(signal(kind, RELATION_LUCK[kind], relationText(r, pos), r.members.filter(m => m.position !== pos).map(m => m.position as ChartPosition)));
+  for (const s of periodShinsal(n, p.branch)) {
+    const luck = SHINSAL_LUCK[s.code]!, pts = POINTS.shinsal;
+    out.push({ kind: "shinsal", luck, pts, text: `${hk(p.branch)} · ${s.ko}(${s.basis})`, rest: false, good: GOOD.includes(luck), at: [], areas: Object.fromEntries(SHINSAL_AREAS[s.code]!.map(a => [a, pts])) });
   }
-  out.push(...shinsalSignals(n, p.branch));
+  const st = getTwelveStage(dm, p.branch);
+  if (STAGE_CONDITION.includes(st) || STAGE_REST.includes(st)) {
+    const cond = STAGE_CONDITION.includes(st);
+    out.push({ kind: "stage", luck: null, pts: POINTS.stage, text: `지지 ${hk(p.branch)} · 12운성 ${STAGE_KO[st]}(일간 ${hk(dm)} 기준)`, rest: !cond, good: false, at: [], areas: cond ? { condition: POINTS.stage } : {} });
+  }
   return out;
 }
 
-/** 신호 → 운 목록(세기 큰 순 → 먼저 드러난 신호 종류 순(천간 · 지지 · 관계 · 신살) → 운 이름표 순). */
+/** 신호 → 운 목록(점수 큰 순 → 먼저 드러난 신호 종류 순(천간 · 지지 · 관계 · 신살) → 운 이름표 순). */
 export function lucksOf(signals: readonly Signal[]): UnitLuck[] {
   const by = new Map<LuckId, Signal[]>();
   for (const s of signals) if (s.luck) by.set(s.luck, [...(by.get(s.luck) ?? []), s]);
   const order = (id: LuckId) => LUCKS.findIndex(l => l.id === id);
   const first = (ss: readonly Signal[]) => Math.min(...ss.map(s => KIND_ORDER[s.kind]));
-  return [...by.entries()].sort(([ia, a], [ib, b]) => b.length - a.length || first(a) - first(b) || order(ia) - order(ib))
-    .map(([id, ss]) => ({ id, name: LUCK_OF[id].name, n: ss.length, level: levelOf(ss.length), lines: ss.map(s => s.text) }));
+  const pts = (ss: readonly Signal[]) => ss.reduce((a, s) => a + s.pts, 0);
+  return [...by.entries()].sort(([ia, a], [ib, b]) => pts(b) - pts(a) || first(a) - first(b) || order(ia) - order(ib))
+    .map(([id, ss]) => ({ id, name: LUCK_OF[id].name, n: pts(ss), level: levelOf(pts(ss)), lines: ss.map(s => s.text) }));
 }
 
 const areasOf = (signals: readonly Signal[]): Record<AreaId, number> =>
-  Object.fromEntries(AREAS.map(a => [a.id, signals.filter(s => s.luck && a.lucks.includes(s.luck)).length])) as Record<AreaId, number>;
+  Object.fromEntries(AREA_ORDER.map(a => [a, signals.reduce((t, s) => t + (s.areas[a] ?? 0), 0)])) as Record<AreaId, number>;
 
 function unitOf(n: NatalPillars, pos: TemporalPosition, u: FortuneUnitInput, key: string, label: string): FortuneUnit {
   const signals = signalsOf(n, pos, u.pillar), dm = n.day.stem;
@@ -182,7 +260,9 @@ function unitOf(n: NatalPillars, pos: TemporalPosition, u: FortuneUnitInput, key
     key, label, calYear: Number(u.startKst.slice(0, 4)), calMonth: Number(u.startKst.slice(5, 7)),
     pillar: u.pillar, ganji: `${u.pillar.stem}${u.pillar.branch}`, ganjiKo: ganjiKo(u.pillar), startKst: u.startKst, endKst: u.endKst, term: u.term,
     stemGod: getTenGod(dm, u.pillar.stem), branchGod: getTenGod(dm, mainStem(u.pillar.branch)),
-    signals, lucks: lucksOf(signals), areas: areasOf(signals), good: signals.filter(s => s.good).length, rest: signals.filter(s => s.rest).length,
+    signals, lucks: lucksOf(signals), areas: areasOf(signals),
+    good: signals.filter(s => s.good).reduce((a, s) => a + s.pts, 0), rest: signals.filter(s => s.rest).reduce((a, s) => a + s.pts, 0),
+    engine: engineOf(n, pos, u.pillar),
   };
 }
 
@@ -201,8 +281,8 @@ export function computeFortune(input: FortuneInput): Fortune {
     return unitOf(n, "monthly", m, `m${i}`, `${y !== input.year ? `${y}년 ` : ""}${mo}월`);
   });
   const areas: AreaResult[] = AREAS.map(a => {
-    const ss = yearUnit.signals.filter(s => s.luck && a.lucks.includes(s.luck));
-    return { id: a.id, name: a.name, n: ss.length, level: levelOf(ss.length), lucks: lucksOf(ss), bestMonth: pick(months, u => u.areas[a.id], u => u.rest) };
+    const ss = yearUnit.signals.filter(s => (s.areas[a.id] ?? 0) > 0);
+    return { id: a.id, name: a.name, n: yearUnit.areas[a.id], level: levelOf(yearUnit.areas[a.id]), lucks: lucksOf(ss), bestMonth: pick(months, u => u.areas[a.id], u => u.rest), bestLabel: a.best };
   });
   return { year: input.year, yearUnit, lucks: yearUnit.lucks, areas, months, best: pick(months, u => u.good, u => u.rest), rest: pick(months, u => u.rest, u => u.good) };
 }
@@ -219,13 +299,27 @@ export function fortuneInputOf(natal: NatalPillars, year: number): FortuneInput 
   return { natal, year, annual: { pillar: getAnnualPillar(year), startKst: cur[0].startKst, endKst: nextStart, term: names.get(cur[0].startKst) ?? "" }, months };
 }
 
+/** 영역마다 그 영역을 올리는 것(규칙표 3을 글로 — 표에서 만든다). */
+export function areaRule(id: AreaId): string {
+  const gods = (Object.keys(TEN_GOD_AREAS) as TenGod[]).filter(g => TEN_GOD_AREAS[g].includes(id)).map(g => TEN_GOD_KO[g]);
+  const seats = POS_ORDER.filter(p => SEAT_AREAS.branch[p].includes(id)).map(p => ({ year: "연주", month: "월주", day: "일지", hour: "시주" } as const)[p]);
+  const sh = PERIOD_SHINSAL.filter(c => SHINSAL_AREAS[c]!.includes(id)).map(c => SHINSAL_KO[c]!);
+  return [
+    gods.length ? `십성 ${gods.join(" · ")}(2점)` : "",
+    seats.length ? `${seats.join(" · ")}에 닿는 합 · 충 · 형(자리마다 1점)` : "",
+    SEAT_AREAS.stem.day.includes(id) ? "일간 천간합(1점)" : "",
+    sh.length ? `${sh.join(" · ")}(1점)` : "",
+    id === "condition" ? `12운성 ${STAGE_CONDITION.map(s => STAGE_KO[s]).join(" · ")}(1점)` : "",
+  ].filter(Boolean).join(" · ");
+}
+
 /** 「만든 방법」에 보이는 규칙표(이 파일의 표 그대로). */
 export function rulesTable(): { readonly signals: readonly (readonly [string, string, string])[]; readonly areas: readonly (readonly [string, string])[]; readonly levels: string; readonly good: string; readonly rest: string } {
   return {
     signals: LUCKS.map(l => [l.basis, l.name, l.mean] as const),
-    areas: AREAS.map(a => [a.name, a.lucks.map(id => LUCK_OF[id].name).join(" · ")] as const),
-    levels: "그 운을 가리키는 신호 1개 = 약(●○○) · 2개 = 보통(●●○) · 3개 이상 = 강(●●●)",
-    good: `${GOOD.map(id => LUCK_OF[id].name).join(" · ")} 신호가 가장 많은 달`,
-    rest: "충 · 형 · 경쟁·지출운 · 큰일·압박운 신호가 가장 많은 달",
+    areas: AREAS.map(a => [a.name, areaRule(a.id)] as const),
+    levels: "천간 · 지지 본기 십성 2점, 합 · 충 · 형 · 신살 · 12운성 1점. 1점 = 은은(●○○) · 2~3점 = 보통(●●○) · 4점 이상 = 뚜렷(●●●). 원국의 같은 글자에 같은 관계가 여러 자리로 닿으면 운 세기는 한 번만 세고, 영역은 자리마다 더한다",
+    good: `${GOOD.map(id => LUCK_OF[id].name).join(" · ")} 신호의 점수가 가장 큰 달. 변화 영역은 「움직임이 큰 달」로 적는다`,
+    rest: `충 · 형 · 경쟁·지출운 · 큰일·압박운 · 12운성 ${STAGE_REST.map(s => STAGE_KO[s]).join(" · ")} 신호의 점수가 가장 큰 달`,
   };
 }

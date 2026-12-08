@@ -15,6 +15,7 @@ import type { BookSlots } from "../../../../src/lib/paid/v2/slots";
 import { AnnualV2 } from "../../../../src/components/paid/v2/AnnualV2";
 import { buildAnnualView, type AnnualBookLike } from "../../../../src/lib/paid/v2/annualView";
 import type { AnnualSlots } from "../../../../src/lib/paid/v2/annualSlots";
+import { TAROT_DRAW_VERSION } from "../../../../src/lib/paid/v2/tarot";
 
 const CSS = readFileSync("src/components/paid/v2/book.module.css", "utf8");
 
@@ -309,7 +310,7 @@ describe.skipIf(!existsSync(BOOK) || !existsSync(SLOTS))("A: 그린 책(유나 p
 const ANNUAL = ".cache/paid/reader/r13-annual-P1-2027.json", ANNUAL_SLOTS = ".cache/paid/v2/r13-annual-P1-2027-slots.json";
 describe.skipIf(!existsSync(ANNUAL) || !existsSync(ANNUAL_SLOTS))("R-1.3: 그린 신년운(유나 2027, 로컬 .cache)", () => {
   const html = existsSync(ANNUAL) && existsSync(ANNUAL_SLOTS)
-    ? renderToStaticMarkup(createElement(AnnualV2, { v: buildAnnualView(JSON.parse(readFileSync(ANNUAL, "utf8")) as AnnualBookLike, JSON.parse(readFileSync(ANNUAL_SLOTS, "utf8")) as AnnualSlots) }))
+    ? renderToStaticMarkup(createElement(AnnualV2, { v: buildAnnualView(JSON.parse(readFileSync(ANNUAL, "utf8")) as AnnualBookLike, JSON.parse(readFileSync(ANNUAL_SLOTS, "utf8")) as AnnualSlots, { version: TAROT_DRAW_VERSION, n: 4, reversed: false, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" }) }))
     : "<div></div>";
   const tree = parseHtml(html), els = all(tree);
   const root = els.find(n => n.classes.includes("book"));
