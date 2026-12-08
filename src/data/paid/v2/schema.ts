@@ -10,7 +10,7 @@ import { z } from "zod";
 import { TEN_GODS } from "../../knowledge-v5/schema";
 
 export const PAID_V2_MATERIALS_VERSION = "paid-v2-materials-1";
-export const PAID_V2_TAROT_VERSION = "paid-v2-tarot-1";
+export const PAID_V2_TAROT_VERSION = "paid-v2-tarot-2";
 
 export const V2_DOMAINS = ["work", "money", "study", "love", "marriage", "relationships", "alone", "condition", "change", "common"] as const;
 export type V2Domain = (typeof V2_DOMAINS)[number];
@@ -21,7 +21,8 @@ export const PERIOD_DOMAINS_8 = ["work", "money", "study", "love", "marriage", "
 export const V2_KINDS = ["뜻", "이미지", "장면", "강점", "조심", "쓰는 법", "지금 맥락"] as const;
 export type V2Kind = (typeof V2_KINDS)[number];
 export const V2_LENSES = ["명리·기간", "측정×기간", "지금 맥락"] as const;
-export const V2_ROWS = ["P1", "P2", "P3", "P4", "P1s", "M6", "C1"] as const;
+/** R1 = 쉬어 갈 신호의 다른 얼굴(위로 한 줄 — MAT-3.1 · SELECT-02 §4): 충 · 형 · 겁재 · 편관 · 12운성 병 · 사 · 묘 · 절 × 2. */
+export const V2_ROWS = ["P1", "P2", "P3", "P4", "P1s", "M6", "C1", "R1"] as const;
 export type V2Row = (typeof V2_ROWS)[number];
 export const V2_SEATS = ["year", "month", "day", "hour"] as const;
 export type V2Seat = (typeof V2_SEATS)[number];
@@ -95,12 +96,13 @@ export type V2Unit = z.infer<typeof V2UnitSchema>;
 export const V2FileSchema = z.object({ version: z.literal(PAID_V2_MATERIALS_VERSION), row: z.enum(V2_ROWS), note: z.string().min(10), units: z.array(V2UnitSchema).min(1) }).strict();
 export type V2File = z.infer<typeof V2FileSchema>;
 
-// ── 타로(T1 · MATERIALS-01 §7): 22장 × 정/역 × 7칸 + 이름 한 줄 뜻 ──
-export const TAROT_FIELDS = ["meaning", "symbols", "year", "work", "love", "relationships", "advice"] as const;
-export const TAROT_FIELD_KO: Readonly<Record<(typeof TAROT_FIELDS)[number], string>> = { meaning: "뜻", symbols: "그림 상징", year: "올해", work: "일", love: "연애", relationships: "관계", advice: "조언" };
-export const TAROT_LENGTH: Readonly<Record<(typeof TAROT_FIELDS)[number] | "nameLine", readonly [number, number]>> = { meaning: [40, 220], symbols: [30, 200], year: [30, 160], work: [30, 160], love: [30, 160], relationships: [30, 160], advice: [20, 120], nameLine: [6, 40] };
+// ── 타로(T1 · MATERIALS-01 §7 · SELECT-02 §3): 22장 × 정/역 × 9칸 + 이름 한 줄 뜻. 돈 · 컨디션 칸은 MAT-3.1(판 paid-v2-tarot-2) ──
+export const TAROT_FIELDS = ["meaning", "symbols", "year", "work", "love", "relationships", "money", "condition", "advice"] as const;
+export type TarotField = (typeof TAROT_FIELDS)[number];
+export const TAROT_FIELD_KO: Readonly<Record<TarotField, string>> = { meaning: "뜻", symbols: "그림 상징", year: "올해", work: "일", love: "연애", relationships: "관계", money: "돈", condition: "컨디션", advice: "조언" };
+export const TAROT_LENGTH: Readonly<Record<TarotField | "nameLine", readonly [number, number]>> = { meaning: [40, 220], symbols: [30, 200], year: [30, 160], work: [30, 160], love: [30, 160], relationships: [30, 160], money: [30, 160], condition: [30, 160], advice: [20, 120], nameLine: [6, 40] };
 const tarotText = (f: keyof typeof TAROT_LENGTH) => z.string().min(TAROT_LENGTH[f][0]).max(TAROT_LENGTH[f][1]);
-export const TarotSideSchema = z.object({ meaning: tarotText("meaning"), symbols: tarotText("symbols"), year: tarotText("year"), work: tarotText("work"), love: tarotText("love"), relationships: tarotText("relationships"), advice: tarotText("advice") }).strict();
+export const TarotSideSchema = z.object({ meaning: tarotText("meaning"), symbols: tarotText("symbols"), year: tarotText("year"), work: tarotText("work"), love: tarotText("love"), relationships: tarotText("relationships"), money: tarotText("money"), condition: tarotText("condition"), advice: tarotText("advice") }).strict();
 export const TarotCardSchema = z.object({
   n: z.number().int().min(0).max(21),
   /** 전통 이름(라이더-웨이트 번호) — tarot-major.json과 같아야 한다. 불안 검사에서 빼는 칸은 이것뿐. */

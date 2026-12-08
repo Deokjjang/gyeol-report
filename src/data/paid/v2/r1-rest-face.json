@@ -1,0 +1,309 @@
+{
+ "version": "paid-v2-materials-1",
+ "row": "R1",
+ "note": "쉬어 갈 신호의 다른 얼굴(위로 한 줄 — MAT-3.1 · SELECT-02 §4): 충 · 형 · 겁재 · 편관 · 12운성 병 · 사 · 묘 · 절 × 2 = 16. 뜻(2층)에서 끌어낸 다른 얼굴이고 출처는 그 신호의 foundation · classic. 브리프 한눈에 「위로 한 줄」 칸이 그해 가장 센 쉬어 갈 신호로 고른다.",
+ "units": [
+  {
+   "id": "r1.CHUNG.1",
+   "lens": "명리·기간",
+   "key": "CHUNG",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "강점",
+   "text": "충은 막힌 자리를 비워 새 흐름이 들어올 틈을 내는 힘이에요. 흔들림이 큰 만큼 오래 묵은 것을 정리하기 쉬운 때예요.",
+   "source": [
+    "foundation:relation:chung",
+    "classic:sm2:論衝擊"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "r1.CHUNG.2",
+   "lens": "명리·기간",
+   "key": "CHUNG",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "강점",
+   "text": "부딪힘은 지금 자리가 나에게 맞는지 다시 묻게 하는 계기예요. 익숙함에 가려 있던 다음 길이 이 움직임 덕분에 보이기 시작해요.",
+   "source": [
+    "foundation:relation:chung",
+    "classic:sm2:論衝擊"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "r1.HYEONG.1",
+   "lens": "명리·기간",
+   "key": "HYEONG",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "강점",
+   "text": "형의 마찰은 어긋난 곳을 드러내 바로잡게 하는 힘이에요. 따끔한 시간을 지나면 틀과 습관이 한결 단단해져요.",
+   "source": [
+    "foundation:relation:hyeong",
+    "classic:sm2:論三刑"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "r1.HYEONG.2",
+   "lens": "명리·기간",
+   "key": "HYEONG",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "강점",
+   "text": "마찰이 생기는 자리는 손볼 곳이 있다는 표시예요. 까다롭게 점검한 만큼 같은 일이 되풀이되지 않는 바탕이 생겨요.",
+   "source": [
+    "foundation:relation:hyeong",
+    "classic:sm2:論三刑"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "r1.劫財.1",
+   "lens": "명리·기간",
+   "key": "劫財",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "강점",
+   "text": "겁재는 나와 같은 기운이 곁에서 겨루는 자리라, 경쟁이 내 실력을 끌어올리는 자극이 돼요. 견줄 상대가 있다는 건 함께 달릴 사람이 있다는 뜻이기도 해요.",
+   "source": [
+    "foundation:ten_god:jie_cai"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "r1.劫財.2",
+   "lens": "명리·기간",
+   "key": "劫財",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "강점",
+   "text": "나누는 일이 늘어나는 겁재의 기운은 사람을 곁에 모으는 힘이기도 해요. 내가 쓴 몫이 관계의 바탕으로 쌓여요.",
+   "source": [
+    "foundation:ten_god:jie_cai"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "r1.偏官.1",
+   "lens": "명리·기간",
+   "key": "偏官",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "강점",
+   "text": "편관은 나를 누르는 힘이자 나를 단련하는 힘이에요. 무거운 책임을 버틴 만큼 다음 자리를 감당할 근육이 붙어요.",
+   "source": [
+    "foundation:ten_god:qi_sha",
+    "classic:sm5:論偏官"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "r1.偏官.2",
+   "lens": "명리·기간",
+   "key": "偏官",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "강점",
+   "text": "압박이 큰 때는 결단의 힘이 함께 커지는 때예요. 미뤄 둔 어려운 일을 매듭짓기에 이만한 기운이 드물어요.",
+   "source": [
+    "foundation:ten_god:qi_sha",
+    "classic:sm5:論偏官"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "r1.病.1",
+   "lens": "명리·기간",
+   "key": "病",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "강점",
+   "text": "병은 몸과 마음이 쉬어 가라고 신호를 보내는 자리라, 피로를 풀고 나를 돌보는 일이 오히려 앞으로 나아가는 일이 돼요.",
+   "source": [
+    "foundation:twelve_stage:bing",
+    "classic:sm2:論五行旺相休囚死並寄生十二宮 病"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "r1.病.2",
+   "lens": "명리·기간",
+   "key": "病",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "강점",
+   "text": "속도를 늦추는 기운은 그동안 지나친 것들을 돌아보게 하는 힘이기도 해요. 쉼을 챙긴 만큼 다음 걸음이 가벼워져요.",
+   "source": [
+    "foundation:twelve_stage:bing",
+    "classic:sm2:論五行旺相休囚死並寄生十二宮 病"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "r1.死.1",
+   "lens": "명리·기간",
+   "key": "死",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "강점",
+   "text": "사 단계의 멈춤은 벌여 둔 일을 하나씩 마무리하게 하는 힘이에요. 끝을 잘 맺은 자리에서 다음 시작이 가볍게 열려요.",
+   "source": [
+    "foundation:twelve_stage:si",
+    "classic:sm2:論五行旺相休囚死並寄生十二宮 死"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "r1.死.2",
+   "lens": "명리·기간",
+   "key": "死",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "강점",
+   "text": "한 템포 멈추는 기운은 내려놓을 것과 남길 것을 가려내는 눈을 밝혀 줘요. 비운 자리만큼 새 계획이 들어설 틈이 생겨요.",
+   "source": [
+    "foundation:twelve_stage:si",
+    "classic:sm2:論五行旺相休囚死並寄生十二宮 死"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "r1.墓.1",
+   "lens": "명리·기간",
+   "key": "墓",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "강점",
+   "text": "묘는 여문 곡식을 거두어 들이는 자리라, 그동안 쌓은 경험과 성과를 갈무리하는 힘이 실려요.",
+   "source": [
+    "foundation:twelve_stage:mu",
+    "classic:sm2:論五行旺相休囚死並寄生十二宮 墓"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "r1.墓.2",
+   "lens": "명리·기간",
+   "key": "墓",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "강점",
+   "text": "넓히기보다 모으는 기운은 흩어진 경험을 한데 담아 내 것으로 만드는 시간을 줘요. 묵혀 둔 것이 쓸모를 찾는 바탕이 돼요.",
+   "source": [
+    "foundation:twelve_stage:mu",
+    "classic:sm2:論五行旺相休囚死並寄生十二宮 墓"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "r1.絶.1",
+   "lens": "명리·기간",
+   "key": "絶",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "강점",
+   "text": "절은 한 흐름이 끝나고 다음 흐름이 오기 전의 빈자리라, 짐을 덜고 가볍게 다시 시작할 수 있는 리셋의 힘이 있어요.",
+   "source": [
+    "foundation:twelve_stage:jue",
+    "classic:sm2:論五行旺相休囚死並寄生十二宮 絕"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "r1.絶.2",
+   "lens": "명리·기간",
+   "key": "絶",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "강점",
+   "text": "끊어지는 자리는 낡은 흐름을 정리하고 방향을 바꾸는 갈림길이기도 해요. 바닥에서 고른 첫걸음이 오래가는 바탕이 돼요.",
+   "source": [
+    "foundation:twelve_stage:jue",
+    "classic:sm2:論五行旺相休囚死並寄生十二宮 絕"
+   ],
+   "confidence": "통용"
+  }
+ ]
+}

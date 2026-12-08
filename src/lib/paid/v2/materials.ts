@@ -15,6 +15,7 @@ import m6a from "@/data/paid/v2/m6-facet-1.json";
 import m6b from "@/data/paid/v2/m6-facet-2.json";
 import c1a from "@/data/paid/v2/c1-context-1.json";
 import c1b from "@/data/paid/v2/c1-context-2.json";
+import r1 from "@/data/paid/v2/r1-rest-face.json";
 import t1a from "@/data/paid/v2/t1-tarot-1.json";
 import t1b from "@/data/paid/v2/t1-tarot-2.json";
 import t1c from "@/data/paid/v2/t1-tarot-3.json";
@@ -22,7 +23,7 @@ import t1c from "@/data/paid/v2/t1-tarot-3.json";
 /** 파일 이름 → 내용. 시험이 폴더의 *.json과 같은지 본다. */
 export const MATERIAL_FILES: Readonly<Record<string, unknown>> = {
   "p1-ten-god-1": p1a, "p1-ten-god-2": p1b, "p2-relation": p2, "p3-shinsal": p3, "p4-stage": p4, "p1s-situation": p1s,
-  "m6-facet-1": m6a, "m6-facet-2": m6b, "c1-context-1": c1a, "c1-context-2": c1b,
+  "m6-facet-1": m6a, "m6-facet-2": m6b, "c1-context-1": c1a, "c1-context-2": c1b, "r1-rest-face": r1,
 };
 export const TAROT_FILES: Readonly<Record<string, unknown>> = { "t1-tarot-1": t1a, "t1-tarot-2": t1b, "t1-tarot-3": t1c };
 
@@ -32,7 +33,7 @@ let cache: Materials | null = null;
 /** 모든 재료를 스키마로 검증해 한 번 읽는다(틀리면 던진다 — 조용히 빠뜨리지 않는다). */
 export function materials(): Materials {
   if (cache) return cache;
-  const byRow = { P1: [], P2: [], P3: [], P4: [], P1s: [], M6: [], C1: [] } as Record<V2Row, V2Unit[]>;
+  const byRow = { P1: [], P2: [], P3: [], P4: [], P1s: [], M6: [], C1: [], R1: [] } as Record<V2Row, V2Unit[]>;
   for (const [name, raw] of Object.entries(MATERIAL_FILES)) {
     const f = V2FileSchema.safeParse(raw);
     if (!f.success) throw new Error(`v2 재료 꼴이 틀림: ${name} — ${f.error.issues[0]?.message}`);

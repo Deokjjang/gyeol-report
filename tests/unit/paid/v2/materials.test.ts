@@ -1,19 +1,19 @@
-// MAT-2a 3 · 4 → MAT-2a.1 v2 재료 — 불러오기(서버 전용) · 행별 목표 수(MATERIALS-02 §1.1 — 장면만 센다, 쓰는 법은 장면 짝으로 따로) · 검사기(checkFolder) 문제 0 · 화면 묶음에 안 실림.
+// MAT-2a 3 · 4 → MAT-2a.1 → MAT-3.1 v2 재료 — 불러오기(서버 전용) · 행별 목표 수(MATERIALS-02 §1.1 — 장면만 센다, 쓰는 법은 장면 짝으로 따로 · R1 위로 한 줄 16 · T1 돈 · 컨디션 88) · 검사기(checkFolder) 문제 0 · 화면 묶음에 안 실림.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MATERIAL_FILES, TAROT_FILES, materials, tarotCardV2, unitsOf } from "../../../../src/lib/paid/v2/materials";
-import { checkFolder, knowledgeIndex } from "../../../../src/lib/paid/v2/materialsCheck";
-import { SEAT_DOMAINS, SHINSAL_DOMAINS, SITUATIONS, V2_FACETS, V2_GROUPS, V2_RELATIONS, V2_SEATS, V2_SHINSAL, V2_STAGES, V2_TEN_GODS, situationOf } from "../../../../src/data/paid/v2/schema";
+import { ALONE_HOME, QUIET_WORD, R1_KEYS, checkFolder, knowledgeIndex } from "../../../../src/lib/paid/v2/materialsCheck";
+import { PAID_V2_TAROT_VERSION, SEAT_DOMAINS, SHINSAL_DOMAINS, SITUATIONS, TAROT_FIELDS, V2_FACETS, V2_GROUPS, V2_RELATIONS, V2_SEATS, V2_SHINSAL, V2_STAGES, V2_TEN_GODS, situationOf } from "../../../../src/data/paid/v2/schema";
 
 const DIR = "src/data/paid/v2";
 const jsonFiles = readdirSync(DIR).filter(f => f.endsWith(".json")).sort();
 
 describe("불러오기 — 서버 전용", () => {
-  it("materials.ts는 import \"server-only\"로 시작하고, 폴더의 json 13개를 모두 싣는다", () => {
+  it("materials.ts는 import \"server-only\"로 시작하고, 폴더의 json 14개를 모두 싣는다(MAT-3.1 r1-rest-face 더함)", () => {
     expect(readFileSync("src/lib/paid/v2/materials.ts", "utf8").startsWith('import "server-only";')).toBe(true);
     expect([...Object.keys(MATERIAL_FILES), ...Object.keys(TAROT_FILES)].map(n => `${n}.json`).sort()).toEqual(jsonFiles);
-    expect(jsonFiles).toHaveLength(13);
+    expect(jsonFiles).toHaveLength(14);
   });
   it("재료 json을 import하는 곳은 materials.ts 하나 · 재료 불러오기를 import하는 클라이언트 부품 0", () => {
     const walk = (d: string): string[] => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : /\.(ts|tsx)$/.test(n) ? [p] : []; });
@@ -76,16 +76,33 @@ describe("행별 목표 수(MATERIALS-02 §1.1 신년운 열 — 장면 수 · �
       expect([...own].some(s => String(s).startsWith("love:"))).toBe(true);
     }
   });
-  it("T1 330 = 22장(0~21 한 번씩) × 정/역 7칸 + 이름 한 줄 뜻 — 이름은 tarot-major.json 그대로", () => {
+  it("R1 16 = 쉬어 갈 신호 8(충 · 형 · 겁재 · 편관 · 병 · 사 · 묘 · 절) × 2 · 강점 · 출처 칸(MAT-3.1 · SELECT-02 §4)", () => {
+    expect(count("R1")).toBe(16);
+    for (const k of R1_KEYS) expect(unitsOf("R1", k, { kind: "강점" }), k).toHaveLength(2);
+    expect(m.byRow.R1.every(u => u.source.some(s => s.startsWith("foundation:")))).toBe(true);
+  });
+  it("T1 418 = 22장(0~21 한 번씩) × 정/역 9칸(돈 · 컨디션 더함 — 88) + 이름 한 줄 뜻 — 이름은 tarot-major.json 그대로 · 판 paid-v2-tarot-2", () => {
     expect(m.tarot.map(c => c.n)).toEqual([...Array(22).keys()]);
+    expect(TAROT_FIELDS).toHaveLength(9);
+    const texts = m.tarot.flatMap(c => [c.nameLine, ...(["upright", "reversed"] as const).flatMap(side => TAROT_FIELDS.map(f => c[side][f]))]);
+    expect(texts.filter(t => t.length > 0)).toHaveLength(418);
+    expect(m.tarot.flatMap(c => [c.upright.money, c.upright.condition, c.reversed.money, c.reversed.condition]).filter(t => t.length >= 30)).toHaveLength(88);
+    expect(PAID_V2_TAROT_VERSION).toBe("paid-v2-tarot-2");
+    for (const f of ["t1-tarot-1", "t1-tarot-2", "t1-tarot-3"]) expect((TAROT_FILES[f] as { version: string }).version).toBe(PAID_V2_TAROT_VERSION);
     const major = JSON.parse(readFileSync("src/data/paid/tarot-major.json", "utf8")).cards as { n: number; ko: string; en: string }[];
     for (const c of m.tarot) expect([c.ko, c.en]).toEqual([major[c.n].ko, major[c.n].en]);
     expect(tarotCardV2(15).ko).toBe("악마");
   });
 });
 
-describe("검사기 — 폴더 전부 문제 0(MAT-2a.1 새 검사기: 4층 · 경계 · 재료 꼴 · 되풀이 상한 · 행 모양 · 타로 세 규칙)", () => {
-  it("행 파일 10 · 타로 파일 3", () => {
+describe("검사기 — 폴더 전부 문제 0(MAT-2a.1 새 검사기: 4층 · 경계 · 재료 꼴 · 되풀이 상한 · 행 모양 · 타로 세 규칙 + MAT-3.1 두 꼴 · R1 · 돈 · 컨디션 칸)", () => {
+  it("MAT-3.1 두 꼴(「혼자 사는」 전제 · 「조용」 낱말)은 재료 전부(타로 포함)에서 0", () => {
+    const m = materials();
+    const texts = [...m.units.map(u => [u.id, u.text] as const), ...m.tarot.flatMap(c => [[`t1.${c.n}.nameLine`, c.nameLine] as const, ...(["upright", "reversed"] as const).flatMap(side => TAROT_FIELDS.map(f => [`t1.${c.n}.${side}.${f}`, c[side][f]] as const))])];
+    expect(texts.filter(([, t]) => ALONE_HOME.test(t)).map(([id]) => id)).toEqual([]);
+    expect(texts.filter(([, t]) => QUIET_WORD.test(t)).map(([id]) => id)).toEqual([]);
+  });
+  it("행 파일 11 · 타로 파일 3", () => {
     const problems = checkFolder(DIR, { index: knowledgeIndex() });
     expect(problems.map(p => `${p.file} ${p.id} [${p.check}] ${p.why}`)).toEqual([]);
   }, 120_000);

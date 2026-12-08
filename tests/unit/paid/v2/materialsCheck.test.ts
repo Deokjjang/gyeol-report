@@ -1,4 +1,4 @@
-// MAT-2a 3 → MAT-2a.1 재료 검사기(src/lib/paid/v2/materialsCheck.ts) — 규칙마다 걸리는 예 · 통과하는 예(MATERIALS-03 §1 · §2 · §7), 오탐 사례, 스키마 값 키가 엔진 상수와 같은지.
+// MAT-2a 3 → MAT-2a.1 → MAT-3.1 재료 검사기(src/lib/paid/v2/materialsCheck.ts) — 규칙마다 걸리는 예 · 통과하는 예(MATERIALS-03 §1 · §2 · §7), 오탐 사례, 스키마 값 키가 엔진 상수와 같은지, MAT-3.1 두 꼴 · R1 · 타로 돈 · 컨디션 칸.
 import { describe, expect, it } from "vitest";
 import {
   checkMaterialFile, checkTarotFile, cueForms, forbidden, forbiddenHits, hasCue, knowledgeIndex, layer4Hits, nearestKnowledge, notHaeyo, openingOf, periodWord, repeatProblems, shapeOf,
@@ -130,7 +130,7 @@ describe("검사기 — 규칙마다 걸리는 예", () => {
     expect(checks("P3", [unit({ id: "p3.DOHWASAL.mean", key: "DOHWASAL", kind: "뜻", domain: "common", text: "도화는 사람들 눈에 띄고 첫인상이 오래 남는 기운이에요. 해나 달에 들어오면 주목받는 일이 늘기 쉬워요.", source: ["현대 해석"] })])).toContain("스키마 · 길이");
   });
   it("타로: 이름 · 번호가 tarot-major.json과 다르면 · 카드 이름 칸은 불안 검사에서 뺀다", () => {
-    const side = { meaning: "끝난 것을 정리하고 새 장으로 넘어가는 흐름을 뜻해요. 한 장의 끝이 새 출발의 문이 돼요.", symbols: "말 탄 기사와 떠오르는 해가 그려져 있어요. 지는 것과 뜨는 것이 한 그림에 같이 있어요.", year: "올해는 오래 붙들던 일 하나를 마무리하고 다음 판을 여는 흐름이에요.", work: "일에서는 끝난 프로젝트를 깔끔하게 닫을수록 새 일이 들어올 자리가 생겨요.", love: "만나는 사람이 있다면 지난 패턴을 내려놓는 쪽으로, 혼자라면 지난 인연을 정리하는 쪽으로 마음이 움직여요.", relationships: "관계에서는 멀어진 인연을 억지로 붙잡지 않을 때 마음이 가벼워져요.", advice: "끝낼 것 하나를 골라 이번 달 안에 정리해 봐요." };
+    const side = { meaning: "끝난 것을 정리하고 새 장으로 넘어가는 흐름을 뜻해요. 한 장의 끝이 새 출발의 문이 돼요.", symbols: "말 탄 기사와 떠오르는 해가 그려져 있어요. 지는 것과 뜨는 것이 한 그림에 같이 있어요.", year: "올해는 오래 붙들던 일 하나를 마무리하고 다음 판을 여는 흐름이에요.", work: "일에서는 끝난 프로젝트를 깔끔하게 닫을수록 새 일이 들어올 자리가 생겨요.", love: "만나는 사람이 있다면 지난 패턴을 내려놓는 쪽으로, 혼자라면 지난 인연을 정리하는 쪽으로 마음이 움직여요.", relationships: "관계에서는 멀어진 인연을 억지로 붙잡지 않을 때 마음이 가벼워져요.", money: "돈에서는 끝난 지출을 정리한 자리에 새 계획이 들어서는 흐름이에요.", condition: "몸과 마음은 묵은 피로를 털어 내고 새 리듬으로 갈아타는 쪽이에요.", advice: "끝낼 것 하나를 골라 이번 달 안에 정리해 봐요." };
     const cards = Array.from({ length: 22 }, (_, n) => ({ n, ko: n === 0 ? "바보 아님" : "죽음", en: "DEATH", roman: "XIII", nameLine: "끝나야 새로 시작되는 카드", upright: side, reversed: side, source: ["전통 뜻(라이더-웨이트)"], confidence: "통용" as const }));
     const ps = checkTarotFile("tarot.json", { version: PAID_V2_TAROT_VERSION, note: "시험용 타로 파일이에요.", cards });
     expect(ps.filter(p => p.id === "t1.13" && p.check === "이름 · 번호")).toEqual([]);
@@ -140,7 +140,7 @@ describe("검사기 — 규칙마다 걸리는 예", () => {
     expect(fear.some(p => p.id === "t1.13" && p.check === "금지어 · 공포" && /fear/.test(p.why))).toBe(true);
   });
   it("타로 세 규칙(issue 10): 칸마다 3문장 이하 · 이름 한 줄 뜻에 카드 이름 없음 · 연애 칸 두 상황", () => {
-    const side = { meaning: "끝난 것을 정리하고 새 장으로 넘어가는 흐름을 뜻해요. 한 장의 끝이 새 출발의 문이 돼요.", symbols: "말 탄 기사와 떠오르는 해가 그려져 있어요. 지는 것과 뜨는 것이 한 그림에 같이 있어요.", year: "오래 붙들던 일 하나를 마무리하고 다음 판을 여는 흐름이에요.", work: "일에서는 끝난 프로젝트를 깔끔하게 닫을수록 새 일이 들어올 자리가 생겨요.", love: "만나는 사람이 있다면 지난 패턴을 내려놓고, 혼자라면 지난 인연을 정리하는 쪽으로 마음이 가요.", relationships: "관계에서는 멀어진 인연을 억지로 붙잡지 않을 때 마음이 가벼워져요.", advice: "끝낼 것 하나를 골라 이번 주 안에 정리해 봐요." };
+    const side = { meaning: "끝난 것을 정리하고 새 장으로 넘어가는 흐름을 뜻해요. 한 장의 끝이 새 출발의 문이 돼요.", symbols: "말 탄 기사와 떠오르는 해가 그려져 있어요. 지는 것과 뜨는 것이 한 그림에 같이 있어요.", year: "오래 붙들던 일 하나를 마무리하고 다음 판을 여는 흐름이에요.", work: "일에서는 끝난 프로젝트를 깔끔하게 닫을수록 새 일이 들어올 자리가 생겨요.", love: "만나는 사람이 있다면 지난 패턴을 내려놓고, 혼자라면 지난 인연을 정리하는 쪽으로 마음이 가요.", relationships: "관계에서는 멀어진 인연을 억지로 붙잡지 않을 때 마음이 가벼워져요.", money: "돈에서는 끝난 지출을 정리한 자리에 새 계획이 들어서는 흐름이에요.", condition: "몸과 마음은 묵은 피로를 털어 내고 새 리듬으로 갈아타는 쪽이에요.", advice: "끝낼 것 하나를 골라 이번 주 안에 정리해 봐요." };
     const major = JSON.parse(readFileSync("src/data/paid/tarot-major.json", "utf8")).cards as { n: number; ko: string; en: string; roman: string }[];
     const card = (o: Record<string, unknown>) => ({ ...major[13], nameLine: "끝나야 새로 시작되는 카드", upright: side, reversed: side, source: ["전통 뜻(라이더-웨이트)"], confidence: "통용" as const, ...o });
     const run = (c: Record<string, unknown>) => checkTarotFile("tarot.json", { version: PAID_V2_TAROT_VERSION, note: "시험용 타로 파일이에요.", cards: [c] }).map(p => p.check);
@@ -149,6 +149,45 @@ describe("검사기 — 규칙마다 걸리는 예", () => {
     expect(run(card({ upright: { ...side, work: "일이 끝나요. 새 일이 와요. 자리가 생겨요. 마음이 가벼워요." } }))).toContain("타로 3문장");
     expect(run(card({ nameLine: "죽음은 끝과 새 시작의 카드" }))).toContain("타로 이름 되풀이");
     expect(run(card({ reversed: { ...side, love: "지난 패턴을 정리할수록 지금 사람에게 마음을 쓰게 돼요." } }))).toContain("타로 연애 두 상황");
+  });
+  it("타로 돈 · 컨디션 칸(MAT-3.1 · SELECT-02 §3): 두 칸이 있어야 하고 · 돈 칸 투자 지시 · 컨디션 칸 의료 지시 · 두 칸 시기 말은 걸린다", () => {
+    const major = JSON.parse(readFileSync("src/data/paid/tarot-major.json", "utf8")).cards as { n: number; ko: string; en: string; roman: string }[];
+    const side = { meaning: "끝난 것을 정리하고 새 장으로 넘어가는 흐름을 뜻해요. 한 장의 끝이 새 출발의 문이 돼요.", symbols: "말 탄 기사와 떠오르는 해가 그려져 있어요. 지는 것과 뜨는 것이 한 그림에 같이 있어요.", year: "오래 붙들던 일 하나를 마무리하고 다음 판을 여는 흐름이에요.", work: "일에서는 끝난 프로젝트를 깔끔하게 닫을수록 새 일이 들어올 자리가 생겨요.", love: "만나는 사람이 있다면 지난 패턴을 내려놓고, 혼자라면 지난 인연을 정리하는 쪽으로 마음이 가요.", relationships: "관계에서는 멀어진 인연을 억지로 붙잡지 않을 때 마음이 가벼워져요.", money: "돈에서는 끝난 지출을 정리한 자리에 새 계획이 들어서는 흐름이에요.", condition: "몸과 마음은 묵은 피로를 털어 내고 새 리듬으로 갈아타는 쪽이에요.", advice: "끝낼 것 하나를 골라 이번 주 안에 정리해 봐요." };
+    const card = (o: Record<string, unknown>) => ({ ...major[13], nameLine: "끝나야 새로 시작되는 카드", upright: side, reversed: side, source: ["전통 뜻(라이더-웨이트)"], confidence: "통용" as const, ...o });
+    const run = (c: Record<string, unknown>) => checkTarotFile("tarot.json", { version: PAID_V2_TAROT_VERSION, note: "시험용 타로 파일이에요.", cards: [c] }).map(p => p.check);
+    const NEW = ["타로 돈 칸 · 투자 지시", "타로 컨디션 칸 · 의료 지시", "타로 시기 말", "재료 꼴 · 조용 낱말"];
+    expect(run(card({})).filter(c => NEW.includes(c) || c === "스키마 · 길이")).toEqual([]);
+    const { money: _m, ...noMoney } = side;
+    expect(run(card({ upright: noMoney }))).toContain("스키마 · 길이");
+    expect(run(card({ upright: { ...side, money: "돈에서는 남는 돈을 주식에 나눠 넣어 두는 흐름이 잘 맞아요." } }))).toContain("타로 돈 칸 · 투자 지시");
+    expect(run(card({ upright: { ...side, money: "돈에서는 펀드처럼 오래 묶어 두는 방식에 마음이 가는 카드예요." } }))).toContain("타로 돈 칸 · 투자 지시");
+    expect(run(card({ upright: { ...side, condition: "몸과 마음은 지칠 때 병원에 들러 몸을 살피는 쪽이 잘 맞아요." } }))).toContain("타로 컨디션 칸 · 의료 지시");
+    expect(run(card({ upright: { ...side, condition: "몸과 마음은 영양제를 챙겨 먹을 때 기운이 오르는 쪽이에요." } }))).toContain("타로 컨디션 칸 · 의료 지시");
+    expect(run(card({ upright: { ...side, money: "올해는 돈에서 끝난 지출을 정리한 자리에 새 계획이 들어서요." } }))).toContain("타로 시기 말");
+    expect(run(card({ reversed: { ...side, condition: "몸과 마음은 8월에 묵은 피로를 털어 내고 새 리듬으로 갈아타는 쪽이에요." } }))).toContain("타로 시기 말");
+    expect(run(card({ upright: { ...side, condition: "몸과 마음은 조용히 쉬어 갈 때 새 리듬이 생기는 쪽이에요." } }))).toContain("재료 꼴 · 조용 낱말");
+    expect(run(card({ upright: { ...side, year: "올해는 오래 붙들던 일 하나를 마무리하는 흐름이에요." } })).filter(c => c === "타로 시기 말")).toEqual([]);
+  });
+});
+
+describe("MAT-3.1 재료 꼴 두 가지 · R1(위로 한 줄)", () => {
+  it("「혼자 사는」 전제 · 「조용히 · 조용한 · 조용함」은 걸리고, 「혼자라면 · 고요히 · 차분한」은 통과", () => {
+    expect(checks("P1", [unit({ id: "p1.偏財.money.1", text: "혼자 사는 집으로 들어오는 돈의 길이 하나 더 생기는 때예요." })])).toContain("재료 꼴 · 혼자 사는 전제");
+    expect(checks("P1", [unit({ id: "p1.偏財.money.1", text: "혼자 살 집을 알아보며 들고 나는 돈을 헤아리게 되는 때예요." })])).toContain("재료 꼴 · 혼자 사는 전제");
+    expect(checks("P1", [unit({ text: "주말에 하던 일이 조용히 작은 외주 제안으로 이어지는 때예요." })])).toContain("재료 꼴 · 조용 낱말");
+    expect(checks("P1", [unit({ text: "주말에 하던 일이 조용한 부수입으로 이어지는 때예요." })])).toContain("재료 꼴 · 조용 낱말");
+    const ok = checks("P1", [unit({ text: "주말에 하던 일이 차분한 부수입 기회로 이어지는 때예요. 혼자라면 들고 나는 돈을 헤아리게 돼요." })]);
+    expect(ok.filter(c => c.startsWith("재료 꼴"))).toEqual([]);
+  });
+  const r1 = (o: Partial<V2Unit>) => unit({ id: "r1.CHUNG.1", key: "CHUNG", kind: "강점", domain: "common", text: "충은 막힌 자리를 비워 새 흐름이 들어올 틈을 내는 힘이에요. 흔들림이 큰 만큼 묵은 것을 정리하기 쉬운 때예요.", source: ["foundation:relation:chung", "classic:sm2:論衝擊"], ...o });
+  it("R1 한 단위는 통과 · 키(쉬어 갈 신호 8 밖) · 종류(강점 아님) · 영역 · 조건 · 표지 낱말이 어긋나면 걸린다", () => {
+    expect(checks("R1", [r1({})])).toEqual([]);
+    expect(checks("R1", [r1({ id: "r1.SAMHAP.1", key: "SAMHAP" })])).toContain("행 꼴");
+    expect(checks("R1", [r1({ kind: "장면" })])).toContain("행 꼴");
+    expect(checks("R1", [r1({ domain: "money" })])).toContain("행 꼴");
+    expect(checks("R1", [r1({ requires: requiresOf("love:single") })])).toContain("행 꼴");
+    expect(checks("R1", [r1({ text: "충은 새 계절이 오기 전 창문을 여는 것처럼 바람이 드는 힘이에요." })])).toContain("값 · 뜻 일치");
+    expect(checks("R1", [r1({ text: "충은 막힌 자리를 비워 새 흐름이 들어올 틈을 내는 힘이에요. 올해는 묵은 것을 정리하기 쉬워요." })])).toContain("기간 말");
   });
 });
 
