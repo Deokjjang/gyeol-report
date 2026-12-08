@@ -1,0 +1,1033 @@
+{
+ "version": "paid-v2-materials-1",
+ "row": "P3",
+ "note": "P3 기간 신살 — 올해 · 이달의 지지가 도화 · 역마 · 화개(연지 삼합 기준)나 천을귀인 · 문창 · 홍염(일간 기준)을 들일 때의 뜻 1 + 닿는 영역 2(SHINSAL_DOMAINS) × 장면 4. 신살 6 × 9 = 54단위.",
+ "units": [
+  {
+   "id": "p3.DOHWASAL.mean",
+   "lens": "명리·기간",
+   "key": "DOHWASAL",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "뜻",
+   "text": "도화는 태어난 해의 지지가 속한 삼합 묶음에서 목욕 자리에 놓이는 자 · 오 · 묘 · 유 글자예요. 이 글자가 올해나 이달의 지지로 들어오면 도화가 드는 때로 읽어요. 고전은 함지라 부르며 꾸밈과 끌림의 기운으로 봤고, 지금은 사람들의 눈길과 호감이 평소보다 쉽게 내 쪽으로 모이는 시기로 풀어요.",
+   "source": [
+    "foundation:shinsal_gwiin:dohwa",
+    "classic:sm2:論咸池"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.DOHWASAL.love.1",
+   "lens": "명리·기간",
+   "key": "DOHWASAL",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "소개팅이나 모임에서 첫인상이 좋았다는 말을 듣기 쉬운 때예요. 연락처를 묻는 사람이 늘 수 있으니 마음이 가는 쪽에만 천천히 답해도 괜찮아요.",
+   "source": [
+    "foundation:shinsal_gwiin:dohwa",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.DOHWASAL.love.2",
+   "lens": "명리·기간",
+   "key": "DOHWASAL",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "연인과 함께 간 자리에서 다른 사람의 관심이 내 쪽으로 쏠리는 달이 있어요. 괜한 오해가 없게 둘만의 약속을 평소보다 한 번 더 챙기면 좋아요.",
+   "source": [
+    "foundation:shinsal_gwiin:dohwa",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.DOHWASAL.love.3",
+   "lens": "명리·기간",
+   "key": "DOHWASAL",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "배우자가 요즘 분위기가 달라졌다며 옷차림을 칭찬하는 일이 잦아지기 쉬워요. 그 눈길을 둘만의 데이트로 돌리면 오래된 사이에 새 설렘이 돌아요.",
+   "source": [
+    "foundation:shinsal_gwiin:dohwa",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.DOHWASAL.love.4",
+   "lens": "명리·기간",
+   "key": "DOHWASAL",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "꾸미는 데 손이 더 가고 그만큼 주변 반응도 빨리 오는 때예요. 끌리는 마음이 커질수록 상대의 속도도 한 번 살펴보면 관계가 편안해져요.",
+   "source": [
+    "foundation:shinsal_gwiin:dohwa",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.DOHWASAL.relationships.1",
+   "lens": "명리·기간",
+   "key": "DOHWASAL",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "장면",
+   "text": "새로 온 팀원이나 다른 부서 사람이 먼저 호감을 보이며 말을 걸어오는 일이 많아지기 쉬워요. 점심 자리에서 분위기를 띄우는 역할이 자연스럽게 맡겨질 때가 있어요.",
+   "source": [
+    "foundation:shinsal_gwiin:dohwa",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.DOHWASAL.relationships.2",
+   "lens": "명리·기간",
+   "key": "DOHWASAL",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "단톡방에서 내가 꺼낸 이야기에 반응이 유독 빨리 붙는 달이 있어요. 모임의 중심에 서기 좋은 흐름이지만 모두에게 맞추느라 내 시간이 줄지 않게 약속을 골라 잡아요.",
+   "source": [
+    "foundation:shinsal_gwiin:dohwa",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.DOHWASAL.relationships.3",
+   "lens": "명리·기간",
+   "key": "DOHWASAL",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "장면",
+   "text": "조별 과제나 동아리에서 발표를 맡으면 시선이 자연스럽게 모이는 때예요. 눈에 띄는 만큼 말 한마디가 멀리 퍼지기 쉬우니 농담의 수위만 살짝 조절하면 좋아요.",
+   "source": [
+    "foundation:shinsal_gwiin:dohwa",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.DOHWASAL.relationships.4",
+   "lens": "명리·기간",
+   "key": "DOHWASAL",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "오래 연락이 끊겼던 지인에게서 안부가 오거나, 아는 사람 소개로 새 모임에 불려 가는 일이 잦아요. 사람이 몰리는 때일수록 가까운 친구와의 약속은 따로 지켜 두면 좋아요.",
+   "source": [
+    "foundation:shinsal_gwiin:dohwa",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.YEOKMASAL.mean",
+   "lens": "명리·기간",
+   "key": "YEOKMASAL",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "뜻",
+   "text": "역마는 태어난 해의 지지가 속한 삼합 묶음의 첫 글자와 맞부딪치는 인 · 신 · 사 · 해 글자예요. 이 글자가 올해나 이달의 지지로 들어오면 역마가 드는 때로 봐요. 고전은 말을 갈아타던 역참에 빗대어 먼 길과 움직임을 뜻한다고 적었고, 지금은 이동 · 출장 · 이사처럼 생활 반경이 넓어지는 시기로 읽어요.",
+   "source": [
+    "foundation:shinsal_gwiin:yeokma",
+    "classic:sm3:論驛馬"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.YEOKMASAL.change.1",
+   "lens": "명리·기간",
+   "key": "YEOKMASAL",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "주말마다 근교 여행이나 당일치기 나들이가 잦아지는 달이 있어요. 몸을 움직일수록 머리도 맑아지기 쉬우니 집에만 있기보다 밖으로 나가 보면 좋아요.",
+   "source": [
+    "foundation:shinsal_gwiin:yeokma",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.YEOKMASAL.change.2",
+   "lens": "명리·기간",
+   "key": "YEOKMASAL",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "살던 동네를 벗어나 새 집을 알아보거나, 늘 다니던 길과 동선을 바꾸고 싶어지는 마음이 커지기 쉬워요. 옮길 계획이 있다면 발품을 판 만큼 좋은 조건이 눈에 들어와요.",
+   "source": [
+    "foundation:shinsal_gwiin:yeokma",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.YEOKMASAL.change.3",
+   "lens": "명리·기간",
+   "key": "YEOKMASAL",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "장면",
+   "text": "방학 동안 교환학생이나 어학연수, 워홀처럼 해외로 나가는 길을 알아보게 되는 때예요. 서류 준비가 길어질 수 있으니 마감 일정부터 달력에 적어 두면 좋아요.",
+   "source": [
+    "foundation:shinsal_gwiin:yeokma",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.YEOKMASAL.change.4",
+   "lens": "명리·기간",
+   "key": "YEOKMASAL",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "배우자와 함께 사는 곳을 옮기거나 긴 여행을 떠나자는 이야기가 오가기 쉬운 때예요. 둘의 일정과 예산을 나란히 놓고 정하면 움직임이 한결 가벼워요.",
+   "source": [
+    "foundation:shinsal_gwiin:yeokma",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.YEOKMASAL.work.1",
+   "lens": "명리·기간",
+   "key": "YEOKMASAL",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "출장이나 외근, 거래처 방문처럼 자리를 비우고 오가는 일이 많아지기 쉬워요. 이동 중에 처리할 일을 미리 추려 두면 길 위의 시간도 알차게 쓸 수 있어요.",
+   "source": [
+    "foundation:shinsal_gwiin:yeokma",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.YEOKMASAL.work.2",
+   "lens": "명리·기간",
+   "key": "YEOKMASAL",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "한자리에 앉아 있기보다 장소를 바꿔 가며 일할 때 생각이 잘 풀리는 달이 있어요. 가끔은 일하는 공간을 밖으로 옮겨 보면 막혔던 일이 의외로 쉽게 정리돼요.",
+   "source": [
+    "foundation:shinsal_gwiin:yeokma",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.YEOKMASAL.work.3",
+   "lens": "명리·기간",
+   "key": "YEOKMASAL",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "job_seeker"
+   },
+   "kind": "장면",
+   "text": "지원 범위를 다른 도시나 해외 공고까지 넓혀 보고 싶어지는 때예요. 멀리 있는 자리일수록 면접 동선과 생활비를 먼저 따져 보면 결정이 쉬워요.",
+   "source": [
+    "foundation:shinsal_gwiin:yeokma",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.YEOKMASAL.work.4",
+   "lens": "명리·기간",
+   "key": "YEOKMASAL",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "장면",
+   "text": "가게 밖으로 나가 팝업이나 박람회에 참여해 보자는 이야기가 나오기 쉬운 때예요. 새 지역 손님을 만나는 기회가 되니 짐과 일정은 가볍게 꾸려 보면 좋아요.",
+   "source": [
+    "foundation:shinsal_gwiin:yeokma",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.HWAGAE.mean",
+   "lens": "명리·기간",
+   "key": "HWAGAE",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "뜻",
+   "text": "화개는 태어난 해의 지지가 속한 삼합 묶음의 마지막 글자인 진 · 술 · 축 · 미예요. 이 글자가 올해나 이달의 지지로 들어오면 화개가 드는 때로 봐요. 고전은 화려한 덮개에 빗대어 학문과 예술, 홀로 고요히 깊어지는 기운으로 적었어요. 지금은 바깥으로 넓히기보다 한 가지에 몰두하기 좋은 시기로 풀어요.",
+   "source": [
+    "foundation:shinsal_gwiin:hwagae",
+    "classic:sm2:論將星華蓋"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.HWAGAE.work.1",
+   "lens": "명리·기간",
+   "key": "HWAGAE",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "사람들 사이에서 바쁘게 뛰기보다 기록하고 정리하는 일에서 실력이 드러나기 쉬운 때예요. 작업 일지를 짧게라도 꾸준히 남기면 나중에 큰 자산이 돼요.",
+   "source": [
+    "foundation:shinsal_gwiin:hwagae",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.HWAGAE.work.2",
+   "lens": "명리·기간",
+   "key": "HWAGAE",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "장면",
+   "text": "회의가 많은 날보다 혼자 자료를 붙잡고 깊이 파고드는 날에 성과가 잘 나는 달이 있어요. 집중 시간을 일정표에 따로 막아 두면 일의 질이 눈에 띄게 올라요.",
+   "source": [
+    "foundation:shinsal_gwiin:hwagae",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.HWAGAE.work.3",
+   "lens": "명리·기간",
+   "key": "HWAGAE",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "장면",
+   "text": "여러 과목을 넓게 훑기보다 한 주제를 끝까지 파는 공부가 잘 맞는 때예요. 책 한 권을 정해 천천히 읽어 나가면 생각이 단단해지기 쉬워요.",
+   "source": [
+    "foundation:shinsal_gwiin:hwagae",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.HWAGAE.work.4",
+   "lens": "명리·기간",
+   "key": "HWAGAE",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "장면",
+   "text": "글 · 디자인 · 음악처럼 손끝 감각이 필요한 작업에 몰두하기 좋은 달이 있어요. 의뢰를 늘리기보다 내 취향이 묻어나는 작업물 하나를 다듬어 두면 오래 쓸 포트폴리오가 돼요.",
+   "source": [
+    "foundation:shinsal_gwiin:hwagae",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.HWAGAE.condition.1",
+   "lens": "명리·기간",
+   "key": "HWAGAE",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "장면",
+   "text": "회식이나 모임이 이어지는 주에는 평소보다 기운이 빨리 빠지기 쉬워요. 약속 사이사이에 혼자 조용히 보내는 저녁을 끼워 두면 컨디션이 잘 돌아와요.",
+   "source": [
+    "foundation:shinsal_gwiin:hwagae",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.HWAGAE.condition.2",
+   "lens": "명리·기간",
+   "key": "HWAGAE",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "명상이나 요가, 긴 산책처럼 마음을 고요하게 가라앉히는 루틴이 잘 맞는 때예요. 하루 십 분이라도 휴대폰을 내려놓는 시간이 잠의 질을 올려 주기 쉬워요.",
+   "source": [
+    "foundation:shinsal_gwiin:hwagae",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.HWAGAE.condition.3",
+   "lens": "명리·기간",
+   "key": "HWAGAE",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "취향에 맞는 음악을 듣거나 그림을 그리는 시간에 몸과 마음이 함께 풀리는 달이 있어요. 거창한 취미가 아니어도 손으로 하는 작은 일 하나를 정해 두면 좋아요.",
+   "source": [
+    "foundation:shinsal_gwiin:hwagae",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.HWAGAE.condition.4",
+   "lens": "명리·기간",
+   "key": "HWAGAE",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "밤에 이것저것 곱씹느라 생각이 많아져 잠드는 시간이 늦어질 때가 있어요. 자기 전에 떠오르는 걸 노트에 적어 두면 머리가 한결 가벼워져요.",
+   "source": [
+    "foundation:shinsal_gwiin:hwagae",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.CHEON_EUL_GWIIN.mean",
+   "lens": "명리·기간",
+   "key": "CHEON_EUL_GWIIN",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "뜻",
+   "text": "천을귀인은 일간(나)마다 정해 둔 지지가 올해나 이달의 지지로 들어올 때 드는 귀인이에요. 고전은 여러 귀인 가운데 으뜸으로 치며, 막힌 일에 길을 터 주는 사람과 도움을 만나는 힘으로 적었어요. 지금은 혼자 끙끙대던 일에 조언이나 소개가 닿기 쉬운 시기로 풀어요.",
+   "source": [
+    "foundation:shinsal_gwiin:cheoneul",
+    "classic:sm3:論天乙貴人"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.CHEON_EUL_GWIIN.relationships.1",
+   "lens": "명리·기간",
+   "key": "CHEON_EUL_GWIIN",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "연락이 뜸했던 선배나 오랜 지인이 먼저 안부를 물으며 반가운 소식을 건네는 때가 있어요. 받은 도움은 짧게라도 고맙다는 말로 돌려주면 인연이 더 오래가요.",
+   "source": [
+    "foundation:shinsal_gwiin:cheoneul",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.CHEON_EUL_GWIIN.relationships.2",
+   "lens": "명리·기간",
+   "key": "CHEON_EUL_GWIIN",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "고민을 털어놓은 자리에서 뜻밖에 딱 맞는 사람을 소개받기 쉬운 달이에요. 혼자 해결하려 애쓰기보다 주변에 사정을 솔직히 알리면 손 내밀어 주는 사람을 만나기 쉬워요.",
+   "source": [
+    "foundation:shinsal_gwiin:cheoneul",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.CHEON_EUL_GWIIN.relationships.3",
+   "lens": "명리·기간",
+   "key": "CHEON_EUL_GWIIN",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "집안 행사나 살림처럼 혼자 감당하기 버거운 일에 가족이 든든하게 힘이 되어 주는 때예요. 고마운 마음을 말로 표현하면 서로 기댈 곳이 더 넓어져요.",
+   "source": [
+    "foundation:shinsal_gwiin:cheoneul",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.CHEON_EUL_GWIIN.relationships.4",
+   "lens": "명리·기간",
+   "key": "CHEON_EUL_GWIIN",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "other"
+   },
+   "kind": "장면",
+   "text": "쉬는 동안 이웃이나 오랜 친구가 생활에 필요한 정보를 챙겨 주는 일이 잦아요. 그 덕분에 숨이 트였다면 밥 한 끼로 마음을 돌려주면 관계가 오래 따뜻해요.",
+   "source": [
+    "foundation:shinsal_gwiin:cheoneul",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.CHEON_EUL_GWIIN.work.1",
+   "lens": "명리·기간",
+   "key": "CHEON_EUL_GWIIN",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "장면",
+   "text": "막혀 있던 업무를 윗사람이나 다른 부서 담당자가 먼저 풀어 주는 때가 있어요. 혼자 붙잡고 있기보다 진행 상황을 일찍 공유하면 도와줄 사람이 생기기 쉬워요.",
+   "source": [
+    "foundation:shinsal_gwiin:cheoneul",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.CHEON_EUL_GWIIN.work.2",
+   "lens": "명리·기간",
+   "key": "CHEON_EUL_GWIIN",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "job_seeker"
+   },
+   "kind": "장면",
+   "text": "이력서를 고칠 때 현직에 있는 지인의 조언 한마디가 방향을 크게 바꿔 주기 쉬운 달이에요. 아는 사람에게 포트폴리오를 보여 주고 의견을 구해 보면 좋아요.",
+   "source": [
+    "foundation:shinsal_gwiin:cheoneul",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.CHEON_EUL_GWIIN.work.3",
+   "lens": "명리·기간",
+   "key": "CHEON_EUL_GWIIN",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "장면",
+   "text": "거래처나 단골이 새 손님을 연결해 주며 일이 넓어지기 쉬운 때예요. 소개로 온 손님을 처음부터 정성껏 맞으면 그 인연이 또 다른 연결로 이어져요.",
+   "source": [
+    "foundation:shinsal_gwiin:cheoneul",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.CHEON_EUL_GWIIN.work.4",
+   "lens": "명리·기간",
+   "key": "CHEON_EUL_GWIIN",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "급한 마감이나 어려운 일 앞에서 뜻밖의 사람이 손을 보태 숨통이 트이는 달이 있어요. 그 덕분에 생긴 여유는 남은 일을 꼼꼼히 챙기는 데 쓰면 좋아요.",
+   "source": [
+    "foundation:shinsal_gwiin:cheoneul",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p3.MUN_CHANG_GWIIN.mean",
+   "lens": "명리·기간",
+   "key": "MUN_CHANG_GWIIN",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "뜻",
+   "text": "문창은 일간(나)마다 정해 둔 지지가 올해나 이달의 지지로 들어올 때 드는 귀인이에요. 고전은 글과 학문이 빛나는 별로 적었고, 지금은 배우고 정리해서 글이나 말로 풀어내는 일에 힘이 붙는 시기로 읽어요. 일간마다 어느 지지를 문창으로 보는지는 학파마다 조금 달라요.",
+   "source": [
+    "foundation:shinsal_gwiin:munchang",
+    "classic:sm3:論太極貴 중 文昌貴 구절"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p3.MUN_CHANG_GWIIN.work.1",
+   "lens": "명리·기간",
+   "key": "MUN_CHANG_GWIIN",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "장면",
+   "text": "시험 준비를 할 때 개념을 내 말로 다시 정리한 노트가 큰 힘이 되기 쉬운 때예요. 남에게 설명하듯 요약해 보면 이해가 빨라지고 기억도 오래가요.",
+   "source": [
+    "foundation:shinsal_gwiin:munchang",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p3.MUN_CHANG_GWIIN.work.2",
+   "lens": "명리·기간",
+   "key": "MUN_CHANG_GWIIN",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "장면",
+   "text": "보고서나 기획서를 쓸 때 문장이 평소보다 잘 풀리는 달이 있어요. 미뤄 둔 문서 작업이나 업무 매뉴얼을 이때 손보면 일이 한결 깔끔해져요.",
+   "source": [
+    "foundation:shinsal_gwiin:munchang",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p3.MUN_CHANG_GWIIN.work.3",
+   "lens": "명리·기간",
+   "key": "MUN_CHANG_GWIIN",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "job_seeker"
+   },
+   "kind": "장면",
+   "text": "자기소개서나 포트폴리오 설명 글이 술술 써지기 쉬운 때예요. 경험을 짧은 문장으로 다듬어 두면 면접에서 말로 풀어낼 때도 훨씬 편해요.",
+   "source": [
+    "foundation:shinsal_gwiin:munchang",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p3.MUN_CHANG_GWIIN.work.4",
+   "lens": "명리·기간",
+   "key": "MUN_CHANG_GWIIN",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "온라인 강의나 자격증 공부를 새로 시작하면 진도가 잘 붙는 달이 있어요. 하루 분량을 작게 정해 공부한 내용을 기록해 두면 끝까지 가기 쉬워요.",
+   "source": [
+    "foundation:shinsal_gwiin:munchang",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p3.MUN_CHANG_GWIIN.relationships.1",
+   "lens": "명리·기간",
+   "key": "MUN_CHANG_GWIIN",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "말로는 어색했던 마음을 짧은 글이나 손편지로 전하면 오해가 풀리기 쉬운 때예요. 길게 쓰지 않아도 좋으니 고마운 사람에게 한 줄을 먼저 남겨 봐도 좋아요.",
+   "source": [
+    "foundation:shinsal_gwiin:munchang",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p3.MUN_CHANG_GWIIN.relationships.2",
+   "lens": "명리·기간",
+   "key": "MUN_CHANG_GWIIN",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "스터디나 독서 모임처럼 함께 배우는 자리에서 결이 맞는 사람을 알아보기 쉬운 달이에요. 내가 읽은 것을 나누는 만큼 대화가 깊어지고 관계도 오래 이어져요.",
+   "source": [
+    "foundation:shinsal_gwiin:munchang",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p3.MUN_CHANG_GWIIN.relationships.3",
+   "lens": "명리·기간",
+   "key": "MUN_CHANG_GWIIN",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "연인과 이야기할 때 서운한 점을 차분히 정리해서 말하면 잘 통하기 쉬운 때예요. 감정이 앞설 땐 하고 싶은 말을 메모로 먼저 적어 두면 표현이 부드러워져요.",
+   "source": [
+    "foundation:shinsal_gwiin:munchang",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p3.MUN_CHANG_GWIIN.relationships.4",
+   "lens": "명리·기간",
+   "key": "MUN_CHANG_GWIIN",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "장면",
+   "text": "복잡한 이야기를 모두가 이해하기 쉽게 말로 풀어 주는 역할이 자주 돌아오는 달이 있어요. 설명을 잘하는 사람으로 기억되면서 동료들이 먼저 의견을 물어 오기 쉬워요.",
+   "source": [
+    "foundation:shinsal_gwiin:munchang",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p3.HONGYEOMSAL.mean",
+   "lens": "명리·기간",
+   "key": "HONGYEOMSAL",
+   "period": "세운·월운",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "뜻",
+   "text": "홍염은 일간(나)마다 정해 둔 지지가 올해나 이달의 지지로 들어올 때 드는 신살이에요. 고전은 도화와 나란히 적으며 정이 많고 분위기에 끌리는 기운으로 봤어요. 지금은 크게 드러내지 않아도 곁에 있는 사람에게 은은한 매력이 스며드는 때로 풀어요. 일간별 기준표는 학파마다 조금씩 달라요.",
+   "source": [
+    "foundation:shinsal_gwiin:hongyeom",
+    "classic:sm3:論干支諸字雜犯神煞/桃花紅艶煞"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p3.HONGYEOMSAL.love.1",
+   "lens": "명리·기간",
+   "key": "HONGYEOMSAL",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "처음엔 별생각 없던 사람과 몇 번 대화를 나누다 묘하게 설레는 마음이 생기기 쉬운 때예요. 서둘러 이름 붙이지 말고 그 감정이 어디로 가는지 조금 지켜봐도 좋아요.",
+   "source": [
+    "foundation:shinsal_gwiin:hongyeom",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p3.HONGYEOMSAL.love.2",
+   "lens": "명리·기간",
+   "key": "HONGYEOMSAL",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "연인과 보내는 평범한 저녁이 유난히 분위기 있게 느껴지는 달이 있어요. 조명 하나, 음악 한 곡처럼 작은 준비가 둘 사이의 온도를 크게 올려 주기 쉬워요.",
+   "source": [
+    "foundation:shinsal_gwiin:hongyeom",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p3.HONGYEOMSAL.love.3",
+   "lens": "명리·기간",
+   "key": "HONGYEOMSAL",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "함께 사는 사람에게 오랜만에 낭만적인 마음이 드는 때예요. 기념일이 아니어도 짧은 쪽지나 둘만의 밤 산책을 제안하면 서로의 감정이 부드럽게 풀리기 쉬워요.",
+   "source": [
+    "foundation:shinsal_gwiin:hongyeom",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p3.HONGYEOMSAL.love.4",
+   "lens": "명리·기간",
+   "key": "HONGYEOMSAL",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "감정이 풍부해지는 만큼 작은 말 한마디에도 마음이 흔들리기 쉬워요. 끌림이 커질 때는 하루쯤 두고 다시 생각해 보면 내가 정말 원하는 쪽이 또렷해져요.",
+   "source": [
+    "foundation:shinsal_gwiin:hongyeom",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p3.HONGYEOMSAL.relationships.1",
+   "lens": "명리·기간",
+   "key": "HONGYEOMSAL",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "모임에서 처음 본 사람과 취향 이야기로 금세 가까워지는 달이 있어요. 감성이 맞는 사람을 알아보기 쉬운 흐름이니 전시나 공연처럼 함께 즐길 거리를 제안해 보면 좋아요.",
+   "source": [
+    "foundation:shinsal_gwiin:hongyeom",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p3.HONGYEOMSAL.relationships.2",
+   "lens": "명리·기간",
+   "key": "HONGYEOMSAL",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "장면",
+   "text": "함께 일하는 동료가 내 의견에 유난히 귀를 기울여 주는 때예요. 부드러운 분위기로 부탁하면 협업이 술술 풀리기 쉬우니 미뤄 둔 공동 작업을 이때 꺼내 봐도 좋아요.",
+   "source": [
+    "foundation:shinsal_gwiin:hongyeom",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p3.HONGYEOMSAL.relationships.3",
+   "lens": "명리·기간",
+   "key": "HONGYEOMSAL",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "장면",
+   "text": "클라이언트와 메신저로만 오가던 사이가 통화 한 번에 훨씬 편해지는 달이 있어요. 말투에 묻어나는 매력이 신뢰로 이어지기 쉬우니 중요한 미팅은 얼굴을 보고 하면 좋아요.",
+   "source": [
+    "foundation:shinsal_gwiin:hongyeom",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p3.HONGYEOMSAL.relationships.4",
+   "lens": "명리·기간",
+   "key": "HONGYEOMSAL",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "장면",
+   "text": "가까운 사람의 감정에 깊이 스며들어 남의 고민을 내 일처럼 떠안기 쉬운 때예요. 마음은 나누되 결정은 그 사람 몫으로 남겨 두면 관계가 오래 편해요.",
+   "source": [
+    "foundation:shinsal_gwiin:hongyeom",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  }
+ ]
+}
