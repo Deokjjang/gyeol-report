@@ -16,7 +16,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 천간이 원국 연주의 천간과 천간합을 이루면, 뿌리 쪽 인연과 바깥 모임 · 윗사람 쪽에서 서로 끌려 손을 잡는 기운이 들어와요. 합은 묶이는 힘이라 반가운 제안과 약속이 되기도 하고, 정에 묶여 내 뜻이 느려지기도 해요.",
+   "text": "천간합은 두 천간이 서로 끌려 손을 잡는 묶임의 힘이에요. 운에서 들어오는 천간이 연주의 천간과 합하면 뿌리 쪽 인연과 바깥 모임 · 윗사람 쪽에서 손잡는 기운이 생겨, 반가운 제안과 약속이 되기도 하고 정에 묶여 내 뜻이 느려지기도 해요.",
    "source": [
     "foundation:relation:stem_hap",
     "classic:sm2:論十干合",
@@ -38,7 +38,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "오래 연락이 끊겼던 동창이나 예전 동료에게서 같이 해 보자는 연락이 오기 쉬운 때예요. 옛정에 끌려 바로 손잡기보다, 지금의 나와도 손발이 맞는지 한두 번 만나 보고 정하는 편이 좋아요.",
+   "text": "오래 연락이 끊겼던 동창이나 예전 동료와 다시 손잡자는 이야기가 오가는 때예요.",
+   "source": [
+    "foundation:relation:stem_hap",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.STEM_HAP.year.1.use",
+   "lens": "명리·기간",
+   "key": "STEM_HAP",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "옛정에 끌려 바로 손잡기보다, 지금의 나와도 손발이 맞는지 한두 번 만나 보고 정하세요.",
    "source": [
     "foundation:relation:stem_hap",
     "foundation:position:year",
@@ -59,7 +80,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "회사 밖 협회나 업계 모임에서 윗사람이 먼저 손을 내밀어 공동 작업에 이름이 묶이기 쉬워요. 함께 이름을 올리는 일이라면 역할과 기간을 메신저 말고 문서로 남겨 두면 좋아요.",
+   "text": "회사 밖 협회나 업계 모임에서 윗사람이 먼저 손을 내밀어, 공동 작업에 내 이름이 함께 묶이는 모습으로 와요.",
+   "source": [
+    "foundation:relation:stem_hap",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.STEM_HAP.year.2.use",
+   "lens": "명리·기간",
+   "key": "STEM_HAP",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "여럿이 함께 이름을 올리는 일이라면 역할과 기간을 메신저 대신 문서로 남기세요.",
    "source": [
     "foundation:relation:stem_hap",
     "foundation:position:year",
@@ -80,7 +122,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "명절이나 집안 행사에서 어른들과 마음이 맞아, 미뤄 두던 집안 대소사를 함께 맡자는 약속이 오가기 쉬운 시기예요. 좋은 분위기에서 한 약속일수록 내가 감당할 몫을 먼저 말해 두면 편해요.",
+   "text": "명절이나 집안 행사에서 어른들과 마음이 맞아, 미뤄 두던 집안 대소사를 함께 맡자는 약속이 오가요.",
+   "source": [
+    "foundation:relation:stem_hap",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.STEM_HAP.year.3.use",
+   "lens": "명리·기간",
+   "key": "STEM_HAP",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "좋은 분위기에서 약속할 때일수록 내가 감당할 몫을 먼저 꺼내 놓으세요.",
    "source": [
     "foundation:relation:stem_hap",
     "foundation:position:year",
@@ -101,7 +164,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 천간이 원국 월주의 천간과 천간합을 이루면, 일터와 사회생활 쪽에서 서로 끌려 짝을 맞추는 기운이 들어와요. 협력 · 계약 · 맡은 역할의 약속이 맺어지기 쉬운 자리이고, 합에 묶여 원래 하던 일의 속도가 늦어지는 면도 함께 봐요.",
+   "text": "월주는 일터와 사회생활을 보는 자리예요. 세운이나 월운의 천간이 월간과 천간합을 이루면 이 자리에서 서로 끌려 짝을 맞추는 기운이 생기고, 협력 · 계약 · 맡은 역할의 약속이 맺어지는 쪽으로 움직여요. 합에 묶여 원래 하던 일의 속도가 늦어지는 면도 함께 있어요.",
    "source": [
     "foundation:relation:stem_hap",
     "classic:sm2:論十干合",
@@ -123,7 +186,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "다른 팀과 협업 과제가 생겨 손발이 맞는 담당자와 짝을 이루기 쉬운 때예요. 둘이서 일이 잘 굴러갈수록 내 본래 업무가 밀리기 쉬우니, 주간 회의에서 시간 배분을 한 번씩 맞춰 보면 좋아요.",
+   "text": "다른 팀과의 협업 과제에서 손발이 맞는 담당자와 짝을 이루는 흐름이 들어와요.",
+   "source": [
+    "foundation:relation:stem_hap",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.STEM_HAP.month.1.use",
+   "lens": "명리·기간",
+   "key": "STEM_HAP",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "협업이 잘 굴러갈 때일수록 주간 회의에서 내 본래 업무와의 시간 배분을 한 번씩 맞춰 보세요.",
    "source": [
     "foundation:relation:stem_hap",
     "foundation:position:month",
@@ -144,7 +228,28 @@
     "job": "freelancer"
    },
    "kind": "장면",
-   "text": "한 번 일해 본 클라이언트가 장기 계약을 제안해 오기 쉬운 시기예요. 고정 일감이 생기는 반가운 합이지만, 묶이는 기간 · 단가 · 수정 횟수를 계약서에 적어 두면 마음이 편해요.",
+   "text": "한 번 일해 본 클라이언트와 오래 묶이는 일감 이야기가 오가는 시기예요.",
+   "source": [
+    "foundation:relation:stem_hap",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.STEM_HAP.month.2.use",
+   "lens": "명리·기간",
+   "key": "STEM_HAP",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "쓰는 법",
+   "text": "오래 묶이는 일감이라면 기간 · 단가 · 수정 횟수를 계약서에 하나씩 적어 넣으세요.",
    "source": [
     "foundation:relation:stem_hap",
     "foundation:position:month",
@@ -165,7 +270,28 @@
     "job": "business"
    },
    "kind": "장면",
-   "text": "거래처나 옆 가게와 함께 행사를 열자는 이야기가 오가기 쉬운 달이 있어요. 손님을 나눠 받는 협력이 되도록, 비용과 수익을 어떻게 나눌지 처음부터 정해 두면 좋아요.",
+   "text": "거래처나 옆 가게가 함께 행사를 열자며 손을 내미는 협력의 기운이 돌아요.",
+   "source": [
+    "foundation:relation:stem_hap",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.STEM_HAP.month.3.use",
+   "lens": "명리·기간",
+   "key": "STEM_HAP",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "쓰는 법",
+   "text": "옆 가게와 함께 행사를 열 때는 비용과 수익을 나누는 방식부터 정해 두세요.",
    "source": [
     "foundation:relation:stem_hap",
     "foundation:position:month",
@@ -186,7 +312,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 천간이 내 일간(일주의 천간, 곧 나 자신)과 천간합을 이루면, 내가 직접 누군가에게 끌리거나 끌어당기는 기운이 들어와요. 천간합 가운데 일간 합이 가장 또렷하게 읽히고, 마음이 묶이는 만큼 인연 · 약속 · 계약이 맺어지기 쉬운 반면 내 판단이 상대 쪽으로 기울기도 해요.",
+   "text": "일간은 나 자신이라, 천간합 가운데 일간에 닿는 합이 가장 또렷하게 읽혀요. 운의 천간이 일간과 합하면 내가 직접 누군가에게 끌리거나 누군가를 끌어당기는 기운이 들고, 마음이 묶이는 만큼 인연 · 약속 · 계약이 맺어지는 힘이 커지면서 내 판단은 상대 쪽으로 기울어요.",
    "source": [
     "foundation:relation:stem_hap",
     "classic:sm2:論十干合",
@@ -208,7 +334,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "지인 소개나 취미 모임에서 대화가 유난히 잘 통하는 사람에게 끌리기 쉬운 때예요. 설렘이 빠르게 커질수록 연락 속도는 내 생활에 맞춰 조절하면 오래 가요.",
+   "text": "지인 소개나 취미 모임에서 대화가 유난히 잘 통하는 사람에게 마음이 끌리는 때예요.",
+   "source": [
+    "foundation:relation:stem_hap",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.STEM_HAP.day.1.use",
+   "lens": "명리·기간",
+   "key": "STEM_HAP",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "설렘이 빠르게 커질 때는 연락 속도를 내 생활 리듬에 맞춰 조절하세요.",
    "source": [
     "foundation:relation:stem_hap",
     "foundation:position:day",
@@ -229,7 +376,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "만나는 사람과 여행 계획이나 함께 살 집 이야기처럼 둘을 묶는 약속이 자주 나오기 쉬워요. 들뜬 분위기에서 정하기보다, 각자 지킬 몫을 한 번 더 말로 맞춰 보면 좋아요.",
+   "text": "만나는 사람과 여행 계획이나 같이 배울 취미처럼 둘을 한데 묶는 약속 이야기가 늘어요.",
+   "source": [
+    "foundation:relation:stem_hap",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.STEM_HAP.day.2.use",
+   "lens": "명리·기간",
+   "key": "STEM_HAP",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "둘이 함께 정한 약속은 들뜬 기분이 가라앉은 뒤 각자 지킬 몫을 말로 한 번 더 확인하세요.",
    "source": [
     "foundation:relation:stem_hap",
     "foundation:position:day",
@@ -250,7 +418,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "배우자와 집 · 돈 · 휴가처럼 미뤄 둔 결정을 함께 매듭짓기 쉬운 시기예요. 마음이 맞을 때 정한 일은 메모로 남겨 두면, 바쁜 달에도 서로 같은 그림을 보기 쉬워요.",
+   "text": "배우자와 집 · 돈 · 휴가처럼 미뤄 둔 결정을 함께 매듭짓는 데 힘이 실려요.",
+   "source": [
+    "foundation:relation:stem_hap",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.STEM_HAP.day.3.use",
+   "lens": "명리·기간",
+   "key": "STEM_HAP",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "배우자와 마음이 맞을 때 정한 일은 짧은 메모로 남겨 같이 보는 곳에 붙여 두세요.",
    "source": [
     "foundation:relation:stem_hap",
     "foundation:position:day",
@@ -271,7 +460,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 천간이 원국 시주의 천간과 천간합을 이루면, 계획 · 앞날 · 혼자 쓰는 시간 쪽에 누군가와 손잡는 기운이 들어와요. 시주는 아랫사람과 앞날을 함께 보는 자리라, 혼자 품던 계획이 사람과 엮여 구체적인 약속이 되기 쉬운 반면 내 시간이 묶이기도 해요.",
+   "text": "시주는 아랫사람과 앞날을 함께 보는 자리이고, 여기에 닿는 천간합은 계획 · 앞날 · 혼자 쓰는 시간 쪽에 누군가와 손잡는 기운을 들여요. 혼자 품던 계획이 사람과 엮여 구체적인 약속이 되는 힘이고, 그만큼 내 시간도 함께 묶여요.",
    "source": [
     "foundation:relation:stem_hap",
     "classic:sm2:論十干合",
@@ -293,7 +482,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "혼자 미뤄 두던 사이드 프로젝트에 같이 할 사람이 붙어 일정이 구체적으로 잡히기 쉬운 때예요. 둘이 하면 속도가 붙는 만큼, 내가 끝까지 쥘 결정 한 가지는 미리 정해 두면 좋아요.",
+   "text": "혼자 미뤄 두던 사이드 프로젝트가 같이 할 사람과 엮이며 일정에 속도가 붙는 흐름이에요.",
+   "source": [
+    "foundation:relation:stem_hap",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.STEM_HAP.hour.1.use",
+   "lens": "명리·기간",
+   "key": "STEM_HAP",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "누군가와 손잡고 일을 시작할 때는 내가 끝까지 쥘 결정 한 가지를 미리 정해 놓으세요.",
    "source": [
     "foundation:relation:stem_hap",
     "foundation:position:hour",
@@ -314,7 +524,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "후배나 새로 온 사람과 짝을 이뤄 일을 가르치며 처리하는 일이 늘기 쉬워요. 손발이 맞기 시작하면 편해지지만, 내 일까지 함께 넘기지 않도록 맡길 범위를 처음에 나눠 두면 좋아요.",
+   "text": "후배나 새로 온 사람과 짝을 이뤄 일을 가르치며 처리하는 일이 늘어요.",
+   "source": [
+    "foundation:relation:stem_hap",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.STEM_HAP.hour.2.use",
+   "lens": "명리·기간",
+   "key": "STEM_HAP",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "후배와 짝을 이뤄 일할 때는 맡길 범위와 내가 쥘 범위를 첫 주에 나눠 두세요.",
    "source": [
     "foundation:relation:stem_hap",
     "foundation:position:hour",
@@ -335,7 +566,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "운동이나 공부 루틴을 누군가와 함께 하자고 약속하기 좋은 시기예요. 서로 확인해 주는 짝이 있으면 꾸준해지기 쉽고, 상대 일정에 묶여 흐트러질 때를 대비해 혼자 하는 날도 정해 두면 좋아요.",
+   "text": "운동이나 공부 루틴을 누군가와 함께 하자는 약속에 마음이 기울어요.",
+   "source": [
+    "foundation:relation:stem_hap",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.STEM_HAP.hour.3.use",
+   "lens": "명리·기간",
+   "key": "STEM_HAP",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "같이 하는 루틴이라도 상대 일정에 묶이지 않게 혼자 하는 날을 하루 정해 보세요.",
    "source": [
     "foundation:relation:stem_hap",
     "foundation:position:hour",
@@ -356,7 +608,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 연주의 지지(연지)와 육합을 이루면, 뿌리 · 바깥 모임 · 소속 쪽에서 짝이 맞물리듯 사람과 자리가 엮이는 기운이 들어와요. 육합은 생활 속에서 정이 붙는 합이라 새 모임에 자리 잡기 쉽고, 정에 묶여 거절이 어려워지는 면도 있어요.",
+   "text": "육합은 생활 속에서 정이 붙는 합이에요. 운에서 들어오는 지지가 연지와 육합을 이루면 뿌리 · 바깥 모임 · 소속 쪽에서 짝이 맞물리듯 사람과 자리가 엮여, 새 모임에 자리를 잡는 힘이 생기고 정에 묶여 거절이 어려워지는 면도 따라와요.",
    "source": [
     "foundation:relation:yukhap",
     "classic:sm2:論支元六合",
@@ -378,7 +630,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "동네 모임이나 운동 동호회에 들어가 금방 친해지고 자리를 잡기 쉬운 때예요. 정이 붙는 만큼 총무 같은 역할을 떠안기 쉬우니, 처음 몇 달은 손님처럼 가볍게 어울려 보는 것도 좋아요.",
+   "text": "동네 모임이나 운동 동호회에 쉽게 정이 붙고 금방 어울리게 되는 때예요.",
+   "source": [
+    "foundation:relation:yukhap",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.YUKHAP.year.1.use",
+   "lens": "명리·기간",
+   "key": "YUKHAP",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "새 모임에서는 처음 몇 달 동안 총무 같은 역할보다 손님처럼 가볍게 어울려 보세요.",
    "source": [
     "foundation:relation:yukhap",
     "foundation:position:year",
@@ -399,7 +672,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "오래된 친구 무리와 다시 가까워져 단톡방이 북적이기 쉬운 시기예요. 반가운 만큼 약속이 연달아 잡히기 쉬우니, 한 달에 나갈 자리 수를 정해 두면 지치지 않아요.",
+   "text": "오래된 친구 무리와 다시 가까워져 단체 대화방이 북적이는 모습으로 와요.",
+   "source": [
+    "foundation:relation:yukhap",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.YUKHAP.year.2.use",
+   "lens": "명리·기간",
+   "key": "YUKHAP",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "반가운 약속이 이어질 때는 한 달에 나갈 자리 수를 먼저 정하세요.",
    "source": [
     "foundation:relation:yukhap",
     "foundation:position:year",
@@ -420,7 +714,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "회사에서 윗사람이나 다른 부서 선배와 정이 들어 든든한 뒷배가 생기기 쉬워요. 고마운 연결일수록 부탁을 거절하기 어려워지니, 받을 것과 해 줄 것을 가볍게라도 저울질해 보면 좋아요.",
+   "text": "회사에서 윗사람이나 다른 부서 선배와 정이 들며 든든한 연결이 생기는 흐름이에요.",
+   "source": [
+    "foundation:relation:yukhap",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.YUKHAP.year.3.use",
+   "lens": "명리·기간",
+   "key": "YUKHAP",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "윗사람과 가까워진 사이라도 받을 것과 해 줄 것을 가볍게 저울질한 뒤 부탁에 답하세요.",
    "source": [
     "foundation:relation:yukhap",
     "foundation:position:year",
@@ -441,7 +756,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 월주의 지지(월지)와 육합을 이루면, 일터 · 사회생활 · 생활 환경 쪽에서 사람과 일이 짝을 맞춰 맞물리는 기운이 들어와요. 월지는 환경의 중심이라 합이 닿으면 협력이 수월해지기 쉽고, 편한 관계에 묶여 변화를 미루는 면도 함께 봐요.",
+   "text": "월지는 일터 · 사회생활 · 생활 환경의 중심이에요. 육합이 이 자리에 닿으면 사람과 일이 짝을 맞춰 맞물려 협력이 수월해지고, 편한 관계에 묶여 변화를 미루는 면도 함께 생겨요.",
    "source": [
     "foundation:relation:yukhap",
     "classic:sm2:論支元六合",
@@ -463,7 +778,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "옆자리 동료와 점심이나 퇴근길을 같이 하며 업무 손발이 맞아 가기 쉬운 때예요. 친해진 사이일수록 일의 경계가 흐려지기 쉬우니, 누가 무엇을 맡았는지 메신저 한 줄로 정리해 두면 좋아요.",
+   "text": "옆자리 동료와 점심이나 퇴근길을 같이 하며 업무 손발까지 척척 맞아 가요.",
+   "source": [
+    "foundation:relation:yukhap",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.YUKHAP.month.1.use",
+   "lens": "명리·기간",
+   "key": "YUKHAP",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "친해진 동료와는 누가 무엇을 맡았는지 메신저 한 줄로 정리해 남기세요.",
    "source": [
     "foundation:relation:yukhap",
     "foundation:position:month",
@@ -484,7 +820,28 @@
     "job": "business"
    },
    "kind": "장면",
-   "text": "단골 손님이나 오래 거래한 업체와 정이 쌓여 소개로 새 일이 엮여 들어오기 쉬운 시기예요. 관계가 편해도 단가나 납기 같은 약속은 글로 남겨 두면 오래 가요.",
+   "text": "단골 손님이나 오래 거래한 업체와 정이 쌓여, 소개로 새 일이 엮이는 모습으로 와요.",
+   "source": [
+    "foundation:relation:yukhap",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.YUKHAP.month.2.use",
+   "lens": "명리·기간",
+   "key": "YUKHAP",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "쓰는 법",
+   "text": "정든 거래처와도 단가나 납기 같은 약속은 글로 남겨 두세요.",
    "source": [
     "foundation:relation:yukhap",
     "foundation:position:month",
@@ -505,7 +862,28 @@
     "job": "student"
    },
    "kind": "장면",
-   "text": "조별 과제나 스터디에서 마음이 맞는 사람을 만나 한 학기를 함께 버티기 쉬워요. 잘 맞는 팀일수록 일이 한 사람에게 몰리지 않게, 처음 모일 때 맡을 부분을 나눠 두면 좋아요.",
+   "text": "조별 과제나 스터디에서 마음이 맞는 사람과 한 학기를 함께 버티는 힘이 붙어요.",
+   "source": [
+    "foundation:relation:yukhap",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.YUKHAP.month.3.use",
+   "lens": "명리·기간",
+   "key": "YUKHAP",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "쓰는 법",
+   "text": "마음이 맞는 팀일수록 첫 모임에서 맡을 부분을 나눠 한 사람에게 일이 몰리지 않게 하세요.",
    "source": [
     "foundation:relation:yukhap",
     "foundation:position:month",
@@ -526,7 +904,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 내 일지(일주의 지지)와 육합을 이루면, 가장 가까운 사람과 내 생활 자리에 짝이 맞물리는 기운이 들어와요. 일지는 배우자와 나 자신의 생활을 보는 자리라 정이 깊어지거나 새 인연이 가까워지기 쉽고, 편안함에 묶여 내 시간이 줄어드는 면도 있어요.",
+   "text": "일지에 닿는 육합은 가장 가까운 사람과 내 생활 자리에 짝이 맞물리는 기운이에요. 일지가 배우자와 나 자신의 생활을 보는 자리라 정이 깊어지거나 새 인연이 가까워지는 힘으로 읽고, 편안함에 묶여 내 시간이 줄어드는 면도 같이 봐요.",
    "source": [
     "foundation:relation:yukhap",
     "classic:sm2:論支元六合",
@@ -548,7 +926,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "자주 마주치던 사람과 자연스럽게 말이 트이며 가까워지기 쉬운 때예요. 같은 동네나 같은 수업처럼 생활 반경이 겹치는 곳에서 인연이 시작되기 쉬우니, 평소 다니던 자리를 소홀히 하지 않는 게 좋아요.",
+   "text": "같은 동네나 같은 수업처럼 생활 반경이 겹치는 사람과 자연스럽게 말이 트이며 가까워지는 때예요.",
+   "source": [
+    "foundation:relation:yukhap",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.YUKHAP.day.1.use",
+   "lens": "명리·기간",
+   "key": "YUKHAP",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "동네 모임이나 수업처럼 생활 반경이 겹치는 자리에 꾸준히 어울려 보세요.",
    "source": [
     "foundation:relation:yukhap",
     "foundation:position:day",
@@ -569,7 +968,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "배우자와 저녁 산책이나 주말 장보기처럼 작은 일과를 함께 하며 정이 다시 도톰해지기 쉬운 시기예요. 둘만의 습관이 생기면, 서로 혼자 쉬는 시간도 같이 지켜 주는 게 좋아요.",
+   "text": "배우자와 저녁 산책이나 주말 장보기처럼 작은 일과를 함께 하며 정이 다시 도톰해져요.",
+   "source": [
+    "foundation:relation:yukhap",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.YUKHAP.day.2.use",
+   "lens": "명리·기간",
+   "key": "YUKHAP",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "배우자와 둘만의 습관을 만들 때 서로 혼자 쉬는 시간도 같이 정해 지켜 주세요.",
    "source": [
     "foundation:relation:yukhap",
     "foundation:position:day",
@@ -590,7 +1010,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "생활 리듬이 누군가와 맞물려 기상 · 식사 · 운동 시간이 함께 맞춰지기 쉬워요. 같이 하는 루틴은 오래 가기 쉽지만, 상대가 빠지는 날에도 혼자 이어 갈 최소 단위를 정해 두면 좋아요.",
+   "text": "생활 리듬이 누군가와 맞물려 기상 · 식사 · 운동 시간이 함께 맞춰지는 흐름이 생겨요.",
+   "source": [
+    "foundation:relation:yukhap",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.YUKHAP.day.3.use",
+   "lens": "명리·기간",
+   "key": "YUKHAP",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "함께 하는 루틴에 상대가 빠지는 날을 위해 혼자 이어 갈 최소 단위를 정해 두세요.",
    "source": [
     "foundation:relation:yukhap",
     "foundation:position:day",
@@ -611,7 +1052,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 시주의 지지(시지)와 육합을 이루면, 계획 · 앞날 · 혼자 쓰는 시간 쪽에 사람과 일이 맞물리는 기운이 들어와요. 시주는 아랫사람과 앞날을 보는 자리라, 후배와 손이 맞거나 혼자 하던 일이 모임과 엮이기 쉽고 그만큼 혼자 쓰는 시간이 줄기도 해요.",
+   "text": "세운이나 월운의 지지가 시지와 육합을 이루면 계획 · 앞날 · 혼자 쓰는 시간 쪽에 사람과 일이 맞물려요. 시주는 아랫사람과 앞날을 보는 자리라 후배와 손이 맞거나 혼자 하던 일이 모임과 엮이는 합으로 읽고, 그만큼 혼자 쓰는 시간은 줄어요.",
    "source": [
     "foundation:relation:yukhap",
     "classic:sm2:論支元六合",
@@ -633,7 +1074,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "혼자 즐기던 그림이나 글쓰기 취미가 온라인 모임과 연결되어 정기 활동이 되기 쉬운 때예요. 함께 하면 꾸준해지기 쉬운 만큼, 숙제가 되지 않게 참여 횟수를 정해 두면 좋아요.",
+   "text": "혼자 즐기던 그림이나 글쓰기 취미가 온라인 모임과 연결되며 정기 활동으로 커져요.",
+   "source": [
+    "foundation:relation:yukhap",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.YUKHAP.hour.1.use",
+   "lens": "명리·기간",
+   "key": "YUKHAP",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "취미가 모임과 연결될 때는 숙제가 되지 않게 한 달 참여 횟수를 먼저 정하세요.",
    "source": [
     "foundation:relation:yukhap",
     "foundation:position:hour",
@@ -654,7 +1116,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "후배나 아랫사람과 일하는 방식이 잘 맞아 맡긴 일이 깔끔하게 돌아오기 쉬운 시기예요. 손이 맞는 사람에게 일이 몰리기 쉬우니, 고마움은 말로 전하고 업무량은 같이 맞춰 보면 좋아요.",
+   "text": "후배나 아랫사람과 같이 일하는 방식이 잘 맞아, 맡긴 일이 깔끔하게 돌아오는 시기예요.",
+   "source": [
+    "foundation:relation:yukhap",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.YUKHAP.hour.2.use",
+   "lens": "명리·기간",
+   "key": "YUKHAP",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "손이 맞는 후배에게 일이 몰리지 않도록 업무량을 같이 맞춰 가세요.",
    "source": [
     "foundation:relation:yukhap",
     "foundation:position:hour",
@@ -675,7 +1158,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "몇 년 뒤를 그리는 계획을 믿을 만한 사람과 함께 세우기 좋은 때예요. 이야기가 잘 통할수록 상대의 꿈에 내 계획이 묶이기 쉬우니, 내 쪽 우선순위 세 가지는 따로 적어 두면 좋아요.",
+   "text": "몇 년 뒤를 그리는 계획을 믿을 만한 사람과 함께 세우는 쪽으로 마음이 기울어요.",
+   "source": [
+    "foundation:relation:yukhap",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.YUKHAP.hour.3.use",
+   "lens": "명리·기간",
+   "key": "YUKHAP",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "누군가와 함께 앞날 계획을 세울 때는 내 쪽 우선순위 세 가지를 따로 적어 두세요.",
    "source": [
     "foundation:relation:yukhap",
     "foundation:position:hour",
@@ -696,7 +1200,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 연지와 삼합으로 모이면, 시작 · 전성 · 저장의 세 글자가 한 기운으로 뭉쳐 뿌리 · 바깥 모임 · 소속 쪽에 힘이 실려요. 혼자보다 무리의 흐름을 타기 쉬운 때이고, 큰 흐름에 섞여 내 몫이 흐려지는 면도 함께 봐요.",
+   "text": "삼합에서는 시작 · 전성 · 저장의 세 글자가 한 기운으로 뭉쳐요. 이 힘이 연지에 닿으면 뿌리 · 바깥 모임 · 소속 쪽에 힘이 실리고, 혼자보다 무리의 흐름을 타는 쪽으로 움직이면서 큰 흐름에 섞여 내 몫이 흐려지는 면도 생겨요.",
    "source": [
     "foundation:relation:samhap",
     "classic:sm2:論支元三合",
@@ -718,7 +1222,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "뿌리가 같은 사람들이 동창회나 고향 모임으로 한데 모여 큰 행사를 꾸리기 쉬운 때예요. 판이 커질수록 일이 잘 아는 사람에게 몰리니, 맡을 일은 하나만 골라 손을 들면 좋아요.",
+   "text": "뿌리가 같은 사람들이 동창회나 고향 모임으로 한데 모여 큰 행사를 꾸리는 기운이 돌아요.",
+   "source": [
+    "foundation:relation:samhap",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.SAMHAP.year.1.use",
+   "lens": "명리·기간",
+   "key": "SAMHAP",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "모임의 판이 커질 때는 맡을 일을 하나만 골라 손을 드세요.",
    "source": [
     "foundation:relation:samhap",
     "foundation:position:year",
@@ -739,7 +1264,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "회사 안팎의 여러 윗사람이 한 방향으로 힘을 모으는 일에 내 이름이 같이 오르기 쉬운 시기예요. 큰 흐름에 올라탄 만큼 내가 낸 기여는 보고서나 회의록에 남겨 두면 좋아요.",
+   "text": "회사 안팎의 여러 윗사람이 한 방향으로 힘을 모으는 일에 내 이름도 같이 오르는 시기예요.",
+   "source": [
+    "foundation:relation:samhap",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.SAMHAP.year.2.use",
+   "lens": "명리·기간",
+   "key": "SAMHAP",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "여럿이 힘을 모으는 일에서는 내가 낸 기여를 보고서나 회의록에 남기세요.",
    "source": [
     "foundation:relation:samhap",
     "foundation:position:year",
@@ -760,7 +1306,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "소속된 봉사단이나 커뮤니티에서 같은 목표를 가진 사람들과 팀이 되어 움직이기 쉬워요. 소속감이 커지는 반가운 흐름이지만, 모임 일정이 생활을 덮지 않게 한 달 몫을 미리 나눠 두면 좋아요.",
+   "text": "봉사단이나 동호회 같은 곳에서 같은 목표를 가진 사람들과 한 팀으로 움직이며 소속감이 커져요.",
+   "source": [
+    "foundation:relation:samhap",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.SAMHAP.year.3.use",
+   "lens": "명리·기간",
+   "key": "SAMHAP",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "한 팀으로 움직이는 모임 일정은 생활을 덮지 않게 한 달 몫을 미리 나눠 잡으세요.",
    "source": [
     "foundation:relation:samhap",
     "foundation:position:year",
@@ -781,7 +1348,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 월지와 삼합으로 모이면, 일터와 사회생활 쪽으로 흩어진 힘이 한 방향으로 모여 판이 커지기 쉬워요. 월지는 계절과 환경의 중심이라 삼합이 닿으면 일에 힘이 실리는 대신, 한 기운으로 쏠려 다른 일이 뒤로 밀리기도 해요.",
+   "text": "월지는 계절과 환경의 중심이라, 이 자리에 닿는 삼합은 일터와 사회생활 쪽으로 흩어진 힘을 한 방향으로 모아 판을 키워요. 일에 힘이 실리는 대신 한 기운으로 쏠려 다른 일이 뒤로 밀리는 면도 있어요.",
    "source": [
     "foundation:relation:samhap",
     "classic:sm2:論支元三合",
@@ -803,7 +1370,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "팀이 새 프로젝트 하나에 인력을 모아 한 방향으로 뛰는 시기가 오기 쉬워요. 힘이 실리는 자리에 서기 좋은 때이니, 내 역할과 성과 기준을 첫 회의에서 분명히 해 두면 좋아요.",
+   "text": "팀이 새 프로젝트 하나에 인력을 모아 한 방향으로 뛰는 흐름에 힘이 실려요.",
+   "source": [
+    "foundation:relation:samhap",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.SAMHAP.month.1.use",
+   "lens": "명리·기간",
+   "key": "SAMHAP",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "팀이 한 방향으로 모일 때는 내 역할과 성과 기준을 첫 회의에서 분명히 정하세요.",
    "source": [
     "foundation:relation:samhap",
     "foundation:position:month",
@@ -824,7 +1412,28 @@
     "job": "freelancer"
    },
    "kind": "장면",
-   "text": "비슷한 일을 하는 프리랜서 몇 명이 뭉쳐 큰 외주를 함께 따내기 쉬운 때예요. 혼자서는 못 받던 규모의 일감이 들어오는 만큼, 정산 방식과 책임 범위를 미리 정해 두면 좋아요.",
+   "text": "비슷한 일을 하는 프리랜서 몇 명이 뭉쳐 혼자서는 엄두 내기 어렵던 큰 외주를 함께 노리는 때예요.",
+   "source": [
+    "foundation:relation:samhap",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.SAMHAP.month.2.use",
+   "lens": "명리·기간",
+   "key": "SAMHAP",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "쓰는 법",
+   "text": "여럿이 뭉쳐 일을 받을 때는 정산 방식과 책임 범위를 시작 전에 글로 정해 두세요.",
    "source": [
     "foundation:relation:samhap",
     "foundation:position:month",
@@ -845,7 +1454,28 @@
     "job": "student"
    },
    "kind": "장면",
-   "text": "졸업 작품이나 공모전 준비로 학과 사람들이 한 팀으로 모이기 쉬운 시기예요. 같은 목표가 생기면 공부에 힘이 붙기 쉬우니, 내 전공 실력을 보여 줄 파트를 맡아 보면 좋아요.",
+   "text": "졸업 작품이나 공모전 준비로 학과 사람들이 한 팀으로 모이는 모습으로 와요.",
+   "source": [
+    "foundation:relation:samhap",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.SAMHAP.month.3.use",
+   "lens": "명리·기간",
+   "key": "SAMHAP",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "쓰는 법",
+   "text": "같은 목표로 모인 팀에서는 내 전공 실력이 드러나는 파트를 맡아 보세요.",
    "source": [
     "foundation:relation:samhap",
     "foundation:position:month",
@@ -866,7 +1496,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 내 일지와 삼합으로 모이면, 가장 가까운 사람과 내 생활 자리로 기운이 모여 힘이 실려요. 삼합은 서로 다른 글자가 한 목표로 뭉치는 합이라, 둘이 같은 방향을 보거나 내 생활이 한 가지 목표 쪽으로 정돈되기 쉬운 때예요.",
+   "text": "서로 다른 글자가 한 목표로 뭉치는 것이 삼합이에요. 운에서 들어오는 지지가 일지와 삼합을 이루면 가장 가까운 사람과 내 생활 자리로 기운이 모여, 둘이 같은 방향을 보거나 내 생활이 한 가지 목표 쪽으로 정돈돼요.",
    "source": [
     "foundation:relation:samhap",
     "classic:sm2:論支元三合",
@@ -888,7 +1518,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "연인과 같은 목표를 세워 돈을 모으거나 여행을 준비하며 한 팀처럼 움직이기 쉬운 때예요. 목표가 생기면 더 단단해지기 쉬우니, 각자의 속도 차이는 중간 점검 날을 정해 맞추면 좋아요.",
+   "text": "연인과 같은 목표를 세워 돈을 모으거나 여행을 준비하며 한 팀처럼 움직이는 시기예요.",
+   "source": [
+    "foundation:relation:samhap",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.SAMHAP.day.1.use",
+   "lens": "명리·기간",
+   "key": "SAMHAP",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "연인과 같은 목표를 세웠다면 서로의 속도 차이를 맞출 중간 점검 날을 함께 정하세요.",
    "source": [
     "foundation:relation:samhap",
     "foundation:position:day",
@@ -909,7 +1560,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "친구 모임이나 지인의 지인처럼 사람이 모이는 자리에 나갈 일이 늘기 쉬운 시기예요. 여럿이 함께 있을 때 편하게 웃는 모습이 좋은 인상으로 남기 쉬우니, 초대가 오면 가볍게 응해 보면 좋아요.",
+   "text": "친구 모임이나 지인의 지인처럼 사람이 여럿 모이는 자리에 나갈 일이 늘어요.",
+   "source": [
+    "foundation:relation:samhap",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.SAMHAP.day.2.use",
+   "lens": "명리·기간",
+   "key": "SAMHAP",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "사람이 모이는 자리에 초대받으면 가볍게 응해 여럿과 함께 웃어 보세요.",
    "source": [
     "foundation:relation:samhap",
     "foundation:position:day",
@@ -930,7 +1602,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "흩어져 있던 생활 습관이 한 목표 아래 모이기 쉬워요. 체력 · 공부 · 돈 관리 가운데 하나를 중심으로 정하면 다른 습관까지 같이 따라오기 쉬워요.",
+   "text": "흩어져 있던 생활 습관이 한 목표 아래 모여 하나로 정돈되는 흐름이에요.",
+   "source": [
+    "foundation:relation:samhap",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.SAMHAP.day.3.use",
+   "lens": "명리·기간",
+   "key": "SAMHAP",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "체력 · 공부 · 돈 관리 가운데 하나를 중심으로 정하고, 다른 습관은 그 옆에 같이 붙이세요.",
    "source": [
     "foundation:relation:samhap",
     "foundation:position:day",
@@ -951,7 +1644,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 시지와 삼합으로 모이면, 계획 · 앞날 · 아랫사람 쪽으로 기운이 모여 힘이 실려요. 삼합은 시작 · 전성 · 저장이 한 방향으로 줄을 서는 합이라, 흩어져 있던 계획이 한 줄기로 묶이거나 후배들과 한 팀으로 움직이기 쉬운 때예요.",
+   "text": "시지에 삼합이 닿으면 계획 · 앞날 · 아랫사람 쪽으로 기운이 모여 힘이 실려요. 시작 · 전성 · 저장이 한 방향으로 줄을 서는 합이라, 흩어져 있던 계획이 한 줄기로 묶이고 후배들과 한 팀으로 움직이는 흐름으로 읽어요.",
    "source": [
     "foundation:relation:samhap",
     "classic:sm2:論支元三合",
@@ -973,7 +1666,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "후배 몇 명을 이끌고 작은 팀으로 일을 끝까지 밀어 보는 기회가 생기기 쉬워요. 다 같이 한 방향으로 움직일 때는 일이 내게 몰리기 쉬우니, 주마다 맡길 일 목록을 먼저 적어 두면 좋아요.",
+   "text": "후배 몇 명을 이끌고 작은 팀으로 일을 끝까지 밀어 보는 자리가 열려요.",
+   "source": [
+    "foundation:relation:samhap",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.SAMHAP.hour.1.use",
+   "lens": "명리·기간",
+   "key": "SAMHAP",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "후배들과 한 팀으로 움직일 때는 주마다 맡길 일 목록을 먼저 적어 나눠 주세요.",
    "source": [
     "foundation:relation:samhap",
     "foundation:position:hour",
@@ -994,7 +1708,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "따로 놀던 자격증 공부와 이직 준비, 저축 계획이 하나의 앞날 그림으로 모이기 쉬운 때예요. 목표 하나에 힘이 실리는 만큼, 나머지는 잠시 내려놓을 목록으로 옮겨 두면 덜 지쳐요.",
+   "text": "따로 놀던 자격증 공부와 이직 준비, 저축 계획이 하나의 앞날 그림으로 모여요.",
+   "source": [
+    "foundation:relation:samhap",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.SAMHAP.hour.2.use",
+   "lens": "명리·기간",
+   "key": "SAMHAP",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "한 목표에 힘이 실릴 때는 나머지 계획을 잠시 내려놓을 목록으로 옮겨 적으세요.",
    "source": [
     "foundation:relation:samhap",
     "foundation:position:hour",
@@ -1015,7 +1750,7 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "혼자 쓰는 저녁 시간에 비슷한 목표를 가진 사람들과 온라인 스터디나 챌린지로 뭉치기 쉬운 시기예요. 함께 하면 오래 가기 쉬우니, 쉬는 날 한 칸은 비워 두고 시작하면 좋아요.",
+   "text": "혼자 쓰는 저녁 시간에 비슷한 목표를 가진 사람들과 온라인 스터디나 챌린지로 뭉치는 시기예요.",
    "source": [
     "foundation:relation:samhap",
     "foundation:position:hour",
@@ -1036,7 +1771,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 연지와 같은 계절의 방합으로 모이면, 봄 · 여름 · 가을 · 겨울 중 한 방향으로 기운이 쏠려 뿌리 · 바깥 모임 · 소속 쪽 분위기가 한 흐름으로 모여요. 방합은 같은 계절끼리 뭉치는 힘이라 기세는 세지만 다른 목소리가 묻히기 쉽고, 그 비중은 학파마다 달리 봐요.",
+   "text": "방합은 같은 계절의 글자끼리 뭉치는 힘이에요. 연지에 닿으면 봄 · 여름 · 가을 · 겨울 중 한 방향으로 기운이 쏠려 뿌리 · 바깥 모임 · 소속 쪽 분위기가 한 흐름으로 모이고, 기세가 센 만큼 다른 목소리는 묻혀요. 그 비중은 학파마다 달리 봐요.",
    "source": [
     "classic:repo_relation:BANGHAP_TABLE",
     "foundation:position:year",
@@ -1057,7 +1792,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "오래 속한 모임에서 분위기가 한쪽으로 쏠려 다들 같은 의견을 내기 쉬운 때예요. 기세에 같이 휩쓸리기보다, 내 생각과 다른 부분은 조용히 한 번 말해 두는 편이 나중에 편해요.",
+   "text": "오래 속한 모임의 분위기가 한쪽으로 쏠려 다들 같은 의견을 내는 때예요.",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.BANGHAP.year.1.use",
+   "lens": "명리·기간",
+   "key": "BANGHAP",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "모임의 기세가 한쪽으로 쏠릴 때 내 생각과 다른 부분을 조용히 한 번 말해 두세요.",
    "source": [
     "classic:repo_relation:BANGHAP_TABLE",
     "foundation:position:year",
@@ -1078,7 +1834,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "고향 친구들이나 친척들 사이에서 어떤 일을 두고 편이 갈리기 쉬운 시기예요. 한쪽 편에 서라는 말이 들려와도, 사람 사이의 정은 지키면서 내 판단은 따로 두면 좋아요.",
+   "text": "고향 친구들이나 친척들 사이에서 어떤 일을 두고 편이 갈리는 분위기가 짙어져요.",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.BANGHAP.year.2.use",
+   "lens": "명리·기간",
+   "key": "BANGHAP",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "편이 갈리는 일 앞에서는 사람 사이의 정은 지키되 내 판단은 따로 간직하세요.",
    "source": [
     "classic:repo_relation:BANGHAP_TABLE",
     "foundation:position:year",
@@ -1099,7 +1876,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "회사 안 동호회나 같은 기수 동기들이 한 방향으로 뭉쳐 목소리를 내는 일이 생기기 쉬워요. 함께하면 힘이 실리는 만큼, 내가 어디까지 앞에 설지는 미리 정해 두면 좋아요.",
+   "text": "회사 안 동호회나 같은 기수 동기들이 한 방향으로 뭉쳐 목소리를 내는 모습으로 와요.",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.BANGHAP.year.3.use",
+   "lens": "명리·기간",
+   "key": "BANGHAP",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "동기들과 한 방향으로 뭉쳐 목소리를 낼 때는 내가 어디까지 앞에 설지 미리 정하세요.",
    "source": [
     "classic:repo_relation:BANGHAP_TABLE",
     "foundation:position:year",
@@ -1120,7 +1918,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 월지와 같은 계절의 방합으로 모이면, 일터와 사회생활 쪽 기운이 한 계절 방향으로 몰려 기세가 커져요. 월지는 계절의 자리라 방합이 닿으면 일의 흐름이 한쪽으로 쏠리기 쉽고, 잘 맞는 일엔 힘이 실리지만 균형이 깨지기도 해요. 방합의 비중은 학파마다 달라요.",
+   "text": "월지는 계절의 자리라, 같은 계절의 방합이 여기에 닿으면 일터와 사회생활 쪽 기운이 한 계절 방향으로 몰려 기세가 커져요. 일의 흐름이 한쪽으로 쏠려 잘 맞는 일엔 힘이 실리고 균형은 깨지기도 해요. 방합의 비중은 학파마다 달라요.",
    "source": [
     "classic:repo_relation:BANGHAP_TABLE",
     "foundation:position:month",
@@ -1141,7 +1939,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "회사 전체가 한 사업이나 한 목표 쪽으로 몰리면서 내 업무도 그 흐름에 맞춰 바뀌기 쉬운 때예요. 기세 좋은 쪽에 서면 배울 것이 많아지니, 그동안 하던 일의 인수인계도 같이 챙기면 좋아요.",
+   "text": "회사 전체가 한 사업이나 한 목표 쪽으로 몰리며 내 업무도 그 흐름을 따라 바뀌어요.",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.BANGHAP.month.1.use",
+   "lens": "명리·기간",
+   "key": "BANGHAP",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "회사의 기세가 한쪽으로 몰려 업무가 옮겨 갈 때는 하던 일의 인수인계부터 정리하세요.",
    "source": [
     "classic:repo_relation:BANGHAP_TABLE",
     "foundation:position:month",
@@ -1162,7 +1981,28 @@
     "job": "business"
    },
    "kind": "장면",
-   "text": "비슷한 가게나 상품이 한꺼번에 몰려 시장 분위기가 한쪽으로 쏠리기 쉬운 시기예요. 유행을 타는 것도 좋지만, 단골이 찾는 내 가게만의 메뉴나 서비스는 그대로 지키면 좋아요.",
+   "text": "비슷한 가게나 상품이 한꺼번에 몰리며 시장 분위기가 한쪽으로 쏠리는 시기예요.",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.BANGHAP.month.2.use",
+   "lens": "명리·기간",
+   "key": "BANGHAP",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "쓰는 법",
+   "text": "시장이 한쪽으로 쏠릴 때도 단골이 찾는 내 가게만의 메뉴나 서비스는 그대로 지키세요.",
    "source": [
     "classic:repo_relation:BANGHAP_TABLE",
     "foundation:position:month",
@@ -1183,7 +2023,28 @@
     "job": "freelancer"
    },
    "kind": "장면",
-   "text": "들어오는 의뢰가 한 분야로 쏠려 비슷한 작업을 연달아 하기 쉬워요. 손에 익어 속도가 붙는 흐름이니, 포트폴리오를 그 분야로 한 번 정리해 두면 좋아요.",
+   "text": "들어오는 의뢰가 한 분야로 쏠려 비슷한 작업이 연달아 이어지는 흐름이에요.",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.BANGHAP.month.3.use",
+   "lens": "명리·기간",
+   "key": "BANGHAP",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "쓰는 법",
+   "text": "의뢰가 한 분야로 몰릴 때는 포트폴리오를 그 분야 중심으로 한 번 정리해 보세요.",
    "source": [
     "classic:repo_relation:BANGHAP_TABLE",
     "foundation:position:month",
@@ -1204,7 +2065,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 내 일지와 같은 계절의 방합으로 모이면, 가장 가까운 사람과 내 생활 쪽으로 한 계절의 기운이 몰려요. 마음과 생활이 한 흐름으로 뭉쳐 몰입이 깊어지기 쉽고, 한쪽으로 쏠린 만큼 다른 관계나 쉼이 밀리기도 해요. 방합의 무게는 학파마다 달리 읽어요.",
+   "text": "세운이나 월운의 지지가 일지와 같은 계절의 방합으로 모이면, 가장 가까운 사람과 내 생활 쪽으로 한 계절의 기운이 몰려요. 마음과 생활이 한 흐름으로 뭉쳐 몰입이 깊어지고, 한쪽으로 쏠린 만큼 다른 관계나 쉼은 뒤로 밀려요. 방합의 무게는 학파마다 달리 읽어요.",
    "source": [
     "classic:repo_relation:BANGHAP_TABLE",
     "foundation:position:day",
@@ -1225,7 +2086,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "연인에게 마음과 시간이 한쪽으로 쏠려 다른 약속이 뒤로 밀리기 쉬운 때예요. 몰입이 좋은 시기지만, 친구 모임이나 내 취미 한 가지는 일부러 남겨 두면 균형이 잡혀요.",
+   "text": "연인에게 마음과 시간이 한쪽으로 쏠리며 다른 약속은 자꾸 뒤로 밀려요.",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.BANGHAP.day.1.use",
+   "lens": "명리·기간",
+   "key": "BANGHAP",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "연인에게 마음이 쏠릴 때도 친구 모임이나 내 취미 한 가지는 일부러 남겨 두세요.",
    "source": [
     "classic:repo_relation:BANGHAP_TABLE",
     "foundation:position:day",
@@ -1246,7 +2128,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "한 사람에게 관심이 몰리면 하루 기분이 그 사람의 답장에 따라 오르내리기 쉬운 시기예요. 마음이 기울 때일수록 내 일과를 먼저 채워 두면 조급함이 덜해요.",
+   "text": "관심이 한 사람에게 몰려, 하루 기분이 그 사람의 답장에 따라 오르내리는 때예요.",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.BANGHAP.day.2.use",
+   "lens": "명리·기간",
+   "key": "BANGHAP",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "마음이 한쪽으로 쏠릴수록 내 하루 일과를 먼저 채워 놓고 답장을 기다리세요.",
    "source": [
     "classic:repo_relation:BANGHAP_TABLE",
     "foundation:position:day",
@@ -1267,7 +2170,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "생활이 일이나 운동, 공부 가운데 한 가지로 확 쏠리며 몰입하는 시기가 오기 쉬워요. 기세가 좋을 때 습관을 굳히기 좋지만, 잠과 식사만큼은 원래 리듬을 지키면 좋아요.",
+   "text": "생활이 일이나 운동, 공부 가운데 한 가지로 확 쏠리며 몰입이 깊어져요.",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.BANGHAP.day.3.use",
+   "lens": "명리·기간",
+   "key": "BANGHAP",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "생활이 한쪽으로 쏠리는 기세 속에서도 잠과 식사만큼은 원래 리듬대로 지키세요.",
    "source": [
     "classic:repo_relation:BANGHAP_TABLE",
     "foundation:position:day",
@@ -1288,7 +2212,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 시지와 같은 계절의 방합으로 모이면, 계획 · 앞날 · 혼자 쓰는 시간 쪽에 한 방향의 기운이 쏠려요. 앞날의 그림이 한 흐름으로 모여 추진력이 생기기 쉽고, 다른 가능성을 덜 보게 되는 면도 있어요. 방합을 얼마나 크게 보는지는 학파마다 달라요.",
+   "text": "시지에 닿는 방합은 계획 · 앞날 · 혼자 쓰는 시간 쪽에 한 방향의 기운을 쏠리게 해요. 앞날의 그림이 한 흐름으로 모여 추진력이 붙고, 그만큼 다른 가능성은 덜 보게 돼요. 방합을 얼마나 크게 보는지는 학파마다 달라요.",
    "source": [
     "classic:repo_relation:BANGHAP_TABLE",
     "foundation:position:hour",
@@ -1309,7 +2233,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "앞으로 몇 년의 계획이 한 방향으로 모여, 하고 싶은 일이 또렷해지기 쉬운 때예요. 한 길로 기세가 붙을 때 필요한 공부나 저축을 같이 묶어 두면 계획이 오래 가요.",
+   "text": "앞으로 몇 년의 계획이 한 방향으로 모이며 하고 싶은 일이 또렷해져요.",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.BANGHAP.hour.1.use",
+   "lens": "명리·기간",
+   "key": "BANGHAP",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "한 방향으로 기세가 붙은 계획에는 필요한 공부나 저축을 같이 묶어 일정에 넣으세요.",
    "source": [
     "classic:repo_relation:BANGHAP_TABLE",
     "foundation:position:hour",
@@ -1330,7 +2275,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "후배들 의견이 한쪽으로 쏠려 내 방식과 다른 결론으로 모이는 때가 있어요. 흐름을 거스르기보다 빠진 부분 하나만 짚어 주면 일 처리가 부드러워요.",
+   "text": "후배들 의견이 한쪽으로 쏠려 내 방식과 다른 결론으로 모이는 모습이 자주 보여요.",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.BANGHAP.hour.2.use",
+   "lens": "명리·기간",
+   "key": "BANGHAP",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "후배들 의견이 한쪽으로 모일 때는 흐름을 거스르기보다 빠진 부분 하나만 짚어 주세요.",
    "source": [
     "classic:repo_relation:BANGHAP_TABLE",
     "foundation:position:hour",
@@ -1351,7 +2317,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "혼자 쓰는 시간이 한 취미나 한 공부로 몰려 주말이 통째로 그 일에 쓰이기 쉬워요. 몰입이 즐거운 때이니, 한 달에 한 번은 전혀 다른 걸 해 보며 시야를 넓혀 두면 좋아요.",
+   "text": "혼자 쓰는 시간이 한 취미나 한 공부로 몰려 주말이 통째로 거기에 쓰여요.",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.BANGHAP.hour.3.use",
+   "lens": "명리·기간",
+   "key": "BANGHAP",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "한 가지에 시간이 몰리는 때라도 한 달에 한 번은 전혀 다른 걸 해 보며 시야를 넓히세요.",
    "source": [
     "classic:repo_relation:BANGHAP_TABLE",
     "foundation:position:hour",
@@ -1372,7 +2359,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 연지와 충을 이루면, 마주 선 글자가 서로 밀어내며 뿌리 · 바깥 모임 · 소속 쪽 자리가 움직여요. 충은 나쁜 일이 아니라 비우고 옮기는 힘이라, 오래 머문 모임이나 소속을 정리하고 새 무대로 옮기기 쉬운 때예요. 익숙한 관계가 흔들리는 불편함도 함께 와요.",
+   "text": "충은 마주 선 글자가 서로 밀어내는 관계이고, 나쁜 일이 아니라 비우고 옮기는 힘이에요. 연지에 충이 닿으면 뿌리 · 바깥 모임 · 소속 쪽 자리가 움직여, 오래 머문 모임이나 소속을 정리하고 새 무대로 옮기는 흐름이 생겨요. 익숙한 관계가 흔들리는 불편함도 함께 와요.",
    "source": [
     "foundation:relation:chung",
     "classic:sm2:論衝擊",
@@ -1394,7 +2381,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "오래 나가던 모임에 발길이 뜸해지고, 새로 알게 된 사람들 쪽으로 관계의 중심이 옮겨 가기 쉬운 때예요. 멀어지는 인연은 고마움을 전하며 정리하면 마음이 가벼워요.",
+   "text": "오래 나가던 모임에서 발길이 멀어지고, 새로 알게 된 사람들 쪽으로 관계의 중심이 옮겨 가요.",
+   "source": [
+    "foundation:relation:chung",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.CHUNG.year.1.use",
+   "lens": "명리·기간",
+   "key": "CHUNG",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "멀어지는 모임이 있다면 고마움을 한마디 전하고 정리해 보세요.",
    "source": [
     "foundation:relation:chung",
     "foundation:position:year",
@@ -1415,7 +2423,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "회사의 조직 개편이나 윗사람 교체로 내가 속한 줄이 바뀌기 쉬운 시기예요. 새로 온 윗사람과는 첫 한두 달 동안 일하는 방식을 묻고 맞춰 가면 자리가 금방 잡혀요.",
+   "text": "조직 개편이나 윗사람 교체 같은 모습으로 내가 속한 줄이 바뀌는 시기예요.",
+   "source": [
+    "foundation:relation:chung",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.CHUNG.year.2.use",
+   "lens": "명리·기간",
+   "key": "CHUNG",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "윗사람이 바뀌면 첫 한두 달은 일하는 방식을 먼저 묻고 그에 맞춰 움직이세요.",
    "source": [
     "foundation:relation:chung",
     "foundation:position:year",
@@ -1436,7 +2465,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "고향이나 본가를 떠나 다른 지역으로 생활 터전을 옮기는 이야기가 나오기 쉬워요. 뿌리와 거리가 생겨도 명절 인사나 안부 연락으로 이어 두면 관계가 덜 흔들려요.",
+   "text": "고향이나 본가를 떠나 다른 지역으로 생활 터전을 옮기는 이야기가 오가요.",
+   "source": [
+    "foundation:relation:chung",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.CHUNG.year.3.use",
+   "lens": "명리·기간",
+   "key": "CHUNG",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "터전을 옮긴 뒤에도 명절 인사나 짧은 안부로 고향 사람들과 연락을 이어 가세요.",
    "source": [
     "foundation:relation:chung",
     "foundation:position:year",
@@ -1457,7 +2507,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 월지와 충을 이루면, 일터와 사회생활의 바탕이 흔들리며 자리를 옮기는 힘이 들어와요. 월지는 사주의 중심 계절이라 충이 닿으면 변화가 크게 느껴지기 쉽고, 맡은 역할 · 근무 환경 · 사는 곳이 바뀌는 계기가 되기도 해요. 비우고 새로 짜는 기회로 읽어요.",
+   "text": "월지는 사주의 중심 계절이라 여기에 닿는 충은 변화가 크게 느껴져요. 운의 지지가 월지와 충을 이루면 일터와 사회생활의 바탕이 흔들리며 자리를 옮기는 힘이 들어오고, 맡은 역할 · 근무 환경 · 사는 곳이 바뀌는 계기가 되기도 해요. 비우고 새로 짜는 기회로 읽어요.",
    "source": [
     "foundation:relation:chung",
     "classic:sm2:論衝擊",
@@ -1479,7 +2529,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "부서 이동이나 근무지 변경 이야기가 오가며 일의 판이 크게 움직이기 쉬운 때예요. 바뀐 자리에서 처음 석 달은 결과보다 사람과 흐름을 익히는 데 힘을 쓰면 좋아요.",
+   "text": "부서 이동이나 근무지 변경 이야기가 오가며 일의 판이 크게 움직이는 때예요.",
+   "source": [
+    "foundation:relation:chung",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.CHUNG.month.1.use",
+   "lens": "명리·기간",
+   "key": "CHUNG",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "자리가 바뀌었다면 처음 석 달은 결과보다 사람과 흐름을 익히는 데 힘을 쓰세요.",
    "source": [
     "foundation:relation:chung",
     "foundation:position:month",
@@ -1500,7 +2571,28 @@
     "job": "freelancer"
    },
    "kind": "장면",
-   "text": "주력 클라이언트가 바뀌거나 일감의 종류가 통째로 갈아엎어지기 쉬운 시기예요. 빈 일정이 생기면 미뤄 둔 포트폴리오를 새로 짜고 단가를 다시 정하는 기회로 써 보면 좋아요.",
+   "text": "주력 클라이언트가 바뀌거나 일감의 종류가 통째로 갈아엎어지는 흐름이 들어와요.",
+   "source": [
+    "foundation:relation:chung",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.CHUNG.month.2.use",
+   "lens": "명리·기간",
+   "key": "CHUNG",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "쓰는 법",
+   "text": "일정이 비는 틈에 미뤄 둔 포트폴리오를 새로 짜고 단가도 다시 정해 보세요.",
    "source": [
     "foundation:relation:chung",
     "foundation:position:month",
@@ -1521,7 +2613,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "부모님과 함께 사는 문제나 집안 살림의 역할이 바뀌는 이야기가 나오기 쉬워요. 생각이 부딪힐 때는 결론보다 각자 바라는 생활을 먼저 꺼내 보면 정리가 빨라요.",
+   "text": "부모님과의 거리나 집안 살림의 역할을 새로 짜는 이야기가 자주 오가요.",
+   "source": [
+    "foundation:relation:chung",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.CHUNG.month.3.use",
+   "lens": "명리·기간",
+   "key": "CHUNG",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "집안 일로 생각이 부딪힐 때는 결론보다 각자 바라는 생활을 먼저 꺼내 놓으세요.",
    "source": [
     "foundation:relation:chung",
     "foundation:position:month",
@@ -1542,7 +2655,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 내 일지와 충을 이루면, 가장 가까운 사람과 내 생활 자리가 흔들리며 움직여요. 일지는 배우자 자리이자 내 몸과 생활의 자리라, 관계의 거리나 사는 방식이 바뀌는 계기가 생기기 쉬워요. 충은 비우고 옮기는 힘이라 낡은 습관을 정리하는 데 쓰면 좋아요.",
+   "text": "일지는 배우자 자리이자 내 몸과 생활의 자리예요. 이곳에 충이 닿으면 가장 가까운 사람과 내 생활 자리가 흔들리며 움직이고, 관계의 거리나 사는 방식이 바뀌는 계기가 들어와요. 충은 비우고 옮기는 힘이라 낡은 습관을 정리하는 데 잘 맞아요.",
    "source": [
     "foundation:relation:chung",
     "classic:sm2:論衝擊",
@@ -1564,7 +2677,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "배우자와 사는 곳 · 일 · 생활비 같은 큰 주제를 두고 생각이 부딪히기 쉬운 때예요. 부딪힌 자리에서 서로 무엇을 바꾸고 싶은지 털어놓으면, 둘의 생활을 새로 짜는 계기가 되기 쉬워요.",
+   "text": "배우자와 사는 곳 · 일 · 생활비 같은 큰 주제를 두고 생각이 부딪히는 일이 잦아져요.",
+   "source": [
+    "foundation:relation:chung",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.CHUNG.day.1.use",
+   "lens": "명리·기간",
+   "key": "CHUNG",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "배우자와 생각이 부딪힌 자리에서 서로 무엇을 바꾸고 싶은지 하나씩 털어놓으세요.",
    "source": [
     "foundation:relation:chung",
     "foundation:position:day",
@@ -1585,7 +2719,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "연인과 만나는 방식이나 거리가 바뀌기 쉬운 시기예요. 장거리가 되거나 일정이 엇갈려도, 연락 방식을 새로 정해 두면 흔들림이 오히려 관계를 단단하게 만들 수 있어요.",
+   "text": "연인과 만나는 방식이나 거리가 바뀌며 둘의 리듬이 흔들리는 시기예요.",
+   "source": [
+    "foundation:relation:chung",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.CHUNG.day.2.use",
+   "lens": "명리·기간",
+   "key": "CHUNG",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "만나는 방식이 바뀌면 연인과 연락 방식부터 둘이 새로 정하세요.",
    "source": [
     "foundation:relation:chung",
     "foundation:position:day",
@@ -1606,7 +2761,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "방 구조를 바꾸거나 출퇴근 동선을 옮기는 것처럼 생활 리듬을 통째로 갈아엎고 싶어지기 쉬워요. 한 번에 다 바꾸기보다 잠 · 식사 · 운동 순서로 하나씩 옮기면 덜 지쳐요.",
+   "text": "방 구조를 바꾸거나 출퇴근 동선을 옮기는 것처럼 생활 리듬을 통째로 갈아엎고 싶어져요.",
+   "source": [
+    "foundation:relation:chung",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.CHUNG.day.3.use",
+   "lens": "명리·기간",
+   "key": "CHUNG",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "생활을 바꿀 때는 한 번에 다 하지 말고 잠 · 식사 · 운동 순서로 하나씩 옮기세요.",
    "source": [
     "foundation:relation:chung",
     "foundation:position:day",
@@ -1627,7 +2803,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 시지와 충을 이루면, 계획 · 앞날 · 혼자 쓰는 시간 쪽 자리가 흔들리며 움직여요. 시주는 앞날과 아랫사람을 보는 자리라, 세워 둔 장기 계획이나 루틴을 비우고 새로 짜는 힘으로 읽어요. 흔들림이 불편해도 방향을 고칠 기회가 함께 와요.",
+   "text": "시지와 충을 이루는 운의 지지는 계획 · 앞날 · 혼자 쓰는 시간 쪽 자리를 흔들어 움직여요. 시주가 앞날과 아랫사람을 보는 자리라 세워 둔 장기 계획이나 루틴을 비우고 새로 짜는 힘으로 읽고, 흔들림이 불편해도 방향을 고칠 기회가 함께 들어와요.",
    "source": [
     "foundation:relation:chung",
     "classic:sm2:論衝擊",
@@ -1649,7 +2825,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "몇 년째 붙들고 있던 계획을 내려놓고 다른 길로 방향을 바꾸고 싶어지기 쉬운 때예요. 바로 엎기보다 석 달짜리 시험 기간을 두고 움직여 보면 판단이 선명해져요.",
+   "text": "몇 년째 붙들고 있던 계획을 내려놓고 다른 길로 방향을 바꾸고 싶은 마음이 커져요.",
+   "source": [
+    "foundation:relation:chung",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.CHUNG.hour.1.use",
+   "lens": "명리·기간",
+   "key": "CHUNG",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "방향을 바꾸고 싶다면 바로 엎기보다 석 달짜리 시험 기간을 두고 움직여 보세요.",
    "source": [
     "foundation:relation:chung",
     "foundation:position:hour",
@@ -1670,7 +2867,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "아침 루틴이나 혼자 쓰는 저녁 시간이 일정 변화로 자주 흔들리기 쉬운 시기예요. 틀이 깨진 김에 정말 필요한 습관 두 가지만 남기고 나머지는 비워 보면 좋아요.",
+   "text": "아침 루틴이나 혼자 쓰는 저녁 시간이 일정 변화로 자주 흔들려요.",
+   "source": [
+    "foundation:relation:chung",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.CHUNG.hour.2.use",
+   "lens": "명리·기간",
+   "key": "CHUNG",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "루틴이 흔들리는 김에 정말 필요한 습관 두 가지만 남기고 나머지는 비우세요.",
    "source": [
     "foundation:relation:chung",
     "foundation:position:hour",
@@ -1691,7 +2909,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "후배나 아랫사람이 다른 팀으로 옮기거나 새 사람이 들어와 일 처리 방식이 바뀌기 쉬워요. 인수인계 문서를 같이 정리해 두면 빈자리가 생겨도 흐름이 덜 끊겨요.",
+   "text": "후배가 다른 팀으로 옮기거나 새 사람이 들어오는 식으로 일 처리 방식이 바뀌는 흐름이에요.",
+   "source": [
+    "foundation:relation:chung",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.CHUNG.hour.3.use",
+   "lens": "명리·기간",
+   "key": "CHUNG",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "아랫사람이 자리를 옮길 때는 인수인계 문서를 함께 정리해 두세요.",
    "source": [
     "foundation:relation:chung",
     "foundation:position:hour",
