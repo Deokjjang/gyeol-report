@@ -15,7 +15,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "장생은 올해나 이달의 지지가 일간(나)을 막 태어나 자라기 시작하는 자리에 놓을 때 붙는 이름이에요. 고전은 사람이 처음 세상에 나오는 때에 빗대어 기운이 움트는 단계로 적었어요. 지금은 새로 배우고 시작하는 일에 힘이 붙고, 몸과 마음에 활력이 차오르는 시기로 풀어요.",
+   "text": "장생은 기운이 막 태어나 자라기 시작하는 단계예요. 올해나 이달의 지지가 일간(나)을 이 단계에 놓으면 장생이라고 해요. 고전은 사람이 처음 세상에 나오는 때에 빗대어 기운이 움트는 자리로 적었어요. 새로 배우고 시작하는 일에 힘이 붙고, 몸과 마음에 활력이 차오르는 흐름이에요.",
    "source": [
     "foundation:twelve_stage:changsheng",
     "classic:sm2:論五行旺相休囚死並寄生十二宮 長生"
@@ -34,7 +34,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "아침에 눈뜨는 게 덜 힘들어지고 몸에 활력이 도는 걸 느끼기 쉬운 때예요. 새 운동 루틴을 붙이기 좋은 흐름이니 가볍게 걷기부터 시작해 보면 좋아요.",
+   "text": "몸에 활력이 차오르는 시기예요. 아침에 눈뜨는 게 한결 가벼워져요.",
+   "source": [
+    "foundation:twelve_stage:changsheng",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.長生.condition.1.use",
+   "lens": "명리·기간",
+   "key": "長生",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "새 운동 루틴은 가볍게 걷기부터 시작해 보세요.",
    "source": [
     "foundation:twelve_stage:changsheng",
     "현대 해석"
@@ -53,7 +72,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "새 학기를 맞은 것처럼 마음이 가벼워지고 기대가 차오르는 달이 있어요. 처음부터 욕심내기보다 잠과 식사 시간을 먼저 맞춰 두면 오른 기운이 오래가요.",
+   "text": "새 학기를 맞은 것처럼 마음이 가볍고 기대가 차올라요.",
+   "source": [
+    "foundation:twelve_stage:changsheng",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.長生.condition.2.use",
+   "lens": "명리·기간",
+   "key": "長生",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "새로 오른 기운이 오래가도록 잠과 식사 시간부터 먼저 맞춰요.",
    "source": [
     "foundation:twelve_stage:changsheng",
     "현대 해석"
@@ -72,7 +110,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "처음 맡는 일이나 낯선 프로젝트에 손을 들고 싶어지는 때예요. 모르는 걸 묻고 배우는 모습이 오히려 좋게 보이기 쉬우니 첫 단계부터 차근차근 익혀 가면 좋아요.",
+   "text": "새로 맡는 일이나 낯선 프로젝트에 먼저 손을 들고 싶어져요.",
+   "source": [
+    "foundation:twelve_stage:changsheng",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.長生.work.1.use",
+   "lens": "명리·기간",
+   "key": "長生",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "모르는 건 바로 묻고 첫 단계부터 차근차근 익혀 가요.",
    "source": [
     "foundation:twelve_stage:changsheng",
     "현대 해석"
@@ -91,7 +148,7 @@
     "job": "job_seeker"
    },
    "kind": "장면",
-   "text": "지원할 분야를 새로 정하고 거기 맞춰 공부를 시작하면 속도가 잘 붙는 달이 있어요. 짧은 온라인 강의 하나로도 자라나는 실력이 포트폴리오에 금방 드러나기 쉬워요.",
+   "text": "지원할 분야를 새로 정하고 공부를 시작하면 속도가 잘 붙는 시기예요. 짧은 온라인 강의 하나로도 자라는 실력이 포트폴리오에 금세 묻어나요.",
    "source": [
     "foundation:twelve_stage:changsheng",
     "현대 해석"
@@ -110,7 +167,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "목욕은 올해나 이달의 지지가 일간(나)을 갓 씻기고 꾸미는 자리에 놓을 때 붙는 이름이에요. 고전은 갓난아이를 처음 씻기는 때에 빗대며, 아직 여려서 쉽게 흔들리는 단계로 봤어요. 지금은 새로운 것에 끌리고 기분이 들뜨기 쉬운 시기라, 호기심은 살리되 마음이 자주 바뀌는 것도 알아 두면 좋아요.",
+   "text": "목욕은 갓 태어난 기운을 처음 씻기고 꾸미는 자리예요. 올해나 이달의 지지가 일간(나)을 여기에 세울 때 목욕이 붙어요. 고전은 갓난아이를 처음 씻기는 때에 빗대며, 아직 여려서 쉽게 흔들리는 단계로 봤어요. 새로운 것에 끌리고 기분이 들뜨는 만큼 마음도 자주 바뀌는 시기예요.",
    "source": [
     "foundation:twelve_stage:muyu",
     "classic:sm2:論五行旺相休囚死並寄生十二宮 沐浴"
@@ -129,7 +186,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "기분이 좋은 날과 가라앉는 날의 차이가 평소보다 크게 느껴지기 쉬운 때예요. 들뜬 날에 일정을 몰아 잡기보다 하루씩 여유를 두면 컨디션이 고르게 이어져요.",
+   "text": "기분이 좋은 날과 가라앉는 날의 차이가 평소보다 크게 느껴져요.",
+   "source": [
+    "foundation:twelve_stage:muyu",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.沐浴.condition.1.use",
+   "lens": "명리·기간",
+   "key": "沐浴",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "들뜬 날에도 일정을 몰아 잡지 말고 사이사이 하루씩 여유를 남겨 둬요.",
    "source": [
     "foundation:twelve_stage:muyu",
     "현대 해석"
@@ -148,7 +224,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "새로운 운동이나 취미 수업을 이것저것 시도해 보고 싶어지는 달이 있어요. 덜컥 등록하기보다 체험 수업으로 맞는 걸 골라 보면 돈과 기운을 아낄 수 있어요.",
+   "text": "새로운 운동이나 취미 수업을 이것저것 시도하고 싶어지는 때예요.",
+   "source": [
+    "foundation:twelve_stage:muyu",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.沐浴.condition.2.use",
+   "lens": "명리·기간",
+   "key": "沐浴",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "새 수업은 덜컥 등록하기 전에 체험 수업으로 먼저 시도해 봐요.",
    "source": [
     "foundation:twelve_stage:muyu",
     "현대 해석"
@@ -167,7 +262,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "익숙한 방식보다 새로 나온 도구나 낯선 방법에 자꾸 눈이 가는 때예요. 호기심을 살려 작은 범위에서 먼저 써 보면 쓸모 있는 제안으로 이어지기 쉬워요.",
+   "text": "익숙한 방식보다 새로 나온 도구나 낯선 방법에 자꾸 눈이 가요.",
+   "source": [
+    "foundation:twelve_stage:muyu",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.沐浴.work.1.use",
+   "lens": "명리·기간",
+   "key": "沐浴",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "낯선 도구는 작은 일 하나에 먼저 써 보며 손에 맞는지 시험해요.",
    "source": [
     "foundation:twelve_stage:muyu",
     "현대 해석"
@@ -186,7 +300,26 @@
     "job": "freelancer"
    },
    "kind": "장면",
-   "text": "늘 하던 스타일에서 벗어나 색다른 작업을 해 보고 싶어지는 달이 있어요. 마음이 들떠 일을 한꺼번에 벌이기 쉬우니 마감이 겹치지 않게 의뢰 수를 정해 두면 좋아요.",
+   "text": "늘 하던 스타일에서 벗어나 색다른 작업에 마음이 들떠요.",
+   "source": [
+    "foundation:twelve_stage:muyu",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.沐浴.work.2.use",
+   "lens": "명리·기간",
+   "key": "沐浴",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "쓰는 법",
+   "text": "마음이 들뜰 때일수록 마감이 겹치지 않게 받을 의뢰 수를 먼저 정해요.",
    "source": [
     "foundation:twelve_stage:muyu",
     "현대 해석"
@@ -205,7 +338,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "관대는 올해나 이달의 지지가 일간(나)을 어른으로서 차림을 갖추고 세상에 나서는 자리에 놓을 때 붙는 이름이에요. 고전은 성인이 되어 관을 쓰고 띠를 매는 때에 빗대었어요. 지금은 의욕과 자신감이 올라 앞에 나서고 싶어지고, 준비해 온 것을 실전에서 보여 주기 좋은 시기로 풀어요.",
+   "text": "관대는 어른의 차림을 갖추고 세상에 나서는 걸음이에요. 올해나 이달의 지지가 일간(나)을 이 단계에 세우면 관대에 들어섰다고 봐요. 고전은 성인이 되어 관을 쓰고 띠를 매는 때에 빗대었어요. 의욕과 자신감이 올라 앞에 나서고 싶어지고, 준비해 온 것을 실전에서 보여 주는 때로 풀어요.",
    "source": [
     "foundation:twelve_stage:guandai",
     "classic:sm2:論五行旺相休囚死並寄生十二宮 冠帶"
@@ -224,7 +357,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "의욕이 차올라 평소보다 일찍 일어나고 몸을 바지런히 움직이기 쉬운 때예요. 운동 강도는 한 번에 올리기보다 한 단계씩 높여 가면 좋아요.",
+   "text": "의욕이 차올라 몸이 바지런히 움직이는 시기예요. 평소보다 일찍 눈이 떠지는 아침이 늘어요.",
+   "source": [
+    "foundation:twelve_stage:guandai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.冠帶.condition.1.use",
+   "lens": "명리·기간",
+   "key": "冠帶",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "의욕이 앞서도 운동 강도는 한 단계씩만 높여 가요.",
    "source": [
     "foundation:twelve_stage:guandai",
     "현대 해석"
@@ -243,7 +395,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "거울 앞에서 옷차림과 자세를 한 번 더 차려 보게 되는 달이 있어요. 자신감이 붙은 만큼 바른 자세와 규칙적인 식사를 챙기면 컨디션도 함께 올라가요.",
+   "text": "거울 앞에서 옷차림과 자세를 한 번 더 차려 보게 돼요.",
+   "source": [
+    "foundation:twelve_stage:guandai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.冠帶.condition.2.use",
+   "lens": "명리·기간",
+   "key": "冠帶",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "자신감이 붙은 만큼 바른 자세와 제때 먹는 식사를 함께 챙겨요.",
    "source": [
     "foundation:twelve_stage:guandai",
     "현대 해석"
@@ -262,7 +433,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "회의나 보고 자리에서 먼저 나서서 의견을 말하고 싶어지는 때예요. 준비해 둔 자료가 있다면 이번에 꺼내 보면 인정받을 기회로 이어지기 쉬워요.",
+   "text": "회의나 보고 자리에서 먼저 나서서 의견을 말하고 싶어지는 때예요.",
+   "source": [
+    "foundation:twelve_stage:guandai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.冠帶.work.1.use",
+   "lens": "명리·기간",
+   "key": "冠帶",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "준비해 둔 자료가 있다면 회의 자리에서 먼저 꺼내 보여 주세요.",
    "source": [
     "foundation:twelve_stage:guandai",
     "현대 해석"
@@ -281,7 +471,26 @@
     "job": "student"
    },
    "kind": "장면",
-   "text": "발표나 실습처럼 배운 걸 직접 보여 주는 자리에서 실력이 드러나기 쉬운 달이에요. 실전처럼 한두 번 더 연습해 두면 긴장보다 자신감이 앞서요.",
+   "text": "발표나 실습처럼 배운 걸 직접 보여 주는 자리에서 실력이 드러나요.",
+   "source": [
+    "foundation:twelve_stage:guandai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.冠帶.work.2.use",
+   "lens": "명리·기간",
+   "key": "冠帶",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "쓰는 법",
+   "text": "발표 전에는 실전처럼 한두 번 더 소리 내어 연습해요.",
    "source": [
     "foundation:twelve_stage:guandai",
     "현대 해석"
@@ -300,7 +509,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "건록은 올해나 이달의 지지가 일간(나)이 제 뿌리를 두는 녹의 자리일 때 붙는 이름이에요. 고전에서는 임관이라고도 부르며, 다 자라 벼슬길에 나아가 제 힘으로 서는 때에 빗대었어요. 지금은 남에게 기대지 않고 내 힘으로 일과 생활을 꾸리며, 기반이 안정되게 올라가는 시기로 풀어요.",
+   "text": "건록은 일간(나)이 제 뿌리를 두는 녹의 자리예요. 올해나 이달의 지지가 바로 이 녹의 글자일 때 건록이 들어요. 고전에서는 임관이라고도 부르며, 다 자라 벼슬길에 나아가 제 힘으로 서는 때에 빗대었어요. 남에게 기대지 않고 내 힘으로 일과 생활을 꾸리며 기반이 단단해지는 시기로 읽어요.",
    "source": [
     "foundation:twelve_stage:linguan",
     "classic:sm2:論五行旺相休囚死並寄生十二宮 建祿"
@@ -319,7 +528,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "체력이 받쳐 줘 하루 일정을 끝까지 소화해도 덜 지치기 쉬운 때예요. 이 기운을 꾸준한 운동 습관으로 굳혀 두면 바쁜 시기에도 든든한 기반이 돼요.",
+   "text": "체력이 받쳐 줘 하루 일정을 끝까지 소화해도 힘이 남아요.",
+   "source": [
+    "foundation:twelve_stage:linguan",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.建祿.condition.1.use",
+   "lens": "명리·기간",
+   "key": "建祿",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "남는 체력을 꾸준한 운동 습관 하나로 굳혀 가요.",
    "source": [
     "foundation:twelve_stage:linguan",
     "현대 해석"
@@ -338,7 +566,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "남의 일정에 끌려다니기보다 내 리듬대로 먹고 자는 생활이 잘 맞는 달이 있어요. 잠드는 시간을 스스로 정해 지키면 몸이 금방 제자리를 찾아요.",
+   "text": "남의 일정에 끌려다니기보다 스스로 정한 리듬대로 먹고 자는 생활이 잘 맞아요.",
+   "source": [
+    "foundation:twelve_stage:linguan",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.建祿.condition.2.use",
+   "lens": "명리·기간",
+   "key": "建祿",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "잠드는 시간을 스스로 정하고 날마다 그 시간을 지켜요.",
    "source": [
     "foundation:twelve_stage:linguan",
     "현대 해석"
@@ -357,7 +604,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "맡은 일이 손에 익어 누가 챙겨 주지 않아도 혼자 끝까지 해내기 쉬운 때예요. 지금 쌓은 실력을 숫자나 결과물로 정리해 두면 나중에 든든한 근거가 돼요.",
+   "text": "맡은 일이 손에 익어 누가 챙겨 주지 않아도 혼자 끝까지 해낼 힘이 붙어요.",
+   "source": [
+    "foundation:twelve_stage:linguan",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.建祿.work.1.use",
+   "lens": "명리·기간",
+   "key": "建祿",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "쌓아 온 실력을 숫자나 결과물로 한 장에 정리해 둬요.",
    "source": [
     "foundation:twelve_stage:linguan",
     "현대 해석"
@@ -376,7 +642,26 @@
     "job": "freelancer"
    },
    "kind": "장면",
-   "text": "고정으로 들어오는 일감이 늘어 수입이 안정되기 쉬운 달이에요. 들어오는 일을 다 받기보다 감당할 양을 정해 꾸준히 해내면 기반이 단단해져요.",
+   "text": "고정으로 들어오는 일감이 늘며 일의 기반이 안정되는 흐름이에요.",
+   "source": [
+    "foundation:twelve_stage:linguan",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.建祿.work.2.use",
+   "lens": "명리·기간",
+   "key": "建祿",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "쓰는 법",
+   "text": "들어오는 일을 다 받기보다 감당할 양을 정해 꾸준히 해내요.",
    "source": [
     "foundation:twelve_stage:linguan",
     "현대 해석"
@@ -395,7 +680,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "제왕은 올해나 이달의 지지가 일간(나)을 열두 단계 가운데 기운이 가장 센 꼭대기에 놓을 때 붙는 이름이에요. 고전은 힘이 절정에 올라 임금 곁에서 큰일을 맡는 때에 빗대었고, 꼭대기를 지나면 내려온다는 뜻도 함께 담았어요. 지금은 추진력이 넘쳐 일을 주도하기 좋지만 과열과 무리를 조심할 시기로 풀어요.",
+   "text": "제왕은 열두 단계 가운데 기운이 가장 센 꼭대기예요. 올해나 이달의 지지가 일간(나)을 이 꼭대기에 올려놓으면 제왕이 들어요. 고전은 힘이 절정에 올라 임금 곁에서 큰일을 맡는 때에 빗대었고, 꼭대기를 지나면 내려온다는 뜻도 함께 담았어요. 추진력이 넘쳐 일을 주도하는 만큼 과열과 무리도 함께 따라붙는 때로 봐요.",
    "source": [
     "foundation:twelve_stage:diwang",
     "classic:sm2:論五行旺相休囚死並寄生十二宮 帝旺"
@@ -414,7 +699,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "에너지가 넘쳐 잠을 줄여도 버틸 만하다고 느끼기 쉬운 때예요. 기세가 좋을수록 무리가 쌓이기 쉬우니 일주일에 하루는 일부러 쉬는 날로 비워 두면 좋아요.",
+   "text": "기운이 넘치는 시기예요. 잠을 좀 줄여도 버틸 만하다고 느끼는 날이 많아요.",
+   "source": [
+    "foundation:twelve_stage:diwang",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.帝旺.condition.1.use",
+   "lens": "명리·기간",
+   "key": "帝旺",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "기세가 좋을 때일수록 일주일에 하루는 일부러 쉬는 날로 비워 둬요.",
    "source": [
     "foundation:twelve_stage:diwang",
     "현대 해석"
@@ -433,7 +737,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "운동 기록이 쭉쭉 오르는 재미에 강도를 계속 높이고 싶어지는 달이 있어요. 몸이 가장 세다고 느낄 때일수록 스트레칭과 쉬는 시간을 함께 챙기면 과열을 막기 쉬워요.",
+   "text": "운동 기록이 최고치를 찍는 재미에 강도를 자꾸 높이고 싶어져요.",
+   "source": [
+    "foundation:twelve_stage:diwang",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.帝旺.condition.2.use",
+   "lens": "명리·기간",
+   "key": "帝旺",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "몸이 가장 세다고 느낄 때일수록 스트레칭과 쉬는 시간을 함께 넣어 과열을 막아요.",
    "source": [
     "foundation:twelve_stage:diwang",
     "현대 해석"
@@ -452,7 +775,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "일을 앞에서 이끌며 결정을 주도하는 역할이 맡겨지기 쉬운 때예요. 밀어붙이는 힘이 강한 만큼 함께하는 사람들의 속도도 한 번씩 확인하면 성과가 더 커져요.",
+   "text": "일을 앞에서 이끌며 결정을 주도하는 역할이 내게 실려요.",
+   "source": [
+    "foundation:twelve_stage:diwang",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.帝旺.work.1.use",
+   "lens": "명리·기간",
+   "key": "帝旺",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "밀어붙이는 중에도 함께하는 사람들의 속도를 한 번씩 확인해요.",
    "source": [
     "foundation:twelve_stage:diwang",
     "현대 해석"
@@ -471,7 +813,26 @@
     "job": "business"
    },
    "kind": "장면",
-   "text": "매출이나 일의 규모가 정점에 가까워지는 달이 있어요. 기세를 몰아 한꺼번에 일을 벌이기보다 지금 잘되는 것을 단단히 지키는 데 힘을 쓰면 좋아요.",
+   "text": "장사의 기세가 정점 가까이 차오르는 흐름이에요.",
+   "source": [
+    "foundation:twelve_stage:diwang",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.帝旺.work.2.use",
+   "lens": "명리·기간",
+   "key": "帝旺",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "쓰는 법",
+   "text": "기세를 몰아 새 일을 벌이기보다 지금 잘되는 것부터 단단히 지켜요.",
    "source": [
     "foundation:twelve_stage:diwang",
     "현대 해석"
@@ -490,7 +851,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "쇠 단계는 올해나 이달의 지지가 일간(나)을 꼭대기를 막 지나 기운이 차분히 가라앉는 자리에 놓을 때 붙는 이름이에요. 고전은 한창때를 넘겨 조금씩 물러나는 때에 빗대었지만 힘이 사라진다는 말은 아니에요. 지금은 힘을 빼고 쌓아 온 경험으로 흐름을 읽으며, 노련하게 완급을 조절하기 좋은 시기로 풀어요.",
+   "text": "쇠는 꼭대기를 막 지나 기운이 차분히 가라앉는 단계예요. 올해나 이달의 지지가 일간(나)을 여기에 놓을 때 쇠가 들어요. 고전은 한창때를 넘겨 조금씩 물러나는 때에 빗대었지만, 힘이 사라진다는 말은 아니에요. 힘을 빼고 쌓아 온 경험으로 흐름을 읽으며 노련하게 완급을 조절하는 시기예요.",
    "source": [
     "foundation:twelve_stage:shuai",
     "classic:sm2:論五行旺相休囚死並寄生十二宮 衰"
@@ -509,7 +870,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "예전처럼 밤늦게까지 달리면 다음 날 개운함이 덜하다고 느끼기 쉬운 때예요. 속도를 줄이고 일찍 잠자리에 드는 날을 늘리면 오히려 낮의 집중이 좋아져요.",
+   "text": "달리던 속도에서 한발 물러나는 시기예요. 밤늦게까지 달린 다음 날이면 개운함이 예전만 못해요.",
+   "source": [
+    "foundation:twelve_stage:shuai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.衰.condition.1.use",
+   "lens": "명리·기간",
+   "key": "衰",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "속도를 줄이고 일찍 잠자리에 드는 날을 일주일에 하루씩 늘려요.",
    "source": [
     "foundation:twelve_stage:shuai",
     "현대 해석"
@@ -528,7 +908,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "몸에 힘을 빼고 가볍게 걷거나 스트레칭하는 운동이 잘 맞는 달이 있어요. 기록을 쫓기보다 숨을 고르며 오래 이어 갈 수 있는 강도를 찾으면 좋아요.",
+   "text": "몸에 힘을 빼고 가볍게 걷거나 스트레칭하는 운동이 잘 맞는 때예요.",
+   "source": [
+    "foundation:twelve_stage:shuai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.衰.condition.2.use",
+   "lens": "명리·기간",
+   "key": "衰",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "기록을 쫓기보다 숨을 고르며 오래 이어 갈 강도를 골라요.",
    "source": [
     "foundation:twelve_stage:shuai",
     "현대 해석"
@@ -547,7 +946,7 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "새 일을 벌이기보다 경험을 살려 일의 순서를 조율하고 다른 사람을 거드는 역할이 잘 맞는 때예요. 한발 물러서 전체를 보면 남들이 놓친 문제가 먼저 보이기 쉬워요.",
+   "text": "새 일을 벌이기보다 경험을 살려 일의 순서를 조율하는 역할이 잘 맞아요. 한발 물러서 전체를 보면 남들이 놓친 문제가 먼저 눈에 들어와요.",
    "source": [
     "foundation:twelve_stage:shuai",
     "현대 해석"
@@ -566,7 +965,26 @@
     "job": "freelancer"
    },
    "kind": "장면",
-   "text": "일을 늘리기보다 단골 클라이언트와의 작업을 차분히 다듬는 쪽이 이득인 달이 있어요. 노련하게 일정을 짜면 같은 시간에 더 좋은 결과물이 나오기 쉬워요.",
+   "text": "일을 늘리기보다 단골 클라이언트와의 작업을 차분히 다듬는 쪽으로 기울어요.",
+   "source": [
+    "foundation:twelve_stage:shuai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.衰.work.2.use",
+   "lens": "명리·기간",
+   "key": "衰",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "쓰는 법",
+   "text": "노련하게 일정을 짜서 같은 시간에 한 작업을 더 깊이 다듬어요.",
    "source": [
     "foundation:twelve_stage:shuai",
     "현대 해석"
@@ -585,7 +1003,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "병 단계는 올해나 이달의 지지가 일간(나)을 기운이 잦아들어 발걸음이 느긋해지는 자리에 놓을 때 붙는 이름이에요. 고전이 사람의 한살이에 빗대어 붙인 이름일 뿐, 몸 상태를 가리키는 말은 아니에요. 지금은 쌓인 피로를 풀고 무리하지 않으며 회복에 마음을 쓰라는 쉬어 갈 신호로 풀어요.",
+   "text": "병은 기운이 잦아들어 걸음이 느긋해지는 자리를 가리키는 이름이에요. 올해나 이달의 지지가 일간(나)을 이 자리에 놓을 때 병 단계가 들어요. 고전이 사람의 한살이에 빗대어 붙인 이름일 뿐, 몸 상태를 가리키는 말은 아니에요. 쌓인 피로를 풀고 회복에 마음을 쓰는 쉬어 갈 신호예요.",
    "source": [
     "foundation:twelve_stage:bing",
     "classic:sm2:論五行旺相休囚死並寄生十二宮 病"
@@ -604,7 +1022,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "평소 하던 만큼 움직여도 쉽게 지치는 날이 늘기 쉬운 때예요. 일정 사이에 쉬어 가는 칸을 미리 넣어 두고, 피곤한 날은 약속을 하나 줄여도 괜찮아요.",
+   "text": "쉬어 가는 쪽으로 몸이 기우는 시기예요. 평소 하던 만큼 움직여도 금세 지치는 날이 늘어요.",
+   "source": [
+    "foundation:twelve_stage:bing",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.病.condition.1.use",
+   "lens": "명리·기간",
+   "key": "病",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "일정 사이에 쉬어 가는 칸을 미리 넣고 피곤한 날엔 약속 하나를 덜어요.",
    "source": [
     "foundation:twelve_stage:bing",
     "현대 해석"
@@ -623,7 +1060,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "잠이 모자라면 다음 날 컨디션에 바로 티가 나는 달이 있어요. 잠드는 시간을 조금만 앞당기고 따뜻한 물로 몸을 풀어 주면 회복이 한결 빨라지기 쉬워요.",
+   "text": "잠이 모자라면 다음 날 컨디션에 바로 티가 나는 때예요.",
+   "source": [
+    "foundation:twelve_stage:bing",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.病.condition.2.use",
+   "lens": "명리·기간",
+   "key": "病",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "잠드는 시간을 조금 앞당기고 자기 전 따뜻한 물로 몸을 풀어 줘요.",
    "source": [
     "foundation:twelve_stage:bing",
     "현대 해석"
@@ -642,7 +1098,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "맡은 일이 버겁게 느껴지는 때라, 우선순위를 정해 덜 급한 일은 뒤로 미뤄도 괜찮아요. 무리해서 다 끌어안기보다 도움을 청하면 일의 흐름이 오히려 부드러워져요.",
+   "text": "일의 속도가 한 박자 느려지는 흐름이에요. 맡은 일이 평소보다 버겁게 느껴져요.",
+   "source": [
+    "foundation:twelve_stage:bing",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.病.work.1.use",
+   "lens": "명리·기간",
+   "key": "病",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "무리해서 다 끌어안기보다 덜 급한 일은 뒤로 미루고 도움을 청해요.",
    "source": [
     "foundation:twelve_stage:bing",
     "현대 해석"
@@ -661,7 +1136,26 @@
     "job": "student"
    },
    "kind": "장면",
-   "text": "시험이나 과제가 몰리는 주에 밤을 새우면 지쳐서 오히려 효율이 떨어지기 쉬운 달이에요. 정해진 시간에 잠들고 공부 사이사이 짧은 쉼을 넣으면 끝까지 가기 쉬워요.",
+   "text": "시험이나 과제가 몰리는 주에는 밤샘보다 쉼을 섞은 공부가 오래가요.",
+   "source": [
+    "foundation:twelve_stage:bing",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.病.work.2.use",
+   "lens": "명리·기간",
+   "key": "病",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "쓰는 법",
+   "text": "정해진 시간에 잠들고 공부 사이사이 짧은 쉼을 끼워 넣어요.",
    "source": [
     "foundation:twelve_stage:bing",
     "현대 해석"
@@ -680,7 +1174,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "사 단계는 올해나 이달의 지지가 일간(나)을 기운이 걸음을 멈추고 조용히 안으로 모이는 자리에 놓을 때 붙는 이름이에요. 고전의 한살이 비유에서 온 이름일 뿐 몸이나 사건과는 관계가 없어요. 지금은 벌여 둔 일을 마무리하고 한 템포 쉬어 가며, 다음 흐름을 위해 마음을 비우는 시기로 풀어요.",
+   "text": "사 단계는 기운이 걸음을 멈추고 조용히 안으로 모이는 때예요. 올해나 이달의 지지가 일간(나)을 이 자리에 놓으면 사 단계에 들어요. 고전의 한살이 비유에서 온 이름일 뿐 몸이나 사건과는 관계가 없어요. 벌여 둔 일을 마무리하고 한 템포 쉬어 가며, 다음 흐름을 위해 마음을 비우는 시기로 풀어요.",
    "source": [
     "foundation:twelve_stage:si",
     "classic:sm2:論五行旺相休囚死並寄生十二宮 死"
@@ -699,7 +1193,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "주말 약속을 줄이고 집에서 조용히 지내고 싶은 마음이 커지기 쉬운 때예요. 아무것도 하지 않는 하루를 일부러 만들어 두면 머리와 몸이 함께 가벼워져요.",
+   "text": "주말 약속을 줄이고 집에서 조용히 지내고 싶은 마음이 커져요.",
+   "source": [
+    "foundation:twelve_stage:si",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.死.condition.1.use",
+   "lens": "명리·기간",
+   "key": "死",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "아무것도 하지 않는 하루를 일부러 비워 두고 조용히 보내요.",
    "source": [
     "foundation:twelve_stage:si",
     "현대 해석"
@@ -718,7 +1231,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "하던 운동이나 루틴을 잠시 멈추고 한 템포 쉬어 가도 괜찮은 달이 있어요. 짧은 산책 정도로 강도를 내려놓으면 다시 시작할 힘이 천천히 모여요.",
+   "text": "하던 운동이나 루틴을 잠시 멈추고 한 템포 쉬어 가는 시기예요.",
+   "source": [
+    "foundation:twelve_stage:si",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.死.condition.2.use",
+   "lens": "명리·기간",
+   "key": "死",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "운동 강도는 짧은 산책 정도로 내려놓고 한동안 쉬어 가요.",
    "source": [
     "foundation:twelve_stage:si",
     "현대 해석"
@@ -737,7 +1269,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "진행 중인 일의 끝을 맺는 데 힘이 잘 실리는 때예요. 새로 벌이기보다 미뤄 둔 보고서나 자료를 하나씩 마무리하면 마음의 짐이 가벼워지기 쉬워요.",
+   "text": "진행 중인 일의 끝을 맺는 데 힘이 잘 실려요.",
+   "source": [
+    "foundation:twelve_stage:si",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.死.work.1.use",
+   "lens": "명리·기간",
+   "key": "死",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "새로 벌이기보다 미뤄 둔 보고서나 자료를 하나씩 마무리해요.",
    "source": [
     "foundation:twelve_stage:si",
     "현대 해석"
@@ -756,7 +1307,26 @@
     "job": "other"
    },
    "kind": "장면",
-   "text": "쉬는 동안 다음 길을 서두르기보다 지난 경험을 정리하며 잠시 멈춰 가는 달이 있어요. 해 온 일과 배운 점을 차분히 적어 두면 다시 움직일 때 방향이 또렷해져요.",
+   "text": "쉬는 동안 다음 길을 서두르기보다 지난 경험을 정리하며 잠시 멈춰 가는 때예요.",
+   "source": [
+    "foundation:twelve_stage:si",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.死.work.2.use",
+   "lens": "명리·기간",
+   "key": "死",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "other"
+   },
+   "kind": "쓰는 법",
+   "text": "해 온 일과 배운 점을 한 장에 차분히 정리해 둬요.",
    "source": [
     "foundation:twelve_stage:si",
     "현대 해석"
@@ -775,7 +1345,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "묘 단계는 올해나 이달의 지지가 일간(나)을 무르익은 기운이 거두어져 안으로 들어가는 자리에 놓을 때 붙는 이름이에요. 고전은 이 자리를 곳간, 곧 창고로도 읽어 거두고 갈무리하는 뜻을 담았어요. 지금은 넓히기보다 그동안 얻은 것을 모으고 정리하며 숨을 고르는 시기로 풀어요.",
+   "text": "묘 단계는 무르익은 기운을 거두어 안으로 들이는 곳간이에요. 올해나 이달의 지지가 일간(나)을 여기에 놓을 때 묘 단계가 들어요. 고전은 이 자리를 창고로도 읽어 거두고 갈무리하는 뜻을 담았어요. 넓히기보다 그동안 얻은 것을 모으고 정리하며 숨을 고르는 때예요.",
    "source": [
     "foundation:twelve_stage:mu",
     "classic:sm2:論五行旺相休囚死並寄生十二宮 墓"
@@ -794,7 +1364,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "바깥 활동보다 집에서 쌓인 피로를 풀며 숨 고르는 시간이 잘 맞는 때예요. 일주일에 한 번은 일찍 귀가해 방과 마음을 함께 정리하면 몸이 한결 가벼워져요.",
+   "text": "바깥 활동보다 집에서 쌓인 피로를 풀며 숨 고르는 시간이 잘 맞아요.",
+   "source": [
+    "foundation:twelve_stage:mu",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.墓.condition.1.use",
+   "lens": "명리·기간",
+   "key": "墓",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "일주일에 한 번은 일찍 들어와 방과 마음을 함께 정리해요.",
    "source": [
     "foundation:twelve_stage:mu",
     "현대 해석"
@@ -813,7 +1402,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "함께 사는 사람과 생활 리듬을 차곡차곡 맞춰 가기 좋은 달이 있어요. 둘이 먹고 자는 시간을 한 달쯤 모아 적어 보면 서로의 컨디션 흐름이 눈에 보이기 쉬워요.",
+   "text": "함께 사는 사람과 쌓아 온 생활 리듬을 차곡차곡 맞춰 가는 시기예요.",
+   "source": [
+    "foundation:twelve_stage:mu",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.墓.condition.2.use",
+   "lens": "명리·기간",
+   "key": "墓",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "둘이 먹고 자는 시간을 한 달쯤 모아 적으며 서로의 컨디션 흐름을 살펴요.",
    "source": [
     "foundation:twelve_stage:mu",
     "현대 해석"
@@ -832,7 +1440,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "그동안 해 온 작업 자료와 노하우를 한곳에 모아 두기 좋은 때예요. 흩어진 파일을 정리해 저장해 두면 나중에 꺼내 쓸 때 큰 힘이 되기 쉬워요.",
+   "text": "그동안 해 온 작업 자료와 노하우를 한곳에 모아 갈무리하는 흐름이에요.",
+   "source": [
+    "foundation:twelve_stage:mu",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.墓.work.1.use",
+   "lens": "명리·기간",
+   "key": "墓",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "흩어진 파일을 폴더별로 정리해 한곳에 저장해 둬요.",
    "source": [
     "foundation:twelve_stage:mu",
     "현대 해석"
@@ -851,7 +1478,26 @@
     "job": "business"
    },
    "kind": "장면",
-   "text": "새 메뉴나 새 지점을 벌이기보다 재고와 장부를 갈무리하며 안을 다지는 달이 있어요. 단골 손님 기록을 꼼꼼히 보관해 두면 바쁜 철에 요긴하게 쓰여요.",
+   "text": "새 메뉴나 새 지점을 벌이기보다 재고와 장부를 갈무리하며 안을 다지는 때예요.",
+   "source": [
+    "foundation:twelve_stage:mu",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.墓.work.2.use",
+   "lens": "명리·기간",
+   "key": "墓",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "쓰는 법",
+   "text": "단골 손님 기록을 꼼꼼히 정리해 한곳에 보관해요.",
    "source": [
     "foundation:twelve_stage:mu",
     "현대 해석"
@@ -870,7 +1516,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "절 단계는 올해나 이달의 지지가 일간(나)을 앞서 흐르던 기운이 다하고 새 기운을 받기 직전의 자리에 놓을 때 붙는 이름이에요. 고전은 이 자리를 기운을 새로 받는다는 뜻의 수기로도 불렀어요. 지금은 낡은 것을 정리하고 바닥에서 가볍게 다시 시작하는, 리셋과 전환의 시기로 풀어요.",
+   "text": "절 단계는 앞서 흐르던 기운이 다하고 새 기운을 받기 직전의 빈자리예요. 올해나 이달의 지지가 일간(나)을 이 자리에 놓으면 절 단계에 들어요. 고전은 기운을 새로 받는다는 뜻에서 수기라고도 불렀어요. 낡은 것을 정리하고 바닥에서 가볍게 다시 시작하는, 리셋과 전환의 때로 읽어요.",
    "source": [
     "foundation:twelve_stage:jue",
     "classic:sm2:論五行旺相休囚死並寄生十二宮 絕"
@@ -889,7 +1535,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "몸과 마음이 바닥에 닿은 듯한 날이 있어도, 새로 채우기 직전이라는 신호에 가까워요. 생활 리듬을 처음부터 다시 짜는 마음으로 잠과 식사부터 리셋하면 좋아요.",
+   "text": "몸과 마음이 바닥에 닿은 듯한 날도 새로 채우기 직전의 신호에 가까워요.",
+   "source": [
+    "foundation:twelve_stage:jue",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.絶.condition.1.use",
+   "lens": "명리·기간",
+   "key": "絶",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "생활 리듬을 처음부터 다시 짜는 마음으로 잠과 식사 시간부터 리셋해요.",
    "source": [
     "foundation:twelve_stage:jue",
     "현대 해석"
@@ -908,7 +1573,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "오래 이어 온 습관 하나를 끊고 새 루틴으로 갈아타기 좋은 달이 있어요. 늦은 밤 휴대폰 보기처럼 작은 것 하나만 멈추어도 달라진 게 금방 느껴지기 쉬워요.",
+   "text": "오래 이어 온 습관 하나를 끊고 새 루틴으로 갈아타는 시기예요.",
+   "source": [
+    "foundation:twelve_stage:jue",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.絶.condition.2.use",
+   "lens": "명리·기간",
+   "key": "絶",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "늦은 밤 휴대폰 보기처럼 작은 습관 하나부터 멈춰 봐요.",
    "source": [
     "foundation:twelve_stage:jue",
     "현대 해석"
@@ -927,7 +1611,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "하던 방식이 더는 맞지 않는다고 느끼고 일의 방향을 바꿔 보고 싶어지는 때예요. 갈림길에 섰다면 당장 결론을 내기보다 가능한 길을 두세 개 적어 놓고 견주어 보면 좋아요.",
+   "text": "하던 방식이 더는 맞지 않는다는 느낌과 함께 일의 방향을 전환하고 싶어져요.",
+   "source": [
+    "foundation:twelve_stage:jue",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.絶.work.1.use",
+   "lens": "명리·기간",
+   "key": "絶",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "갈림길에 섰다면 가능한 길을 두세 개 적어 놓고 나란히 견주어 봐요.",
    "source": [
     "foundation:twelve_stage:jue",
     "현대 해석"
@@ -946,7 +1649,26 @@
     "job": "job_seeker"
    },
    "kind": "장면",
-   "text": "예전 분야와 결이 다른 공고에도 눈이 가며 전환을 고민하기 쉬운 달이에요. 지난 경력을 다시 시작하는 발판으로 삼으면 자기소개서의 이야기가 오히려 선명해져요.",
+   "text": "예전 분야와 결이 다른 공고에도 눈이 가며 전환을 고민하는 때예요.",
+   "source": [
+    "foundation:twelve_stage:jue",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.絶.work.2.use",
+   "lens": "명리·기간",
+   "key": "絶",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "job_seeker"
+   },
+   "kind": "쓰는 법",
+   "text": "지난 경력을 다시 시작하는 발판으로 삼아 자기소개서의 이야기를 새로 엮어요.",
    "source": [
     "foundation:twelve_stage:jue",
     "현대 해석"
@@ -965,7 +1687,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "태 단계는 올해나 이달의 지지가 일간(나)을 보이지 않는 곳에서 새 기운이 처음 맺히는 자리에 놓을 때 붙는 이름이에요. 고전은 새로 받은 기운을 품어 키우기 시작하는 때로 적었어요. 지금은 겉으로 드러나는 성과보다 구상을 다듬고 씨앗을 심어 두는 준비의 시기로 풀어요.",
+   "text": "태 단계는 보이지 않는 곳에서 새 기운이 처음 맺히는 단계예요. 올해나 이달의 지지가 일간(나)을 이 자리에 놓으면 태 단계가 들어요. 고전은 새로 받은 기운을 품어 키우기 시작하는 때로 적었어요. 겉으로 드러나는 성과보다 구상을 다듬고 씨앗을 심어 두는 준비의 시기로 풀어요.",
    "source": [
     "foundation:twelve_stage:tai",
     "classic:sm2:論五行旺相休囚死並寄生十二宮 胎"
@@ -984,7 +1706,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "몸을 크게 쓰기보다 머릿속으로 이것저것 계획을 그려 보는 시간이 늘기 쉬운 때예요. 떠오른 아이디어는 노트에 적어 두고 누우면 잠이 늦어지지 않아요.",
+   "text": "몸을 크게 쓰기보다 머릿속으로 이것저것 계획을 그려 보는 시간이 늘어요.",
+   "source": [
+    "foundation:twelve_stage:tai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.胎.condition.1.use",
+   "lens": "명리·기간",
+   "key": "胎",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "떠오른 아이디어는 잠들기 전에 노트에 옮겨 적고 누워요.",
    "source": [
     "foundation:twelve_stage:tai",
     "현대 해석"
@@ -1003,7 +1744,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "새 운동이나 식단을 바로 시작하기보다 어떻게 할지 밑그림부터 잡아 보기 좋은 달이 있어요. 한 달 치 흐름을 가볍게 짜 두면 막상 움직일 때 힘이 덜 들어요.",
+   "text": "새 운동이나 식단을 바로 시작하기보다 밑그림부터 그려 보는 쪽으로 마음이 기울어요.",
+   "source": [
+    "foundation:twelve_stage:tai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.胎.condition.2.use",
+   "lens": "명리·기간",
+   "key": "胎",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "한 달 치 운동 계획을 가볍게 그려 두고 하나씩 움직여요.",
    "source": [
     "foundation:twelve_stage:tai",
     "현대 해석"
@@ -1022,7 +1782,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "회의 중에 떠오른 생각을 바로 꺼내기보다 혼자 구상을 더 키워 보고 싶어지는 때예요. 메모 한 장에 모아 두었다가 모양이 잡히면 꺼낼 때 설득력이 커지기 쉬워요.",
+   "text": "회의 중에 떠오른 생각을 바로 꺼내기보다 혼자 구상을 더 키우고 싶어져요.",
+   "source": [
+    "foundation:twelve_stage:tai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.胎.work.1.use",
+   "lens": "명리·기간",
+   "key": "胎",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "떠오른 구상은 메모 한 장에 모아 두었다가 모양이 잡히면 꺼내요.",
    "source": [
     "foundation:twelve_stage:tai",
     "현대 해석"
@@ -1041,7 +1820,26 @@
     "job": "business"
    },
    "kind": "장면",
-   "text": "가게에 더할 새 상품이나 서비스의 씨앗이 될 생각이 자꾸 떠오르는 달이 있어요. 큰돈을 들이기 전에 단골에게 먼저 물어보며 준비하면 시작이 단단해져요.",
+   "text": "가게에 더할 새 상품이나 서비스의 씨앗이 될 생각이 자꾸 떠올라요.",
+   "source": [
+    "foundation:twelve_stage:tai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.胎.work.2.use",
+   "lens": "명리·기간",
+   "key": "胎",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "쓰는 법",
+   "text": "새 상품을 준비할 때는 큰돈을 들이기 전에 단골에게 먼저 물어봐요.",
    "source": [
     "foundation:twelve_stage:tai",
     "현대 해석"
@@ -1060,7 +1858,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "양 단계는 올해나 이달의 지지가 일간(나)을 보살핌 속에서 형체를 갖추며 자라는 자리에 놓을 때 붙는 이름이에요. 고전은 품 안에서 모양을 이루며 길러지는 때로 적었어요. 지금은 서두르기보다 실력과 체력을 천천히 기르고, 세상에 나설 걸음을 준비하는 시기로 풀어요.",
+   "text": "양 단계는 맺힌 기운이 보살핌 속에서 형체를 갖추며 자라는 때예요. 올해나 이달의 지지가 일간(나)을 이 자리에 놓을 때 양 단계가 들어요. 고전은 품 안에서 모양을 이루며 길러지는 때로 적었어요. 서두르기보다 실력과 체력을 천천히 기르고, 세상에 나설 걸음을 준비하는 흐름이에요.",
    "source": [
     "foundation:twelve_stage:yang",
     "classic:sm2:論五行旺相休囚死並寄生十二宮 養"
@@ -1079,7 +1877,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "몸을 돌보는 작은 습관이 쌓여 컨디션이 천천히 올라오기 쉬운 때예요. 물 마시기, 일찍 자기처럼 쉬운 것부터 매일 채워 가면 기초 체력이 단단해져요.",
+   "text": "몸을 돌보는 작은 습관이 쌓여 컨디션이 천천히 올라와요.",
+   "source": [
+    "foundation:twelve_stage:yang",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.養.condition.1.use",
+   "lens": "명리·기간",
+   "key": "養",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "물 마시기나 일찍 자기처럼 쉬운 습관부터 매일 하나씩 채워 가요.",
    "source": [
     "foundation:twelve_stage:yang",
     "현대 해석"
@@ -1098,7 +1915,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "주변 사람의 보살핌이나 챙김 속에서 기운을 되찾기 좋은 달이 있어요. 혼자 다 해내려 하기보다 고마운 도움을 편하게 받아 두면 다시 힘을 낼 채비가 돼요.",
+   "text": "주변 사람의 보살핌 속에서 기운이 천천히 차오르는 때예요.",
+   "source": [
+    "foundation:twelve_stage:yang",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.養.condition.2.use",
+   "lens": "명리·기간",
+   "key": "養",
+   "period": "세운·월운",
+   "domain": "condition",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "혼자 다 해내려 하기보다 주변의 보살핌과 도움을 편하게 받아요.",
    "source": [
     "foundation:twelve_stage:yang",
     "현대 해석"
@@ -1117,7 +1953,26 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "당장 성과를 내기보다 실력을 기르는 데 시간을 쓰기 좋은 때예요. 일에 필요한 기술 하나를 정해 매주 조금씩 익히면 몇 달 뒤 든든한 무기로 자라기 쉬워요.",
+   "text": "당장 성과를 내기보다 실력을 기르는 쪽으로 시간이 흘러가요.",
+   "source": [
+    "foundation:twelve_stage:yang",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.養.work.1.use",
+   "lens": "명리·기간",
+   "key": "養",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "일에 필요한 기술 하나를 정해 매주 조금씩 길러 가요.",
    "source": [
     "foundation:twelve_stage:yang",
     "현대 해석"
@@ -1136,7 +1991,26 @@
     "job": "other"
    },
    "kind": "장면",
-   "text": "다음 일을 서두르기보다 관심 분야를 천천히 키워 보는 달이 있어요. 짧은 수업이나 봉사처럼 작은 경험을 쌓아 두면 다시 일을 시작할 때 좋은 바탕이 돼요.",
+   "text": "다음 일을 서두르기보다 관심 분야를 천천히 키워 가고 싶어져요.",
+   "source": [
+    "foundation:twelve_stage:yang",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p4.養.work.2.use",
+   "lens": "명리·기간",
+   "key": "養",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "other"
+   },
+   "kind": "쓰는 법",
+   "text": "짧은 수업이나 봉사처럼 다음 일을 준비할 작은 경험 하나를 골라 시작해요.",
    "source": [
     "foundation:twelve_stage:yang",
     "현대 해석"
