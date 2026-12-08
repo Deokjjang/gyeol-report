@@ -1,0 +1,2173 @@
+{
+ "version": "paid-v2-materials-1",
+ "row": "C1",
+ "note": "C1 지금 맥락 기준표 1/2 — 십성 10 · 관계 9(천간합 · 육합 · 삼합 · 방합 · 충 · 형 · 파 · 해 · 원진)를 2020년대 생활 맥락 낱말로 옮긴 짧은 구절. 개념마다 공통 1 + 그 개념이 뚜렷하게 다르게 보이는 상황 5.",
+ "units": [
+  {
+   "id": "c1.比肩.common",
+   "lens": "지금 맥락",
+   "key": "比肩",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "독립 · 또래 동료 · 내 이름을 건 계정 · 1인 창업 · 각자 몫 나누기",
+   "source": [
+    "foundation:ten_god:bijian",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.比肩.status:employee",
+   "lens": "지금 맥락",
+   "key": "比肩",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "지금 맥락",
+   "text": "입사 동기 · 같은 연차 동료 · 팀 안에서 내 몫을 따로 맡는 일",
+   "source": [
+    "foundation:ten_god:bijian",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.比肩.status:job_seeker",
+   "lens": "지금 맥락",
+   "key": "比肩",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "job_seeker"
+   },
+   "kind": "지금 맥락",
+   "text": "취업 스터디 · 같은 목표의 또래 · 서로 견주게 되는 합격 소식",
+   "source": [
+    "foundation:ten_god:bijian",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.比肩.status:freelancer",
+   "lens": "지금 맥락",
+   "key": "比肩",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "지금 맥락",
+   "text": "1인 작업 · 내 이름으로 받는 의뢰 · 같은 일 하는 동료와의 단가 비교",
+   "source": [
+    "foundation:ten_god:bijian",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.比肩.love:single",
+   "lens": "지금 맥락",
+   "key": "比肩",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "혼자가 편한 주말 · 친구 같은 또래 만남 · 내 속도를 지키는 연애관",
+   "source": [
+    "foundation:ten_god:bijian",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.比肩.love:married",
+   "lens": "지금 맥락",
+   "key": "比肩",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "맞벌이 · 각자 통장 · 집안일도 나란히 나누는 부부",
+   "source": [
+    "foundation:ten_god:bijian",
+    "현대 해석"
+   ],
+   "confidence": "추정"
+  },
+  {
+   "id": "c1.劫財.common",
+   "lens": "지금 맥락",
+   "key": "劫財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "경쟁 · 라이벌 · 더치페이 · 경조사비 · 빌려준 돈 · 모임 회비",
+   "source": [
+    "foundation:ten_god:jie_cai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.劫財.status:employee",
+   "lens": "지금 맥락",
+   "key": "劫財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "지금 맥락",
+   "text": "성과 경쟁 · 같은 자리를 두고 겨루는 동료 · 회식비 지출",
+   "source": [
+    "foundation:ten_god:jie_cai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.劫財.status:student",
+   "lens": "지금 맥락",
+   "key": "劫財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "지금 맥락",
+   "text": "친구 따라 쓰는 돈 · 등수 경쟁 · 조별 과제 무임승차",
+   "source": [
+    "foundation:ten_god:jie_cai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.劫財.status:business",
+   "lens": "지금 맥락",
+   "key": "劫財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "지금 맥락",
+   "text": "옆 가게 라이벌 · 출혈 가격 경쟁 · 동업자와 나누는 수익",
+   "source": [
+    "foundation:ten_god:jie_cai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.劫財.love:single",
+   "lens": "지금 맥락",
+   "key": "劫財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "소개팅 후보를 두고 친구와 견주는 마음 · 만남마다 나가는 비용",
+   "source": [
+    "foundation:ten_god:jie_cai",
+    "현대 해석"
+   ],
+   "confidence": "추정"
+  },
+  {
+   "id": "c1.劫財.love:dating",
+   "lens": "지금 맥락",
+   "key": "劫財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "데이트 비용 더치 · 연인 사이 지기 싫은 자존심",
+   "source": [
+    "foundation:ten_god:jie_cai",
+    "현대 해석"
+   ],
+   "confidence": "추정"
+  },
+  {
+   "id": "c1.食神.common",
+   "lens": "지금 맥락",
+   "key": "食神",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "콘텐츠 · 취미 창작 · 요리 · 맛집 기록 · 꾸준히 올리는 작업물",
+   "source": [
+    "foundation:ten_god:shi_shen",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.食神.status:student",
+   "lens": "지금 맥락",
+   "key": "食神",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "지금 맥락",
+   "text": "과제 결과물 · 동아리 공연 · 전공을 살린 창작",
+   "source": [
+    "foundation:ten_god:shi_shen",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.食神.status:freelancer",
+   "lens": "지금 맥락",
+   "key": "食神",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "지금 맥락",
+   "text": "작업물 포트폴리오 · 손에 익은 기술로 받는 의뢰 · 꾸준한 연재",
+   "source": [
+    "foundation:ten_god:shi_shen",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.食神.status:business",
+   "lens": "지금 맥락",
+   "key": "食神",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "지금 맥락",
+   "text": "손맛 · 단골 메뉴 · 손님이 즐겁게 머무는 가게 분위기",
+   "source": [
+    "foundation:ten_god:shi_shen",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.食神.status:other",
+   "lens": "지금 맥락",
+   "key": "食神",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "other"
+   },
+   "kind": "지금 맥락",
+   "text": "집밥 · 베이킹 · 텃밭처럼 손으로 가꾸는 일상 취미",
+   "source": [
+    "foundation:ten_god:shi_shen",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.食神.love:dating",
+   "lens": "지금 맥락",
+   "key": "食神",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "맛집 데이트 · 같이 즐기는 취미 · 느긋한 주말",
+   "source": [
+    "foundation:ten_god:shi_shen",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.傷官.common",
+   "lens": "지금 맥락",
+   "key": "傷官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "발표 · 기획 · 아이디어 회의 · SNS 의견 글 · 틀을 깨는 시도",
+   "source": [
+    "foundation:ten_god:shang_guan",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.傷官.status:employee",
+   "lens": "지금 맥락",
+   "key": "傷官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "지금 맥락",
+   "text": "업무 개선 제안 · 회의 속 직설 · 상사 앞 의견 표현",
+   "source": [
+    "foundation:ten_god:shang_guan",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.傷官.status:job_seeker",
+   "lens": "지금 맥락",
+   "key": "傷官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "job_seeker"
+   },
+   "kind": "지금 맥락",
+   "text": "면접 말솜씨 · 설득력 있는 자기소개 · 틀에 박힌 자소서 고치기",
+   "source": [
+    "foundation:ten_god:shang_guan",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.傷官.status:freelancer",
+   "lens": "지금 맥락",
+   "key": "傷官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "지금 맥락",
+   "text": "기획안 제안 · 클라이언트 설득 · 수정 요청에 내는 반박 의견",
+   "source": [
+    "foundation:ten_god:shang_guan",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.傷官.love:single",
+   "lens": "지금 맥락",
+   "key": "傷官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "재치 있는 말솜씨 · 튀는 첫 대화 · 소개 자리에서 빛나는 입담",
+   "source": [
+    "foundation:ten_god:shang_guan",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.傷官.love:dating",
+   "lens": "지금 맥락",
+   "key": "傷官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "말다툼 · 서운한 점을 직설로 꺼내기 · 연인 사이 말투 고치기",
+   "source": [
+    "foundation:ten_god:shang_guan",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏財.common",
+   "lens": "지금 맥락",
+   "key": "偏財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "부업 · N잡 · 외주 · 사이드 프로젝트 · 중고 거래 · 단기 일감",
+   "source": [
+    "foundation:ten_god:pian_cai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏財.status:employee",
+   "lens": "지금 맥락",
+   "key": "偏財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "지금 맥락",
+   "text": "퇴근 후 사이드 프로젝트 · 회사 밖에서 들어오는 제안 · 영업 인센티브",
+   "source": [
+    "foundation:ten_god:pian_cai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏財.status:student",
+   "lens": "지금 맥락",
+   "key": "偏財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "지금 맥락",
+   "text": "방학 단기 알바 · 과외 · 공모전 상금처럼 움직이며 생기는 수입",
+   "source": [
+    "foundation:ten_god:pian_cai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏財.status:business",
+   "lens": "지금 맥락",
+   "key": "偏財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "지금 맥락",
+   "text": "새 거래처 영업 · 팝업 매장 · 판을 벌이는 확장",
+   "source": [
+    "foundation:ten_god:pian_cai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏財.status:freelancer",
+   "lens": "지금 맥락",
+   "key": "偏財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "지금 맥락",
+   "text": "여러 클라이언트의 짧은 외주 · 들고 나는 수입 · 새 일감 제안",
+   "source": [
+    "foundation:ten_god:pian_cai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏財.love:single",
+   "lens": "지금 맥락",
+   "key": "偏財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "모임 반경이 넓어지는 때 · 여기저기서 들어오는 소개",
+   "source": [
+    "foundation:ten_god:pian_cai",
+    "현대 해석"
+   ],
+   "confidence": "추정"
+  },
+  {
+   "id": "c1.正財.common",
+   "lens": "지금 맥락",
+   "key": "正財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "월급 · 저축 · 가계부 · 고정 지출 정리 · 구독료 점검",
+   "source": [
+    "foundation:ten_god:zheng_cai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.正財.status:employee",
+   "lens": "지금 맥락",
+   "key": "正財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "지금 맥락",
+   "text": "성과급 정산 · 월급날 루틴 · 정해진 업무를 착실히 해내는 회사 생활",
+   "source": [
+    "foundation:ten_god:zheng_cai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.正財.status:business",
+   "lens": "지금 맥락",
+   "key": "正財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "지금 맥락",
+   "text": "매출 관리 · 원가 계산 · 거래처 대금 정산",
+   "source": [
+    "foundation:ten_god:zheng_cai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.正財.status:other",
+   "lens": "지금 맥락",
+   "key": "正財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "other"
+   },
+   "kind": "지금 맥락",
+   "text": "생활비 관리 · 장보기 예산 · 알뜰한 살림 루틴",
+   "source": [
+    "foundation:ten_god:zheng_cai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.正財.love:dating",
+   "lens": "지금 맥락",
+   "key": "正財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "데이트 통장 · 기념일 예산 · 함께 모으는 여행 자금",
+   "source": [
+    "foundation:ten_god:zheng_cai",
+    "현대 해석"
+   ],
+   "confidence": "추정"
+  },
+  {
+   "id": "c1.正財.love:married",
+   "lens": "지금 맥락",
+   "key": "正財",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "공동 생활비 통장 · 이사 자금 계획 · 부부가 함께 쓰는 가계부",
+   "source": [
+    "foundation:ten_god:zheng_cai",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏官.common",
+   "lens": "지금 맥락",
+   "key": "偏官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "마감 · 야근 · 실적 압박 · 위기 대응 · 고강도 운동",
+   "source": [
+    "foundation:ten_god:qi_sha",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏官.status:employee",
+   "lens": "지금 맥락",
+   "key": "偏官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "지금 맥락",
+   "text": "급한 보고 · 떠맡는 프로젝트 · 까다로운 상사 아래서 버티는 시기",
+   "source": [
+    "foundation:ten_god:qi_sha",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏官.status:job_seeker",
+   "lens": "지금 맥락",
+   "key": "偏官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "job_seeker"
+   },
+   "kind": "지금 맥락",
+   "text": "면접 압박 · 실기 시험 · 공고 마감에 쫓기는 준비",
+   "source": [
+    "foundation:ten_god:qi_sha",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏官.status:student",
+   "lens": "지금 맥락",
+   "key": "偏官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "지금 맥락",
+   "text": "시험 기간 · 졸업 작품 마감 · 체력으로 버티는 밤샘",
+   "source": [
+    "foundation:ten_god:qi_sha",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏官.status:freelancer",
+   "lens": "지금 맥락",
+   "key": "偏官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "지금 맥락",
+   "text": "몰려드는 마감 · 일정이 빠듯한 의뢰 · 혼자 지는 책임",
+   "source": [
+    "foundation:ten_god:qi_sha",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏官.love:married",
+   "lens": "지금 맥락",
+   "key": "偏官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "집안 대소사 · 가족을 챙기는 책임의 무게",
+   "source": [
+    "foundation:ten_god:qi_sha",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.正官.common",
+   "lens": "지금 맥락",
+   "key": "正官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "평가 · 승진 · 공채 · 자격 · 직함 · 공식 절차",
+   "source": [
+    "foundation:ten_god:zheng_guan",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.正官.status:employee",
+   "lens": "지금 맥락",
+   "key": "正官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "지금 맥락",
+   "text": "인사 평가 · 승진 심사 · 직함이 바뀌는 자리",
+   "source": [
+    "foundation:ten_god:zheng_guan",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.正官.status:job_seeker",
+   "lens": "지금 맥락",
+   "key": "正官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "job_seeker"
+   },
+   "kind": "지금 맥락",
+   "text": "공채 · 공무원 시험 · 자격 요건을 갖춘 서류",
+   "source": [
+    "foundation:ten_god:zheng_guan",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.正官.status:business",
+   "lens": "지금 맥락",
+   "key": "正官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "지금 맥락",
+   "text": "사업자 인증 · 공식 납품 계약 · 거래처의 신뢰",
+   "source": [
+    "foundation:ten_god:zheng_guan",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.正官.love:dating",
+   "lens": "지금 맥락",
+   "key": "正官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "공식 커플 선언 · 상대 가족에게 하는 인사 · 약속을 지키는 연애",
+   "source": [
+    "foundation:ten_god:zheng_guan",
+    "현대 해석"
+   ],
+   "confidence": "추정"
+  },
+  {
+   "id": "c1.正官.love:married",
+   "lens": "지금 맥락",
+   "key": "正官",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "명절 격식 · 집안 어른에 대한 예의 · 가정의 규칙",
+   "source": [
+    "foundation:ten_god:zheng_guan",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏印.common",
+   "lens": "지금 맥락",
+   "key": "偏印",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "독학 · 덕질 · 비주류 취미 · 직무 전환 · 혼자 파는 연구",
+   "source": [
+    "foundation:ten_god:pian_yin",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏印.status:job_seeker",
+   "lens": "지금 맥락",
+   "key": "偏印",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "job_seeker"
+   },
+   "kind": "지금 맥락",
+   "text": "진로 전환 · 낯선 직군 탐색 · 독학으로 채우는 포트폴리오",
+   "source": [
+    "foundation:ten_god:pian_yin",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏印.status:student",
+   "lens": "지금 맥락",
+   "key": "偏印",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "지금 맥락",
+   "text": "전공과 다른 길 · 복수전공 고민 · 혼자 깊이 파고드는 주제",
+   "source": [
+    "foundation:ten_god:pian_yin",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏印.status:freelancer",
+   "lens": "지금 맥락",
+   "key": "偏印",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "지금 맥락",
+   "text": "새 분야 툴 익히기 · 특이한 틈새 의뢰 · 영감이 오는 밤 작업",
+   "source": [
+    "foundation:ten_god:pian_yin",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏印.status:other",
+   "lens": "지금 맥락",
+   "key": "偏印",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "other"
+   },
+   "kind": "지금 맥락",
+   "text": "쉬는 동안 시작한 독학 · 관심이 바뀌는 탐색 시간",
+   "source": [
+    "foundation:ten_god:pian_yin",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.偏印.love:single",
+   "lens": "지금 맥락",
+   "key": "偏印",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "혼자만의 시간이 편한 시기 · 촉이 먼저 오는 첫 만남",
+   "source": [
+    "foundation:ten_god:pian_yin",
+    "현대 해석"
+   ],
+   "confidence": "추정"
+  },
+  {
+   "id": "c1.正印.common",
+   "lens": "지금 맥락",
+   "key": "正印",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "자격증 · 대학원 · 멘토 · 온라인 강의 · 계약서 · 집 서류",
+   "source": [
+    "foundation:ten_god:zheng_yin",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.正印.status:employee",
+   "lens": "지금 맥락",
+   "key": "正印",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "지금 맥락",
+   "text": "사내 교육 · 이끌어 주는 선배 멘토 · 직무 자격증",
+   "source": [
+    "foundation:ten_god:zheng_yin",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.正印.status:job_seeker",
+   "lens": "지금 맥락",
+   "key": "正印",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "job_seeker"
+   },
+   "kind": "지금 맥락",
+   "text": "자소서 첨삭 조언 · 추천해 주는 윗사람 · 무료 취업 강의",
+   "source": [
+    "foundation:ten_god:zheng_yin",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.正印.status:student",
+   "lens": "지금 맥락",
+   "key": "正印",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "지금 맥락",
+   "text": "장학금 · 지도 교수 · 도서관 공부 · 든든한 학업 지원",
+   "source": [
+    "foundation:ten_god:zheng_yin",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.正印.status:other",
+   "lens": "지금 맥락",
+   "key": "正印",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "other"
+   },
+   "kind": "지금 맥락",
+   "text": "쉬어 가며 듣는 강의 · 가족이 챙겨 주는 하루",
+   "source": [
+    "foundation:ten_god:zheng_yin",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.正印.love:married",
+   "lens": "지금 맥락",
+   "key": "正印",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "양가 어른의 응원 · 집 계약서 · 함께 사는 사람의 든든한 지지",
+   "source": [
+    "foundation:ten_god:zheng_yin",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.STEM_HAP.common",
+   "lens": "지금 맥락",
+   "key": "STEM_HAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "계약 · 협업 · 공동 작업 · 마음이 맞는 파트너",
+   "source": [
+    "foundation:relation:stem_hap",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.STEM_HAP.status:job_seeker",
+   "lens": "지금 맥락",
+   "key": "STEM_HAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "job_seeker"
+   },
+   "kind": "지금 맥락",
+   "text": "채용 오퍼 · 입사 계약서 · 조건을 맞춰 보는 연봉 협의",
+   "source": [
+    "foundation:relation:stem_hap",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.STEM_HAP.status:business",
+   "lens": "지금 맥락",
+   "key": "STEM_HAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "지금 맥락",
+   "text": "제휴 계약 · 공동 상품 · 거래처와 손잡는 협력",
+   "source": [
+    "foundation:relation:stem_hap",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.STEM_HAP.status:freelancer",
+   "lens": "지금 맥락",
+   "key": "STEM_HAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "지금 맥락",
+   "text": "장기 고정 의뢰 · 손발이 맞는 클라이언트 · 함께 키우는 브랜드 작업",
+   "source": [
+    "foundation:relation:stem_hap",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.STEM_HAP.love:single",
+   "lens": "지금 맥락",
+   "key": "STEM_HAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "끌리는 사람 · 소개로 이어지는 인연 · 약속 잡기",
+   "source": [
+    "foundation:relation:stem_hap",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.STEM_HAP.love:dating",
+   "lens": "지금 맥락",
+   "key": "STEM_HAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "커플 약속 · 함께 짜는 미래 계획 · 서로에게 묶이는 마음",
+   "source": [
+    "foundation:relation:stem_hap",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.YUKHAP.common",
+   "lens": "지금 맥락",
+   "key": "YUKHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "단짝 · 생활 궁합 · 일상 리듬을 맞춰 가는 사이",
+   "source": [
+    "foundation:relation:yukhap",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.YUKHAP.status:employee",
+   "lens": "지금 맥락",
+   "key": "YUKHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "지금 맥락",
+   "text": "점심 메이트 · 팀 안에서 친해지는 동료 · 손이 맞는 짝꿍 업무",
+   "source": [
+    "foundation:relation:yukhap",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.YUKHAP.status:student",
+   "lens": "지금 맥락",
+   "key": "YUKHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "지금 맥락",
+   "text": "스터디 메이트 · 조별 과제 단짝 · 캠퍼스에서 친해지는 사이",
+   "source": [
+    "foundation:relation:yukhap",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.YUKHAP.status:other",
+   "lens": "지금 맥락",
+   "key": "YUKHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "other"
+   },
+   "kind": "지금 맥락",
+   "text": "동네 이웃 · 생활 모임 · 같이 걷는 산책 친구",
+   "source": [
+    "foundation:relation:yukhap",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.YUKHAP.love:single",
+   "lens": "지금 맥락",
+   "key": "YUKHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "자주 마주치는 사이 · 일상에서 가까워지는 인연 · 썸",
+   "source": [
+    "foundation:relation:yukhap",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.YUKHAP.love:married",
+   "lens": "지금 맥락",
+   "key": "YUKHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "부부의 생활 리듬 · 같이 하는 집안일 · 정이 드는 일상",
+   "source": [
+    "foundation:relation:yukhap",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.SAMHAP.common",
+   "lens": "지금 맥락",
+   "key": "SAMHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "팀 프로젝트 · 동호회 · 커뮤니티 · 같은 목표로 뭉치는 모임",
+   "source": [
+    "foundation:relation:samhap",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.SAMHAP.status:employee",
+   "lens": "지금 맥락",
+   "key": "SAMHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "지금 맥락",
+   "text": "TF 팀 · 부서 연합 프로젝트 · 힘이 실리는 기획",
+   "source": [
+    "foundation:relation:samhap",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.SAMHAP.status:student",
+   "lens": "지금 맥락",
+   "key": "SAMHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "지금 맥락",
+   "text": "학회 · 동아리 연합 행사 · 한 방향으로 뭉치는 조별 과제",
+   "source": [
+    "foundation:relation:samhap",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.SAMHAP.status:business",
+   "lens": "지금 맥락",
+   "key": "SAMHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "지금 맥락",
+   "text": "상인회 · 공동 구매 · 여러 가게가 힘을 모으는 행사",
+   "source": [
+    "foundation:relation:samhap",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.SAMHAP.status:freelancer",
+   "lens": "지금 맥락",
+   "key": "SAMHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "지금 맥락",
+   "text": "프리랜서 연합 작업 · 여럿이 손잡고 받는 큰 프로젝트",
+   "source": [
+    "foundation:relation:samhap",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.SAMHAP.love:dating",
+   "lens": "지금 맥락",
+   "key": "SAMHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "커플 모임 · 서로의 친구가 함께 모이는 자리",
+   "source": [
+    "foundation:relation:samhap",
+    "현대 해석"
+   ],
+   "confidence": "추정"
+  },
+  {
+   "id": "c1.BANGHAP.common",
+   "lens": "지금 맥락",
+   "key": "BANGHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "트렌드 · 대세 · 한쪽으로 쏠리는 여론 · 같은 방향의 무리",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "c1.BANGHAP.status:student",
+   "lens": "지금 맥락",
+   "key": "BANGHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "지금 맥락",
+   "text": "같은 진로로 쏠리는 분위기 · 과 전체가 한 흐름으로 가는 학기",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "c1.BANGHAP.status:business",
+   "lens": "지금 맥락",
+   "key": "BANGHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "지금 맥락",
+   "text": "유행 업종 · 한철 수요 · 손님이 한쪽으로 몰리는 상권",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "c1.BANGHAP.status:other",
+   "lens": "지금 맥락",
+   "key": "BANGHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "other"
+   },
+   "kind": "지금 맥락",
+   "text": "생활이 한 방향으로 쏠리는 시기 · 관심사 하나에 시간이 모이는 일상",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "c1.BANGHAP.love:single",
+   "lens": "지금 맥락",
+   "key": "BANGHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "주변이 다 연애하는 분위기 · 소개 제안이 한꺼번에 몰리는 때",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "c1.BANGHAP.love:married",
+   "lens": "지금 맥락",
+   "key": "BANGHAP",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "집안 의견이 한쪽으로 쏠리는 일 · 가족 행사가 몰리는 계절",
+   "source": [
+    "classic:repo_relation:BANGHAP_TABLE",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "c1.CHUNG.common",
+   "lens": "지금 맥락",
+   "key": "CHUNG",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "이사 · 이직 · 부서 이동 · 물건 정리 · 생활 리셋",
+   "source": [
+    "foundation:relation:chung",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.CHUNG.status:employee",
+   "lens": "지금 맥락",
+   "key": "CHUNG",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "지금 맥락",
+   "text": "조직 개편 · 자리를 옮기는 인사 발령 · 새 부서 적응",
+   "source": [
+    "foundation:relation:chung",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.CHUNG.status:job_seeker",
+   "lens": "지금 맥락",
+   "key": "CHUNG",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "job_seeker"
+   },
+   "kind": "지금 맥락",
+   "text": "지원 분야 갈아타기 · 지역을 옮기는 구직 · 계획을 새로 짜는 시즌",
+   "source": [
+    "foundation:relation:chung",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.CHUNG.status:freelancer",
+   "lens": "지금 맥락",
+   "key": "CHUNG",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "지금 맥락",
+   "text": "주력 분야 바꾸기 · 클라이언트 물갈이 · 작업실 이전",
+   "source": [
+    "foundation:relation:chung",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.CHUNG.status:other",
+   "lens": "지금 맥락",
+   "key": "CHUNG",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "other"
+   },
+   "kind": "지금 맥락",
+   "text": "집 구조 바꾸기 · 동네 옮기기 · 생활 패턴 새로 짜기",
+   "source": [
+    "foundation:relation:chung",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.CHUNG.love:dating",
+   "lens": "지금 맥락",
+   "key": "CHUNG",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "장거리 연애 · 생각이 부딪히는 대화 · 관계를 새로 짜는 시기",
+   "source": [
+    "foundation:relation:chung",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.HYEONG.common",
+   "lens": "지금 맥락",
+   "key": "HYEONG",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "피드백 · 수정 요청 · 깐깐한 점검 · 생활 습관 손보기",
+   "source": [
+    "foundation:relation:hyeong",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.HYEONG.status:employee",
+   "lens": "지금 맥락",
+   "key": "HYEONG",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "지금 맥락",
+   "text": "내부 감사 · 업무 점검 · 동료와의 신경전",
+   "source": [
+    "foundation:relation:hyeong",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.HYEONG.status:business",
+   "lens": "지금 맥락",
+   "key": "HYEONG",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "지금 맥락",
+   "text": "위생 점검 · 깐깐한 고객 클레임 · 직원과의 마찰",
+   "source": [
+    "foundation:relation:hyeong",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.HYEONG.status:freelancer",
+   "lens": "지금 맥락",
+   "key": "HYEONG",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "지금 맥락",
+   "text": "끝없는 수정 요청 · 까다로운 클라이언트 · 작업물 다듬기",
+   "source": [
+    "foundation:relation:hyeong",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.HYEONG.love:dating",
+   "lens": "지금 맥락",
+   "key": "HYEONG",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "연인과의 말투 신경전 · 데이트 일정 조정 · 사소한 습관 바로잡기",
+   "source": [
+    "foundation:relation:hyeong",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.HYEONG.love:married",
+   "lens": "지금 맥락",
+   "key": "HYEONG",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "집안일 분담 다시 다듬기 · 가족끼리 생기는 작은 마찰",
+   "source": [
+    "foundation:relation:hyeong",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.PA.common",
+   "lens": "지금 맥락",
+   "key": "PA",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "약속 취소 · 일정 변경 · 다시 짜는 계획 · 미뤄지는 결정",
+   "source": [
+    "foundation:relation:pa",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.PA.status:employee",
+   "lens": "지금 맥락",
+   "key": "PA",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "지금 맥락",
+   "text": "엎어진 기획 · 갑자기 바뀌는 업무 지시 · 처음부터 다시 짜는 프로젝트 일정",
+   "source": [
+    "foundation:relation:pa",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.PA.status:job_seeker",
+   "lens": "지금 맥락",
+   "key": "PA",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "job_seeker"
+   },
+   "kind": "지금 맥락",
+   "text": "미뤄지는 채용 일정 · 틀어진 면접 계획 · 지원 순서 새로 맞추기",
+   "source": [
+    "foundation:relation:pa",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.PA.status:freelancer",
+   "lens": "지금 맥락",
+   "key": "PA",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "지금 맥락",
+   "text": "엎어지는 외주 · 바뀌는 계약 조건 · 흐트러진 마감 일정",
+   "source": [
+    "foundation:relation:pa",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.PA.love:single",
+   "lens": "지금 맥락",
+   "key": "PA",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "깨진 약속 · 흐지부지되는 썸 · 엇갈리는 연락",
+   "source": [
+    "foundation:relation:pa",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.PA.love:married",
+   "lens": "지금 맥락",
+   "key": "PA",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "틀어진 가족 계획 · 미뤄지는 이사 · 다시 짜는 살림 예산",
+   "source": [
+    "foundation:relation:pa",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.HAE.common",
+   "lens": "지금 맥락",
+   "key": "HAE",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "읽고 답 없는 메시지 · 말 한마디 오해 · 서먹해진 단톡방",
+   "source": [
+    "foundation:relation:hae",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.HAE.status:employee",
+   "lens": "지금 맥락",
+   "key": "HAE",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "지금 맥락",
+   "text": "동료와의 오해 · 공을 뺏긴 서운함 · 팀 단톡방 눈치",
+   "source": [
+    "foundation:relation:hae",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.HAE.status:student",
+   "lens": "지금 맥락",
+   "key": "HAE",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "지금 맥락",
+   "text": "조별 과제 섭섭함 · 친구 사이 엇갈린 말 · 동아리 서먹함",
+   "source": [
+    "foundation:relation:hae",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.HAE.status:other",
+   "lens": "지금 맥락",
+   "key": "HAE",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "other"
+   },
+   "kind": "지금 맥락",
+   "text": "집에서 생기는 사소한 서운함 · 오래된 친구와 생긴 거리",
+   "source": [
+    "foundation:relation:hae",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.HAE.love:dating",
+   "lens": "지금 맥락",
+   "key": "HAE",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "연인의 말 한마디에 속상한 날 · 서운함이 쌓이는 연락 공백",
+   "source": [
+    "foundation:relation:hae",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.HAE.love:married",
+   "lens": "지금 맥락",
+   "key": "HAE",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "배우자와의 사소한 섭섭함 · 집안 행사 뒤 서먹함",
+   "source": [
+    "foundation:relation:hae",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.WONJIN.common",
+   "lens": "지금 맥락",
+   "key": "WONJIN",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "애증 · 미운 정 · 괜히 거슬리는 사람 · 묘한 신경전",
+   "source": [
+    "foundation:relation:wonjin",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.WONJIN.status:employee",
+   "lens": "지금 맥락",
+   "key": "WONJIN",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "지금 맥락",
+   "text": "묘하게 껄끄러운 상사 · 괜히 신경 쓰이는 동료",
+   "source": [
+    "foundation:relation:wonjin",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.WONJIN.status:business",
+   "lens": "지금 맥락",
+   "key": "WONJIN",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "지금 맥락",
+   "text": "껄끄럽지만 놓기 어려운 거래처 · 애증의 단골",
+   "source": [
+    "foundation:relation:wonjin",
+    "현대 해석"
+   ],
+   "confidence": "추정"
+  },
+  {
+   "id": "c1.WONJIN.love:single",
+   "lens": "지금 맥락",
+   "key": "WONJIN",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "끌리면서도 밀어내는 썸 · 괜히 마음에 걸리는 연락",
+   "source": [
+    "foundation:relation:wonjin",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.WONJIN.love:dating",
+   "lens": "지금 맥락",
+   "key": "WONJIN",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "밀고 당기는 연애 · 미운 정이 드는 연인",
+   "source": [
+    "foundation:relation:wonjin",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "c1.WONJIN.love:married",
+   "lens": "지금 맥락",
+   "key": "WONJIN",
+   "period": "공통",
+   "domain": "common",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "지금 맥락",
+   "text": "고운 정 미운 정 · 서로 거슬리는 생활 습관 · 집안 어른과의 미묘한 사이",
+   "source": [
+    "foundation:relation:wonjin",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  }
+ ]
+}
