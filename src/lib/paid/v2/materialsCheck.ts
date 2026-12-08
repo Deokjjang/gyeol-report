@@ -1,13 +1,17 @@
 import "server-only";
 /**
- * 유료 v2 재료 검사기(MAT-2a 3 · MATERIALS-02 §1.5 기계 검사). 시험(tests/unit/paid/v2/materials.test.ts)과 도구(tools/paid/v2-materials-check.ts)가 같은 함수를 쓴다.
- *  ① 스키마 · 길이 · 행 꼴(키 · 자리 · 영역 · 종류 · 상황 조건)
- *  ② 금지어: 예언 기준(02 §3.3 — annualSlots PROPHECY) · 시안 설명 말(slots DRAFT_WORDS) · 특정 상표 · 성별 단정 · 실존 인물
- *  ③ 해요체(본문) · 경향 표현(장면)
- *  ④ 같은 키 안의 첫머리 되풀이 · 장면끼리 겹침
- *  ⑤ 기존 재료(knowledge-v5 · paid/knowledge)와의 유사도
- *  ⑥ 값 · 뜻 일치(값마다 고전 뜻에서 뽑은 표지 낱말 — 예: 편재 장면에 「기회 · 부업 · 움직임 …」 중 하나)
- *  ⑦ 출처 칸(foundation id가 source-index에 있는지 · classic 출처 id)
+ * 유료 v2 재료 검사기(MAT-2a 3 → MAT-2a.1 · MATERIALS-02 §1.5 · MATERIALS-03 §1 · §2 · §7). 시험(materials.test · materialsCheck.test)과 도구(tools/paid/v2-materials-check.ts)가 같은 함수를 쓴다.
+ *  ① 스키마 · 길이 · 행 꼴(키 · 자리 · 영역 · 종류 · 상황 조건 · 쓰는 법 짝 · M6 기간 「세운」) · 행 모양(장면 수는 장면만 센다)
+ *  ② 금지어: 예언 기준(02 §3.3 — annualSlots PROPHECY) · 시안 설명 말(slots DRAFT_WORDS) · 특정 상표 · 성별 단정 · 실존 인물 — 한글 낱말 경계(공유 목록은 그대로, 경계는 여기서)
+ *  ③ 4층(쓰지 않는 것, 03 §1): 결과 확정 · 날짜 + 결과 · 보장 말(「불확실」은 됨) · 지금 상황 짐작(입력에 없는 상태 전제 포함) · 다른 사람 마음 단정
+ *  ④ 해요체
+ *  ⑤ 재료 꼴(03 §2): 장면 안 조언 꼴 · 홀로 서기 첫 낱말 · 기간 말(세운·월운 단위는 해 · 달 한쪽만 가리키는 말 금지, 「올해나 이달」은 됨)
+ *  ⑥ 같은 키 · 종류 안 첫머리 · 장면 겹침, 행 · 종류 안 되풀이 상한(첫 문장 끝 어절 · 마지막 문장 끝 어절 ≤ 25% · 같은 첫 두 어절 ≤ 5, M6은 첫 쉼표 앞 어절 ≤ 25%)
+ *  ⑦ 기존 재료(knowledge-v5 · paid/knowledge)와의 유사도
+ *  ⑧ 값 · 뜻 일치(값마다 고전 뜻에서 뽑은 표지 낱말 — 1자 표지는 낱말 경계, 활용형은 어간 꼴까지)
+ *  ⑨ 출처 칸(foundation id가 source-index에 있는지 · classic 출처 id)
+ *  타로(T1): 이름 · 번호 · 금지어 · 4층 · 해요체 · 유사도 · 열쇠말 · 칸마다 3문장 이하 · 이름 한 줄 뜻에 카드 이름 없음 · 연애 칸 두 상황 · 카드 안 되풀이 상한(카드끼리는 세지 않음)
+ * MAT-2a의 경향 말투 검사(TENDENCY)는 뺐다(MATERIALS-03 §7 — 「~기 쉬워요」는 금지가 아니고 되풀이 상한으로 본다).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -109,30 +113,117 @@ export function namesOf(v: string): string[] {
   return [];
 }
 
+// ── 낱말 경계 ─────────────────────────────────────────────
+const HANGUL = /[가-힣]/;
+/** 이름씨 뒤에 붙어도 되는 토씨(없거나 하나). */
+const PARTICLE_AFTER = /^(이|가|은|는|을|를|의|에|에서|에게|께|와|과|랑|이랑|도|만|로|으로|처럼|한테|까지|부터|보다|하고|이나|나|요|이에요|예요|이라|라|야|이야)?(?![가-힣])/;
+/**
+ * re가 맞은 곳 가운데 낱말 경계인 첫 곳: 왼쪽 앞 글자가 한글이 아니어야 한다(거래처가 → 처가 · 깎아내리거나 → 아내 · 희망해 → 망해 · 불확실 → 확실은 빠짐).
+ * noun이면 오른쪽도 끝 · 한글 아님 · 토씨 하나만(토스트 → 토스 · 사람인지 → 사람인은 빠짐).
+ */
+export function boundedMatch(text: string, re: RegExp, noun: boolean): string | null {
+  const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
+  for (const m of text.matchAll(g)) {
+    const i = m.index ?? 0, before = text[i - 1] ?? "", after = text.slice(i + m[0].length);
+    if (HANGUL.test(m[0][0] ?? "") && HANGUL.test(before)) continue;
+    if (noun && HANGUL.test(m[0].at(-1) ?? "") && !PARTICLE_AFTER.test(after)) continue;
+    return m[0];
+  }
+  return null;
+}
+
 // ── 금지어(②) ──────────────────────────────────────────────
 export const BRANDS = /카카오|카톡|네이버|쿠팡|배민|배달의민족|인스타|유튜브|틱톡|당근마켓|당근에|토스|스타벅스|넷플릭스|삼성|애플|아이폰|갤럭시|페이스북|구글|챗GPT|GPT|링크드인|블라인드 앱|잡코리아|사람인|무신사|올리브영|다이소|노션|슬랙|디스코드|트위터|스레드|맥도날드|에어비앤비|야놀자|원티드|리멤버|번개장터/;
 export const GENDER = /남편|아내|여자친구|남자친구|여친|남친|며느리|사위|시댁|처가|시어머니|시아버지|장모|장인어른|(?<![가-힣])(오빠|누나|언니)(?=$|[^가-힣]|가|는|도|의|와|에게|를|랑|한테|처럼)|여자(라서|는|들은|답게)|남자(라서|는|들은|답게)|여성(은|이라서|답게)|남성(은|이라서|답게)/;
 const NIM_OK = /^(선생|고객|손|주인|부모|윗사|사람|사장|형|누|언니|오빠|어머|아버|할머|할아버|팀장|부장|과장|대표|교수|원장|선배)$/;
-export function forbidden(text: string, opts: { skipFear?: boolean } = {}): string[] {
-  const out: string[] = [];
-  for (const p of PROPHECY) { if (opts.skipFear && p.kind === "fear") continue; const m = text.match(p.re); if (m) out.push(`예언 금지 ${p.kind} 「${m[0]}」`); }
-  for (const m of text.matchAll(/(?<![가-힣])([가-힣]{1,4})님/g)) if (!NIM_OK.test(m[1])) out.push(`실존 인물 · 사람 이름 「${m[0]}」`);
-  for (const m of text.matchAll(/(?<![가-힣])([가-힣]{2,4}) 씨(?=$|[^가-힣]|가|는|도|의|와|에게|께|를|랑|처럼|한테|만)/g)) out.push(`실존 인물 · 사람 이름 「${m[0]}」`);
-  for (const re of DRAFT_WORDS) { const m = text.match(re); if (m) out.push(`시안 설명 말 「${m[0]}」`); }
-  const b = text.match(BRANDS); if (b) out.push(`특정 상표 「${b[0]}」`);
-  const g = text.match(GENDER); if (g) out.push(`성별 단정 「${g[0]}」`);
+export type Hit = { readonly rule: string; readonly why: string };
+/** 예언 기준 종류 → 규칙 이름(4층 셈과 겹치지 않게 공유 목록의 맞음을 4층 칸으로 보낸다). */
+const PROPHECY_RULE: Readonly<Record<string, string>> = { date: "4층 결과 확정", guarantee: "4층 보장 말", fear: "금지어 · 공포", directive: "금지어 · 투자/의료/법률 지시", person: "금지어 · 실존 인물" };
+export function forbiddenHits(text: string, opts: { skipFear?: boolean } = {}): Hit[] {
+  const out: Hit[] = [];
+  for (const p of PROPHECY) {
+    if (opts.skipFear && p.kind === "fear") continue;
+    const m = boundedMatch(text, p.re, false);
+    if (m) out.push({ rule: /\d월/.test(m) ? "4층 날짜 + 결과" : PROPHECY_RULE[p.kind], why: `예언 금지 ${p.kind} 「${m}」` });
+  }
+  for (const m of text.matchAll(/(?<![가-힣])([가-힣]{1,4})님/g)) if (!NIM_OK.test(m[1])) out.push({ rule: "금지어 · 실존 인물", why: `실존 인물 · 사람 이름 「${m[0]}」` });
+  for (const m of text.matchAll(/(?<![가-힣])([가-힣]{2,4}) 씨(?=$|[^가-힣]|가|는|도|의|와|에게|께|를|랑|처럼|한테|만)/g)) out.push({ rule: "금지어 · 실존 인물", why: `실존 인물 · 사람 이름 「${m[0]}」` });
+  for (const re of DRAFT_WORDS) { const m = boundedMatch(text, re, false); if (m) out.push({ rule: "금지어 · 시안 설명 말", why: `시안 설명 말 「${m}」` }); }
+  const b = boundedMatch(text, BRANDS, true); if (b) out.push({ rule: "금지어 · 상표", why: `특정 상표 「${b}」` });
+  const g = boundedMatch(text, GENDER, true); if (g) out.push({ rule: "금지어 · 성별 단정", why: `성별 단정 「${g}」` });
+  return out;
+}
+/** 금지어 설명 줄만(시험 · 타로 쓰기 창이 쓰던 꼴). */
+export const forbidden = (text: string, opts: { skipFear?: boolean } = {}): string[] => forbiddenHits(text, opts).map(h => h.why);
+
+// ── 4층(③ · MATERIALS-03 §1 「쓰지 않는 것」) ───────────────────────
+const OUTCOME_WORD = "합격|승진|당첨|성사|결혼|이별|이혼|임신|출산|취업|이직|계약";
+/** 결과 확정: 결과 낱말 + 끝맺는 말(「결혼해요 · 승진하게 돼요 · 계약이 성사돼요」), 헤어져요, 금액. 「결혼 이야기가 나오는 사이라면」처럼 결과가 아닌 말은 안 걸린다. */
+export const OUTCOME: readonly RegExp[] = [
+  new RegExp(`(${OUTCOME_WORD})(을|를|이|가)?\\s?(해요|하게 돼요|하게 될 거예요|할 거예요|돼요|됩니다|이 정해져요|이 이루어져요|이 이뤄져요|으로 이어져요|로 이어져요|까지 가요|에 성공해요|하고 말아요|이 확정돼요)(?![가-힣])`),
+  /계약(을|이)? ?(맺어요|맺게 돼요|따내요|성사돼요|체결해요)(?![가-힣])/,
+  /(?<![가-힣])헤어(져요|지게 돼요|질 거예요)(?![가-힣])/,
+  /\d[\d,.]*\s?(만|천|백|억)?\s?원(?=$|[^가-힣]|이|을|은|도|만|씩|쯤|짜리|가량)/,
+];
+/** 날짜 + 결과: 달 이름과 결과가 한 문장에. 날짜 + 운의 성격(「8월은 돈이 움직이는 달」)은 된다. */
+export const DATED = new RegExp(`\\d{1,2}월[^.!?]*(${OUTCOME_WORD}|들어와요|생겨요|만나요|만나게 돼요|연락이 와요)`);
+/** 보장 말(공유 PROPHECY guarantee와 같은 낱말 — 경계로 「불확실」은 빠진다). */
+export const GUARANTEE = /반드시|무조건|틀림없이|100\s?%|확실(히|하게|해요|합니다)/;
+/** 지금 상황 짐작: 「요즘 ~하고 있죠」 꼴 · 지난 일 단정. */
+export const PRESUME: readonly RegExp[] = [
+  /요즘[^.!?]*(죠|지요|잖아요)(?![가-힣])/,
+  /(고 있|되고 있|지내고 있)(죠|지요|잖아요|을 거예요|으시죠|겠죠)(?![가-힣])/,
+  /(했|였|었|봤|왔|셨)(죠|잖아요)(?![가-힣])/,
+  /(이미|벌써|지금쯤) [^.!?]{0,20}(하고 있을|했을|되었을|됐을) 거예요/,
+];
+/**
+ * 입력에 없는 상태 전제: 연애 중 조건에 결혼 준비(결혼 이야기가 오가는 중 · 양가 · 예식 …) · 솔로 조건에 연인 — 같은 문장에 조건(「~라면 · ~다면 · ~면」, 「~면서」는 아님)이 없으면 걸린다.
+ * 「결혼 이야기가 오가면 …」 · 「결혼 이야기가 나오는 사이라면 …」은 조건이라 된다. 장면 · 쓰는 법(고객 글)만 본다 — 지금 맥락(C1 구절)은 상황 낱말 목록이라 빼고, 그대로 둔다(MAT-2a.1 명령 「C1은 그대로」).
+ */
+const WEDDING = /결혼 준비|결혼 이야기|예식|상견례|청첩장|웨딩|혼수|신혼집|식장|양가|동거나 결혼/;
+const PARTNER = /연인|애인/;
+const IF_CLAUSE = /면(?![가-힣])|라면|다면/;
+/** 다른 사람의 마음 단정: 「상대는 당신을 좋아해요」 꼴. 「~기 쉬워요」처럼 단정이 아니면 안 걸린다. */
+export const MIND = /(상대|상대방|그 사람|연인|애인|배우자|파트너|상사|동료|친구|가족|부모님?|아이)(는|은|가|이|도) [^.!?]{0,24}(좋아해요|좋아하고 있어요|사랑해요|싫어해요|원해요|바라요|기다리고 있어요|마음이 있어요|관심이 있어요|생각하고 있어요|서운해해요|서운해하고 있어요|미워해요|고마워해요|신경 쓰고 있어요|마음이 식었어요|마음이 없어요)(?![가-힣])/;
+const sentences = (t: string) => t.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
+/** requires를 주면 입력 상태 전제도 본다(장면 · 쓰는 법만 — textHits). */
+export function layer4Hits(text: string, requires?: { readonly relationship: string }): Hit[] {
+  const out: Hit[] = [];
+  for (const re of OUTCOME) { const m = boundedMatch(text, re, false); if (m) { out.push({ rule: "4층 결과 확정", why: `결과 확정 「${m}」` }); break; } }
+  const d = text.match(DATED); if (d) out.push({ rule: "4층 날짜 + 결과", why: `날짜 + 결과 「${d[0].slice(0, 24)}」` });
+  const g = boundedMatch(text, GUARANTEE, false); if (g) out.push({ rule: "4층 보장 말", why: `보장 말 「${g}」` });
+  for (const re of PRESUME) { const m = text.match(re); if (m) { out.push({ rule: "4층 지금 상황 짐작", why: `지금 상황 짐작 「${m[0].slice(0, 24)}」` }); break; } }
+  if (requires) for (const s of sentences(text)) {
+    const w = requires.relationship === "dating" ? s.match(WEDDING) : requires.relationship === "single" ? s.match(PARTNER) : null;
+    if (w && !IF_CLAUSE.test(s)) { out.push({ rule: "4층 지금 상황 짐작", why: `입력에 없는 상태 전제(${requires.relationship} 조건에 「${w[0]}」 — 「~라면」 조건 없음)` }); break; }
+  }
+  const mi = text.match(MIND); if (mi) out.push({ rule: "4층 다른 사람 마음", why: `다른 사람 마음 단정 「${mi[0].slice(0, 24)}」` });
   return out;
 }
 
-// ── 말투(③) ──────────────────────────────────────────────
-const sentences = (t: string) => t.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
+// ── 말투(④) ──────────────────────────────────────────────
 /** 해요체: 문장 끝이 「요」(+ . ! ?), 니다체 · 한다체 끝(다.)이 없다. */
 export function notHaeyo(t: string): string | null {
   for (const s of sentences(t)) { const e = s.replace(/["'」』)\]]+$/, ""); if (!/(요|죠)[.!?]?$/.test(e)) return `문장 끝이 「요」가 아님 「…${e.slice(-10)}」`; }
   return null;
 }
-/** 장면은 경향으로 쓴다(「~하기 쉬워요 · ~할 때가 있어요」, MATERIALS-02 §1.3). */
-export const TENDENCY = /쉬워요|쉬운|있어요|때가|때예요|편이에요|기도 해요|곤 해요|수 있|좋아요|날이|무렵|지기 쉬|늘기|생기기|잦아|잦은|커지기|많아지|많아요|늘어요|늘어나|흐름이에요|때라|쪽이에요|쪽으로|해져요|돼요|지요|보여요|들어요|와요|생겨요|나요/;
+
+// ── 재료 꼴(⑤ · MATERIALS-03 §2) ─────────────────────────────
+/** 장면 안 조언 꼴: 장면은 3층 「모습」만 — 「~면 좋아요 · ~두면 · ~해 보세요 · ~하세요」와 「~하면 덜 지쳐요」 같은 이득 조건은 쓰는 법으로. */
+export const ADVICE: readonly RegExp[] = [
+  /면 좋(아요|겠어요)/, /두면(?![가-힣])/, /보세요|하세요|세요[.!]?$|세요\.|마세요/, /(?<![가-힣])해 봐요|[가-힣] 봐요[.!]?$/,
+  /(게|편이|쪽이) (좋아요|나아요|좋겠어요)/, /해야 해요|챙겨야|잊지 말/,
+  /면[^.!?]{0,18}(덜|더) (지쳐요|편해요|가벼워요|수월해요|흔들려요|부딪혀요|서운해요|후회해요|피곤해요)/, /면[^.!?]{0,18}(줄어요|편해요|가벼워져요|수월해져요|오래가요|덜해요|쉬워져요)/,
+];
+/** 홀로 서기: 앞 글을 가리키는 말로 시작하지 않는다(그 · 이 · 그렇게 · 그때 · 이때 …). */
+export const POINTER_START = /^(그|이|저|그런|이런|저런|그렇게|이렇게|그때|이때|그때는|이때는|그때엔|이때엔|그럴|이럴|그럴수록|이럴수록|그래서|그러면|그러니|그러니까|그런데|그래도|그리고|하지만|또|또한|게다가|반면|그걸|이걸|그것|이것|그게|이게|그건|이건|거기서|여기서|거기|여기|그만큼|이만큼|이러면|그러다|그러다가|이렇듯|그렇듯)$/;
+export const firstWord = (t: string) => (t.trim().replace(/^["'「『(]+/, "").split(/\s+/)[0] ?? "").replace(/[,.!?·]+$/, "");
+/** 기간 말: 세운·월운 단위는 해 · 달 한쪽만 가리키는 말을 쓰지 않는다 — 「~하는 해예요 · ~하는 달이에요 · 올해 · 이달 · ~하는 달이 있어요」와 가까운 꼴. 「올해나 이달」은 된다. */
+export const PERIOD_ONE_SIDE: readonly RegExp[] = [
+  /(?<![가-힣])올해(?!나 이달)/, /(?<!올해나 )(?<![가-힣])이달/, /(?<![가-힣])이번 (달|해)(?![가-힣])/, /(?<![가-힣])(이|그|올) (해|달)(?=에|엔|는|은|의|가|이|를|도|만|\s|$)/, /(?<![가-힣])한 해(?![가-힣])/,
+  /(?<![가-힣])[가-힣]+ (해|달)(예요|이에요|에요|가 있어요|이 있어요|가 돼요|이 돼요|가 와요|이 와요)(?![가-힣])/,
+];
+export function periodWord(text: string): string | null { for (const re of PERIOD_ONE_SIDE) { const m = text.match(re); if (m) return m[0]; } return null; }
 
 // ── 비슷함(④ · ⑤) ─────────────────────────────────────────
 const norm = (t: string) => t.replace(/[\s.,!?·…「」『』()'"“”‘’~\-—:;]/g, "");
@@ -182,34 +273,52 @@ export function badSource(ref: string, root?: string): string | null {
   return null;
 }
 
+// ── 값 · 뜻 표지(⑧) ─────────────────────────────────────────
+const syll = (ch: string) => { const c = ch.charCodeAt(0) - 0xac00; return c < 0 || c > 11171 ? null : { base: ch.charCodeAt(0) - (c % 28), fin: c % 28 }; };
+/** 표지의 활용형(어간 꼴, 두 글자 이상): 끝 글자에 받침이 없으면 ㄴ · ㄹ 받침 꼴(기대 → 기댄 · 기댈), ㄹ 받침이면 받침 뺀 꼴 · ㄴ 꼴(이끌 → 이끄 · 이끈). */
+export function cueForms(cue: string): string[] {
+  const last = cue.at(-1) ?? "", d = cue.length >= 2 ? syll(last) : null;
+  if (!d) return [cue];
+  const stem = cue.slice(0, -1), fin = (f: number) => stem + String.fromCharCode(d.base + f);
+  return d.fin === 0 ? [cue, fin(4), fin(8)] : d.fin === 8 ? [cue, fin(0), fin(4)] : [cue];
+}
+/** 글에 표지가 있는지: 1자 한글 표지는 낱말 경계(앞 글자가 한글이 아님 — 주말 → 말은 빠짐), 두 글자 이상은 활용형까지. */
+export function hasCue(text: string, cue: string): boolean {
+  if (cue.length === 1 && HANGUL.test(cue)) return boundedMatch(text, new RegExp(cue), false) !== null;
+  return cueForms(cue).some(f => text.includes(f));
+}
+
 // ── 행 꼴(①) ──────────────────────────────────────────────
 const domainOfSituation = (s: Situation): V2Domain => (s === "status:student" ? "study" : s.startsWith("status:") ? "work" : "love");
+/** 장면 · 쓰는 법이 되는 행(MAT-2a.1 — 두 문장 장면의 둘째 문장을 「쓰는 법」 단위로 옮겼다). */
+const SCENE_OR_USE = (k: string) => k === "장면" || k === "쓰는 법";
 function rowShape(f: V2File, u: V2Unit): string[] {
   const out: string[] = [], tg = V2_TEN_GODS as readonly string[];
   const need = (ok: boolean, why: string) => { if (!ok) out.push(why); };
+  const pairIdOk = (row: string) => { if (u.kind === "쓰는 법") need(u.id.endsWith(".use"), `${row} 쓰는 법 id는 「장면 id + .use」`); };
   switch (f.row) {
     case "P1":
       need(u.lens === "명리·기간" && u.period === "세운·월운", "P1 렌즈 · 기간"); need(tg.includes(u.key), `P1 키 「${u.key}」(십성)`);
-      need(u.kind === "장면", "P1은 장면"); need((PERIOD_DOMAINS_8 as readonly string[]).includes(u.domain), `P1 영역 「${u.domain}」(영역 8)`); need(!u.seat, "P1 자리 없음"); break;
+      need(SCENE_OR_USE(u.kind), "P1은 장면 · 쓰는 법"); pairIdOk("P1"); need((PERIOD_DOMAINS_8 as readonly string[]).includes(u.domain), `P1 영역 「${u.domain}」(영역 8)`); need(!u.seat, "P1 자리 없음"); break;
     case "P2":
       need(u.lens === "명리·기간" && u.period === "세운·월운", "P2 렌즈 · 기간"); need((V2_RELATIONS as readonly string[]).includes(u.key), `P2 키 「${u.key}」`); need(!!u.seat, "P2 자리 필요");
-      if (u.kind === "뜻") need(u.domain === "common", "P2 뜻 영역 common"); else { need(u.kind === "장면", "P2는 뜻 · 장면"); if (u.seat) need(SEAT_DOMAINS[u.seat].includes(u.domain), `P2 ${u.seat} 장면 영역 「${u.domain}」(${SEAT_DOMAINS[u.seat].join(" · ")})`); } break;
+      if (u.kind === "뜻") need(u.domain === "common", "P2 뜻 영역 common"); else { need(SCENE_OR_USE(u.kind), "P2는 뜻 · 장면 · 쓰는 법"); pairIdOk("P2"); if (u.seat) need(SEAT_DOMAINS[u.seat].includes(u.domain), `P2 ${u.seat} ${u.kind} 영역 「${u.domain}」(${SEAT_DOMAINS[u.seat].join(" · ")})`); } break;
     case "P3":
       need(u.lens === "명리·기간" && u.period === "세운·월운", "P3 렌즈 · 기간"); need((V2_SHINSAL as readonly string[]).includes(u.key), `P3 키 「${u.key}」`); need(!u.seat, "P3 자리 없음");
-      if (u.kind === "뜻") need(u.domain === "common", "P3 뜻 영역 common"); else { need(u.kind === "장면", "P3는 뜻 · 장면"); need((SHINSAL_DOMAINS[u.key as keyof typeof SHINSAL_DOMAINS] ?? []).includes(u.domain), `P3 ${u.key} 장면 영역 「${u.domain}」`); } break;
+      if (u.kind === "뜻") need(u.domain === "common", "P3 뜻 영역 common"); else { need(SCENE_OR_USE(u.kind), "P3는 뜻 · 장면 · 쓰는 법"); pairIdOk("P3"); need((SHINSAL_DOMAINS[u.key as keyof typeof SHINSAL_DOMAINS] ?? []).includes(u.domain), `P3 ${u.key} ${u.kind} 영역 「${u.domain}」`); } break;
     case "P4":
       need(u.lens === "명리·기간" && u.period === "세운·월운", "P4 렌즈 · 기간"); need((V2_STAGES as readonly string[]).includes(u.key), `P4 키 「${u.key}」`); need(!u.seat, "P4 자리 없음");
-      if (u.kind === "뜻") need(u.domain === "common", "P4 뜻 영역 common"); else { need(u.kind === "장면", "P4는 뜻 · 장면"); need(u.domain === "condition" || u.domain === "work", `P4 장면 영역 「${u.domain}」(컨디션 · 일)`); } break;
+      if (u.kind === "뜻") need(u.domain === "common", "P4 뜻 영역 common"); else { need(SCENE_OR_USE(u.kind), "P4는 뜻 · 장면 · 쓰는 법"); pairIdOk("P4"); need(u.domain === "condition" || u.domain === "work", `P4 ${u.kind} 영역 「${u.domain}」(컨디션 · 일)`); } break;
     case "P1s": {
       const [g, s] = u.key.split("@") as [string, Situation];
       need(u.lens === "명리·기간" && u.period === "세운·월운", "P1s 렌즈 · 기간"); need((V2_GROUPS as readonly string[]).includes(g) && (SITUATIONS as readonly string[]).includes(s), `P1s 키 「${u.key}」(묶음@상황)`);
-      need(u.kind === "장면", "P1s는 장면");
+      need(SCENE_OR_USE(u.kind), "P1s는 장면 · 쓰는 법"); pairIdOk("P1s");
       if ((SITUATIONS as readonly string[]).includes(s)) { need(JSON.stringify(u.requires) === JSON.stringify(requiresOf(s)), `P1s 상황 조건이 ${s}와 다름`); need(u.domain === domainOfSituation(s), `P1s 영역 「${u.domain}」(${domainOfSituation(s)})`); }
       break;
     }
     case "M6": {
       const m = u.key.match(/^([a-z]+):(high|low)@([A-Z]+)$/);
-      need(u.lens === "측정×기간", "M6 렌즈"); need(!!m && (V2_FACETS as readonly string[]).includes(m[1]) && (V2_GROUPS as readonly string[]).includes(m[3]), `M6 키 「${u.key}」(면:극@묶음)`);
+      need(u.lens === "측정×기간" && u.period === "세운", "M6 렌즈 · 기간(「세운」 — 신년운 6장 해 단위, MATERIALS-03 §2)"); need(!!m && (V2_FACETS as readonly string[]).includes(m[1]) && (V2_GROUPS as readonly string[]).includes(m[3]), `M6 키 「${u.key}」(면:극@묶음)`);
       need(u.kind === "쓰는 법" && u.domain === "common", "M6는 쓰는 법 · common"); break;
     }
     case "C1":
@@ -219,7 +328,7 @@ function rowShape(f: V2File, u: V2Unit): string[] {
   return out;
 }
 
-/** 단위 하나가 담아야 할 표지 묶음들(⑥). 묶음마다 하나 이상. */
+/** 단위 하나가 담아야 할 표지 묶음들(⑧). 묶음마다 하나 이상. 쓰는 법도 장면과 같은 묶음. */
 export function cueSetsOf(f: V2File, u: V2Unit): { label: string; cues: readonly string[] }[] {
   if (u.kind === "뜻") return [{ label: `${u.key} 이름`, cues: namesOf(u.key) }];
   if (f.row === "P1s") { const [g, s] = u.key.split("@"); return [{ label: `${g} 뜻`, cues: cuesOf(g) }, { label: `${s} 상황`, cues: cuesOf(s) }]; }
@@ -227,6 +336,18 @@ export function cueSetsOf(f: V2File, u: V2Unit): { label: string; cues: readonly
   const sets = [{ label: `${u.key} 뜻`, cues: cuesOf(u.key) }];
   if (f.row === "C1") { const s = situationOf(u.requires); if (s && s !== "공통") sets.push({ label: `${s} 상황`, cues: cuesOf(s) }); }
   return sets;
+}
+
+/** 단위 하나의 글 검사(②~⑤ · ⑧) — 규칙 이름과 까닭. 행 꼴 · 출처 · 유사도 · 되풀이는 파일 · 행에서 본다. */
+export function textHits(f: V2File, u: V2Unit): Hit[] {
+  const out: Hit[] = [...forbiddenHits(u.text), ...layer4Hits(u.text, u.kind === "장면" || u.kind === "쓰는 법" ? u.requires : undefined)];
+  if (u.kind !== "지금 맥락" && u.kind !== "이미지") { const h = notHaeyo(u.text); if (h) out.push({ rule: "해요체", why: h }); }
+  else if (/(니다|한다|이다)[.]?$/.test(u.text.trim())) out.push({ rule: "해요체", why: "구절 끝이 니다 · 한다체" });
+  if (u.kind === "장면") for (const re of ADVICE) { const m = u.text.match(re); if (m) { out.push({ rule: "장면 조언 꼴", why: `장면 안 조언 「${m[0]}」 — 쓰는 법으로` }); break; } }
+  if (u.kind === "장면" || u.kind === "쓰는 법") { const w = firstWord(u.text); if (POINTER_START.test(w)) out.push({ rule: "홀로 서기", why: `앞을 가리키는 말로 시작 「${w}」` }); }
+  if (u.period === "세운·월운") { const w = periodWord(u.text); if (w) out.push({ rule: "기간 말", why: `세운·월운 단위에 해 · 달 한쪽 말 「${w}」(「때 · 시기」 또는 「올해나 이달」)` }); }
+  for (const s of cueSetsOf(f, u)) if (s.cues.length && !s.cues.some(c => hasCue(u.text, c))) out.push({ rule: "값 · 뜻 일치", why: `${s.label} 표지 없음(${s.cues.slice(0, 6).join(" · ")} …)` });
+  return out;
 }
 
 export function checkMaterialFile(file: string, raw: unknown, opts: { index?: KnowledgeIndex; root?: string } = {}): MaterialProblem[] {
@@ -237,25 +358,27 @@ export function checkMaterialFile(file: string, raw: unknown, opts: { index?: Kn
     return out;
   }
   const f = parsed.data, idx = opts.index ?? knowledgeIndex(opts.root);
-  const ids = new Set<string>();
+  const ids = new Set<string>(), byId = new Map(f.units.map(u => [u.id, u] as const));
   for (const u of f.units) {
     const add = (check: string, why: string) => out.push({ file, id: u.id, check, why });
     if (ids.has(u.id)) add("스키마 · 길이", "id 되풀이"); ids.add(u.id);
     if (!u.id.startsWith(f.row.toLowerCase() + ".")) add("스키마 · 길이", `id는 「${f.row.toLowerCase()}.」로 시작`);
     for (const w of rowShape(f, u)) add("행 꼴", w);
-    for (const w of forbidden(u.text)) add("금지어", w);
-    if (u.kind !== "지금 맥락" && u.kind !== "이미지") { const h = notHaeyo(u.text); if (h) add("해요체", h); }
-    else if (/(니다|한다|이다)[.]?$/.test(u.text.trim())) add("해요체", "구절 끝이 니다 · 한다체");
-    if (u.kind === "장면" && !TENDENCY.test(u.text)) add("경향 표현", "장면은 경향으로(「~하기 쉬워요 · ~할 때가 있어요」)");
-    for (const s of cueSetsOf(f, u)) if (s.cues.length && !s.cues.some(c => u.text.includes(c))) add("값 · 뜻 일치", `${s.label} 표지 없음(${s.cues.slice(0, 6).join(" · ")} …)`);
+    if (u.kind === "쓰는 법" && u.id.endsWith(".use")) {
+      const sc = byId.get(u.id.slice(0, -4));
+      const same = (k: keyof V2Unit) => JSON.stringify(sc?.[k]) === JSON.stringify(u[k]);
+      if (!sc || sc.kind !== "장면") add("쓰는 법 짝", `짝 장면 「${u.id.slice(0, -4)}」이 이 파일에 없음`);
+      else for (const k of ["key", "seat", "period", "domain", "requires", "source", "confidence"] as const) if (!same(k)) add("쓰는 법 짝", `짝 장면과 ${k}가 다름`);
+    }
+    for (const h of textHits(f, u)) add(h.rule, h.why);
     for (const r of u.source) { const b = badSource(r, opts.root); if (b) add("출처", b); }
     if (u.kind !== "뜻" && !u.source.some(r => r === "현대 해석" || r.startsWith("foundation:") || r.startsWith("classic:"))) add("출처", "뜻에서 끌어낸 글은 foundation · classic 또는 「현대 해석」");
     const near = nearestKnowledge(u.text, idx);
     if (near.score >= SIMILAR_TO_KNOWLEDGE) add("기존 재료 유사", `${near.score.toFixed(2)} 「${near.text.slice(0, 40)}」`);
   }
-  // 같은 키 안: 첫머리 · 장면 겹침
+  // 같은 키 · 자리 · 종류 안: 첫머리 · 겹침
   const groups = new Map<string, V2Unit[]>();
-  for (const u of f.units) { const k = `${u.key}|${u.seat ?? ""}`; (groups.get(k) ?? groups.set(k, []).get(k)!).push(u); }
+  for (const u of f.units) { const k = `${u.key}|${u.seat ?? ""}|${u.kind}`; (groups.get(k) ?? groups.set(k, []).get(k)!).push(u); }
   for (const us of groups.values()) {
     const seen = new Map<string, string>();
     for (const u of us) {
@@ -271,8 +394,35 @@ export function checkMaterialFile(file: string, raw: unknown, opts: { index?: Kn
   return out;
 }
 
+// ── 되풀이 상한(⑥ · MATERIALS-03 §2) ─────────────────────────
+export const REPEAT = { endShare: 0.25, openingMax: 5, clauseShare: 0.25 } as const;
+const lastWord = (s: string) => s.replace(/["'」』)\]…]+$/, "").replace(/[.!?]+$/, "").split(/\s+/).at(-1) ?? "";
+/** 글의 꼴: 첫 문장 끝 어절 · 마지막 문장 끝 어절 · 첫 두 어절 · 첫 쉼표 앞 어절(없으면 null). */
+export function shapeOf(t: string): { firstEnd: string; lastEnd: string; opening: string; clause: string | null } {
+  const ss = sentences(t), first = ss[0] ?? t;
+  return { firstEnd: lastWord(first), lastEnd: lastWord(ss.at(-1) ?? t), opening: openingOf(t), clause: first.includes(",") ? lastWord(first.split(",")[0]) : null };
+}
+/** 한 묶음(행 · 종류, 또는 타로 카드 한 장) 안 되풀이: 끝 어절 ≤ 25%(작은 묶음은 최소 1) · 같은 첫 두 어절 ≤ 5 · (clause면) 첫 쉼표 앞 어절 ≤ 25%. 넘는 값마다 문제 하나(그 값을 쓴 첫 단위 id). */
+export function repeatProblems(items: readonly { readonly id: string; readonly text: string }[], label: string, file: string, opts: { clause?: boolean } = {}): MaterialProblem[] {
+  const out: MaterialProblem[] = [], n = items.length, cap = Math.max(1, Math.floor(n * REPEAT.endShare));
+  const tally = (get: (sh: ReturnType<typeof shapeOf>) => string | null, max: number, what: string) => {
+    const m = new Map<string, string[]>();
+    for (const it of items) { const v = get(shapeOf(it.text)); if (v) m.set(v, [...(m.get(v) ?? []), it.id]); }
+    for (const [v, ids] of m) if (ids.length > max) out.push({ file, id: ids[0], check: "되풀이 상한", why: `${label} ${what} 「${v}」 ${ids.length}/${n}(상한 ${max})` });
+  };
+  tally(sh => sh.firstEnd, cap, "첫 문장 끝 어절");
+  tally(sh => sh.lastEnd, cap, "마지막 문장 끝 어절");
+  tally(sh => sh.opening, REPEAT.openingMax, "첫 두 어절");
+  if (opts.clause) tally(sh => sh.clause, Math.max(1, Math.floor(n * REPEAT.clauseShare)), "첫 쉼표 앞 어절");
+  return out;
+}
+/** 되풀이를 세는 종류: 장면 · 쓰는 법 · 뜻(지금 맥락은 구절이라 뺀다 — 대응 표). */
+const REPEAT_KINDS: readonly string[] = ["장면", "쓰는 법", "뜻"];
+
 /** 타로 파일 이름: t1-tarot-*.json. */
 export const isTarotFile = (path: string) => /(^|\/)t1-tarot-[^/]*\.json$/.test(path);
+/** 타로 연애 칸 두 상황(만나는 사람이 있다면 · 혼자라면). */
+const LOVE_WITH = /있다면|있으면|있는 사람|만나는 중|연애 중|함께하는 사람/, LOVE_ALONE = /혼자라면|혼자면|혼자인|없다면|없으면|솔로/;
 export function checkTarotFile(file: string, raw: unknown, majorPath = "src/data/paid/tarot-major.json", root = process.cwd()): MaterialProblem[] {
   const out: MaterialProblem[] = [];
   const parsed = TarotFileSchema.safeParse(raw);
@@ -286,18 +436,50 @@ export function checkTarotFile(file: string, raw: unknown, majorPath = "src/data
     if (c.ko !== m.ko || c.en !== m.en || c.roman !== m.roman) add("이름 · 번호", `전통 이름 · 번호가 tarot-major.json과 다름(${c.n} ${c.ko} ${c.en} ${c.roman})`);
     const texts: [string, string][] = [["nameLine", c.nameLine], ...(["upright", "reversed"] as const).flatMap(side => TAROT_FIELDS.map(f => [`${side}.${f}`, c[side][f]] as [string, string]))];
     for (const [where, text] of texts) {
-      for (const w of forbidden(text)) add("금지어", `${where}: ${w}`);
-      if (where !== "nameLine") { const h = notHaeyo(text); if (h) add("해요체", `${where}: ${h}`); }
+      for (const h of forbiddenHits(text)) add(h.rule, `${where}: ${h.why}`);
+      for (const h of layer4Hits(text)) add(h.rule, `${where}: ${h.why}`);
+      if (where !== "nameLine") { const h = notHaeyo(text); if (h) add("해요체", `${where}: ${h}`); if (sentences(text).length > 3) add("타로 3문장", `${where}: ${sentences(text).length}문장(칸마다 3문장 이하)`); }
       const near = nearestKnowledge(text, idx); if (near.score >= SIMILAR_TO_KNOWLEDGE) add("기존 재료 유사", `${where}: ${near.score.toFixed(2)}`);
     }
+    if (boundedMatch(c.nameLine, new RegExp(c.ko), true)) add("타로 이름 되풀이", `nameLine에 카드 이름 「${c.ko}」(이름 한 줄 뜻은 이름을 되풀이하지 않음)`);
     for (const side of ["upright", "reversed"] as const) {
       const kws = (side === "upright" ? m.upright : m.reversed).flatMap(k => k.split(/\s+/)).map(w => w.slice(0, 2)).filter(w => w.length === 2);
       if (!kws.some(k => c[side].meaning.includes(k))) add("값 · 뜻 일치", `${side}.meaning에 열쇠말(${(side === "upright" ? m.upright : m.reversed).join(" · ")}) 표지 없음`);
+      const love = c[side].love;
+      if (!LOVE_WITH.test(love) || !LOVE_ALONE.test(love)) add("타로 연애 두 상황", `${side}.love: 만나는 사람이 있다면 · 혼자라면 둘 다(${LOVE_WITH.test(love) ? "" : "있다면 없음 "}${LOVE_ALONE.test(love) ? "" : "혼자라면 없음"})`);
     }
     const ops = new Map<string, string>();
     for (const [where, text] of texts) { if (where === "nameLine") continue; const o = openingOf(text); if (ops.has(o)) add("첫머리 되풀이", `${where} 「${o}」 — ${ops.get(o)}와 같음`); else ops.set(o, where); }
+    for (const p of repeatProblems(texts.filter(([w]) => w !== "nameLine").map(([w, text]) => ({ id: `${id}.${w}`, text })), `카드 ${c.n} ${c.ko}`, file)) out.push({ ...p, id });
     if (!c.source.length) add("출처", "출처 없음");
   });
+  return out;
+}
+
+/**
+ * 폴더 전체(또는 묶음 하나) 검사: 파일마다 checkMaterialFile · checkTarotFile + 행 · 종류 안 되풀이 상한(행이 파일 둘에 걸쳐도 한 행으로) + 행 모양(장면 수).
+ * only를 주면 그 단위만 본다(묶음 검사 — 되풀이 상한도 그 단위끼리, 행 모양은 건너뜀).
+ */
+export const SCENE_TARGET: Readonly<Record<string, Readonly<Partial<Record<string, number>>>>> = { P1: { 장면: 180 }, P2: { 장면: 108, 뜻: 36 }, P3: { 장면: 48, 뜻: 6 }, P4: { 장면: 48, 뜻: 12 }, P1s: { 장면: 90 }, M6: { "쓰는 법": 200 } };
+export function checkFolder(dir = "src/data/paid/v2", opts: { root?: string; index?: KnowledgeIndex; only?: (id: string) => boolean } = {}): MaterialProblem[] {
+  const root = opts.root ?? process.cwd(), idx = opts.index ?? knowledgeIndex(root), only = opts.only;
+  const files = readdirSync(join(root, dir)).filter(f => f.endsWith(".json")).sort().map(f => join(dir, f));
+  const out: MaterialProblem[] = [], rows = new Map<string, { file: string; u: V2Unit }[]>();
+  for (const file of files) {
+    const raw = JSON.parse(readFileSync(join(root, file), "utf8"));
+    if (isTarotFile(file)) { out.push(...checkTarotFile(file, raw, undefined, root).filter(p => !only || only(p.id))); continue; }
+    out.push(...checkMaterialFile(file, raw, { index: idx, root }).filter(p => !only || only(p.id)));
+    const f = V2FileSchema.safeParse(raw);
+    if (f.success) for (const u of f.data.units) if (!only || only(u.id)) (rows.get(f.data.row) ?? rows.set(f.data.row, []).get(f.data.row)!).push({ file, u });
+  }
+  for (const [row, us] of rows) for (const kind of REPEAT_KINDS) {
+    const items = us.filter(x => x.u.kind === kind);
+    if (items.length) out.push(...repeatProblems(items.map(x => ({ id: x.u.id, text: x.u.text })), `${row} ${kind}`, items[0].file, { clause: row === "M6" }));
+  }
+  if (!only) for (const [row, want] of Object.entries(SCENE_TARGET)) for (const [kind, n] of Object.entries(want)) {
+    const have = (rows.get(row) ?? []).filter(x => x.u.kind === kind).length;
+    if (have !== n) out.push({ file: dir, id: row, check: "행 모양", why: `${row} ${kind} ${have}개(목표 ${n} — 쓰는 법은 장면으로 세지 않음)` });
+  }
   return out;
 }
 

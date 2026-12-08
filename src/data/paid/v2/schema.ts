@@ -25,7 +25,8 @@ export const V2_ROWS = ["P1", "P2", "P3", "P4", "P1s", "M6", "C1"] as const;
 export type V2Row = (typeof V2_ROWS)[number];
 export const V2_SEATS = ["year", "month", "day", "hour"] as const;
 export type V2Seat = (typeof V2_SEATS)[number];
-export const V2_PERIODS = ["세운·월운", "공통"] as const;
+/** 기간: 「세운·월운」 = 해 글 · 달 카드 어디에 놓여도 맞는 단위(해 · 달 하나만 가리키는 말 금지 — MATERIALS-03 §2) · 「세운」 = 신년운 해 단위에서만(M6 — 「올해」 가능, MAT-2a.1에서 더함) · 「공통」 = 기간 없음. */
+export const V2_PERIODS = ["세운·월운", "세운", "공통"] as const;
 
 /** 상황 조건. job은 신년운 상황 6(annual-situation)과 같은 낱말: 입력 JOB_STATUSES는 self_employed · business_owner → business, homemaker · unemployed · other → other로 모은다(MAT-3). */
 export const V2_RELATIONSHIP = ["any", "single", "dating", "married", "unmarried"] as const;

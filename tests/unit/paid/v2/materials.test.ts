@@ -1,9 +1,9 @@
-// MAT-2a 3 · 4 v2 재료 — 불러오기(서버 전용) · 행별 목표 수(MATERIALS-02 §1.1) · 검사기 문제 0 · 화면 묶음에 안 실림.
+// MAT-2a 3 · 4 → MAT-2a.1 v2 재료 — 불러오기(서버 전용) · 행별 목표 수(MATERIALS-02 §1.1 — 장면만 센다, 쓰는 법은 장면 짝으로 따로) · 검사기(checkFolder) 문제 0 · 화면 묶음에 안 실림.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MATERIAL_FILES, TAROT_FILES, materials, tarotCardV2, unitsOf } from "../../../../src/lib/paid/v2/materials";
-import { checkMaterialFile, checkTarotFile, isTarotFile, knowledgeIndex } from "../../../../src/lib/paid/v2/materialsCheck";
+import { checkFolder, knowledgeIndex } from "../../../../src/lib/paid/v2/materialsCheck";
 import { SEAT_DOMAINS, SHINSAL_DOMAINS, SITUATIONS, V2_FACETS, V2_GROUPS, V2_RELATIONS, V2_SEATS, V2_SHINSAL, V2_STAGES, V2_TEN_GODS, situationOf } from "../../../../src/data/paid/v2/schema";
 
 const DIR = "src/data/paid/v2";
@@ -24,14 +24,25 @@ describe("불러오기 — 서버 전용", () => {
   });
 });
 
-describe("행별 목표 수(MATERIALS-02 §1.1 신년운 열)", () => {
+describe("행별 목표 수(MATERIALS-02 §1.1 신년운 열 — 장면 수 · 쓰는 법은 짝)", () => {
   const m = materials(), count = (row: keyof typeof m.byRow, f: (u: (typeof m.units)[number]) => boolean = () => true) => m.byRow[row].filter(f).length;
-  it("P1 180 = 십성 10 × (일 · 돈 · 공부 · 연애 · 관계 · 혼자 1 + 결혼 6 + 컨디션 6)", () => {
-    expect(count("P1")).toBe(180);
-    for (const t of V2_TEN_GODS) { expect(count("P1", u => u.key === t && u.domain === "marriage")).toBe(6); expect(count("P1", u => u.key === t && u.domain === "condition")).toBe(6); for (const d of ["work", "money", "study", "love", "relationships", "alone"]) expect(count("P1", u => u.key === t && u.domain === d)).toBe(1); }
+  const scene = (u: (typeof m.units)[number]) => u.kind === "장면";
+  it("P1 장면 180 = 십성 10 × (일 · 돈 · 공부 · 연애 · 관계 · 혼자 1 + 결혼 6 + 컨디션 6)", () => {
+    expect(count("P1", scene)).toBe(180);
+    for (const t of V2_TEN_GODS) { expect(count("P1", u => scene(u) && u.key === t && u.domain === "marriage")).toBe(6); expect(count("P1", u => scene(u) && u.key === t && u.domain === "condition")).toBe(6); for (const d of ["work", "money", "study", "love", "relationships", "alone"]) expect(count("P1", u => scene(u) && u.key === t && u.domain === d)).toBe(1); }
+  });
+  it("쓰는 법(MAT-2a.1 장면 나누기): P행에서 장면 하나에 많아야 하나, id = 장면 id + .use · 같은 칸", () => {
+    for (const row of ["P1", "P2", "P3", "P4", "P1s"] as const) {
+      const ids = new Map(m.byRow[row].map(u => [u.id, u] as const));
+      for (const u of m.byRow[row].filter(x => x.kind === "쓰는 법")) {
+        const sc = ids.get(u.id.replace(/\.use$/, ""));
+        expect(u.id.endsWith(".use") && sc?.kind === "장면", u.id).toBe(true);
+        expect([u.key, u.seat, u.domain, JSON.stringify(u.requires)]).toEqual([sc!.key, sc!.seat, sc!.domain, JSON.stringify(sc!.requires)]);
+      }
+    }
   });
   it("P2 144 = 관계 9 × 자리 4 × (뜻 1 + 그 자리 영역 장면 3)", () => {
-    expect(count("P2")).toBe(144);
+    expect(count("P2", u => u.kind !== "쓰는 법")).toBe(144);
     for (const r of V2_RELATIONS) for (const s of V2_SEATS) {
       expect(unitsOf("P2", r, { seat: s, kind: "뜻" })).toHaveLength(1);
       const sc = unitsOf("P2", r, { seat: s, kind: "장면" }); expect(sc).toHaveLength(3);
@@ -39,19 +50,20 @@ describe("행별 목표 수(MATERIALS-02 §1.1 신년운 열)", () => {
     }
   });
   it("P3 54 = 신살 6 × (뜻 1 + 닿는 영역 2 × 장면 4)", () => {
-    expect(count("P3")).toBe(54);
+    expect(count("P3", u => u.kind !== "쓰는 법")).toBe(54);
     for (const k of V2_SHINSAL) { expect(unitsOf("P3", k, { kind: "뜻" })).toHaveLength(1); for (const d of SHINSAL_DOMAINS[k]) expect(unitsOf("P3", k, { kind: "장면", domain: d })).toHaveLength(4); }
   });
   it("P4 60 = 12운성 × (뜻 1 + 컨디션 장면 2 + 일 장면 2)", () => {
-    expect(count("P4")).toBe(60);
-    for (const k of V2_STAGES) { expect(unitsOf("P4", k, { kind: "뜻" })).toHaveLength(1); expect(unitsOf("P4", k, { domain: "condition" })).toHaveLength(2); expect(unitsOf("P4", k, { domain: "work" })).toHaveLength(2); }
+    expect(count("P4", u => u.kind !== "쓰는 법")).toBe(60);
+    for (const k of V2_STAGES) { expect(unitsOf("P4", k, { kind: "뜻" })).toHaveLength(1); expect(unitsOf("P4", k, { domain: "condition", kind: "장면" })).toHaveLength(2); expect(unitsOf("P4", k, { domain: "work", kind: "장면" })).toHaveLength(2); }
   });
   it("P1s 90 = 묶음 5 × 상황 9 × 장면 2", () => {
-    expect(count("P1s")).toBe(90);
-    for (const g of V2_GROUPS) for (const s of SITUATIONS) expect(unitsOf("P1s", `${g}@${s}`)).toHaveLength(2);
+    expect(count("P1s", scene)).toBe(90);
+    for (const g of V2_GROUPS) for (const s of SITUATIONS) expect(unitsOf("P1s", `${g}@${s}`, { kind: "장면" })).toHaveLength(2);
   });
-  it("M6 200 = 면 20 × 극 2 × 묶음 5 × 쓰는 법 1", () => {
+  it("M6 200 = 면 20 × 극 2 × 묶음 5 × 쓰는 법 1 · 기간 「세운」(MATERIALS-03 §2)", () => {
     expect(count("M6")).toBe(200);
+    expect(m.byRow.M6.every(u => u.period === "세운")).toBe(true);
     for (const f of V2_FACETS) for (const p of ["high", "low"]) for (const g of V2_GROUPS) expect(unitsOf("M6", `${f}:${p}@${g}`)).toHaveLength(1);
   });
   it("C1 신년운 개념 37 × (공통 1 + 맞는 상황 4 이상 — 일 상태 1 · 연애 상태 1 이상)", () => {
@@ -72,11 +84,11 @@ describe("행별 목표 수(MATERIALS-02 §1.1 신년운 열)", () => {
   });
 });
 
-describe("검사기 — 폴더 전부 문제 0", () => {
+describe("검사기 — 폴더 전부 문제 0(MAT-2a.1 새 검사기: 4층 · 경계 · 재료 꼴 · 되풀이 상한 · 행 모양 · 타로 세 규칙)", () => {
   it("행 파일 10 · 타로 파일 3", () => {
-    const idx = knowledgeIndex(), problems = jsonFiles.flatMap(f => { const p = join(DIR, f), raw = JSON.parse(readFileSync(p, "utf8")); return isTarotFile(p) ? checkTarotFile(p, raw) : checkMaterialFile(p, raw, { index: idx }); });
+    const problems = checkFolder(DIR, { index: knowledgeIndex() });
     expect(problems.map(p => `${p.file} ${p.id} [${p.check}] ${p.why}`)).toEqual([]);
-  }, 60_000);
+  }, 120_000);
   it("id는 폴더 전체에서 한 번씩", () => {
     const ids = materials().units.map(u => u.id);
     expect(new Set(ids).size).toBe(ids.length);

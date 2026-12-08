@@ -460,6 +460,7 @@ addRow("T1", "7", "타로", "타로 22 × 정/역 × (뜻 · 그림 상징 · �
   () => [...["정", "역"].flatMap(o => TAROT_FIELDS.map(f => ({ domain: o, kind: f, min: 1, have: 0 }))), { domain: "—", kind: "이름 한 줄 뜻", min: 1, have: 0 }]);
 
 // ── 4c. MATERIALS-02 §1.1 행별 목표(신년운 열 8행) — MAT-2a가 채운 뒤 빈칸 · 얇음을 다시 잰다 ──
+// MAT-2a.1: P행 칸은 장면만 센다(두 문장 장면의 둘째 문장을 옮긴 「쓰는 법」은 장면이 아님). v2 단위 수 열은 쓰는 법을 포함한 전체.
 type Row02 = { id: string; name: string; target: string; cells: Cell[]; v2: number };
 const rows02: Row02[] = [];
 const v2n = (row: string, f: (u: V2U) => boolean) => v2Units.filter(u => u.row === row && f(u)).length;
@@ -468,7 +469,7 @@ const D8_EN: Record<string, string> = { 일: "work", 돈: "money", 공부: "stud
 const KO_OF: Record<string, string> = Object.fromEntries(Object.entries(D8_EN).map(([k, v]) => [v, k]).concat([["change", "변화"], ["common", "공통"]]));
 const conditioned = (r: V2Requires) => r.relationship !== "any" || r.job !== "any" || r.children !== "any";
 rows02.push({ id: "P1", name: "기간 십성 10 × 영역 8 → 장면 6(있는 조건 없는 장면 + v2 장면 — v2는 상황 조건 장면도 셈, MATERIALS-02 §1.3)", target: "모자란 180", v2: v2n("P1", () => true),
-  cells: TG.flatMap(t => D8.map(d => c02("P1", t, d, "장면", 6, periodScenes(t, d) + v2n("P1", u => u.key === t && u.domain === D8_EN[d] && conditioned(u.requires))))) });
+  cells: TG.flatMap(t => D8.map(d => c02("P1", t, d, "장면", 6, periodScenes(t, d) + v2n("P1", u => u.kind === "장면" && u.key === t && u.domain === D8_EN[d] && conditioned(u.requires))))) });
 rows02.push({ id: "P2", name: "기간 관계 9 × 닿는 자리 4 → 뜻 1 + 그 자리 영역 장면 3", target: "144", v2: v2n("P2", () => true),
   cells: RELK.flatMap(r => ["year", "month", "day", "hour"].flatMap(p => [c02("P2", `${r}@${p}`, "공통", "뜻", 1, v2n("P2", u => u.key === r && u.seat === p && u.kind === "뜻")), c02("P2", `${r}@${p}`, p === "year" ? "관계" : p === "month" ? "일" : p === "day" ? "연애 · 변화" : "변화", "장면", 3, v2n("P2", u => u.key === r && u.seat === p && u.kind === "장면"))])) });
 rows02.push({ id: "P3", name: "기간 신살 6 → 뜻 1 + 닿는 영역 2 × 장면 4", target: "54", v2: v2n("P3", () => true),
@@ -476,7 +477,7 @@ rows02.push({ id: "P3", name: "기간 신살 6 → 뜻 1 + 닿는 영역 2 × �
 rows02.push({ id: "P4", name: "기간 12운성 12 → 뜻 1 + 컨디션 장면 2 + 일 장면 2", target: "60", v2: v2n("P4", () => true),
   cells: STAGES.flatMap(k => [c02("P4", k, "공통", "뜻", 1, v2n("P4", u => u.key === k && u.kind === "뜻")), c02("P4", k, "컨디션", "장면", 2, v2n("P4", u => u.key === k && u.kind === "장면" && u.domain === "condition")), c02("P4", k, "일", "장면", 2, v2n("P4", u => u.key === k && u.kind === "장면" && u.domain === "work"))]) });
 rows02.push({ id: "P1s", name: "해 상황(annual-situation v2) — 묶음 5 × 상황 9 → 구체 장면 2(45칸을 v2 판으로 다시 씀)", target: "45칸(장면 90)", v2: v2n("P1s", () => true),
-  cells: ["PEER", "OUTPUT", "WEALTH", "OFFICER", "RESOURCE"].flatMap(g => SITU.map(st => c02("P1s", `${g}@${st}`, "—", "장면", 2, v2n("P1s", u => u.key === `${g}@${st}`)))) });
+  cells: ["PEER", "OUTPUT", "WEALTH", "OFFICER", "RESOURCE"].flatMap(g => SITU.map(st => c02("P1s", `${g}@${st}`, "—", "장면", 2, v2n("P1s", u => u.kind === "장면" && u.key === `${g}@${st}`)))) });
 rows02.push({ id: "M6", name: "면 20 × 극 2 × 기간 십성 묶음 5 → 쓰는 법 1", target: "200", v2: v2n("M6", () => true),
   cells: FACET_IDS.flatMap(f => ["high", "low"].flatMap(pl => ["PEER", "OUTPUT", "WEALTH", "OFFICER", "RESOURCE"].map(g => c02("M6", `${f}:${pl}@${g}`, "—", "쓰는 법", 1, v2n("M6", u => u.key === `${f}:${pl}@${g}`))))) });
 const ctxOf = (k: string) => v2Units.filter(u => u.row === "C1" && u.key === k).map(u => situationOf(u.requires));
