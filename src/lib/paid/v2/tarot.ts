@@ -1,7 +1,7 @@
 /**
  * 운명 카드(MATERIALS-01 §7 · MAT-2a 5) — 카드 표와 「저장된 뽑기」를 화면 값으로 바꾸는 순수 함수. 뽑기 자체(서버 난수)는 tarotDraw.ts(서버 전용)에 있다.
  * 화면은 저장된 카드만 읽는다(다시 뽑기 없음). 사람 데이터로 씨앗을 만들지 않는다 — R-1.3의 책 id 해시 씨앗(tarotOf)은 MAT-2a에서 뺐다.
- * 번호는 라이더-웨이트(8 힘 · 11 정의). 카드 본문 DB(뜻 · 그림 상징 · 올해 · 일 · 연애 · 관계 · 조언)는 src/data/paid/v2/tarot.json — 서버 전용 불러오기(materials.ts)로만 읽는다.
+ * 번호는 라이더-웨이트(8 힘 · 11 정의). 카드 본문 DB(뜻 · 그림 상징 · 올해 · 일 · 연애 · 관계 · 조언)는 src/data/paid/v2/t1-tarot-1~3 — 서버 전용 불러오기(materials.ts)로만 읽는다.
  */
 import tarotData from "../../../data/paid/tarot-major.json";
 
