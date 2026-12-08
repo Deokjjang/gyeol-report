@@ -1,0 +1,2007 @@
+{
+  "version": "paid-v2-materials-1",
+  "row": "M6",
+  "note": "M6 측정×기간 쓰는 법 2/2 — 면 10(확인 · 거리 · 분위기 · 회복 · 풍자 · 자학 · 맞춤 · 얻기 · 지키기 · 섬세) × 두 끝(high · low) × 십성 묶음 5(비겁 · 식상 · 재성 · 관성 · 인성)마다 한 줄. 그 결의 사람이 올해 묶음 기운을 어떻게 맞기 쉬운지 + 2020년대 생활에서 쓰는 법 하나. 두 끝 모두 장점으로, 점수 · 높음/낮음 · 검사 이름 없이 결을 말로.",
+  "units": [
+    {
+      "id": "m6.check:high@PEER",
+      "lens": "측정×기간",
+      "key": "check:high@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "가까운 사이일수록 자주 확인하고 싶은 결이라, 올해 함께 뛰는 동료의 진행 상황이 유독 궁금해지기 쉬워요. 같은 목표를 가진 사람과 주 1회 짧은 연락 시간을 정해 두면 마음이 편해요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.check:high@OUTPUT",
+      "lens": "측정×기간",
+      "key": "check:high@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "만든 것을 내놓으면 반응을 바로 묻고 싶어지는 쪽이에요. 올해 작업물을 공개하기 전에 의견을 들을 사람 두셋을 미리 정해 두고, 그 답을 먼저 기준으로 삼아 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.check:high@WEALTH",
+      "lens": "측정×기간",
+      "key": "check:high@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "수시로 확인할 때 마음이 놓이는 사람이라, 올해 돈 관리 기운과 잘 맞아요. 통장 잔액을 자꾸 열어 보기보다 주 1회 정산하는 날을 정해 그날 한꺼번에 살펴보세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.check:high@OFFICER",
+      "lens": "측정×기간",
+      "key": "check:high@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "평가나 결과를 기다리는 시간이 길게 느껴지기 쉬운 해예요. 답을 빨리 듣고 싶은 편이라면, 보고를 올린 뒤 언제쯤 답을 받을 수 있는지 한 번 묻고 그때까지는 다른 일로 손을 옮겨 보세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.check:high@RESOURCE",
+      "lens": "측정×기간",
+      "key": "check:high@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "궁금한 건 바로 묻는 성향이라, 올해 멘토나 선배의 도움을 적극적으로 받기 쉬워요. 질문은 모아 두었다가 정해 둔 시간에 한꺼번에 물어보면 서로 편해요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.check:low@PEER",
+      "lens": "측정×기간",
+      "key": "check:low@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "믿고 기다려 주는 편이라, 올해 동료에게 일을 맡기고 각자 내 방식대로 가는 협업이 잘 맞아요. 시작할 때 목표만 함께 정하고 중간 연락은 꼭 필요할 때만 해 보세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.check:low@OUTPUT",
+      "lens": "측정×기간",
+      "key": "check:low@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "결과를 느긋하게 기다리는 사람이라, 올해 만든 것을 내놓은 뒤에도 반응에 크게 흔들리지 않는 편이에요. 그 여유를 살려 작업물을 꾸준히 올리는 리듬을 만들어 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.check:low@WEALTH",
+      "lens": "측정×기간",
+      "key": "check:low@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "조급해하지 않고 지켜보는 쪽이라, 올해 돈도 차곡차곡 모아 가기 좋아요. 자동이체로 저축을 걸어 두고 잔액은 분기마다 한 번만 확인해 보세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.check:low@OFFICER",
+      "lens": "측정×기간",
+      "key": "check:low@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "일단 맡기면 믿고 기다리는 결이라, 올해 책임자의 자리에서 팀원의 신뢰를 얻기 쉬워요. 대신 마감 직전 한 번의 점검 시점만은 처음에 약속해 두세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.check:low@RESOURCE",
+      "lens": "측정×기간",
+      "key": "check:low@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "답을 서둘러 구하지 않는 사람이라면, 올해 배움도 천천히 무르익게 두는 편이 잘 맞아요. 막히는 부분은 표시만 해 두고 며칠 뒤 다시 책을 펼쳐 보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.dist:high@PEER",
+      "lens": "측정×기간",
+      "key": "dist:high@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "웬만한 일은 혼자 해결하는 결이라, 올해 독립 기운과 잘 맞아 내 힘으로 해내는 일이 늘기 쉬워요. 다만 일이 몰리는 달에는 동료에게 작은 부탁 하나를 먼저 건네 보세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.dist:high@OUTPUT",
+      "lens": "측정×기간",
+      "key": "dist:high@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "스스로 풀어 가는 사람에게는 혼자 몰입하는 시간이 올해 만들기 기운을 가장 잘 살려 줘요. 주 2회 나만의 작업 시간을 정해 사이드 작업물을 한 단계씩 완성해 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.dist:high@WEALTH",
+      "lens": "측정×기간",
+      "key": "dist:high@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "돈 문제도 혼자 정리하는 편이라, 올해 내 손으로 수입과 지출을 관리하는 힘이 커지기 쉬워요. 남에게 묻기 어려운 고민은 숫자로 적어 두는 것만으로도 길이 보여요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.dist:high@OFFICER",
+      "lens": "측정×기간",
+      "key": "dist:high@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "혼자 짊어지는 데 익숙한 쪽이라, 올해 늘어나는 책임도 말없이 떠안기 쉬워요. 맡은 일이 무거워지면 도움이 필요한 부분을 한 줄로 정리해 윗사람에게 알려 두세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.dist:high@RESOURCE",
+      "lens": "측정×기간",
+      "key": "dist:high@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "올해는 독학처럼 혼자 파는 공부가 잘 맞는 해예요. 혼자 답을 찾는 사람이라도 막히는 곳이 생기면 질문 하나만 들고 선배나 커뮤니티에 가볍게 도움을 청해 보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.dist:low@PEER",
+      "lens": "측정×기간",
+      "key": "dist:low@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "가까이 기대며 힘을 얻는 결이라, 올해 동료와 나란히 가는 일이 든든하게 느껴지기 쉬워요. 같은 목표를 가진 친구와 서로의 진도를 나누는 짝을 만들어 보세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.dist:low@OUTPUT",
+      "lens": "측정×기간",
+      "key": "dist:low@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "고민을 털어놓으며 생각이 정리되는 사람이라, 올해 표현 기운도 대화 속에서 아이디어로 무르익기 쉬워요. 만들고 싶은 것을 친한 사람에게 말로 먼저 설명해 본 뒤 시작해 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.dist:low@WEALTH",
+      "lens": "측정×기간",
+      "key": "dist:low@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "기대고 상의하며 정하는 쪽이라, 올해 큰돈이 오가는 선택일수록 혼자보다 함께 볼 때 마음이 편해요. 예산이 큰 지출은 믿을 만한 사람 한 명과 같이 따져 보세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.dist:low@OFFICER",
+      "lens": "측정×기간",
+      "key": "dist:low@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "책임이 무거워질 때 혼자 버티지 않고 주변의 도움을 빌릴 줄 아는 편이에요. 올해 큰일을 맡으면 첫 주에 같이 일할 사람과 역할부터 나눠 두세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.dist:low@RESOURCE",
+      "lens": "측정×기간",
+      "key": "dist:low@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "곁에 기댈 사람이 있을 때 배움이 빨라지는 결이라, 올해 멘토나 스터디 짝의 도움이 잘 들어오기 쉬워요. 막힐 때 바로 물어볼 사람 한 명을 연초에 정해 두세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.mood:high@PEER",
+      "lens": "측정×기간",
+      "key": "mood:high@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "웃음으로 자리를 띄우는 결이라, 올해 동료나 또래 사이에서 분위기를 살리는 역할을 맡기 쉬워요. 경쟁이 팽팽한 날일수록 가벼운 농담 한마디로 긴장을 풀어 보세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.mood:high@OUTPUT",
+      "lens": "측정×기간",
+      "key": "mood:high@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "재미를 만드는 데 재능이 있는 사람이라, 올해 표현운이 유머 있는 콘텐츠로 피어나기 쉬워요. 일상의 웃긴 장면을 짧은 글이나 영상으로 모아 두는 계정을 하나 만들어 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.mood:high@WEALTH",
+      "lens": "측정×기간",
+      "key": "mood:high@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "사람을 만나는 영업이나 거래 자리에서 분위기를 띄우는 힘이 강점이 되기 쉬운 해예요. 첫 만남은 웃음으로 열고, 조건 이야기는 메일로 깔끔하게 정리해 보세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.mood:high@OFFICER",
+      "lens": "측정×기간",
+      "key": "mood:high@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "무거운 자리를 가볍게 만드는 쪽이라, 올해 압박이 큰 프로젝트에서 팀의 숨통을 틔워 주기 쉬워요. 마감 주간에 간식이나 짧은 농담으로 분위기를 바꿔 주면 그 역할 자체가 인정받기도 해요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.mood:high@RESOURCE",
+      "lens": "측정×기간",
+      "key": "mood:high@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "웃음이 많은 편이라, 올해 배움도 즐거운 분위기에서 더 잘 붙기 쉬워요. 재미있게 가르치는 강의나 함께 웃으며 공부하는 스터디를 골라 보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.mood:low@PEER",
+      "lens": "측정×기간",
+      "key": "mood:low@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "남의 농담에 잘 웃어 주는 덕분에, 올해 동료들 사이에서 편안한 사람으로 자리 잡기 쉬워요. 그 편안함을 바탕으로 같은 목표를 가진 사람들과 작은 모임을 이어 가 보세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.mood:low@OUTPUT",
+      "lens": "측정×기간",
+      "key": "mood:low@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "웃음을 받아 주는 쪽이라, 올해 남의 아이디어에 맞장구치며 판을 키우는 데 재능이 있어요. 회의에서 좋은 의견이 나오면 먼저 반응해 주고 살을 붙여 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.mood:low@WEALTH",
+      "lens": "측정×기간",
+      "key": "mood:low@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "조용히 분위기를 받쳐 주는 사람이라, 올해 돈 문제도 소란 없이 차분히 관리하는 편이에요. 모임 회비나 공동 경비는 웃으며 넘기기보다 정산 앱으로 깔끔하게 나눠 보세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.mood:low@OFFICER",
+      "lens": "측정×기간",
+      "key": "mood:low@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "상대의 농담을 편하게 받아 주는 결이라, 올해 윗사람이나 거래처와의 관계에서 신뢰를 얻기 쉬워요. 공식 자리에서는 반응을 아끼지 말고, 들은 내용을 짧게 정리해 공유해 보세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.mood:low@RESOURCE",
+      "lens": "측정×기간",
+      "key": "mood:low@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "남이 띄운 분위기에 편하게 어울리는 편이라, 올해 즐겁게 이끄는 선생이나 멘토를 만나면 배움이 쑥 늘기 쉬워요. 분위기가 맞는 수업을 찾을 때까지 체험 강의를 몇 개 들어 보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.cope:high@PEER",
+      "lens": "측정×기간",
+      "key": "cope:high@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "힘들 때 웃을 거리를 찾는 결이라, 올해 경쟁에서 밀리는 날에도 금방 털고 일어나기 쉬워요. 지친 날엔 동료와 웃긴 일 하나씩 나누는 짧은 수다로 회복해 보세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.cope:high@OUTPUT",
+      "lens": "측정×기간",
+      "key": "cope:high@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "버거운 순간도 웃음으로 바꾸는 사람이라, 올해 표현의 기운이 그 유머를 좋은 소재로 만들기 쉬워요. 힘들었던 일을 가볍게 풀어 쓴 짧은 글을 한 편씩 모아 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.cope:high@WEALTH",
+      "lens": "측정×기간",
+      "key": "cope:high@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "수입이 들쭉날쭉한 달에도 웃으며 버티는 힘이 있는 쪽이에요. 올해는 웃어넘긴 지출도 주말마다 가계부에 한 줄씩은 남겨 두세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.cope:high@OFFICER",
+      "lens": "측정×기간",
+      "key": "cope:high@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "무거운 상황에서도 웃음을 찾는 성향 덕분에, 올해 압박이 큰 일을 맡아도 숨 쉴 틈을 만들어 내기 쉬워요. 마감이 몰린 주에는 일부러 웃을 약속 하나를 끼워 넣어 회복해 보세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.cope:high@RESOURCE",
+      "lens": "측정×기간",
+      "key": "cope:high@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "지칠 때 유머로 기운을 되찾는 편이라, 올해 공부가 길어지는 시기에도 잘 버티기 쉬워요. 공부하다 막히면 좋아하는 코미디 한 편을 보며 쉬어 가는 규칙을 만들어 보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.cope:low@PEER",
+      "lens": "측정×기간",
+      "key": "cope:low@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "힘든 일을 진지하게 마주하는 결이라, 올해 경쟁에서 아쉬운 결과가 나와도 피하지 않고 원인을 짚어 보는 편이에요. 잘된 점과 바꿀 점을 하나씩 적어 내 기준을 다듬어 보세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.cope:low@OUTPUT",
+      "lens": "측정×기간",
+      "key": "cope:low@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "어려움을 정면으로 마주하는 사람이라, 올해 틀을 바꾸는 일에서도 문제의 뿌리부터 고치려 하기 쉬워요. 진지하게 고민한 개선안을 한 장으로 정리해 제안해 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.cope:low@WEALTH",
+      "lens": "측정×기간",
+      "key": "cope:low@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "문제를 미루지 않고 진지하게 푸는 쪽이라, 올해 돈이 새는 곳이 보이면 바로 들여다보는 편이에요. 지출이 커진 달엔 원인을 세 줄로 적고 다음 달 예산에 반영해 보세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.cope:low@OFFICER",
+      "lens": "측정×기간",
+      "key": "cope:low@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "맡은 책임의 무게를 진지하게 받아들이는 결이라, 올해 성실하게 몰입하기 쉬워요. 무거운 시기일수록 일주일에 한 번은 일과 떨어져 회복하는 시간을 따로 정해 두세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.cope:low@RESOURCE",
+      "lens": "측정×기간",
+      "key": "cope:low@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "힘든 감정을 피하지 않고 마주하는 편이라, 올해 깊이 생각하고 배우는 시간에서 다시 일어설 힘을 얻기 쉬워요. 마음이 무거운 날엔 믿을 만한 어른의 조언을 청하거나 책 한 권을 골라 읽어 보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.tease:high@PEER",
+      "lens": "측정×기간",
+      "key": "tease:high@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "콕 찌르는 농담에 능한 결이라, 올해 경쟁이 붙은 자리에서 재치로 존재감을 보여 주기 쉬워요. 라이벌을 향한 농담은 듣는 사람도 같이 웃을 수 있는 선에서 멈춰 보세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.tease:high@OUTPUT",
+      "lens": "측정×기간",
+      "key": "tease:high@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "날카로운 한마디가 살아 있는 사람이라, 올해 비판과 개선 아이디어를 재치 있는 말로 풀어내기 쉬워요. 회의에서 문제를 짚을 때는 웃음 한 스푼과 대안 하나를 함께 내놓아 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.tease:high@WEALTH",
+      "lens": "측정×기간",
+      "key": "tease:high@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "거래나 협상 자리에서 핵심을 콕 짚는 말솜씨가 힘이 되기 쉬운 해예요. 가격이나 조건을 말할 때는 농담보다 숫자를 먼저 꺼내 보세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.tease:high@OFFICER",
+      "lens": "측정×기간",
+      "key": "tease:high@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "뼈 있는 농담을 잘하는 쪽이라, 올해 규칙이나 평가에 대한 생각도 재치 있게 꺼내기 쉬워요. 윗사람 앞에서는 같은 말이라도 문서로 차분히 정리해 전하면 더 잘 닿아요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.tease:high@RESOURCE",
+      "lens": "측정×기간",
+      "key": "tease:high@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "재치 있는 말맛이 있는 편이라, 올해 배운 것을 자기 식으로 비틀어 소화하는 힘이 커지기 쉬워요. 공부한 내용을 한 줄 농담처럼 요약해 두면 오래 기억에 남아요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.tease:low@PEER",
+      "lens": "측정×기간",
+      "key": "tease:low@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "모두가 편하게 웃을 농담을 고르는 결이라, 올해 경쟁이 있는 자리에서도 동료들을 편하게 만드는 편이에요. 팀이 날 선 날엔 가벼운 말 한마디로 분위기를 풀어 보세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.tease:low@OUTPUT",
+      "lens": "측정×기간",
+      "key": "tease:low@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "누구도 소외되지 않는 농담을 고르는 사람이라, 올해 표현 기운이 편안한 콘텐츠로 이어지기 쉬워요. 누구나 공감할 일상 이야기를 짧게 만들어 꾸준히 올려 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.tease:low@WEALTH",
+      "lens": "측정×기간",
+      "key": "tease:low@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "순한 말로 분위기를 살리는 쪽이라, 올해 손님이나 거래 상대와 오래가는 관계를 만들기 쉬워요. 거래가 끝난 뒤 짧은 감사 인사를 남겨 두면 다음 제안으로 이어지기도 해요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.tease:low@OFFICER",
+      "lens": "측정×기간",
+      "key": "tease:low@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "격식 있는 자리에서도 무리 없이 어울리는 부드러운 농담이 올해 강점이 되기 쉬워요. 공식 모임에서는 그 말솜씨로 대화를 이어 주는 역할을 맡아 보세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.tease:low@RESOURCE",
+      "lens": "측정×기간",
+      "key": "tease:low@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "모두를 편하게 하는 웃음을 알아서, 올해 배움의 자리에서도 분위기를 부드럽게 만드는 편이에요. 스터디나 수업에서 가벼운 말로 질문을 먼저 열어 주면 도움을 주고받기 쉬워져요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.selfdp:high@PEER",
+      "lens": "측정×기간",
+      "key": "selfdp:high@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "나를 낮춰 웃기는 데 거리낌이 없는 결이라, 올해 경쟁이 있는 자리에서도 긴장을 먼저 풀어 주기 쉬워요. 다만 내 몫의 성과를 말할 때만큼은 농담 없이 담백하게 말해 보세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.selfdp:high@OUTPUT",
+      "lens": "측정×기간",
+      "key": "selfdp:high@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "실수담도 웃음으로 바꾸는 사람이라, 올해 표현운이 솔직한 이야기 콘텐츠로 이어지기 쉬워요. 시행착오를 가볍게 풀어 쓴 기록을 시리즈로 모아 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.selfdp:high@WEALTH",
+      "lens": "측정×기간",
+      "key": "selfdp:high@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "새 거래처나 처음 만나는 사람 앞에서 나를 낮추는 농담으로 금방 가까워지기 쉬운 해예요. 다만 가격을 말할 때는 내 일을 낮추지 말고 정해 둔 단가를 그대로 불러 보세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.selfdp:high@OFFICER",
+      "lens": "측정×기간",
+      "key": "selfdp:high@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "자기 실수도 웃음으로 넘기는 쪽이라, 올해 평가가 오가는 자리에서 분위기를 부드럽게 만들기 쉬워요. 책임질 일 앞에서는 농담보다 해결 계획을 먼저 꺼내 보세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.selfdp:high@RESOURCE",
+      "lens": "측정×기간",
+      "key": "selfdp:high@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "모르는 걸 웃으며 인정할 줄 알아서, 올해 배우는 자리에서 질문을 부담 없이 던지기 쉬워요. 그 솔직함으로 선배나 멘토에게 처음이라고 먼저 말하고 도움을 청해 보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.selfdp:low@PEER",
+      "lens": "측정×기간",
+      "key": "selfdp:low@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "내 얘기를 웃음 소재로 잘 꺼내지 않는 편이라, 올해 동료 사이에서 자존심을 지키며 담백하게 자리를 잡기 쉬워요. 내 이름이 걸린 일은 한 달에 한 번 성과를 짧게 정리해 두세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.selfdp:low@OUTPUT",
+      "lens": "측정×기간",
+      "key": "selfdp:low@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "나를 소재로 삼기보다 주제 자체로 승부하는 사람이라, 올해 표현운은 정돈된 작업물에서 살아나기 쉬워요. 관심 분야 하나를 정해 정보형 글이나 자료를 꾸준히 만들어 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.selfdp:low@WEALTH",
+      "lens": "측정×기간",
+      "key": "selfdp:low@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "자신을 웃음 소재로 쓰지 않는 쪽이라, 올해 돈 이야기 자리에서도 내 가치를 담백하게 지키기 쉬워요. 외주나 부업 단가는 미리 정한 숫자에서 물러서지 않게 적어 두세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.selfdp:low@OFFICER",
+      "lens": "측정×기간",
+      "key": "selfdp:low@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "평가받는 자리에서 단정하고 믿음직한 인상을 주기 쉬운 해예요. 자기를 깎는 농담을 아끼는 결이니, 맡은 일의 성과도 겸손하게 줄이지 말고 사실대로 보고해 보세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.selfdp:low@RESOURCE",
+      "lens": "측정×기간",
+      "key": "selfdp:low@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "자기 이야기를 농담거리로 잘 쓰지 않는 결이라, 올해 배우는 자리에서 진지하고 단단한 인상을 주기 쉬워요. 공부한 것을 포트폴리오나 이력에 또박또박 정리해 두세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.adapt:high@PEER",
+      "lens": "측정×기간",
+      "key": "adapt:high@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "자리마다 모습을 바꿀 줄 아는 결이라, 올해 여러 동료와 또래 무리 사이를 부드럽게 오가기 쉬워요. 경쟁이 붙는 자리에서는 내 기준 하나만은 정해 두고 맞춰 보세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.adapt:high@OUTPUT",
+      "lens": "측정×기간",
+      "key": "adapt:high@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "상황에 맞춰 말투를 바꾸는 사람이라, 올해 표현운을 여러 무대에서 다르게 쓰기 좋아요. 같은 내용을 보고서용, 발표용, SNS용으로 세 번 다르게 만들어 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.adapt:high@WEALTH",
+      "lens": "측정×기간",
+      "key": "adapt:high@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "모드 전환이 빠른 쪽이라, 올해 여기저기서 들어오는 일에 유연하게 맞추기 쉬워요. 일이 여러 갈래로 늘면 수입원별로 통장이나 메모를 나눠 관리해 보세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.adapt:high@OFFICER",
+      "lens": "측정×기간",
+      "key": "adapt:high@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "분위기에 맞춰 자신을 조율하는 편이라, 올해 조직 안에서 여러 역할을 맡기 쉬워요. 역할이 바뀔 때마다 나에게 기대되는 기준을 한 줄씩 적어 두면 덜 흔들려요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.adapt:high@RESOURCE",
+      "lens": "측정×기간",
+      "key": "adapt:high@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "어디에 있든 그 자리에 녹아드는 성향이라, 올해 낯선 분야를 배울 때도 적응이 빠른 편이에요. 새 수업에 들어가면 그곳의 말투와 방식을 먼저 맞춰 보며 흡수해 보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.adapt:low@PEER",
+      "lens": "측정×기간",
+      "key": "adapt:low@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "어디서나 같은 모습인 결이라, 올해 동료들 사이에서 한결같다는 믿음을 얻기 쉬워요. 그 일관성을 살려 내 방식이 담긴 일 하나를 꾸준히 밀고 가 보세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.adapt:low@OUTPUT",
+      "lens": "측정×기간",
+      "key": "adapt:low@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "누구 앞에서든 같은 목소리를 내는 사람이라, 올해 표현운은 분명한 내 색깔로 드러나기 쉬워요. 상황마다 말을 바꾸기보다 한 가지 주제와 톤을 정해 꾸준히 기록해 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.adapt:low@WEALTH",
+      "lens": "측정×기간",
+      "key": "adapt:low@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "자리가 바뀌어도 한결같은 쪽이라, 올해 돈 관리도 정해 둔 원칙을 꾸준히 지키는 길이 잘 맞아요. 저축 비율 하나를 정해 어떤 달에도 같은 날 자동으로 빠져나가게 해 두세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.adapt:low@OFFICER",
+      "lens": "측정×기간",
+      "key": "adapt:low@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "윗사람 앞에서도 평소와 같은 모습을 지키는 편이라, 올해 조직에서 믿을 만한 사람이라는 평가를 받기 쉬워요. 회의에서도 평소 의견을 그대로 말하되 근거 하나를 붙여 보세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.adapt:low@RESOURCE",
+      "lens": "측정×기간",
+      "key": "adapt:low@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "상황이 달라져도 제 모습 그대로인 결이라, 올해 배움도 남의 방식보다 나에게 맞는 방법을 찾을 때 깊어지기 쉬워요. 여러 강의를 옮겨 다니기보다 교재 한 권을 끝까지 파 보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.gain:high@PEER",
+      "lens": "측정×기간",
+      "key": "gain:high@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "더 나아질 기회를 쫓는 결이라, 올해 잘하는 또래를 보면 자극을 받아 한 단계 올라서기 쉬워요. 부러운 사람이 생기면 그 사람의 방법 하나만 골라 내 방식으로 따라 해 보세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.gain:high@OUTPUT",
+      "lens": "측정×기간",
+      "key": "gain:high@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "더 큰 무대를 꿈꾸는 사람이라, 올해 재능을 보여 줄 기회를 적극적으로 찾기 쉬워요. 공모전처럼 결과물을 내보일 자리를 분기마다 하나씩 골라 도전해 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.gain:high@WEALTH",
+      "lens": "측정×기간",
+      "key": "gain:high@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "수입을 늘릴 제안이 보이면 마음이 먼저 움직이기 쉬운 해예요. 기회를 놓치지 않으려는 쪽이라면, 욕심나는 일일수록 드는 시간과 돈을 표로 적어 본 뒤 고르세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.gain:high@OFFICER",
+      "lens": "측정×기간",
+      "key": "gain:high@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "한 단계 더 올라가고 싶은 편이라, 올해 승진이나 더 큰 책임을 맡을 기회에 눈이 가기 쉬워요. 원하는 자리가 있다면 필요한 자격과 평가 기준부터 확인해 보세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.gain:high@RESOURCE",
+      "lens": "측정×기간",
+      "key": "gain:high@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "더 나아지려는 마음이 커서, 올해 배움에 욕심을 내기 좋아요. 일에 도움이 될 자격증이나 강의 하나를 골라 연초에 등록해 보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.gain:low@PEER",
+      "lens": "측정×기간",
+      "key": "gain:low@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "지금으로 충분하다고 느끼는 쪽이라, 올해 주변이 경쟁하듯 달려도 비교에 쉽게 휩쓸리지 않아요. 남의 속도 대신 내가 이미 가진 것을 적어 보는 정리를 해 보세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.gain:low@OUTPUT",
+      "lens": "측정×기간",
+      "key": "gain:low@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "가진 것에 만족할 줄 아는 사람이라, 올해 표현의 기운을 성과보다 즐거움에 쓰기 좋아요. 잘 보이려는 욕심 없이 좋아하는 취미를 기록하는 공간을 하나 열어 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.gain:low@WEALTH",
+      "lens": "측정×기간",
+      "key": "gain:low@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "지금 가진 것으로 충분하다고 여기는 결이라, 올해 안정 재물운을 편안하게 지켜 가기 좋아요. 정기 결제 목록부터 한 번 훑어 새는 돈만 막아 보세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.gain:low@OFFICER",
+      "lens": "측정×기간",
+      "key": "gain:low@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "자리 욕심보다 지금 하는 일을 아끼는 편이라, 올해 맡은 책임을 차분하고 성실하게 해내기 쉬워요. 승진 경쟁보다 내 업무의 기준을 높이는 데 힘을 써 보세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.gain:low@RESOURCE",
+      "lens": "측정×기간",
+      "key": "gain:low@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "더 많이 쌓기보다 충분히 누리는 결이라, 올해 배움도 쉼처럼 즐기는 쪽이 잘 맞아요. 목표 없이 읽고 싶은 책을 골라 주말마다 몇 쪽씩 천천히 읽어 보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.guard:high@PEER",
+      "lens": "측정×기간",
+      "key": "guard:high@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "가진 것을 잃지 않게 지키는 결이라, 올해 경쟁이 붙거나 돈이 나가는 일에 먼저 경계심이 들기 쉬워요. 동료와 비용을 나눌 일은 시작 전에 몫을 정해 메모로 남겨 두세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.guard:high@OUTPUT",
+      "lens": "측정×기간",
+      "key": "guard:high@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "애써 만든 것을 소중히 지키는 사람이라, 올해 작업물의 가치를 챙기기 좋아요. 결과물을 공개하기 전에 날짜와 원본을 정리해 두면 안전하게 내보일 수 있어요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.guard:high@WEALTH",
+      "lens": "측정×기간",
+      "key": "guard:high@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "손해를 피하는 감각이 좋은 쪽이라, 올해 저축과 관리로 재물을 차곡차곡 지켜 가기 쉬워요. 큰 결정 전에는 잃어도 괜찮은 금액을 먼저 정해 두고 그 안에서만 움직여 보세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.guard:high@OFFICER",
+      "lens": "측정×기간",
+      "key": "guard:high@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "규칙과 약속을 꼼꼼히 지키며 신뢰를 쌓기 좋은 해예요. 지킬 것을 먼저 챙기는 편이라면, 맡은 일의 결정 사항을 메일이나 메모로 남겨 나를 지키는 기록으로 삼아 보세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.guard:high@RESOURCE",
+      "lens": "측정×기간",
+      "key": "guard:high@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "안전한 길을 고르는 성향이라면, 올해 검증된 공부법이나 공인 자격증처럼 든든한 배움이 잘 맞아요. 중요한 서류와 계약서는 한 폴더에 모아 사본까지 보관해 두세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.guard:low@PEER",
+      "lens": "측정×기간",
+      "key": "guard:low@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "잃어도 다시 하면 된다고 여기는 결이라, 올해 경쟁에서 한 번 밀려도 털고 일어나기 쉬워요. 그 회복력을 믿고 내 힘으로 해 보고 싶던 일을 작게 시작해 보세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.guard:low@OUTPUT",
+      "lens": "측정×기간",
+      "key": "guard:low@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "실패도 다시 하면 된다고 보는 사람이라, 올해 새 방식을 시도하는 데 거리낌이 적은 편이에요. 완성도보다 횟수를 목표로, 한 달에 세 번 새로운 시도를 기록해 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.guard:low@WEALTH",
+      "lens": "측정×기간",
+      "key": "guard:low@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "손해 앞에서도 담담한 쪽이라, 올해 새 일이나 단기 기회에 가볍게 도전하기 쉬워요. 생활비 통장만은 따로 떼어 두고, 나머지 안에서 마음껏 움직여 보세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.guard:low@OFFICER",
+      "lens": "측정×기간",
+      "key": "guard:low@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "넘어져도 다시 하면 된다는 편이라, 올해 부담이 큰 일이나 도전적인 자리도 비교적 가볍게 맡기 쉬워요. 맡기 전에 실패해도 괜찮은 범위와 꼭 지켜야 할 규칙만 정리해 두세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.guard:low@RESOURCE",
+      "lens": "측정×기간",
+      "key": "guard:low@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "잃는 것보다 얻을 것을 먼저 보는 결이라, 올해 전혀 다른 길의 배움에도 망설임 없이 발을 들이는 편이에요. 관심 가는 새 분야의 입문 강의를 부담 없이 하나 들어 보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.sense:high@PEER",
+      "lens": "측정×기간",
+      "key": "sense:high@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "자극을 깊게 받아들이는 결이라, 올해 동료나 또래와의 비교가 마음에 오래 남기 쉬워요. 비교가 시작되면 알림을 끄고 산책하며 내 속도를 되찾는 시간을 가져 보세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.sense:high@OUTPUT",
+      "lens": "측정×기간",
+      "key": "sense:high@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "남들이 놓치는 디테일을 섬세하게 느끼는 사람이라, 올해 표현운이 그 결을 담은 결과물로 나오기 쉬워요. 그날 마음에 걸린 소리나 장면을 짧게 기록해 두면 좋은 재료가 돼요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.sense:high@WEALTH",
+      "lens": "측정×기간",
+      "key": "sense:high@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "돈이 오가는 일에서 작은 이상함도 금방 알아채는 예민함이 있어요. 올해 숫자에 지치지 않게, 가계부 점검은 일주일에 한 번 정해진 시간에만 해 보세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.sense:high@OFFICER",
+      "lens": "측정×기간",
+      "key": "sense:high@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "분위기를 깊게 읽는 편이라, 올해 압박이 큰 시기엔 남보다 빨리 피곤해지기 쉬워요. 마감 주간에는 하루 끝에 쉬는 시간을 일정처럼 먼저 막아 두세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.sense:high@RESOURCE",
+      "lens": "측정×기간",
+      "key": "sense:high@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "작은 자극에도 생각이 깊어지는 사람은 올해 혼자만의 공부나 연구에서 남다른 통찰을 얻기 쉬워요. 조용한 공간에서 쉬어 가며 배우는 리듬을 만들어 보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.sense:low@PEER",
+      "lens": "측정×기간",
+      "key": "sense:low@PEER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "자극에 무던한 결이라, 올해 경쟁이 치열한 자리에서도 쉽게 흔들리지 않는 편이에요. 남들이 지쳐 갈 때도 꾸준히 버티는 그 힘을 내 몫의 성과로 남겨 보세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.sense:low@OUTPUT",
+      "lens": "측정×기간",
+      "key": "sense:low@OUTPUT",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "웬만한 반응에 무던한 사람이라, 올해 만든 것을 세상에 내놓는 데 겁이 적은 편이에요. 반응을 너무 재지 말고 작업물을 정해진 요일마다 꾸준히 올려 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.sense:low@WEALTH",
+      "lens": "측정×기간",
+      "key": "sense:low@WEALTH",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "바쁜 환경에도 잘 지치지 않는 쪽이라, 올해 활동 반경이 넓어지는 일에 무리 없이 올라타기 쉬워요. 다만 일이 몰린 달엔 쉬는 날을 먼저 달력에 정해 두세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.sense:low@OFFICER",
+      "lens": "측정×기간",
+      "key": "sense:low@OFFICER",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "소음이나 압박에도 무던한 편이라, 올해 큰일이나 급한 마감을 맡아도 차분하게 버티기 쉬워요. 프로젝트가 끝나면 하루는 일부러 쉬어 가는 날로 비워 두세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "m6.sense:low@RESOURCE",
+      "lens": "측정×기간",
+      "key": "sense:low@RESOURCE",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "자극에 크게 흔들리지 않는 결이라, 올해 시끄러운 곳에서도 공부에 집중하는 힘이 있어요. 버스나 지하철 같은 이동 시간을 강의 듣는 시간으로 써 보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    }
+  ]
+}
