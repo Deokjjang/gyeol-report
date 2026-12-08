@@ -317,7 +317,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
                   </div>
                 </div>
               </details>
-            <div className={s.madeRow}><span>그림</span><p>숫자 · 점 · 표 · 히트맵은 모두 계산값 그대로입니다. 운의 세기는 좋고 나쁨이 아니라 그 운을 가리키는 신호의 수입니다.</p></div>
+            <div className={s.madeRow}><span>그림</span><p>숫자 · 점 · 표 · 히트맵은 모두 계산값 그대로입니다. 운의 세기는 좋고 나쁨이 아니라 그 운을 가리키는 신호의 무게(점수)입니다.</p></div>
             <div className={s.madeRow}><span>기준일</span><p>{v.asOf} 기준으로 만들었습니다. 같은 입력이면 언제 열어도 같은 값이 나옵니다.</p></div>
             <div className={s.madeRow}><span>알림</span><p>운세는 참고용 해석이며, 투자 · 의료 · 법률 판단을 대신하지 않습니다.</p></div>
           </section>

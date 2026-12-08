@@ -45,6 +45,13 @@ describe("규칙 2 · 세기 표기: 1점 = 은은 · 2~3점 = 보통 · 4점 �
     expect(([1, 2, 3] as const).map(dotsOf)).toEqual(["●○○", "●●○", "●●●"]);
     expect(rulesTable().levels).not.toMatch(/약/);
   });
+  it("화면 고정 글(이 책 읽는 법 · 만든 방법)도 세기를 「신호의 수」가 아닌 무게(점수)로 설명한다", () => {
+    for (const f of ["src/lib/paid/v2/guide.ts", "src/components/paid/v2/AnnualV2.tsx"]) {
+      const t = readFileSync(f, "utf8");
+      expect(t, f).not.toMatch(/신호의 수/);
+      expect(t, f).toMatch(/신호의 무게/);
+    }
+  });
 });
 
 describe("규칙 3 · 겹침: 원국의 같은 글자에 같은 관계가 여러 자리로 닿으면 운 세기는 한 번, 영역은 자리마다, 근거 줄은 「두 자리」", () => {
