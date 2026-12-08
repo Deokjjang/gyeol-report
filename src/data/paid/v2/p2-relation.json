@@ -2951,7 +2951,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 연지와 형을 이루면, 글자끼리 서로를 깎고 고치는 마찰이 뿌리 · 바깥 모임 · 소속 쪽에 생겨요. 형은 아픈 데를 건드려 손보게 만드는 힘이라, 모임의 규칙이나 윗사람과의 관계에서 삐걱거림을 거쳐 내 원칙이 다듬어지기 쉬운 때예요.",
+   "text": "형은 아픈 데를 건드려 손보게 만드는 힘이에요. 연지에 형이 닿으면 글자끼리 서로를 깎고 고치는 마찰이 뿌리 · 바깥 모임 · 소속 쪽에 생기고, 모임의 규칙이나 윗사람과의 관계에서 삐걱거림을 거치며 내 원칙이 다듬어져요.",
    "source": [
     "foundation:relation:hyeong",
     "classic:sm2:論三刑",
@@ -2973,7 +2973,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "오래된 모임의 회비나 운영 방식을 두고 작은 마찰이 생기기 쉬운 때예요. 불편해도 그동안 흐지부지 넘긴 규칙을 바로잡을 기회라, 감정보다 숫자와 기록으로 이야기하면 좋아요.",
+   "text": "오래된 모임의 회비나 운영 방식을 두고 작은 마찰이 오가는 때예요.",
+   "source": [
+    "foundation:relation:hyeong",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.HYEONG.year.1.use",
+   "lens": "명리·기간",
+   "key": "HYEONG",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "모임 규칙을 바로잡을 때는 감정보다 숫자와 기록을 앞에 두고 이야기하세요.",
    "source": [
     "foundation:relation:hyeong",
     "foundation:position:year",
@@ -2994,7 +3015,7 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "윗사람에게서 보고서 형식이나 말투에 대한 깐깐한 지적을 자주 받기 쉬운 시기예요. 따끔해도 고칠 점이 분명하다면 한 가지씩 손보는 사이 일하는 방식이 다듬어져요.",
+   "text": "윗사람에게서 보고서 형식이나 말투에 대한 깐깐한 지적이 자주 오는 시기예요. 따끔한 말을 지나며 일하는 방식이 한 겹씩 다듬어져요.",
    "source": [
     "foundation:relation:hyeong",
     "foundation:position:year",
@@ -3015,7 +3036,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "오랜 친구와 연락할 때 사소한 말투가 서로 신경 쓰이고 긁히기 쉬워요. 불편한 점을 쌓아 두기보다 짧게 짚고 넘어가면 관계가 오히려 다듬어지기 쉬워요.",
+   "text": "오랜 친구와 연락할 때 사소한 말투가 서로 신경 쓰이고 긁혀요.",
+   "source": [
+    "foundation:relation:hyeong",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.HYEONG.year.3.use",
+   "lens": "명리·기간",
+   "key": "HYEONG",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "친구의 말투가 신경 쓰일 때는 쌓아 두지 말고 짧게 짚고 넘어가세요.",
    "source": [
     "foundation:relation:hyeong",
     "foundation:position:year",
@@ -3036,7 +3078,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 월지와 형을 이루면, 일터와 사회생활 쪽에서 마찰을 통해 고치고 바로잡는 힘이 들어와요. 월지는 일하는 환경의 중심이라 절차 · 규칙 · 서류를 다시 손보는 일이 많아지기 쉽고, 날카로운 말이 오가는 대신 일의 틀이 단단해지기도 해요.",
+   "text": "월지는 일하는 환경의 중심이에요. 운의 지지가 월지와 형을 이루면 일터와 사회생활 쪽에서 마찰을 통해 고치고 바로잡는 힘이 들어와, 절차 · 규칙 · 서류를 다시 손볼 일이 많아지고 날카로운 말이 오가는 대신 일의 틀이 단단해져요.",
    "source": [
     "foundation:relation:hyeong",
     "classic:sm2:論三刑",
@@ -3058,7 +3100,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "업무 절차나 결재 방식을 두고 다른 부서와 삐걱거리기 쉬운 때예요. 걸리는 지점을 정리해 개선안으로 올려 보면, 불편함이 내 성과로 바뀌기 쉬워요.",
+   "text": "업무 절차나 결재 방식을 두고 다른 부서와 삐걱거리는 소리가 나요.",
+   "source": [
+    "foundation:relation:hyeong",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.HYEONG.month.1.use",
+   "lens": "명리·기간",
+   "key": "HYEONG",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "절차가 삐걱거리는 지점을 정리해 개선안으로 올려 보세요.",
    "source": [
     "foundation:relation:hyeong",
     "foundation:position:month",
@@ -3079,7 +3142,28 @@
     "job": "student"
    },
    "kind": "장면",
-   "text": "과제 피드백이나 논문 지도에서 까다로운 수정 요청을 여러 번 받기 쉬운 시기예요. 고칠수록 결과물이 단단해지니, 지적받은 점을 목록으로 만들어 하나씩 지워 가면 좋아요.",
+   "text": "과제 피드백이나 논문 지도에서 까다로운 수정 요청이 여러 번 돌아오는 시기예요.",
+   "source": [
+    "foundation:relation:hyeong",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.HYEONG.month.2.use",
+   "lens": "명리·기간",
+   "key": "HYEONG",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "쓰는 법",
+   "text": "까다로운 수정 요청은 목록으로 만들어 하나씩 고치며 지워 가세요.",
    "source": [
     "foundation:relation:hyeong",
     "foundation:position:month",
@@ -3100,7 +3184,28 @@
     "job": "business"
    },
    "kind": "장면",
-   "text": "직원과 근무 방식이나 역할 분담을 두고 마찰이 생기기 쉬워요. 감정이 쌓이기 전에 규칙을 문서로 정리하고 조정하면, 가게 운영의 틀이 한층 단단하게 다듬어져요.",
+   "text": "직원과 근무 방식이나 역할 분담을 두고 크고 작은 마찰이 이어져요.",
+   "source": [
+    "foundation:relation:hyeong",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.HYEONG.month.3.use",
+   "lens": "명리·기간",
+   "key": "HYEONG",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "쓰는 법",
+   "text": "직원과의 마찰은 감정이 쌓이기 전에 규칙을 문서로 정리해 조정하세요.",
    "source": [
     "foundation:relation:hyeong",
     "foundation:position:month",
@@ -3121,7 +3226,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 내 일지와 형을 이루면, 가장 가까운 사람과 내 생활 자리에서 서로를 깎고 다듬는 마찰이 생겨요. 일지는 배우자와 나 자신의 자리라, 익숙해서 넘기던 말버릇이나 생활 습관이 신경 쓰이며 바로잡을 일이 드러나기 쉬운 때예요.",
+   "text": "일지에 닿는 형은 가장 가까운 사람과 내 생활 자리에서 서로를 깎고 다듬는 마찰이에요. 일지가 배우자와 나 자신의 자리라서, 익숙해서 넘기던 말버릇이나 생활 습관이 신경 쓰이며 바로잡을 일이 드러나요.",
    "source": [
     "foundation:relation:hyeong",
     "classic:sm2:論三刑",
@@ -3143,7 +3248,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "연인의 연락 습관이나 약속 시간 같은 사소한 부분이 자꾸 신경 쓰이기 쉬운 때예요. 지적이 날카로워지기 전에 서로 바라는 것을 하나씩 주고받으면 관계가 다듬어지기 쉬워요.",
+   "text": "연인의 연락 습관이나 약속 시간 같은 사소한 부분이 자꾸 신경 쓰이는 때예요.",
+   "source": [
+    "foundation:relation:hyeong",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.HYEONG.day.1.use",
+   "lens": "명리·기간",
+   "key": "HYEONG",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "연인에게 지적이 날카로워지기 전에 서로 바라는 것을 하나씩 주고받으세요.",
    "source": [
     "foundation:relation:hyeong",
     "foundation:position:day",
@@ -3164,7 +3290,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "배우자와 집안일 분담이나 정리 방식을 두고 작은 마찰이 되풀이되기 쉬운 시기예요. 같은 말로 다투기보다 규칙 하나를 정해 냉장고에 붙여 두듯 고치면 덜 긁혀요.",
+   "text": "배우자와 집안일 분담이나 정리 방식을 두고 작은 마찰이 되풀이되는 시기예요.",
+   "source": [
+    "foundation:relation:hyeong",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.HYEONG.day.2.use",
+   "lens": "명리·기간",
+   "key": "HYEONG",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "배우자와 같은 일로 마찰이 되풀이되면 규칙 하나를 정해 냉장고에 붙여 두세요.",
    "source": [
     "foundation:relation:hyeong",
     "foundation:position:day",
@@ -3185,7 +3332,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "몸에 밴 늦잠이나 야식, 미루기 습관을 손보고 싶어지기 쉬워요. 한 번에 깐깐하게 바꾸기보다 한 주에 하나씩 점검하면 스스로를 덜 몰아세워요.",
+   "text": "몸에 밴 늦잠이나 야식, 미루기 습관을 손보고 싶은 마음이 들어요.",
+   "source": [
+    "foundation:relation:hyeong",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "통용"
+  },
+  {
+   "id": "p2.HYEONG.day.3.use",
+   "lens": "명리·기간",
+   "key": "HYEONG",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "습관을 손볼 때는 한 주에 하나씩만 점검하며 스스로를 몰아세우지 마세요.",
    "source": [
     "foundation:relation:hyeong",
     "foundation:position:day",
@@ -3206,7 +3374,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 시지와 형을 이루면, 계획 · 앞날 · 아랫사람 쪽에서 마찰을 거쳐 바로잡는 힘이 들어와요. 시주는 혼자 쓰는 시간과 앞날을 보는 자리라, 허술했던 계획을 깐깐하게 점검하거나 후배와 일하는 방식을 다듬을 일이 생기기 쉬워요.",
+   "text": "시주는 혼자 쓰는 시간과 앞날을 보는 자리예요. 세운이나 월운의 지지가 시지와 형을 이루면 계획 · 앞날 · 아랫사람 쪽에서 마찰을 거쳐 바로잡는 힘이 작용해, 허술했던 계획을 깐깐하게 점검하거나 후배와 일하는 방식을 다듬을 일이 생겨요.",
    "source": [
     "foundation:relation:hyeong",
     "classic:sm2:論三刑",
@@ -3228,7 +3396,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "세워 둔 저축 계획이나 공부 계획의 빈틈이 눈에 띄어 다시 손보기 쉬운 때예요. 계획표를 처음부터 새로 쓰기보다 어긋난 칸만 고치면 오래 가요.",
+   "text": "세워 둔 저축 계획이나 공부 계획의 빈틈이 눈에 들어와 다시 손보고 싶어져요.",
+   "source": [
+    "foundation:relation:hyeong",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.HYEONG.hour.1.use",
+   "lens": "명리·기간",
+   "key": "HYEONG",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "계획을 고칠 때는 처음부터 새로 쓰기보다 어긋난 칸만 골라 고치세요.",
    "source": [
     "foundation:relation:hyeong",
     "foundation:position:hour",
@@ -3249,7 +3438,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "후배가 낸 결과물을 검토하다 날카로운 말이 먼저 나가기 쉬운 시기예요. 고칠 점은 두세 가지로 좁혀 전하고 잘한 점을 함께 말하면 서로 덜 긁혀요.",
+   "text": "후배가 낸 결과물을 검토할 때 칭찬보다 날카로운 말이 앞서요.",
+   "source": [
+    "foundation:relation:hyeong",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.HYEONG.hour.2.use",
+   "lens": "명리·기간",
+   "key": "HYEONG",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "후배에게 고칠 점을 말할 때는 두세 가지로 좁히고 잘한 점도 함께 전하세요.",
    "source": [
     "foundation:relation:hyeong",
     "foundation:position:hour",
@@ -3270,7 +3480,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "자기 전 휴대폰 시간이나 주말 몰아 자기처럼 꼬여 있던 루틴이 신경 쓰이기 쉬워요. 하루에 한 가지만 조정해 보면 생활이 조금씩 다듬어져요.",
+   "text": "자기 전 휴대폰 시간이나 주말 몰아 자기처럼 꼬여 있던 루틴이 하나둘 신경 쓰여요.",
+   "source": [
+    "foundation:relation:hyeong",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.HYEONG.hour.3.use",
+   "lens": "명리·기간",
+   "key": "HYEONG",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "꼬인 루틴은 하루에 한 가지씩만 골라 조정해 보세요.",
    "source": [
     "foundation:relation:hyeong",
     "foundation:position:hour",
@@ -3291,7 +3522,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 연지와 파를 이루면, 맞춰 둔 두 글자 사이에 금이 가듯 뿌리 · 바깥 모임 · 윗사람과 정해 둔 계획이 틀어지기 쉬워요. 파는 다 된 일을 한 번 고쳐 다시 맞추게 하는 힘이라 흐름을 다시 짜는 계기로 읽고, 학파마다 무게가 달라 보조로 봐요.",
+   "text": "파는 맞춰 둔 두 글자 사이에 금이 가는 관계예요. 연지에 파가 닿으면 뿌리 · 바깥 모임 · 윗사람과 정해 둔 계획을 틀어지게 하는 힘이 들고, 다 된 일을 한 번 고쳐 다시 맞추게 하므로 흐름을 다시 짜는 계기로 읽어요. 학파마다 무게가 달라 보조로 봐요.",
    "source": [
     "foundation:relation:pa",
     "classic:repo_relation:RELATION_SEMANTICS.PA",
@@ -3313,7 +3544,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "오래 준비한 모임 여행이나 동창 행사가 사람들 일정이 어긋나 미뤄지기 쉬운 때예요. 틀어진 김에 규모를 줄이거나 날짜를 다시 짜면 오히려 더 많은 사람이 오기도 해요.",
+   "text": "오래 준비한 모임 여행이나 동창 행사가 사람들 일정이 어긋나며 뒤로 미뤄지는 흐름이에요.",
+   "source": [
+    "foundation:relation:pa",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.PA.year.1.use",
+   "lens": "명리·기간",
+   "key": "PA",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "모임 일정이 틀어졌다면 규모를 줄이거나 날짜를 다시 짜 보세요.",
    "source": [
     "foundation:relation:pa",
     "foundation:position:year",
@@ -3334,7 +3586,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "윗사람과 합의해 둔 일정이나 방향이 위에서 바뀌어 처음부터 다시 맞추는 일이 생기기 쉬워요. 바뀐 내용을 메일로 한 번 정리해 확인받아 두면 같은 혼선이 덜 생겨요.",
+   "text": "윗사람과 합의해 둔 일정이나 방향이 위에서 바뀌어 처음부터 다시 맞추는 일이 생겨요.",
+   "source": [
+    "foundation:relation:pa",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.PA.year.2.use",
+   "lens": "명리·기간",
+   "key": "PA",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "방향이 바뀌었다면 바뀐 내용을 메일로 한 번 정리해 확인받으세요.",
    "source": [
     "foundation:relation:pa",
     "foundation:position:year",
@@ -3355,7 +3628,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "오래된 인연과 함께 하기로 한 일이 작은 엇박자로 금이 가기 쉬운 시기예요. 깨진 부분만 짚어 새로 맞춰 보면 관계 전체가 흔들리는 일은 줄어요.",
+   "text": "오래된 인연과 함께 하기로 한 일에 작은 엇박자로 금이 가는 시기예요.",
+   "source": [
+    "foundation:relation:pa",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.PA.year.3.use",
+   "lens": "명리·기간",
+   "key": "PA",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "함께 하던 일에 금이 갔다면 어긋난 부분만 짚어 새로 맞추세요.",
    "source": [
     "foundation:relation:pa",
     "foundation:position:year",
@@ -3376,7 +3670,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 월지와 파를 이루면, 일터와 사회생활 쪽에서 정해 둔 계획에 금이 가 다시 짜야 하는 일이 생기기 쉬워요. 파는 무너뜨리는 힘보다 어긋난 곳을 드러내는 힘이라 낡은 방식을 걷어 내는 계기가 되고, 그 무게는 학파마다 달라요.",
+   "text": "무너뜨리는 힘보다 어긋난 곳을 드러내는 힘이 파예요. 운의 지지가 월지와 파를 이루면 일터와 사회생활 쪽에서 정해 둔 계획에 금이 가 다시 짜는 흐름이 생기고, 낡은 방식을 걷어 내는 계기가 돼요. 그 무게는 학파마다 달라요.",
    "source": [
     "foundation:relation:pa",
     "classic:repo_relation:RELATION_SEMANTICS.PA",
@@ -3398,7 +3692,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "진행하던 프로젝트가 중간에 방향이 뒤집혀 기획을 다시 짜야 할 때가 있어요. 버려지는 작업이 아깝더라도, 그동안 쌓은 자료를 새 판에 옮길 수 있게 정리해 두면 좋아요.",
+   "text": "진행하던 프로젝트의 방향이 중간에 뒤집혀 기획을 다시 짜는 모습으로 와요.",
+   "source": [
+    "foundation:relation:pa",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.PA.month.1.use",
+   "lens": "명리·기간",
+   "key": "PA",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "기획이 뒤집혔다면 그동안 쌓은 자료를 새 판에 옮길 수 있게 정리해 두세요.",
    "source": [
     "foundation:relation:pa",
     "foundation:position:month",
@@ -3419,7 +3734,28 @@
     "job": "job_seeker"
    },
    "kind": "장면",
-   "text": "기다리던 채용 일정이 미뤄지거나 공고 내용이 바뀌어 준비해 둔 계획이 틀어지기 쉬운 시기예요. 한 곳에 맞춰 둔 자소서를 두세 갈래로 다시 짜 두면 흐름이 끊기지 않아요.",
+   "text": "기다리던 채용 일정이나 공고 내용이 바뀌어, 준비해 둔 계획을 새로 맞추는 모습으로 와요.",
+   "source": [
+    "foundation:relation:pa",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.PA.month.2.use",
+   "lens": "명리·기간",
+   "key": "PA",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "job_seeker"
+   },
+   "kind": "쓰는 법",
+   "text": "한 곳에 맞춰 둔 자소서를 두세 갈래로 다시 짜 두세요.",
    "source": [
     "foundation:relation:pa",
     "foundation:position:month",
@@ -3440,7 +3776,28 @@
     "job": "student"
    },
    "kind": "장면",
-   "text": "수강 계획이나 시험 준비 일정이 학교 사정이나 다른 일로 틀어지기 쉬워요. 계획이 어긋난 주에는 분량을 줄여 다시 짜면 흐름을 놓치지 않아요.",
+   "text": "수강 계획이나 시험 준비 일정이 학교 사정이나 다른 일로 자주 어긋나요.",
+   "source": [
+    "foundation:relation:pa",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.PA.month.3.use",
+   "lens": "명리·기간",
+   "key": "PA",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "쓰는 법",
+   "text": "공부 계획이 어긋난 주에는 분량을 줄여 다시 짜세요.",
    "source": [
     "foundation:relation:pa",
     "foundation:position:month",
@@ -3461,7 +3818,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 내 일지와 파를 이루면, 가장 가까운 사람과 정해 둔 약속이나 내 생활 계획에 틈이 생기기 쉬워요. 파는 다 맞춘 것을 한 번 깨서 다시 맞추게 하는 관계라, 어긋난 자리를 탓하기보다 더 현실적인 약속으로 고쳐 쓰는 계기로 읽어요. 학파마다 무게가 달라요.",
+   "text": "일지에 파가 닿으면 가장 가까운 사람과 정해 둔 약속이나 내 생활 계획에 틈이 생겨요. 파는 다 맞춘 것을 한 번 깨서 다시 맞추게 하는 관계라, 어긋난 자리는 더 현실적인 약속으로 고쳐 쓰는 계기가 돼요. 학파마다 보는 무게가 조금씩 달라져요.",
    "source": [
     "foundation:relation:pa",
     "classic:repo_relation:RELATION_SEMANTICS.PA",
@@ -3483,7 +3840,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "소개팅이나 모임 약속이 상대 사정으로 미뤄지거나 틀어지는 일이 잦아지기 쉬운 때예요. 한두 번의 어긋남을 내 탓으로 받아들이기보다, 만남의 통로를 여러 갈래로 열어 두면 좋아요.",
+   "text": "소개팅이나 모임 약속이 상대 사정으로 미뤄지거나 틀어지는 일이 잦아져요.",
+   "source": [
+    "foundation:relation:pa",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.PA.day.1.use",
+   "lens": "명리·기간",
+   "key": "PA",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "약속이 한두 번 어긋나도 만남의 통로를 여러 갈래로 열어 두세요.",
    "source": [
     "foundation:relation:pa",
     "foundation:position:day",
@@ -3504,7 +3882,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "연인과 세워 둔 여행이나 기념일 계획이 일정 문제로 어긋나기 쉬운 시기예요. 계획이 깨졌을 때 누구 탓인지보다 다음 날짜를 먼저 새로 맞추면 서운함이 오래 남지 않아요.",
+   "text": "연인과 세워 둔 여행이나 기념일 계획이 일정 문제로 어긋나는 시기예요.",
+   "source": [
+    "foundation:relation:pa",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.PA.day.2.use",
+   "lens": "명리·기간",
+   "key": "PA",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "연인과의 계획이 틀어지면 누구 탓인지보다 다음 날짜부터 새로 맞추세요.",
    "source": [
     "foundation:relation:pa",
     "foundation:position:day",
@@ -3525,7 +3924,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "새로 세운 생활 다짐이 몇 주 만에 흐트러지기 쉬워요. 무너진 김에 목표를 절반으로 줄여 다시 짜면, 오히려 끝까지 가는 계획이 되기 쉬워요.",
+   "text": "새로 세운 생활 다짐이 몇 주 만에 흐트러지는 때예요.",
+   "source": [
+    "foundation:relation:pa",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.PA.day.3.use",
+   "lens": "명리·기간",
+   "key": "PA",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "다짐이 흐트러졌다면 목표를 절반으로 줄여 다시 짜 보세요.",
    "source": [
     "foundation:relation:pa",
     "foundation:position:day",
@@ -3546,7 +3966,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 시지와 파를 이루면, 계획 · 앞날 · 혼자 쓰는 시간 쪽에서 세워 둔 일정이 틀어져 다시 짜게 되기 쉬워요. 파는 맞춘 것에 금이 가는 관계라 계획을 작은 단위로 나누는 계기가 되고, 학파마다 비중이 달라 보조 근거로 읽어요.",
+   "text": "시지와 맺는 파는 계획 · 앞날 · 혼자 쓰는 시간 쪽에서 세워 둔 일정을 틀어 다시 짜게 만들어요. 맞춘 것에 금이 가는 관계라 계획을 작은 단위로 나누는 계기가 되고, 학파마다 비중이 달라 보조 근거로 읽어요.",
    "source": [
     "foundation:relation:pa",
     "classic:repo_relation:RELATION_SEMANTICS.PA",
@@ -3568,7 +3988,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "1년짜리 계획이 중간에 한 번 크게 틀어지기 쉬운 때예요. 계획을 분기마다 다시 짜는 칸으로 나눠 두면, 어긋나도 다음 칸에서 바로 이어 갈 수 있어요.",
+   "text": "1년짜리 계획이 중간에 한 번 크게 틀어지는 흐름이 들어와요.",
+   "source": [
+    "foundation:relation:pa",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.PA.hour.1.use",
+   "lens": "명리·기간",
+   "key": "PA",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "긴 계획은 분기마다 다시 짜는 칸으로 나눠 적으세요.",
    "source": [
     "foundation:relation:pa",
     "foundation:position:hour",
@@ -3589,7 +4030,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "후배에게 맡긴 일이 전달 과정에서 어긋나 결과물을 새로 맞춰야 할 때가 있어요. 맡길 때 완성 기준을 한 줄로 적어 주면 같은 틈이 덜 생겨요.",
+   "text": "후배에게 맡긴 일이 전달 과정에서 어긋나 결과물을 새로 맞추는 일이 늘어요.",
+   "source": [
+    "foundation:relation:pa",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.PA.hour.2.use",
+   "lens": "명리·기간",
+   "key": "PA",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "후배에게 일을 맡길 때 완성 기준을 한 줄로 적어 건네 틈을 줄이세요.",
    "source": [
     "foundation:relation:pa",
     "foundation:position:hour",
@@ -3610,7 +4072,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "혼자 쓰려고 비워 둔 주말이 갑작스러운 일로 자주 깨지기 쉬운 시기예요. 긴 시간을 지키려 애쓰기보다 평일 저녁 30분처럼 짧은 칸을 여러 개 만들어 두면 흐트러져도 회복이 빨라요.",
+   "text": "혼자 쓰려고 비워 둔 주말이 갑작스러운 일로 자주 깨져요.",
+   "source": [
+    "foundation:relation:pa",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.PA.hour.3.use",
+   "lens": "명리·기간",
+   "key": "PA",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "혼자만의 시간은 평일 저녁 30분처럼 짧은 칸으로 나눠 흐트러져도 다시 잡히게 하세요.",
    "source": [
     "foundation:relation:pa",
     "foundation:position:hour",
@@ -3631,7 +4114,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 연지와 해(육해)를 이루면, 짝을 이뤄야 할 글자를 옆에서 떼어 놓듯 뿌리 · 바깥 모임 · 윗사람 쪽에 작은 틈이 생기기 쉬워요. 해는 큰 충돌보다 서운함과 오해, 엇갈린 기대를 뜻하고, 학파마다 무게가 달라 보조로 읽어요.",
+   "text": "해(육해)는 짝을 이뤄야 할 글자를 옆에서 떼어 놓는 관계로, 큰 충돌보다 서운함과 오해, 엇갈린 기대를 뜻해요. 운에서 들어오는 지지가 연지와 해를 이루면 뿌리 · 바깥 모임 · 윗사람 쪽에 작은 틈이 생기고, 학파마다 무게가 달라 보조로 읽어요.",
    "source": [
     "foundation:relation:hae",
     "classic:sm2:論六害",
@@ -3653,7 +4136,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "단톡방에서 내 말이 다르게 읽혀 오래된 친구가 서운해하기 쉬운 때예요. 글로 길게 해명하기보다 짧게 전화하거나 직접 만나 풀면 오해가 금방 가라앉기 쉬워요.",
+   "text": "단체 대화방에서 내 말이 다르게 읽혀 오래된 친구 사이에 작은 오해가 생기는 때예요.",
+   "source": [
+    "foundation:relation:hae",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.HAE.year.1.use",
+   "lens": "명리·기간",
+   "key": "HAE",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "글로 생긴 오해는 길게 해명하기보다 짧게 전화하거나 직접 만나 풀어 보세요.",
    "source": [
     "foundation:relation:hae",
     "foundation:position:year",
@@ -3674,7 +4178,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "윗사람이 내 사정을 몰라준다고 느끼는 순간이 늘기 쉬운 시기예요. 기대한 도움이 엇갈릴 때는 필요한 것을 한 문장으로 먼저 요청하면 서먹함이 오래 가지 않아요.",
+   "text": "윗사람이 내 사정을 몰라준다는 서운함이 드는 순간이 늘어요.",
+   "source": [
+    "foundation:relation:hae",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.HAE.year.2.use",
+   "lens": "명리·기간",
+   "key": "HAE",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "윗사람과 기대가 엇갈릴 때는 필요한 것을 한 문장으로 먼저 요청하세요.",
    "source": [
     "foundation:relation:hae",
     "foundation:position:year",
@@ -3695,7 +4220,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "친척 모임이나 명절 자리에서 누가 더 챙겼는지를 두고 섭섭한 마음이 오가기 쉬워요. 말 한마디에 마음이 상해도 그 자리에서 맞받기보다 하루 지나 꺼내면 덜 커져요.",
+   "text": "친척 모임이나 명절 자리에서 누가 더 챙겼는지를 두고 섭섭한 마음이 오가요.",
+   "source": [
+    "foundation:relation:hae",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.HAE.year.3.use",
+   "lens": "명리·기간",
+   "key": "HAE",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "말 한마디에 마음이 상했다면 그 자리에서 맞받지 말고 하루 지나 꺼내세요.",
    "source": [
     "foundation:relation:hae",
     "foundation:position:year",
@@ -3716,7 +4262,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 월지와 해(육해)를 이루면, 일터와 사회생활 쪽에서 손발이 맞던 사이에 틈이 생기기 쉬워요. 해는 서로 돕던 짝을 떼어 놓는 관계라 공이 엇갈리거나 말하지 않은 기대가 오해로 번지기 쉽고, 학파마다 무게가 달라 보조 근거로 봐요.",
+   "text": "월지와 해(육해)를 이루는 운의 지지는 일터와 사회생활 쪽에서 손발이 맞던 사이에 틈을 내요. 해는 서로 돕던 짝을 떼어 놓는 관계라 공이 엇갈리거나 말하지 않은 기대가 오해로 번지는 모습으로 나타나고, 학파마다 무게가 달라 보조 근거로 봐요.",
    "source": [
     "foundation:relation:hae",
     "classic:sm2:論六害",
@@ -3738,7 +4284,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "함께 한 일인데 보고 자리에서 내 몫이 빠져 서운해지기 쉬운 때예요. 감정을 앞세우기보다 진행 기록을 평소에 남겨 두면 평가 때 눈치 보지 않고 말할 수 있어요.",
+   "text": "함께 한 일인데 보고 자리에서 내 몫이 빠진 것 같아 서운한 마음이 들어요.",
+   "source": [
+    "foundation:relation:hae",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.HAE.month.1.use",
+   "lens": "명리·기간",
+   "key": "HAE",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "함께 한 일의 진행 기록을 평소에 남겨 평가 때 눈치 보지 않고 말하세요.",
    "source": [
     "foundation:relation:hae",
     "foundation:position:month",
@@ -3759,7 +4326,28 @@
     "job": "business"
    },
    "kind": "장면",
-   "text": "오래 거래한 업체나 단골과 사소한 응대 문제로 오해가 생기기 쉬운 시기예요. 사과할 부분과 설명할 부분을 나눠 전하면, 거리가 벌어지기 전에 관계를 되돌리기 쉬워요.",
+   "text": "오래 거래한 업체나 단골과 사소한 응대 문제로 오해가 끼어드는 시기예요.",
+   "source": [
+    "foundation:relation:hae",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.HAE.month.2.use",
+   "lens": "명리·기간",
+   "key": "HAE",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "business"
+   },
+   "kind": "쓰는 법",
+   "text": "단골과 오해가 생기면 사과할 부분과 설명할 부분을 나눠 전하세요.",
    "source": [
     "foundation:relation:hae",
     "foundation:position:month",
@@ -3780,7 +4368,28 @@
     "job": "student"
    },
    "kind": "장면",
-   "text": "스터디나 조별 과제에서 연락이 늦는 사람 때문에 오해가 쌓이기 쉬워요. 마감 전날 몰아서 풀기보다 중간에 진행 상황을 한 번 묻는 습관이 서먹함을 막아 줘요.",
+   "text": "스터디나 조별 과제에서 연락이 늦는 사람 때문에 오해가 쌓여요.",
+   "source": [
+    "foundation:relation:hae",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.HAE.month.3.use",
+   "lens": "명리·기간",
+   "key": "HAE",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "student"
+   },
+   "kind": "쓰는 법",
+   "text": "조별 과제에서는 마감 전날 몰아서 풀지 말고 중간에 진행 상황을 한 번 물어 서먹함을 막으세요.",
    "source": [
     "foundation:relation:hae",
     "foundation:position:month",
@@ -3801,7 +4410,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 내 일지와 해(육해)를 이루면, 가장 가까운 사람과의 사이에 작은 틈이 생기기 쉬워요. 해는 가까운 짝을 옆에서 떼어 놓는 관계라 큰 다툼보다 서운함 · 오해 · 엇갈린 기대로 나타나기 쉽고, 학파마다 무게를 달리 봐서 보조로 읽어요.",
+   "text": "가까운 짝을 옆에서 떼어 놓는 관계가 해(육해)예요. 세운이나 월운의 지지가 일지와 해를 이루면 가장 가까운 사람과의 사이에 작은 틈이 생기고, 큰 다툼보다 서운함 · 오해 · 엇갈린 기대로 나타나요. 학파마다 무게를 달리 봐서 보조로 읽어요.",
    "source": [
     "foundation:relation:hae",
     "classic:sm2:論六害",
@@ -3823,7 +4432,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "배우자가 무심코 한 말 한마디에 마음이 상해 혼자 곱씹기 쉬운 때예요. 서운함을 오래 담아 두기보다 그날 저녁 짧게라도 꺼내면 서먹한 시간이 줄어요.",
+   "text": "배우자가 무심코 한 말 한마디에 마음이 상해 혼자 곱씹게 돼요.",
+   "source": [
+    "foundation:relation:hae",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.HAE.day.1.use",
+   "lens": "명리·기간",
+   "key": "HAE",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "배우자에게 서운함이 생기면 그날 저녁 짧게라도 꺼내 놓으세요.",
    "source": [
     "foundation:relation:hae",
     "foundation:position:day",
@@ -3844,7 +4474,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "연인과 연락 빈도나 답장 속도를 두고 서로 다른 기대가 엇갈리기 쉬운 시기예요. 눈치로 짐작하기보다 내가 편한 방식을 먼저 말해 두면 오해가 덜 쌓여요.",
+   "text": "연인과 연락 빈도나 답장 속도를 두고 서로 다른 기대가 엇갈려요.",
+   "source": [
+    "foundation:relation:hae",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.HAE.day.2.use",
+   "lens": "명리·기간",
+   "key": "HAE",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "dating",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "연락 문제로 엇갈릴 때는 눈치로 짐작하지 말고 내가 편한 방식을 먼저 말하세요.",
    "source": [
     "foundation:relation:hae",
     "foundation:position:day",
@@ -3865,7 +4516,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "나를 바꾸려던 다짐이 주변 반응과 엇갈려 혼자 속상해지기 쉬워요. 남의 평가보다 지난달의 나와 견주는 기록을 남기면 마음이 덜 흔들려요.",
+   "text": "나를 바꾸려던 다짐이 주변 반응과 엇갈리며 혼자 속상한 마음이 커져요.",
+   "source": [
+    "foundation:relation:hae",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.HAE.day.3.use",
+   "lens": "명리·기간",
+   "key": "HAE",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "다짐이 주변 반응과 엇갈릴 때는 남의 평가보다 몇 주 전의 나와 견주는 기록을 남기세요.",
    "source": [
     "foundation:relation:hae",
     "foundation:position:day",
@@ -3886,7 +4558,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 시지와 해(육해)를 이루면, 계획 · 앞날 · 아랫사람 쪽에서 기대가 엇갈려 작은 틈이 생기기 쉬워요. 해는 서운함과 오해를 뜻하는 관계라 후배와의 소통이나 혼자 세운 계획에서 마음이 상하는 일로 나타나기 쉽고, 학파마다 무게가 달라요.",
+   "text": "해는 서운함과 오해를 뜻하는 관계예요. 시지에 닿으면 계획 · 앞날 · 아랫사람 쪽에서 기대가 엇갈려 작은 틈이 생기고, 후배와의 소통이나 혼자 세운 계획에서 마음이 상하는 일로 나타나요. 무게는 학파마다 다르게 매겨요.",
    "source": [
     "foundation:relation:hae",
     "classic:sm2:論六害",
@@ -3908,7 +4580,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "후배가 내 기대만큼 움직여 주지 않아 섭섭해지기 쉬운 때예요. 바라는 것을 말하지 않은 채 기다리기보다, 마감과 기준을 먼저 알려 주면 오해가 줄어요.",
+   "text": "후배가 내 기대만큼 움직여 주지 않는다는 섭섭함이 자주 드는 때예요.",
+   "source": [
+    "foundation:relation:hae",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.HAE.hour.1.use",
+   "lens": "명리·기간",
+   "key": "HAE",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "후배에게 섭섭함이 쌓이기 전에 마감과 기준을 먼저 알려 주세요.",
    "source": [
     "foundation:relation:hae",
     "foundation:position:hour",
@@ -3929,7 +4622,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "혼자 세운 계획을 가족이나 친구가 가볍게 여겨 속상해지기 쉬운 시기예요. 모든 사람의 응원을 기대하기보다 계획을 이해해 줄 한 사람에게만 먼저 털어놓으면 좋아요.",
+   "text": "혼자 세운 계획이 주변에서 가볍게 여겨지는 것 같아 속상한 순간이 와요.",
+   "source": [
+    "foundation:relation:hae",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.HAE.hour.2.use",
+   "lens": "명리·기간",
+   "key": "HAE",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "혼자 세운 계획은 이해해 줄 한 사람에게만 먼저 털어놓아 속상함을 줄이세요.",
    "source": [
     "foundation:relation:hae",
     "foundation:position:hour",
@@ -3950,7 +4664,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "혼자만의 루틴을 지키려다 가족이나 친구와 일정이 엇갈려 서운함이 오가기 쉬워요. 내 시간이 필요한 이유를 미리 말해 두면 오해 없이 지킬 수 있어요.",
+   "text": "혼자만의 루틴을 지키려다 가족이나 친구와 일정이 엇갈려 서운함이 오가요.",
+   "source": [
+    "foundation:relation:hae",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.HAE.hour.3.use",
+   "lens": "명리·기간",
+   "key": "HAE",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "혼자만의 시간이 필요한 이유를 가까운 사람에게 미리 말해 오해를 막으세요.",
    "source": [
     "foundation:relation:hae",
     "foundation:position:hour",
@@ -3971,7 +4706,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 연지와 원진을 이루면, 뿌리 · 바깥 모임 · 윗사람 쪽 인연이 이유 없이 거슬리거나 묘하게 신경 쓰이기 쉬워요. 원진은 미워하면서도 정이 남는 애증의 짝이라 관계를 끊기보다 거리를 조절하는 법을 익히는 때로 읽고, 학파마다 무게가 달라요.",
+   "text": "원진은 미워하면서도 정이 남는 애증의 짝이에요. 연지에 원진이 닿으면 뿌리 · 바깥 모임 · 윗사람 쪽 인연이 이유 없이 거슬리거나 묘하게 신경 쓰이고, 관계를 끊기보다 거리를 조절하는 법을 익히는 때로 읽어요. 학파마다 무게가 달라요.",
    "source": [
     "foundation:relation:wonjin",
     "classic:repo_relation:RELATION_SEMANTICS.WONJIN",
@@ -3993,7 +4728,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "모임에 새로 들어온 사람이 괜히 거슬리면서도 자꾸 눈길이 가기 쉬운 때예요. 그 사람의 어떤 점이 마음에 걸리는지 적어 보면, 내 기준이 보이는 계기가 되기도 해요.",
+   "text": "모임에 새로 들어온 사람이 괜히 거슬리면서도 자꾸 눈길이 가요.",
+   "source": [
+    "foundation:relation:wonjin",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.WONJIN.year.1.use",
+   "lens": "명리·기간",
+   "key": "WONJIN",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "누군가 괜히 거슬린다면 어떤 점이 마음에 걸리는지 적어 내 기준을 살펴보세요.",
    "source": [
     "foundation:relation:wonjin",
     "foundation:position:year",
@@ -4014,7 +4770,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "도움을 많이 받은 윗사람이지만 대화가 묘하게 껄끄러워지기 쉬운 시기예요. 고마움과 불편함이 같이 있는 사이라 여기고, 일 이야기는 짧고 분명하게 하면 편해요.",
+   "text": "도움을 많이 받은 윗사람과의 대화가 묘하게 껄끄러워지는 시기예요.",
+   "source": [
+    "foundation:relation:wonjin",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.WONJIN.year.2.use",
+   "lens": "명리·기간",
+   "key": "WONJIN",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "껄끄러운 윗사람과는 일 이야기를 짧고 분명하게 나누세요.",
    "source": [
     "foundation:relation:wonjin",
     "foundation:position:year",
@@ -4035,7 +4812,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "오래된 친구와 서로 너무 잘 알아서 오히려 작은 말에 미운 정이 드러나기 쉬워요. 가끔은 만나는 간격을 넓혀 두면 애틋한 마음이 다시 살아나기 쉬워요.",
+   "text": "오래된 친구와 서로 너무 잘 알아서, 작은 말 하나에 미운 정이 드러나요.",
+   "source": [
+    "foundation:relation:wonjin",
+    "foundation:position:year",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.WONJIN.year.3.use",
+   "lens": "명리·기간",
+   "key": "WONJIN",
+   "seat": "year",
+   "period": "세운·월운",
+   "domain": "relationships",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "미운 정이 드러나는 친구와는 만나는 간격을 조금 넓혀 애틋함을 지켜 보세요.",
    "source": [
     "foundation:relation:wonjin",
     "foundation:position:year",
@@ -4056,7 +4854,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 월지와 원진을 이루면, 일터 · 사회생활 · 집안 어른 쪽에서 가까운 사이인데도 묘하게 신경 쓰이는 관계가 생기기 쉬워요. 원진은 서로 엇박자를 내며 밀고 당기는 애증의 기운이라 감정과 일을 나눠 보는 연습이 필요한 때로 읽고, 학파마다 무게가 달라요.",
+   "text": "월지는 일터 · 사회생활 · 집안 어른을 함께 보는 자리라, 여기에 원진이 닿으면 가까운 사이인데도 묘하게 신경 쓰이는 관계가 생겨요. 원진은 서로 엇박자를 내며 밀고 당기는 애증의 기운이라 감정과 일을 나눠 보는 연습이 필요한 때로 읽고, 그 무게는 학파마다 달리 봐요.",
    "source": [
     "foundation:relation:wonjin",
     "classic:repo_relation:RELATION_SEMANTICS.WONJIN",
@@ -4078,7 +4876,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "같은 팀 동료의 말투나 일하는 속도가 괜히 거슬리기 쉬운 때예요. 거슬리는 이유가 일 때문인지 감정 때문인지 나눠 보면, 필요한 말만 골라 할 수 있어요.",
+   "text": "같은 팀 동료의 말투나 일하는 속도가 괜히 거슬리는 때예요.",
+   "source": [
+    "foundation:relation:wonjin",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.WONJIN.month.1.use",
+   "lens": "명리·기간",
+   "key": "WONJIN",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "동료가 거슬릴 때는 그 이유가 일 때문인지 감정 때문인지 먼저 나눠 보세요.",
    "source": [
     "foundation:relation:wonjin",
     "foundation:position:month",
@@ -4099,7 +4918,28 @@
     "job": "freelancer"
    },
    "kind": "장면",
-   "text": "작업 스타일은 안 맞는데 일감은 꾸준히 주는 클라이언트와 밀고 당기기 쉬운 시기예요. 껄끄러운 부분은 수정 횟수 같은 조건으로 정리해 두면 감정 소모가 줄어요.",
+   "text": "작업 스타일은 안 맞는데 일감은 꾸준히 주는 클라이언트와 밀고 당기는 흐름이에요.",
+   "source": [
+    "foundation:relation:wonjin",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.WONJIN.month.2.use",
+   "lens": "명리·기간",
+   "key": "WONJIN",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "freelancer"
+   },
+   "kind": "쓰는 법",
+   "text": "껄끄러운 클라이언트와는 수정 횟수 같은 조건을 미리 글로 정리하세요.",
    "source": [
     "foundation:relation:wonjin",
     "foundation:position:month",
@@ -4120,7 +4960,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "집안 어른이 내 직장이나 진로에 한마디씩 보태는 게 고마우면서도 괜히 마음에 걸리기 쉬워요. 다 받아들이기보다 내가 정한 방향을 짧게 설명해 두면 애틋한 사이를 지키기 쉬워요.",
+   "text": "집안 어른이 내 직장이나 진로에 보태는 한마디가 고마우면서도 괜히 마음에 걸려요.",
+   "source": [
+    "foundation:relation:wonjin",
+    "foundation:position:month",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.WONJIN.month.3.use",
+   "lens": "명리·기간",
+   "key": "WONJIN",
+   "seat": "month",
+   "period": "세운·월운",
+   "domain": "work",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "집안 어른의 조언이 마음에 걸릴 때는 내가 정한 방향을 짧게 설명해 드리세요.",
    "source": [
     "foundation:relation:wonjin",
     "foundation:position:month",
@@ -4141,7 +5002,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 내 일지와 원진을 이루면, 가장 가까운 사람이 고마우면서도 괜히 밉게 보이는 순간이 생기기 쉬워요. 원진은 정들수록 작은 것이 거슬리는 애증의 짝이라, 일지에 닿으면 연애와 결혼 생활에서 밀고 당기는 감정이 커지고 나 자신에게도 예민해지기 쉬워요. 학파마다 무게가 달라요.",
+   "text": "정들수록 작은 것이 거슬리는 애증의 짝이 원진이에요. 운의 지지가 일지와 원진을 이루면 가장 가까운 사람이 고마우면서도 괜히 밉게 보이는 순간이 오고, 연애와 결혼 생활에서 밀고 당기는 감정이 커지며 나 자신에게도 예민해져요. 학파마다 무게가 달라요.",
    "source": [
     "foundation:relation:wonjin",
     "classic:repo_relation:RELATION_SEMANTICS.WONJIN",
@@ -4163,7 +5024,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "관심 가는 사람이 생겨도 다가갈수록 사소한 점이 거슬려 마음이 오락가락하기 쉬운 때예요. 끌리면서도 망설여진다면 서두르지 말고 몇 번 더 만나 보며 마음을 지켜보면 좋아요.",
+   "text": "관심 가는 사람에게 다가갈수록 사소한 점이 거슬려 마음이 오락가락해요.",
+   "source": [
+    "foundation:relation:wonjin",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.WONJIN.day.1.use",
+   "lens": "명리·기간",
+   "key": "WONJIN",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "single",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "끌리면서도 망설여지는 사람이라면 서두르지 말고 몇 번 더 만나 보세요.",
    "source": [
     "foundation:relation:wonjin",
     "foundation:position:day",
@@ -4184,7 +5066,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "배우자의 익숙한 버릇이 유난히 밉게 보이다가도 금세 애틋해지기 쉬운 시기예요. 감정이 오르내릴 때는 각자 한 시간씩 따로 쉬는 시간을 두면 미운 정이 고운 정으로 돌아오기 쉬워요.",
+   "text": "배우자의 익숙한 버릇이 유난히 밉게 보이다가도 금세 애틋해지는 시기예요.",
+   "source": [
+    "foundation:relation:wonjin",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.WONJIN.day.2.use",
+   "lens": "명리·기간",
+   "key": "WONJIN",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "love",
+   "requires": {
+    "relationship": "married",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "배우자에게 미운 정이 오르내릴 때는 각자 한 시간씩 따로 쉬는 시간을 가지세요.",
    "source": [
     "foundation:relation:wonjin",
     "foundation:position:day",
@@ -4205,7 +5108,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "평소엔 넘기던 내 모습이 괜히 거슬려 말투나 옷차림을 바꾸고 싶어지기 쉬워요. 예민해진 눈은 작은 정리에 쓰고, 하루에 하나만 바꿔 보면 지치지 않아요.",
+   "text": "평소엔 넘기던 내 모습이 괜히 거슬려 말투나 옷차림을 바꾸고 싶어져요.",
+   "source": [
+    "foundation:relation:wonjin",
+    "foundation:position:day",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.WONJIN.day.3.use",
+   "lens": "명리·기간",
+   "key": "WONJIN",
+   "seat": "day",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "내 모습이 괜히 거슬릴 때는 하루에 하나씩만 바꿔 보세요.",
    "source": [
     "foundation:relation:wonjin",
     "foundation:position:day",
@@ -4226,7 +5150,7 @@
     "job": "any"
    },
    "kind": "뜻",
-   "text": "올해나 이달의 지지가 원국 시지와 원진을 이루면, 계획 · 앞날 · 아랫사람 쪽에서 묘하게 마음에 걸리는 일이 생기기 쉬워요. 원진은 이유 없이 거슬리면서도 끊어지지 않는 애증의 기운이라, 후배와의 관계나 혼자 쓰는 시간의 감정 기복으로 나타나기 쉽고 학파마다 무게가 달라요.",
+   "text": "시지에 닿는 원진은 계획 · 앞날 · 아랫사람 쪽에 묘하게 마음에 걸리는 일을 만들어요. 이유 없이 거슬리면서도 끊어지지 않는 애증의 기운이라 후배와의 관계나 혼자 쓰는 시간의 감정 기복으로 나타나요. 학파에 따라 비중이 갈려요.",
    "source": [
     "foundation:relation:wonjin",
     "classic:repo_relation:RELATION_SEMANTICS.WONJIN",
@@ -4248,7 +5172,28 @@
     "job": "employee"
    },
    "kind": "장면",
-   "text": "일을 잘하는 후배인데 태도 한두 가지가 괜히 거슬리기 쉬운 때예요. 평가는 결과로 하고 피드백은 하루 묵힌 뒤 전하면 관계가 덜 껄끄러워요.",
+   "text": "일을 잘하는 후배인데도 태도 한두 가지가 괜히 거슬리는 때예요.",
+   "source": [
+    "foundation:relation:wonjin",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.WONJIN.hour.1.use",
+   "lens": "명리·기간",
+   "key": "WONJIN",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "employee"
+   },
+   "kind": "쓰는 법",
+   "text": "후배가 거슬릴 때는 평가는 결과로 하고 피드백은 하루 묵힌 뒤 전하세요.",
    "source": [
     "foundation:relation:wonjin",
     "foundation:position:hour",
@@ -4269,7 +5214,28 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "그만두고 싶다가도 다시 붙잡게 되는 계획 하나와 밀고 당기기 쉬운 시기예요. 마음에 걸리는 이유를 적어 보고 석 달 뒤 다시 보기로 정해 두면 결정이 가벼워져요.",
+   "text": "그만두고 싶다가도 다시 붙잡게 되는 계획 하나와 밀고 당기는 마음이 이어져요.",
+   "source": [
+    "foundation:relation:wonjin",
+    "foundation:position:hour",
+    "현대 해석"
+   ],
+   "confidence": "학파차이"
+  },
+  {
+   "id": "p2.WONJIN.hour.2.use",
+   "lens": "명리·기간",
+   "key": "WONJIN",
+   "seat": "hour",
+   "period": "세운·월운",
+   "domain": "change",
+   "requires": {
+    "relationship": "any",
+    "children": "any",
+    "job": "any"
+   },
+   "kind": "쓰는 법",
+   "text": "마음에 걸리는 계획은 이유를 적어 두고 석 달 뒤 다시 보기로 정하세요.",
    "source": [
     "foundation:relation:wonjin",
     "foundation:position:hour",
@@ -4290,7 +5256,7 @@
     "job": "any"
    },
    "kind": "장면",
-   "text": "혼자 있는 밤에 사소한 일이 묘하게 신경 쓰여 생각이 길어지기 쉬워요. 산책이나 스트레칭처럼 몸을 쓰는 루틴을 저녁에 넣어 두면 마음이 빨리 가라앉아요.",
+   "text": "혼자 있는 밤에 사소한 일이 묘하게 신경 쓰여 생각이 길어져요.",
    "source": [
     "foundation:relation:wonjin",
     "foundation:position:hour",
