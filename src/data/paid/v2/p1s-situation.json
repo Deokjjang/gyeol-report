@@ -15,7 +15,27 @@
         "job": "employee"
       },
       "kind": "장면",
-      "text": "인사 발표 날 사내 메신저에 동기 승진 소식이 뜨면 괜히 내 연차부터 세어 보게 되기 쉬워요. 남의 속도 대신 올해 내가 정한 목표 세 줄을 다시 꺼내 보면 마음이 덜 흔들려요.",
+      "text": "인사 발표 날 사내 메신저에 동기 승진 소식이 뜨면 괜히 내 연차부터 세어 보게 돼요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:employee.1.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:employee",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "employee"
+      },
+      "kind": "쓰는 법",
+      "text": "동기 소식에 마음이 흔들리는 날엔 내 기준으로 세운 업무 목표 세 줄을 다시 꺼내 읽으세요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -35,7 +55,27 @@
         "job": "employee"
       },
       "kind": "장면",
-      "text": "공동 프로젝트에서 이번엔 내 이름을 걸고 한 덩어리를 맡고 싶어질 때가 있어요. 킥오프 회의에서 내 몫이 어디까지인지 먼저 말로 정해 두면 뒤에 서운할 일이 줄어요.",
+      "text": "공동 프로젝트에서도 내 이름을 걸고 한 덩어리를 통째로 맡고 싶은 마음이 커져요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:employee.2.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:employee",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "employee"
+      },
+      "kind": "쓰는 법",
+      "text": "프로젝트 첫 회의에서 내 몫이 어디서 어디까지인지 먼저 말로 정해 두세요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -55,7 +95,27 @@
         "job": "employee"
       },
       "kind": "장면",
-      "text": "주간 회의 중에 '이건 이렇게 바꾸면 되는데' 하는 개선안이 자꾸 떠오르는 달이 있어요. 꺼내기 전에 지금 방식으로 매주 몇 시간이 새는지부터 적어 가면 말이 잘 먹혀요.",
+      "text": "주간 회의 중에 '이건 이렇게 바꾸면 되는데' 하는 개선안이 자꾸 떠올라요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:employee.1.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:employee",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "employee"
+      },
+      "kind": "쓰는 법",
+      "text": "개선안을 회의에 꺼내기 전에, 지금 방식으로 매주 몇 시간이 새는지부터 숫자로 적어 가세요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -75,7 +135,27 @@
         "job": "employee"
       },
       "kind": "장면",
-      "text": "분기 보고나 팀 발표처럼 내 생각을 여러 사람 앞에 풀어 놓을 자리가 늘기 쉬워요. 슬라이드마다 듣는 사람이 가져갈 것 한 줄을 먼저 써 두면 말이 길어지지 않아요.",
+      "text": "분기 보고나 팀 발표처럼 내 생각을 여러 사람 앞에 풀어 놓을 자리가 늘어요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:employee.2.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:employee",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "employee"
+      },
+      "kind": "쓰는 법",
+      "text": "팀 발표 자료는 슬라이드마다 듣는 사람이 가져갈 한 줄부터 맨 위에 적고 시작하세요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -95,7 +175,27 @@
         "job": "employee"
       },
       "kind": "장면",
-      "text": "연말 평가와 연봉 협상 시즌엔 한 해 성과가 그대로 월급 숫자로 이어진다는 게 실감 나기 쉬워요. 면담 전에 올해 낸 결과를 숫자 세 개로 미리 뽑아 두면 말이 짧고 단단해져요.",
+      "text": "평가와 연봉 협상 시즌이 오면, 그동안 낸 성과가 월급 숫자로 이어진다는 게 실감 나요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:employee.1.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:employee",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "employee"
+      },
+      "kind": "쓰는 법",
+      "text": "연봉 면담 전에 그동안의 업무 성과를 숫자 세 개로 뽑아 두고, 월급 이야기는 그 숫자에서 꺼내세요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
@@ -115,7 +215,27 @@
         "job": "employee"
       },
       "kind": "장면",
-      "text": "외부 미팅과 출장이 잦아지면서 발로 뛰는 업무가 늘고 일의 반경이 넓어지기 쉬워요. 이동 시간까지 넣어 보고, 들인 품만큼 남는 일인지 한 달에 한 번 따져 보면 좋아요.",
+      "text": "외부 미팅과 출장이 잦아지고, 발로 뛰는 업무가 늘면서 일의 반경이 넓어져요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:employee.2.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:employee",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "employee"
+      },
+      "kind": "쓰는 법",
+      "text": "외근 같은 바깥 활동은 이동 시간까지 넣어, 들인 품만큼 남는 업무인지 한 달에 한 번 따져 봐요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
@@ -215,7 +335,27 @@
         "job": "job_seeker"
       },
       "kind": "장면",
-      "text": "스터디 단톡방에 누군가의 최종 합격 소식이 올라오면 내 지원 현황과 자꾸 견주게 되기 쉬워요. 이번 주에 넣은 원서 수와 고친 점 하나만 적는 내 기록표를 따로 두면 좋아요.",
+      "text": "스터디 단톡방에 누군가의 최종 합격 소식이 올라오면, 내 지원 현황과 자꾸 견주게 돼요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:job_seeker.1.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:job_seeker",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "job_seeker"
+      },
+      "kind": "쓰는 법",
+      "text": "남과 견주는 대신, 한 주 동안 넣은 원서 수와 고친 점 하나만 적는 내 기록표를 따로 만들어 쓰세요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -235,7 +375,27 @@
         "job": "job_seeker"
       },
       "kind": "장면",
-      "text": "남의 도움 없이 내 힘으로 뚫어 보겠다는 마음에 스터디나 정보 모임을 하나씩 정리하고 싶어질 때가 있어요. 채용 소식이 오가는 자리 하나만은 남겨 두면 혼자 준비하는 시간이 덜 외로워요.",
+      "text": "남의 도움 없이 내 힘으로 뚫어 보겠다는 마음이 앞서, 취업 스터디나 채용 정보 모임을 하나씩 정리하고 싶어져요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:job_seeker.2.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:job_seeker",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "job_seeker"
+      },
+      "kind": "쓰는 법",
+      "text": "혼자 준비하더라도 채용 소식이 오가는 모임 하나는 남겨 두는 게 좋아요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -255,7 +415,27 @@
         "job": "job_seeker"
       },
       "kind": "장면",
-      "text": "자소서 문항을 펼치면 쓰고 싶은 이야기가 술술 나오고, 모의 면접에서도 말이 막힘없이 이어지기 쉬운 때예요. 다 쓴 뒤엔 문항이 실제로 묻는 것에 답했는지 한 줄씩 대조해 보면 좋아요.",
+      "text": "자소서 문항을 펼치면 쓰고 싶은 이야기가 술술 나오고, 모의 면접에서도 말이 막힘없이 이어지는 때예요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:job_seeker.1.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:job_seeker",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "job_seeker"
+      },
+      "kind": "쓰는 법",
+      "text": "자소서를 다 쓴 뒤엔 문항이 실제로 묻는 것에 내 말이 답하고 있는지 한 줄씩 대조해 보세요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -275,7 +455,27 @@
         "job": "job_seeker"
       },
       "kind": "장면",
-      "text": "준비해 온 직무 말고 전혀 다른 직무 공고에 자꾸 눈이 가고, 방향을 새로 틀고 싶어지는 달이 있어요. 왜 바꾸는지를 면접관 앞에서 한 문장으로 말할 수 있다면 그때 움직여도 늦지 않아요.",
+      "text": "준비해 온 직무 말고 전혀 다른 직무 공고에 눈이 가고, 방향을 새로 틀고 싶은 마음이 올라와요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:job_seeker.2.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:job_seeker",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "job_seeker"
+      },
+      "kind": "쓰는 법",
+      "text": "직무를 바꾸고 싶다면, 왜 바꾸는지를 면접에서 한 문장으로 말할 수 있을 때까지 다듬어 두세요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -295,7 +495,27 @@
         "job": "job_seeker"
       },
       "kind": "장면",
-      "text": "통장 잔고와 알바 수입을 번갈아 들여다보며 이 준비를 언제까지 할 수 있을지 계산하게 되기 쉬워요. 생활비로 버틸 수 있는 개월 수를 먼저 적고, 그 안에서 구직 기간을 정하면 마음이 덜 쫓겨요.",
+      "text": "통장 잔고와 알바 수입을 번갈아 들여다보며, 구직 준비를 언제까지 이어 갈 수 있을지 셈하는 시간이 늘어요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:job_seeker.1.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:job_seeker",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "job_seeker"
+      },
+      "kind": "쓰는 법",
+      "text": "생활비로 버틸 수 있는 개월 수를 먼저 적고, 그 안에서 구직 기간을 정하세요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
@@ -315,7 +535,27 @@
         "job": "job_seeker"
       },
       "kind": "장면",
-      "text": "채용 공고의 연봉과 복지 칸부터 보게 되고, 조건을 현실적으로 따지는 눈이 밝아지기 쉬워요. 첫 월급 숫자와 함께 2~3년 뒤 이력서에 쓸 한 줄이 무엇일지도 견줘 보면 좋아요.",
+      "text": "채용 공고를 열면 월급과 복지 칸부터 보이고, 안정된 조건을 따지는 눈이 밝아져요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:job_seeker.2.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:job_seeker",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "job_seeker"
+      },
+      "kind": "쓰는 법",
+      "text": "공고의 첫 월급 숫자 옆에 2~3년 뒤 이력서에 쓸 한 줄이 무엇일지도 함께 적어 보세요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
@@ -415,7 +655,27 @@
         "job": "student"
       },
       "kind": "장면",
-      "text": "같은 반이나 같은 과 친구의 성적표, 진도표를 보면 나도 모르게 내 점수와 견주게 되기 쉬워요. 지난주의 나와 비교하는 작은 표 하나를 책상 앞에 붙여 두면 마음이 덜 흔들려요.",
+      "text": "같은 반이나 같은 과 친구의 성적표, 진도표를 보면 나도 모르게 내 점수와 견주게 돼요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:student.1.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:student",
+      "period": "세운·월운",
+      "domain": "study",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "쓰는 법",
+      "text": "친구 대신 지난주의 나와 비교하는 작은 공부 표 하나를 책상 앞에 붙여 두세요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -435,7 +695,27 @@
         "job": "student"
       },
       "kind": "장면",
-      "text": "모르는 문제를 끝까지 혼자 붙들고 있다가 밤을 넘기는 날이 늘기 쉬워요. 한 문제에 30분이 넘으면 스터디 친구나 조교에게 묻는다는 내 규칙을 정해 두면 공부 흐름이 덜 끊겨요.",
+      "text": "모르는 과제 문제를 끝까지 혼자 붙들고 있다가 밤을 넘기는 날이 잦아져요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:student.2.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:student",
+      "period": "세운·월운",
+      "domain": "study",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "쓰는 법",
+      "text": "공부하다 한 문제에 30분이 넘으면 스터디 친구나 조교에게 묻는다는 내 기준을 정해요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -455,7 +735,27 @@
         "job": "student"
       },
       "kind": "장면",
-      "text": "조별 발표, 동아리 공연, 과제 영상처럼 나를 보여 줄 일이 몰려서 재미가 붙기 쉬운 학기예요. 시험 기간 공부 시간을 달력에 먼저 박아 두고 남는 시간에 쓰면 둘 다 챙길 수 있어요.",
+      "text": "조별 발표, 동아리 공연, 과제 영상처럼 나를 보여 줄 일이 몰리면서 학교생활에 재미가 붙어요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:student.1.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:student",
+      "period": "세운·월운",
+      "domain": "study",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "쓰는 법",
+      "text": "시험 기간 공부 시간을 달력에 먼저 박아 두고, 발표 준비는 남는 시간에 넣으세요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -475,7 +775,27 @@
         "job": "student"
       },
       "kind": "장면",
-      "text": "시험 범위를 통째로 외우기보다 나만의 풀이법을 만들어 보고 싶어질 때가 있어요. 그 풀이가 채점 기준에 맞는지 기출 두세 개로 먼저 맞춰 보면 좋아요.",
+      "text": "시험 범위를 통째로 외우기보다 나만의 풀이법을 만들어 보고 싶은 쪽으로 마음이 기울어요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:student.2.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:student",
+      "period": "세운·월운",
+      "domain": "study",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "쓰는 법",
+      "text": "나만의 풀이법을 만들었다면 채점 기준에 맞는지 시험 기출 두세 개로 먼저 맞춰 보세요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -495,7 +815,27 @@
         "job": "student"
       },
       "kind": "장면",
-      "text": "알바를 하나 더 할지, 용돈을 어떻게 나눠 쓸지 계산하는 시간이 부쩍 길어지기 쉬워요. 주당 알바 시간에 상한선을 그어 두고 한 달 예산표를 써 보면 학기 중에도 균형이 잡혀요.",
+      "text": "학기 중에 알바를 하나 더 할지, 용돈과 생활비를 어떻게 나눠 쓸지 계산하는 시간이 부쩍 길어져요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:student.1.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:student",
+      "period": "세운·월운",
+      "domain": "study",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "쓰는 법",
+      "text": "주당 알바 시간에 상한선을 긋고, 학기 단위 예산표를 한 장 만들어 쓰세요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
@@ -515,7 +855,27 @@
         "job": "student"
       },
       "kind": "장면",
-      "text": "공모전, 대외활동, 연합 동아리처럼 캠퍼스 밖으로 활동 반경이 넓어지기 쉬운 흐름이에요. 끝나고 포트폴리오에 남는 결과물이 있는 것만 골라 담으면 바쁘기만 한 학기가 되지 않아요.",
+      "text": "공모전, 대외활동, 연합 동아리처럼 캠퍼스 밖으로 활동 반경이 넓어지는 흐름이에요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:student.2.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:student",
+      "period": "세운·월운",
+      "domain": "study",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "쓰는 법",
+      "text": "대외활동은 끝난 뒤 포트폴리오에 남는 결과물이 있는 것만 골라 학기 일정에 담으세요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
@@ -615,7 +975,27 @@
         "job": "business"
       },
       "kind": "장면",
-      "text": "같은 골목에 비슷한 가게가 새로 문을 열거나 경쟁 업체의 할인 소식이 자주 들려오기 쉬운 해예요. 가격을 따라 내리기보다 단골이 우리 집을 찾는 이유 하나를 지키는 쪽이 오래가요.",
+      "text": "같은 골목의 새 가게나 경쟁 업체의 할인 소식처럼, 가게 밖 경쟁이 자꾸 눈에 들어와요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:business.1.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:business",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "쓰는 법",
+      "text": "경쟁 가게를 따라 가격을 내리기보다, 단골이 우리 집을 찾는 이유 하나를 적어 지키세요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -635,7 +1015,27 @@
         "job": "business"
       },
       "kind": "장면",
-      "text": "함께 해 보자는 동업이나 공동 판매 제안이 들어오기 쉬운 흐름이에요. 역할과 수익을 어떻게 나눠 가질지는 악수보다 먼저 글로 적어 두면 사이도 사업도 지킬 수 있어요.",
+      "text": "동업이나 공동 판매처럼 함께 해 보자는 이야기가 오가고, 사업에서 내 몫을 나누는 문제가 테이블에 올라요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:business.2.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:business",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "쓰는 법",
+      "text": "사업을 함께 하자는 이야기가 나오면, 역할과 수익을 어떻게 나눠 가질지 악수보다 먼저 글로 적으세요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -655,7 +1055,27 @@
         "job": "business"
       },
       "kind": "장면",
-      "text": "신메뉴, 새 서비스, SNS 홍보 문구 같은 아이디어가 하루에도 몇 개씩 떠오르기 쉬운 때예요. 한 주에 하나씩 작게 내 보고 손님 반응을 숫자로 적어 고르면 힘이 덜 새요.",
+      "text": "가게 신메뉴, 새 서비스, SNS 홍보 문구 같은 아이디어가 하루에도 몇 개씩 떠오르는 때예요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:business.1.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:business",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "쓰는 법",
+      "text": "아이디어는 한 주에 하나씩 작게 내 보고, 손님 반응을 숫자로 적어 남길 것을 고르세요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -675,7 +1095,27 @@
         "job": "business"
       },
       "kind": "장면",
-      "text": "주문 방식이나 영업시간, 매장 동선처럼 운영의 틀을 통째로 바꾸고 싶어지는 달이 있어요. 단골이 아끼던 것 두세 가지는 그대로 두고 나머지에서 손볼 것을 고르면 좋아요.",
+      "text": "주문 방식이나 영업시간, 매장 동선처럼 운영의 틀을 통째로 바꾸고 싶은 마음이 커져요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:business.2.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:business",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "쓰는 법",
+      "text": "운영을 바꿀 땐 단골이 아끼던 것 두세 가지는 그대로 두고, 나머지에서 고칠 것을 찾으세요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -695,7 +1135,27 @@
         "job": "business"
       },
       "kind": "장면",
-      "text": "거래처 몇 곳이 새로 붙고 배달·온라인 주문까지 늘면서 매출 숫자가 커 보이기 쉬운 해예요. 매달 말에 남는 돈과 통장에 실제로 도는 현금을 따로 적어 보면 진짜 흐름이 보여요.",
+      "text": "새 거래처나 배달·온라인 주문처럼 매출이 들고 나는 길이 늘어, 숫자가 커 보이는 시기예요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:business.1.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:business",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "쓰는 법",
+      "text": "매달 말에 남는 돈과 통장에 실제로 도는 현금을 따로 적어, 매출 숫자와 나란히 비교해요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
@@ -715,7 +1175,27 @@
         "job": "business"
       },
       "kind": "장면",
-      "text": "두 번째 매장이나 새 장비처럼 판을 벌이고 싶은 욕심이 커지기 쉬운 흐름이에요. 손님이 뜸한 달이 이어져도 고정비를 낼 여유 자금이 남는지부터 셈해 보면 좋아요.",
+      "text": "두 번째 매장이나 새 장비처럼 판을 벌이고 싶은 욕심이 커지는 흐름이에요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:business.2.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:business",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "쓰는 법",
+      "text": "판을 벌이기 전에, 손님이 뜸한 달이 이어져도 고정비를 낼 자금이 남는지부터 셈해 보세요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
@@ -815,7 +1295,27 @@
         "job": "freelancer"
       },
       "kind": "장면",
-      "text": "같은 분야 프리랜서 모임에서 오가는 단가 이야기를 듣고 내 견적과 나란히 비교해 보게 되기 쉬워요. 숫자를 맞추기 전에 내 작업만의 다른 점을 한 줄로 적어 두면 협상할 때 덜 밀려요.",
+      "text": "같은 분야 프리랜서 모임에서 단가 이야기가 오가면, 내 견적을 나란히 놓고 비교하게 돼요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:freelancer.1.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:freelancer",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "freelancer"
+      },
+      "kind": "쓰는 법",
+      "text": "단가를 남과 견주어 맞추기 전에, 내 작업만의 다른 점을 한 줄로 적어 협상 자리에 들고 가세요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -835,7 +1335,27 @@
         "job": "freelancer"
       },
       "kind": "장면",
-      "text": "남의 하청보다 내 이름을 걸고 직접 일을 따고 싶은 마음이 커지는 때예요. 협업 제안이 오면 결과물에 누구 이름이 어떻게 올라가는지부터 계약 전에 확인해 두면 좋아요.",
+      "text": "남의 하청보다 내 이름을 걸고 직접 일감을 따고 싶은 마음이 강해져요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:freelancer.2.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:freelancer",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "freelancer"
+      },
+      "kind": "쓰는 법",
+      "text": "협업 제안이 오면 결과물에 내 이름이 어떻게 올라가는지 계약 전에 글로 확인하세요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -855,7 +1375,27 @@
         "job": "freelancer"
       },
       "kind": "장면",
-      "text": "새 작업물이나 개인 콘텐츠를 만드는 손이 빨라지고 올리고 싶은 게 쌓이기 쉬운 때예요. 포트폴리오에 넣을 것과 즐거움으로만 하는 것을 요일로 갈라 두면 둘 다 오래가요.",
+      "text": "새 작업물이나 개인 콘텐츠를 만드는 손이 빨라지고, 세상에 내놓고 싶은 게 쌓여요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:freelancer.1.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:freelancer",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "freelancer"
+      },
+      "kind": "쓰는 법",
+      "text": "포트폴리오에 넣을 작업과 즐기려고 하는 작업을 요일로 갈라 두면 좋아요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -875,7 +1415,27 @@
         "job": "freelancer"
       },
       "kind": "장면",
-      "text": "작업 방식이나 서비스 구성, 견적표의 틀을 새 판으로 짜고 싶어지는 달이 있어요. 오래 함께한 클라이언트에게 바뀌는 점을 먼저 알리고 반응을 본 뒤 넓히면 좋아요.",
+      "text": "작업 방식이나 서비스 구성, 견적표의 틀을 새 판으로 짜고 싶어지는 시기예요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:freelancer.2.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:freelancer",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "freelancer"
+      },
+      "kind": "쓰는 법",
+      "text": "작업 방식을 바꿀 땐 오래 함께한 클라이언트에게 먼저 알리고, 반응을 본 뒤 넓히세요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -895,7 +1455,27 @@
         "job": "freelancer"
       },
       "kind": "장면",
-      "text": "의뢰 메일이 연달아 오고 새 클라이언트와 일할 기회가 늘기 쉬운 해예요. 다 받기 전에 수정과 소통에 드는 시간까지 넣어 실제 시급을 셈해 보고 고르면 좋아요.",
+      "text": "의뢰 문의나 새 클라이언트와 일할 기회가 여기저기서 보이는 흐름이에요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:freelancer.1.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:freelancer",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "freelancer"
+      },
+      "kind": "쓰는 법",
+      "text": "외주 의뢰를 다 받기 전에 수정과 소통 시간까지 넣어 실제 시급을 셈하고 고르세요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
@@ -915,7 +1495,27 @@
         "job": "freelancer"
       },
       "kind": "장면",
-      "text": "외주 정산이 한 달에 몰려 들어오고 다음 달은 조용한 식으로 수입의 높낮이가 커지기 쉬운 흐름이에요. 많이 들어온 달에 석 달 치 생활비를 다른 통장으로 먼저 옮겨 두면 마음이 편해요.",
+      "text": "외주 정산이 어떤 달엔 몰려 들어오고 어떤 달은 조용해서, 수입의 높낮이가 커져요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:freelancer.2.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:freelancer",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "freelancer"
+      },
+      "kind": "쓰는 법",
+      "text": "외주 정산이 많이 들어온 달엔 석 달 치 생활비를 다른 통장으로 먼저 옮겨 두세요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
@@ -1015,7 +1615,27 @@
         "job": "other"
       },
       "kind": "장면",
-      "text": "SNS에서 또래의 이직이나 창업 소식을 연달아 보면 지금 내 하루가 멈춰 있는 것처럼 느껴지기 쉬워요. 이 시간을 왜, 언제까지 보내는지 내 말로 두세 줄 적어 두면 비교에 덜 휘둘려요.",
+      "text": "SNS에서 또래의 이직이나 창업 소식을 연달아 보면, 지금 내 하루만 멈춰 있는 것처럼 느껴져요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:other.1.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:other",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "other"
+      },
+      "kind": "쓰는 법",
+      "text": "남과 비교하는 마음이 들면, 지금 이 시간을 왜 언제까지 보내는지 내 말로 두세 줄 적어 봐요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -1035,7 +1655,27 @@
         "job": "other"
       },
       "kind": "장면",
-      "text": "혼자서라도 뭔가 새로 시작해 보고 싶은 힘이 조금씩 붙는 흐름이에요. 동네 친구와 주 두 번 아침 산책처럼 누군가와 묶인 작은 일정을 하나 만들어 두면 그 힘이 오래가요.",
+      "text": "혼자서라도 뭔가 새로 시작해 보고 싶은 힘이 하루하루 조금씩 붙어요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:other.2.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:other",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "other"
+      },
+      "kind": "쓰는 법",
+      "text": "동네 친구와 주 두 번 아침 산책처럼, 혼자 하던 일에 누군가와 묶인 작은 일정을 하나 더하세요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -1055,7 +1695,27 @@
         "job": "other"
       },
       "kind": "장면",
-      "text": "글쓰기, 뜨개, 요리 기록처럼 손으로 무언가를 만들고 보여 주고 싶은 마음이 커지기 쉬운 때예요. 이 시기에 끝까지 완성해 볼 작업 하나를 정해 두면 하루에 작은 중심이 생겨요.",
+      "text": "글쓰기, 뜨개, 요리 기록처럼 손으로 무언가를 만들고 보여 주고 싶은 마음이 일상에 번져요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:other.1.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:other",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "other"
+      },
+      "kind": "쓰는 법",
+      "text": "끝까지 만들어 볼 작품 하나를 정하고, 하루 일과 속에 그 시간을 먼저 넣어요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -1075,7 +1735,27 @@
         "job": "other"
       },
       "kind": "장면",
-      "text": "늘 해 오던 생활 방식이나 집 안 동선을 새로 바꿔 보고 싶어지는 달이 있어요. 아침 루틴 하나만 다르게 해 보는 식으로 작게 시작하면 몸도 마음도 따라오기 쉬워요.",
+      "text": "늘 해 오던 생활 방식이나 집 안 동선을 새로 바꿔 보고 싶어지는 때예요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:other.2.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:other",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "other"
+      },
+      "kind": "쓰는 법",
+      "text": "생활을 바꾸고 싶다면 아침 루틴 하나만 다르게 해 보는 데서 시작해요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -1095,7 +1775,27 @@
         "job": "other"
       },
       "kind": "장면",
-      "text": "생활비 통장 잔고를 자주 열어 보며 다음 수입을 어디서 만들지 생각하게 되기 쉬워요. 지금 생활을 몇 달 이어 갈 수 있는지 한 번 셈해 두면 막연한 불안이 줄어요.",
+      "text": "생활비 통장 잔고를 자주 열어 보며, 다음 수입을 어디서 만들지 궁리하는 시간이 많아져요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:other.1.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:other",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "other"
+      },
+      "kind": "쓰는 법",
+      "text": "지금 생활비로 몇 달을 이어 갈 수 있는지 한 번 셈해서 종이 한 장에 적으세요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
@@ -1115,7 +1815,27 @@
         "job": "other"
       },
       "kind": "장면",
-      "text": "동네 단기 일자리나 재택으로 하는 작은 일거리가 눈에 자주 들어오기 쉬운 흐름이에요. 지금 이 시기를 보내는 이유를 해치지 않을 만큼인지, 주당 시간으로 먼저 재 보면 좋아요.",
+      "text": "동네 단기 일자리나 집에서 하는 작은 일거리가 자주 눈에 들어와요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:other.2.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:other",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "other"
+      },
+      "kind": "쓰는 법",
+      "text": "단기 일거리는 지금의 생활 리듬을 해치지 않을 만큼인지 주당 시간으로 먼저 재 보세요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
@@ -1215,7 +1935,27 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "친구 모임이 잦아지면서 편하게 어울리던 또래 중 한 명이 문득 다르게 보이기 쉬운 해예요. 그 사람과 있을 때 편안한 건지 설레는 건지 마음속으로 한 번 나눠 보면 좋아요.",
+      "text": "친구 모임이 잦아지면서, 편하게 어울리던 또래를 다른 눈으로 보게 되는 흐름이에요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@love:single.1.use",
+      "lens": "명리·기간",
+      "key": "PEER@love:single",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "또래 친구가 다르게 보인다면, 함께 있을 때 편안한 건지 설레는 건지 마음속으로 한 번 나눠 보세요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -1235,7 +1975,27 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "혼자 보내는 주말이 편하고, 먼저 연락하면 지는 것 같은 자존심이 고개를 들기 쉬운 흐름이에요. 궁금한 사람이 있다면 가벼운 안부 한 줄을 먼저 보내는 걸 승부로 여기지 않아도 돼요.",
+      "text": "혼자 보내는 주말이 편하고, 먼저 연락하면 지는 것 같은 자존심이 고개를 들어요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@love:single.2.use",
+      "lens": "명리·기간",
+      "key": "PEER@love:single",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "궁금한 사람이 있다면 먼저 보내는 안부 한 줄을 승부로 여기지 말고 가볍게 연락해요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -1255,7 +2015,27 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "말솜씨와 표정이 살아나서 첫 만남 자리에서도 대화를 이끄는 쪽이 되기 쉬운 때예요. 이야기가 잘 풀린다 싶을 때 질문 하나를 건네 그 사람이 말할 틈을 만들면 인상이 더 오래 남아요.",
+      "text": "말솜씨와 표정이 살아나서, 첫 만남 자리에서도 대화를 이끄는 쪽에 서요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@love:single.1.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@love:single",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "첫 만남에서 이야기가 잘 풀린다 싶으면 질문 하나를 건네 상대가 말할 틈을 만들어 주세요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -1275,7 +2055,27 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "지인 소개, 취미 모임, 만남 앱 가운데 안 해 본 새 방식을 시도해 보고 싶어지기 쉬운 해예요. 여러 통로를 한꺼번에 열기보다 가장 덜 지치는 하나를 골라 석 달쯤 써 보면 나와 맞는지 보여요.",
+      "text": "지인 소개, 취미 모임, 만남 앱 가운데 안 해 본 새 방식에 손이 가요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@love:single.2.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@love:single",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "만남의 새 방식은 여러 통로를 한꺼번에 열지 말고, 가장 덜 지치는 하나를 골라 석 달쯤 이어 가세요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -1295,7 +2095,27 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "새 동호회나 출장, 여행처럼 움직이는 반경이 넓어지면서 새로운 사람을 만날 기회가 늘기 쉬운 해예요. 몇 명을 만났는지보다 다시 보고 싶은 얼굴이 하나라도 있었는지로 재 보면 좋아요.",
+      "text": "새 동호회나 출장, 여행처럼 움직이는 반경이 넓어지면서 새로운 사람과 마주칠 기회가 늘어요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@love:single.1.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@love:single",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "새로운 사람을 만난 활동은 몇 명을 봤는지보다 다시 보고 싶은 얼굴이 있었는지로 따져 봐요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
@@ -1315,7 +2135,27 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "마음보다 조건을 먼저 따져 보게 되고, 직업이나 사는 곳, 생활비 감각 같은 현실이 눈에 들어오기 쉬운 흐름이에요. 놓칠 수 없는 것과 함께 맞춰 갈 수 있는 것을 미리 갈라 두면 소개 자리에서 덜 헤매요.",
+      "text": "새 사람을 볼 때 마음보다 조건이 먼저 보이고, 직업이나 사는 곳, 생활비 감각 같은 현실이 눈에 들어와요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@love:single.2.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@love:single",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "소개 자리에 나가기 전에 생활비 감각처럼 놓칠 수 없는 조건과 맞춰 갈 수 있는 조건을 갈라 적어 두세요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
@@ -1415,7 +2255,27 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "메뉴 고르기부터 연락 방식까지 서로 내 방식이 맞다며 한발도 물러서지 않는 날이 생기기 쉬운 해예요. 그럴 땐 번갈아 정하는 순번처럼 가볍고 공평한 장치 하나를 둘이 만들어 두면 다툼이 짧아져요.",
+      "text": "메뉴 고르기부터 연락 방식까지, 둘 다 내 방식이 맞다며 한발도 물러서지 않는 날이 생겨요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@love:dating.1.use",
+      "lens": "명리·기간",
+      "key": "PEER@love:dating",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "번갈아 정하는 순번처럼 가볍고 공평한 장치 하나를 둘이 함께 만들어, 내 방식 다툼을 줄이세요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -1435,7 +2295,7 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "각자 친구 약속과 일이 늘어 둘 다 내 속도대로 바빠지기 쉬운 흐름이에요. 데이트 횟수가 줄어도 휴대폰을 내려놓고 온전히 이야기하는 저녁이 있는지로 재 보면 좋아요.",
+      "text": "각자 친구 약속과 일이 늘어, 둘 다 내 속도대로 바빠지는 시기예요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -1455,7 +2315,27 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "마음에 담아 두던 말이 쉽게 밖으로 나오고, 연인에게 하고 싶은 이야기가 많아지기 쉬운 때예요. 서운한 일이 생기면 잘못을 짚기보다 다음에 해 줬으면 하는 장면 하나를 그려서 전해 보면 좋아요.",
+      "text": "마음에 담아 두던 말이 쉽게 밖으로 나오고, 연인에게 하고 싶은 이야기가 많아지는 때예요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@love:dating.1.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@love:dating",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "연인에게 서운한 일이 생기면 잘못을 짚기보다 다음에 해 줬으면 하는 장면 하나를 말로 그려 전하세요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -1475,7 +2355,27 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "늘 가던 동네, 늘 먹던 메뉴 대신 데이트 방식을 새롭게 바꿔 보고 싶어지는 달이 있어요. 각자 해 보고 싶은 데이트를 세 개씩 적어 와 겹치는 것부터 해 보면 바꾸는 재미가 생겨요.",
+      "text": "늘 가던 동네, 늘 먹던 메뉴 대신 데이트 방식을 새롭게 바꿔 보고 싶어져요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@love:dating.2.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@love:dating",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "각자 해 보고 싶은 데이트를 세 개씩 적어 와서, 둘이 겹치는 것부터 새 방식으로 해 봐요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -1495,7 +2395,27 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "커플 통장을 만들지, 그때그때 계산할지처럼 둘이 쓰는 돈의 방식이 화제에 오르기 쉬운 때예요. 누가 더 내는지보다 각자 수입에 맞는 편한 비율을 정해 두면 마음이 가벼워져요.",
+      "text": "커플 통장을 만들지, 그때그때 계산할지처럼 둘이 쓰는 돈의 방식이 화제에 올라요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@love:dating.1.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@love:dating",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "데이트 비용은 누가 더 내는지보다 각자 수입에 맞는 편한 비율을 둘이 정해 두는 게 좋아요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
@@ -1515,7 +2435,7 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "주말 나들이, 공연, 여행 계획처럼 연인과 같이 움직이는 일정이 많아지기 쉬운 흐름이에요. 달력이 꽉 차도 각자 혼자 쉬는 날이 남아 있는지 한 번씩 확인해 보면 좋아요.",
+      "text": "주말 나들이, 공연, 여행 계획처럼 연인과 같이 움직이는 일정이 많아져요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
@@ -1615,7 +2535,27 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "장보기 목록부터 생활비 관리까지 서로 내 방식대로 하겠다며 주도권을 쥐려는 순간이 생기기 쉬운 해예요. 각자 더 잘하고 덜 지치는 일을 기준으로 살림 역할을 다시 나눠 보면 좋아요.",
+      "text": "장보기부터 생활비 관리까지 살림 곳곳에서, 서로 내 방식대로 하겠다며 주도권을 쥐려는 순간이 생겨요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@love:married.1.use",
+      "lens": "명리·기간",
+      "key": "PEER@love:married",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "살림 역할은 각자 더 잘하고 덜 지치는 일을 기준으로 다시 나눠 보세요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -1635,7 +2575,27 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "배우자와 각자 내 이름을 건 일이나 모임이 늘어 저녁을 따로 먹는 날이 잦아지기 쉬운 흐름이에요. 주말에 다음 주 일정을 서로 공유하는 오 분을 정해 두면 엇갈림이 줄어요.",
+      "text": "배우자와 각자 내 이름을 건 일이나 모임이 늘어, 저녁을 따로 먹는 날이 잦아져요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@love:married.2.use",
+      "lens": "명리·기간",
+      "key": "PEER@love:married",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "주말마다 배우자와 다음 주 일정을 서로 나누는 오 분을 정해 두세요.",
       "source": [
         "foundation:ten_god:bijian",
         "foundation:ten_god:jie_cai",
@@ -1655,7 +2615,27 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "가구 배치나 주말 보내는 법처럼 함께 사는 방식을 바꿔 보자는 말이 자주 나오기 쉬운 때예요. 제안하기 전에 지금 방식에서 좋았던 점을 먼저 짚어 주면 배우자도 마음을 열기 쉬워요.",
+      "text": "가구 배치나 주말 보내는 법처럼, 함께 사는 방식을 바꿔 보자는 말이 자주 나와요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@love:married.1.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@love:married",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "생활을 바꾸자고 제안하기 전에, 지금 방식에서 좋았던 점을 배우자에게 먼저 말로 짚어 주세요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -1675,7 +2655,27 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "그동안 쌓아 둔 말이 설거지 같은 사소한 계기로 한꺼번에 터져 나오기 쉬운 해예요. 서운함은 그날 안에 한두 문장으로 풀고, 몇 달 전 일까지 끌어오지 않는 걸 부부의 규칙으로 삼으면 좋아요.",
+      "text": "집에서 그동안 쌓아 둔 말이 설거지 같은 사소한 계기로 한꺼번에 터져 나와요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@love:married.2.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@love:married",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "서운함은 그날 안에 한두 문장으로 풀고, 지난 일까지 끌어오지 않는 걸 부부의 규칙으로 삼으세요.",
       "source": [
         "foundation:ten_god:shi_shen",
         "foundation:ten_god:shang_guan",
@@ -1695,7 +2695,27 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "이사, 가전 교체, 저축 목표처럼 집안 돈과 큰 결정을 두고 마주 앉는 일이 늘기 쉬운 해예요. 공동으로 쓰는 돈과 서로 묻지 않고 쓰는 돈의 선을 한 번 그어 두면 작은 지출로 부딪힐 일이 줄어요.",
+      "text": "이사, 가전 교체, 저축 목표처럼 집안 돈을 두고 마주 앉아 의논하는 일이 늘어요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@love:married.1.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@love:married",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "집안 돈은 공동으로 쓰는 돈과 서로 묻지 않고 쓰는 돈의 선을 한 번 그어 관리하세요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
@@ -1715,7 +2735,7 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "둘 다 바깥 활동과 수입이 늘면서 집이 잠만 자는 곳처럼 느껴지기 쉬운 흐름이에요. 한 주에 하루는 휴대폰을 덮고 같이 밥 먹는 저녁을 먼저 정해 두면 좋아요.",
+      "text": "둘 다 바깥 활동과 수입 쪽으로 힘이 쏠려, 집이 잠만 자는 곳처럼 느껴져요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "foundation:ten_god:zheng_cai",
