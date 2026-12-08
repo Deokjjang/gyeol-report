@@ -1,0 +1,215 @@
+import "server-only";
+/**
+ * 사실 대조(MAT-3 3 · SELECT-01 §5) — 서버 · 시험 전용. 신년운 글 칸 전부를 계산 값(fortune.ts · 영역 기준선 · 타로 배정)과 문장 단위로 대조한다.
+ * 원칙: 「오류 없이 계산된 값을 근거로 제시하고 재미있게 풀어 준다」(MATERIALS-03 §0). MAT-2a · MAT-2a.1에서 손으로 찾은 칸 글 어긋남(23건)이 다시 생기지 않게 막는 기계 검사다.
+ *
+ * 문장의 자리(scope): months.cards.mK.* = 그 달, areas.<영역>.* = 그 영역(올해), glance.lucks.<운> = 그 운(올해), fate.* = 운명 카드, 나머지 = 올해.
+ * 규칙
+ *  1 순위 — 「가장 센 · 가장 큰 · 1위 · 가장 자주」가 운 · 영역 이름과 같은 문장에 있으면 그 운 · 영역이 그 자리에서 1위(비김 포함)여야 한다.
+ *  2 세기 — 세기 낱말(조용 · 은은 · 보통 · 뚜렷)이나 점(●○)이 운 · 영역 이름과 같은 문장에 있으면 계산 값과 같아야 한다(가장 가까운 앞 이름 → 칸의 이름 → 가장 가까운 뒤 이름에 붙인다).
+ *  3 달 목록 — 「좋은 달 · 쉬어 갈 달 · 가장 밝은 · 가장 진한 · 움직임이 큰 · 가장 좋은 · 가장 많이 모이는」과 같은 마디의 「N월」은 그 목록(가장 좋은 달 · 쉬어 갈 달 · 영역의 좋은 달)에 있어야 한다.
+ *     올해 · 영역 자리에서 「가장」으로 달을 말하면 비긴 달을 모두 말해야 한다(MAT-2a.1 「비기면 모두」). 「N월부터 M월까지 내리 진한」은 그 달들이 모두 조용이 아니어야 한다.
+ *  4 운 있음 — 운 이름은 그 마디 · 문장의 달(없으면 칸의 달)에 실제로 있는 운이어야 한다. 영역 칸에서 달이 없으면 그 영역에 닿은 올해 신호의 운, 나머지는 올해 운.
+ *  5 운명 카드 — 운명 카드 칸 글의 카드 이름(한국어 · 영어 · 로마 숫자) · 방향은 배정과 같아야 한다. 첫 줄에는 뽑힌 카드 이름이 있어야 한다.
+ *  낱말 — 「조용」은 세기 낱말로만(조용히 · 조용한 · 조용해 0, SELECT §4), 옛 세기 낱말(약 · 중 · 강 + 점) 0.
+ * 일부러 보지 않는 것(MAT-3 보고 §4): 운을 다 말하지 않은 문장(빠진 운) · 맨 「합 · 충 · 형」 낱말과 그 횟수(엔진 관계 수는 factsCheck가 본다) · 측정 % 값.
+ */
+import { AREAS, LUCKS, TEN_GOD_LUCK, areaLevelOf, type AreaId, type Fortune, type FortuneUnit, type LuckId } from "./fortune";
+import { TAROT, type TarotDraw } from "./tarot";
+import type { TenGod } from "../../saju/types";
+
+export type ClaimRule = "1 순위" | "2 세기" | "3 달 목록" | "4 운 있음" | "5 운명 카드" | "낱말";
+export type ClaimProblem = { readonly rule: ClaimRule; readonly path: string; readonly sentence: string; readonly why: string };
+export type ClaimsInput = { readonly fortune: Fortune; readonly tarot: TarotDraw };
+
+const LEVEL_WORD: Readonly<Record<string, number>> = { 조용: 0, 은은: 1, 보통: 2, 뚜렷: 3 };
+const LEVEL_NAME = ["조용", "은은", "보통", "뚜렷"] as const;
+/** 영역 이름(본이름 · 칸 · 영역 꼴). 「돈 · 변화 · 컨디션 · 사람 · 사랑 · 일」은 흔한 낱말이라 「칸 · 영역」이 붙을 때만 영역으로 본다. */
+const AREA_ALIASES: readonly { readonly id: AreaId; readonly re: RegExp }[] = [
+  { id: "work", re: /일·학업|(?<![가-힣])일 (?:칸|영역)/g },
+  { id: "money", re: /(?<![가-힣])돈 (?:칸|영역)/g },
+  { id: "love", re: /사랑·인연|(?<![가-힣])사랑 (?:칸|영역)/g },
+  { id: "people", re: /사람·관계|(?<![가-힣])사람 (?:칸|영역)/g },
+  { id: "condition", re: /컨디션 (?:칸|영역)/g },
+  { id: "change", re: /(?<![가-힣])변화 (?:칸|영역)/g },
+];
+/** 운 이름 — 긴 이름부터(「이동운」이 「변화·이동운」 안에서 잡히지 않게). */
+const LUCK_NAMES = [...LUCKS].sort((a, b) => b.name.length - a.name.length);
+
+type Ent = { readonly t: "luck"; readonly id: LuckId; readonly at: number } | { readonly t: "area"; readonly id: AreaId; readonly at: number };
+type Ctx = { readonly month?: string; readonly area?: AreaId; readonly luck?: LuckId; readonly fate: boolean };
+
+/** 「·」 앞뒤 빈칸을 없애 이름 꼴을 하나로(「인연 · 계약운」 = 「인연·계약운」), 굵게 표시는 뺀다. */
+export const normalizeClaimText = (s: string): string => s.replace(/\*\*/g, "").replace(/\s*·\s*/g, "·");
+const sentencesOf = (s: string): string[] => normalizeClaimText(s).split(/(?<=[.?!])\s+/).map(x => x.trim()).filter(Boolean);
+/** 마디: 쉼표로 가른다(「8월에 힘을 모으고, 9월에는 쉬어 가요」). */
+const clausesOf = (s: string): { readonly text: string; readonly from: number }[] => {
+  const out: { text: string; from: number }[] = [];
+  let from = 0;
+  for (const part of s.split(/,\s*/)) { const i = s.indexOf(part, from); out.push({ text: part, from: i }); from = i + part.length; }
+  return out;
+};
+
+function ctxOf(path: string): Ctx {
+  const m = /^months\.cards\.(m\d+)\./.exec(path);
+  if (m) return { month: m[1], fate: false };
+  const a = /^areas\.(work|money|love|people|condition|change)\./.exec(path);
+  if (a) return { area: a[1] as AreaId, fate: false };
+  const l = /^glance\.lucks\.([a-zA-Z]+)\./.exec(path);
+  if (l) return { luck: l[1] as LuckId, fate: false };
+  return { fate: path.startsWith("fate.") };
+}
+
+function entitiesOf(s: string): Ent[] {
+  const out: Ent[] = [], taken: [number, number][] = [];
+  for (const l of LUCK_NAMES) {
+    let i = s.indexOf(l.name);
+    while (i >= 0) {
+      if (!taken.some(([a, b]) => i >= a && i < b)) { out.push({ t: "luck", id: l.id, at: i }); taken.push([i, i + l.name.length]); }
+      i = s.indexOf(l.name, i + 1);
+    }
+  }
+  for (const a of AREA_ALIASES) for (const m of s.matchAll(a.re)) if (!taken.some(([x, y]) => m.index! >= x && m.index! < y)) out.push({ t: "area", id: a.id, at: m.index! });
+  return out.sort((x, y) => x.at - y.at);
+}
+
+export function checkClaims(texts: readonly { readonly path: string; readonly text: string }[], input: ClaimsInput): ClaimProblem[] {
+  const F = input.fortune, Y = F.yearUnit, out: ClaimProblem[] = [];
+  const unit = (k: string): FortuneUnit => F.months.find(m => m.key === k)!;
+  const labelOf = (k: string) => unit(k).label;
+  const area = (id: AreaId) => F.areas.find(a => a.id === id)!;
+  const areaName = (id: AreaId) => AREAS.find(a => a.id === id)!.name;
+  const luckName = (id: LuckId) => LUCKS.find(l => l.id === id)!.name;
+  /** 「N월」 · 「2028년 1월」 → 달 key(그해 달력 달 · 다음 해 1월). 없는 달이면 null. */
+  const monthsIn = (s: string): { key: string | null; at: number; raw: string }[] =>
+    [...s.matchAll(/(?:(\d{4})년\s*)?(\d{1,2})월(?![가-힣]*\d)/g)].map(m => {
+      const y = m[1] ? Number(m[1]) : F.year, n = Number(m[2]);
+      return { key: F.months.find(u => u.calYear === y && u.calMonth === n)?.key ?? null, at: m.index!, raw: m[0] };
+    });
+  /** 영역에 닿은 올해 신호의 운(식상생재는 그 십성의 운). */
+  const areaLucks = (id: AreaId): LuckId[] => [...new Set(Y.signals.filter(s => (s.areas[id] ?? 0) > 0).map(s => s.luck ?? (s.kind === "saeng" ? TEN_GOD_LUCK[s.ref.key as TenGod] : null)).filter((x): x is LuckId => !!x))];
+  const luckIn = (u: FortuneUnit | null, id: LuckId) => (u ? u.lucks : F.lucks).find(l => l.id === id);
+  const top = (ls: readonly { n: number }[]) => Math.max(0, ...ls.map(l => l.n));
+
+  for (const { path, text } of texts) {
+    const ctx = ctxOf(path);
+    const bad = (rule: ClaimRule, sentence: string, why: string) => out.push({ rule, path, sentence, why });
+    const sents = sentencesOf(text);
+    for (const S of sents) {
+      const ents = entitiesOf(S), sMonths = monthsIn(S);
+      const implicit: Ent | null = ctx.luck ? { t: "luck", id: ctx.luck, at: -1 } : ctx.area ? { t: "area", id: ctx.area, at: -1 } : null;
+      const nearest = (at: number, from: number, to: number, kinds: readonly Ent["t"][] = ["luck", "area"]): Ent | null => {
+        const inside = ents.filter(e => kinds.includes(e.t) && e.at >= from && e.at < to);
+        const before = inside.filter(e => e.at < at).pop();
+        if (before) return before;
+        if (implicit && kinds.includes(implicit.t)) return implicit;
+        return inside.find(e => e.at > at) ?? null;
+      };
+
+      // 낱말
+      for (const m of S.matchAll(/조용(히|하|한|해|했)/g)) if (!/^조용한 (?:영역|칸)/.test(S.slice(m.index!))) bad("낱말", S, `「${m[0]}」 — 「조용」은 세기 낱말로만 쓴다`);
+      for (const m of S.matchAll(/세기[는가]?\s*(약|중|강)(?![가-힣])|(?<![가-힣])(약|중|강)(?:하게|한)?\s*\([●○]/g)) bad("낱말", S, `옛 세기 낱말 「${m[0]}」(세기는 조용 · 은은 · 보통 · 뚜렷)`);
+
+      // 2 세기
+      const marks = [...S.matchAll(/[●○]{3}/g)].map(m => ({ at: m.index!, v: [...m[0]].filter(c => c === "●").length, raw: m[0] }))
+        .concat([...S.matchAll(/(조용|은은|보통|뚜렷)(?=\s*\(|이에요|예요|이라|해요|하게|한 |이고|으로|,|\.|$)/g)].filter(m => !/^조용한 (?:영역|칸)/.test(S.slice(m.index!))).map(m => ({ at: m.index!, v: LEVEL_WORD[m[1]], raw: m[1] })));
+      for (const mk of marks.filter((x, i, a) => !a.some((y, j) => j < i && Math.abs(y.at - x.at) <= 3 && y.v === x.v))) {
+        const e = nearest(mk.at, 0, S.length);
+        if (!e) continue;
+        // 세기가 붙는 달: 같은 마디에서 세기 표시 앞에 나온 달이 하나면 그 달, 아니면 칸의 달, 없으면 올해.
+        const cl = clausesOf(S).find(c => mk.at >= c.from && mk.at <= c.from + c.text.length)!;
+        const cm = monthsIn(cl.text).filter(x => x.key && cl.from + x.at < mk.at);
+        const mkey = cm.length === 1 ? cm[0].key! : ctx.month ?? null;
+        if (e.t === "luck") {
+          const l = luckIn(mkey ? unit(mkey) : null, e.id);
+          if (l && l.level !== mk.v) bad("2 세기", S, `${luckName(e.id)} ${mkey ? labelOf(mkey) : "올해"} ${LEVEL_NAME[l.level]} — 글은 「${mk.raw}」`);
+        } else {
+          const lv = mkey ? areaLevelOf(e.id, unit(mkey).areas[e.id]) : area(e.id).level;
+          if (lv !== mk.v) bad("2 세기", S, `${areaName(e.id)} ${mkey ? labelOf(mkey) : "올해"} ${LEVEL_NAME[lv]} — 글은 「${mk.raw}」`);
+        }
+      }
+
+      // 1 순위 · 3 달 목록
+      const resty = (t: string) => /부딪|충|압박|쉬어|쉼|쉬는/.test(t);
+      for (const cl of clausesOf(S)) {
+        const cMonths = monthsIn(cl.text).filter(x => x.key);
+        const end = cl.from + cl.text.length;
+        const monthsOrCtx = cMonths.length ? cMonths.map(x => x.key!) : ctx.month ? [ctx.month] : [];
+        const listCheck = (list: readonly string[], what: string, needAll: boolean) => {
+          for (const k of monthsOrCtx) if (!list.includes(k)) bad("3 달 목록", S, `${labelOf(k)}은 ${what}(${list.map(labelOf).join(" · ") || "없음"})에 없다`);
+          if (needAll && cMonths.length && !ctx.month && list.length > new Set(cMonths.map(x => x.key)).size && cMonths.every(x => list.includes(x.key!)))
+            bad("3 달 목록", S, `${what}은 비긴 ${list.length}달(${list.map(labelOf).join(" · ")}) — 글은 ${cMonths.map(x => x.raw).join(" · ")}만`);
+        };
+        for (const sm of cl.text.matchAll(/가장\s*|제일\s*|1위|으뜸/g)) {
+          const at = cl.from + sm.index!, rest = cl.text.slice(sm.index! + sm[0].length);
+          const cls = sm[0].startsWith("1위") || sm[0].startsWith("으뜸") ? "strength" : /^(세|센|강|크|큰|커|높|두드러)/.test(rest) ? "strength" : /^(밝|진하|진한|진해|짙)/.test(rest) ? "bright" : /^자주/.test(rest) ? "freq" : /^(좋|편안|든든)/.test(rest) ? "good" : /^많/.test(rest) ? "many" : null;
+          if (!cls) continue;
+          const tgt = cls === "bright" || cls === "freq" ? nearest(at, cl.from, end, ["area"]) ?? nearest(at, 0, S.length, ["area"])
+            : cls === "strength" ? nearest(at, cl.from, end) ?? nearest(at, 0, S.length)
+            : ents.find(e => e.t === "area" && e.at >= cl.from && e.at < end) ?? (ctx.area ? implicit : null);
+          if (monthsOrCtx.length && (cls !== "strength" || !tgt || tgt.t === "area")) {
+            // 달을 말하는 마디: 영역이면 그 영역의 좋은 달, 아니면 가장 좋은 달 · 쉬어 갈 달.
+            if (tgt?.t === "area") listCheck(area(tgt.id).bestMonths, `${areaName(tgt.id)}의 ${AREAS.find(a => a.id === tgt.id)!.best}`, true);
+            else if (resty(cl.text)) listCheck(F.rest, "쉬어 갈 달", true);
+            else if (cls === "good" || cls === "many") listCheck(F.best, "가장 좋은 달", true);
+            continue;
+          }
+          if (!tgt) continue;
+          const u = ctx.month && !cMonths.length ? unit(ctx.month) : cMonths.length === 1 ? unit(cMonths[0].key!) : null;
+          if (tgt.t === "luck") {
+            const ls = u ? u.lucks : F.lucks, me = ls.find(l => l.id === tgt.id);
+            if (me && me.n < top(ls)) bad("1 순위", S, `${luckName(tgt.id)} ${me.n}점 — ${u ? u.label : "올해"} 1위는 ${ls.filter(l => l.n === top(ls)).map(l => l.name).join(" · ")}(${top(ls)}점)`);
+          } else if (cls === "freq") {
+            const cnt = (id: AreaId) => F.months.filter(m => areaLevelOf(id, m.areas[id]) > 0).length, mx = Math.max(...AREAS.map(a => cnt(a.id)));
+            if (cnt(tgt.id) < mx) bad("1 순위", S, `${areaName(tgt.id)} 조용 아닌 달 ${cnt(tgt.id)} — 가장 잦은 영역은 ${AREAS.filter(a => cnt(a.id) === mx).map(a => a.name).join(" · ")}(${mx}달)`);
+          } else if (cls === "strength") {
+            const lv = (id: AreaId) => (u ? areaLevelOf(id, u.areas[id]) : area(id).level), mx = Math.max(...AREAS.map(a => lv(a.id)));
+            if (lv(tgt.id) < mx) bad("1 순위", S, `${areaName(tgt.id)} ${LEVEL_NAME[lv(tgt.id)]} — ${u ? u.label : "올해"} 가장 센 영역은 ${AREAS.filter(a => lv(a.id) === mx).map(a => a.name).join(" · ")}(${LEVEL_NAME[mx]})`);
+          }
+        }
+        // 「가장」 없이 달 목록을 말하는 마디
+        if (cMonths.length && !/가장|제일|1위|으뜸/.test(cl.text)) {
+          const areaHere = ents.find(e => e.t === "area" && e.at >= cl.from && e.at < end) ?? (ctx.area && /좋은 달|움직임이 큰/.test(cl.text) ? implicit : null);
+          if (/좋은 달|움직임이 큰 달/.test(cl.text) && areaHere?.t === "area") listCheck(area(areaHere.id).bestMonths, `${areaName(areaHere.id)}의 ${AREAS.find(a => a.id === areaHere.id)!.best}`, false);
+          else if (/쉬어 갈 달|쉬어 가|한 박자 쉬/.test(cl.text)) listCheck(F.rest, "쉬어 갈 달", false);
+          else if (/좋은 달|좋은 신호가[^,]*모이|힘을 모으/.test(cl.text)) listCheck(F.best, "가장 좋은 달", false);
+        }
+        // 「N월부터 M월까지 내리 진한 · 밝은」
+        const rg = /(\d{1,2})월부터\s*(\d{1,2})월까지[^,.]*?(내리|줄곧|계속)[^,.]*?(진|밝)/.exec(cl.text);
+        const ra = rg ? nearest(cl.from + rg.index, 0, S.length, ["area"]) : null;
+        if (rg && ra?.t === "area") for (let n = Number(rg[1]); n <= Number(rg[2]); n++) {
+          const u = F.months.find(m => m.calYear === F.year && m.calMonth === n);
+          if (u && areaLevelOf(ra.id, u.areas[ra.id]) === 0) bad("3 달 목록", S, `${areaName(ra.id)} ${u.label}은 조용 — 「${rg[1]}월부터 ${rg[2]}월까지 내리」가 아니다`);
+        }
+      }
+
+      // 4 운 있음
+      for (const e of ents.filter((x): x is Extract<Ent, { t: "luck" }> => x.t === "luck")) {
+        const cl = clausesOf(S).find(c => e.at >= c.from && e.at < c.from + c.text.length)!;
+        const cm = monthsIn(cl.text).filter(x => x.key), sm = sMonths.filter(x => x.key);
+        const ks = cm.length ? cm.map(x => x.key!) : sm.length ? sm.map(x => x.key!) : ctx.month ? [ctx.month] : [];
+        if (ks.length) { for (const k of ks) if (!luckIn(unit(k), e.id)) bad("4 운 있음", S, `${luckName(e.id)}은 ${labelOf(k)}에 없다(그달 운: ${unit(k).lucks.map(l => l.name).join(" · ")})`); }
+        else if (ctx.area) { if (!areaLucks(ctx.area).includes(e.id)) bad("4 운 있음", S, `${luckName(e.id)}은 올해 ${areaName(ctx.area)}에 닿은 운이 아니다(닿은 운: ${areaLucks(ctx.area).map(luckName).join(" · ") || "없음"})`); }
+        else if (!luckIn(null, e.id)) bad("4 운 있음", S, `${luckName(e.id)}은 올해 운이 아니다(올해 운: ${F.lucks.map(l => l.name).join(" · ")})`);
+      }
+
+      // 5 운명 카드
+      if (ctx.fate) {
+        const me = TAROT[input.tarot.n];
+        for (const c of TAROT) {
+          if (c.n === me.n) continue;
+          const pats = [`${c.ko} 카드`, `카드는 ${c.ko}`, `${c.roman} ${c.ko}`, c.en].concat(c.ko.length >= 2 ? [`${c.ko}는`, `${c.ko}은`, `${c.ko}가`, `${c.ko}의`] : []);
+          const hit = pats.find(p => new RegExp(`(?<![가-힣A-Za-z])${p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(S));
+          if (hit) bad("5 운명 카드", S, `「${hit}」 — 배정은 ${me.roman} ${me.ko}(${me.en}) ${input.tarot.reversed ? "역방향" : "정방향"}`);
+        }
+        if (input.tarot.reversed && /정방향/.test(S)) bad("5 운명 카드", S, "정방향 — 배정은 역방향");
+        if (!input.tarot.reversed && /역방향|거꾸로 (?:나온|뽑힌)/.test(S)) bad("5 운명 카드", S, "역방향 — 배정은 정방향");
+      }
+    }
+    if (path === "fate.lead") {
+      const me = TAROT[input.tarot.n], t = normalizeClaimText(text);
+      if (!t.includes(me.ko) && !t.includes(me.en)) bad("5 운명 카드", t, `첫 줄에 뽑힌 카드 이름(${me.ko})이 없다`);
+    }
+  }
+  return out;
+}
