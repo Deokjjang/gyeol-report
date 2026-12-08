@@ -29,6 +29,7 @@ const units = (br: AnnualBrief) => br.slots.flatMap(s => s.units.map(u => ({ ...
 const src = new Map(briefPool().all.map(u => [u.id, u] as const));
 const slot = (br: AnnualBrief, path: string) => br.slots.find(s => s.path === path)!;
 const sigKeyOf = (s: Signal) => `${s.ref.row}|${s.ref.key}`;
+const GROUP: Readonly<Record<string, string>> = { 比肩: "PEER", 劫財: "PEER", 食神: "OUTPUT", 傷官: "OUTPUT", 偏財: "WEALTH", 正財: "WEALTH", 偏官: "OFFICER", 正官: "OFFICER", 偏印: "RESOURCE", 正印: "RESOURCE" };
 
 describe("결정론 · 돌려 고르기", () => {
   it("같은 입력 → 같은 브리프(두 번 · 입력 복사본)", () => {
@@ -163,7 +164,7 @@ describe("규칙 · 칸 → 재료(§2)", () => {
         expect(us.filter(u => u.kind === "쓰는 법").length, `${a.id}`).toBe(1);
         if (a.n === 0) expect(sc.length).toBe(1); else { expect(sc.length).toBeGreaterThanOrEqual(2); expect(sc.length).toBeLessThanOrEqual(3); }
         for (const u of us) expect(areaDomains(a.id, s), `${a.id} ${u.id}`).toContain(u.domain);
-        if (a.n === 0) for (const u of sc) expect(["P1|" + F.yearUnit.stemGod, "P1|" + F.yearUnit.branchGod]).toContain(u.why.key);
+        if (a.n === 0) for (const u of sc) expect(["P1|" + F.yearUnit.stemGod, "P1|" + F.yearUnit.branchGod, ...(s.job ? [`P1s|${GROUP[F.yearUnit.stemGod]}@status:${s.job}`, `P1s|${GROUP[F.yearUnit.branchGod]}@status:${s.job}`] : []), ...(s.love ? [`P1s|${GROUP[F.yearUnit.stemGod]}@love:${s.love}`, `P1s|${GROUP[F.yearUnit.branchGod]}@love:${s.love}`] : [])]).toContain(u.why.key);
       }
     }
   });
@@ -176,6 +177,22 @@ describe("규칙 · 칸 → 재료(§2)", () => {
       expect(sc.length).toBe(1);
       expect([`P1|${FO.yearUnit.stemGod}`, `P1|${FO.yearUnit.branchGod}`]).toContain(sc[0].why.key);
       expect(slot(br, `areas.${a.id}`).need.startsWith("조용")).toBe(true);
+    }
+  });
+  it("일·학업 장면이 상황에 안 맞으면 그 십성 묶음의 상황 장면(P1s status) — 癸 일간 2027(천간 편재 · 지지 편관) · 그 밖 · 연애 중", () => {
+    const GUI: NatalPillars = { year: { stem: "乙", branch: "酉" }, month: { stem: "癸", branch: "未" }, day: { stem: "癸", branch: "亥" }, hour: { stem: "壬", branch: "子" } };
+    const sit: BriefSituation = { job: "other", love: "dating" }, br = brief(sit, "annual:S8:2027", GUI);
+    expect(briefProblems(br)).toEqual([]);
+    const w = slot(br, "areas.work").units;
+    expect(w.filter(u => u.kind === "장면").length).toBeGreaterThanOrEqual(2);
+    expect(w.some(u => u.row === "P1s" && /@status:other$/.test(u.why.key))).toBe(true);
+  });
+  it("해 볼 것: 1위 신호의 쓰는 법이 남아 있으면 그것, 다 쓰였으면 다음 신호(빈 칸 없음)", () => {
+    for (const s of ALL_SITS) {
+      const br = brief(s, "annual:X:2027", OTHER), t = slot(br, "flow.tip").units;
+      expect(t.length).toBe(1);
+      const FO = computeFortune(fortuneInputOf(OTHER, 2027)), order = [...FO.yearUnit.signals].map((x, i) => ({ x, i })).sort((a, b) => b.x.pts - a.x.pts || a.i - b.i).map(o => sigKeyOf(o.x));
+      expect(order).toContain(t[0].why.key);
     }
   });
   it("달 카드 13: 장면 1~2 · 쓰는 법 1, 단위는 그 달 1~2위 신호에서", () => {

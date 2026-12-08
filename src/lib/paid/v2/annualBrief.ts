@@ -255,10 +255,16 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
     const yearGods = ySig.filter(s => s.kind === "stem" || s.kind === "branch");
     const quiet = a.n === 0;
     const base = quiet ? yearGods : touch;
+    const need = quiet ? 1 : 2;
     let scenes = take(b, sec, base.flatMap((s, i) => sigCands(b, s, i, ["장면"], doms)), quiet ? 1 : 3, 1);
-    if (!quiet && scenes.length < 2) scenes = [...scenes, ...take(b, sec, yearGods.flatMap((s, i) => sigCands(b, s, 10 + i, ["장면"], doms)), 2 - scenes.length)];
+    if (!quiet && scenes.length < need) scenes = [...scenes, ...take(b, sec, yearGods.flatMap((s, i) => sigCands(b, s, 10 + i, ["장면"], doms)), need - scenes.length)];
+    // 그래도 모자라면(P1 일 · 학업 장면은 십성마다 한 일 상태 조건뿐 — issues) 그 십성 묶음의 상황 장면(P1s)으로: 일·학업 = status:일 상태, 사랑·인연 = love:연애 상태.
+    const p1sKeys = [...new Set([...base, ...yearGods].filter(s => s.ref.row === "P1").map(s => groupOf(s.ref.key as TenGod)))]
+      .map(g => (a.id === "work" && sit.job ? `${g}@status:${sit.job}` : a.id === "love" && sit.love ? `${g}@love:${sit.love}` : null)).filter((k): k is string => !!k);
+    const p1sCands = (kind: V2Kind, rank0: number) => p1sKeys.flatMap((k, i) => unitsOf("P1s", k).filter(u => u.kind === kind && doms.includes(u.domain)).flatMap(u => { const t = tierOf(u, sit); return t === null ? [] : [{ u, rank: rank0 + i, tier: t, dom: doms.indexOf(u.domain), sig: `상황 ${k}`, sigKey: `P1s|${k}` }]; }));
+    if (scenes.length < need) scenes = [...scenes, ...take(b, sec, p1sCands("장면", 20), need - scenes.length, 1)];
     const pair = scenes.map(u => `${u.id}.use`);
-    const useC = [...base, ...yearGods].flatMap((s, i) => sigCands(b, s, i, ["쓰는 법"], doms)).map(c => (pair.includes(c.u.id) ? { ...c, rank: -1 } : c));
+    const useC = [...[...base, ...yearGods].flatMap((s, i) => sigCands(b, s, i, ["쓰는 법"], doms)), ...p1sCands("쓰는 법", 30)].map(c => (pair.includes(c.u.id) ? { ...c, rank: -1 } : c));
     put(sec, sec, quiet ? "조용 — 세운 십성 × 영역 장면 1 · 쓰는 법 1" : "그 영역 장면 2~3 · 쓰는 법 1", [...scenes, ...take(b, sec, useC, 1)]);
   }
 
@@ -274,7 +280,10 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
   if (fi === 0) put("flow.signal.0", "flow", "뜻 1 · 장면 1", []);
   const sitKeys = [sit.job ? `${groupOf(Y.stemGod)}@status:${sit.job}` : null, sit.love ? `${groupOf(Y.branchGod)}@love:${sit.love}` : null].filter((x): x is string => !!x);
   put("flow.situation", "flow", sitKeys.length ? "P1s 상황 장면 1~2" : "계산 값만(상황 모름 — 상황 장면 없음)", sitKeys.flatMap((k, i) => take(b, "flow", unitsOf("P1s", k).filter(u => u.kind === "장면").flatMap(u => { const t = tierOf(u, sit); return t === null ? [] : [{ u, rank: i, tier: t, dom: 0, sig: `상황 ${k}`, sigKey: `P1s|${k}` }]; }), 1)));
-  put("flow.tip", "flow", "세운 1위 신호의 쓰는 법 1", take(b, "flow", sigCands(b, ySig[0], 0, ["쓰는 법"], null, prefOf(ySig[0])), 1));
+  // 1위 신호의 쓰는 법이 다 쓰였으면(영역 카드가 먼저 고름) 다음 신호의 쓰는 법.
+  let tip: BriefUnit[] = [];
+  for (const [i, s] of ySig.entries()) { tip = take(b, "flow", sigCands(b, s, i, ["쓰는 법"], null, prefOf(s)), 1); if (tip.length) break; }
+  put("flow.tip", "flow", "세운 1위 신호의 쓰는 법 1(없으면 다음 신호)", tip);
 
   // 5 달 카드 13: 그 달 1~2위 신호의 장면 1~2 + 쓰는 법 1.
   for (const m of F.months) {
