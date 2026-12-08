@@ -151,6 +151,20 @@ describe("privacy policy (v5 최종3)", () => {
     expect(s16Text).not.toContain("쿠키를 지우기 전에 「다시 하기」로 지워 주세요");
   });
 
+  // REDESIGN-01 23.1(R8): 기록 링크 — 2번 항목 · 공개 링크 항목 · 보유 · 탈퇴(방침 버전은 배포 때 올린다).
+  it("R8 23.1: 기록 링크 — 링크를 가진 사람은 기록을 봄 · 친구 3명 전에는 친구 부분 숨김 · 탈퇴하면 지움", () => {
+    const rows = Object.fromEntries(privacyPolicyCollectionRows.map(([k, v]) => [k, v]));
+    expect(rows["「남이 본 나」 내 답"]).toContain("기록 링크 값(회원이 기록을 처음 공유할 때 무작위로 만든 값)");
+    expect(privacyPolicyRetentionRows.some(([k, v]) => k.includes("기록 링크") && v.startsWith("회원 탈퇴 시까지"))).toBe(true);
+    const s16Text = policyText([privacyPolicySections.find(s => s.titleKo.startsWith("16. "))!]).join("\n");
+    for (const marker of [
+      "회원이 보낸 이 링크를 가진 사람은 누구나 로그인 없이 회원의 기록(결과지)을 볼 수 있습니다.",
+      "결과에 반영된 친구가 3명이 되기 전에는 친구 답에서 나온 부분(싱크로율, 친구들이 본 대표 결, 나와 친구 비교, 친구들만 고른 단어)을 숨깁니다.",
+      "따로 끄는 스위치는 없고 회원이 탈퇴하면 지웁니다.",
+      "기록 링크, 내 링크로 받은 친구 답, 로그인한 기기 기록을 바로 지우고 공개 링크와 기록 링크를 닫습니다.",
+    ]) expect(s16Text).toContain(marker);
+  });
+
   it("운영 Q(2026-11-07 개정): Telegram 행 — 목적·항목·보유·이전받는 자·국가·이전 방법(공식 문서 telegram.org/privacy·faq만)", () => {
     expect(privacyPolicyProcessorRows.at(-1)).toEqual(["Telegram Messenger Inc.", "운영자 주문 알림·문의 처리", "국외(아래 7번)"]);
     const [who, items, how, purpose, keep] = privacyPolicyOverseasRows.at(-1)!;

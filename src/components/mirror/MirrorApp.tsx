@@ -9,7 +9,7 @@ import { FACETS, MAIN_QUESTIONS, QUESTIONS } from "../../data/mirror/questions";
 import { hiddenOrder, nameOf, pickOf, selfOrder, selfScores, SELF_MAIN_COUNT, type Level } from "../../lib/mirror/measure";
 import { answerPalette, toneWeights } from "../../lib/mirror/growth";
 import type { CardState } from "../../lib/mirror/card";
-import { mirrorApi, toSelfAnswers, useHideSiteFooter, useKeyboardFocus, type Member, type SessionView } from "./client";
+import { copyText, mirrorApi, toSelfAnswers, useHideSiteFooter, useKeyboardFocus, type Member, type SessionView } from "./client";
 import { BirthName, FirstLight, HIDDEN_OPENED, HiddenOffer, IntroScreen, Layer, LoginScreen, QuizScreen, ReturnScreen, SignupScreen, SkyScreen, takeRelogin, WordsScreen } from "./screens";
 import type { SkyPhase } from "./sky/Sky";
 import { SkyCanvas, type SkyCanvasHandle } from "./sky/SkyCanvas";
@@ -68,6 +68,32 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
   useHideSiteFooter(); useKeyboardFocus();
 
   const say = useCallback((m: string, ms = 2600) => { setToast(m); clearTimeout(toastTimer.current); toastTimer.current = window.setTimeout(() => setToast(null), ms); }, []);
+  // 기록 링크(R8 23.1): 기록 오른쪽 위 공유 = 처음 누를 때 서버가 링크를 한 번 만들고(그 뒤 같은 링크) 시스템 공유(카톡 · 인스타 DM)로, 없으면 링크 복사 + 짧은 토스트.
+  //  받은 링크는 이 화면에 남겨 둔다 — 두 번째부터는 기다림 없이 바로 공유 창(누른 순간이 지나 공유가 막힌 브라우저도 다시 누르면 열린다).
+  //  첫 누름 + 공유 창 없음: 사파리는 누른 순간 안에서만 클립보드 쓰기를 받는다 → 링크를 기다리기 전에 쓰기를 시작하고 값은 약속으로 넘긴다(ClipboardItem).
+  const recordLink = useRef<string | null>(null);
+  const shareRecord = useCallback(async () => {
+    const cached = recordLink.current, canShare = typeof navigator.share === "function";
+    const name = session && session.account !== "guest" ? session.profile?.name : null;
+    const link = cached ? Promise.resolve(cached) : mirrorApi<{ path: string }>("record-link", { method: "POST" }).then(x => {
+      if (!x.ok) throw new Error(x.data.error ?? "링크를 만들지 못했어요. 다시 눌러 주세요.");
+      return (recordLink.current = new URL(x.data.path, location.origin).toString());
+    });
+    const early = !cached && !canShare && window.isSecureContext && typeof ClipboardItem === "function" && navigator.clipboard?.write
+      ? navigator.clipboard.write([new ClipboardItem({ "text/plain": link.then(u => new Blob([u], { type: "text/plain" })) })]).then(() => true, () => false)
+      : null;
+    let url: string;
+    try { url = await link; } catch (e) { say((e as Error).message); return; }
+    if (canShare) {
+      try { await navigator.share({ title: name ? `${name}의 결 리포트` : "결 리포트", url }); return; }
+      catch (e) {
+        const n = (e as Error)?.name;
+        if (n === "AbortError") return;
+        if (!cached && n === "NotAllowedError") { say("기록 링크를 만들었어요. 한 번 더 누르면 보내요."); return; }
+      }
+    }
+    say((early && await early) || await copyText(url) ? "기록 링크를 복사했어요" : "복사하지 못했어요. 다시 눌러 주세요.");
+  }, [say, session]);
   const apply = useCallback((view: SessionView) => { setSession(view); if (view.account !== "guest") setAnswers(view.self.answers); }, []);
   // 주소 표시(?ask=1 물어보기 · ?test=hidden 15문항 · ?next= 돌아갈 곳)는 처음 그릴 때 한 번만 읽는다(개발 모드에서 effect가 두 번 돌아도 잃지 않게). ?h= 넘김은 입구 관문(BrowserGate)이 맡는다.
   //  측정 하고 돌아오기(21.14): 돌아갈 곳(사이트 안 경로만 — safeReturnPath)은 주소에 ?next=가 있으면 그것(이상하면 없음), 없으면 이 탭에 남겨 둔 것.
@@ -271,8 +297,8 @@ export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" 
       {friendCard.agree !== null ? <b>싱크로율 {friendCard.agree}%</b> : null}
       {friendCard.line ? <p>{friendCard.line}</p> : null}
     </div> : null}
-    {/* 22.7: 기록 오른쪽 위 공유 — 지금 공유 시트(카드 · 링크 복사 · 사진 저장)를 그대로 연다. 기록판 통째 공개 링크는 없다. */}
-    {overlay === "record" ? <Layer label="기록" onClose={closeOverlay} action={<button className={`${s.headAction} ${s.press}`} type="button" onClick={() => setSheet(true)} aria-label="공유하기" data-record-share><ShareGlyph /></button>}>
+    {/* R8 23.1: 기록 오른쪽 위 공유 = 기록 링크(시스템 공유 · 없으면 복사). 「내 하늘」 카드 시트는 「물어보기」 · 결과지 「공유하기」 쪽 그대로. */}
+    {overlay === "record" ? <Layer label="기록" onClose={closeOverlay} action={<button className={`${s.headAction} ${s.press}`} type="button" onClick={() => void shareRecord()} aria-label="기록 링크 공유" data-record-share><ShareGlyph /></button>}>
       <Record onShare={() => setSheet(true)} />
     </Layer> : null}
     {sheet && member?.profile ? <ShareSheet handle={handle} name={member.profile.name} seed={member.profile.galaxySeed} halo={hiddenDone} share={member.profile.share} state={liveCard}

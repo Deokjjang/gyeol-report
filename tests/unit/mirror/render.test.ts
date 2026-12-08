@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
 import {
   C_MIN_PX, CORE, FRAME, FRIEND_SCALE, friendRanks, GAP, GOLDEN_A, JITTER_A, JITTER_R, ME_GLOW, ME_RADIUS, mergeGroups, minGap, NEAR_MIN, R_100, REF_PX,
-  shrinkFloor, SKY_AREA, SKY_MIN_D, skyFrame, skyLayout, skyTurn, slotRadius, SLOT_EARLY, SLOT_LATE_MAX, SLOT_LATE_MIN, sunflowerRho, TIER_SIZE, TIER_Z, tierDepth, DEPTH_SEP, type LayoutFriend,
+  shrinkFloor, SKY_AREA, SKY_MIN_D, skyFrame, skyLayout, skyTurn, slotRadius, SLOT_EARLY, SLOT_LATE_MAX, SLOT_LATE_MIN, STAGE_DRAW, stageDraw, sunflowerRho, TIER_SIZE, TIER_Z, tierDepth, DEPTH_SEP, type LayoutFriend,
 } from "../../../src/lib/mirror/render/layout";
 import { FrameMonitor, guessTier, settleTier, StartProbe, TIERS } from "../../../src/lib/mirror/render/quality";
 import { cardText, friendsLine, kakaoFeed } from "../../../src/lib/mirror/card";
@@ -154,23 +154,42 @@ describe("하늘 배치(REDESIGN-01 1.7 · 7.1 · 7.2 · 7.10 · 19.6 · R7 22.3
       expect(cy - me).toBeGreaterThanOrEqual(SKY_AREA.top * H - 1e-6); expect(cy + me).toBeLessThanOrEqual(SKY_AREA.bottom * H + 1e-6);
     }
   });
-  it("4방향(R7 22.3 — 21.10 「무리 3개」를 대신): 친구 20명 이상이면 하늘마다 위 · 아래 · 왼쪽 · 오른쪽 각 15~35%, 10명은 평균 각 25% 안팎 — 100명 처음 화면 밖 평균 25% 이하", () => {
+  it("4방향(R8 23.5 — 코드는 R7 22.3 그대로, 기준만 고침): 10~17명은 어느 방향도 0명이 아니고 한 방향 ≤ 50%, 18명 이상은 각 15~35%(18~31명은 하늘 95% 이상 — 시뮬레이션 5000개 최저 19명 96.5%, 32명부터 모두) · 평균 각 25% 안팎 · 100명 처음 화면 밖 평균 25% 이하", () => {
     const W = 393, H = 852, N = 60;
     const dirs = (fr: readonly { x: number; y: number }[]) => { const c = [0, 0, 0, 0]; for (const p of fr) c[Math.abs(p.y) >= Math.abs(p.x) ? (p.y > 0 ? 0 : 1) : p.x < 0 ? 2 : 3]++; return c.map(v => v / fr.length); };
-    for (const n of [10, 20, 40, 100]) {
-      const sum = [0, 0, 0, 0]; let off = 0;
-      for (let o = 0; o < N; o++) {
+    for (const n of [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 25, 28, 31, 32, 40, 100]) {
+      // 18~31명은 하늘마다 갈리는 띠라 300개로 센다(나머지는 60개).
+      const M = n >= 18 && n <= 31 ? 300 : N, sum = [0, 0, 0, 0]; let off = 0, miss = 0;
+      for (let o = 0; o < M; o++) {
         const L = skyLayout(hash32(`dir${o}`), sky(o, n)), d = dirs(L.friends);
-        d.forEach((v, i) => { sum[i] += v / N; });
-        if (n >= 20) for (const v of d) { expect(v).toBeGreaterThanOrEqual(0.15); expect(v).toBeLessThanOrEqual(0.35); }
+        d.forEach((v, i) => { sum[i] += v / M; });
+        if (n <= 17) { for (const v of d) expect(v, `${n}명`).toBeGreaterThan(0); expect(Math.max(...d), `${n}명`).toBeLessThanOrEqual(0.5); }
+        else if (!d.every(v => v >= 0.15 - 1e-9 && v <= 0.35 + 1e-9)) miss++;
         if (n === 100) {
           const f = skyFrame(L.friends.map(p => ({ x: p.x, y: p.y, r: Math.max(p.r, p.slot.r) })), W, H, { ...SKY_AREA, minD: SKY_MIN_D }), cy = f.coreY * H;
           off += L.friends.filter(p => Math.abs(p.x * f.s) > W / 2 || cy - p.y * f.s < SKY_AREA.top * H || cy - p.y * f.s > H).length / 100 / N;
         }
       }
+      if (n >= 32) expect(miss, `${n}명`).toBe(0); else if (n >= 18) expect(miss / M, `${n}명`).toBeLessThanOrEqual(0.05);
       for (const v of sum) { expect(v).toBeGreaterThan(0.2); expect(v).toBeLessThan(0.3); }
       if (n === 100) expect(off).toBeLessThanOrEqual(0.25); // 잰 값 약 22%(22.8-16 「약 25%면 된다」)
     }
+  });
+  it("34 단계 그린 크기(R8 23.3): 끝낸 단계 2만 STAGE_DRAW(0.33)배 — 자리 · 자리 크기 · 등급은 그대로, 간격 풀기가 바닥까지 다시 키우지 않는다, C 최소 14px는 지킨다", () => {
+    expect(STAGE_DRAW).toEqual({ 2: 0.33 });
+    for (const st of [0, 1, 3, 4, 5, null, undefined]) expect(stageDraw(st)).toBe(1);
+    expect(stageDraw(2)).toBe(0.33);
+    for (const n of [1, 3, 5, 12, 40, 100]) for (let o = 0; o < 4; o++) {
+      const base = sky(o + 70, n), a = skyLayout(o + 70, base.map(f => ({ ...f, stage: 3 }))), b = skyLayout(o + 70, base.map((f, i) => ({ ...f, stage: i % 2 ? 3 : 2 })));
+      b.friends.forEach((p, i) => {
+        const q = a.friends[i];
+        expect([p.x, p.y, p.slot, p.tier]).toEqual([q.x, q.y, q.slot, q.tier]);
+        if (i % 2 === 0) expect(p.r).toBeLessThanOrEqual(Math.max(TIER_SIZE[p.tier][1] * 0.33 * ME_RADIUS, p.tier === "C" ? C_MIN_PX / 2 / REF_PX : 0) + 1e-9);
+        if (p.tier === "C") expect(p.r).toBeGreaterThanOrEqual(C_MIN_PX / 2 / REF_PX - 1e-9);
+      });
+    }
+    // 한 명뿐인 하늘(S 등급): 34의 배치 지름 = 내 은하의 (0.56~0.70) × 0.33 = 0.18~0.23배.
+    for (let o = 0; o < 20; o++) { const r = skyLayout(o, [{ key: "a", seed: hash32(`one${o}`), answered: 34, stage: 2 }]).friends[0].r / ME_RADIUS; expect(r).toBeGreaterThanOrEqual(0.56 * 0.33 - 1e-6); expect(r).toBeLessThanOrEqual(0.7 * 0.33 + 1e-6); }
   });
   it("새 친구가 와도 기존 은하 자리 · 자리 크기는 그대로(R7 22.3: 친구를 하나씩 1 → 120명 더해도 앞 친구 자리 변화 0) — 지금 크기 · 깊이(등급)만 바뀔 수 있다", () => {
     const f = sky(22, 60), a = skyLayout(22, f.slice(0, 40)), b = skyLayout(22, f);

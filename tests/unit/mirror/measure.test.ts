@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { NAME_AVOID, NAME_DICT, WORDS } from "../../../src/data/mirror/names";
-import { BASE_FACETS, FACETS, HIDDEN_QUESTIONS, MAIN_FACETS, QUESTIONS, QUESTION_BY_ID, questionsOf, type FacetId } from "../../../src/data/mirror/questions";
+import { BASE_FACETS, FACETS, HIDDEN_QUESTIONS, MAIN_FACETS, QUESTIONS, QUESTION_BY_ID, friendCurrent, questionsOf, selfCurrent, type FacetId } from "../../../src/data/mirror/questions";
 import { seededRandom, hash32 } from "../../../src/lib/mirror/hash";
 import {
   attachment, buildSnapshot, canAskMore, friendsSplitAmong, readSnapshot, focusType, friendStage, humorStyle, itemAgreement, levelOf, mbtiFromFacets, nameOf, openState, optionOrder,
-  othersScores, overallAgreement, personAgreement, pickOf, pickRound, remainingToFull, selfOrder, hiddenOrder, selfScores, selfStage, answerCounts,
+  othersScores, overallAgreement, personAgreement, pickOf, pickRound, remainingToFull, selfOrder, hiddenOrder, selfScores, selfStage, answerCounts, selfMainDone,
   validWords, wordFrequency, wordOrder, band, leanOf, poleOf,
   type Answer, type Closeness, type FriendSession, type Level, type SelfAnswers,
 } from "../../../src/lib/mirror/measure";
@@ -52,6 +52,24 @@ describe("4단계 채점", () => {
     const self = new Map(selfAll(() => 3));
     self.set("soc-1", { questionId: "soc-1", version: 99, level: 0 });
     expect(selfScores(self).soc).toBeNull();
+  });
+  it("내 답 · 친구 답 판을 따로 본다(R8 23.6): 친구 문장만 바뀐 문항은 옛 내 답도 지금 답 · 옛 친구 답은 빠진다", () => {
+    // R7 22.8-1 친구 문장 29개 = 내 문장 1판부터 그대로 · 친구 문장 2판. R6 15개 = 둘 다 2판. guard-5 = 나만(2판).
+    expect(QUESTIONS.filter(q => q.selfFrom === 1 && q.friendFrom === 2).map(q => q.id)).toHaveLength(29);
+    expect(QUESTIONS.filter(q => q.selfFrom === 2 && q.friendFrom === 2).map(q => q.id)).toHaveLength(15);
+    expect(QUESTION_BY_ID.get("guard-5")).toMatchObject({ version: 2, selfFrom: 2, friendFrom: 1, friend: null });
+    expect(QUESTIONS.every(q => q.version === Math.max(q.selfFrom, q.friendFrom))).toBe(true);
+    expect([selfCurrent("soc-1", 1), selfCurrent("soc-1", 2), friendCurrent("soc-1", 1), friendCurrent("soc-1", 2)]).toEqual([true, true, false, true]);
+    expect([selfCurrent("lead-2", 1), friendCurrent("lead-2", 1), selfCurrent("guard-5", 1), selfCurrent("soc-1", 3), selfCurrent("nope-1", 1)]).toEqual([false, false, false, false, false]);
+    const self = new Map(selfAll(() => 3));
+    self.set("soc-1", { questionId: "soc-1", version: 1, level: 3 });
+    expect(selfScores(self).soc).toBe(100);
+    expect(selfMainDone(self)).toBe(true);
+    self.set("lead-2", { questionId: "lead-2", version: 1, level: 3 });
+    expect(selfMainDone(self)).toBe(false);
+    // 친구 답: soc-1 옛 판(1)은 일치 셈에서 빠지고 지금 판(2)만 센다.
+    expect(personAgreement(self, session("x", [{ questionId: "soc-1", version: 1, level: 3 }]))).toBeNull();
+    expect(personAgreement(self, session("x", [ans("soc-1", 3)]))?.n).toBe(1);
   });
 });
 

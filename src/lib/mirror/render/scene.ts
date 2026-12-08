@@ -487,8 +487,8 @@ export class SkyScene {
   private layout: ReturnType<typeof skyLayout> | null = null;
   private syncFriends(input: SceneInput) {
     const list = input.friends.slice(0, SKY_DRAW_MAX), owner = input.center?.seed ?? 0;
-    // 배치는 자리 · 크기에 영향을 주는 값(주인 · 순서 · 시드 · 무리 · 싱크로율 · 답한 개수)이 바뀔 때만 다시 계산한다(100개면 감속 폰에서 수십 ms).
-    const key = `${owner}|${list.map(g => `${g.key}:${g.seed}:${g.group ?? ""}:${g.agree ?? ""}:${g.answered ?? ""}:${g.rank ?? ""}`).join(",")}`;
+    // 배치는 자리 · 크기에 영향을 주는 값(주인 · 순서 · 시드 · 무리 · 싱크로율 · 답한 개수 · 단계 — R8 23.3 34 배율)이 바뀔 때만 다시 계산한다(100개면 감속 폰에서 수십 ms).
+    const key = `${owner}|${list.map(g => `${g.key}:${g.seed}:${g.group ?? ""}:${g.agree ?? ""}:${g.answered ?? ""}:${g.rank ?? ""}:${g.stage}`).join(",")}`;
     if (key !== this.layoutKey || !this.layout) { this.layout = skyLayout(owner, list); this.layoutKey = key; }
     const layout = this.layout, seen = new Set<string>();
     list.forEach((g, i) => {

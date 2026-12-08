@@ -5,7 +5,7 @@
  * 같은 모델(ResultSheet)을 화면(Record.tsx)과 글 출력(sheetToText · reports-20)이 그린다. 판정은 모두 화면에 보이는 반올림 정수로 한다.
  */
 import { NAME_DICT, WORDS } from "../../data/mirror/names";
-import { FACETS, FACET_BY_ID, HUMOR_FACETS, QUESTION_BY_ID, questionsOf, type FacetId, type Question } from "../../data/mirror/questions";
+import { FACETS, FACET_BY_ID, HUMOR_FACETS, friendCurrent, questionsOf, selfCurrent, type FacetId, type Question } from "../../data/mirror/questions";
 import { BANNED, C, C_DROPPED, DOMAINS, NAME_ADDON, NAME_LINE, NAME_LINE_AVOID, type Band5, type Variant } from "../../data/mirror/reportBank";
 import type { CardState } from "./card";
 import { hash32 } from "./hash";
@@ -74,6 +74,8 @@ export const STALE_LINE = "바뀐 질문에 다시 답하면 열려요.";
 export const HIDDEN_LOCKED = "나만 아는 15문항에 답하면 열려요.";
 /** 반영을 기다리는 친구 답이 있을 때 A 숫자 칸 아래 한 줄(4.1). 반영 규칙상 기다리는 친구는 늘 1명이다. */
 export const PENDING_LINE = "1명이 새로 답했어요 · 1명 더 오면 함께 보여요";
+/** 기록 링크(R8 23.1): 반영된 친구가 3명 전이면 친구 부분 자리에 이 한 줄(싱크로율 · 친구가 본 대표 결 · 나/친구 비교 · 친구만 고른 단어를 숨김). */
+export const FRIENDS_HIDDEN_LINE = "친구 답이 3명 모이면 보여요";
 /** 문항별 친구 분포를 보이는 최소 인원(REDESIGN-03 5장). */
 export const ITEM_MIN_PEOPLE = 3;
 /** 친구 사실 줄(「친구 답 n개 중 m개가 '…' 쪽」)을 쓰는 최소 인원 — 그 면에 답한 친구 수(5장 v4). */
@@ -205,7 +207,7 @@ export function buildResultSheet(input: SheetInput): ResultSheet {
     : DOMAINS.filter(d => domainOpen(d.title)).flatMap(d => d.facets.filter(f => (oFull[f]?.answers ?? 0) >= 3 && othersRaw[f] != null));
   const O: Partial<Record<FacetId, number>> = Object.fromEntries(open.map(f => [f, Math.round(othersRaw[f]!)]));
   const P = new Picker(input.seed);
-  const selfAnswers = [...input.self.values()].filter(a => a.level !== null && QUESTION_BY_ID.get(a.questionId)?.version === a.version).length;
+  const selfAnswers = [...input.self.values()].filter(a => a.level !== null && selfCurrent(a.questionId, a.version)).length;
 
   // ── C. 20개 지표 ──
   const indicators: Indicator[] = FACETS.map(f => {
@@ -213,7 +215,7 @@ export function buildResultSheet(input: SheetInput): ResultSheet {
     const mine: MineItem[] = [], mineLevels: Level[] = [];
     for (const q of questionsOf(f.id)) {
       const a = input.self.get(q.id);
-      if (!a || a.level === null || a.version !== q.version) continue;
+      if (!a || a.level === null || !selfCurrent(q.id, a.version)) continue;
       mine.push({ id: q.id, situation: sit(q.self.situation), a: q.self.a, b: q.self.b, cell: cellOf(q, a.level) });
       mineLevels.push(a.level);
     }
@@ -239,7 +241,7 @@ export function buildResultSheet(input: SheetInput): ResultSheet {
     if (o !== null) {
       let total = 0, toward = 0;
       friends = questionsOf(f.id).map(q => {
-        const levels = sessions.flatMap(x => x.answers.filter(a => a.questionId === q.id && a.level !== null && a.version === q.version).map(a => a.level as Level));
+        const levels = sessions.flatMap(x => x.answers.filter(a => a.questionId === q.id && a.level !== null && friendCurrent(q.id, a.version)).map(a => a.level as Level));
         total += levels.length; toward += levels.filter(l => (l >= 2) === (o >= 50)).length;
         let dist: FriendItem["dist"] = null;
         if (levels.length >= ITEM_MIN_PEOPLE) {

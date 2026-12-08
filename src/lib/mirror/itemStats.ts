@@ -12,7 +12,7 @@
  * 내 답: 사람마다 85를 끝낸 마지막 시도(없으면 마지막 시도)의 답, 나만 아는 15는 가장 최근 답.
  * 친구 답: 보고서 · 하늘과 같은 기준(mirror_owner_board)으로 뺀다 — 주인 기기(주인 계정에 이은 세션 · 주인이 로그인한 기기) · 무효(표시 또는 실제 답 17개가 8초 안).
  */
-import { FACET_BY_ID, FACETS, QUESTION_BY_ID, QUESTIONS, questionsOf, type FacetId, type Question } from "../../data/mirror/questions";
+import { FACET_BY_ID, FACETS, friendCurrent, QUESTION_BY_ID, QUESTIONS, questionsOf, selfCurrent, type FacetId, type Question } from "../../data/mirror/questions";
 import { ROUND_SIZE, SELF_MAIN_COUNT } from "./measure";
 
 export const ITEM_STAT_RULES = { lopsided: 0.85, lowCorrelation: 0.2, skipShare: 0.3, facetCorrelation: 0.7, lowAlpha: 0.6, minN: 30, fastMs: 8_000 } as const;
@@ -57,7 +57,6 @@ export type Funnel = {
 export type ItemStatsResult = { items: ItemRow[]; facets: FacetRow[]; pairs: PairRow[]; overlaps: OverlapRow[]; funnel: Funnel; selfPeople: number; friendAnswers: number };
 
 const R = ITEM_STAT_RULES;
-const current = (id: string, version: number) => QUESTION_BY_ID.get(id)?.version === version;
 const isLevel = (v: unknown): v is 0 | 1 | 2 | 3 => v === 0 || v === 1 || v === 2 || v === 3;
 
 /** 피어슨 r. 한쪽이라도 모두 같은 값이면(분산 0) null. */
@@ -113,7 +112,7 @@ export function computeItemStats(input: ItemStatsInput): ItemStatsResult {
   const people = new Map<string, Map<string, { level: number; attemptNo: number }>>();
   for (const r of input.self) {
     const q = QUESTION_BY_ID.get(r.questionId);
-    if (!q || !current(r.questionId, r.version) || !isLevel(r.level)) continue;
+    if (!q || !selfCurrent(r.questionId, r.version) || !isLevel(r.level)) continue;
     if (q.friend && r.attemptNo !== useAttempt.get(r.userId)) continue;
     const m = people.get(r.userId) ?? new Map(), prev = m.get(q.id);
     if (!prev || prev.attemptNo < r.attemptNo) m.set(q.id, { level: r.level, attemptNo: r.attemptNo });
@@ -127,7 +126,7 @@ export function computeItemStats(input: ItemStatsInput): ItemStatsResult {
   let friendAnswers = 0;
   const perSession = new Map<string, number>();
   for (const a of input.answers) {
-    if (!counted.ids.has(a.sessionId) || !current(a.questionId, a.version) || (a.level !== null && !isLevel(a.level))) continue;
+    if (!counted.ids.has(a.sessionId) || !friendCurrent(a.questionId, a.version) || (a.level !== null && !isLevel(a.level))) continue;
     const t = friend.get(a.questionId) ?? { levels: [], skips: 0 };
     if (a.level === null) t.skips++; else t.levels.push(a.level);
     friend.set(a.questionId, t); friendAnswers++;

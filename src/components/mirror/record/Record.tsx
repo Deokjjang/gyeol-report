@@ -4,15 +4,18 @@
  * 모델은 서버가 만든 ResultSheet 하나(src/lib/mirror/report.ts) — 글 출력(sheetToText)과 같은 값을 그린다. 화면은 보이는 모양만 정한다.
  * 글자 단계 28 / 17 / 15 / 13 · 줄간격 1.6 · 색 · 둥근 값은 mirror.module.css .root 토큰 변수만. 지난 호 목록 · 선반 · 「더 깊은 리포트」는 없앴다(R4 답: 셋 다 빼기).
  * 실시간 현황판(v3 4.1): 열 때마다 지금 반영된 값. 호 · 발행일 · 날짜는 화면에 없다.
+ * 기록 링크(R8 23.1): 같은 그림(RecordSheet)을 /rec/토큰에서 읽기만으로(RecordView) — 주인 단추 없음 · 로그인 없음 · 인앱 그대로(BrowserGate 안 씀).
  */
 import { startTransition, useEffect, useState, type ReactNode } from "react";
 import { BOOKS } from "../../../lib/book/product";
 import {
-  CELL_LABELS, chipText, COMING_SOON, evidenceRows, headLine, heldText, HIDDEN_LOCKED, mbtiCellText, NEXT_TITLE, nextLeftText, PENDING_LINE,
+  CELL_LABELS, chipText, COMING_SOON, evidenceRows, FRIENDS_HIDDEN_LINE, headLine, heldText, HIDDEN_LOCKED, mbtiCellText, NEXT_TITLE, nextLeftText, PENDING_LINE,
   type Chip, type Indicator, type MapView, type Pair, type ResultSheet,
 } from "../../../lib/mirror/report";
-import { mirrorApi } from "../client";
+import type { RecordView as RecordViewData } from "../../../lib/mirror/api";
+import { mirrorApi, useHideSiteFooter } from "../client";
 import { StateView } from "../screens";
+import s0 from "../mirror.module.css";
 import r from "./record.module.css";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
@@ -31,21 +34,29 @@ export function Record({ onShare }: { onShare: () => void }) {
   if (error) return <div role="alert"><StateView name="record-error" line={error} action={{ label: "다시 불러오기", onClick: () => setRetry(x => x + 1) }} /></div>;
   if (sheet === undefined) return <p className={r.loading} role="status" data-record-loading>불러오는 중</p>;
   if (sheet === null) return <p className={r.loading} data-record-empty>내 질문을 다 답하면 결과지가 열려요.</p>;
-  const s = sheet, h = s.head;
-  return <div className={r.record} data-record data-sheet-stage={s.stage}>
+  return <RecordSheet sheet={sheet} onShare={onShare} />;
+}
+
+/**
+ * 결과지 그림 하나(주인 기록 · 기록 링크가 같이 쓴다). onShare가 없으면 링크로 보는 화면(R8 23.1): 주인 전용(다음 단계 사다리 · 공유하기 · 반영 대기 줄)은 그리지 않는다.
+ * friendsHidden = 반영된 친구 3명 전 — 서버가 친구 답 없이 그린 결과지를 주고, 친구 부분(싱크로율 · 친구가 본 대표 결 · 나/친구 비교 · 친구만 고른 단어) 자리에 안내 한 줄.
+ */
+export function RecordSheet({ sheet: s, onShare, friendsHidden = false }: { sheet: ResultSheet; onShare?: () => void; friendsHidden?: boolean }) {
+  const h = s.head, hiddenLine = (at: string) => <p className={r.sub} data-friends-hidden={at}>{FRIENDS_HIDDEN_LINE}</p>;
+  return <div className={r.record} data-record data-sheet-stage={s.stage} data-record-viewer={onShare ? undefined : friendsHidden ? "hidden" : "open"}>
     {/* A. 머리 */}
     <header className={r.head} data-sheet-head>
       <h2 className={r.title}>{h.name}의 결 리포트</h2>
-      <div className={r.nums}>
+      {friendsHidden ? hiddenLine("head") : <div className={r.nums}>
         <div className={r.num} data-num="agreement">{h.agreement !== null ? <b>{h.agreement}%</b> : <span className={r.numWait}>친구 답 17개면 열려요</span>}<small>싱크로율</small></div>
         <div className={r.num} data-num="friends"><b>{h.friends}명</b><small>친구</small></div>
         <div className={r.num} data-num="answers"><b>{h.answers}개</b><small>친구 답</small></div>
-      </div>
-      {/* 반영을 기다리는 친구 답(4.1 · 5장): 숫자 칸 바로 아래 한 줄 — 공유를 부르는 줄이기도 하다. */}
-      {h.pending ? <p className={r.pending} data-pending-line>{PENDING_LINE}</p> : null}
-      <p className={r.sub} data-head-line>{headLine(s)}</p>
+      </div>}
+      {/* 반영을 기다리는 친구 답(4.1 · 5장): 숫자 칸 바로 아래 한 줄 — 공유를 부르는 줄이기도 하다(주인만). */}
+      {onShare && h.pending ? <p className={r.pending} data-pending-line>{PENDING_LINE}</p> : null}
+      {friendsHidden ? null : <p className={r.sub} data-head-line>{headLine(s)}</p>}
     </header>
-    {s.next?.top ? <Next s={s} onShare={onShare} /> : null}
+    {onShare && s.next?.top ? <Next s={s} onShare={onShare} /> : null}
 
     {/* B. 요약 */}
     <section className={r.card} data-sheet-summary>
@@ -55,6 +66,7 @@ export function Record({ onShare }: { onShare: () => void }) {
       {s.summary.words ? <Row label="친구들이 가장 많이 고른 말">{s.summary.words.length ? <Chips list={s.summary.words} /> : <p className={r.sub}>아직 고른 말이 없어요</p>}</Row> : null}
       {s.summary.split ? <Row label="가장 크게 갈린 3개">{s.summary.split.length ? <Pairs list={s.summary.split} /> : <p className={r.sub}>20점 넘게 갈린 면이 없어요</p>}</Row> : null}
       {s.summary.same ? <Row label="가장 같게 본 3개">{s.summary.same.length ? <Pairs list={s.summary.same} /> : <p className={r.sub}>같게 본 면이 아직 없어요</p>}</Row> : null}
+      {friendsHidden ? <Row label="친구들이 본 나">{hiddenLine("summary")}</Row> : null}
       <div className={r.names}>
         {/* 이름 아래 한 줄(R7 22.2b): 이름마다 두 문장. */}
         {s.summary.names.self ? <p data-name-self>내가 본 나 — {s.summary.names.self}</p> : null}
@@ -67,6 +79,7 @@ export function Record({ onShare }: { onShare: () => void }) {
     {/* C. 20개 지표 */}
     <section className={r.part} data-sheet-indicators>
       <h3>20개 지표</h3>
+      {friendsHidden ? hiddenLine("indicators") : null}
       {groups(s.indicators).map(([g, list]) => <div key={g} className={r.group} data-group={g}>
         <h4>{g}</h4>
         {list.map(x => <IndicatorView key={x.facet} x={x} />)}
@@ -115,11 +128,43 @@ export function Record({ onShare }: { onShare: () => void }) {
       </div>
     </section> : null}
 
-    {s.next && !s.next.top ? <Next s={s} onShare={onShare} /> : null}
+    {onShare && s.next && !s.next.top ? <Next s={s} onShare={onShare} /> : null}
 
     {/* 리포트 배너(19.10): 맨 아래 하나 — 떠 있거나 따라다니지 않는다. */}
     <ComingSoonBanner />
   </div>;
+}
+
+/**
+ * 기록 링크로 보는 화면(/rec/토큰, R8 23.1): 위 「OO의 결 리포트」(결과지 머리) · 가운데 결과지(읽기만, 지금 값) · 아래 「나도 해 보기」(시작 화면) · 「OO에게 답해 주기」(친구 링크, 답 받기를 껐으면 없음).
+ * 결과지는 /api/mirror/record-view에서 받는다(친구 링크와 같은 폭주 제한). 뒤로 · 공유 · 설정 · 다시 하기 같은 주인 단추는 없다.
+ */
+export function RecordView({ token, name, handle, receiving, appPath }: { token: string; name: string; handle: string; receiving: boolean; appPath: string }) {
+  useHideSiteFooter();
+  const [view, setView] = useState<RecordViewData | null | undefined>(undefined), [error, setError] = useState(""), [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void mirrorApi<RecordViewData>("record-view", { query: `?t=${encodeURIComponent(token)}` }).then(x => {
+      if (!live) return;
+      if (x.ok) startTransition(() => { setError(""); setView(x.data); });
+      else if (x.status === 404) setView(null);
+      else setError(x.data.error ?? "불러오지 못했습니다.");
+    });
+    return () => { live = false; };
+  }, [token, retry]);
+  const body = error ? <div role="alert"><StateView name="record-error" line={error} action={{ label: "다시 불러오기", onClick: () => setRetry(x => x + 1) }} /></div>
+    : view === undefined ? <p className={r.loading} role="status" data-record-loading>불러오는 중</p>
+      : view === null ? <p className={r.loading} data-record-missing>없는 주소예요.</p>
+        : <RecordSheet sheet={view.sheet} friendsHidden={view.friendsHidden} />;
+  return <div className={s0.root}><section className={s0.page} aria-label={`${name}의 결 리포트`} data-record-view>
+    <div className={s0.pg}>
+      {body}
+      <div className={r.viewerCta} data-record-view-cta>
+        <a className={cx(s0.cta, s0.press)} href={appPath} data-record-try>나도 해 보기</a>
+        {receiving && view !== null ? <a className={cx(s0.btn2, s0.press)} href={`/@${handle}`} data-record-answer>{name}에게 답해 주기</a> : null}
+      </div>
+    </div>
+  </section></div>;
 }
 
 function groups(list: readonly Indicator[]): [string, Indicator[]][] {

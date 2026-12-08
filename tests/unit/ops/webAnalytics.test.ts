@@ -19,6 +19,8 @@ describe("beforeSend 주소 정리", () => {
     // 「남이 본 나」 공개 링크(16.3): 아이디를 보내지 않는다.
     expect(sanitizeAnalyticsUrl(`${O}/@minji.kim?from=share`)).toBe(`${O}/@[handle]?from=share`);
     expect(sanitizeAnalyticsUrl(`${O}/u/minji.kim`)).toBe(`${O}/u/[handle]`);
+    // 기록 링크(R8 23.1): 토큰을 보내지 않는다.
+    expect(sanitizeAnalyticsUrl(`${O}/rec/rl_abcdefghijklmnopqrstuvwxyzABCDEF?from=share`)).toBe(`${O}/rec/[token]?from=share`);
   });
   it("관리자 · API · 개발 · 결제 콜백은 보내지 않는다", () => {
     for (const p of ["/admin/orders/GR-6AA2", "/api/funnel", "/dev/book-flow", "/payments/toss/success?paymentKey=k&orderId=o", "/account/tickets/checkout/success"])

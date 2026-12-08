@@ -1,5 +1,5 @@
 import "server-only";
-import { personSeed, compareSelf, reflectNow } from "./api";
+import { personSeed, compareSelf, RECORD_TOKEN_RE, reflectNow } from "./api";
 import { ownerPaletteOf, skyView } from "./friend";
 import type { Palette } from "./growth";
 import type { OgFriend } from "./ogSky";
@@ -38,4 +38,18 @@ export async function previewData(handle: string): Promise<PreviewData | null> {
   const state: CardState = rv ? cardState(compareSelf(self), rv.sessions, personSeed(found.userId), board) : { selfName: null, othersName: null, agreement: null, friends: 0 };
   const friends: OgFriend[] = self.everCompleted ? skyView(compareSelf(self), board, null, p.receiving, p.galaxySeed, rv?.sessions).friends.map(f => ({ key: f.key, seed: f.seed, stage: f.stage, group: f.group, agree: f.agree, answered: f.answered, palette: f.palette })) : [];
   return { name: p.name, handle: p.handle, line: p.shareLine, galaxySeed: p.galaxySeed, receiving: p.receiving, showCount: p.shareShowCount, state, friends, palette: self.done ? ownerPaletteOf(compareSelf(self)) : null };
+}
+
+/**
+ * 기록 링크(/rec/토큰, R8 23.1) 머리 · 미리보기에 필요한 값만: 이름 · 아이디 · 답 받기. 결과지는 화면이 /api/mirror/record-view로 받는다(폭주 제한).
+ * 틀린 꼴 · 없는 토큰 · 탈퇴(행이 함께 지워짐) · 결과지 전(85 + 단어 전)은 null → 404.
+ */
+export async function recordMeta(token: string): Promise<{ name: string; handle: string; receiving: boolean } | null> {
+  if (!RECORD_TOKEN_RE.test(token)) return null;
+  const store = createMirrorStore();
+  if (!store) return null;
+  const userId = await store.ownerByRecordToken(token);
+  if (!userId) return null;
+  const [p, self] = await Promise.all([store.profile(userId), store.selfState(userId)]);
+  return p && self.done ? { name: p.name, handle: p.handle, receiving: p.receiving } : null;
 }

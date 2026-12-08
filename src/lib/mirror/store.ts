@@ -1,6 +1,6 @@
 import "server-only";
 import { createSupabaseServerClient } from "../db/supabaseServer";
-import { HIDDEN_FACETS, QUESTION_BY_ID } from "../../data/mirror/questions";
+import { friendCurrent, HIDDEN_FACETS, QUESTION_BY_ID } from "../../data/mirror/questions";
 import type { Answer, Closeness, Level, MeasureSnapshot } from "./measure";
 import { TOO_FAST_ROUND_MS, type BoardSession, type FriendRow } from "./friend";
 import type { ReflectedFriend, Stage } from "./report";
@@ -160,6 +160,18 @@ export function createMirrorStore(): MirrorStore | null {
       const { data, error } = await db.rpc("mirror_issue_report", { p_owner: userId, p_issue_no: issueNo, p_stage: stage, p_attempt: snapshot.attempt, p_schema: snapshot.schema, p_snapshot: snapshot, p_report: report });
       return !error && (data as { ok?: boolean } | null)?.ok === true;
     },
+    async recordLink(userId, candidate) {
+      // 주인마다 하나(user_id 기본 키): 이미 있으면 넣지 않고 있는 토큰을 읽는다 — 동시에 두 번 눌러도 링크는 하나(R8 23.1).
+      const ins = await db.from("mirror_record_links").upsert({ user_id: userId, token: candidate }, { onConflict: "user_id", ignoreDuplicates: true });
+      if (ins.error) return null;
+      const { data, error } = await db.from("mirror_record_links").select("token").eq("user_id", userId).maybeSingle();
+      return !error && data ? String(data.token) : null;
+    },
+    async ownerByRecordToken(token) {
+      const { data, error } = await db.from("mirror_record_links").select("user_id").eq("token", token).maybeSingle();
+      if (error) throw new Error("MIRROR_RECORD_LINK_READ");
+      return data ? String(data.user_id) : null;
+    },
     async touchSkySeen(userId, at) {
       await db.from("mirror_profiles").update({ sky_seen_at: at }).eq("user_id", userId);
     },
@@ -194,7 +206,7 @@ export function createMirrorStore(): MirrorStore | null {
       return {
         id: String(q.data.id), closeness: Number(q.data.closeness) as Closeness, galaxySeed: Number(q.data.galaxy_seed), words: (q.data.words as number[] | null) ?? null, endedAt: (q.data.ended_at as string | null) ?? null,
         round: (q.data.round_ids as string[] | null) ?? null, roundAt: q.data.updated_at ? Date.parse(String(q.data.updated_at)) : null,
-        answers: (ans.data ?? []).filter(a => QUESTION_BY_ID.get(a.question_id)?.version === a.question_version)
+        answers: (ans.data ?? []).filter(a => friendCurrent(a.question_id, a.question_version))
           .map(a => ({ questionId: a.question_id, version: Number(a.question_version), level: a.level === null ? null : Number(a.level) as Level, at: Date.parse(a.answered_at) })),
       };
     },
@@ -237,7 +249,7 @@ export function createMirrorStore(): MirrorStore | null {
       type Raw = { id: string; closeness: Closeness; galaxySeed: number; rounds: number | null; words: number[] | null; endedAt: string | null; ownerDevice: boolean; void: boolean; answers: [string, number, number | null][] };
       return (data as Raw[]).filter(s => !s.void).map(s => ({
         id: s.id, closeness: s.closeness, ownerDevice: s.ownerDevice === true, galaxySeed: Number(s.galaxySeed), words: s.words ?? null, endedAt: s.endedAt ?? null, asked: s.answers.length, rounds: Number(s.rounds ?? 0),
-        answers: s.answers.filter(([id, v]) => QUESTION_BY_ID.get(id)?.version === v).map(([questionId, version, level]) => ({ questionId, version, level: level as Level | null })),
+        answers: s.answers.filter(([id, v]) => friendCurrent(id, v)).map(([questionId, version, level]) => ({ questionId, version, level: level as Level | null })),
       }));
     },
     async ownerSelf(ownerId) {

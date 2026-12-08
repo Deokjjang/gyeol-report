@@ -2,11 +2,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const FILES = ["supabase/migrations/20261127120000_mirror_core.sql"];
+// R8 23.1: 기록 링크는 새 파일(mirror_core는 바꾸지 않는다) — 같은 CREATE만 규칙.
+const FILES = ["supabase/migrations/20261127120000_mirror_core.sql", "supabase/migrations/20261208120000_mirror_record_links.sql"];
 const strip = (sql: string) => sql.replace(/--.*$/gm, "").replace(/\$\$[\s\S]*?\$\$/g, "$$ body $$");
 
 describe("「남이 본 나」 migration — CREATE만", () => {
-  it("이 기능의 migration은 이 하나뿐이다", () => {
+  it("이 기능의 migration은 이 둘뿐이다(v2 한 파일 + 기록 링크)", () => {
     expect(readdirSync("supabase/migrations").filter(f => /mirror/.test(f)).sort()).toEqual(FILES.map(f => f.split("/").pop()).sort());
   });
   for (const file of FILES) it(`${file.split("/").pop()}: 새로 만드는 문장(create · RLS · 권한 · 주석)만`, () => {

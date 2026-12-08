@@ -4,7 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 import { HIDDEN_QUESTIONS, MAIN_QUESTIONS } from "../../../src/data/mirror/questions";
 import type { AccountPort } from "../../../src/lib/account/handler";
 import { ACCOUNT_POLICY_VERSIONS, type AccountIdentity, type AccountSnapshot } from "../../../src/lib/account/policy";
-import { DEVICE_COOKIE, deviceHash, handleMirror, HANDOFF_FROM_COOKIE, HANDOFF_SECONDS, safeMirrorNext, type MirrorProfile, type MirrorStore, type SelfState } from "../../../src/lib/mirror/api";
+import { DEVICE_COOKIE, deviceHash, handleMirror, HANDOFF_FROM_COOKIE, HANDOFF_SECONDS, RECORD_FRIENDS_MIN, safeMirrorNext, type MirrorProfile, type MirrorStore, type SelfState } from "../../../src/lib/mirror/api";
+import { FRIENDS_HIDDEN_LINE, type ResultSheet } from "../../../src/lib/mirror/report";
+import { RecordSheet, RecordView } from "../../../src/components/mirror/record/Record";
+import { readFileSync } from "node:fs";
 import { RETURN_PATH_MAX, safeReturnPath } from "../../../src/lib/mirror/returnPath";
 import type { BoardSession } from "../../../src/lib/mirror/friend";
 import type { Answer, MeasureSnapshot } from "../../../src/lib/mirror/measure";
@@ -22,6 +25,8 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
   const attempts: { no: number; done: string | null; words: number[] | null; answers: Map<string, Answer> }[] = [];
   const issues: { issueNo: number; issuedAt: string; stage: string; report: unknown }[] = [];
   const devices: string[] = [], snapshots: MeasureSnapshot[] = [], handoffs = new Map<string, { deviceHash: string; ipKey: string | null; next: string; expiresAt: string }>();
+  // 기록 링크(R8 23.1): 주인 → 토큰(mirror_record_links와 같이 주인마다 하나, 탈퇴하면 지움). rate = 폭주 제한 칸이 돌려줄 횟수 · keys = 센 칸.
+  const links = new Map<string, string>(), rate = { hits: 1, keys: [] as string[] };
   let snapshot = opts.snapshot ?? { profile: null, consents: [], contact: null };
   const account: AccountPort = {
     authorizationOrigin: "http://127.0.0.1:54321",
@@ -58,7 +63,10 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
     contactName: async () => "장민지",
     mintHandoff: async (hash, deviceHash, ipKey, next, expiresAt) => { handoffs.set(hash, { deviceHash, ipKey, next, expiresAt }); return true; },
     redeemHandoff: async (hash, nowIso) => { const h = handoffs.get(hash); handoffs.delete(hash); return h && h.expiresAt > nowIso ? { deviceHash: h.deviceHash, ipKey: h.ipKey, next: h.next } : null; },
-    withdraw: async () => true,
+    withdraw: async (u: string) => { links.delete(u); profile = null; return true; },
+    recordLink: async (u: string, candidate: string) => { if (!profile) return null; if (!links.has(u)) links.set(u, candidate); return links.get(u)!; },
+    ownerByRecordToken: async (t: string) => [...links].find(([, v]) => v === t)?.[0] ?? null,
+    rateHit: async (key: string) => { rate.keys.push(key); return rate.hits; },
     touchSkySeen: async () => undefined,
     saveShare: async (_u: string, line: string | null, showCount: boolean) => { profile = profile && { ...profile, shareLine: line, shareShowCount: showCount }; return true; },
     setReceiving: async (_u: string, on: boolean) => { profile = profile && { ...profile, receiving: on }; return true; },
@@ -66,7 +74,7 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
     lastIssue: async () => issues.at(-1) ?? null,
     publishIssue: async (_u: string, issueNo: number, stage: string, report: unknown, snap: MeasureSnapshot) => { issues.push({ issueNo, issuedAt: "2026-11-30T03:00:00Z", stage, report }); snapshots.push(snap); return true; },
   } as unknown as MirrorStore;
-  return { account, store, devices, snapshots, attempts, issues, handoffs, setSnapshot: (x: AccountSnapshot) => { snapshot = x; } };
+  return { account, store, devices, snapshots, attempts, issues, handoffs, links, rate, setSnapshot: (x: AccountSnapshot) => { snapshot = x; } };
 }
 const PHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const req = (action: string, init: { method?: string; body?: unknown; origin?: string | null; cookie?: string; query?: string; ua?: string; site?: string } = {}) => {
@@ -334,6 +342,20 @@ describe("내 측정", () => {
     expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 0 })).status).toBe(409);
     expect((await post(f, "answer", { questionId: "soc-4", version: 1, level: 0 })).status).toBe(409);
   });
+  it("친구 문장만 바뀐 문항의 옛 내 답은 그대로 쓴다 — 「바뀐 질문」이 다시 열리지 않는다(R8 23.6)", async () => {
+    const f = fakes({ snapshot: consented });
+    await post(f, "profile", profileBody());
+    await answerAll(f); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
+    // soc-1: R7 22.8-1에서 친구 문장만 바뀜(판 2, 내 문장은 1판부터 그대로). lead-2: R6에서 내 문장도 바뀜.
+    f.attempts[0].answers.set("soc-1", { questionId: "soc-1", version: 1, level: 2 });
+    f.attempts[0].answers.set("lead-2", { questionId: "lead-2", version: 1, level: 2 });
+    const view = await (await run(f, "session")).json();
+    expect(view.self.answers["soc-1"]).toBe(2);
+    expect(view.self.answers["lead-2"]).toBeUndefined();
+    expect((await post(f, "answer", { questionId: "soc-1", version: 2, level: 3 })).status).toBe(409);
+    expect((await post(f, "answer", { questionId: "soc-1", version: 1, level: 3 })).status).toBe(400);
+    expect((await post(f, "answer", { questionId: "lead-2", version: 2, level: 3 })).status).toBe(200);
+  });
   it("세션은 로그인한 기기를 기록한다(주인 기기 답 제외용)", async () => {
     const f = fakes({ snapshot: consented });
     const r = await run(f, "session", { cookie: `${DEVICE_COOKIE}=${"D".repeat(43)}` });
@@ -464,5 +486,138 @@ describe("다른 브라우저로 넘어가기 · 미리 채움 · 계정 정보"
     const body = await (await run(f, "session")).json();
     expect(body.who).toEqual({ name: "장민지", email: "min***@kakao.com" });
     expect(JSON.stringify(body)).not.toContain("minji99@");
+  });
+});
+
+describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)", () => {
+  const done = async (board: BoardSession[] = []) => {
+    const f = fakes({ snapshot: consented, board });
+    await post(f, "profile", profileBody()); await answerAll(f); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
+    return f;
+  };
+  const one = (id: string, from: number): BoardSession => ({
+    id, closeness: 2, ownerDevice: false, galaxySeed: 9, words: [4, 5, 6], endedAt: "2026-12-01T00:00:00Z", asked: 17, rounds: 1,
+    answers: MAIN_QUESTIONS.slice(from, from + 17).map(q => ({ questionId: q.id, version: q.version, level: 2 as const })),
+  });
+  // 로그인 없이(손님 계정 포트) 같은 저장소로 연다 — 기록 링크는 로그인을 보지 않는다.
+  const open = (f: ReturnType<typeof fakes>, query: string, ip: string | null = null) =>
+    handleMirror(req("record-view", { query }), "record-view", { enabled: true, account: fakes({ user: null }).account, store: f.store, dev: true, ip, now: () => new Date("2026-11-30T03:00:00Z") });
+  const tokenOf = async (f: ReturnType<typeof fakes>) => ((await (await post(f, "record-link")).json()).path as string).slice("/rec/".length);
+
+  it("주인만 · 결과지가 생긴 뒤에만 · 처음 누를 때 한 번 만들고 그 뒤로 늘 같은 링크(/rec/토큰 — /@아이디가 아니다)", async () => {
+    expect((await post(fakes({ user: null }), "record-link")).status).toBe(401);
+    const f = fakes({ snapshot: consented });
+    await post(f, "profile", profileBody());
+    expect((await post(f, "record-link")).status).toBe(409);
+    expect(f.links.size).toBe(0);
+    await answerAll(f); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
+    const a = await (await post(f, "record-link")).json(), b = await (await post(f, "record-link")).json();
+    expect(a.path).toMatch(/^\/rec\/rl_[A-Za-z0-9_-]{32}$/);
+    expect(b.path).toBe(a.path);
+    expect(a.path).not.toContain("minji");
+    expect(f.links.size).toBe(1);
+    expect((await run(f, "record-link")).status).toBe(405);
+    expect((await run(f, "record-link", { method: "POST", body: {}, origin: "https://evil.example" })).status).toBe(403);
+  });
+
+  it("토큰 없음 · 꼴이 틀림 · 없는 토큰 → 404, 맞는 토큰은 로그인 없이 200, 탈퇴 뒤에는 같은 링크가 404", async () => {
+    const f = await done(), t = await tokenOf(f);
+    for (const q of ["", "?t=", "?t=rl_short", `?t=${t.slice(0, -1)}${t.endsWith("A") ? "B" : "A"}`, `?t=gr_${t.slice(3)}`, `?t=${t}x`]) {
+      const r = await open(f, q);
+      expect(r.status, q).toBe(404); expect((await r.json()).code).toBe("NOT_FOUND");
+    }
+    const ok = await open(f, `?t=${t}`);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("cache-control")).toContain("no-store");
+    await f.store.withdraw("u-1");
+    expect((await open(f, `?t=${t}`)).status).toBe(404);
+  });
+
+  it("친구 0 · 1명(+대기 1명) · 2명(둘 다 반영): 친구 답 없이 다시 그린 결과지 — 싱크로율 · 친구가 본 대표 결 · 나/친구 비교 · 친구만 고른 단어 0 · 3명부터는 주인 기록과 같은 값 · 주인 전용(다음 단계 · 대기 줄) 없음", async () => {
+    const board: BoardSession[] = [];
+    const f = await done(board), t = await tokenOf(f);
+    const view = async () => { const r = await (await open(f, `?t=${t}`)).json(); expect(JSON.stringify(r)).not.toMatch(/reflection|issueNo|u-1/); return r as { name: string; handle: string; receiving: boolean; friendsHidden: boolean; sheet: ResultSheet }; };
+    const noFriends = (s: ResultSheet) => {
+      expect(s.head).toMatchObject({ friends: 0, answers: 0, agreement: null, pending: 0 });
+      expect(s.summary.topOthers ?? null).toBeNull(); expect(s.summary.words ?? null).toBeNull(); expect(s.summary.split ?? null).toBeNull(); expect(s.summary.same ?? null).toBeNull();
+      expect(s.summary.names.others).toBeNull();
+      expect(s.indicators.every(x => x.others === null && x.othersLabel === null)).toBe(true);
+      expect(s.mbti.friendsOpen).toBe(false); expect(s.johari).toBeUndefined(); expect(s.next).toBeUndefined();
+    };
+    let v = await view();
+    expect(v).toMatchObject({ name: "민지", handle: "minji.k", receiving: true, friendsHidden: true });
+    noFriends(v.sheet);
+    board.push(one("A", 0));
+    expect((await (await run(f, "record")).json()).sheet.head).toMatchObject({ friends: 1, pending: 0 });
+    board.push(one("B", 17));
+    v = await view();
+    expect(v.friendsHidden).toBe(true);
+    noFriends(v.sheet);
+    // 같은 때 주인 기록: 1명 반영 · 1명 대기(링크에는 둘 다 보이지 않는다).
+    expect((await (await run(f, "record")).json()).sheet.head).toMatchObject({ friends: 1, pending: 1 });
+    // 둘이 한꺼번에 반영된 2명도 3명 전이라 숨긴다.
+    const two = await done([one("A", 0), one("B", 17)]), t2 = await tokenOf(two);
+    expect((await (await run(two, "record")).json()).sheet.head).toMatchObject({ friends: 2, pending: 0 });
+    const v2 = await (await open(two, `?t=${t2}`)).json();
+    expect(v2.friendsHidden).toBe(true); noFriends(v2.sheet);
+    board.push(one("C", 34));
+    v = await view();
+    expect(v.friendsHidden).toBe(false);
+    const own = (await (await run(f, "record")).json()).sheet as ResultSheet;
+    expect(own.head.friends).toBe(RECORD_FRIENDS_MIN);
+    expect(own.next).toBeTruthy();
+    const { next: _next, ...rest } = own; void _next;
+    expect(v.sheet).toEqual({ ...rest, head: { ...own.head, pending: 0 } });
+    expect(v.sheet.summary.topOthers).toBeTruthy();
+  });
+
+  it("그림: 링크로 보는 화면에는 주인 단추(공유 · 다음 단계 · 대기 줄 · 뒤로)가 0개, 3명 전에는 친구 부분 자리 3곳에 안내 한 줄 · 아래 「나도 해 보기」 · 「OO에게 답해 주기」", async () => {
+    const board: BoardSession[] = [one("A", 0)];
+    const f = await done(board), t = await tokenOf(f);
+    await open(f, `?t=${t}`);
+    board.push(one("B", 17));
+    const hidden = (await (await open(f, `?t=${t}`)).json()) as { friendsHidden: boolean; sheet: ResultSheet };
+    const own = (await (await run(f, "record")).json()).sheet as ResultSheet;
+    const ownerHtml = renderToStaticMarkup(createElement(RecordSheet, { sheet: own, onShare: () => undefined }));
+    expect(ownerHtml).toContain("data-sheet-share"); expect(ownerHtml).toContain("data-pending-line");
+    const html = renderToStaticMarkup(createElement(RecordSheet, { sheet: hidden.sheet, friendsHidden: hidden.friendsHidden }));
+    for (const owner of ["data-sheet-share", "data-sheet-next", "data-pending-line", "data-record-share", "aria-label=\"닫기\"", "data-num=\"agreement\"", "data-head-line"]) expect(html, owner).not.toContain(owner);
+    expect(html.split(FRIENDS_HIDDEN_LINE)).toHaveLength(4);
+    for (const at of ["head", "summary", "indicators"]) expect(html).toContain(`data-friends-hidden="${at}"`);
+    expect(html).toContain("민지의 결 리포트");
+    board.push(one("C", 34));
+    const shown = (await (await open(f, `?t=${t}`)).json()) as { friendsHidden: boolean; sheet: ResultSheet };
+    const open3 = renderToStaticMarkup(createElement(RecordSheet, { sheet: shown.sheet, friendsHidden: shown.friendsHidden }));
+    expect(open3).not.toContain(FRIENDS_HIDDEN_LINE); expect(open3).toContain("data-num=\"agreement\""); expect(open3).not.toContain("data-sheet-share");
+    const page = renderToStaticMarkup(createElement(RecordView, { token: t, name: "민지", handle: "minji.k", receiving: true, appPath: "/start" }));
+    expect(page).toContain('href="/start"'); expect(page).toContain("나도 해 보기");
+    expect(page).toContain('href="/@minji.k"'); expect(page).toContain("민지에게 답해 주기");
+    for (const owner of ["data-mirror-layer", "data-record-share", "aria-label=\"닫기\"", "data-browser-gate"]) expect(page, owner).not.toContain(owner);
+    expect(renderToStaticMarkup(createElement(RecordView, { token: t, name: "민지", handle: "minji.k", receiving: false, appPath: "/" }))).not.toContain("답해 주기");
+  });
+
+  it("폭주 제한: 친구 링크 열기(view)와 같은 값(기기 300 · IP 3000 / 시간)을 「record」 칸으로 따로 센다 → 넘으면 429", async () => {
+    const f = await done(), t = await tokenOf(f);
+    f.rate.keys.length = 0;
+    expect((await open(f, `?t=${t}`, "203.0.113.7")).status).toBe(200);
+    expect(f.rate.keys.map(k => k.split(":").slice(0, 2).join(":"))).toEqual(["record:dev", "record:ip"]);
+    expect(f.rate.keys.join(" ")).not.toContain("203.0.113.7");
+    f.rate.hits = 301;
+    const r = await open(f, `?t=${t}`);
+    expect(r.status).toBe(429); expect((await r.json()).code).toBe("RATE_LIMITED");
+    f.rate.hits = 300;
+    expect((await open(f, `?t=${t}`)).status).toBe(200);
+  });
+
+  it("기록은 /@아이디로 열리지 않는다: 친구 화면 · 랜딩은 결과지를 부르지 않고, 인앱 관문(BrowserGate)도 기록 링크 화면에 없다", () => {
+    const read = (p: string) => readFileSync(p, "utf8");
+    for (const p of ["src/app/u/[handle]/page.tsx", "src/components/mirror/friend/FriendApp.tsx", "src/components/mirror/friend/FriendEntry.tsx"]) {
+      expect(read(p), p).not.toMatch(/record-view|RecordSheet|RecordView|"record"/);
+    }
+    const page = read("src/app/rec/[token]/page.tsx");
+    expect(page).toMatch(/if \(!mirrorRoutesEnabled\(\)\) notFound\(\)/);
+    expect(page).toMatch(/robots: \{ index: false, follow: false \}/);
+    expect(page).not.toMatch(/import[^;]*BrowserGate|<BrowserGate/);
+    expect(read("src/components/mirror/record/Record.tsx")).not.toMatch(/import[^;]*BrowserGate|<BrowserGate/);
   });
 });

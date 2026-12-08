@@ -62,6 +62,8 @@ export const MIRROR_TRIAL_OPEN_PATHS: readonly string[] = [
   "/@*", "/u/*", "/api/mirror/friend", "/api/mirror/friend-*", "/api/mirror/og/*", "/_next/static/*",
   // 친구 화면이 같이 부르는 것(배포 빌드에서 기록, 11-30): 공용 그림 · 아이콘 · 방문 퍼널 기록 · Vercel 분석 스크립트(Vercel 밖은 404). 401이면 브라우저가 비밀번호 창을 띄울 수 있다.
   "/brand/*", "/favicon.ico", "/icon.svg", "/apple-icon.png", "/api/funnel", "/_vercel/insights/*",
+  // 기록 링크(R8 23.1): 받은 사람이 카톡 · 인스타 인앱에서 비밀번호 없이 연다(친구 경로와 같음). 주인 쪽 주소(/api/mirror/record-link 등)는 그대로 비밀번호.
+  "/rec/*", "/api/mirror/record-view",
 ];
 /**
  * 시험 서버 프록시 설정(scripts/dev/mirror-trial.ts가 임시 파일로 쓴다). hash = caddy hash-password 결과(bcrypt).

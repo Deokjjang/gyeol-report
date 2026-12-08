@@ -133,3 +133,5 @@
 .cover small { font-size: 7px; letter-spacing: .4px; line-height: 1.2; }
 .cover strong { margin-top: 12px; font-size: 15px; font-weight: 800; line-height: 1.2; letter-spacing: -.5px; white-space: pre-line; word-break: keep-all; }
 .cover small:last-child { margin-top: auto; }
+/* 기록 링크로 보는 화면(R8 23.1): 결과지 아래 「나도 해 보기」 · 「OO에게 답해 주기」. */
+.viewerCta { display: grid; gap: 8px; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }

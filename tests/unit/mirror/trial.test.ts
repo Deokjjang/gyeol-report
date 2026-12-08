@@ -95,6 +95,10 @@ describe("시험 서버 비밀번호는 주인 쪽에만(덕짱 5 답 2)", () =>
     for (const p of ["/@trial.f5", "/u/trial.f5", "/api/mirror/og/trial.f5", "/_next/static/chunks/a.js", "/_next/static/media/f.woff2",
       "/brand/kakao-talk-share.svg", "/favicon.ico", "/icon.svg", "/apple-icon.png", "/api/funnel", "/_vercel/insights/script.js"]) expect(open(p)).toBe(true);
   });
+  it("기록 링크(R8 23.1): 받은 사람 쪽(/rec/토큰 · record-view)은 비밀번호 없이, 링크를 만드는 주인 쪽(record-link)은 비밀번호", () => {
+    for (const p of ["/rec/rl_abcdefghijklmnopqrstuvwxyzABCDEF", "/api/mirror/record-view"]) expect(open(p)).toBe(true);
+    for (const p of ["/api/mirror/record-link", "/api/mirror/record", "/rec", "/api/mirror/record-viewx"]) expect(open(p)).toBe(false);
+  });
   it("주인 쪽(로그인 · 하늘 · 기록 · 계정 · 관리자 · 검수 로그인 · 주인 API)은 비밀번호를 거친다", () => {
     for (const p of ["/", "/start", "/me", "/account", "/login", "/products", "/admin/mirror-items", "/admin/orders", "/dev/v5-login", "/api/mirror/session", "/api/mirror/record",
       "/api/mirror/answer", "/api/mirror/share", "/api/mirror/handoff", "/api/mirror/friendx", "/api/account/x", "/auth/start", "/_next/image", "/u", "/api/funnelx", "/api/analytics/meta", "/favicon.ico.bak"]) expect(open(p)).toBe(false);

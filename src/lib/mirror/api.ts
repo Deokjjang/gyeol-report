@@ -5,11 +5,11 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { QUESTION_BY_ID } from "../../data/mirror/questions";
+import { QUESTION_BY_ID, selfCurrent } from "../../data/mirror/questions";
 import type { AccountPort } from "../account/handler";
 import { publicRequestOrigin } from "../account/origin";
 import { ACCOUNT_POLICY_VERSIONS, accountSession, validConsentSubmission } from "../account/policy";
-import { FRIEND_ROUTES, handleFriend, keyedHex, skyView, type BoardSession, type FriendStore } from "./friend";
+import { FRIEND_ROUTES, handleFriend, keyedHex, LIMITED_MESSAGE, RATE, rateKey, skyView, type BoardSession, type FriendStore } from "./friend";
 import type { CardState } from "./card";
 import { buildResultSheet, cardState, finishedFriends, isSheet, recordDue, reflectedSessions, reflectFriends, type ResultSheet, type Stage, type StoredSheet } from "./report";
 import { hash32 } from "./hash";
@@ -55,6 +55,10 @@ export type MirrorStore = {
   lastIssue(userId: string): Promise<StoredIssue | null>;
   /** 결과지와 측정 스냅샷을 한 트랜잭션에서 낸다(번호가 차례가 아니면 false). */
   publishIssue(userId: string, issueNo: number, stage: Stage, report: StoredSheet, snapshot: MeasureSnapshot): Promise<boolean>;
+  /** 기록 링크(R8 23.1): 이미 있으면 그 토큰, 없으면 받은 후보(candidate)를 넣고 그것을 — 주인마다 하나 · 늘 같은 링크. 프로필이 없거나 저장 실패면 null. */
+  recordLink(userId: string, candidate: string): Promise<string | null>;
+  /** 기록 링크 토큰 → 주인 계정 id(서버만 푼다). 없으면 null(탈퇴하면 행이 함께 지워져 null). */
+  ownerByRecordToken(token: string): Promise<string | null>;
 } & FriendStore;
 /** 저장된 기록 한 줄. report는 R4 뒤 결과지(+ 반영본), 그 전은 옛 보고서(attempt만 읽는다). issueNo는 내부 순번(화면에 쓰지 않는다). */
 export type StoredIssue = { issueNo: number; issuedAt: string; stage: Stage; report: StoredSheet | { kind?: undefined; attempt?: number } };
@@ -112,7 +116,41 @@ function expectedOrigin(request: NextRequest, dev: boolean): string | null {
 
 export const CORE_ROUTES: Readonly<Record<string, "GET" | "POST">> = {
   session: "GET", handle: "GET", prefill: "GET", profile: "POST", answer: "POST", complete: "POST", words: "POST", retake: "POST", "sky-seen": "POST", record: "GET", share: "POST", receiving: "POST",
+  // 기록 링크(R8 23.1): record-link = 주인이 링크를 받는다(처음이면 만든다), record-view = 링크를 받은 사람이 로그인 없이 본다.
+  "record-link": "POST", "record-view": "GET",
 };
+
+/**
+ * 기록 링크(R8 23.1 — 덕짱 결정 「기록 링크 · 켜고 끄기 없음 · 탈퇴하면 지움」): 추측할 수 없는 서버 토큰(rl_ + 24바이트 무작위 base64url 32자).
+ * 주소는 /rec/토큰. 기록은 /@아이디로는 열리지 않는다. 토큰 → 주인은 서버만 푼다(mirror_record_links, service_role).
+ */
+export const RECORD_TOKEN_RE = /^rl_[A-Za-z0-9_-]{32}$/;
+export const newRecordToken = (): string => `rl_${randomBytes(24).toString("base64url")}`;
+export const recordPath = (token: string): string => `/rec/${token}`;
+/** 친구 부분(친구가 본 대표 결 · 나/친구 비교 · 친구만 고른 단어 · 싱크로율)을 링크로 보이는 최소 친구 수(23.1 — 3명 원칙). */
+export const RECORD_FRIENDS_MIN = 3;
+export type RecordView = { name: string; handle: string; receiving: boolean; /** 친구 3명 전: 친구 부분을 빼고 그린 결과지(그 자리에 「친구 답이 3명 모이면 보여요」). */ friendsHidden: boolean; sheet: ResultSheet };
+/**
+ * 기록 링크로 보는 결과지: 주인 기록과 같은 값(지금 반영본 — 스냅샷이 아니다). 주인 전용(다음 단계 사다리 · 공유하기 · 반영 대기 줄)은 뺀다.
+ * 반영된 친구가 3명 전이면 친구 답 없이 다시 그린 결과지(혼자 결과지)를 준다 — 친구 답에서 나온 글 · 수가 한 글자도 섞이지 않게.
+ */
+export async function recordView(store: MirrorStore, token: string, now: Date): Promise<RecordView | null> {
+  if (!RECORD_TOKEN_RE.test(token)) return null;
+  const userId = await store.ownerByRecordToken(token);
+  if (!userId) return null;
+  const [profile, self, board] = await Promise.all([store.profile(userId), store.selfState(userId), store.board(userId)]);
+  if (!profile || !self.done) return null;
+  const rv = await reflectNow(store, userId, profile, self, board, now);
+  if (!rv) return null;
+  const hidden = rv.sheet.head.friends < RECORD_FRIENDS_MIN;
+  const base = hidden ? buildResultSheet({
+    seed: personSeed(userId), name: profile.name, attempt: self.done.attempt, date: now.toISOString(), mbti: profile.mbti, pending: 0,
+    self: compareSelf(self), selfWords: self.done.words, sessions: [],
+  }) : rv.sheet;
+  const sheet: ResultSheet = { ...base, head: { ...base.head, pending: 0 } };
+  delete sheet.next;
+  return { name: profile.name, handle: profile.handle, receiving: profile.receiving, friendsHidden: hidden, sheet };
+}
 
 /** 비교용 내 답 지도(마지막으로 끝낸 시도). 없으면 빈 지도. */
 export const compareSelf = (self: SelfState): Map<string, Answer> => new Map((self.done?.answers ?? []).map(a => [a.questionId, a]));
@@ -211,6 +249,13 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       return json({ handle, available: !taken, ...(taken ? { message: HANDLE_MESSAGES.taken } : {}) });
     }
 
+    // 기록 링크로 보기(R8 23.1): 로그인 없이 · 인앱 그대로. 폭주 제한은 친구 링크 열기(view)와 같은 값을 따로 센다. 틀리거나 없는 토큰 · 탈퇴한 주인은 404.
+    if (action === "record-view") {
+      const busy = await store.rateHit(rateKey("record", "dev", deviceHash(device)), 3600) > RATE.view.dev || (!!ip && await store.rateHit(rateKey("record", "ip", ip), 3600) > RATE.view.ip);
+      if (busy) return withDevice(json({ code: "RATE_LIMITED", error: LIMITED_MESSAGE }, 429));
+      const view = await recordView(store, request.nextUrl.searchParams.get("t") ?? "", now);
+      return withDevice(view ? json(view) : json({ code: "NOT_FOUND", error: "없는 주소입니다." }, 404));
+    }
     const user = await account.currentUser();
     // 친구 흐름: 로그인 없이(로그인한 친구는 계정으로 이어진다).
     if (FRIEND_ROUTES[action]) {
@@ -244,7 +289,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
         } : null,
         self: {
           attempt: self.attempt, mainCompletedAt: self.mainCompletedAt, everCompleted: self.everCompleted, words: self.words, seed: personSeed(user.id),
-          answers: Object.fromEntries(self.answers.filter(a => QUESTION_BY_ID.get(a.questionId)?.version === a.version).map(a => [a.questionId, a.level])),
+          answers: Object.fromEntries(self.answers.filter(a => selfCurrent(a.questionId, a.version)).map(a => [a.questionId, a.level])),
         },
         sky, card,
         who: { name: snapshot.contact?.name ?? snapshot.profile?.displayName ?? user.displayName, email: maskEmail(snapshot.contact?.email ?? user.email ?? null) },
@@ -312,12 +357,18 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     if (action === "record") {
       return json({ sheet: await reflectSheet(store, user.id, profile, self, await store.board(user.id), now) });
     }
+    // 기록 링크(R8 23.1): 처음 누를 때 한 번 만들고, 그 뒤로는 같은 링크. 결과지가 없으면(85 + 단어 전) 만들지 않는다.
+    if (action === "record-link") {
+      if (!self.done) return json({ code: "RECORD_EMPTY", error: "내 질문을 다 답하면 결과지가 열려요." }, 409);
+      const token = await store.recordLink(user.id, newRecordToken());
+      return token && RECORD_TOKEN_RE.test(token) ? json({ path: recordPath(token) }) : json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
+    }
     if (action === "answer") {
       const q = typeof body.questionId === "string" ? QUESTION_BY_ID.get(body.questionId) : undefined;
       if (!q || body.version !== q.version || !isLevel(body.level)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었습니다. 화면을 새로 고쳐 주세요." }, 400);
       // 85문항은 그 시도를 끝내면 고정(이름 · 은하가 그 답으로 선다). 단 문항 버전이 바뀌어 지금 버전 답이 없는 문항은 다시 받는다(감사 F3).
       // 15문항은 85를 끝낸 적이 있어야 하고 언제든 다시 답할 수 있다.
-      if (q.friend && self.mainCompletedAt && self.answers.some(a => a.questionId === q.id && a.version === q.version)) return json({ code: "SELF_DONE", error: "이미 질문을 다 답했습니다." }, 409);
+      if (q.friend && self.mainCompletedAt && self.answers.some(a => a.questionId === q.id && selfCurrent(q.id, a.version))) return json({ code: "SELF_DONE", error: "이미 질문을 다 답했습니다." }, 409);
       if (!q.friend && !self.everCompleted) return json({ code: "SELF_ORDER", error: "85문항을 먼저 끝내 주세요." }, 409);
       return await store.saveSelfAnswer(user.id, self.attempt, q.id, q.version, body.level) ? json({ ok: true }) : json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 눌러 주세요." }, 503);
     }

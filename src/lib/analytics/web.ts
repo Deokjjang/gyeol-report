@@ -52,6 +52,8 @@ const DYNAMIC: readonly [RegExp, string][] = [
   // 「남이 본 나」 공개 링크(16.3): 아이디는 보내지 않는다.
   [/^\/@[^/]+/, "/@[handle]"],
   [/^\/u\/[^/]+/, "/u/[handle]"],
+  // 기록 링크(R8 23.1): 토큰은 보내지 않는다.
+  [/^\/rec\/[^/]+/, "/rec/[token]"],
 ];
 const FROM_VALUES = ["share"];
 

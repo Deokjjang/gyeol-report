@@ -4,7 +4,9 @@
  *  - 방향 키: a · b 중 그 면 100% 쪽 행동. 화면의 위아래 순서는 따로 섞는다.
  *  - 1~60은 v1 items.ts 문장 그대로(거리 면만 b가 100% = 혼자 해결). 61~85는 설계본 초안 + 새로 쓴 친구용 문장. 86~100은 나만 답한다(친구용 없음).
  *  - 친구용 자리표 {이름} · {이름:은는} · {이름:이가} · {이름:을를} · {이름:과와} · {이름:의}는 src/lib/mirror/text.ts가 채운다.
- *  - 문장이나 방향 키를 바꾸면 그 문항의 version을 올린다(VERSION_BUMPS). 답마다 버전을 저장하므로 이미 나온 점수 · 호는 그대로다.
+ *  - 문장이나 방향 키를 바꾸면 그 문항의 version을 올린다(SELF_BUMPS · FRIEND_BUMPS). 답마다 버전을 저장하므로 이미 나온 점수 · 호는 그대로다.
+ *  - 내 답과 친구 답은 따로 센다(R8 23.6): 친구 문장만 바꾸면 친구 답만 다시 받고, 주인 답은 그대로 쓴다(「바뀐 질문」이 다시 열리지 않음).
+ *    selfFrom · friendFrom = 그 문장이 마지막으로 바뀐 판. 저장된 답은 「그 판 ≤ 답의 판 ≤ version」이면 지금 답이다(selfCurrent · friendCurrent).
  */
 
 export const FACETS = [
@@ -33,7 +35,7 @@ export const FACETS = [
 export type FacetId = typeof FACETS[number]["id"];
 export type Facet = typeof FACETS[number];
 export type Sentence = { situation: string; a: string; b: string };
-export type Question = { no: number; id: string; facet: FacetId; version: number; key: "a" | "b"; self: Sentence; friend: Sentence | null };
+export type Question = { no: number; id: string; facet: FacetId; version: number; selfFrom: number; friendFrom: number; key: "a" | "b"; self: Sentence; friend: Sentence | null };
 
 type Row = readonly [FacetId, "a" | "b", string, string, string, string?, string?, string?];
 const ROWS: readonly Row[] = [
@@ -139,13 +141,13 @@ const ROWS: readonly Row[] = [
   ["sense", "a", "커피나 매운 음식 같은 자극에", "몸이 크게 반응한다", "별 영향이 없다"],
 ];
 
-/** 문장을 고친 문항: id → 버전. 없으면 1. */
-/** R6(21.9): 쏠린 문항 · 친구가 볼 수 없는 장면을 고친 16문항(나 · 친구 문장 함께, 방향 키 그대로). */
-const VERSION_BUMPS: Readonly<Record<string, number>> = {
-  "lead-2": 2, "trust-1": 2, "trust-2": 2, "trust-3": 2, "trust-4": 2, "plan-2": 2, "drive-3": 2, "emo-4": 2, "emo-5": 2, "check-3": 2, "tease-2": 2, "tease-4": 2, "tease-5": 2, "selfdp-3": 2, "adapt-2": 2, "guard-5": 2,
-  // R7 22.8-1: 친구 문장 29개(R6 부록 「바꿀 문장 제안」) — 방향 키는 그대로.
-  "soc-1": 2, "soc-2": 2, "soc-5": 2, "lead-3": 2, "lead-5": 2, "emp-3": 2, "trust-5": 2, "plan-1": 2, "plan-3": 2, "plan-4": 2, "drive-1": 2, "drive-2": 2, "drive-4": 2, "imag-2": 2, "inq-1": 2, "inq-3": 2, "inq-5": 2, "emo-1": 2, "worry-1": 2, "worry-2": 2, "worry-3": 2, "check-4": 2, "dist-2": 2, "dist-5": 2, "cope-1": 2, "cope-2": 2, "cope-3": 2, "cope-4": 2, "adapt-3": 2,
-};
+/** 문장을 고친 문항: id → 그 문장이 바뀐 판. 없으면 1. 새 답은 둘 중 큰 판(version)으로 저장한다. */
+/** R6(21.9): 쏠린 문항 · 친구가 볼 수 없는 장면을 고친 16문항(나 · 친구 문장 함께, 방향 키 그대로 — guard-5는 나만 답하는 문항). */
+const R6_BOTH = ["lead-2", "trust-1", "trust-2", "trust-3", "trust-4", "plan-2", "drive-3", "emo-4", "emo-5", "check-3", "tease-2", "tease-4", "tease-5", "selfdp-3", "adapt-2"] as const;
+/** R7 22.8-1: 친구 문장 29개(R6 부록 「바꿀 문장 제안」) — 나 문장 · 방향 키는 그대로. */
+const R7_FRIEND = ["soc-1", "soc-2", "soc-5", "lead-3", "lead-5", "emp-3", "trust-5", "plan-1", "plan-3", "plan-4", "drive-1", "drive-2", "drive-4", "imag-2", "inq-1", "inq-3", "inq-5", "emo-1", "worry-1", "worry-2", "worry-3", "check-4", "dist-2", "dist-5", "cope-1", "cope-2", "cope-3", "cope-4", "adapt-3"] as const;
+const SELF_BUMPS: Readonly<Record<string, number>> = { ...Object.fromEntries(R6_BOTH.map(id => [id, 2])), "guard-5": 2 };
+const FRIEND_BUMPS: Readonly<Record<string, number>> = Object.fromEntries([...R6_BOTH, ...R7_FRIEND].map(id => [id, 2]));
 
 const seen = new Map<FacetId, number>();
 /** 100문항. id는 「면-번호」(soc-1 … sense-5)로 고정, no는 설계본 번호(1~100). */
@@ -154,13 +156,16 @@ export const QUESTIONS: readonly Question[] = ROWS.map((r, i): Question => {
   seen.set(r[0], k);
   const id = `${r[0]}-${k}`;
   return {
-    no: i + 1, id, facet: r[0], version: VERSION_BUMPS[id] ?? 1, key: r[1],
+    no: i + 1, id, facet: r[0], version: Math.max(SELF_BUMPS[id] ?? 1, FRIEND_BUMPS[id] ?? 1), selfFrom: SELF_BUMPS[id] ?? 1, friendFrom: FRIEND_BUMPS[id] ?? 1, key: r[1],
     self: { situation: r[2], a: r[3], b: r[4] },
     friend: r[5] ? { situation: r[5], a: r[6]!, b: r[7]! } : null,
   };
 });
 
 export const QUESTION_BY_ID: ReadonlyMap<string, Question> = new Map(QUESTIONS.map(q => [q.id, q]));
+/** 저장된 내 답 · 친구 답이 지금 문장에 대한 답인가(R8 23.6 — 친구 문장만 바뀐 문항의 옛 주인 답도 지금 답). */
+export const selfCurrent = (id: string, version: number): boolean => { const q = QUESTION_BY_ID.get(id); return !!q && version >= q.selfFrom && version <= q.version; };
+export const friendCurrent = (id: string, version: number): boolean => { const q = QUESTION_BY_ID.get(id); return !!q && version >= q.friendFrom && version <= q.version; };
 export const FACET_BY_ID: ReadonlyMap<FacetId, Facet> = new Map(FACETS.map(f => [f.id, f]));
 /** 본 측정 17면(나와 친구가 같이 답함) · 나만 아는 3면. */
 export const MAIN_FACETS: readonly FacetId[] = FACETS.filter(f => f.friend).map(f => f.id);

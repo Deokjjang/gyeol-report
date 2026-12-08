@@ -4,7 +4,7 @@
  */
 import { BALANCED_NAME, NAME_AVOID, NAME_DICT, WORDS, WORD_PICK } from "../../data/mirror/names";
 import {
-  BASE_FACETS, FACETS, FACET_BY_ID, HIDDEN_QUESTIONS, HUMOR_FACETS, MAIN_FACETS, QUESTIONS, QUESTION_BY_ID, questionsOf,
+  BASE_FACETS, FACETS, FACET_BY_ID, friendCurrent, HIDDEN_QUESTIONS, HUMOR_FACETS, MAIN_FACETS, QUESTIONS, QUESTION_BY_ID, questionsOf, selfCurrent,
   type FacetId, type Question,
 } from "../../data/mirror/questions";
 import { hash32, seededShuffle } from "./hash";
@@ -30,8 +30,9 @@ export type Answer = { questionId: string; version: number; level: Level | null 
 export type SelfAnswers = ReadonlyMap<string, Answer>;
 export type FriendSession = { id: string; closeness: Closeness; ownerDevice?: boolean; answers: readonly Answer[] };
 
-const isCurrent = (a: Answer): boolean => QUESTION_BY_ID.get(a.questionId)?.version === a.version;
-const scored = (a: Answer): a is Answer & { level: Level } => a.level !== null && isCurrent(a);
+/** 셈에 넣는 답: 빈 답이 아니고 지금 문장에 대한 답(내 답 · 친구 답을 따로 — R8 23.6). */
+const selfScored = (a: Answer): a is Answer & { level: Level } => a.level !== null && selfCurrent(a.questionId, a.version);
+const scored = (a: Answer): a is Answer & { level: Level } => a.level !== null && friendCurrent(a.questionId, a.version);
 const facetOf = (a: Answer): FacetId => QUESTION_BY_ID.get(a.questionId)!.facet;
 export const mean = (xs: readonly number[]): number | null => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
 export const round = (x: number | null): number | null => (x === null ? null : Math.round(x));
@@ -54,13 +55,13 @@ export const counted = (sessions: readonly FriendSession[]): FriendSession[] => 
 export function selfScores(self: SelfAnswers): Record<FacetId, number | null> {
   const out = {} as Record<FacetId, number | null>;
   for (const f of FACETS) {
-    const levels = questionsOf(f.id).map(q => self.get(q.id)).filter((a): a is Answer & { level: Level } => !!a && scored(a)).map(a => LEVEL_SCORE[a.level]);
+    const levels = questionsOf(f.id).map(q => self.get(q.id)).filter((a): a is Answer & { level: Level } => !!a && selfScored(a)).map(a => LEVEL_SCORE[a.level]);
     out[f.id] = levels.length === PER_FACET ? mean(levels) : null;
   }
   return out;
 }
-export const selfMainDone = (self: SelfAnswers): boolean => MAIN_FACETS.every(f => questionsOf(f).every(q => { const a = self.get(q.id); return !!a && scored(a); }));
-export const selfHiddenDone = (self: SelfAnswers): boolean => HIDDEN_QUESTIONS.every(q => { const a = self.get(q.id); return !!a && scored(a); });
+export const selfMainDone = (self: SelfAnswers): boolean => MAIN_FACETS.every(f => questionsOf(f).every(q => { const a = self.get(q.id); return !!a && selfScored(a); }));
+export const selfHiddenDone = (self: SelfAnswers): boolean => HIDDEN_QUESTIONS.every(q => { const a = self.get(q.id); return !!a && selfScored(a); });
 
 /** 친구 한 사람의 면 점수와 답 수(답한 문항 평균). */
 export function personFacets(session: FriendSession): Map<FacetId, { score: number; n: number }> {
@@ -93,7 +94,7 @@ export function personAgreement(self: SelfAnswers, session: FriendSession): { ra
   let n = 0;
   for (const a of session.answers) {
     const mine = self.get(a.questionId);
-    if (!scored(a) || !mine || !scored(mine)) continue;
+    if (!scored(a) || !mine || !selfScored(mine)) continue;
     const f = facetOf(a);
     by.set(f, [...(by.get(f) ?? []), itemAgreement(mine.level, a.level)]);
     n++;

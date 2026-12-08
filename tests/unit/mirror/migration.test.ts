@@ -11,6 +11,8 @@ import { mirrorRoutesEnabled } from "../../../src/lib/mirror/gate";
 import { mirrorCleanup, mirrorCleanupDue, mirrorWithdrawAlert, mirrorWithdrawDep } from "../../../src/lib/mirror/store";
 
 const MIGRATION = "supabase/migrations/20261127120000_mirror_core.sql";
+/** 기록 링크(R8 23.1): mirror_core 뒤에 적용하는 새 파일(mirror_core는 바꾸지 않는다). */
+const RECORD_LINKS = "supabase/migrations/20261208120000_mirror_record_links.sql";
 const A = "00000000-0000-4000-8000-00000000000a", B = "00000000-0000-4000-8000-00000000000b", C = "00000000-0000-4000-8000-00000000000c";
 const dev = (c: string) => c.repeat(64);
 let db: PGlite;
@@ -26,21 +28,23 @@ beforeAll(async () => {
   await db.exec("create role anon; create role authenticated; create role service_role; alter role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key); grant usage on schema public, auth to anon, authenticated, service_role;");
   await db.exec(`insert into auth.users values ('${A}'), ('${B}'), ('${C}');`);
   await db.exec(readFileSync(MIGRATION, "utf8"));
+  await db.exec(readFileSync(RECORD_LINKS, "utf8"));
   await db.exec("set role service_role;");
 });
 
 describe("mirror v2 migration", () => {
-  it("13개 테이블 모두 RLS, 이야기 · 공개 피드 없음, 브라우저 역할은 읽지도 함수를 부르지도 못한다", async () => {
+  it("13개 테이블 + 기록 링크(R8 23.1) 모두 RLS, 이야기 · 공개 피드 없음, 브라우저 역할은 읽지도 함수를 부르지도 못한다", async () => {
     await db.exec("reset role;");
     const rls = (await db.query<{ tablename: string; rowsecurity: boolean }>("select tablename, rowsecurity from pg_tables where tablename like 'mirror_%' order by 1")).rows;
     expect(rls.map(r => r.tablename)).toEqual([
       "mirror_attempts", "mirror_devices", "mirror_friend_answers", "mirror_friend_sessions", "mirror_handle_history", "mirror_handoffs", "mirror_profiles",
-      "mirror_rate_hits", "mirror_report_issues", "mirror_retired_handles", "mirror_self_answers", "mirror_session_voids", "mirror_snapshots",
+      "mirror_rate_hits", "mirror_record_links", "mirror_report_issues", "mirror_retired_handles", "mirror_self_answers", "mirror_session_voids", "mirror_snapshots",
     ]);
     expect(rls.every(r => r.rowsecurity)).toBe(true);
     for (const role of ["anon", "authenticated"]) {
       await db.exec(`set role ${role};`);
       await expect(db.query("select * from public.mirror_profiles")).rejects.toThrow(/permission denied/);
+      await expect(db.query("select token from public.mirror_record_links")).rejects.toThrow(/permission denied/);
       await expect(db.query("select public.mirror_owner_board($1,8000)", [A])).rejects.toThrow(/permission denied/);
       await expect(db.query("select public.mirror_withdraw($1)", [A])).rejects.toThrow(/permission denied/);
       await db.exec("reset role;");
@@ -152,7 +156,14 @@ describe("mirror v2 migration", () => {
   it("탈퇴: 내 답 · 받은 친구 답 · 단어 · 보고서 · 스냅샷이 지워지고, 남의 링크에 남긴 답은 연결만 끊기며, 아이디는 누구도 못 쓴다", async () => {
     expect(await save(C, "지우", "jiwoo")).toEqual({ ok: true });
     const mine = await session(B, 2, "9", A);
+    // 기록 링크(R8 23.1): 주인마다 하나(같은 주인 두 번째는 넣지 않음) · 꼴이 틀린 토큰은 못 넣음 · 탈퇴하면 함께 지워진다(mirror_profiles on delete cascade).
+    const tok = `rl_${"a".repeat(32)}`;
+    await db.query("insert into public.mirror_record_links(user_id, token) values ($1, $2)", [A, tok]);
+    await db.query("insert into public.mirror_record_links(user_id, token) values ($1, $2) on conflict (user_id) do nothing", [A, `rl_${"b".repeat(32)}`]);
+    expect(await one("select token r from public.mirror_record_links where user_id=$1", [A])).toBe(tok);
+    await expect(db.query("insert into public.mirror_record_links(user_id, token) values ($1, 'gr_short')", [C])).rejects.toThrow(/check/);
     expect(await one("select public.mirror_withdraw($1) r", [A])).toEqual({ ok: true, existed: true });
+    expect(await one("select count(*)::int r from public.mirror_record_links where token=$1", [tok])).toBe(0);
     for (const t of ["mirror_profiles where user_id", "mirror_attempts where user_id", "mirror_self_answers where user_id", "mirror_friend_sessions where owner_id", "mirror_snapshots where user_id", "mirror_report_issues where owner_id"]) {
       expect(await one(`select count(*)::int r from public.${t}=$1`, [A]), t).toBe(0);
     }

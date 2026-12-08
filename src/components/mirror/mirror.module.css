@@ -122,6 +122,7 @@
 .footer p { margin: 0; font-size: 11px; line-height: 1.5; color: var(--faint); word-break: keep-all; overflow-wrap: anywhere; }
 .footer a { color: var(--faint); text-decoration: underline; text-underline-offset: 2px; }
 .footer b { font-weight: 600; }
+.footerSub { display: flex; flex-wrap: wrap; justify-content: center; }
 .footerAd { justify-self: center; margin: 4px 0 0; padding: 4px 8px; border: 0; background: transparent; font: inherit; font-size: 11px; line-height: 1.5; color: var(--faint); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 
 /* ---------- 입력 ---------- */
@@ -268,6 +269,11 @@ select.input { appearance: none; -webkit-appearance: none; }
   content: ""; position: absolute; z-index: -1; inset: -24px calc(-1 * var(--side)); background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); pointer-events: none;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent);
 }
+/*
+ * R8 23.8 문항 글자 칸: 점구름이 글자 사이로 지나가도 글이 먼저 읽히게, 글자 둘레만 검게 번지게 해 그 자리 점을 흐리게 한다.
+ * 판(.qin::before)을 더 진하게 하지 않는다(13.5 — 검은 판이 먼저 보이지 않게). 흐림(backdrop-filter)이 캔버스에 안 걸리는 브라우저에서도 같다.
+ */
+.backed .qin .lab, .backed .qin .qtitle, .backed .qin .ends p { text-shadow: 0 0 3px rgba(0, 0, 0, .95), 0 0 10px rgba(0, 0, 0, .85), 0 0 22px rgba(0, 0, 0, .7); }
 /* 이정표(15.3): 은하 앞이라 표면색 알약 바탕. */
 .backed .mileOn { width: fit-content; margin-inline: auto; padding: 2px 12px; border-radius: 999px; background: var(--chip); }
 .closeList { display: grid; gap: 8px; margin-top: 24px; }

@@ -6,6 +6,7 @@
  *  - 친구 은하 크기 등급(7.1 · 19.6 · R7 22.4): 순위 = 답한 개수(많을수록) → 싱크로율(높을수록) → 도착 순서(빠를수록).
  *    A 상위 3명 · B 4~15위 · C 나머지 · 친구 5명 이하면 전원 S(= A 크기). 범위 안 값은 시드로. 깊이: A는 앞(z +0.5~+2), B는 가운데, C는 뒤.
  *    R7 22.4: 모든 등급을 FRIEND_SCALE배 — 맨 위 등급 85(거대 은하) 친구의 화면 지름(밝은 넓이로 잰 값)이 내 은하의 약 50%(R6 0.36).
+ *    R8 23.3: 34(첫 별, 끝낸 단계 2)만 STAGE_DRAW배로 줄인다 — 빛 퍼짐(회절 십자 · 빛번짐)이 커서 같은 크기로는 밝은 지름이 내 은하의 1.09배였다(→ 0.45배 안팎).
  *  - 자리(R7 22.3 — 21.10 「무리 3개」를 대신한다): 들어온 차례 k(1, 2, 3 …)대로 해바라기 씨처럼 — 각은 황금각(약 137.5°)씩 돌리고, 거리는 √k를 따라
  *    가까운 곳부터 바깥으로(ρ² = R_IN² + C · (k − 1) — 고리 넓이가 고르게, 첫 친구가 내 은하 빛 밖에서 시작). 각 ±12° · 거리 ±10%를 그 친구의 시드로 흔들어 줄 맞춘 느낌을 없앤다.
  *    100명일 때 가장 바깥 거리(R_100)를 고정한 식이라 친구가 늘어도 앞 친구는 움직이지 않는다(100명을 넘으면 같은 식으로 바깥에 이어 놓는다).
@@ -24,6 +25,7 @@ export type LayoutFriend = {
   key: string; seed: number; /** 친밀도 묶음(0~2, mergeGroups 결과 — R7부터 자리에는 쓰지 않는다). 없으면 0. */ group?: number | null; /** 싱크로율 0~100, 없으면 null. */ agree?: number | null;
   /** 답한 개수(순위의 첫 기준). 없으면 0. */ answered?: number | null;
   /** 순위를 서버가 정해 보냄(19.6 친구 화면 — 싱크로율 없이 주인 하늘과 같은 크기 등급). 모든 친구에 있으면 이 값을 쓴다. */ rank?: number | null;
+  /** 끝낸 단계(0~5) — 그린 크기 배율(R8 23.3 STAGE_DRAW)에만 쓴다. 자리 · 순위에는 들어가지 않는다. 없으면 배율 1. */ stage?: number | null;
 };
 /** x · y · r = 내 은하 면 좌표(기본 틀의 화면 자리 · 반지름), z = 깊이(등급 깊이, 겹치면 뒤로 민 값), ratio = 화면 지름 / 내 은하 지름. slot = 자리 잡을 때 쓴 크기 · 깊이(고정). */
 export type Placed = { key: string; x: number; y: number; z: number; r: number; group: number; tier: Tier; ratio: number; slot: { r: number; z: number }; /** 줄이지 않는 한 명(19.6: 내 은하 = 가장 큰 친구 몫의 2~2.5배 ÷ FRIEND_SCALE) — separate가 고른다. */ top?: boolean };
@@ -41,6 +43,13 @@ const BASE_SIZE: Record<Tier, readonly [number, number]> = { A: [0.4, 0.5], B: [
 /** 등급별 화면 지름(내 은하 지름 대비) = R6 값(19.6: 7.1 비율 × 1.25) × FRIEND_SCALE. */
 const scaled = (t: Tier): readonly [number, number] => [+(BASE_SIZE[t][0] * FRIEND_SCALE).toFixed(4), +(BASE_SIZE[t][1] * FRIEND_SCALE).toFixed(4)];
 export const TIER_SIZE: Record<Tier, readonly [number, number]> = { A: scaled("A"), B: scaled("B"), C: scaled("C"), S: scaled("S") };
+/**
+ * R8 23.3 단계별 그린 크기 배율(등급 크기에 곱한다): 34(첫 별 = 끝낸 단계 2)만. R7 22.4 잰 값(밝기 48 넘는 넓이의 지름 ÷ 내 은하, WebKit 아이폰 15 흉내 20개 중앙값)
+ * 34가 1.09배 → 0.45배 안팎(85 거대 은하 0.49보다 작게 — 성장 단계가 바로 읽히게). 별 빛번짐이 크기에 비례하지 않아 배율 0.41 → 0.54, 0.30 → 0.41, 0.33 → 0.45로 재어 0.33.
+ * 다른 단계는 1. 자리(slot) · 순위 · 간격 계산 차례는 그대로다.
+ */
+export const STAGE_DRAW: Readonly<Record<number, number>> = { 2: 0.33 };
+export const stageDraw = (stage: number | null | undefined): number => STAGE_DRAW[Math.round(stage ?? -1)] ?? 1;
 /** 등급별 깊이(z, 세계 단위 — 내 은하 0). */
 export const TIER_Z: Record<Tier, readonly [number, number]> = { A: [0.5, 2], B: [-1.4, 0.2], C: [-4, -1.6], S: [-1.6, 1.4] };
 /** 등급 경계: 친구 이 수 이하면 전원 S, 아니면 상위 TOP명 A · MID위까지 B · 나머지 C. */
@@ -159,7 +168,8 @@ export function separate(friends: Placed[]): void {
         const d = Math.hypot(f.x - q.x, f.y - q.y), asBig = d - k * q.r, room = asBig >= q.r ? asBig : (d - q.r) / k;
         if (room < want) want = room;
       }
-      if (want < f.r) { const r = Math.max(rMin, want); f.r = r; f.ratio = r / ME_RADIUS; }
+      // 바닥은 지금 크기를 넘지 않는다(R8 23.3 — 34 배율로 이미 바닥보다 작은 은하를 바닥까지 키우지 않게. 다른 은하는 늘 바닥 이상이라 그대로).
+      if (want < f.r) { const r = Math.max(Math.min(rMin, f.r), want); f.r = r; f.ratio = r / ME_RADIUS; }
     }
   }
   const order = friends.map((_, i) => i).sort((i, j) => friends[j].r - friends[i].r || i - j);
@@ -214,7 +224,7 @@ export function skyLayout(ownerSeed: number, friends: readonly LayoutFriend[]): 
     const uSize = unit("size", ownerSeed, f.seed), slotR = slotRadius(i, unit("slot", ownerSeed, f.seed)), slotZ = 0;
     const at = placeSunflower(ownerSeed, k, f.seed, slotR, placed);
     // 지금 등급(전체 순위): 크기 · 깊이 — 자리에는 영향이 없다.
-    const tier = tierOf(rank[i], n), ratio = tierRatio(tier, uSize);
+    const tier = tierOf(rank[i], n), ratio = tierRatio(tier, uSize) * stageDraw(f.stage);
     placed.push({ key: f.key, x: at.x, y: at.y, z: tierDepth(tier, uSize, f.agree, unit("depth", ownerSeed, f.seed)), r: tierRadius(tier, ratio), group, tier, ratio, slot: { r: slotR, z: slotZ } });
   });
   separate(placed);

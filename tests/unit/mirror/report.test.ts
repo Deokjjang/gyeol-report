@@ -151,7 +151,7 @@ describe("R7 22.2b 이름 아래 한 줄: 명사 첫 문장 + 구절 쪽 덧붙�
       for (const w of t.replace(/[.]/g, "").split(/\s+/)) expect(words.has(w), `${t} ↔ ${w}`).toBe(false);
     }
   });
-  it("360가지 모두 두 문장 · 서로 다름(어색한 짝 3개는 명사 문장 그대로) · 첫 문장은 명사 문장의 첫 문장", () => {
+  it("360가지 모두 두 문장 · 서로 다름(어색한 짝 4개는 명사 문장 그대로) · 첫 문장은 명사 문장의 첫 문장", () => {
     const lines = new Map<string, string>();
     for (const nf of BASE_FACETS) for (const ns of SIDES) for (const pf of BASE_FACETS) {
       if (pf === nf) continue;
@@ -165,13 +165,42 @@ describe("R7 22.2b 이름 아래 한 줄: 명사 첫 문장 + 구절 쪽 덧붙�
       }
     }
     expect(lines.size).toBe(360);
-    // 덧붙임 줄 357(360 − 어색한 짝 3)은 모두 다르고, 어색한 짝은 명사 문장 2개(관찰자 둘 · 분위기메이커 하나)로 간다 → 서로 다른 줄 359.
+    // 덧붙임 줄 356(360 − 어색한 짝 4)은 모두 다르고, 어색한 짝은 명사 문장 3개(관찰자 둘 · 분위기메이커 하나 · 즉흥가 하나 — R8 23.4)로 간다 → 서로 다른 줄 359.
     const isAvoid = (k: string) => NAME_LINE_AVOID.some(a => k === `${a.addon[0]}.${a.addon[1]}>${a.noun[0]}.${a.noun[1]}`);
     expect(new Set([...lines].filter(([k]) => !isAvoid(k)).map(([, t]) => t)).size).toBe(360 - NAME_LINE_AVOID.length);
     expect(new Set(lines.values()).size).toBe(359);
     // 어색한 짝의 명사는 둘째 문장이 있어야 돌릴 수 있다.
     for (const a of NAME_LINE_AVOID) expect(NAME_LINE[NAME_DICT[a.noun[0]]![a.noun[1]].noun]).not.toBe(firstOf(NAME_LINE[NAME_DICT[a.noun[0]]![a.noun[1]].noun]!));
-    expect(lines.get("emo.high>soc.low")).toBe(NAME_LINE["관찰자"]);
+    expect(lines.get("lead.high>soc.low")).toBe(NAME_LINE["관찰자"]);
+    expect(lines.get("lead.low>plan.low")).toBe(NAME_LINE["즉흥가"]);
+    expect(lines.get("emo.high>soc.low")).toBe(`말보다 보는 게 먼저인 사람이에요. ${NAME_ADDON.emo!.high}`);
+  });
+  it("덧붙임 소재(R8 23.4): 같은 면 · 같은 쪽 이름 구절 두 개와 같은 장면 · 같은 소재(메뉴 · 약속 · 단톡 · 여행 · 조별 과제 등)를 쓰지 않는다 — R7 9문장은 걸리고 지금 20문장은 0", () => {
+    // 소재 하나 = 그 소재를 가리키는 말들(「"아무거나"」는 메뉴 고르는 장면, 「역할표」는 조별 과제 장면처럼 말에 숨은 장면도 함께 적는다).
+    const MATERIAL: Readonly<Record<string, readonly string[]>> = {
+      메뉴: ["메뉴", "아무거나", "3초 컷", "맛집", "배달"], "약속 · 모임": ["약속", "모임", "만남"], 단톡: ["단톡", "톡", "문자", "메시지"], 여행: ["여행", "엑셀", "숙소"],
+      "조별 과제": ["조별", "과제", "조장", "역할표", "역할"], "서운함 · 괜찮냐": ["서운", "괜찮냐", "속상"], 고민: ["고민"], "즉흥 나들이": ["가서 정", "갑자기 생긴"],
+      "머릿속 상상": ["딴생각", "세계관", "상상", "공상", "영화 찍"], "이야기 현실성": ["뜬구름", "개연성"], "설명 · 이론": ["설명", "이론", "매뉴얼"], "해 보기": ["눌러", "요령", "해 보"],
+      "기쁜 일": ["좋은 일", "신나", "기쁜"], 칭찬: ["칭찬"], 후기: ["후기", "별점", "리뷰"], 선물: ["선물"], 마감: ["마감"], "우산 · 대비": ["우산", "플랜 B"], 잠: ["푹 자", "잠을"],
+      게임: ["한 판", "게임"], 계획: ["계획"], 실수: ["실수"], 눈물: ["우는", "눈물"], 표정: ["표정"],
+    };
+    const of = (t: string) => new Set(Object.entries(MATERIAL).filter(([, forms]) => forms.some(w => t.includes(w))).map(([m]) => m));
+    const clash = (f: FacetId, side: "high" | "low", addon: string) => [...of(addon)].filter(m => NAME_DICT[f]![side].phrases.some(p => of(p).has(m)));
+    for (const f of BASE_FACETS) for (const side of SIDES) expect(clash(f, side, NAME_ADDON[f]![side]), `${f}.${side} ${NAME_ADDON[f]![side]}`).toEqual([]);
+    // R7 덧붙임(R8에서 바꾼 9문장)은 이 목록에 걸린다 — 규칙이 살아 있는지.
+    const R7: readonly [FacetId, "high" | "low", string][] = [
+      ["soc", "low", "넓은 모임보다 친한 몇 명이 좋아요."], ["lead", "high", "조별 과제에선 어느새 조장이에요."], ["lead", "low", "메뉴 투표는 다수결을 따라요."],
+      ["emp", "high", "누가 서운한지 말 안 해도 알아요."], ["plan", "low", "갑자기 생긴 약속도 반갑게 가요."], ["imag", "high", "가끔 혼자 딴생각에 빠져 웃어요."],
+      ["imag", "low", "뜬구름 잡는 얘기엔 금방 지루해져요."], ["inq", "low", "이론보다 요령을 빨리 익혀요."], ["emo", "high", "좋은 일은 숨기지 못하고 바로 말해요."],
+    ];
+    for (const [f, side, t] of R7) expect(clash(f, side, t).length, `${f}.${side} ${t}`).toBeGreaterThan(0);
+    // R8에서 바꾼 9문장은 다른 면 · 쪽의 구절 · 덧붙임과도 소재가 겹치지 않는다(나 · 친구 이름 두 줄이 한 화면에 함께 나옴).
+    const ends = BASE_FACETS.flatMap(f => SIDES.map(side => [f, side] as const));
+    for (const [f, side] of R7) {
+      const mine = of(NAME_ADDON[f]![side]);
+      const other = ends.filter(([g, s2]) => g !== f || s2 !== side).flatMap(([g, s2]) => [...NAME_DICT[g]![s2].phrases, NAME_ADDON[g]![s2]].filter(t => [...of(t)].some(m => mine.has(m))).map(t => `${g}.${s2} ${t}`));
+      expect(other, `${f}.${side} ${NAME_ADDON[f]![side]}`).toEqual([]);
+    }
   });
   it("균형가는 지금 한 줄 그대로 · 이름 없음은 null · 결과지 이름 아래 줄은 nameLine(nameOf)와 같다 · 글 출력에도 나온다", () => {
     const b: P = Object.fromEntries(BASE_FACETS.map(f => [f, 50]));

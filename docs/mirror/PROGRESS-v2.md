@@ -316,13 +316,29 @@ R6(77bc8d53, 21장 · 20.2~20.6 · 20.9)의 기록은 `~/Desktop/gyeol-review/mi
 211. **22.0 회귀 비교:** 같은 몫 6화면(시드 · 단계 · n 같음) · 단계 6개(R6 그리기 파일로 바꿔 찍은 전후) · 85 분포(100/100) · 박히기 녹화(순서 같음) — 어긋남 0. 폰은 UNVERIFIED.
 212. **기존 실패(R7 전체 시험):** chapterTitles 1 · paidDeliveryCompleteness 파일 · writerThinking 1 + **eventTickets 5**(12-06 기한이 지나 날짜에 묶여 실패 — 기준 커밋 77bc8d53에서도 같은 5개). 신규 실패 0.
 
-## 16.5 배포 체크리스트(R7 22.8-15 · 18 — 운영 DB · 배포는 덕짱 승인 뒤)
+## REDESIGN-01 R8 결정(12-08, 기준 REDESIGN-01 23장 — 덕짱 R7 확인 「나는 ok」, 무료 출시 전 마지막 손질)
 
-1. **migration 먼저:** 운영 DB에 `supabase/migrations/20261127120000_mirror_core.sql`(master에는 아직 mirror migration이 없다 — 운영 migration 목록은 R7에서 보지 않음, 적용 전 확인)을 적용하고 확인한다 — 표 13 · RLS 13 · 함수 6 · anon/authenticated 권한 0 · `mirror_rate_hit`에 한국 시간 칸(32400). 그 뒤에 앱을 배포한다. 순서가 바뀌면 탈퇴마다 운영 알림이 온다(20.4).
-2. **문서 버전:** 약관 · 방침 문장을 R6 · R7에서 고쳤지만 버전(`policyVersions` 2026-12-03.1)은 그대로다 — 배포일로 시행일 · 버전을 올린다(16.1).
+R8 보고 · 증거는 `~/Desktop/gyeol-review/mirror-01/v2/redesign/R8/`(R8.md · 23.x 폴더 · TEST-GUIDE.md).
+
+213. **23.2 시험 계정 한 번 더:** 22.9 뒤 새 계정 1개(덕짱이 12-08 07:33에 만든 계정)와 덕짱이 시험 주인에게 낸 친구 회차 1 · 기기 표시 3 · 폭주 칸 9를 지웠다(146행 · 16표, 주문 · 유료 행 0). 백업 `mirror-01/.cache/r8-23.2-backup/`(gitignore). 운영 `gyeol-report-prod`의 `mirror_` 표 0개는 설계 창이 12-08 읽기 전용으로 확인 → R7.md 22.9 운영 항목 PASS.
+214. **23.3 34 단계:** `layout.ts` `STAGE_DRAW = { 2: 0.33 }`(그린 크기만 — 자리 · 등급 · 간격 차례 그대로, separate 바닥은 지금 크기를 넘지 않음). 34 = 내 은하의 0.45(R7 1.09), 85는 0.49 그대로.
+215. **23.4 덧붙임:** lead 낮음 · 높음을 23.4 문장으로, 20개 전수 점검에서 걸린 7개(soc.low · emp.high · plan.low · imag.high · imag.low · inq.low · emo.high)도 바꿨다. 바꾼 9문장은 다른 면 구절 · 덧붙임과도 소재가 겹치지 않게 했고, 소재 낱말 24가지 시험(`report.test`)을 더했다. `NAME_LINE_AVOID`: [emo 높음 덧붙임, soc 낮음 명사]는 뺐고(새 문장은 부딪히지 않음) [lead 높음, soc 낮음] · [lead 낮음, plan 낮음]을 더했다.
+216. **23.5 4방향 기준:** 코드 그대로. `render.test` 기준을 10~17명 「0명 없음 · 한 방향 ≤ 50%」, 18명 이상 「각 15~35%」로. 시뮬레이션: 10~17명 100%, 18~31명 96.5~100%(PARTIAL — 19 · 22명이 가장 낮음), 32명 이상 100%.
+217. **23.8:** 「1 Issue」는 캡처 도구의 `page.route` 가로채기가 WebKit 네트워크 프로세스를 죽여 three 조각을 못 받은 것(ChunkLoadError → 2D 대체 → 콘솔 오류 하나). 가로채기 없이 아이폰 SE · 15 모두 Issue 0. 질문 글자 칸에 검은 글자 번짐(text-shadow)을 줘 글자 둘레 점을 42~48% 줄였다(판은 더 진하게 하지 않음).
+218. **23.1 기록 링크(22.7을 바꿈):** 새 표 `mirror_record_links`(migration `20261208120000_mirror_record_links.sql`, 주인 1명 = 토큰 1개 `rl_` + 32자, `mirror_profiles` cascade — 탈퇴하면 지워짐, RLS · anon/authenticated 권한 0). 기록 오른쪽 위 공유 = 처음 누를 때 `record-link`가 만들고 늘 같은 링크 → 시스템 공유, 없으면 복사 + 토스트. 첫 누름은 링크를 기다리기 전에 클립보드 쓰기를 시작한다(사파리 — ClipboardItem). 보는 화면 `/rec/[token]`: 주인 기록과 같은 반영본 · 읽기만 · 주인 단추 0 · 아래 「나도 해 보기」 · 「OO에게 답해 주기」(답 받기 켰을 때만) · 반영된 친구 3명 미만이면 친구 칸을 뺀 결과지 + 「친구 답이 3명 모이면 보여요」 · noindex · OG 내 하늘 카드 · 로그인 · 관문 없음 · 횟수 제한 기기 300 · IP 3000/시간(키 `record`). 시험 서버 비밀번호 예외에 `/rec/*` · `/api/mirror/record-view`. 분석 경로는 `/rec/[token]`으로 가림. 방침 2번 · 보관 · 공개 링크 · 탈퇴 항목에 기록 링크.
+219. **23.6 문항 버전 나 · 친구:** `selfFrom` · `friendFrom`(그 문장이 마지막으로 바뀐 판)을 두고 `version` = 둘 중 큰 값(새 답 저장). 저장된 답은 「그 판 ≤ 답의 판 ≤ version」이면 지금 답(`selfCurrent` · `friendCurrent`). R7 22.8-1의 29개는 selfFrom 1이라 옛 주인 답이 다시 열리지 않는다(결정 207을 바꿈). 표 구조 변경 0. `mirror-seed.ts --owner-ready`는 옛 판 내 답만 지우고 가장 최근 시도에 지금 판으로 넣는다 → 시험 주인 4명 「바뀐 질문」 0 · 바로 하늘.
+220. **23.7 오픈소스 고지:** 유료와 같은 꼴 — `tools/mirror/build_licenses.ts` → `src/data/licenses/open-source.json`(배포 직접 의존성 9개, iztro 실행 의존성 · GeoNames 없음) · `/legal/open-source` · `LegalPageLayout` legalLinks(유료와 같은 두 줄) · 설정 푸터 아래 작은 줄(「오픈소스 고지」 · 「광고 설정」 — 첫 줄은 SE에서도 한 줄). 운영 `/terms` 등은 v5 책 화면이라 링크가 없다(손대지 않음). **유료와 합칠 때:** 합친 package.json으로 생성 도구를 다시 돌려 `open-source.json` 충돌을 풀고, `page.tsx`는 유료 꼴(공개 자료 칸) + 무료 제목 고침으로 하나로 둔다.
+221. **기존 실패(R8 전체 시험):** chapterTitles 1 · eventTickets 5 · paidDeliveryCompleteness 파일 — 기준 커밋 b69349ba 트리에서도 같다. writerThinking 1은 전체 실행 부하 때만(혼자 2번 통과). 신규 실패 0(설정 푸터 문자열 시험 `metaConsentCard`는 새 꼴로 고침).
+
+## 16.5 배포 체크리스트(R7 22.8-15 · 18 · R8 23.10-9 — 운영 DB · 배포는 덕짱 승인 뒤)
+
+0. **[R8] 운영 확인(12-08):** 설계 창이 덕짱 허락으로 운영 `gyeol-report-prod` 표 목록을 읽기 전용 조회 — 모든 스키마에서 `mirror_` 표 0개. 아래 1의 두 migration이 모두 처음 적용이다(적용 직전에 한 번 더 확인).
+1. **migration 먼저:** 운영 DB에 `supabase/migrations/20261127120000_mirror_core.sql`(master에는 아직 mirror migration이 없다)을 적용하고 확인한다 — 표 13 · RLS 13 · 함수 6 · anon/authenticated 권한 0 · `mirror_rate_hit`에 한국 시간 칸(32400). **[R8] 이어서 `20261208120000_mirror_record_links.sql`**(기록 링크 표 1 · RLS · anon/authenticated 권한 0 · `mirror_profiles` cascade)을 적용하고 확인한다. 그 뒤에 앱을 배포한다. 순서가 바뀌면 탈퇴마다 운영 알림이 오고(20.4) 기록 링크 공유가 503이 된다.
+2. **문서 버전:** 약관 · 방침 문장을 R6 · R7 · **R8(기록 링크 — 2번 · 보관 · 공개 링크 · 탈퇴)**에서 고쳤지만 버전(`policyVersions` 2026-12-03.1)은 그대로다 — 배포일로 시행일 · 버전을 올린다(16.1).
+2-1. **[R8] 오픈소스 고지:** 배포 직전 `pnpm exec tsx tools/mirror/build_licenses.ts`를 돌려 `open-source.json`에 차이가 없는지(의존성 · 버전이 바뀌었으면 다시 생성해 커밋) · `/legal/open-source`가 열리는지 본다. 유료와 합친 뒤 배포면 유료 생성 도구로 다시 만든다(결정 220).
 3. **빌드 확인:** 배포 빌드(`.next/static` · `.next/server`의 코드 · 청크)에 `mirror-trial-diag` · `mirror-diag-sid` · `/__trial` · `fa4e00` 0건(진단 기록기 · 단계 도구 없음). 로컬 `next build`(시험 서버)에서는 `/dev/*` 라우트의 파일 추적 목록(`.nft.json` 16개)에 `scripts/dev/mirror-trial-diag.ts` 파일 이름이 나온다 — 저장소 전체를 담는 기존 넓은 추적이고, Vercel 빌드는 `deploy-strip`이 `/dev/*` 진입 파일을 지워 빠진다(R7 확인).
-4. **배포 직후 확인(진짜 앱 · 운영 주소에서만 되는 것):** 카카오 공유(키 · 도메인) · 인앱 실제 앱(카카오톡 · 인스타그램, 아이폰 · 갤럭시 — 삼성 인터넷 포함) · 인앱 로그인 넘김 · 설정 맨 아래 「광고 설정」이 보이고 열림 · 탈퇴 · 답 받기 끄기 뒤 링크 미리보기 캐시(`v2/d8/checklist-real-device.md` 6~8).
-5. **되돌리기 기준:** 앱만 이전 배포로 되돌려도 mirror 표는 남는다(쓰는 코드가 없을 뿐). 표까지 지우는 것은 migration 머리의 되돌리기 SQL — 운영 파괴적 변경이라 따로 승인.
+4. **배포 직후 확인(진짜 앱 · 운영 주소에서만 되는 것):** 카카오 공유(키 · 도메인) · 인앱 실제 앱(카카오톡 · 인스타그램, 아이폰 · 갤럭시 — 삼성 인터넷 포함) · 인앱 로그인 넘김 · 설정 맨 아래 「광고 설정」이 보이고 열림 · 탈퇴 · 답 받기 끄기 뒤 링크 미리보기 캐시(`v2/d8/checklist-real-device.md` 6~8) · **[R8] 기록 링크**: 진짜 카톡 · 인스타 인앱에서 로그인 없이 열림 · 미리보기 제목 「OO의 결 리포트」 + 내 하늘 카드 · 탈퇴 뒤 404.
+5. **되돌리기 기준:** 앱만 이전 배포로 되돌려도 mirror 표는 남는다(쓰는 코드가 없을 뿐 — 기록 링크 표 포함, 링크는 404). 표까지 지우는 것은 migration 머리의 되돌리기 SQL(기록 링크 표 먼저) — 운영 파괴적 변경이라 따로 승인.
 
 ## 중간 보고 2 뒤 할 일(덕짱 원문 검토 반영)
 

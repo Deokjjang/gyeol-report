@@ -35,9 +35,14 @@ function main() {
     psql(`delete from public.mirror_retired_handles where handle=${q(handle)};`);
     const saved = psql(`select public.mirror_save_profile(${q(owner)}, '시험 주인', ${q(handle)}, 'INFP', true);`);
     if (!saved.includes('"ok": true')) throw new Error(`프로필 저장 실패: ${saved}`);
-    const levels = (list: typeof MAIN_QUESTIONS) => list.map(x => `(${q(owner)},1,${q(x.id)},${x.version},${Math.floor(rand() * 4)})`).join(",");
+    // R8 23.6: 지금 판으로 — 옛 판(그 문항 내 문장이 바뀌기 전) 답은 지우고 새로 넣는다. 시험 주인이 「바뀐 질문」 없이 바로 하늘로 간다.
+    //  가장 최근 시도에 넣는다(비교용 = 가장 최근에 끝낸 시도). 문장이 그대로인 답은 그대로 둔다(on conflict do nothing).
+    const att = Number(psql(`select coalesce(max(attempt_no), 1) from public.mirror_attempts where user_id=${q(owner)};`));
+    const stale = [...MAIN_QUESTIONS, ...HIDDEN_QUESTIONS].filter(x => x.selfFrom > 1).map(x => `(question_id=${q(x.id)} and question_version<${x.selfFrom})`).join(" or ");
+    if (stale) psql(`delete from public.mirror_self_answers where user_id=${q(owner)} and (${stale});`);
+    const levels = (list: typeof MAIN_QUESTIONS) => list.map(x => `(${q(owner)},${att},${q(x.id)},${x.version},${Math.floor(rand() * 4)})`).join(",");
     psql(`insert into public.mirror_self_answers(user_id,attempt_no,question_id,question_version,level) values ${levels(MAIN_QUESTIONS)},${levels(HIDDEN_QUESTIONS)} on conflict do nothing;`);
-    psql(`update public.mirror_attempts set main_completed_at=coalesce(main_completed_at, now()), words=coalesce(words, '{3,8,21}') where user_id=${q(owner)} and attempt_no=1;`);
+    psql(`update public.mirror_attempts set main_completed_at=coalesce(main_completed_at, now()), words=coalesce(words, '{3,8,21}') where user_id=${q(owner)} and attempt_no=${att};`);
   }
   if (flag("reset")) psql(`delete from public.mirror_friend_sessions where owner_id=${q(owner)}; update public.mirror_profiles set sky_seen_at=null where user_id=${q(owner)};`);
   const friends = Number(opt("friends") ?? 0);
