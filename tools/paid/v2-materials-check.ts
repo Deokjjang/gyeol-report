@@ -4,8 +4,8 @@
  * 문제가 있으면 한 줄씩 내고 끝 코드 1. 행별 단위 수도 낸다.
  */
 import { readdirSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
-import { checkMaterialFile, checkTarotFile, knowledgeIndex, type MaterialProblem } from "@/lib/paid/v2/materialsCheck";
+import { join } from "node:path";
+import { checkMaterialFile, checkTarotFile, isTarotFile, knowledgeIndex, type MaterialProblem } from "@/lib/paid/v2/materialsCheck";
 
 const DIR = "src/data/paid/v2";
 const files = process.argv.slice(2).length ? process.argv.slice(2) : readdirSync(DIR).filter(f => f.endsWith(".json")).sort().map(f => join(DIR, f));
@@ -13,9 +13,9 @@ const idx = knowledgeIndex();
 const problems: MaterialProblem[] = [];
 for (const file of files) {
   const raw = JSON.parse(readFileSync(file, "utf8"));
-  const ps = basename(file) === "tarot.json" ? checkTarotFile(file, raw) : checkMaterialFile(file, raw, { index: idx });
+  const ps = isTarotFile(file) ? checkTarotFile(file, raw) : checkMaterialFile(file, raw, { index: idx });
   problems.push(...ps);
-  const n = basename(file) === "tarot.json" ? `${raw.cards?.length ?? 0}장 × (7칸 × 2 + 이름 뜻) = ${(raw.cards?.length ?? 0) * 15}` : `${raw.row} ${raw.units?.length ?? 0}단위`;
+  const n = isTarotFile(file) ? `${raw.cards?.length ?? 0}장 × (7칸 × 2 + 이름 뜻) = ${(raw.cards?.length ?? 0) * 15}` : `${raw.row} ${raw.units?.length ?? 0}단위`;
   console.log(`${file}: ${n} · 문제 ${ps.length}`);
 }
 for (const p of problems) console.log(`  [${p.check}] ${p.id} — ${p.why}`);

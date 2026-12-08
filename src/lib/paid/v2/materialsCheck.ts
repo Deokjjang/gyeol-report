@@ -271,6 +271,8 @@ export function checkMaterialFile(file: string, raw: unknown, opts: { index?: Kn
   return out;
 }
 
+/** 타로 파일 이름: t1-tarot-*.json. */
+export const isTarotFile = (path: string) => /(^|\/)t1-tarot-[^/]*\.json$/.test(path);
 export function checkTarotFile(file: string, raw: unknown, majorPath = "src/data/paid/tarot-major.json", root = process.cwd()): MaterialProblem[] {
   const out: MaterialProblem[] = [];
   const parsed = TarotFileSchema.safeParse(raw);
@@ -278,10 +280,10 @@ export function checkTarotFile(file: string, raw: unknown, majorPath = "src/data
   const t: TarotFileV2 = parsed.data;
   const major = JSON.parse(readFileSync(join(root, majorPath), "utf8")).cards as { n: number; ko: string; en: string; roman: string; upright: string[]; reversed: string[] }[];
   const idx = knowledgeIndex(root);
-  t.cards.forEach((c, i) => {
+  t.cards.forEach(c => {
     const id = `t1.${c.n}`, add = (check: string, why: string) => out.push({ file, id, check, why });
-    const m = major[i];
-    if (c.n !== i || c.ko !== m.ko || c.en !== m.en || c.roman !== m.roman) add("이름 · 번호", `전통 이름 · 번호가 tarot-major.json과 다름(${c.n} ${c.ko} ${c.en} ${c.roman})`);
+    const m = major.find(x => x.n === c.n)!;
+    if (c.ko !== m.ko || c.en !== m.en || c.roman !== m.roman) add("이름 · 번호", `전통 이름 · 번호가 tarot-major.json과 다름(${c.n} ${c.ko} ${c.en} ${c.roman})`);
     const texts: [string, string][] = [["nameLine", c.nameLine], ...(["upright", "reversed"] as const).flatMap(side => TAROT_FIELDS.map(f => [`${side}.${f}`, c[side][f]] as [string, string]))];
     for (const [where, text] of texts) {
       for (const w of forbidden(text)) add("금지어", `${where}: ${w}`);

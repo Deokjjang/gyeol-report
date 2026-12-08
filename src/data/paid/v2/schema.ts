@@ -67,7 +67,7 @@ export const SHINSAL_DOMAINS: Readonly<Record<(typeof V2_SHINSAL)[number], reado
 };
 
 export const Confidence = z.enum(["통용", "학파차이", "추정"]);
-export const SourceRef = z.string().regex(/^(foundation:[a-z_]+:[^\s#]+(#[a-zA-Z]+)?|classic:[a-z0-9-]+:.+|calc:[\w.-]+|현대 해석)$/, "출처는 foundation: · classic: · calc: · 「현대 해석」");
+export const SourceRef = z.string().regex(/^(foundation:[a-z_]+:[^\s#]+(#[a-zA-Z]+)?|classic:[a-z0-9_-]+:.+|calc:[\w.-]+|현대 해석)$/, "출처는 foundation: · classic: · calc: · 「현대 해석」");
 
 /** 종류별 길이(knowledge-v5 Scene 20~140 · Meaning · Line을 따름). 지금 맥락은 짧은 구절. */
 export const LENGTH: Readonly<Record<V2Kind, readonly [number, number]>> = { 뜻: [30, 220], 이미지: [6, 90], 장면: [20, 140], 강점: [15, 140], 조심: [15, 140], "쓰는 법": [20, 140], "지금 맥락": [8, 90] };
@@ -109,6 +109,7 @@ export const TarotCardSchema = z.object({
   source: z.array(z.string().min(2)).min(1),
   confidence: Confidence,
 }).strict();
-export const TarotFileSchema = z.object({ version: z.literal(PAID_V2_TAROT_VERSION), note: z.string().min(10), cards: z.array(TarotCardSchema).length(22) }).strict();
+/** 묶음(≤150 단위)마다 파일 하나(t1-tarot-1 · 2 · 3.json) — 합쳐서 22장(0~21 한 번씩)인지는 시험이 본다. */
+export const TarotFileSchema = z.object({ version: z.literal(PAID_V2_TAROT_VERSION), note: z.string().min(10), cards: z.array(TarotCardSchema).min(1).max(22) }).strict();
 export type TarotCardV2 = z.infer<typeof TarotCardSchema>;
 export type TarotFileV2 = z.infer<typeof TarotFileSchema>;

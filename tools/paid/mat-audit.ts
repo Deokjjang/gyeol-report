@@ -246,8 +246,8 @@ let v2Tarot: any = null;
   const v2Vid = (row: string, u: any): string => (row === "P1" ? `period:${u.key}` : row === "P2" ? `v2rel:${u.key}@${u.seat}` : row === "P3" ? `v2shin:${u.key}` : row === "P4" ? `v2stage:${u.key}` : row === "P1s" ? `periodGroup:${u.key.split("@")[0]}` : row === "M6" ? `v2m6:${u.key}` : `ctx:${u.key}`);
   if (existsSync(join(ROOT, V2DIR))) for (const file of listJson(V2DIR)) {
     const j = readJson(file);
-    if (file.endsWith("/tarot.json")) {
-      v2Tarot = j;
+    if (/\/t1-tarot-[^/]*\.json$/.test(file)) {
+      v2Tarot = { cards: [...(v2Tarot?.cards ?? []), ...j.cards] };
       for (const c of j.cards) { const b: Base = { lens: "타로", file, group: "v2:T1", key: `${c.n}`, vid: `tarot:${c.n}` }; push(b, "nameLine", "뜻", c.nameLine); for (const side of ["upright", "reversed"] as const) for (const f of TAROT_V2_FIELDS) push(b, `${side}.${f}`, f === "symbols" ? "이미지" : f === "advice" ? "쓰는 법" : f === "meaning" ? "뜻" : "장면", c[side][f], { cond: side === "upright" ? "정방향" : "역방향", domain: f === "work" ? "일" : f === "love" ? "연애" : f === "relationships" ? "관계" : "공통" }); }
       continue;
     }

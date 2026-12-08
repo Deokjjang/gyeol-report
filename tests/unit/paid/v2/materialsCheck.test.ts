@@ -69,7 +69,7 @@ describe("검사기 — 규칙마다 걸리는 예", () => {
   });
   it("타로: 이름 · 번호가 tarot-major.json과 다르면 · 카드 이름 칸은 불안 검사에서 뺀다", () => {
     const side = { meaning: "끝난 것을 정리하고 새 장으로 넘어가는 흐름을 뜻해요. 한 장의 끝이 새 출발의 문이 돼요.", symbols: "말 탄 기사와 떠오르는 해가 그려져 있어요. 지는 것과 뜨는 것이 한 그림에 같이 있어요.", year: "올해는 오래 붙들던 일 하나를 마무리하고 다음 판을 여는 해가 되기 쉬워요.", work: "일에서는 끝난 프로젝트를 깔끔하게 닫을수록 새 일이 들어올 자리가 생겨요.", love: "연애에서는 지난 패턴을 정리할수록 지금 사람에게 마음을 쓰기 쉬워요.", relationships: "관계에서는 멀어진 인연을 억지로 붙잡지 않을 때 마음이 가벼워져요.", advice: "끝낼 것 하나를 골라 이번 달 안에 정리해 봐요." };
-    const cards = Array.from({ length: 22 }, (_, n) => ({ n, ko: "죽음", en: "DEATH", roman: "XIII", nameLine: "끝나야 새로 시작되는 카드", upright: side, reversed: side, source: ["전통 뜻(라이더-웨이트)"], confidence: "통용" as const }));
+    const cards = Array.from({ length: 22 }, (_, n) => ({ n, ko: n === 0 ? "바보 아님" : "죽음", en: "DEATH", roman: "XIII", nameLine: "끝나야 새로 시작되는 카드", upright: side, reversed: side, source: ["전통 뜻(라이더-웨이트)"], confidence: "통용" as const }));
     const ps = checkTarotFile("tarot.json", { version: PAID_V2_TAROT_VERSION, note: "시험용 타로 파일이에요.", cards });
     expect(ps.filter(p => p.id === "t1.13" && p.check === "이름 · 번호")).toEqual([]);
     expect(ps.some(p => p.id === "t1.0" && p.check === "이름 · 번호")).toBe(true);
