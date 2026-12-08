@@ -1649,7 +1649,7 @@
         "job": "job_seeker"
       },
       "kind": "장면",
-      "text": "자소서를 남들이 쓰는 틀대로 채우기보다 내 경험을 다르게 풀어 보고 싶어지는 때예요. 면접에서도 외운 답보다 내 말로 하는 설명이 더 살아나기 쉬워요.",
+      "text": "자소서를 남들이 쓰는 틀대로 채우기보다 내 경험을 다르게 풀어내고 싶어져요. 면접에서도 외운 답보다 내 말로 풀어 가는 설명에 힘이 실려요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1668,7 +1668,7 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "구독료나 통신비처럼 그냥 내던 고정 지출을 다시 보고 요금제를 바꾸는 일이 은근히 즐거워지는 때예요. 새는 돈을 고치는 감각이 이 해의 살림 요령이 되기 쉬워요.",
+      "text": "구독료나 통신비처럼 그냥 내던 고정 지출을 다시 뜯어보고 요금제를 바꾸는 일이 은근히 재미있어요. 새는 돈을 찾아 고치는 감각이 살림 요령으로 자리 잡아요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1687,7 +1687,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "공부 방법 자체를 손보고 싶어져 노트 정리법이나 앱을 이것저것 바꿔 보는 때예요. 도구를 고르는 시간에 한도를 두면 실제 공부 시간이 지켜져요.",
+      "text": "공부 방법 자체를 손보고 싶어져 노트 정리법이나 공부 앱을 이것저것 바꿔 보는 모습으로 와요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.傷官.study.1.use",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "study",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "공부 도구를 바꾸고 싶을 때는 고르는 시간을 삼십 분으로 정하고 나머지는 실제 공부에 써요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1706,7 +1725,7 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "소개팅에서 정해진 질문만 오가는 대화가 지루해 엉뚱한 화제로 분위기를 바꾸고 싶어지는 때예요. 그 재치가 통하는 상대를 알아보기 쉬운 해예요.",
+      "text": "소개팅처럼 정해진 질문만 오가는 대화가 지루해 엉뚱한 화제로 분위기를 바꾸고 싶어져요. 말의 재치가 통하는 사람을 알아보는 눈이 밝아져요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1725,7 +1744,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "단톡방에서 누가 정한 약속 장소나 방식이 마음에 안 들 때 더 나은 안을 내고 싶어지는 때가 있어요. 먼저 고생한 사람을 인정하는 한마디를 붙이면 의견이 잘 받아들여져요.",
+      "text": "단체 대화방에서 누가 정한 약속 장소나 방식을 보면 고칠 점과 더 나은 의견이 먼저 떠올라요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.傷官.relationships.1.use",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "relationships",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "다른 의견을 낼 때는 먼저 준비한 사람의 수고를 인정하는 말 한마디를 앞에 붙여 보세요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1744,7 +1782,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "혼자 있을 때 머릿속으로 이런저런 기획을 세워 보는 시간이 많아지는 때예요. 떠오른 아이디어를 메모로 쌓아 두면 나중에 쓸 만한 것이 생기기 쉬워요.",
+      "text": "혼자 있을 때 머릿속으로 이런저런 기획을 세워 보는 시간이 길어져요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.傷官.alone.1.use",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "alone",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "떠오른 아이디어는 휴대폰 메모 한곳에 제목만이라도 바로 적어 모아 두세요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1763,7 +1820,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "명절을 보내는 방식이나 집안의 오래된 순서를 새롭게 바꿔 보자고 말을 꺼내고 싶어지는 때예요. 바꾸자는 말 앞에 이유 하나를 붙이면 배우자도 받아들이기 쉬워요.",
+      "text": "명절을 보내는 방식이나 집안의 오래된 순서를 새롭게 바꿔 보자는 말이 입 끝까지 차올라요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.傷官.marriage.1.use",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "집안의 오래된 방식을 바꾸자고 할 때는 바꾸고 싶은 이유 하나를 먼저 배우자에게 들려주세요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1782,7 +1858,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "집 구조나 동선이 불편하게 보여 가구 배치와 정리 방식을 고치고 싶어지는 때예요. 둘이 같이 쓰는 공간은 상의해서 바꿔야 다툼이 줄어요.",
+      "text": "집 구조나 동선의 불편함이 자꾸 눈에 걸려, 가구 배치와 정리 방식을 고치고 싶은 마음이 커져요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.傷官.marriage.2.use",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "둘이 같이 쓰는 공간을 바꾸기 전에는 배우자와 고칠 곳 목록을 먼저 맞춰 봐요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1801,7 +1896,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "결혼 이야기가 오갈 때 생각나는 대로 직설적으로 말했다가 상대가 서운해하기 쉬운 때예요. 중요한 이야기는 하루 정리한 뒤 꺼내는 편이 좋아요.",
+      "text": "결혼을 이야기하는 사이라면 떠오르는 대로 꺼낸 직설이 의도보다 날카롭게 들리는 때예요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.傷官.marriage.3.use",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "중요한 이야기는 떠오른 즉시 말하기보다 하루 묵혀 하고 싶은 말을 정리한 뒤 꺼내는 게 나아요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1820,7 +1934,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "상견례나 예식 준비에서 정해진 틀을 그대로 따르기보다 우리만의 방식을 기획해 보고 싶어지는 때예요. 바꾸고 싶은 것 한두 가지에 힘을 모으면 준비가 덜 지쳐요.",
+      "text": "상견례나 예식을 앞둔 사이라면 정해진 틀을 그대로 따르기보다 둘만의 방식을 기획하고 싶어지는 시기예요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.傷官.marriage.4.use",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "관례에서 바꾸고 싶은 것은 한두 가지만 골라 그 부분에 힘을 모아요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1839,7 +1972,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "결혼은 꼭 해야 하는 것이라는 말에 반박하고 싶어지는 때예요. 나에게 맞는 생활 형태를 직접 설계해 보면 결혼관이 더 또렷해지기 쉬워요.",
+      "text": "결혼은 꼭 해야 하는 것이라는 말에 반박할 말부터 떠오르는 때예요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.傷官.marriage.5.use",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "single",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "나에게 맞는 생활 모습을 남들의 틀 말고 내 말로 한 문단 적어 보세요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1858,7 +2010,7 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "혼자 살 집을 구한다면 평범한 구조보다 내 생활에 맞게 손볼 수 있는 집에 눈이 가기 쉬운 때예요. 작은 공간도 개선해 가며 사는 재미를 알아 가곤 해요.",
+      "text": "살 집을 고른다면 반듯한 구조보다 내 생활에 맞게 고쳐 쓸 수 있는 집에 눈이 가요. 작은 공간도 조금씩 개선해 가며 사는 재미가 붙어요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1877,7 +2029,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "말을 많이 하는 날이 이어지면 목이 칼칼해지고 저녁에 기운이 뚝 떨어지기 쉬운 해예요. 회의나 통화가 몰린 날 뒤에는 조용히 쉬는 시간을 두면 좋아요.",
+      "text": "말을 많이 하는 날이 이어지면 목이 칼칼해지고 저녁에 기운이 뚝 떨어져요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.傷官.condition.1.use",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "회의나 통화처럼 말을 많이 한 날 저녁에는 목을 쉬게 하는 조용한 한 시간을 비워 두세요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1896,7 +2067,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "같은 운동 루틴을 오래 반복하면 금방 지루해져 그만두기 쉬운 때예요. 몇 주마다 종목이나 코스를 바꿔 주면 몸을 움직이는 습관이 이어지기 좋아요.",
+      "text": "같은 운동 루틴을 오래 반복하면 금방 지루해지고, 새 방식을 찾아 몸이 근질거려요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.傷官.condition.2.use",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "운동은 몇 주마다 종목이나 코스를 바꿔 새로운 재미를 붙여 보세요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1915,7 +2105,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "마음에 안 드는 걸 고치려고 신경을 곤두세우다 보면 저녁에 머리가 무거워지기 쉬운 때예요. 하루에 고칠 것은 하나만 정하면 에너지가 덜 새요.",
+      "text": "마음에 안 드는 걸 고치려고 신경을 곤두세우다 보면 저녁에 머리가 묵직해져요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.傷官.condition.3.use",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "하루에 고칠 것은 딱 하나만 정하고 나머지는 다음 날 목록으로 넘겨요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1934,7 +2143,7 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "틀에 맞춘 생활이 답답하게 느껴져 자는 시간과 먹는 시간이 들쭉날쭉해지기 쉬운 때예요. 다른 건 몰라도 잠드는 시간 하나만 지켜도 몸이 덜 지쳐요.",
+      "text": "틀에 맞춘 생활이 답답하게 느껴지고, 자는 시간과 먹는 시간이 들쭉날쭉해지는 모습으로 와요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1953,7 +2162,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "남의 실수나 비효율이 눈에 자꾸 걸려 짜증이 쌓이기 쉬운 때예요. 바로 말하기 전에 물 한 잔 마시고 숨을 고르면 몸의 긴장도 함께 풀려요.",
+      "text": "남의 실수나 비효율이 자꾸 눈에 걸려 날카로운 짜증이 쌓이는 시기예요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.傷官.condition.5.use",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "지적하고 싶은 말이 올라오면 바로 꺼내기 전에 물 한 잔 마시고 숨을 한 번 골라요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1972,7 +2200,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "책상 높이나 의자, 조명처럼 작업 환경을 개선하면 몸이 한결 편해지기 쉬운 해예요. 불편한 걸 참기보다 하나씩 바꾸는 쪽이 이 해의 몸 관리예요.",
+      "text": "책상 높이나 의자, 조명처럼 작업 환경에서 개선할 곳이 하나하나 눈에 밟혀요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.傷官.condition.6.use",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "불편한 작업 환경은 참고 넘기기보다 일주일에 하나씩 바꿔 나가요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"
@@ -1991,7 +2238,26 @@
         "job": "business"
       },
       "kind": "장면",
-      "text": "새 거래처나 단체 주문 문의가 여기저기서 들어오기 쉬운 때예요. 들어오는 대로 다 받기보다 남는 이익과 손이 가는 정도를 따져 고르면 좋아요.",
+      "text": "새 거래처 이야기나 단체 주문 문의처럼 장사의 반경이 넓어지는 모습으로 와요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏財.work.1.use",
+      "lens": "명리·기간",
+      "key": "偏財",
+      "period": "세운·월운",
+      "domain": "work",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "쓰는 법",
+      "text": "들어오는 거래 제안은 남는 이익과 손이 가는 정도를 나란히 적어 보고 골라 받아요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
@@ -2010,7 +2276,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "안 쓰는 물건을 중고 거래로 정리하거나 주말 단기 일로 용돈을 버는 식으로 돈이 돌기 쉬운 때예요. 들어온 돈은 다른 데 쓰기 전에 한곳에 모아 보면 규모가 보여요.",
+      "text": "안 쓰는 물건을 중고로 팔거나 주말 단기 일로 용돈을 버는 식으로 돈이 도는 시기예요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏財.money.1.use",
+      "lens": "명리·기간",
+      "key": "偏財",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "부업이나 중고 판매로 생긴 돈은 쓰기 전에 통장 한곳에 따로 모아 규모를 확인해요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
@@ -2029,7 +2314,7 @@
         "job": "job_seeker"
       },
       "kind": "장면",
-      "text": "현장 실습이나 인턴처럼 직접 발로 뛰며 배우는 기회가 눈에 들어오는 때예요. 짧더라도 실제 일터를 겪어 본 경험이 지원서에 힘이 되기 쉬워요.",
+      "text": "현장 실습이나 인턴처럼 직접 발로 뛰며 배우는 기회로 마음이 기울어요. 짧게라도 실제 일터를 겪어 본 경험이 지원서에 쓸 이야기로 쌓여요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
@@ -2048,7 +2333,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "연인과 함께 작은 사이드 프로젝트나 주말 장터 같은 활동을 해 보자는 이야기가 나오기 쉬운 때예요. 돈 계산은 처음부터 나눠 적어 두면 사이가 편해요.",
+      "text": "둘이 함께 작은 사이드 프로젝트나 주말 장터 같은 활동을 벌여 보고 싶어지는 때예요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏財.love.1.use",
+      "lens": "명리·기간",
+      "key": "偏財",
+      "period": "세운·월운",
+      "domain": "love",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "연인과 함께 벌이는 일은 들고 나는 돈을 처음부터 각자 몫으로 나눠 적어 두세요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
@@ -2067,7 +2371,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "평소 연락이 뜸하던 지인이 일 제안이나 정보를 들고 다시 연락해 오는 때가 있어요. 반갑게 받되 그 자리에서 약속하기보다 하루 생각해 보고 답하면 좋아요.",
+      "text": "뜸하던 지인과의 연락이 일 제안이나 새 정보를 싣고 다시 오가는 모습으로 와요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏財.relationships.1.use",
+      "lens": "명리·기간",
+      "key": "偏財",
+      "period": "세운·월운",
+      "domain": "relationships",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "갑작스러운 일 제안은 그 자리에서 약속하지 말고 하루 생각한 뒤 답해요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
@@ -2086,7 +2409,7 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "할 일이 많아 하루 종일 밖으로 움직이다가 집에 오면 갑자기 조용함이 어색해지는 날이 있어요. 잠깐이라도 오늘 한 일을 정리하며 숨을 고르면 마음이 제자리로 와요.",
+      "text": "하루 종일 밖으로 움직이다 집에 돌아오면 갑자기 찾아온 조용함이 어색하게 느껴져요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
@@ -2105,7 +2428,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "배우자와 둘이 버는 돈 말고 부업이나 주말 일로 생활비에 보탤 길을 함께 궁리하기 쉬운 때예요. 시간을 얼마나 쓸지까지 같이 정하면 집안 일과의 균형이 맞아요.",
+      "text": "배우자와 부업이나 주말 일처럼 생활비에 보탤 새 수입 길을 함께 궁리하게 돼요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏財.marriage.1.use",
+      "lens": "명리·기간",
+      "key": "偏財",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "부업을 시작하기 전에 배우자와 일주일에 쓸 시간의 상한부터 함께 정해요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
@@ -2124,7 +2466,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "함께 사는 사람과 장보기, 나들이, 모임으로 주말마다 바쁘게 움직이기 쉬운 때예요. 한 달에 한 번은 아무 데도 안 가는 주말을 정해 두면 좋아요.",
+      "text": "장보기, 나들이, 모임으로 배우자와 함께하는 주말의 활동 반경이 넓어져요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏財.marriage.2.use",
+      "lens": "명리·기간",
+      "key": "偏財",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "married",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "바쁘게 움직이는 주말 사이사이에 배우자와 아무 데도 안 가는 날 하루를 미리 정해 두세요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
@@ -2143,7 +2504,7 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "결혼 이야기가 나오면서 둘이 모은 돈과 앞으로 들고 나갈 큰 비용을 처음으로 한눈에 펼쳐 보게 되는 때예요. 숫자를 같이 보는 일 자체가 믿음을 쌓는 계기가 되기 쉬워요.",
+      "text": "앞날을 함께 그리는 사이라면 둘이 모은 돈과 앞으로 들고 날 큰돈을 한눈에 펼쳐 보게 되는 시기예요. 숫자를 같이 들여다보는 일 자체가 서로를 믿는 바탕이 돼요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
@@ -2162,7 +2523,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "결혼 준비를 하며 박람회, 업체 상담, 신혼집 보러 다니기처럼 발로 뛰는 일정이 많아지기 쉬운 때예요. 둘이 역할을 나눠 움직이면 덜 지쳐요.",
+      "text": "결혼 준비에 들어간 사이라면 박람회, 업체 상담, 신혼집 보러 다니기처럼 발로 뛰는 일정이 늘어나는 때예요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏財.marriage.4.use",
+      "lens": "명리·기간",
+      "key": "偏財",
+      "period": "세운·월운",
+      "domain": "marriage",
+      "requires": {
+        "relationship": "dating",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "여기저기 다녀야 할 일정은 둘이 역할을 나눠 각자 맡은 곳만 움직여요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
@@ -2181,7 +2561,7 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "결혼보다 지금의 활동 반경을 넓히는 게 먼저라는 생각이 드는 때예요. 다른 도시에서 살아 보기나 워홀처럼 생활 무대를 바꾸는 선택지도 떠올려 보곤 해요.",
+      "text": "결혼보다 지금의 활동 반경을 넓히는 일이 먼저라는 생각에 무게가 실려요. 다른 도시에서 살아 보기나 워킹홀리데이처럼 생활 무대를 옮기는 선택지가 머릿속에 떠올라요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
@@ -2200,7 +2580,7 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "혼자 살 집을 고를 때 집값만큼 출퇴근 거리와 동네 분위기를 따지게 되는 때예요. 여기저기 직접 보러 다니며 고르는 과정이 재미있게 느껴지기 쉬워요.",
+      "text": "집을 알아볼 때 집값만큼 출퇴근 거리와 동네 분위기를 따져 보게 돼요. 여기저기 직접 발로 보러 다니는 과정이 재미있게 느껴져요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
@@ -2219,7 +2599,7 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "외근과 약속으로 하루에 많이 움직이는 날이 늘어 저녁이면 다리가 무거워지기 쉬운 때예요. 집에 오면 다리를 올리고 쉬는 습관이 도움이 돼요.",
+      "text": "외근과 약속으로 많이 움직이는 날이 늘면서 저녁마다 다리가 무거워져요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
@@ -2238,7 +2618,7 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "일정이 여기저기 흩어져 끼니를 대충 때우기 쉬운 해예요. 가방에 간단한 간식과 물을 챙겨 다니면 오후 기운이 덜 떨어져요.",
+      "text": "일정이 여기저기 흩어지면서 끼니를 대충 때우고 넘어가는 날이 잦아져요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
@@ -2257,7 +2637,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "새 일이나 기회 생각에 머리가 들떠 잠드는 시간이 늦어지기 쉬운 때예요. 자기 전 한 시간은 일 연락을 꺼 두면 잠이 깊어지기 좋아요.",
+      "text": "새 일이나 기회 생각에 머리가 들떠 잠드는 시간이 자꾸 늦어져요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.偏財.condition.3.use",
+      "lens": "명리·기간",
+      "key": "偏財",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "자기 전 한 시간은 새 일 연락과 제안 메시지를 꺼 두는 게 좋아요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
@@ -2276,7 +2675,7 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "활동량이 많은 주와 거의 못 움직이는 주가 번갈아 오는 들쭉날쭉한 리듬이 되기 쉬워요. 바쁜 주에도 짧은 스트레칭 하나는 이어 가면 몸이 덜 놀라요.",
+      "text": "활동량이 많은 주와 거의 못 움직이는 주가 번갈아 오는 들쭉날쭉한 리듬이에요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
@@ -2295,7 +2694,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "수입과 지출의 폭이 커질수록 마음도 같이 출렁이기 쉬운 때예요. 잔액을 하루에도 몇 번씩 보는 대신 주 1회 확인하는 날을 정해 두면 긴장이 줄어요.",
+      "text": "수입과 지출의 폭이 커지는 만큼 마음도 같이 출렁여요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.偏財.condition.5.use",
+      "lens": "명리·기간",
+      "key": "偏財",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "들고 나는 돈은 하루에도 몇 번씩 보지 말고 일주일에 한 번 확인하는 요일을 정해요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
@@ -2314,7 +2732,26 @@
         "job": "any"
       },
       "kind": "장면",
-      "text": "출장이나 현장 일로 이동이 잦아 잠자리가 자주 바뀌면 피로가 쌓이기 쉬운 해예요. 익숙한 베개 커버나 안대 하나를 챙기면 낯선 곳에서도 쉬기 좋아요.",
+      "text": "출장이나 현장 일로 잠자리가 자주 바뀌면서 피로가 몸에 고여요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "현대 해석"
+      ],
+      "confidence": "추정"
+    },
+    {
+      "id": "p1.偏財.condition.6.use",
+      "lens": "명리·기간",
+      "key": "偏財",
+      "period": "세운·월운",
+      "domain": "condition",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "현장이나 출장으로 움직이는 날에는 익숙한 베개 커버나 안대 하나를 가방에 넣어 다녀요.",
       "source": [
         "foundation:ten_god:pian_cai",
         "현대 해석"
