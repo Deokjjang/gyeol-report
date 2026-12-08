@@ -14,6 +14,9 @@ describe("검사기 — 통과하는 예", () => {
   it("P1 편재 돈 장면 하나는 문제 0", () => {
     expect(checkMaterialFile("t.json", file("P1", [unit({})]))).toEqual([]);
   });
+  it("한 글자 키(12운성 衰 · 病 …)도 통과 — key 최소 1자", () => {
+    expect(checkMaterialFile("t.json", file("P4", [unit({ id: "p4.病.condition.1", key: "病", domain: "condition", text: "몸이 보내는 쉬어 가라는 신호에 귀가 열리기 쉬운 때예요. 잠을 먼저 챙기면 회복이 빨라지기 쉬워요.", source: ["foundation:twelve_stage:bing", "현대 해석"] })]))).toEqual([]);
+  });
 });
 
 describe("검사기 — 규칙마다 걸리는 예", () => {

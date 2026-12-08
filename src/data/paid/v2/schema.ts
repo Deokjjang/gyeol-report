@@ -75,7 +75,7 @@ export const LENGTH: Readonly<Record<V2Kind, readonly [number, number]>> = { 뜻
 export const V2UnitSchema = z.object({
   id: z.string().regex(/^[a-z0-9]+(\.[^\s.]+)+$/, "id = 행.키.….번호"),
   lens: z.enum(V2_LENSES),
-  key: z.string().min(2),
+  key: z.string().min(1),
   seat: z.enum(V2_SEATS).optional(),
   period: z.enum(V2_PERIODS),
   domain: z.enum(V2_DOMAINS),
