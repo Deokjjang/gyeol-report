@@ -1,14 +1,15 @@
-// 신년운 브리프(src/lib/paid/v2/annualBrief.ts — MAT-3 2, SELECT-01 §2~§4): 규칙마다 시험 · 결정론 · 다른 열쇠 → 다를 수 있음 · 빈 칸 0 · 같은 단위 0 · 조건 어긋남 0 · 상황 모름이면 조건 없는 단위만.
+// 신년운 브리프(src/lib/paid/v2/annualBrief.ts — MAT-3 2, SELECT-01 §2~§4): 규칙마다 시험 · 결정론 · 다른 열쇠 → 다를 수 있음 · 빈 칸 0 · 같은 단위 0 · 조건 어긋남 0 · 상황 모름이면 오류(MAT-3.1 · SELECT-02 §1).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  ANNUAL_BRIEF_VERSION, areaDomains, briefPool, briefProblems, buildAnnualBrief, condTier, situationFromInput,
+  ANNUAL_BRIEF_VERSION, UNKNOWN_SITUATION, areaDomains, briefPool, briefProblems, buildAnnualBrief, condTier, situationFromInput,
   type AnnualBrief, type BriefJob, type BriefLove, type BriefSituation,
 } from "../../../../src/lib/paid/v2/annualBrief";
 import { computeFortune, fortuneInputOf, type NatalPillars, type Signal } from "../../../../src/lib/paid/v2/fortune";
 import { GROUP_FACETS, type MeasureRow } from "../../../../src/lib/paid/v2/annualView";
 import { TAROT_DRAW_VERSION, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import type { V2Requires } from "../../../../src/data/paid/v2/schema";
+import type { AnnualLine } from "../../../../src/lib/paid/v2/annualInput";
 
 /** 유나(P1 = 7c 「A」): 己卯 · 丁卯 · 乙丑 · 庚辰. */
 const YUNA: NatalPillars = { year: { stem: "己", branch: "卯" }, month: { stem: "丁", branch: "卯" }, day: { stem: "乙", branch: "丑" }, hour: { stem: "庚", branch: "辰" } };
@@ -19,8 +20,10 @@ const FACETS = [...new Set(Object.values(GROUP_FACETS).flat())];
 const MEASURE: MeasureRow[] = FACETS.map((facet, i) => ({ facet, me: [85, 20, 70, 35][i % 4], friend: null }));
 const TAROT: TarotDraw = { version: TAROT_DRAW_VERSION, n: 15, reversed: false, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" };
 const F = computeFortune(fortuneInputOf(YUNA, 2027));
-const brief = (sit: BriefSituation, key = "annual:P1:2027", natal = YUNA, tarot = TAROT) =>
-  buildAnnualBrief({ key, callName: "유나", fortune: natal === YUNA ? F : computeFortune(fortuneInputOf(natal, 2027)), situation: sit, measure: MEASURE, tarot });
+/** 나의 한 줄(시안 유나 — 돈 · 소망). */
+const LINE: AnnualLine = { kind: "소망", text: "올해는 내 작업으로 부수입을 만들고 싶어요", area: "money", areaFrom: "낱말 표", suggested: "money", masked: [], crisis: false, decision: null };
+const brief = (sit: BriefSituation, key = "annual:P1:2027", natal = YUNA, tarot = TAROT, line = LINE) =>
+  buildAnnualBrief({ key, callName: "유나", fortune: natal === YUNA ? F : computeFortune(fortuneInputOf(natal, 2027)), situation: sit, measure: MEASURE, tarot, line });
 const JOBS: BriefJob[] = ["employee", "job_seeker", "student", "business", "freelancer", "other"];
 const LOVES: BriefLove[] = ["single", "dating", "married"];
 const ALL_SITS: BriefSituation[] = JOBS.flatMap(job => LOVES.map(love => ({ job, love })));
@@ -35,7 +38,7 @@ describe("결정론 · 돌려 고르기", () => {
   it("같은 입력 → 같은 브리프(두 번 · 입력 복사본)", () => {
     const a = JSON.stringify(B);
     expect(JSON.stringify(brief({ job: "employee", love: "single" }))).toBe(a);
-    expect(JSON.stringify(buildAnnualBrief(structuredClone({ key: "annual:P1:2027", callName: "유나", fortune: F, situation: { job: "employee", love: "single" }, measure: MEASURE, tarot: TAROT })))).toBe(a);
+    expect(JSON.stringify(buildAnnualBrief(structuredClone({ key: "annual:P1:2027", callName: "유나", fortune: F, situation: { job: "employee", love: "single" }, measure: MEASURE, tarot: TAROT, line: LINE })))).toBe(a);
     expect(B.version).toBe(ANNUAL_BRIEF_VERSION);
   });
   it("다른 책 열쇠 → 같은 계산 값, 고른 단위는 달라질 수 있다(같은 순위 후보를 씨앗으로 돌린다)", () => {
@@ -98,11 +101,11 @@ describe("규칙 · 상황 맞춤(§3-2)", () => {
       if (x.domain === "marriage") expect(t, u.id).toBe(0);
     }
   });
-  it("상황 모름 → 조건 없는 단위만(결혼 장면 · 상황 장면 없음)", () => {
-    const br = brief({ job: null, love: null });
-    for (const u of units(br)) { const x = src.get(u.id); if (x) expect(x.requires, u.id).toEqual({ relationship: "any", children: "any", job: "any" }); }
-    expect(slot(br, "flow.situation").units).toEqual([]);
-    expect(slot(br, "flow.situation").need.startsWith("계산 값만")).toBe(true);
+  it("상황 모름 → 오류(브리프를 만들지 않는다 — SELECT-02 §1): 둘 다 모름 · 일 상태만 모름 · 연애 상태만 모름", () => {
+    expect(() => brief({ job: null, love: null })).toThrow(UNKNOWN_SITUATION);
+    expect(() => brief({ job: null, love: "single" })).toThrow(UNKNOWN_SITUATION);
+    expect(() => brief({ job: "employee", love: null })).toThrow(UNKNOWN_SITUATION);
+    expect(() => brief(situationFromInput("", ""))).toThrow(UNKNOWN_SITUATION);
   });
   it("맞는 조건이 있으면 조건 없음보다 먼저: 한눈에 지금 맥락(C1)은 직장인이면 status:employee", () => {
     for (const l of B.calc.top) {

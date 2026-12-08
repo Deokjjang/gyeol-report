@@ -7,7 +7,7 @@ import "server-only";
  * 고르는 순서(§3, 한 칸 안에서):
  *  1. 두드러짐 — 신호를 점수 순으로(fortune.ts 그대로, 같은 점수는 신호 차례).
  *  2. 상황 맞춤 — 같은 열쇠 안에서 ① 입력 상황에 맞는 조건 단위 ② 조건 없는 v2 단위 ③ knowledge-v5 옛 장면(v2가 모자랄 때만, 니다체 — 쓸 때 MATERIALS-03 §1로 바꿔 쓴다).
- *     조건이 어긋나는 단위는 쓰지 않는다. 상황을 모르면 조건 없는 단위만. 결혼(marriage) 장면은 조건이 맞을 때만.
+ *     조건이 어긋나는 단위는 쓰지 않는다. 결혼(marriage) 장면은 조건이 맞을 때만. 상황 모름은 입력에서 막는다(SELECT-02 §1 — 브리프를 만들지 않고 오류).
  *  3. 돌려 고르기 — 같은 순위 후보는 hash32(책 열쇠 # 단위 id)가 작은 차례.
  *  4. 기록 — 칸마다 고른 단위 id · 고른 까닭(신호 · 순위 · 조건 · 돌림 번호).
  * 책 안 규칙(§4): 같은 단위는 한 번 · 같은 신호(재료 열쇠)는 칸마다 다른 영역이나 다른 종류로 · 쓰는 법은 한 절(카드 · 장)에 하나.
@@ -21,6 +21,7 @@ import { GROUP_GODS } from "../products/common";
 import { hash32 } from "../../mirror/hash";
 import type { TenGod } from "../../saju/types";
 import type { V2Kind, V2Requires, V2Unit } from "../../../data/paid/v2/schema";
+import type { AnnualLine } from "./annualInput";
 import tgpFile from "../../../data/knowledge-v5/timeline/ten-god-period.json";
 import { SAJU_FOUNDATION_KNOWLEDGE } from "../../report-knowledge/sajuFoundationKnowledge";
 
@@ -29,7 +30,7 @@ export const ANNUAL_BRIEF_VERSION = "annual-brief-1" as const;
 // ---------- 입력 ----------
 export type BriefJob = "employee" | "job_seeker" | "student" | "business" | "freelancer" | "other";
 export type BriefLove = "single" | "dating" | "married";
-/** 상황(SELECT §6 — 입력 흐름의 userContext에서 읽는다. 모르면 null). */
+/** 상황(SELECT §6 — 입력 흐름의 userContext에서 읽는다. 모르면 null — 신년운 브리프는 null이면 만들지 않는다, SELECT-02 §1). */
 export type BriefSituation = { readonly job: BriefJob | null; readonly love: BriefLove | null };
 /** 입력 흐름(reportInputTypes JOB_STATUSES · RELATIONSHIP_STATUSES) → 재료 조건 낱말(schema.ts V2_JOB 주석 · brief/design/annual.ts WORK_KEY · LOVE_KEY와 같은 모음). 빈 값 · 모르는 값은 null. */
 export function situationFromInput(jobStatus: string, relationshipStatus: string): BriefSituation {
@@ -50,7 +51,10 @@ export type BriefInput = {
   readonly situation: BriefSituation;
   readonly measure: readonly MeasureRow[];
   readonly tarot: TarotDraw;
+  /** 나의 한 줄(annualInput.ts parseAnnualInput이 거른 값 — SELECT-02 §2). */
+  readonly line: AnnualLine;
 };
+export const UNKNOWN_SITUATION = "상황 모름 — 신년운 브리프를 만들지 않아요(SELECT-02 §1: 일 상태 · 연애 상태 필수)";
 
 // ---------- 재료 한 줄(v2 · knowledge-v5) ----------
 type Row = "P1" | "P1s" | "P2" | "P3" | "P4" | "M6" | "C1" | "T1" | "KV5";
@@ -230,7 +234,9 @@ const byPts = (ss: readonly Signal[]) => ss.map((s, i) => ({ s, i })).sort((a, b
 const luckOf = (l: { id: string; name: string; level: 0 | 1 | 2 | 3; n: number; lines: readonly string[] }): BriefLuck => ({ id: l.id, name: l.name, basis: LUCK_OF[l.id as keyof typeof LUCK_OF].basis, level: LEVEL_KO[l.level], n: l.n, lines: l.lines });
 
 export function buildAnnualBrief(input: BriefInput): AnnualBrief {
-  const F = input.fortune, Y = F.yearUnit, sit = input.situation;
+  const { job, love } = input.situation;
+  if (!job || !love) throw new Error(UNKNOWN_SITUATION);
+  const F = input.fortune, Y = F.yearUnit, sit = { job, love } as const;
   const b: Book = { key: input.key, sit, used: new Set(), sigUse: new Map(), useIn: new Set() };
   const filled: BriefSlot[] = [];
   const put = (path: string, section: string, need: string, units: BriefUnit[]) => { filled.push({ path, section, need, units }); };
@@ -278,8 +284,8 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
     if (us.length) put(`flow.signal.${fi++}`, "flow", "뜻 1 · 장면 1", us);
   }
   if (fi === 0) put("flow.signal.0", "flow", "뜻 1 · 장면 1", []);
-  const sitKeys = [sit.job ? `${groupOf(Y.stemGod)}@status:${sit.job}` : null, sit.love ? `${groupOf(Y.branchGod)}@love:${sit.love}` : null].filter((x): x is string => !!x);
-  put("flow.situation", "flow", sitKeys.length ? "P1s 상황 장면 1~2" : "계산 값만(상황 모름 — 상황 장면 없음)", sitKeys.flatMap((k, i) => take(b, "flow", unitsOf("P1s", k).filter(u => u.kind === "장면").flatMap(u => { const t = tierOf(u, sit); return t === null ? [] : [{ u, rank: i, tier: t, dom: 0, sig: `상황 ${k}`, sigKey: `P1s|${k}` }]; }), 1)));
+  const sitKeys = [`${groupOf(Y.stemGod)}@status:${sit.job}`, `${groupOf(Y.branchGod)}@love:${sit.love}`];
+  put("flow.situation", "flow", "P1s 상황 장면 1~2", sitKeys.flatMap((k, i) => take(b, "flow", unitsOf("P1s", k).filter(u => u.kind === "장면").flatMap(u => { const t = tierOf(u, sit); return t === null ? [] : [{ u, rank: i, tier: t, dom: 0, sig: `상황 ${k}`, sigKey: `P1s|${k}` }]; }), 1)));
   // 1위 신호의 쓰는 법이 다 쓰였으면(영역 카드가 먼저 고름) 다음 신호의 쓰는 법.
   let tip: BriefUnit[] = [];
   for (const [i, s] of ySig.entries()) { tip = take(b, "flow", sigCands(b, s, i, ["쓰는 법"], null, prefOf(s)), 1); if (tip.length) break; }
@@ -317,7 +323,7 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
   const lucks = F.lucks.map(luckOf);
   return {
     version: ANNUAL_BRIEF_VERSION, key: input.key, seed: hash32(input.key), callName: input.callName,
-    situation: { ...sit, label: [sit.job ? SITUATION_KO.job[sit.job] : "일 상태 모름", sit.love ? SITUATION_KO.love[sit.love] : "연애 상태 모름"].join(" · ") },
+    situation: { ...sit, label: `${SITUATION_KO.job[sit.job]} · ${SITUATION_KO.love[sit.love]}` },
     calc: {
       year: F.year, ganji: Y.ganji, ganjiKo: Y.ganjiKo, term: Y.term, startKst: Y.startKst, stemGod: TEN_GOD_KO[Y.stemGod], branchGod: TEN_GOD_KO[Y.branchGod],
       top: lucks.slice(0, 3), lucks, best: F.best.map(labelOf), rest: F.rest.map(labelOf),

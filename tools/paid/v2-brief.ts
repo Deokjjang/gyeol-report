@@ -1,29 +1,43 @@
 /**
- * MAT-3 2 · 5 — 신년운 시안 책의 브리프를 만든다(호출 0 · 결정론). 고정 자료(reader-fixtures 책) + 상황 + 저장된 운명 카드 → src/lib/paid/v2/annualBrief.ts.
+ * MAT-3 2 · 5 · MAT-3.1 — 신년운 시안 책의 브리프를 만든다(호출 0 · 결정론). 고정 자료(reader-fixtures 책) + 시안 입력 파일(상황 · 나의 한 줄) + 저장된 운명 카드 → src/lib/paid/v2/annualBrief.ts.
+ * 입력은 도구 인자가 아니라 입력 json이다(MAT-3.1 1 — 주문서 화면은 R-3): { version: "annual-input-1", jobStatus, relationshipStatus, line: { kind, text, area? } } → annualInput.ts parseAnnualInput.
  * 출력: <out>.json(R-2 작가가 받을 꼴) · <out>.md(검수용 — 칸마다 고른 단위 id · 글 · 까닭).
- * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/v2-brief.ts --person P1|P2 --job employee --love single --out <경로(확장자 없이)>
+ * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/v2-brief.ts --person P1|P2 [--input <입력 json>] --out <경로(확장자 없이)>
  */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { buildAnnualBrief, briefProblems, type AnnualBrief, type BriefJob, type BriefLove } from "@/lib/paid/v2/annualBrief";
+import { buildAnnualBrief, briefProblems, type AnnualBrief } from "@/lib/paid/v2/annualBrief";
+import { parseAnnualInput, type AnnualOrderInput } from "@/lib/paid/v2/annualInput";
 import { computeFortune, fortuneInputOf } from "@/lib/paid/v2/fortune";
 import { measureOf, natalOf, type AnnualBookLike } from "@/lib/paid/v2/annualView";
 import { isTarotDraw, type TarotDraw } from "@/lib/paid/v2/tarot";
 
-/** 시안 두 권(SELECT §6): 유나 = R-1.3 고정 자료 · 운명 카드(XV 악마), 민재 = 기존 신년운 고정 자료(c3) · MAT-3에서 한 번 뽑은 카드. */
+/** 시안 두 권(SELECT §6 · MAT-3.1 7): 유나 = R-1.3 고정 자료 · 운명 카드(XV 악마), 민재 = 기존 신년운 고정 자료(c3) · MAT-3에서 한 번 뽑은 카드(다시 뽑지 않음). 입력 · 칸 글은 MAT-3.1. */
+export const MAT31_BOOKS = {
+  P1: { book: ".cache/paid/reader/r13-annual-P1-2027.json", tarot: ".cache/paid/v2/r13-annual-P1-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P1-2027-input.json", slots: ".cache/paid/v2/mat31-annual-P1-2027-slots.json" },
+  P2: { book: ".cache/paid/reader/c3-annual-P2-2027.json", tarot: ".cache/paid/v2/mat3-annual-P2-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P2-2027-input.json", slots: ".cache/paid/v2/mat31-annual-P2-2027-slots.json" },
+} as const;
+/** MAT-3 시안(칸 v1 · 고민 칸 예시) — 비교용 기록. */
 export const MAT3_BOOKS = {
   P1: { book: ".cache/paid/reader/r13-annual-P1-2027.json", tarot: ".cache/paid/v2/r13-annual-P1-2027-tarot.json", slots: ".cache/paid/v2/mat3-annual-P1-2027-slots.json" },
   P2: { book: ".cache/paid/reader/c3-annual-P2-2027.json", tarot: ".cache/paid/v2/mat3-annual-P2-2027-tarot.json", slots: ".cache/paid/v2/mat3-annual-P2-2027-slots.json" },
 } as const;
 
-export function briefOfFixture(person: keyof typeof MAT3_BOOKS, job: BriefJob | null, love: BriefLove | null): AnnualBrief {
-  const f = MAT3_BOOKS[person];
+/** 입력 json → 검증된 입력(오류면 멈춘다 — 상황 모름이면 브리프를 만들지 않음). 오류 글에는 한 줄을 넣지 않는다. */
+export function readAnnualInput(path: string): AnnualOrderInput {
+  const r = parseAnnualInput(JSON.parse(readFileSync(path, "utf8")));
+  if (!r.ok) throw new Error(`입력 오류(${path}): ${r.errors.map(e => `${e.field} — ${e.why}`).join(" / ")}`);
+  return r.input;
+}
+
+export function briefOfFixture(person: keyof typeof MAT31_BOOKS, input: AnnualOrderInput = readAnnualInput(MAT31_BOOKS[person].input)): AnnualBrief {
+  const f = MAT31_BOOKS[person];
   const book = JSON.parse(readFileSync(f.book, "utf8")) as AnnualBookLike;
   const tarot = JSON.parse(readFileSync(f.tarot, "utf8")) as TarotDraw;
   if (!isTarotDraw(tarot)) throw new Error(`운명 카드 꼴이 아님: ${f.tarot}`);
   const spec = book.evidencePacket.fixture?.spec ?? `annual:${person}:2027`, year = Number(/:(\d{4})$/.exec(spec)?.[1]);
   const natal = natalOf(book.draft.sheet);
-  return buildAnnualBrief({ key: spec, callName: book.draft.callName, fortune: computeFortune(fortuneInputOf(natal, year)), situation: { job, love }, measure: measureOf(book.draft.sheet), tarot });
+  return buildAnnualBrief({ key: spec, callName: book.draft.callName, fortune: computeFortune(fortuneInputOf(natal, year)), situation: input.situation, measure: measureOf(book.draft.sheet), tarot, line: input.line });
 }
 
 export function briefMarkdown(br: AnnualBrief): string {
@@ -49,10 +63,9 @@ export function briefMarkdown(br: AnnualBrief): string {
 
 function main() {
   const a = process.argv.slice(2), opt = (k: string) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
-  const person = (opt("--person") ?? "P1") as keyof typeof MAT3_BOOKS, out = opt("--out");
+  const person = (opt("--person") ?? "P1") as keyof typeof MAT31_BOOKS, out = opt("--out");
   if (!out) throw new Error("--out 경로를 주세요");
-  const job = (opt("--job") === "none" ? null : opt("--job") ?? null) as BriefJob | null, love = (opt("--love") === "none" ? null : opt("--love") ?? null) as BriefLove | null;
-  const br = briefOfFixture(person, job, love);
+  const br = briefOfFixture(person, readAnnualInput(opt("--input") ?? MAT31_BOOKS[person].input));
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(`${out}.json`, JSON.stringify(br, null, 1) + "\n");
   writeFileSync(`${out}.md`, briefMarkdown(br));

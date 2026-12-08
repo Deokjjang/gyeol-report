@@ -2,7 +2,9 @@
  * MAT-3 4 — 책 사이 측정(SELECT-01 §7, 글 없이 고르기만). 합성 출생 200명(v2-fortune-spread와 같은 씨앗 · 1985~2005년 · 엔진 calculateSaju) × 2027에
  * 상황(일 상태 6 × 연애 상태 3)을 고정 씨앗으로 고르게 돌려 주고, 측정 면 12개 · 운명 카드도 고정 씨앗으로 정해 브리프(src/lib/paid/v2/annualBrief.ts)를 만든다. 호출 0.
  * 잰다: 빈 칸 · 같은 단위 · 조건 어긋남(모두 0이어야) · 옛 장면 비율 · 조용한 영역 수 · 두 책이 함께 쓴 단위 비율(무작위 쌍 평균 · 같은 일간 쌍 평균 · 상위 5%).
- * 목표는 정하지 않는다(값을 보고 설계 창이 정한다). 상황 모름(일 · 연애 모두 모름)은 따로 돌려 참고로만 낸다.
+ * 목표는 정하지 않는다(값을 보고 설계 창이 정한다).
+ * MAT-3.1: 상황은 늘 배정한다(상황 필수 — SELECT-02 §1). 나의 한 줄도 고정 씨앗으로 정한다(종류 2 × 영역 6, 예문은 영역마다 둘 — 입력 검증 parseAnnualInput을 지난다).
+ *   같은 사람을 상황 모름으로 넣으면 입력 검증 · 브리프 둘 다 오류로 막히는지(막힌 수)를 함께 낸다.
  * 함께 쓴 비율(한 쌍) = 두 책이 함께 쓴 단위 수 ÷ 두 책 단위 수의 평균(= 2|A∩B| / (|A| + |B|)). 운명 카드(T1)는 카드가 같을 때만 겹치므로 「T1 빼고」도 함께 낸다.
  * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/v2-brief-spread.ts <출력 폴더> [--year 2027] [--n 200]
  */
@@ -10,7 +12,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { calculateSaju } from "@/lib/saju/calculateSaju";
 import { computeFortune, fortuneInputOf, AREAS } from "@/lib/paid/v2/fortune";
-import { buildAnnualBrief, briefProblems, SITUATION_KO, type AnnualBrief, type BriefJob, type BriefLove, type BriefSituation } from "@/lib/paid/v2/annualBrief";
+import { buildAnnualBrief, briefProblems, SITUATION_KO, UNKNOWN_SITUATION, type AnnualBrief, type BriefJob, type BriefLove, type BriefSituation } from "@/lib/paid/v2/annualBrief";
+import { parseAnnualInput, type AnnualLine } from "@/lib/paid/v2/annualInput";
 import { GROUP_FACETS, type MeasureRow } from "@/lib/paid/v2/annualView";
 import { TAROT_DRAW_VERSION, type TarotDraw } from "@/lib/paid/v2/tarot";
 
@@ -26,8 +29,16 @@ function mulberry32(a: number) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0
 const JOBS: BriefJob[] = ["employee", "job_seeker", "student", "business", "freelancer", "other"];
 const LOVES: BriefLove[] = ["single", "dating", "married"];
 const FACETS = [...new Set(Object.values(GROUP_FACETS).flat())];
+/** 브리프 상황 → 주문서 지금 값(입력 검증을 지나게). */
+const RAW_JOB: Readonly<Record<BriefJob, string>> = { employee: "employee", job_seeker: "job_seeker", student: "student", business: "self_employed", freelancer: "freelancer", other: "other" };
+/** 합성 한 줄: 영역마다 고민 · 소망 예문(낱말 표가 그 영역을 고르는 글). */
+const LINES: Readonly<Record<string, readonly [string, string]>> = {
+  work: ["올해 이직해도 될까요?", "자격증 공부를 끝내고 싶어요"], money: ["월급만으로 생활이 빠듯해요", "올해는 목돈을 모으고 싶어요"],
+  love: ["소개팅이 잘 안 돼요", "좋은 인연을 만나고 싶어요"], people: ["직장 동료와 사이가 불편해요", "친구들과 더 가까워지고 싶어요"],
+  condition: ["번아웃이 온 것 같아요", "운동을 꾸준히 하고 싶어요"], change: ["올해 이사를 가도 될까요?", "해외로 떠나 보고 싶어요"],
+};
 
-type Person = { id: number; birth: string; natal: string; dayStem: string; sit: BriefSituation; brief: AnnualBrief; unknown: AnnualBrief; ids: Set<string>; idsNoT1: Set<string> };
+type Person = { id: number; birth: string; natal: string; dayStem: string; sit: BriefSituation; line: AnnualLine; brief: AnnualBrief; ids: Set<string>; idsNoT1: Set<string> };
 
 function main() {
   const rnd = mulberry32(SEED), from = Date.UTC(1985, 0, 1), to = Date.UTC(2005, 11, 31);
@@ -36,8 +47,9 @@ function main() {
   const combos = JOBS.flatMap(job => LOVES.map(love => ({ job, love })));
   const sitRnd = mulberry32(SEED + 1), order = Array.from({ length: N }, (_, i) => combos[i % combos.length]);
   for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(sitRnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-  const mRnd = mulberry32(SEED + 2);
+  const mRnd = mulberry32(SEED + 2), lRnd = mulberry32(SEED + 3);
   const people: Person[] = [];
+  let blockedInput = 0, blockedBrief = 0;
   for (let i = 0; i < N; i++) {
     const d = new Date(from + Math.floor(rnd() * ((to - from) / 86400000 + 1)) * 86400000);
     const date = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`, time = `${pad(Math.floor(rnd() * 24))}:${pad(Math.floor(rnd() * 60))}`;
@@ -47,16 +59,22 @@ function main() {
     const measure: MeasureRow[] = FACETS.map(facet => ({ facet, me: 5 + Math.floor(mRnd() * 91), friend: null }));
     const tarot: TarotDraw = { version: TAROT_DRAW_VERSION, n: Math.floor(mRnd() * 22), reversed: mRnd() < 0.5, drawnAt: "2026-12-09T00:00:00.000Z", by: "spread-seed" };
     const key = `annual:S${i + 1}:${YEAR}`, sit = order[i];
-    const brief = buildAnnualBrief({ key, callName: `S${i + 1}`, fortune, situation: sit, measure, tarot });
-    const unknown = buildAnnualBrief({ key, callName: `S${i + 1}`, fortune, situation: { job: null, love: null }, measure, tarot });
+    const areaId = AREAS[Math.floor(lRnd() * AREAS.length)].id, kindI = lRnd() < 0.5 ? 0 : 1;
+    const parsed = parseAnnualInput({ jobStatus: RAW_JOB[sit.job!], relationshipStatus: sit.love!, line: { kind: kindI ? "소망" : "고민", text: LINES[areaId][kindI] } });
+    if (!parsed.ok) throw new Error(`합성 입력 오류 S${i + 1}: ${parsed.errors.map(e => e.field).join(",")}`);
+    const { line } = parsed.input;
+    const brief = buildAnnualBrief({ key, callName: `S${i + 1}`, fortune, situation: parsed.input.situation, measure, tarot, line });
+    // 같은 사람을 상황 모름으로: 입력 검증 · 브리프 둘 다 막혀야 한다.
+    if (!parseAnnualInput({ jobStatus: "", relationshipStatus: "", line: { kind: line.kind, text: LINES[areaId][kindI] } }).ok) blockedInput++;
+    try { buildAnnualBrief({ key, callName: `S${i + 1}`, fortune, situation: { job: null, love: null }, measure, tarot, line }); } catch (e) { if ((e as Error).message === UNKNOWN_SITUATION) blockedBrief++; }
     const us = brief.slots.flatMap(s => s.units);
-    people.push({ id: i + 1, birth: `${date} ${time}`, natal: [natal.year, natal.month, natal.day, natal.hour].map(p => (p ? `${p.stem}${p.branch}` : "—")).join(" "), dayStem: natal.day.stem, sit, brief, unknown,
+    people.push({ id: i + 1, birth: `${date} ${time}`, natal: [natal.year, natal.month, natal.day, natal.hour].map(p => (p ? `${p.stem}${p.branch}` : "—")).join(" "), dayStem: natal.day.stem, sit, line, brief,
       ids: new Set(us.map(u => u.id)), idsNoT1: new Set(us.filter(u => u.row !== "T1").map(u => u.id)) });
   }
 
   // ---- 책마다 ----
-  const probs = people.map(p => briefProblems(p.brief)), probsU = people.map(p => briefProblems(p.unknown));
-  const kinds = ["빈 칸", "같은 단위", "조건 어긋남", "쓰는 법 둘", "같은 신호 같은 영역 · 종류"] as const;
+  const probs = people.map(p => briefProblems(p.brief));
+  const kinds = [...new Set(["빈 칸", "같은 단위", "조건 어긋남", "쓰는 법 둘", "같은 신호 같은 영역 · 종류", ...probs.flat().map(x => x.kind)])];
   const count = (ps: ReturnType<typeof briefProblems>[], k: string) => ps.flat().filter(x => x.kind === k).length;
   const units = people.map(p => p.brief.slots.flatMap(s => s.units));
   const legacyShare = units.map(us => us.filter(u => u.legacy).length / us.length);
@@ -80,15 +98,15 @@ function main() {
   const topPairs = [...pairs].sort((x, y) => y.noT1 - x.noT1).slice(0, 5);
 
   const L: string[] = [];
-  L.push(`# 책 사이 측정 — 브리프 고르기만(MAT-3 4) · 합성 ${N}명 × ${YEAR}`, "",
+  L.push(`# 책 사이 측정 — 브리프 고르기만(MAT-3 4 · MAT-3.1) · 합성 ${N}명 × ${YEAR}`, "",
     `- 표본: 씨앗 ${SEED} · 1985~2005년 출생(시 앎) · 엔진 calculateSaju — v2-fortune-spread와 같은 사람들`,
-    `- 상황: 일 상태 6 × 연애 상태 3 = 18가지를 고르게(씨앗 ${SEED + 1}로 섞음) · 측정 면 12개 내 값 5~95(씨앗 ${SEED + 2}) · 운명 카드 22장 × 방향(같은 씨앗)`,
+    `- 상황: 일 상태 6 × 연애 상태 3 = 18가지를 고르게(씨앗 ${SEED + 1}로 섞음) — 늘 배정(상황 필수) · 측정 면 12개 내 값 5~95(씨앗 ${SEED + 2}) · 운명 카드 22장 × 방향(같은 씨앗)`,
+    `- 나의 한 줄: 영역 6 × 종류 2(씨앗 ${SEED + 3}) — ${AREAS.map(a => `${a.name} ${people.filter(p => p.line.area === a.id).length}`).join(" · ")} · 고민 ${people.filter(p => p.line.kind === "고민").length} · 소망 ${people.filter(p => p.line.kind === "소망").length}`,
     `- 책 열쇠 annual:S<번호>:${YEAR} · 목표는 정하지 않음(설계 창이 정한다)`, "",
-    "## 1. 0이어야 하는 것", "", "| 잰 것 | 상황 앎(200권) | 참고: 상황 모름(200권) |", "| --- | --- | --- |",
-    ...kinds.map(k => `| ${k} | ${count(probs, k)} | ${count(probsU, k)} |`), "");
-  const emptyU = new Map<string, number>();
-  for (const p of probsU.flat().filter(x => x.kind === "빈 칸")) emptyU.set(p.path, (emptyU.get(p.path) ?? 0) + 1);
-  L.push(`- 상황 모름의 빈 칸 자리: ${[...emptyU].map(([k, v]) => `${k} ${v}권`).join(" · ") || "없음"}`, "");
+    "## 1. 0이어야 하는 것", "", `| 잰 것 | ${N}권 |`, "| --- | --- |",
+    ...kinds.map(k => `| ${k} | ${count(probs, k)} |`), "",
+    `- 상황 모름으로 막힌 책: 0/${N}(상황을 늘 배정 — 입력 검증을 지난 책만 만든다)`,
+    `- 같은 사람을 상황 모름으로 넣으면: 입력 검증 오류 ${blockedInput}/${N} · 브리프 오류(「${UNKNOWN_SITUATION}」) ${blockedBrief}/${N}`, "");
   L.push("## 2. 옛 장면(knowledge-v5) 비율 · 조용한 영역 수", "",
     `- 옛 장면을 쓴 책: ${units.filter(us => us.some(u => u.legacy)).length}/${N}권 · 책마다 옛 장면 비율 평균 ${pct(avg(legacyShare))} · 최대 ${pct(Math.max(...legacyShare))} · 옛 장면 단위 합 ${units.flat().filter(u => u.legacy).length}/${units.flat().length}`,
     `- 책마다 단위 수: 평균 ${avg(units.map(u => u.length)).toFixed(1)} · 최소 ${Math.min(...units.map(u => u.length))} · 최대 ${Math.max(...units.map(u => u.length))}`,
@@ -101,8 +119,8 @@ function main() {
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "brief-spread.md"), L.join("\n"));
   const csv = (rows: (string | number)[][]) => "﻿" + rows.map(r => r.map(v => { const s = String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(",")).join("\n") + "\n";
-  writeFileSync(join(out, "brief-spread-people.csv"), csv([["id", "birth", "natal", "job", "love", "units", "legacy", "quietAreas", "problems", "problemsUnknown"],
-    ...people.map((p, i) => [p.id, p.birth, p.natal, p.sit.job!, p.sit.love!, units[i].length, units[i].filter(u => u.legacy).length, quiet[i], probs[i].length, probsU[i].length])]));
+  writeFileSync(join(out, "brief-spread-people.csv"), csv([["id", "birth", "natal", "job", "love", "lineKind", "lineArea", "units", "legacy", "quietAreas", "problems"],
+    ...people.map((p, i) => [p.id, p.birth, p.natal, p.sit.job!, p.sit.love!, p.line.kind, p.line.area, units[i].length, units[i].filter(u => u.legacy).length, quiet[i], probs[i].length])]));
   console.log(L.join("\n"));
 }
 main();
