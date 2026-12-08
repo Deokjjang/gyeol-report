@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MIRROR_TRIAL_OPEN_PATHS, mirrorRequestOrigin, mirrorTrialCaddyfile, mirrorTrialMode, mirrorTrialOrigin, onTrialHost } from "../../../src/lib/mirror/trial";
 import { FRIEND_ROUTES } from "../../../src/lib/mirror/friend";
+import { GUEST_OPEN_ACTIONS } from "../../../src/lib/mirror/api";
 import { mirrorRootEnabled, mirrorRoutesEnabled } from "../../../src/lib/mirror/gate";
 import { isPublicSameOrigin, publicRequestOrigin } from "../../../src/lib/account/origin";
 import { opsOriginAllowed, opsSameOrigin } from "../../../src/lib/ops/origin";
@@ -99,9 +100,14 @@ describe("시험 서버 비밀번호는 주인 쪽에만(덕짱 5 답 2)", () =>
     for (const p of ["/rec/rl_abcdefghijklmnopqrstuvwxyzABCDEF", "/api/mirror/record-view"]) expect(open(p)).toBe(true);
     for (const p of ["/api/mirror/record-link", "/api/mirror/record", "/rec", "/api/mirror/record-viewx"]) expect(open(p)).toBe(false);
   });
-  it("주인 쪽(로그인 · 하늘 · 기록 · 계정 · 관리자 · 검수 로그인 · 주인 API)은 비밀번호를 거친다", () => {
-    for (const p of ["/", "/start", "/me", "/account", "/login", "/products", "/admin/mirror-items", "/admin/orders", "/dev/v5-login", "/api/mirror/session", "/api/mirror/record",
-      "/api/mirror/answer", "/api/mirror/share", "/api/mirror/handoff", "/api/mirror/friendx", "/api/account/x", "/auth/start", "/_next/image", "/u", "/api/funnelx", "/api/analytics/meta", "/favicon.ico.bak"]) expect(open(p)).toBe(false);
+  it("로그인 전 흐름(R9 24.1 · 24.8-5): 첫 화면 · 예시 기록 · 로그인 전 질문 API · 넘김은 비밀번호 없이(인앱 시험), 로그인 뒤 붙이기는 비밀번호", () => {
+    for (const action of GUEST_OPEN_ACTIONS) expect(open(`/api/mirror/${action}`), action).toBe(true);
+    for (const p of ["/", "/start"]) expect(open(p)).toBe(true);
+    for (const p of ["/api/mirror/guest-claim", "/api/mirror/guest-startx", "/api/mirror/sessionx", "/startx", "/start/x"]) expect(open(p), p).toBe(false);
+  });
+  it("주인 쪽(로그인 · 계정 · 관리자 · 검수 로그인 · 주인 API)은 비밀번호를 거친다", () => {
+    for (const p of ["/me", "/account", "/login", "/products", "/admin/mirror-items", "/admin/orders", "/dev/v5-login", "/api/mirror/record", "/api/mirror/guest-claim",
+      "/api/mirror/answer", "/api/mirror/share", "/api/mirror/friendx", "/api/account/x", "/auth/start", "/_next/image", "/u", "/api/funnelx", "/api/analytics/meta", "/favicon.ico.bak"]) expect(open(p)).toBe(false);
   });
   it("프록시 설정: 주인 쪽 매처에만 기본 인증, 이동 주소는 터널 주소로", () => {
     const c = mirrorTrialCaddyfile({ port: 3461, appPort: 3460, tool: { port: 3462, path: TRIAL_TOOL_PATH }, user: "gyeol", hash: "$2a$14$x", origin: TUNNEL });

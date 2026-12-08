@@ -3,6 +3,7 @@ import { refundPolicyRequiredNotices } from "./refundPolicy";
 import { AI_WRITTEN_NOTICE_KO } from "./aiNotice";
 import { POLICY_EFFECTIVE_DATE_KO, POLICY_HISTORY } from "./policyVersions";
 import { COMP_TICKET_EXPIRES_AT, EVENT_TICKET_DAYS, SIGNUP_TICKET_DAYS } from "../ops/config";
+import openSource from "../../data/licenses/open-source.json";
 
 /**
  * 2026-12-03.1: 1+1(결제 1건마다 이용권 1장)과 가입 이용권 캠페인은 2026-11-30 23:59:59 KST에 끝났다. 지금 진행하는 것처럼 읽히는
@@ -19,6 +20,26 @@ export type TermsPolicySection = {
   readonly titleKo: string;
   readonly bodyKo: readonly string[];
 };
+
+/**
+ * 마지막 장 「오픈소스 고지」(REDESIGN-01 24.6 — 23.7의 따로 있던 /legal/open-source 화면을 약관 한 장으로 옮김).
+ * 자료는 tools/mirror/build_licenses.ts가 만든 src/data/licenses/open-source.json 그대로다(원문 = node_modules · 파일이 없으면 저장소 LICENSE — tests/unit/mirror/openSource.test.ts).
+ * 약관 화면은 문단마다 <p>로 그리고 문단 글이 React key라서(v5 Book 코드는 그대로 둔다), 패키지마다 「이름 · 판 · 라이선스 · 주소」 한 문단 + 「이름 라이선스 원문: …」 한 문단으로 둔다
+ * — 같은 MIT 문장이 여러 패키지에 있어도 문단 글이 겹치지 않는다. 원문 줄바꿈은 화면에서 어차피 한 칸으로 보이므로 한 칸으로 모은다.
+ */
+type OpenSourcePackage = { name: string; version: string; license: string; homepage?: string | null; text: string };
+type OpenSourceData = { name: string; what: string; license: string; url: string; licenseUrl: string; modified: string };
+const OPEN_SOURCE = openSource as { packages: OpenSourcePackage[]; data: OpenSourceData[] };
+const cleanUrl = (u: string) => u.replace(/^git\+/, "").replace(/\.git$/, "");
+const oneLine = (t: string) => t.replace(/\s+/g, " ").trim();
+export const openSourceTermsBodyKo: readonly string[] = [
+  "결리포트는 아래 오픈소스 소프트웨어를 씁니다. 패키지마다 저작권 표시와 라이선스 원문을 그대로 싣습니다.",
+  ...OPEN_SOURCE.data.map(d => `공개 자료 ${d.name}(${d.url}): ${d.what}. 라이선스 ${d.license}(${d.licenseUrl}). ${d.modified}`),
+  ...OPEN_SOURCE.packages.flatMap(p => [
+    `${p.name} ${p.version} · ${p.license}${p.homepage ? ` · ${cleanUrl(String(p.homepage))}` : ""}`,
+    `${p.name} 라이선스 원문: ${oneLine(p.text)}`,
+  ]),
+];
 
 /** 시행일 = 배포일(policyVersions.POLICY_EFFECTIVE_DATE). 가격 숫자는 약관에 적지 않는다(상품 페이지·결제 화면 기준). */
 export const termsPolicyEffectiveDateKo = POLICY_EFFECTIVE_DATE_KO;
@@ -252,5 +273,9 @@ export const termsPolicySections = [
   {
     titleKo: "시행일",
     bodyKo: [`시행일: ${termsPolicyEffectiveDateKo}`, ...POLICY_HISTORY.terms.map(line => `변경 이력: ${line}`)],
+  },
+  {
+    titleKo: "오픈소스 고지",
+    bodyKo: openSourceTermsBodyKo,
   },
 ] as const satisfies readonly TermsPolicySection[];

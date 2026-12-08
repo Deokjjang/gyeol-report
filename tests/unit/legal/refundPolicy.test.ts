@@ -95,7 +95,8 @@ describe("refund policy constants", () => {
     expect(POLICY_HISTORY.terms[4]).toMatch(/^2026년 11월 6일 시행\(문서 버전 2026-11-06\.1\)/);
     expect(POLICY_HISTORY.terms[5]).toMatch(/^2026년 11월 6일 시행\(문서 버전 2026-11-05\.1\)/);
     expect(POLICY_HISTORY.terms.filter(line => line.includes("(현재,"))).toHaveLength(1);
-    expect(termsPolicySections.at(-1)!.bodyKo[0]).toBe("시행일: 2026년 12월 3일");
+    // R9 24.6: 마지막 장은 「오픈소스 고지」 — 시행일은 그 앞 장.
+    expect(termsPolicySections.find(s => s.titleKo === "시행일")!.bodyKo[0]).toBe("시행일: 2026년 12월 3일");
     // 환불정책: 2026-11-07.1(현재) → 2026-11-06.1 → 2026-11-05.1.
     expect(POLICY_HISTORY.refund[0]).toMatch(/^2026년 11월 7일 시행\(현재, 문서 버전 2026-11-07\.1\)/);
     // 개인정보처리방침: 2026-12-03.1 → AM 문서 개정 → F 문서 개정 → 결정 A(12월 10일 시행) → 11월 7일 문서 개정(Telegram) → 2026-11-06.1 → 2026-11-05.1.

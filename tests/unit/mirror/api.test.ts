@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { HIDDEN_QUESTIONS, MAIN_QUESTIONS } from "../../../src/data/mirror/questions";
 import type { AccountPort } from "../../../src/lib/account/handler";
 import { ACCOUNT_POLICY_VERSIONS, type AccountIdentity, type AccountSnapshot } from "../../../src/lib/account/policy";
-import { DEVICE_COOKIE, deviceHash, handleMirror, HANDOFF_FROM_COOKIE, HANDOFF_SECONDS, RECORD_FRIENDS_MIN, safeMirrorNext, type MirrorProfile, type MirrorStore, type SelfState } from "../../../src/lib/mirror/api";
+import { DEVICE_COOKIE, deviceHash, GUEST_NAME, GUEST_TTL_SECONDS, handleMirror, HANDOFF_FROM_COOKIE, HANDOFF_SECONDS, RECORD_FRIENDS_MIN, safeMirrorNext, type GuestDraft, type MirrorProfile, type MirrorStore, type SelfState } from "../../../src/lib/mirror/api";
+import { EXAMPLE_NAME } from "../../../src/lib/mirror/example";
 import { FRIENDS_HIDDEN_LINE, type ResultSheet } from "../../../src/lib/mirror/report";
 import { RecordSheet, RecordView } from "../../../src/components/mirror/record/Record";
 import { readFileSync } from "node:fs";
@@ -27,6 +28,8 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
   const devices: string[] = [], snapshots: MeasureSnapshot[] = [], handoffs = new Map<string, { deviceHash: string; ipKey: string | null; next: string; expiresAt: string }>();
   // 기록 링크(R8 23.1): 주인 → 토큰(mirror_record_links와 같이 주인마다 하나, 탈퇴하면 지움). rate = 폭주 제한 칸이 돌려줄 횟수 · keys = 센 칸.
   const links = new Map<string, string>(), rate = { hits: 1, keys: [] as string[] };
+  // 로그인 전 답(R9 24.3): 기기 해시 → 묶음(mirror_guest_drafts + answers와 같은 꼴). clock = 저장소의 now()(요청 시각과 따로 민다). funnel = 서버가 센 단계.
+  const guests = new Map<string, GuestDraft>(), clock = { now: "2026-11-30T03:00:00.000Z" }, funnel = vi.fn();
   let snapshot = opts.snapshot ?? { profile: null, consents: [], contact: null };
   const account: AccountPort = {
     authorizationOrigin: "http://127.0.0.1:54321",
@@ -73,8 +76,33 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
     board: async () => opts.board ?? [],
     lastIssue: async () => issues.at(-1) ?? null,
     publishIssue: async (_u: string, issueNo: number, stage: string, report: unknown, snap: MeasureSnapshot) => { issues.push({ issueNo, issuedAt: "2026-11-30T03:00:00Z", stage, report }); snapshots.push(snap); return true; },
+    guestDraft: async (h: string) => { const d = guests.get(h); return d ? { ...d, answers: [...d.answers] } : null; },
+    guestStart: async (h: string, personSeed: string, galaxySeed: number, staleBefore: string) => {
+      const d = guests.get(h); if (d && d.updatedAt < staleBefore) guests.delete(h);
+      if (!guests.has(h)) guests.set(h, { personSeed, galaxySeed, mainCompletedAt: null, words: null, updatedAt: clock.now, answers: [] });
+      return true;
+    },
+    guestAnswer: async (h: string, questionId: string, version: number, level: Answer["level"]) => { const d = guests.get(h)!; d.answers = [...d.answers.filter(a => a.questionId !== questionId), { questionId, version, level }]; d.updatedAt = clock.now; return true; },
+    guestComplete: async (h: string) => { const d = guests.get(h)!; d.mainCompletedAt ??= clock.now; d.updatedAt = clock.now; return true; },
+    guestWords: async (h: string, w: number[]) => { const d = guests.get(h)!; d.words = [...w]; d.updatedAt = clock.now; return true; },
+    guestMove: async (from: string, to: string) => { const d = guests.get(from); if (!d || from === to) return false; guests.delete(to); guests.set(to, d); guests.delete(from); return true; },
+    // SQL mirror_guest_claim과 같은 규칙(실제 SQL은 migration.test.ts가 PGlite로 확인한다).
+    guestClaim: async (_u: string, h: string, ttl: number) => {
+      const d = guests.get(h);
+      if (!d) return { claimed: false };
+      if (Date.parse(d.updatedAt) < Date.parse(clock.now) - ttl * 1000 || !d.answers.length) { guests.delete(h); return { claimed: false }; }
+      if (!attempts.length) return null;
+      const fresh = !attempts.some(a => a.done);
+      let target = attempts.at(-1)!;
+      if (target.done) { target = { no: target.no + 1, done: null, words: null, answers: new Map() }; attempts.push(target); }
+      for (const a of d.answers) target.answers.set(a.questionId, a);
+      if (d.mainCompletedAt) { target.done ??= d.mainCompletedAt; target.words = d.words ?? target.words; }
+      if (fresh && profile) profile = { ...profile, galaxySeed: d.galaxySeed, personSeed: d.personSeed };
+      guests.delete(h);
+      return { claimed: true, main: !!d.mainCompletedAt, words: !!d.words, fresh };
+    },
   } as unknown as MirrorStore;
-  return { account, store, devices, snapshots, attempts, issues, handoffs, links, rate, setSnapshot: (x: AccountSnapshot) => { snapshot = x; } };
+  return { account, store, devices, snapshots, attempts, issues, handoffs, links, rate, guests, clock, funnel, getProfile: () => profile, setSnapshot: (x: AccountSnapshot) => { snapshot = x; } };
 }
 const PHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const req = (action: string, init: { method?: string; body?: unknown; origin?: string | null; cookie?: string; query?: string; ua?: string; site?: string } = {}) => {
@@ -85,7 +113,7 @@ const req = (action: string, init: { method?: string; body?: unknown; origin?: s
   return new NextRequest(`${ORIGIN}/api/mirror/${action}${init.query ?? ""}`, { method: init.method ?? "GET", headers, ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}) });
 };
 const run = (f: ReturnType<typeof fakes>, action: string, init?: Parameters<typeof req>[1] & { ip?: string | null; at?: string }, enabled = true) =>
-  handleMirror(req(action, init), action, { enabled, account: f.account, store: f.store, dev: true, ip: init?.ip ?? null, now: () => new Date(init?.at ?? "2026-11-30T03:00:00Z") });
+  handleMirror(req(action, init), action, { enabled, account: f.account, store: f.store, dev: true, ip: init?.ip ?? null, now: () => new Date(init?.at ?? "2026-11-30T03:00:00Z"), funnel: f.funnel });
 const post = (f: ReturnType<typeof fakes>, action: string, body: object = {}) => run(f, action, { method: "POST", body });
 const profileBody = (extra: object = {}) => ({ name: "민지", handle: "Minji.K", mbti: "INFP", age14: true, ...extra });
 const consentBody = { requestId: "0b8f8c8e-1d2a-4c3b-9a8b-7c6d5e4f3a2b", terms: true, privacy: true, versions: ACCOUNT_POLICY_VERSIONS };
@@ -171,7 +199,8 @@ describe("약관이 바뀐 기존 회원(R4 답 2): 「약관이 바뀌었어요
 describe("세션 · 프로필", () => {
   it("로그인 전: guest + 기기 쿠키(httpOnly)", async () => {
     const r = await run(fakes({ user: null }), "session");
-    expect(await r.json()).toEqual({ account: "guest" });
+    // R9 24.3: 이 브라우저의 로그인 전 답(없으면 null — 예시 기록부터).
+    expect(await r.json()).toEqual({ account: "guest", guest: null });
     expect(r.headers.get("set-cookie")).toMatch(new RegExp(`${DEVICE_COOKIE}=[A-Za-z0-9_-]{43};.*HttpOnly`, "i"));
   });
   it("첫 로그인: 동의를 함께 받고, 닉네임은 가입 정보 이름으로 채운다 · MBTI · 보고서 코드 · 계정 id는 안 보낸다", async () => {
@@ -423,7 +452,8 @@ describe("다른 브라우저로 넘어가기 · 미리 채움 · 계정 정보"
     expect(first.headers.get("location")).toBe(`${ORIGIN}/start`);
     const set = first.headers.get("set-cookie") ?? "";
     expect(set).toContain(`${HANDOFF_FROM_COOKIE}=${deviceHash(device)}`);
-    expect(set).not.toContain(`${DEVICE_COOKIE}=`);
+    // 보낸 기기의 쿠키 값은 옮기지 않는다. R9 24.3: 받는 브라우저에 기기 쿠키가 없으면 새 값을 준다(넘어온 로그인 전 답을 이 브라우저에 묶는 표시).
+    expect(set).not.toContain(`${DEVICE_COOKIE}=${device}`);
     expect((await run(f, "handoff", { query, ip: "1.1.1.1" })).headers.get("location")).toBe(`${ORIGIN}/`);
     // 다른 IP(와이파이 ↔ 데이터 · 다른 사람에게 보낸 주소) → 잇지 않고 돌아갈 화면에 「로그인해서 이어 하기」 표시, 쿠키 없음.
     const other = await run(f, "handoff", { query: await mint("1.1.1.1"), ip: "2.2.2.2" });
@@ -448,6 +478,9 @@ describe("다른 브라우저로 넘어가기 · 미리 채움 · 계정 정보"
     // 인앱 공유 시트의 「브라우저로 열기」(REDESIGN-01 3장): 시트를 연 채로(?ask=1)만 더 받는다.
     expect(["/?ask=1", "/start?ask=1"].map(safeMirrorNext)).toEqual(["/?ask=1", "/start?ask=1"]);
     expect(["/?ask=2", "/me?ask=1", "/?ask=1&x=1", "/?h=x"].map(safeMirrorNext)).toEqual(["/", "/", "/", "/"]);
+    // R9 24.1: 로그인 전 기록의 「로그인하기」(인앱 → 기본 브라우저)는 로그인 화면으로(?login=1)만 더 받는다.
+    expect(["/?login=1", "/start?login=1"].map(safeMirrorNext)).toEqual(["/?login=1", "/start?login=1"]);
+    expect(["/me?login=1", "/?login=2", "/?login=1&ask=1"].map(safeMirrorNext)).toEqual(["/", "/", "/"]);
   });
   it("측정 하고 돌아오기(R6 21.14): 돌아갈 곳(?next=)은 사이트 안 경로만 — 열린 이동 막기", () => {
     // 받는 것: "/"로 시작하는 우리 경로(쿼리 · # 그대로, 정리한 꼴로).
@@ -486,6 +519,220 @@ describe("다른 브라우저로 넘어가기 · 미리 채움 · 계정 정보"
     const body = await (await run(f, "session")).json();
     expect(body.who).toEqual({ name: "장민지", email: "min***@kakao.com" });
     expect(JSON.stringify(body)).not.toContain("minji99@");
+  });
+});
+
+describe("로그인 전 측정(R9 24.1 · 24.3)", () => {
+  const D = "G".repeat(43), D2 = "H".repeat(43);
+  const g = (f: ReturnType<typeof fakes>, action: string, body?: object, extra: { device?: string; at?: string; ip?: string } = {}) =>
+    run(f, action, { method: body === undefined ? "GET" : "POST", ...(body !== undefined ? { body } : {}), cookie: `${DEVICE_COOKIE}=${extra.device ?? D}`, at: extra.at, ip: extra.ip });
+  const answerAllGuest = async (f: ReturnType<typeof fakes>, list = MAIN_QUESTIONS, level = 2, device = D) => { for (const q of list) expect((await g(f, "guest-answer", { questionId: q.id, version: q.version, level }, { device })).status).toBe(200); };
+  /** 로그인 전 85 + 단어(+ 15)까지 끝낸 브라우저. */
+  const finishedGuest = async (f: ReturnType<typeof fakes>, hidden = false, device = D) => {
+    await g(f, "guest-start", {}, { device });
+    await answerAllGuest(f, MAIN_QUESTIONS, 2, device);
+    expect((await g(f, "guest-complete", {}, { device })).status).toBe(200);
+    expect((await g(f, "guest-words", { words: [1, 2, 3] }, { device })).status).toBe(200);
+    if (hidden) await answerAllGuest(f, HIDDEN_QUESTIONS, 3, device);
+    return f.guests.get(deviceHash(device))!;
+  };
+
+  it("로그인 없이 시작 · 85 · 단어 · 15: 같은 규칙(순서 · 고정 · 형식), 저장소에는 기기 해시만, 이어서 하면 같은 묶음", async () => {
+    const f = fakes({ user: null });
+    expect((await (await g(f, "session")).json()).guest).toBeNull();
+    // 묶음 없이 저장 → 처음부터(GUEST_EXPIRED)
+    expect((await g(f, "guest-answer", { questionId: "soc-3", version: 1, level: 3 })).status).toBe(409);
+    const start = await (await g(f, "guest-start", {})).json();
+    expect(start).toMatchObject({ ok: true, account: "guest", guest: { mainCompletedAt: null, words: null, answers: {} } });
+    expect(start.guest.seed).toMatch(/^[0-9a-z]{1,8}$/);
+    expect(start.guest.galaxySeed).toBeGreaterThanOrEqual(0);
+    expect([...f.guests.keys()]).toEqual([deviceHash(D)]);
+    expect(JSON.stringify([...f.guests])).not.toContain(D);
+    // 다시 시작해도 같은 묶음(씨앗 그대로)
+    expect((await (await g(f, "guest-start", {})).json()).guest.seed).toBe(start.guest.seed);
+    expect((await g(f, "guest-answer", { questionId: "soc-9", version: 1, level: 3 })).status).toBe(400);
+    expect((await g(f, "guest-answer", { questionId: "soc-3", version: 1, level: 4 })).status).toBe(400);
+    expect((await g(f, "guest-answer", { questionId: "gain-1", version: 1, level: 3 })).status).toBe(409); // 15는 85 뒤
+    await answerAllGuest(f, MAIN_QUESTIONS.slice(0, 84));
+    expect((await g(f, "guest-complete", {})).status).toBe(409);
+    expect((await g(f, "guest-words", { words: [1, 2, 3] })).status).toBe(409);
+    await answerAllGuest(f, MAIN_QUESTIONS.slice(84));
+    const done = await (await g(f, "guest-complete", {})).json();
+    expect(done.guest.mainCompletedAt).toBe("2026-11-30T03:00:00.000Z");
+    expect(Object.keys(done.guest.answers)).toHaveLength(85);
+    expect((await g(f, "guest-answer", { questionId: "soc-3", version: 1, level: 0 })).status).toBe(409); // 85는 고정
+    expect((await (await g(f, "guest-record")).json()).sheet).toBeNull(); // 단어 전에는 결과지 없음
+    expect((await g(f, "guest-words", { words: [1, 2] })).status).toBe(400);
+    expect((await g(f, "guest-words", { words: [1, 2, 3] })).status).toBe(200);
+    await answerAllGuest(f, HIDDEN_QUESTIONS, 3);
+    const view = await (await g(f, "session")).json();
+    expect(view).toMatchObject({ account: "guest", guest: { seed: start.guest.seed, words: [1, 2, 3] } });
+    expect(Object.keys(view.guest.answers)).toHaveLength(100);
+    // 다른 브라우저(기기 쿠키가 다름)는 이 답을 보지 못한다.
+    expect((await (await g(f, "session", undefined, { device: D2 })).json()).guest).toBeNull();
+  });
+
+  it("로그인 전 기록: 이름 자리 「나」 · 친구 칸은 「친구 답이 모이면 …」 상태(친구 0) · 주인 전용 단추 없음", async () => {
+    const f = fakes({ user: null });
+    await finishedGuest(f);
+    const sheet = (await (await g(f, "guest-record")).json()).sheet as ResultSheet;
+    expect(sheet.head.name).toBe(GUEST_NAME);
+    expect(sheet.head.friends).toBe(0);
+    expect(sheet.head.agreement).toBeNull();
+    const html = renderToStaticMarkup(createElement(RecordSheet, { sheet }));
+    expect(html).not.toContain("data-sheet-share");
+  });
+
+  it("로그인한 브라우저는 guest-* 를 쓰지 않는다(409) · 로그인 전에 주인 동작은 401", async () => {
+    const f = fakes({ snapshot: consented });
+    for (const a of ["guest-start", "guest-answer", "guest-complete", "guest-words"]) expect((await g(f, a, {})).status, a).toBe(409);
+    expect((await g(f, "guest-record")).status).toBe(409);
+    const anon = fakes({ user: null });
+    for (const a of ["answer", "complete", "words", "share", "record-link", "guest-claim"]) expect((await g(anon, a, {})).status, a).toBe(401);
+  });
+
+  it("7일(마지막으로 답한 때부터): 지나면 없는 것으로 보고(세션 null · 저장 409 GUEST_EXPIRED) 시작하면 새 묶음, 7일 안이면 이어짐", async () => {
+    const f = fakes({ user: null });
+    await g(f, "guest-start", {});
+    await g(f, "guest-answer", { questionId: "soc-3", version: 1, level: 3 });
+    const seed = f.guests.get(deviceHash(D))!.personSeed;
+    const at = (sec: number) => new Date(Date.parse(f.clock.now) + sec * 1000).toISOString();
+    expect((await (await g(f, "session", undefined, { at: at(GUEST_TTL_SECONDS - 60) })).json()).guest.answers).toEqual({ "soc-3": 3 });
+    const late = at(GUEST_TTL_SECONDS + 1);
+    expect((await (await g(f, "session", undefined, { at: late })).json()).guest).toBeNull();
+    const r = await g(f, "guest-answer", { questionId: "soc-4", version: 1, level: 3 }, { at: late });
+    expect(r.status).toBe(409); expect((await r.json()).code).toBe("GUEST_EXPIRED");
+    expect((await (await g(f, "guest-record", undefined, { at: late })).json()).code).toBe("GUEST_EXPIRED");
+    f.clock.now = late;
+    const fresh = await (await g(f, "guest-start", {}, { at: late })).json();
+    expect(fresh.guest.answers).toEqual({});
+    expect(f.guests.get(deviceHash(D))!.personSeed === seed && f.guests.get(deviceHash(D))!.answers.length > 0).toBe(false);
+  });
+
+  it("폭주 제한(친구 링크 수준): 시작은 「gstart」(기기 30 · IP 400 / 시간), 저장은 「gsave」(기기 600 · IP 6000 / 시간) → 넘으면 429", async () => {
+    const f = fakes({ user: null });
+    f.rate.hits = 31;
+    expect((await g(f, "guest-start", {}, { ip: "1.1.1.1" })).status).toBe(429);
+    f.rate.hits = 30;
+    expect((await g(f, "guest-start", {}, { ip: "1.1.1.1" })).status).toBe(200);
+    expect(f.rate.keys.filter(k => k.startsWith("gstart:")).map(k => k.split(":")[1])).toEqual(["dev", "dev", "ip"]); // 넘은 기기 칸에서 멈춤 → 다음은 기기 · IP
+    f.rate.hits = 601;
+    expect((await g(f, "guest-answer", { questionId: "soc-3", version: 1, level: 3 }, { ip: "1.1.1.1" })).status).toBe(429);
+    f.rate.hits = 600;
+    expect((await g(f, "guest-answer", { questionId: "soc-3", version: 1, level: 3 }, { ip: "1.1.1.1" })).status).toBe(200);
+    f.rate.keys.length = 0; f.rate.hits = 6001;
+    expect((await g(f, "guest-answer", { questionId: "soc-3", version: 1, level: 3 }, { ip: "1.1.1.1" })).status).toBe(429);
+    expect(f.rate.keys.map(k => k.split(":").slice(0, 2).join(":"))).toEqual(["gsave:dev"]);
+    // 이미 있는 묶음을 다시 시작(이어 하기)하는 것은 세지 않는다.
+    f.rate.keys.length = 0;
+    expect((await g(f, "guest-start", {})).status).toBe(200);
+    expect(f.rate.keys).toEqual([]);
+  });
+
+  it("인앱 → 기본 브라우저 넘김: 로그인 전 답을 받는 브라우저로 옮김 — IP가 달라도(덕짱 답 「답만 옮김」), 내 기기 쿠키는 같은 IP일 때만", async () => {
+    const f = fakes({ user: null });
+    await g(f, "guest-start", {});
+    await g(f, "guest-answer", { questionId: "soc-3", version: 1, level: 1 });
+    const mint = async (ip: string) => { const m = await (await run(f, "handoff", { method: "POST", body: { next: "/?login=1" }, cookie: `${DEVICE_COOKIE}=${D}`, ip })).json(); return (m.path as string).slice(m.path.indexOf("?")); };
+    const other = await run(f, "handoff", { query: await mint("1.1.1.1"), ip: "2.2.2.2", cookie: `${DEVICE_COOKIE}=${D2}` });
+    expect(other.headers.get("location")).toBe(`${ORIGIN}/?login=1`); // 답을 옮겼으면 「로그인해서 이어 하기」 표시 없이 로그인 화면으로
+    expect(other.headers.get("set-cookie") ?? "").not.toContain(HANDOFF_FROM_COOKIE);
+    expect([...f.guests.keys()]).toEqual([deviceHash(D2)]);
+    expect((await (await g(f, "session", undefined, { device: D2 })).json()).guest.answers).toEqual({ "soc-3": 1 });
+    expect((await (await g(f, "session")).json()).guest).toBeNull();
+    // 같은 IP: 답도 옮기고 내 기기 쿠키도.
+    const back = await run(f, "handoff", { method: "POST", body: { next: "/?login=1" }, cookie: `${DEVICE_COOKIE}=${D2}`, ip: "3.3.3.3" });
+    const q = ((await back.json()).path as string);
+    const same = await run(f, "handoff", { query: q.slice(q.indexOf("?")), ip: "3.3.3.3", cookie: `${DEVICE_COOKIE}=${D}` });
+    expect(same.headers.get("set-cookie") ?? "").toContain(`${HANDOFF_FROM_COOKIE}=${deviceHash(D2)}`);
+    expect([...f.guests.keys()]).toEqual([deviceHash(D)]);
+    // 로그인 전 답이 없는 브라우저의 다른 IP 넘김은 예전처럼 「로그인해서 이어 하기」.
+    const empty = fakes({ user: null });
+    const m = await (await run(empty, "handoff", { method: "POST", body: { next: "/start" }, cookie: `${DEVICE_COOKIE}=${D}`, ip: "1.1.1.1" })).json();
+    expect((await run(empty, "handoff", { query: (m.path as string).slice(m.path.indexOf("?")), ip: "2.2.2.2" })).headers.get("location")).toBe(`${ORIGIN}/start?handoff=login`);
+  });
+
+  it("로그인 뒤 붙이기 — 새 계정: 지금 시도에 85 · 15 · 단어 · 완료 시각, 은하 · 이름 씨앗도 로그인 전과 같게, 결과지 한 장, 「로그인 완료」 한 번", async () => {
+    const o: { user?: AccountIdentity | null; snapshot?: AccountSnapshot } = { user: null, snapshot: consented };
+    const f = fakes(o);
+    const draft = await finishedGuest(f, true);
+    const before = (await (await g(f, "guest-record")).json()).sheet as ResultSheet;
+    o.user = USER; // 로그인
+    await g(f, "profile", profileBody());
+    expect(f.attempts).toHaveLength(1);
+    const r = await (await g(f, "guest-claim", {})).json();
+    expect(r).toMatchObject({ ok: true, claimed: true, account: "member" });
+    expect(f.attempts).toHaveLength(1);
+    expect(f.attempts[0].answers.size).toBe(100);
+    expect(f.attempts[0].done).toBe(draft.mainCompletedAt);
+    expect(f.attempts[0].words).toEqual([1, 2, 3]);
+    expect(f.getProfile()).toMatchObject({ galaxySeed: draft.galaxySeed, personSeed: draft.personSeed });
+    expect(f.guests.size).toBe(0);
+    expect(f.issues).toHaveLength(1);
+    expect(f.funnel.mock.calls).toEqual([[["m_login_done"], "u-1"]]);
+    // 로그인 전에 본 것과 같은 사람: 은하 · 질문 순서 씨앗 · 대표 결(이름은 「나」 → 내 이름).
+    expect(r.self.seed).toBe(draft.personSeed);
+    expect(r.profile.galaxySeed).toBe(draft.galaxySeed);
+    const after = (await (await g(f, "record")).json()).sheet as ResultSheet;
+    expect(after.head.name).toBe("민지");
+    expect(after.summary.top).toEqual(before.summary.top);
+    expect(after.summary.names.self).toBe(before.summary.names.self);
+    // 두 번째 부름(같은 기기)은 붙일 것이 없다 — 「로그인 완료」도 다시 세지 않는다.
+    expect(await (await g(f, "guest-claim", {})).json()).toMatchObject({ ok: true, claimed: false });
+    expect(f.funnel).toHaveBeenCalledTimes(1);
+  });
+
+  it("로그인 뒤 붙이기 — 이미 측정한 계정: 새 시도(다시 하기)로 붙이고 이전 시도 · 씨앗은 그대로 · 85만 했으면 결과지는 아직", async () => {
+    const o: { user?: AccountIdentity | null; snapshot?: AccountSnapshot } = { user: undefined, snapshot: consented };
+    const f = fakes(o);
+    await post(f, "profile", profileBody());
+    await answerAll(f); await post(f, "complete"); await post(f, "words", { words: [4, 5, 6] });
+    const seedBefore = f.getProfile()!.galaxySeed, issued = f.issues.length;
+    o.user = null;
+    await g(f, "guest-start", {});
+    await answerAllGuest(f, MAIN_QUESTIONS, 0);
+    await g(f, "guest-complete", {});
+    o.user = USER;
+    const r = await (await g(f, "guest-claim", {})).json();
+    expect(r).toMatchObject({ ok: true, claimed: true });
+    expect(f.attempts.map(a => a.no)).toEqual([1, 2]);
+    expect(f.attempts[0].words).toEqual([4, 5, 6]);
+    expect([...f.attempts[0].answers.values()].every(a => a.level === 2)).toBe(true);
+    expect([...f.attempts[1].answers.values()].every(a => a.level === 0)).toBe(true);
+    expect(f.attempts[1].done).not.toBeNull(); expect(f.attempts[1].words).toBeNull();
+    expect(f.getProfile()!.galaxySeed).toBe(seedBefore); expect(f.getProfile()!.personSeed).toBeUndefined();
+    expect(f.issues).toHaveLength(issued); // 단어 전이라 새 결과지 없음
+  });
+
+  it("붙일 것이 없음(묶음 없음 · 7일 지남) → claimed false · 「로그인 완료」 안 셈 · 저장 실패 503", async () => {
+    const o: { user?: AccountIdentity | null; snapshot?: AccountSnapshot } = { user: null, snapshot: consented };
+    const f = fakes(o);
+    await g(f, "guest-start", {});
+    await g(f, "guest-answer", { questionId: "soc-3", version: 1, level: 3 });
+    o.user = USER;
+    await g(f, "profile", profileBody());
+    f.clock.now = new Date(Date.parse(f.clock.now) + (GUEST_TTL_SECONDS + 1) * 1000).toISOString();
+    expect(await (await g(f, "guest-claim", {})).json()).toMatchObject({ ok: true, claimed: false });
+    expect(f.guests.size).toBe(0);
+    expect(f.funnel).not.toHaveBeenCalled();
+    expect(f.attempts[0].answers.size).toBe(0);
+    (f.store as { guestClaim: unknown }).guestClaim = async () => null;
+    expect((await g(f, "guest-claim", {})).status).toBe(503);
+  });
+
+  it("예시 기록(24.2): 로그인 없이 · 가상 인물 「지우」 · 친구 6명 · 결과지 전부(주인 전용 「다음 단계」 · 대기 줄 없음) · 늘 같은 값", async () => {
+    const f = fakes({ user: null });
+    const r = await (await g(f, "example")).json();
+    expect(r.name).toBe(EXAMPLE_NAME);
+    const sheet = r.sheet as ResultSheet;
+    expect(sheet.head.friends).toBe(6);
+    expect(sheet.head.pending).toBe(0);
+    expect(sheet.head.agreement).not.toBeNull();
+    expect(sheet).not.toHaveProperty("next");
+    expect(JSON.stringify(await (await g(f, "example")).json())).toBe(JSON.stringify(r));
+    expect(f.guests.size).toBe(0); expect(f.rate.keys).toEqual([]);
+    const html = renderToStaticMarkup(createElement(RecordSheet, { sheet }));
+    for (const owner of ["data-sheet-share", "data-sheet-next", "data-pending-line"]) expect(html, owner).not.toContain(owner);
   });
 });
 
@@ -582,8 +829,10 @@ describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)
     expect(ownerHtml).toContain("data-sheet-share"); expect(ownerHtml).toContain("data-pending-line");
     const html = renderToStaticMarkup(createElement(RecordSheet, { sheet: hidden.sheet, friendsHidden: hidden.friendsHidden }));
     for (const owner of ["data-sheet-share", "data-sheet-next", "data-pending-line", "data-record-share", "aria-label=\"닫기\"", "data-num=\"agreement\"", "data-head-line"]) expect(html, owner).not.toContain(owner);
-    expect(html.split(FRIENDS_HIDDEN_LINE)).toHaveLength(4);
-    for (const at of ["head", "summary", "indicators"]) expect(html).toContain(`data-friends-hidden="${at}"`);
+    // R9 24.7: 같은 안내 줄이 세 번 나오던 것을 맨 위 한 번으로.
+    expect(html.split(FRIENDS_HIDDEN_LINE)).toHaveLength(2);
+    expect(html).toContain('data-friends-hidden="head"');
+    for (const at of ["summary", "indicators"]) expect(html).not.toContain(`data-friends-hidden="${at}"`);
     expect(html).toContain("민지의 결 리포트");
     board.push(one("C", 34));
     const shown = (await (await open(f, `?t=${t}`)).json()) as { friendsHidden: boolean; sheet: ResultSheet };

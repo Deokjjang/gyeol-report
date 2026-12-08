@@ -48,6 +48,27 @@ export function takeRelogin(): boolean {
 /** 동의 고지(REDESIGN-01 13.1): 가입 1단계 「다음」 바로 아래 11px 흐림 · 두 줄까지 — 약관 · 처리방침은 링크. 로그인 화면에는 두지 않는다. */
 /** 친구 시작 카드 고지(REDESIGN-01 20.3): 「시작하기」 바로 아래 13px 흐림 한 줄 — 약관 · 처리방침은 링크. 친구는 로그인하지 않으므로 동의 기록은 남기지 않는다. */
 export const FriendStartNote = () => <p className={cx(s.clickwrap, s.startNote)} data-friend-consent-note>시작하면 <a href="/terms" target="_blank" rel="noreferrer">이용약관</a>과 <a href="/privacy" target="_blank" rel="noreferrer">개인정보처리방침</a>에 동의하고, 만 14세 이상임을 확인한 것으로 봅니다.</p>;
+/**
+ * 로그인 전 질문 시작(R9 24.3 · 덕짱 답 12-08 「친구와 같은 고지 + 7일 줄」): 친구 시작과 같은 동의 고지 한 줄 + 「로그인 전에는 답이 7일 동안 임시로 보관돼요」(방침 링크).
+ */
+export const GUEST_KEEP_LINE = "로그인 전에는 답이 7일 동안 임시로 보관돼요";
+export const GuestStartNote = () => <div data-guest-note>
+  <p className={s.clickwrap}>시작하면 <a href="/terms" target="_blank" rel="noreferrer">이용약관</a>과 <a href="/privacy" target="_blank" rel="noreferrer">개인정보처리방침</a>에 동의하고, 만 14세 이상임을 확인한 것으로 봅니다.</p>
+  <p className={s.clickwrap}><a href="/privacy" target="_blank" rel="noreferrer" data-guest-keep>{GUEST_KEEP_LINE}</a></p>
+</div>;
+/** 로그인 안내(R9 24.1 4): 로그인 전 기록 맨 위 · 공유 · 친구에게 묻기 · 기록 링크 · 계정 단추가 모두 이 말로 이어진다. */
+export const LOGIN_ASK = "공유하거나 친구 답을 받으려면 로그인이 필요해요";
+export const LOGIN_ASK_SUB = "지금까지 답한 것은 그대로 이어져요";
+export function LoginAsk({ onLogin, onClose }: { onLogin: () => void; onClose: () => void }) {
+  return <div className={s.askBack} onClick={onClose} role="presentation" data-login-ask>
+    <section className={s.askSheet} role="dialog" aria-modal="true" aria-label="로그인 안내" onClick={e => e.stopPropagation()}>
+      <h2>{LOGIN_ASK}</h2>
+      <p className={s.sub}>{LOGIN_ASK_SUB}</p>
+      <button className={cx(s.cta, s.press)} type="button" onClick={onLogin} data-login-ask-go>로그인하기</button>
+      <button className={s.link} type="button" onClick={onClose} data-login-ask-later>나중에</button>
+    </section>
+  </div>;
+}
 export const ConsentNote = () => <p className={s.clickwrap} data-consent-note>다음을 누르면 <a href="/terms" target="_blank" rel="noreferrer">이용약관</a>과 <a href="/privacy" target="_blank" rel="noreferrer">개인정보처리방침</a>에 동의하고, 만 14세 이상임을 확인한 것으로 봅니다.</p>;
 /**
  * next: 로그인 뒤 돌아올 곳(이 서비스 시작 주소 또는 /me). 큰 버튼은 카카오 하나, Google은 보조 버튼. 동의 고지는 가입 1단계에만(13.1).
@@ -321,13 +342,14 @@ export function FirstLight({ handle, onDone }: { handle: string; onDone: () => v
 
 /* ---------- 내 측정 시작 ---------- */
 /** kind "fix": 문항 버전이 바뀌어 지금 버전 답이 없는 질문만 다시(감사 F3). */
-export function IntroScreen({ kind, answered, onStart, count = 0 }: { kind: "main" | "hidden" | "fix"; answered: number; onStart: () => void; count?: number }) {
+export function IntroScreen({ kind, answered, onStart, count = 0, note }: { kind: "main" | "hidden" | "fix"; answered: number; onStart: () => void; count?: number; /** 로그인 전(R9): 동의 고지 · 7일 보관 줄. */ note?: ReactNode }) {
   return <section className={s.scene} data-mirror-screen={kind === "fix" ? "fix" : "intro"}><div className={cx(s.wrap, s.intro)}>
     <div className={s.space} />
     <div className={s.textBlock}>
       <h1 className={s.qtitle}>{kind === "main" ? "나에 대한 질문 85개 · 약 11분" : kind === "fix" ? `바뀐 질문 ${count}개` : "나만 아는 나 · 15문항 · 약 2분"}</h1>
       <p className={s.sub}>둘 다 좋은 답이에요. 끌리는 쪽으로, 끌리는 만큼 누르세요.</p>
       <button className={cx(s.cta, s.press)} type="button" onClick={onStart} data-start>{answered > 0 ? "이어서 하기" : "시작"}</button>
+      {note}
     </div>
   </div></section>;
 }

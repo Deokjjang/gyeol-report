@@ -6,6 +6,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { QUESTION_BY_ID, selfCurrent } from "../../data/mirror/questions";
+import type { FunnelStep } from "../analytics/funnelModel";
 import type { AccountPort } from "../account/handler";
 import { publicRequestOrigin } from "../account/origin";
 import { ACCOUNT_POLICY_VERSIONS, accountSession, validConsentSubmission } from "../account/policy";
@@ -20,6 +21,8 @@ import { charCount, handleChangeAllowedAt, handleProblem, HANDLE_MESSAGES, LINE_
 export type MirrorProfile = {
   name: string; handle: string; handleChangedAt: string | null; mbti: Mbti | null; receiving: boolean; shareLine: string | null; shareShowCount: boolean;
   galaxySeed: number; reportCode: string; skySeenAt: string | null; birthDate: string | null; birthTime: string | null;
+  /** 질문 · 보기 순서와 이름 구절 씨앗(R9 24.3): 로그인 전 측정을 붙인 새 계정만 그 씨앗, 아니면 null(계정 id에서 — personSeed). */
+  personSeed?: string | null;
 };
 export type SaveProfileResult = { ok: true } | { ok: false; code: "HANDLE_TAKEN" | "HANDLE_COOLDOWN" | "AGE_REQUIRED" | "INPUT_INVALID" | "STORAGE_UNAVAILABLE"; until?: string };
 /**
@@ -59,10 +62,46 @@ export type MirrorStore = {
   recordLink(userId: string, candidate: string): Promise<string | null>;
   /** 기록 링크 토큰 → 주인 계정 id(서버만 푼다). 없으면 null(탈퇴하면 행이 함께 지워져 null). */
   ownerByRecordToken(token: string): Promise<string | null>;
+  /** 로그인 전 답(R9 24.3): 익명 표시(기기 해시)의 답 한 묶음. 없으면 null(7일 지난 것은 부르는 쪽이 guestLive로 거른다). */
+  guestDraft(deviceHash: string): Promise<GuestDraft | null>;
+  /** 처음 시작: 씨앗 두 개로 빈 묶음을 만든다(이미 있으면 그대로). 7일 지난 묶음은 지우고 새로. */
+  guestStart(deviceHash: string, personSeed: string, galaxySeed: number, staleBefore: string): Promise<boolean>;
+  guestAnswer(deviceHash: string, questionId: string, version: number, level: Level): Promise<boolean>;
+  guestComplete(deviceHash: string): Promise<boolean>;
+  guestWords(deviceHash: string, words: number[]): Promise<boolean>;
+  /** 넘김(인앱 → 기본 브라우저): 보낸 기기의 묶음을 받는 기기로(받는 쪽에 있던 것은 지운다). */
+  guestMove(fromHash: string, toHash: string): Promise<boolean>;
+  /** 로그인 뒤 붙이기(SQL mirror_guest_claim, 한 트랜잭션). 프로필이 없거나 저장 실패면 null. */
+  guestClaim(userId: string, deviceHash: string, ttlSeconds: number): Promise<GuestClaim | null>;
 } & FriendStore;
+/** 로그인 전 답 한 묶음(R9 24.3). answers = 85 · 15 모두(문항마다 마지막 답). */
+export type GuestDraft = { personSeed: string; galaxySeed: number; mainCompletedAt: string | null; words: number[] | null; updatedAt: string; answers: Answer[] };
+export type GuestClaim = { claimed: boolean; main?: boolean; words?: boolean; fresh?: boolean };
+/** 로그인 전 답 보관 기간(24.3): 마지막으로 답한 때부터 7일. */
+export const GUEST_TTL_DAYS = 7;
+export const GUEST_TTL_SECONDS = GUEST_TTL_DAYS * 86_400;
+/** 7일 안의 묶음만(지난 것은 없는 것으로 본다 — 행은 하루 한 번 정리가 지운다). */
+export const guestLive = (d: GuestDraft | null, now: Date): GuestDraft | null => d && Date.parse(d.updatedAt) > now.getTime() - GUEST_TTL_SECONDS * 1000 ? d : null;
+/** 로그인 전 화면에 주는 값: 씨앗(질문 순서 · 이름) · 은하 씨앗 · 85 완료 · 단어 · 지금 버전 답. */
+export type GuestView = { seed: string; galaxySeed: number; mainCompletedAt: string | null; words: number[] | null; answers: Record<string, Level> };
+export const guestView = (d: GuestDraft): GuestView => ({
+  seed: d.personSeed, galaxySeed: d.galaxySeed, mainCompletedAt: d.mainCompletedAt, words: d.words,
+  answers: Object.fromEntries(d.answers.flatMap(a => a.level !== null && selfCurrent(a.questionId, a.version) ? [[a.questionId, a.level]] : [])),
+});
+/** 로그인 전 결과지(24.1 3): 친구 칸은 「친구 답이 모이면 …」 상태(혼자 결과지). 이름 자리는 「나」. */
+export const GUEST_NAME = "나";
+export function guestSheet(d: GuestDraft, now: Date): ResultSheet | null {
+  if (!d.mainCompletedAt || !d.words) return null;
+  return buildResultSheet({ seed: d.personSeed, name: GUEST_NAME, attempt: 1, date: now.toISOString(), mbti: null, pending: 0, self: new Map(d.answers.map(a => [a.questionId, a])), selfWords: d.words, sessions: [] });
+}
 /** 저장된 기록 한 줄. report는 R4 뒤 결과지(+ 반영본), 그 전은 옛 보고서(attempt만 읽는다). issueNo는 내부 순번(화면에 쓰지 않는다). */
 export type StoredIssue = { issueNo: number; issuedAt: string; stage: Stage; report: StoredSheet | { kind?: undefined; attempt?: number } };
-export type MirrorDeps = { enabled: boolean; account: AccountPort | null; store: MirrorStore | null; ip?: string | null; now?: () => Date; dev?: boolean };
+/**
+ * funnel(R9 24.4): 서버가 세는 단계(로그인 완료 · 첫 친구 답)를 「날짜 × 단계 × 유입」 +1. 라우트가 funnelServer(응답 뒤 after)를 넘긴다 — 시험은 없음.
+ * userId는 시험 계정인지 보는 데만 쓴다. direct = 그 요청의 유입 쿠키 대신 direct로(첫 친구 답 — 요청이 친구 브라우저라 주인 유입을 모른다).
+ */
+export type MirrorFunnel = (steps: readonly FunnelStep[], userId: string | null, o?: { direct?: boolean }) => void;
+export type MirrorDeps = { enabled: boolean; account: AccountPort | null; store: MirrorStore | null; ip?: string | null; now?: () => Date; dev?: boolean; funnel?: MirrorFunnel };
 /** 요청 IP: Vercel이 덮어쓰는 머리글만 믿는다(호출자가 보낸 forwarded-for는 쓰지 않는다). 로컬은 없음. */
 export const requestIp = (request: NextRequest): string | null => process.env.VERCEL === "1" ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || null : null;
 
@@ -78,6 +117,8 @@ export const handoffHash = (token: string): string => createHash("sha256").updat
 const newToken = () => randomBytes(32).toString("base64url");
 /** 질문 순서 · 보기 순서 · 이름 구절 · 단어 순서 시드(계정 id를 그대로 보내지 않는다). */
 export const personSeed = (userId: string): string => hash32(`mirror-seed:${userId}`).toString(36);
+/** 이 계정의 씨앗: 로그인 전 측정을 붙인 새 계정은 그때 씨앗(이름 · 은하가 로그인 전과 같게, R9 24.3), 아니면 계정 id에서. */
+export const seedOf = (userId: string, profile: Pick<MirrorProfile, "personSeed"> | null): string => profile?.personSeed ?? personSeed(userId);
 /** 「min***@kakao.com」: 앞 세 글자(세 글자 이하면 한 글자)만 남기고 가린다. */
 export function maskEmail(email: string | null): string | null {
   const m = typeof email === "string" ? /^([^@\s]+)@([^@\s]+)$/.exec(email.trim()) : null;
@@ -88,7 +129,8 @@ export function maskEmail(email: string | null): string | null {
 /** 다른 브라우저로 넘어간 뒤 돌아갈 곳: 주인 화면(/ · /start · /me)만. 친구 흐름은 넘기지 않는다(인앱에서 끝내고, 다른 브라우저는 새 세션 — 덕짱 2-4 답). */
 export function safeMirrorNext(value: unknown): string {
   // ?ask=1 = 공유 시트를 열어 둔 채로(인앱 공유 시트의 「브라우저로 열기」, REDESIGN-01 3장).
-  if (typeof value === "string" && /^\/(?:start|me)?$|^\/(?:start)?\?ask=1$/.test(value)) return value;
+  // ?login=1 = 로그인 안내에서 「로그인」을 누름(R9 24.1 4 — 인앱이면 넘긴 뒤 기본 브라우저에서 로그인 화면부터, 로그인 전 답을 붙인다).
+  if (typeof value === "string" && /^\/(?:start|me)?$|^\/(?:start)?\?(?:ask|login)=1$/.test(value)) return value;
   // ?next= = 측정 하고 돌아오기(21.14): 돌아갈 곳은 사이트 안 경로만(safeReturnPath). 넘김 행 칸(next_path 200자)을 넘으면 시작 주소만. 그 밖의 쿼리는 받지 않는다.
   const m = typeof value === "string" ? /^\/(start)?\?next=([^&#]*)$/.exec(value) : null;
   if (!m) return "/";
@@ -118,7 +160,20 @@ export const CORE_ROUTES: Readonly<Record<string, "GET" | "POST">> = {
   session: "GET", handle: "GET", prefill: "GET", profile: "POST", answer: "POST", complete: "POST", words: "POST", retake: "POST", "sky-seen": "POST", record: "GET", share: "POST", receiving: "POST",
   // 기록 링크(R8 23.1): record-link = 주인이 링크를 받는다(처음이면 만든다), record-view = 링크를 받은 사람이 로그인 없이 본다.
   "record-link": "POST", "record-view": "GET",
+  // 로그인 전 측정(R9 24.1 · 24.3): guest-* = 로그인하지 않은 브라우저만(익명 표시 = 기기 해시), guest-claim = 로그인한 뒤 그 답을 계정에 붙인다.
+  "guest-start": "POST", "guest-answer": "POST", "guest-complete": "POST", "guest-words": "POST", "guest-record": "GET", "guest-claim": "POST",
+  // 예시 기록(24.2): 가상 인물의 결과지 — 로그인 없이 · 인앱 그대로(저장소를 읽지 않는다).
+  example: "GET",
 };
+/** 로그인하지 않은 브라우저만 쓰는 주소(시험 서버 비밀번호 없는 경로 — trial.ts와 같아야 한다). */
+export const GUEST_ROUTES: readonly string[] = ["guest-start", "guest-answer", "guest-complete", "guest-words", "guest-record"];
+/** 시험 서버에서 비밀번호 없이 여는 「남이 본 나」 API(로그인 전 흐름 — 24.8 5): 세션 · 예시 · 로그인 전 답 · 넘김. trial.ts가 이 목록과 같다(trial.test). */
+export const GUEST_OPEN_ACTIONS: readonly string[] = ["session", "example", "handoff", ...GUEST_ROUTES];
+/**
+ * 로그인 전 폭주 제한(24.3 — 친구 링크와 같은 수준, 창 1시간): start = 새로 시작(친구 새 세션과 같은 값), save = 답 하나 · 완료 · 단어(친구 답을 하나씩 받던 때의 값).
+ */
+export const GUEST_RATE = { start: RATE.start, save: { dev: 600, ip: 6000 } } as const;
+const seed32 = () => randomBytes(4).readUInt32BE(0);
 
 /**
  * 기록 링크(R8 23.1 — 덕짱 결정 「기록 링크 · 켜고 끄기 없음 · 탈퇴하면 지움」): 추측할 수 없는 서버 토큰(rl_ + 24바이트 무작위 base64url 32자).
@@ -144,7 +199,7 @@ export async function recordView(store: MirrorStore, token: string, now: Date): 
   if (!rv) return null;
   const hidden = rv.sheet.head.friends < RECORD_FRIENDS_MIN;
   const base = hidden ? buildResultSheet({
-    seed: personSeed(userId), name: profile.name, attempt: self.done.attempt, date: now.toISOString(), mbti: profile.mbti, pending: 0,
+    seed: seedOf(userId, profile), name: profile.name, attempt: self.done.attempt, date: now.toISOString(), mbti: profile.mbti, pending: 0,
     self: compareSelf(self), selfWords: self.done.words, sessions: [],
   }) : rv.sheet;
   const sheet: ResultSheet = { ...base, head: { ...base.head, pending: 0 } };
@@ -176,7 +231,7 @@ export async function reflectNow(store: MirrorStore, userId: string, profile: Mi
   const last = await store.lastIssue(userId), lastSheet = last && isSheet(last.report) ? (last.report as StoredSheet) : null;
   const r = reflectFriends(lastSheet?.reflection?.friends ?? null, finishedFriends(board)), sessions = reflectedSessions(r.friends);
   const sheet = buildResultSheet({
-    seed: personSeed(userId), name: profile.name, attempt: done.attempt, date: now.toISOString(), mbti: profile.mbti, pending: r.pending,
+    seed: seedOf(userId, profile), name: profile.name, attempt: done.attempt, date: now.toISOString(), mbti: profile.mbti, pending: r.pending,
     self: compareSelf(self), selfWords: done.words, sessions,
   });
   if (!recordDue(lastSheet, sheet, r.reflected)) return { sheet, sessions, pending: r.pending };
@@ -187,6 +242,55 @@ export async function reflectNow(store: MirrorStore, userId: string, profile: Mi
   // 동시에 두 요청이 같은 번호를 내려 하면 DB가 하나만 받는다(번호 차례, 진 쪽은 스냅샷도 남지 않는다). 두 쪽 결과지는 같은 값이다.
   await store.publishIssue(userId, (last?.issueNo ?? 0) + 1, sheet.stage, { ...sheet, reflection: { v: 1, friends: r.friends } }, snapshot);
   return { sheet, sessions, pending: r.pending };
+}
+
+type GuestCtx = { store: MirrorStore; body: Record<string, unknown>; ip: string | null; now: Date; deviceHash: string; json: (body: object, status?: number) => NextResponse };
+/**
+ * 로그인 전 측정(R9 24.3). 규칙은 로그인한 답(answer · complete · words)과 같다: 85는 끝내면 고정(바뀐 문항만 다시), 15는 85를 끝낸 뒤 언제든.
+ * 묶음이 없거나 7일이 지났으면 guest-start부터(GUEST_EXPIRED). 폭주 제한은 친구 링크와 같은 수준(GUEST_RATE).
+ */
+async function guestAction(action: string, c: GuestCtx): Promise<NextResponse> {
+  const { store, json } = c;
+  const limited = async (kind: keyof typeof GUEST_RATE) => await store.rateHit(rateKey(kind === "start" ? "gstart" : "gsave", "dev", c.deviceHash), 3600) > GUEST_RATE[kind].dev
+    || (!!c.ip && await store.rateHit(rateKey(kind === "start" ? "gstart" : "gsave", "ip", c.ip), 3600) > GUEST_RATE[kind].ip);
+  const busy = () => json({ code: "RATE_LIMITED", error: LIMITED_MESSAGE }, 429);
+  const expired = () => json({ code: "GUEST_EXPIRED", error: `답을 보관하는 ${GUEST_TTL_DAYS}일이 지나 처음부터 다시 시작해요.` }, 409);
+  const current = async () => guestLive(await store.guestDraft(c.deviceHash), c.now);
+  if (action === "guest-start") {
+    const have = await current();
+    if (have) return json({ ok: true, account: "guest", guest: guestView(have) });
+    if (await limited("start")) return busy();
+    const stale = new Date(c.now.getTime() - GUEST_TTL_SECONDS * 1000).toISOString();
+    if (!await store.guestStart(c.deviceHash, seed32().toString(36), seed32(), stale)) return json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
+    const made = await current();
+    return made ? json({ ok: true, account: "guest", guest: guestView(made) }) : json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
+  }
+  const draft = await current();
+  if (action === "guest-record") return draft ? json({ sheet: guestSheet(draft, c.now) }) : expired();
+  if (!draft) return expired();
+  if (await limited("save")) return busy();
+  if (action === "guest-answer") {
+    const q = typeof c.body.questionId === "string" ? QUESTION_BY_ID.get(c.body.questionId) : undefined;
+    if (!q || c.body.version !== q.version || !isLevel(c.body.level)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었습니다. 화면을 새로 고쳐 주세요." }, 400);
+    if (q.friend && draft.mainCompletedAt && draft.answers.some(a => a.questionId === q.id && selfCurrent(q.id, a.version))) return json({ code: "SELF_DONE", error: "이미 질문을 다 답했습니다." }, 409);
+    if (!q.friend && !draft.mainCompletedAt) return json({ code: "SELF_ORDER", error: "85문항을 먼저 끝내 주세요." }, 409);
+    return await store.guestAnswer(c.deviceHash, q.id, q.version, c.body.level) ? json({ ok: true }) : json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 눌러 주세요." }, 503);
+  }
+  if (action === "guest-complete") {
+    if (!draft.mainCompletedAt) {
+      if (!selfMainDone(new Map(draft.answers.map(a => [a.questionId, a])))) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
+      if (!await store.guestComplete(c.deviceHash)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+    }
+    const now2 = await current();
+    return now2 ? json({ ok: true, account: "guest", guest: guestView(now2) }) : expired();
+  }
+  // guest-words
+  const words = Array.isArray(c.body.words) ? c.body.words : [];
+  if (!validWords(words as number[])) return json({ code: "WORDS_INVALID", error: "3개를 골라 주세요." }, 400);
+  if (!draft.mainCompletedAt) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
+  if (!await store.guestWords(c.deviceHash, words as number[])) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+  const now3 = await current();
+  return now3 ? json({ ok: true, account: "guest", guest: guestView(now3) }) : expired();
 }
 
 export async function handleMirror(request: NextRequest, action: string, deps: MirrorDeps): Promise<NextResponse> {
@@ -221,12 +325,14 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       const token = request.nextUrl.searchParams.get("t") ?? "";
       const done = DEVICE_RE.test(token) ? await store.redeemHandoff(handoffHash(token), now.toISOString()) : null;
       const real = !!done && HEX64.test(done.deviceHash), ok = real && done!.ipKey === ipKey;
+      // 로그인 전 답(R9 24.3): 넘김을 받으면 보낸 기기의 답을 이 브라우저의 익명 표시로 옮긴다 — IP가 달라도(덕짱 답 12-08 「답만 옮김」). 기기를 내 기기로 남기는 것은 같은 IP일 때만(아래 쿠키).
+      const moved = real ? await store.guestMove(done!.deviceHash, deviceHash(device)).catch(() => false) : false;
       const target = new URL(real ? safeMirrorNext(done!.next) : "/", request.url);
-      if (real && !ok) target.searchParams.set(...HANDOFF_RELOGIN);
+      if (real && !ok && !moved) target.searchParams.set(...HANDOFF_RELOGIN);
       if (dev && request.headers.get("host")) target.host = request.headers.get("host")!;
       const response = finish(NextResponse.redirect(target, 303));
       if (ok) response.cookies.set(HANDOFF_FROM_COOKIE, done!.deviceHash, { ...cookieOptions, maxAge: 30 * 60 });
-      return response;
+      return withDevice(response);
     }
     let body: Record<string, unknown> = {};
     if (request.method === "POST") {
@@ -249,6 +355,10 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       return json({ handle, available: !taken, ...(taken ? { message: HANDLE_MESSAGES.taken } : {}) });
     }
 
+    if (action === "example") {
+      const { exampleSheet, EXAMPLE_NAME } = await import("./example");
+      return json({ name: EXAMPLE_NAME, sheet: exampleSheet() });
+    }
     // 기록 링크로 보기(R8 23.1): 로그인 없이 · 인앱 그대로. 폭주 제한은 친구 링크 열기(view)와 같은 값을 따로 센다. 틀리거나 없는 토큰 · 탈퇴한 주인은 404.
     if (action === "record-view") {
       const busy = await store.rateHit(rateKey("record", "dev", deviceHash(device)), 3600) > RATE.view.dev || (!!ip && await store.rateHit(rateKey("record", "ip", ip), 3600) > RATE.view.ip);
@@ -259,9 +369,19 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     const user = await account.currentUser();
     // 친구 흐름: 로그인 없이(로그인한 친구는 계정으로 이어진다).
     if (FRIEND_ROUTES[action]) {
-      return await handleFriend({ body, query: request.nextUrl.searchParams, deviceHash: deviceHash(device), ip, userId: user?.id ?? null, store, json, withDevice }, action);
+      return await handleFriend({ body, query: request.nextUrl.searchParams, deviceHash: deviceHash(device), ip, userId: user?.id ?? null, store, json, withDevice, funnel: deps.funnel }, action);
     }
-    if (!user) return withDevice(action === "session" ? json({ account: "guest" }) : json({ code: "LOGIN_REQUIRED", error: "로그인이 만료되었습니다. 다시 로그인해 주세요." }, 401));
+    // 로그인 전 측정(R9 24.1 · 24.3): 로그인 없이 · 인앱 그대로. 로그인한 브라우저는 쓰지 않는다(로그인 뒤에는 guest-claim이 붙인다).
+    if (GUEST_ROUTES.includes(action)) {
+      if (user) return json({ code: "LOGGED_IN", error: "이미 로그인했어요. 화면을 새로 고쳐 주세요." }, 409);
+      return withDevice(await guestAction(action, { store, body, ip, now, json, deviceHash: deviceHash(device) }));
+    }
+    if (!user) {
+      if (action !== "session") return withDevice(json({ code: "LOGIN_REQUIRED", error: "로그인이 만료되었습니다. 다시 로그인해 주세요." }, 401));
+      // 로그인 전 화면: 이 브라우저(익명 표시)의 로그인 전 답이 7일 안이면 이어서(없으면 null — 예시 기록부터).
+      const draft = guestLive(await store.guestDraft(deviceHash(device)), now);
+      return withDevice(json({ account: "guest", guest: draft ? guestView(draft) : null }));
+    }
     // 유료 연결부 2: 책 입력 화면이 프로필의 출생 정보로 미리 채운다(무료 가입에서는 비어 있다).
     if (action === "prefill") { const p = await store.profile(user.id); return json({ birthDate: p?.birthDate ?? null, birthTime: p?.birthTime ?? null }); }
     const snapshot = await account.read(user);
@@ -277,7 +397,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       const rv = profile && board && self.done ? await reflectNow(store, user.id, profile, self, board, now) : null;
       const sky = profile && board ? skyView(compareSelf(self), board, profile.skySeenAt, profile.receiving, profile.galaxySeed, rv?.sessions) : null;
       // 공유 카드 숫자 · 이름: 보고서와 같은 계산(비교용 시도 기준). 링크 미리보기도 같은 함수(landing.ts).
-      const card: CardState | null = board && rv ? cardState(compareSelf(self), rv.sessions, personSeed(user.id), board) : null;
+      const card: CardState | null = board && rv ? cardState(compareSelf(self), rv.sessions, seedOf(user.id, profile), board) : null;
       return {
         // returning = 가입 정보(이름 · 이메일)까지 있는 기존 결리포트 회원(v5 회원). 이 서비스 프로필이 없으면 새 가입 3단계 대신 빠진 칸(아이디)만 묻는다(R4 답 2).
         // 가입 1단계에서 동의만 하고 나간 새 회원은 가입 정보가 없어 그대로 3단계다.
@@ -288,7 +408,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
           share: { line: profile.shareLine, showCount: profile.shareShowCount }, handleChangeAllowedAt: handleChangeAllowedAt(profile.handleChangedAt),
         } : null,
         self: {
-          attempt: self.attempt, mainCompletedAt: self.mainCompletedAt, everCompleted: self.everCompleted, words: self.words, seed: personSeed(user.id),
+          attempt: self.attempt, mainCompletedAt: self.mainCompletedAt, everCompleted: self.everCompleted, words: self.words, seed: seedOf(user.id, profile),
           answers: Object.fromEntries(self.answers.filter(a => selfCurrent(a.questionId, a.version)).map(a => [a.questionId, a.level])),
         },
         sky, card,
@@ -357,11 +477,25 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     if (action === "record") {
       return json({ sheet: await reflectSheet(store, user.id, profile, self, await store.board(user.id), now) });
     }
-    // 기록 링크(R8 23.1): 처음 누를 때 한 번 만들고, 그 뒤로는 같은 링크. 결과지가 없으면(85 + 단어 전) 만들지 않는다.
+    // 기록 링크(R8 23.1 · R9 24.7): 처음 부를 때(기록을 열 때 미리) 한 번 만들고, 그 뒤로는 같은 링크. 결과지가 없으면(85 + 단어 전) 만들지 않는다.
     if (action === "record-link") {
       if (!self.done) return json({ code: "RECORD_EMPTY", error: "내 질문을 다 답하면 결과지가 열려요." }, 409);
       const token = await store.recordLink(user.id, newRecordToken());
       return token && RECORD_TOKEN_RE.test(token) ? json({ path: recordPath(token) }) : json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
+    }
+    // 로그인 전 답 붙이기(R9 24.3): 로그인 안내에서 로그인한 화면만 부른다(같은 기기의 남의 답이 우연히 붙지 않게). 끝낸 측정이 없는 계정 = 지금 시도,
+    //  있는 계정 = 새 시도(다시 하기 규칙). 85 + 단어까지 있으면 결과지 · 스냅샷을 그때 한 장(words와 같음). 붙였으면 「로그인 완료」를 센다(24.4).
+    if (action === "guest-claim") {
+      const r = await store.guestClaim(user.id, deviceHash(device), GUEST_TTL_SECONDS);
+      if (!r) return json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
+      if (r.claimed) {
+        deps.funnel?.(["m_login_done"], user.id);
+        if (r.main && r.words) {
+          const [p2, s2] = await Promise.all([store.profile(user.id), store.selfState(user.id)]);
+          if (p2) await reflectSheet(store, user.id, p2, s2, await store.board(user.id), now);
+        }
+      }
+      return json({ ok: true, claimed: r.claimed, ...(await sessionView()) });
     }
     if (action === "answer") {
       const q = typeof body.questionId === "string" ? QUESTION_BY_ID.get(body.questionId) : undefined;

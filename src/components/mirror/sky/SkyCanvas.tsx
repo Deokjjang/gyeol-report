@@ -38,6 +38,20 @@ export function webglAvailable(): boolean {
   try { const c = document.createElement("canvas"); return Boolean(c.getContext("webgl2") ?? c.getContext("webgl")); } catch { return false; }
 }
 
+/**
+ * three 조각을 못 받았을 때 페이지를 새로 고쳐 다시 받을지(R9 24.7): 이 탭에서 연속 한 번만(3D가 뜨면 표시를 지운다) · 페이지를 연 지 10초 안 · 글자를 입력하는 중이 아닐 때.
+ * 그 밖에는 2D. 로그인 전 · 뒤 답은 답마다 서버에 있어 새로 고쳐도 그 자리부터 이어진다.
+ */
+const THREE_RELOAD_KEY = "gyeol-mirror-three-reload";
+function threeReload(): boolean {
+  try {
+    const typing = document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
+    if (performance.now() > 10_000 || typing || sessionStorage.getItem(THREE_RELOAD_KEY) === "1") return false;
+    sessionStorage.setItem(THREE_RELOAD_KEY, "1");
+    return true;
+  } catch { return false; }
+}
+
 export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p, ref) {
   const canvas = useRef<HTMLCanvasElement>(null), scene = useRef<SkyScene | null>(null);
   const flatSky = useRef<SkyHandle>(null), flatField = useRef<FieldHandle>(null);
@@ -55,8 +69,19 @@ export const SkyCanvas = forwardRef<SkyCanvasHandle, Props>(function SkyCanvas(p
     el.addEventListener("webglcontextlost", onLost); el.addEventListener("webglcontextrestored", onRestored);
     (async () => {
       try {
-        const [THREE, { SkyScene }, { loadPost }] = await Promise.all([import("three"), import("../../../lib/mirror/render/scene"), import("../../../lib/mirror/render/post")]);
+        // three 조각 받기(R9 24.7 · R8 제안 1): 받다가 끊기면(느린 망 · 인앱) 한 번 다시 받고, 그래도 안 되면 2D.
+        //  번들러(Turbopack)는 한 번 실패한 조각을 같은 페이지에서 다시 받지 않는다(import를 다시 불러도 같은 실패 — R9 증거 24.7) → 「다시 받기」 = 페이지 새로 고침 한 번.
+        let loaded;
+        try {
+          loaded = await Promise.all([import("three"), import("../../../lib/mirror/render/scene"), import("../../../lib/mirror/render/post")]);
+        } catch (err) {
+          if (cancelled) return;
+          if (threeReload()) { console.warn("[mirror sky] three 조각을 받지 못해 페이지를 한 번 새로 고쳐요.", err); location.reload(); return; }
+          throw err;
+        }
+        const [THREE, { SkyScene }, { loadPost }] = loaded;
         const lib = await loadPost();
+        try { sessionStorage.removeItem(THREE_RELOAD_KEY); } catch { /* 없음 */ }
         // 만들기를 프레임 사이로 나눈다(감속 폰에서 한 작업이 50ms를 넘지 않게): 장면 → 첫 상태 → 셰이더 굽기.
         const marks: { step: string; ms: number }[] = [], time = <R,>(step: string, f: () => R): R => { const t = performance.now(), r = f(); marks.push({ step, ms: Math.round(performance.now() - t) }); return r; };
         if (q.has("probe")) (window as unknown as { __skyInit?: unknown }).__skyInit = marks;

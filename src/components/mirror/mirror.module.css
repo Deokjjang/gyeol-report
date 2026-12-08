@@ -122,7 +122,6 @@
 .footer p { margin: 0; font-size: 11px; line-height: 1.5; color: var(--faint); word-break: keep-all; overflow-wrap: anywhere; }
 .footer a { color: var(--faint); text-decoration: underline; text-underline-offset: 2px; }
 .footer b { font-weight: 600; }
-.footerSub { display: flex; flex-wrap: wrap; justify-content: center; }
 .footerAd { justify-self: center; margin: 4px 0 0; padding: 4px 8px; border: 0; background: transparent; font: inherit; font-size: 11px; line-height: 1.5; color: var(--faint); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 
 /* ---------- 입력 ---------- */
@@ -293,21 +292,24 @@ select.input { appearance: none; -webkit-appearance: none; }
 .state > p { margin: 0; font-size: 17px; line-height: 1.6; }
 .loading { margin: 0; font-size: 13px; color: var(--faint); }
 
+/* ---------- 로그인 안내(R9 24.1 4): 아래에서 올라오는 작은 시트 — 기록 · 하늘 위에. ---------- */
+.askBack { position: fixed; inset: 0; z-index: 45; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .64); }
+.askSheet { width: min(100%, 440px); box-sizing: border-box; display: grid; gap: 12px; padding: 24px var(--side) calc(16px + env(safe-area-inset-bottom, 0px)); border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-card) var(--r-card) 0 0; background: var(--surface); text-align: center; animation: cardUp .45s var(--ease) both; }
+.askSheet h2 { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.45; letter-spacing: -.01em; text-wrap: balance; }
+.askSheet .cta { margin-top: 8px; }
+
 /* ---------- 알림 ---------- */
 .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 64px); transform: translate(-50%, -8px); opacity: 0; z-index: 100; width: max-content; max-width: min(calc(100% - 48px), 392px); box-sizing: border-box; padding: 8px 16px; border-radius: var(--r-input); border: 1px solid var(--line); background: var(--surface); font-size: 15px; line-height: 1.6; transition: opacity .35s, transform .45s var(--ease); pointer-events: none; text-align: center; }
 .toastOn { opacity: 1; transform: translate(-50%, 0); }
 
-/* ---------- 공유 시트(11.6): 위 줄 [내 하늘 | 내 사진] · X → 카드(✎ · 「친구 수」 칩) → 아이콘 3개(지름 56 · 간격 32) ---------- */
+/* ---------- 공유 시트(11.6 · R9 24.5): 위 줄 「내 하늘」 · X → 카드(✎ · 「친구 수」 칩) → 아이콘 3개(지름 56 · 간격 32) ---------- */
 .share { position: fixed; inset: 0; z-index: 40; background: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 16px; box-sizing: border-box; padding: calc(16px + env(safe-area-inset-top, 0px)) max(var(--side), env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(var(--side), env(safe-area-inset-left, 0px)); overflow-y: auto; pointer-events: auto; }
 .share > * { width: 100%; max-width: var(--max); }
 .shareTop { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none; }
+.shareTitle { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
 .iconBtn { width: 48px; height: 48px; flex: none; display: grid; place-items: center; margin-right: -12px; border: 0; border-radius: 50%; background: transparent; color: var(--pearl) !important; cursor: pointer; }
-.pill { display: inline-flex; align-items: center; flex: none; height: 48px; box-sizing: border-box; padding: 0 4px; border-radius: var(--r-btn); border: 1px solid var(--line); }
-.pill button { height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-btn); background: transparent; color: var(--mist) !important; font-size: 15px; cursor: pointer; transition: background .25s var(--ease), color .25s var(--ease); }
-.pill .pillOn { background: var(--pearl); color: var(--ink) !important; }
 .cardFrame { position: relative; flex: none; width: min(100%, 320px, calc((100dvh - 264px) * 9 / 16)) !important; aspect-ratio: 9 / 16; border-radius: var(--r-card); border: 1px solid var(--line); overflow: hidden; animation: cardRise .5s var(--ease) both; }
 .cardFrame canvas { display: block; width: 100%; height: 100%; }
-.cardPhoto { touch-action: none; cursor: grab; }
 @keyframes cardRise { from { opacity: 0; transform: translateY(24px) scale(.94); } to { opacity: 1; transform: none; } }
 .lineInput { position: absolute; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--pearl); border-radius: var(--r-input); background: var(--ink); color: var(--pearl); font: 500 17px var(--font); outline: none; }
 /* 「친구 수」 스위치 칩(세 글자): 켜면 흰 바탕. */
@@ -317,7 +319,6 @@ select.input { appearance: none; -webkit-appearance: none; }
 .toolChip[disabled] { opacity: .38; cursor: default; }
 .countOn { border-color: var(--pearl); background: var(--pearl); color: var(--ink) !important; }
 .shareErr { margin: 0; font-size: 13px; color: var(--pearl); text-align: center; }
-.shareNote { margin: 0; font-size: 13px; color: var(--faint); text-align: center; }
 .shareIcons { display: flex; justify-content: center; align-items: center; gap: 32px; flex: none; }
 .shareIcon { width: 56px; height: 56px; flex: none; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--pearl) !important; cursor: pointer; }
 .shareMain { border-color: var(--pearl); background: var(--pearl); color: var(--ink) !important; }

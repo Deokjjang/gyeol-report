@@ -24,7 +24,8 @@ import { REFUND_POLICY_TOP_LINES, SUPPORT_CHAT_LABEL, SUPPORT_CHAT_URL, SUPPORT_
 
 const pages = [["/terms", Terms, LegacyTerms], ["/privacy", Privacy, LegacyPrivacy],
   ["/refund", Refund, LegacyRefund], ["/business", Business, LegacyBusiness]] as const;
-const text = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+// R9 24.6: 약관 마지막 장(오픈소스 라이선스 원문)에 " ' & 가 있어 HTML 이스케이프를 풀어서 비교한다.
+const text = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ");
 
 describe("legal document rendering", () => {
   it.each(pages)("%s preserves aliases, one main/H1 and current-page navigation", (path, Page, Legacy) => {

@@ -1,6 +1,6 @@
 {
- "version": "mirror-free-2026-12-08",
- "note": "mirror/02(무료): 배포되는 직접 의존성 라이선스 원문(node_modules와 같아야 한다 — tests/unit/mirror/openSource.test.ts). 유료와 합칠 때 tools/mirror · tools/paid 생성 도구를 다시 돌려 맞춘다.",
+ "version": "mirror-free-2026-12-08.1",
+ "note": "mirror/02(무료): 배포되는 직접 의존성 라이선스 원문(node_modules와 같아야 한다 — 라이선스 파일이 없는 패키지는 저장소 LICENSE(textFrom) — tests/unit/mirror/openSource.test.ts). 이용약관 마지막 장 「오픈소스 고지」가 그린다. 유료와 합칠 때 tools/mirror · tools/paid 생성 도구를 다시 돌려 맞춘다.",
  "packages": [
   {
    "name": "@supabase/ssr",
@@ -14,7 +14,8 @@
    "version": "2.105.1",
    "license": "MIT",
    "homepage": "https://github.com/supabase/supabase-js/tree/master/packages/core/supabase-js",
-   "text": "(패키지에 라이선스 파일이 없다 — package.json license: MIT)"
+   "text": "MIT License\n\nCopyright (c) 2020 Supabase\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+   "textFrom": "https://github.com/supabase/supabase-js/blob/master/LICENSE"
   },
   {
    "name": "@vercel/analytics",

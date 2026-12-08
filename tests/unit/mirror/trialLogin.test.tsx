@@ -2,8 +2,10 @@
 // + 주인 화면 인앱 관문(REDESIGN-01 21.4): 인앱이면 기본 브라우저로 넘기는 화면(카톡 자동 · 안드로이드 크롬 · 아이폰 메뉴 그림), ?h=면 넘김 주소로.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { LoginScreen } from "../../../src/components/mirror/screens";
-import OwnerGate, { handoffNext } from "../../../src/components/mirror/BrowserGate";
+import { GUEST_KEEP_LINE, GuestStartNote, LOGIN_ASK, LoginAsk, LoginScreen } from "../../../src/components/mirror/screens";
+import OwnerGate, { BrowserGate, handoffNext } from "../../../src/components/mirror/BrowserGate";
+import { ExampleRecord, GuestLoginCard } from "../../../src/components/mirror/record/Record";
+import { readFileSync } from "node:fs";
 import { inAppBrowser, inAppPlan } from "../../../src/lib/account/inAppBrowser";
 import { contactFormOn, viewOf } from "../../../src/components/mirror/account/MeApp";
 
@@ -91,5 +93,75 @@ describe("내 리포트(REDESIGN-01 21.8)", () => {
     expect(viewOf("#reports")).toBe("reports"); expect(viewOf("#library")).toBe("library"); expect(viewOf("#settings")).toBe("main");
     expect(contactFormOn("reports", "required")).toBe(false);
     expect(contactFormOn("library", "required")).toBe(true); expect(contactFormOn("library", "complete")).toBe(false);
+  });
+});
+
+describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
+  const KAKAO = `${IPHONE} KAKAOTALK 10.0.0`, INSTA = `${IPHONE} Instagram 300.0`;
+  const owner = (ua: string, guestFirst: boolean) => {
+    vi.stubGlobal("location", { hostname: "gyeolreport.com", href: "https://gyeolreport.com/", search: "", pathname: "/", origin: "https://gyeolreport.com", replace: vi.fn() });
+    vi.stubGlobal("navigator", { userAgent: ua });
+    return renderToStaticMarkup(<OwnerGate next="/" guestFirst={guestFirst}><main data-owner-app /></OwnerGate>);
+  };
+  const read = (f: string) => readFileSync(f, "utf8");
+  it("인앱(카톡 · 인스타)에서도 「/」 · 「/start」는 본체 그대로(예시 · 질문은 관문 없이) — 「/me」는 예전처럼 관문", () => {
+    for (const ua of [KAKAO, INSTA]) { expect(owner(ua, true)).toContain("data-owner-app"); expect(owner(ua, false)).not.toContain("data-owner-app"); }
+    expect(read("src/components/mirror/MirrorEntry.tsx")).toContain("<OwnerGate next={appPath} guestFirst>");
+    expect(read("src/app/me/page.tsx")).not.toContain("guestFirst");
+  });
+  it("로그인할 때만 관문: 로그인 전 사람은 ?login=1로 넘기고 「돌아가기」가 있다 · 인앱 회원은 예전처럼 들어올 때 관문", () => {
+    vi.stubGlobal("location", { hostname: "gyeolreport.com", href: "https://gyeolreport.com/", search: "", pathname: "/", origin: "https://gyeolreport.com", replace: vi.fn() });
+    vi.stubGlobal("navigator", { userAgent: INSTA });
+    const html = renderToStaticMarkup(<BrowserGate kind="instagram" ua={INSTA} plan="menu" next="/?login=1" onBack={() => undefined} />);
+    expect(html).toContain("data-gate-back"); expect(html).toContain("돌아가기");
+    expect(renderToStaticMarkup(<BrowserGate kind="instagram" ua={INSTA} plan="menu" next="/" />)).not.toContain("data-gate-back");
+    const app = read("src/components/mirror/MirrorApp.tsx");
+    expect(app).toContain("`${appPath}?login=1`");
+    expect(app).toMatch(/inApp && r\.data\.account !== "guest"/);
+  });
+  it("질문 시작 화면 고지(덕짱 답 「친구와 같은 고지 + 7일 줄」): 약관 · 방침 링크 + 만 14세, 아래 작은 7일 줄은 처리방침으로", () => {
+    const html = renderToStaticMarkup(<GuestStartNote />);
+    expect(html.replace(/<[^>]+>/g, "")).toBe(`시작하면 이용약관과 개인정보처리방침에 동의하고, 만 14세 이상임을 확인한 것으로 봅니다.${GUEST_KEEP_LINE}`);
+    expect(GUEST_KEEP_LINE).toBe("로그인 전에는 답이 7일 동안 임시로 보관돼요");
+    expect(html).toMatch(/<a href="\/privacy"[^>]*data-guest-keep[^>]*>로그인 전에는 답이 7일 동안 임시로 보관돼요<\/a>/);
+    expect(html).toContain('href="/terms"');
+  });
+  it("로그인 안내: 같은 말 한 줄(시트 · 기록 맨 위 카드) · 「로그인하기」 · 「나중에」, 로그인 전 공유 · 친구에게 묻기 · 기록 링크 · 계정 단추는 모두 이 안내로", () => {
+    expect(LOGIN_ASK).toBe("공유하거나 친구 답을 받으려면 로그인이 필요해요");
+    const sheet = renderToStaticMarkup(<LoginAsk onLogin={() => undefined} onClose={() => undefined} />);
+    for (const m of [LOGIN_ASK, "data-login-ask-go", "로그인하기", "data-login-ask-later", "나중에", 'aria-modal="true"']) expect(sheet).toContain(m);
+    const card = renderToStaticMarkup(<GuestLoginCard onLogin={() => undefined} />);
+    expect(card).toContain(LOGIN_ASK); expect(card).toContain("data-guest-login-go");
+    const app = read("src/components/mirror/MirrorApp.tsx");
+    expect(app).toMatch(/Record source="guest-record"[^\n]*lead=\{<GuestLoginCard onLogin=\{goLogin\} \/>\}/);
+    expect(app.match(/askLogin/g)!.length).toBeGreaterThanOrEqual(4);
+  });
+  it("가입 직후 공유 안내 → 닫으면 하늘 · 로그인 전 답을 붙이는 것은 「로그인하기」를 누른 뒤 1시간 안의 이 브라우저만", () => {
+    const app = read("src/components/mirror/MirrorApp.tsx");
+    expect(app).toContain('const CLAIM_KEY = "gyeol-mirror-claim", CLAIM_MS = 3_600_000;');
+    expect(app).toMatch(/claimMark\.take\(\)\) \{ const c = await claim\(\)/);
+    expect(app).toMatch(/\(ask \|\| claimed\) && /);
+  });
+  it("예시 기록(24.2): 「예시」 표시 · 작은 「로그인」 · 아래에 떠 있는 「나도 해 보기」 · 기록 링크 보기와 같은 결과지 부품", () => {
+    const html = renderToStaticMarkup(<ExampleRecord onTry={() => undefined} onLogin={() => undefined} />);
+    for (const m of ['data-mirror-screen="example"', "data-example-tag", ">예시<", "data-example-login", "data-example-try", "나도 해 보기", "data-record-loading"]) expect(html).toContain(m);
+    expect(read("src/components/mirror/record/record.module.css")).toMatch(/\.floatCta \{[^}]*position: sticky;[^}]*bottom: 0/);
+    expect(read("src/components/mirror/record/Record.tsx")).toMatch(/view \? <RecordSheet sheet=\{view\.sheet\} \/>/);
+  });
+  it("공유 줄이기(24.5): 공유 시트는 「내 하늘」 카드 하나(내 사진 탭 · 사진 고르기 없음) · 첫 공유는 한 번만 센다", () => {
+    const sheet = read("src/components/mirror/share/ShareSheet.tsx");
+    expect(sheet).toContain('data-share-mode="galaxy"');
+    const code = sheet.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, ""); // 주석의 설명(「내 사진」 탭을 뺐다)은 빼고 본다
+    for (const gone of ["내 사진", 'type="file"', "data-share-mode=\"photo\"", "setMode("]) expect(code, gone).not.toContain(gone);
+    expect(sheet).toMatch(/const SHARE_FIRST_KEY = "gyeol-mirror-share-first-v1"/);
+    expect(sheet).toMatch(/export function countFirstShare\(\)/);
+  });
+  it("three 조각(24.7): 받기에 실패하면 페이지를 한 번 새로 고쳐 다시 받고(이 탭 연속 한 번 · 연 지 10초 안 · 입력 중 아님), 또 실패하면 2D · 기록을 열 때 기록 링크를 미리 받는다", () => {
+    const sky = read("src/components/mirror/sky/SkyCanvas.tsx");
+    // 번들러가 실패한 조각을 같은 페이지에서 다시 받지 않아(증거 24.7/three.json) 「다시 받기」는 새로 고침이다.
+    expect(sky).toMatch(/catch \(err\) \{\n\s+if \(cancelled\) return;\n\s+if \(threeReload\(\)\) \{[^\n]*location\.reload\(\); return; \}\n\s+throw err;/);
+    expect(sky).toMatch(/performance\.now\(\) > 10_000 \|\| typing \|\| sessionStorage\.getItem\(THREE_RELOAD_KEY\) === "1"/);
+    expect(sky).toContain("sessionStorage.removeItem(THREE_RELOAD_KEY)");
+    expect(read("src/components/mirror/MirrorApp.tsx")).toMatch(/prefetchRecordLink/);
   });
 });

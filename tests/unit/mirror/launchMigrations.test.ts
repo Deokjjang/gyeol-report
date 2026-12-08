@@ -2,12 +2,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// R8 23.1: 기록 링크는 새 파일(mirror_core는 바꾸지 않는다) — 같은 CREATE만 규칙.
-const FILES = ["supabase/migrations/20261127120000_mirror_core.sql", "supabase/migrations/20261208120000_mirror_record_links.sql"];
+// R8 23.1: 기록 링크는 새 파일(mirror_core는 바꾸지 않는다) — 같은 CREATE만 규칙. R9 24.3: 로그인 전 답도 새 파일(mirror_profiles에는 빈 칸 하나만 더함).
+const FILES = ["supabase/migrations/20261127120000_mirror_core.sql", "supabase/migrations/20261208120000_mirror_record_links.sql", "supabase/migrations/20261208140000_mirror_guest_drafts.sql"];
 const strip = (sql: string) => sql.replace(/--.*$/gm, "").replace(/\$\$[\s\S]*?\$\$/g, "$$ body $$");
 
 describe("「남이 본 나」 migration — CREATE만", () => {
-  it("이 기능의 migration은 이 둘뿐이다(v2 한 파일 + 기록 링크)", () => {
+  it("이 기능의 migration은 이 셋뿐이다(v2 한 파일 + 기록 링크 + 로그인 전 답)", () => {
     expect(readdirSync("supabase/migrations").filter(f => /mirror/.test(f)).sort()).toEqual(FILES.map(f => f.split("/").pop()).sort());
   });
   for (const file of FILES) it(`${file.split("/").pop()}: 새로 만드는 문장(create · RLS · 권한 · 주석)만`, () => {
@@ -20,5 +20,12 @@ describe("「남이 본 나」 migration — CREATE만", () => {
       expect(m[2], m[0]).toMatch(/mirror_/);
     }
     for (const m of sql.matchAll(/\b(grant|revoke)\b[^;]*\bon\s+(?:table\s+|function\s+)?(\S+)/gi)) expect(m[2], m[0]).toMatch(/mirror_/);
+  });
+  it("로그인 전 답(R9 24.3): 기존 표에는 빈 칸 하나(mirror_profiles.person_seed, null 허용)만 더하고 그 밖의 기존 표 · 함수는 건드리지 않는다", () => {
+    const sql = strip(readFileSync(FILES[2], "utf8"));
+    expect([...sql.matchAll(/\balter\s+table\s+(\S+)\s+(\w+)/gi)].map(m => `${m[1]} ${m[2]}`)).toEqual([
+      "public.mirror_profiles add", "public.mirror_guest_drafts enable", "public.mirror_guest_answers enable",
+    ]);
+    expect(sql).toMatch(/alter table public\.mirror_profiles add column person_seed text check \(person_seed is null or /);
   });
 });

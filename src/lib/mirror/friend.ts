@@ -6,6 +6,7 @@
  */
 import { createHmac } from "node:crypto";
 import type { NextResponse } from "next/server";
+import type { FunnelStep } from "../analytics/funnelModel";
 import { FACET_BY_ID, MAIN_FACETS, QUESTION_BY_ID, type FacetId } from "../../data/mirror/questions";
 import { josa } from "../brief/labels";
 import { hash32, seededShuffle } from "./hash";
@@ -51,6 +52,8 @@ export type FriendCtx = {
   body: Record<string, unknown>; query: URLSearchParams; deviceHash: string; ip: string | null; userId: string | null;
   store: FriendStore; json: (body: object, status?: number) => NextResponse; withDevice: (r: NextResponse) => NextResponse;
   /** 지금 시각(ms) — 시험용. 없으면 Date.now. */ now?: () => number;
+  /** 서버가 세는 단계(R9 24.4 「첫 친구 답」) — 라우트가 넘긴다(api.ts MirrorFunnel). */
+  funnel?: (steps: readonly FunnelStep[], userId: string | null, o?: { direct?: boolean }) => void;
 };
 /**
  * 주소(R4 답 3): 답 하나씩 저장하던 friend-answer는 없앴다. 친구 답은 한 번(17문항)을 끝낼 때 friend-finish로 한꺼번에 온다 —
@@ -225,6 +228,8 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
     const words = ctx.body.words, given = Array.isArray(words) && validWords(words as number[]) ? [...words as number[]] : null;
     if (words !== undefined && words !== null && !given) return json({ code: "WORDS_INVALID", error: "3개를 골라 주세요." }, 400);
     const pending = (row.round ?? []).filter(id => !asked.has(id) && QUESTION_BY_ID.has(id));
+    // 첫 친구 답(R9 24.4)인지는 저장하기 전에 본다(저장 뒤 board를 다시 읽는 저장소에서도 같은 판정).
+    const firstFriend = !finishedFriends(counted).length;
     let answers = row.answers;
     // 단어만 보냄(마지막 한 번 — 「여기까지」 · 85 끝): 남은 문항이 있어도 답 없이 끝낸다(이미 센 회차 그대로).
     const sent = Array.isArray(ctx.body.answers) && ctx.body.answers.length > 0;
@@ -241,6 +246,8 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
     // 남은 문항이 없으면(같은 끝내기를 다시 보냄 · 네트워크 재시도) 저장된 답 그대로 끝낸다.
     const finalWords = row.words ?? given;
     if (!await store.finishFriendSession(row.id, finalWords, Math.ceil(answers.length / ROUND_SIZE))) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+    // 첫 친구 답(R9 24.4): 이 주인에게 끝낸 친구 답이 하나도 없다가 처음 생긴 때 한 번. 요청은 친구 브라우저라 유입은 direct로 센다(주인 유입을 모른다).
+    if (firstFriend && answers.length) ctx.funnel?.(["m_friend_first"], owner.userId, { direct: true });
     const self = await store.ownerSelf(owner.userId);
     const session: FriendSession = { id: row.id, closeness: row.closeness, answers };
     const after = [...counted.filter(s => s.id !== row.id), session];

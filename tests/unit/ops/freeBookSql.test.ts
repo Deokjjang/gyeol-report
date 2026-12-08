@@ -218,3 +218,24 @@ describe("F 후속 「시험 계정 표」(ops_test_accounts, migration 20261111
     expect((await h.one<{ n: number }>("select count(*)::int n from funnel_daily where source='meta' and campaign='free_book_1111'")).n).toBeGreaterThan(0);
   });
 });
+
+// R9 24.4: 「남이 본 나」 무료 단계(20261208141000 — ops_funnel 단계 목록만 바꾸는 패치)를 실제 SQL에 올려 본다.
+describe("무료 「남이 본 나」 단계 수 세기(R9 24.4)", () => {
+  it("패치 뒤 새 단계 11개는 쌓이고(같은 날 · 단계 · 유입이면 n+1), 숫자 들어간 이름 · 모르는 이름은 STEP, 예전 단계도 그대로", async () => {
+    const { readFileSync } = await import("node:fs");
+    await h.db.exec("reset role");
+    // 운영처럼 앞 migration들과 같은 연결(pg_temp 공유)에서 올린다 — 도움 함수 이름이 겹치면 여기서 깨진다(20261111101000의 s_patch와 다른 mfree_patch).
+    try { await h.db.exec(readFileSync("supabase/migrations/20261208141000_v5_funnel_free_steps.sql", "utf8")); } finally { await h.db.exec("set role service_role"); }
+    const steps = ["m_example", "m_try", "m_q_first", "m_q_seventeen", "m_q_fiftyone", "m_q_all", "m_record", "m_login_ask", "m_login_done", "m_share_first", "m_friend_first"];
+    for (const step of steps) expect(await funnel.call("hit", { step, source: "meta", campaign: "mirror_r9" }), step).toEqual({ ok: true });
+    expect(await funnel.call("hit", { step: "m_example", source: "meta", campaign: "mirror_r9" })).toEqual({ ok: true });
+    expect(await funnel.call("hit", { step: "m_q_17", source: "meta" })).toMatchObject({ ok: false, code: "STEP" });
+    expect(await funnel.call("hit", { step: "m_unknown", source: "meta" })).toMatchObject({ ok: false, code: "STEP" });
+    expect(await funnel.call("hit", { step: "free_view", source: "meta", campaign: "mirror_r9" })).toEqual({ ok: true });
+    const rows = await h.all<{ step: string; n: number }>("select step, n from funnel_daily where campaign='mirror_r9' order by step");
+    expect(Object.fromEntries(rows.map(r => [r.step, r.n]))).toEqual({ ...Object.fromEntries(steps.map(s => [s, 1])), m_example: 2, free_view: 1 });
+    // 식별 값 칸 없음(날짜 · 단계 · 유입 · 수만).
+    const cols = await h.all<{ column_name: string }>("select column_name from information_schema.columns where table_schema='public' and table_name='funnel_daily' order by ordinal_position");
+    expect(cols.map(c => c.column_name)).not.toEqual(expect.arrayContaining(["user_id"]));
+  });
+});

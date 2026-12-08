@@ -55,7 +55,7 @@ export const onTrialHost = (hostname: string): boolean => hostname.endsWith(".tr
 /**
  * 시험 서버 비밀번호(Caddy 기본 인증)를 건너뛰는 친구 쪽 경로(덕짱 5 답 2): 친구 화면(/@아이디 · 다시 쓴 /u/아이디), 친구 답 API, 링크 미리보기 그림,
  * 화면에 필요한 빌드 정적 파일 · 공용 그림. 인앱 브라우저에서 비밀번호 창이 안 뜨거나 친구가 포기하면 시험 데이터가 모이지 않는다.
- * 로그인 · 하늘 · 기록 · 계정 · 관리자 · /dev 검수 로그인은 그대로 비밀번호를 거친다. 남용 제한(B2)은 앱이 그대로 건다.
+ * 로그인 · 계정 · 관리자 · /dev 검수 로그인은 그대로 비밀번호를 거친다(R9부터 첫 화면 「/」와 로그인 전 질문 API는 열림 — 아래). 남용 제한(B2)은 앱이 그대로 건다.
  * Caddy path 매처 꼴(끝 *만). 친구 API 이름은 src/lib/mirror/friend.ts FRIEND_ROUTES(friend · friend-*)와 같아야 한다(tests/unit/mirror/trial.test.ts).
  */
 export const MIRROR_TRIAL_OPEN_PATHS: readonly string[] = [
@@ -64,6 +64,10 @@ export const MIRROR_TRIAL_OPEN_PATHS: readonly string[] = [
   "/brand/*", "/favicon.ico", "/icon.svg", "/apple-icon.png", "/api/funnel", "/_vercel/insights/*",
   // 기록 링크(R8 23.1): 받은 사람이 카톡 · 인스타 인앱에서 비밀번호 없이 연다(친구 경로와 같음). 주인 쪽 주소(/api/mirror/record-link 등)는 그대로 비밀번호.
   "/rec/*", "/api/mirror/record-view",
+  // 로그인 전 흐름(R9 24.1 · 24.8-5): 광고로 온 사람이 인앱에서 비밀번호 없이 예시 기록 → 질문 → 내 기록 → 로그인 안내(넘김)까지.
+  //  API 이름은 api.ts GUEST_OPEN_ACTIONS와 같아야 한다(tests/unit/mirror/trial.test.ts). 로그인(/auth/* · /dev/v5-login)과 로그인 뒤 붙이기(guest-claim)는 그대로 비밀번호 — 기본 브라우저에서 묻는다.
+  "/", "/start", "/api/mirror/session", "/api/mirror/example", "/api/mirror/handoff",
+  "/api/mirror/guest-start", "/api/mirror/guest-answer", "/api/mirror/guest-complete", "/api/mirror/guest-words", "/api/mirror/guest-record",
 ];
 /**
  * 시험 서버 프록시 설정(scripts/dev/mirror-trial.ts가 임시 파일로 쓴다). hash = caddy hash-password 결과(bcrypt).

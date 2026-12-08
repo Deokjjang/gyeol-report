@@ -5,10 +5,13 @@ import { mirrorRoutesEnabled } from "../../../../lib/mirror/gate";
 async function handle(request: NextRequest, context: { params: Promise<{ action: string }> }) {
   if (!mirrorRoutesEnabled()) return new NextResponse(null, { status: 404 });
   const action = (await context.params).action;
-  const [{ handleMirror }, { createAccountPort }, { createMirrorStore }] = await Promise.all([
-    import("../../../../lib/mirror/api"), import("../../../../lib/account/supabase"), import("../../../../lib/mirror/store"),
+  const [{ handleMirror }, { createAccountPort }, { createMirrorStore }, { scheduleServerFunnel }] = await Promise.all([
+    import("../../../../lib/mirror/api"), import("../../../../lib/account/supabase"), import("../../../../lib/mirror/store"), import("../../../../lib/analytics/funnelServer"),
   ]);
-  return handleMirror(request, action, { enabled: true, account: createAccountPort(request), store: createMirrorStore() });
+  // 단계 수 세기(R9 24.4 — 로그인 완료 · 첫 친구 답): 응답 뒤에. direct = 유입 쿠키 없이(첫 친구 답은 친구 브라우저의 요청이다).
+  const funnel = (steps: Parameters<typeof scheduleServerFunnel>[2], userId: string | null, o?: { direct?: boolean }) =>
+    scheduleServerFunnel(o?.direct ? { get: () => undefined } : request.cookies, userId, steps);
+  return handleMirror(request, action, { enabled: true, account: createAccountPort(request), store: createMirrorStore(), funnel });
 }
 export const GET = handle;
 export const POST = handle;

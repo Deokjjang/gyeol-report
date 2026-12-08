@@ -58,7 +58,14 @@ describe("퍼널 API(/api/funnel)", () => {
   it("단계 목록이 SQL 목록(최신 ops_funnel)과 같다", () => {
     const sql = readFileSync("supabase/migrations/20261111101000_v5_funnel_source.sql", "utf8");
     const listed = /array\[([^\]]+)\]\) then return jsonb_build_object\('ok',false,'code','STEP'\)/.exec(sql)![1].match(/'([a-z_]+)'/g)!.map(s => s.slice(1, -1));
-    expect(listed).toEqual([...FUNNEL_STEPS]);
+    // R9 24.4: 「남이 본 나」 무료 단계 11개는 20261208141000이 같은 목록 끝에 더한다(앞 목록 꼬리 → 꼬리 + 새 단계).
+    const patch = readFileSync("supabase/migrations/20261208141000_v5_funnel_free_steps.sql", "utf8");
+    const [, oldTail, newTail] = /select pg_temp\.mfree_patch\([\s\S]*?::regprocedure,\s*\$p\$([\s\S]*?)\$p\$,\s*\$p\$([\s\S]*?)\$p\$\);/.exec(patch)!;
+    const names = (t: string) => t.match(/'([a-z_]+)'/g)!.map(s => s.slice(1, -1));
+    expect(listed.slice(-names(oldTail).length)).toEqual(names(oldTail));
+    expect(names(newTail).slice(0, names(oldTail).length)).toEqual(names(oldTail));
+    expect([...listed, ...names(newTail).slice(names(oldTail).length)]).toEqual([...FUNNEL_STEPS]);
+    for (const step of FUNNEL_STEPS) expect(step).toMatch(/^[a-z_]{2,24}$/); // funnel_daily.step 규칙(숫자 없음)
   });
 });
 

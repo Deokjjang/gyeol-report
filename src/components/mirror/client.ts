@@ -11,8 +11,10 @@ export type ProfileView = {
   share: { line: string | null; showCount: boolean }; handleChangeAllowedAt: string | null;
 };
 export type SelfView = { attempt: number; mainCompletedAt: string | null; everCompleted: boolean; words: number[] | null; seed: string; answers: Record<string, Level> };
+/** 로그인 전 측정(R9 24.3): 이 브라우저(익명 표시)의 답 — 7일 안이면 이어서. null = 아직 시작 안 함(예시 기록부터). */
+export type GuestView = { seed: string; galaxySeed: number; mainCompletedAt: string | null; words: number[] | null; answers: Record<string, Level> };
 export type SessionView =
-  | { account: "guest" }
+  | { account: "guest"; guest?: GuestView | null }
   | { account: "needs_consent" | "member"; provider: "kakao" | "google"; policy: { terms: string; privacy: string }; /** 가입 정보까지 있는 기존 결리포트 회원(v5 회원, R4 답 2). */ returning?: boolean; prefillName?: string; profile: ProfileView | null; self: SelfView; sky: SkyView | null; card: CardState | null; who: { name: string; email: string | null } };
 export type Member = Extract<SessionView, { account: "needs_consent" | "member" }>;
 /** 화면의 답(문항 id → 레벨) → 계산용 답 지도(지금 버전). */

@@ -154,15 +154,42 @@ describe("privacy policy (v5 최종3)", () => {
   // REDESIGN-01 23.1(R8): 기록 링크 — 2번 항목 · 공개 링크 항목 · 보유 · 탈퇴(방침 버전은 배포 때 올린다).
   it("R8 23.1: 기록 링크 — 링크를 가진 사람은 기록을 봄 · 친구 3명 전에는 친구 부분 숨김 · 탈퇴하면 지움", () => {
     const rows = Object.fromEntries(privacyPolicyCollectionRows.map(([k, v]) => [k, v]));
-    expect(rows["「남이 본 나」 내 답"]).toContain("기록 링크 값(회원이 기록을 처음 공유할 때 무작위로 만든 값)");
+    // R9 24.7: 기록을 처음 열 때 미리 만든다(23.1 「처음 누를 때」를 바꿈) — 남에게 가는 것은 여전히 회원이 보낼 때뿐.
+    expect(rows["「남이 본 나」 내 답"]).toContain("기록 링크 값(회원이 기록을 처음 열 때 무작위로 만든 값)");
     expect(privacyPolicyRetentionRows.some(([k, v]) => k.includes("기록 링크") && v.startsWith("회원 탈퇴 시까지"))).toBe(true);
     const s16Text = policyText([privacyPolicySections.find(s => s.titleKo.startsWith("16. "))!]).join("\n");
     for (const marker of [
+      "회원이 기록 화면을 처음 열 때(공유 창을 기다림 없이 열 수 있게 미리) 회사가 추측할 수 없는 주소를 하나 만들고",
+      "이 주소는 회원이 기록 화면 오른쪽 위 공유 단추로 보낼 때만 다른 사람에게 갑니다.",
       "회원이 보낸 이 링크를 가진 사람은 누구나 로그인 없이 회원의 기록(결과지)을 볼 수 있습니다.",
       "결과에 반영된 친구가 3명이 되기 전에는 친구 답에서 나온 부분(싱크로율, 친구들이 본 대표 결, 나와 친구 비교, 친구들만 고른 단어)을 숨깁니다.",
       "따로 끄는 스위치는 없고 회원이 탈퇴하면 지웁니다.",
       "기록 링크, 내 링크로 받은 친구 답, 로그인한 기기 기록을 바로 지우고 공개 링크와 기록 링크를 닫습니다.",
     ]) expect(s16Text).toContain(marker);
+  });
+
+  // REDESIGN-01 24.3(R9): 로그인 전 답 — 무엇을(2번) · 얼마나 · 언제 지우는지(3번) · 쿠키/저장소(10번) · 흐름(16번). 방침 버전은 배포 때 올린다.
+  it("R9 24.3: 로그인 전 답 — 항목 · 7일 · 매일 정리 · 로그인하면 옮기고 지움 · 다시 하기 · 넘김 · 로그인 전엔 공유 없음", () => {
+    expect(privacyPolicyPurposeItems.join("\n")).toContain("로그인 전 답 임시 보관과 로그인 뒤 계정에 붙이기");
+    const items = Object.fromEntries(privacyPolicyCollectionRows.map(([k, v]) => [k, v]));
+    expect(items["「남이 본 나」 로그인 전 답"]).toBe("로그인하기 전에 답한 질문 85개와 「나만 아는 나」 질문 15개의 답과 답한 시각, 나를 나타내는 단어 3개, 질문 순서·은하 모양 값(무작위로 만든 값), 처음·마지막으로 답한 시각, 그 브라우저의 식별값(되돌릴 수 없게 바꾼 값). 이름·연락처·계정 정보는 받지 않음");
+    const keep = Object.fromEntries(privacyPolicyRetentionRows.map(([k, v]) => [k, v]));
+    expect(keep["「남이 본 나」 로그인 전 답"]).toMatch(/^마지막으로 답한 때부터 7일\. 7일 안에 로그인하면 그 계정의 내 답으로 옮기고\(이미 측정을 끝낸 계정은 새 「다시 하기」로\) 로그인 전 기록은 바로 지움\. 로그인하지 않으면 7일이 지난 뒤로는 쓰지 않고 매일 한 번 정리할 때 지움/);
+    expect(privacyPolicyCookieRows.find(([kind]) => kind === "「남이 본 나」 브라우저 식별값")?.[1]).toContain("로그인 전 답을 그 브라우저에 묶어 두기");
+    expect(privacyPolicyCookieRows.find(([kind]) => kind === "브라우저 저장소(로컬)")?.[1]).toContain("「로그인하기」를 누른 시각(로그인 뒤 로그인 전 답을 이 계정에 붙일지 확인하는 데 1시간 안에만 쓰고, 붙이면 지움)");
+    expect(privacyPolicyCookieRows.find(([kind]) => kind === "브라우저 저장소(세션)")?.[1]).toContain("「남이 본 나」 하늘 그림을 받지 못해 페이지를 한 번 새로 고쳤는지(그림이 뜨면 지움)"); // 24.7
+    const s16 = privacyPolicySections.find(s => s.titleKo.startsWith("16. "))!;
+    const s16Text = policyText([s16]).join("\n");
+    for (const marker of [
+      "로그인 전 답",
+      "이때 답은 그 브라우저의 식별값(아래, 되돌릴 수 없게 바꾼 값)에 묶어 서버에 임시로 두며, 이름·연락처·계정 정보는 받지 않습니다.",
+      "마지막으로 답한 때부터 7일 안에 로그인하지 않으면 그 답은 더 쓰지 않고, 매일 한 번 정리할 때 지웁니다(길어도 하루 안).",
+      "이미 측정을 끝낸 계정이면 새 「다시 하기」로 붙이고, 이전 기록은 그대로 남습니다.",
+      "기본 브라우저로 넘어가면, 로그인 전 답도 넘어간 브라우저로 옮깁니다.",
+      "로그인하기 전에는 공유, 친구 답 받기, 기록 링크를 쓸 수 없습니다.",
+    ]) expect(s16Text).toContain(marker);
+    // 로그인 전 답 문단이 16번 소개 바로 뒤(친구 답 앞)에 온다.
+    expect(s16.blocks.findIndex(b => b.kind === "p" && b.text === "로그인 전 답")).toBe(1);
   });
 
   it("운영 Q(2026-11-07 개정): Telegram 행 — 목적·항목·보유·이전받는 자·국가·이전 방법(공식 문서 telegram.org/privacy·faq만)", () => {

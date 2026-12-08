@@ -76,8 +76,8 @@ describe("Meta consent card (mobile visible, once, footer settings)", () => {
     expect(read("src/components/analytics/MetaSettingsLink.tsx")).toContain(">광고 설정</button>");
     expect(read("src/components/legal/BusinessFooter.tsx")).toContain("<MetaSettingsLink />");
     expect(read("src/app/dev/book-preview/BookPages.tsx")).toContain("<MetaSettingsLink /></nav>");
-    // 「남이 본 나」(R7 22.8-5): 설정 화면 푸터(links)에만 — 첫 화면 푸터(full) · 다른 화면에는 없다. R8 23.7: 같은 작은 줄에 「오픈소스 고지」가 앞에 붙는다.
-    expect(read("src/components/mirror/Footer.tsx")).toMatch(/\{kind === "links" \? <div className=\{s\.footerSub\}>.*<MetaSettingsLink className=\{s\.footerAd\} \/><\/div> : null\}/);
+    // 「남이 본 나」(R7 22.8-5): 설정 화면 푸터(links)에만 — 첫 화면 푸터(full) · 다른 화면에는 없다. R9 24.6: 「오픈소스 고지」는 약관의 한 장으로 옮겨 이 줄에서 뺐다.
+    expect(read("src/components/mirror/Footer.tsx")).toContain('{kind === "links" ? <MetaSettingsLink className={s.footerAd} /> : null}');
     expect(read("src/components/mirror/Footer.tsx").match(/<MetaSettingsLink/g)).toHaveLength(1);
   });
 });

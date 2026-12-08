@@ -13,6 +13,9 @@ import { mirrorCleanup, mirrorCleanupDue, mirrorWithdrawAlert, mirrorWithdrawDep
 const MIGRATION = "supabase/migrations/20261127120000_mirror_core.sql";
 /** 기록 링크(R8 23.1): mirror_core 뒤에 적용하는 새 파일(mirror_core는 바꾸지 않는다). */
 const RECORD_LINKS = "supabase/migrations/20261208120000_mirror_record_links.sql";
+/** 로그인 전 답(R9 24.3): 기록 링크 뒤에 적용하는 새 파일. */
+const GUEST_DRAFTS = "supabase/migrations/20261208140000_mirror_guest_drafts.sql";
+const G1 = "00000000-0000-4000-8000-000000000011", G2 = "00000000-0000-4000-8000-000000000012", G3 = "00000000-0000-4000-8000-000000000013", G4 = "00000000-0000-4000-8000-000000000014";
 const A = "00000000-0000-4000-8000-00000000000a", B = "00000000-0000-4000-8000-00000000000b", C = "00000000-0000-4000-8000-00000000000c";
 const dev = (c: string) => c.repeat(64);
 let db: PGlite;
@@ -26,18 +29,19 @@ const session = async (owner: string, closeness: number, device: string, linked:
 beforeAll(async () => {
   db = new PGlite();
   await db.exec("create role anon; create role authenticated; create role service_role; alter role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key); grant usage on schema public, auth to anon, authenticated, service_role;");
-  await db.exec(`insert into auth.users values ('${A}'), ('${B}'), ('${C}');`);
+  await db.exec(`insert into auth.users values ('${A}'), ('${B}'), ('${C}'), ('${G1}'), ('${G2}'), ('${G3}'), ('${G4}');`);
   await db.exec(readFileSync(MIGRATION, "utf8"));
   await db.exec(readFileSync(RECORD_LINKS, "utf8"));
+  await db.exec(readFileSync(GUEST_DRAFTS, "utf8"));
   await db.exec("set role service_role;");
 });
 
 describe("mirror v2 migration", () => {
-  it("13개 테이블 + 기록 링크(R8 23.1) 모두 RLS, 이야기 · 공개 피드 없음, 브라우저 역할은 읽지도 함수를 부르지도 못한다", async () => {
+  it("13개 테이블 + 기록 링크(R8 23.1) + 로그인 전 답 2개(R9 24.3) 모두 RLS, 이야기 · 공개 피드 없음, 브라우저 역할은 읽지도 함수를 부르지도 못한다", async () => {
     await db.exec("reset role;");
     const rls = (await db.query<{ tablename: string; rowsecurity: boolean }>("select tablename, rowsecurity from pg_tables where tablename like 'mirror_%' order by 1")).rows;
     expect(rls.map(r => r.tablename)).toEqual([
-      "mirror_attempts", "mirror_devices", "mirror_friend_answers", "mirror_friend_sessions", "mirror_handle_history", "mirror_handoffs", "mirror_profiles",
+      "mirror_attempts", "mirror_devices", "mirror_friend_answers", "mirror_friend_sessions", "mirror_guest_answers", "mirror_guest_drafts", "mirror_handle_history", "mirror_handoffs", "mirror_profiles",
       "mirror_rate_hits", "mirror_record_links", "mirror_report_issues", "mirror_retired_handles", "mirror_self_answers", "mirror_session_voids", "mirror_snapshots",
     ]);
     expect(rls.every(r => r.rowsecurity)).toBe(true);
@@ -47,6 +51,10 @@ describe("mirror v2 migration", () => {
       await expect(db.query("select token from public.mirror_record_links")).rejects.toThrow(/permission denied/);
       await expect(db.query("select public.mirror_owner_board($1,8000)", [A])).rejects.toThrow(/permission denied/);
       await expect(db.query("select public.mirror_withdraw($1)", [A])).rejects.toThrow(/permission denied/);
+      await expect(db.query("select device_hash from public.mirror_guest_drafts")).rejects.toThrow(/permission denied/);
+      await expect(db.query("select level from public.mirror_guest_answers")).rejects.toThrow(/permission denied/);
+      await expect(db.query("select public.mirror_guest_move($1,$2)", [dev("1"), dev("2")])).rejects.toThrow(/permission denied/);
+      await expect(db.query("select public.mirror_guest_claim($1,$2,604800)", [A, dev("1")])).rejects.toThrow(/permission denied/);
       await db.exec("reset role;");
     }
     await db.exec("set role service_role;");
@@ -226,16 +234,103 @@ describe("정기 정리(REDESIGN-01 20.5) — 실제 SQL", () => {
   const pg = { from: (t: string) => ({ delete: () => ({ lt: async (c: string, v: string) => ({ error: null, count: (await db.query(`delete from public.${t} where ${c} < $1`, [v])).affectedRows ?? 0 }) }) }) };
   it("하루 지난 폭주 제한 창 · 기한 지난 넘김 값만 지우고, 그 밖은 남긴다 · 하루 한 번(한국 04:00~04:04 실행분)", async () => {
     const now = new Date("2026-12-05T19:00:30Z"), at = (ms: number) => new Date(now.getTime() + ms).toISOString(), key = (c: string) => `answer:dev:${c.repeat(32)}`;
-    await db.query("delete from public.mirror_rate_hits"); await db.query("delete from public.mirror_handoffs");
+    await db.query("delete from public.mirror_rate_hits"); await db.query("delete from public.mirror_handoffs"); await db.query("delete from public.mirror_guest_drafts");
+    // 로그인 전 답(R9 24.3): 마지막으로 답한 때부터 7일이 지난 묶음만(답 행은 함께 지워진다).
+    await db.query("insert into public.mirror_guest_drafts(device_hash,person_seed,galaxy_seed,updated_at) values ($1,'old1',1,$2),($3,'new1',2,$4)", [dev("7"), at(-7 * 86_400_000 - 1000), dev("6"), at(-6 * 86_400_000)]);
+    await db.query("insert into public.mirror_guest_answers(device_hash,question_id,question_version,level) values ($1,'soc-3',1,2),($2,'soc-3',1,1)", [dev("7"), dev("6")]);
     await db.query("insert into public.mirror_rate_hits(key,window_start,hits) values ($1,$2,3),($3,$4,1),($5,$6,2)", [key("1"), at(-2 * 86_400_000), key("2"), at(-86_400_000 - 1000), key("3"), at(-3_600_000)]);
     await db.query("insert into public.mirror_handoffs(token_hash,device_hash,ip_key,next_path,expires_at) values ($1,$2,null,'/start',$3),($4,$2,null,'/start?next=%2Fproducts',$5)", ["a".repeat(64), "b".repeat(64), at(-60_000), "c".repeat(64), at(120_000)]);
-    expect(await mirrorCleanup(now, pg)).toEqual({ rateHits: 2, handoffs: 1 });
+    expect(await mirrorCleanup(now, pg)).toEqual({ rateHits: 2, handoffs: 1, guests: 1 });
+    expect((await db.query<{ device_hash: string }>("select device_hash from public.mirror_guest_drafts")).rows.map(r => r.device_hash)).toEqual([dev("6")]);
+    expect((await db.query<{ device_hash: string }>("select device_hash from public.mirror_guest_answers")).rows.map(r => r.device_hash)).toEqual([dev("6")]);
     expect((await db.query<{ key: string }>("select key from public.mirror_rate_hits")).rows.map(r => r.key)).toEqual([key("3")]);
     expect((await db.query<{ token_hash: string }>("select token_hash from public.mirror_handoffs")).rows.map(r => r.token_hash)).toEqual(["c".repeat(64)]);
-    expect(await mirrorCleanup(now, pg)).toEqual({ rateHits: 0, handoffs: 0 });
+    expect(await mirrorCleanup(now, pg)).toEqual({ rateHits: 0, handoffs: 0, guests: 0 });
     expect(await mirrorCleanup(now, null)).toBeNull(); // 저장소 설정 없음
     expect(["2026-12-05T19:00:00Z", "2026-12-05T19:04:59Z", "2026-12-05T19:05:00Z", "2026-12-05T18:59:59Z", "2026-12-05T04:00:00Z"].map(t => mirrorCleanupDue(new Date(t)))).toEqual([true, true, false, false, false]);
     expect(readFileSync("src/app/api/internal/ops-jobs/route.ts", "utf8")).toMatch(/mirrorCleanupDue\(new Date\(\)\) \? \(await mirrorCleanup\(\)\) \?\? "fail" : "not_due"/);
     expect(readFileSync("vercel.json", "utf8")).toContain('{ "path": "/api/internal/ops-jobs", "schedule": "*/5 * * * *" }');
+  });
+});
+
+describe("로그인 전 답(R9 24.3) — 실제 SQL", () => {
+  const draft = async (h: string, o: { updated?: string; main?: boolean; words?: number[] | null; seed?: string; galaxy?: number } = {}) => {
+    await db.query("insert into public.mirror_guest_drafts(device_hash,person_seed,galaxy_seed,main_completed_at,words,updated_at) values ($1,$2,$3,$4,$5,coalesce($6::timestamptz, now()))",
+      [h, o.seed ?? "abc12", o.galaxy ?? 42, o.main ? "2026-12-08T01:00:00Z" : null, o.words ?? null, o.updated ?? null]);
+  };
+  const ans = (h: string, q: string, level: number) => db.query("insert into public.mirror_guest_answers(device_hash,question_id,question_version,level) values ($1,$2,1,$3)", [h, q, level]);
+  const claim = (u: string, h: string, ttl = 604_800) => one<Record<string, unknown>>("select public.mirror_guest_claim($1,$2,$3) r", [u, h, ttl]);
+  const move = (a: string, b: string) => one<boolean>("select public.mirror_guest_move($1,$2) r", [a, b]);
+  const selfOf = async (u: string) => (await db.query<{ attempt_no: number; question_id: string; level: number }>("select attempt_no, question_id, level from public.mirror_self_answers where user_id=$1 order by 1,2", [u])).rows;
+  const attemptsOf = async (u: string) => (await db.query<{ attempt_no: number; done: boolean; words: number[] | null }>("select attempt_no, main_completed_at is not null done, words from public.mirror_attempts where user_id=$1 order by 1", [u])).rows;
+  const seedsOf = async (u: string) => (await db.query<{ galaxy_seed: string; person_seed: string | null }>("select galaxy_seed::text, person_seed from public.mirror_profiles where user_id=$1", [u])).rows[0];
+
+  it("표 규칙: 기기 해시 64자 · 씨앗 꼴 · 단어 3개(0~39) · 답 0~3 · 묶음을 지우면 답도 · 프로필 person_seed는 빈 칸으로 시작", async () => {
+    await expect(draft("x".repeat(64))).rejects.toThrow(/check/);
+    await expect(draft(dev("a"), { seed: "ABC" })).rejects.toThrow(/check/);
+    await expect(draft(dev("a"), { words: [1, 2] })).rejects.toThrow(/check/);
+    await expect(draft(dev("a"), { words: [1, 2, 40] })).rejects.toThrow(/check/);
+    await draft(dev("a"));
+    await expect(ans(dev("a"), "soc-3", 4)).rejects.toThrow(/check/);
+    await expect(ans(dev("b"), "soc-3", 1)).rejects.toThrow(/foreign key/);
+    await ans(dev("a"), "soc-3", 1);
+    await db.query("delete from public.mirror_guest_drafts where device_hash=$1", [dev("a")]);
+    expect((await db.query("select 1 from public.mirror_guest_answers where device_hash=$1", [dev("a")])).rows).toHaveLength(0);
+  });
+
+  it("넘김(mirror_guest_move): 보낸 기기의 묶음 · 답을 받는 기기로, 받는 쪽에 있던 묶음은 지움 · 없는 묶음 · 같은 값은 false", async () => {
+    await draft(dev("c"), { seed: "from1" }); await ans(dev("c"), "soc-3", 2); await ans(dev("c"), "soc-4", 0);
+    await draft(dev("d"), { seed: "old99" }); await ans(dev("d"), "emp-1", 3);
+    expect(await move(dev("c"), dev("d"))).toBe(true);
+    expect((await db.query("select person_seed from public.mirror_guest_drafts where device_hash in ($1,$2)", [dev("c"), dev("d")])).rows).toEqual([{ person_seed: "from1" }]);
+    expect((await db.query<{ device_hash: string; question_id: string }>("select device_hash, question_id from public.mirror_guest_answers where device_hash in ($1,$2) order by 2", [dev("c"), dev("d")])).rows)
+      .toEqual([{ device_hash: dev("d"), question_id: "soc-3" }, { device_hash: dev("d"), question_id: "soc-4" }]);
+    expect(await move(dev("c"), dev("e"))).toBe(false);
+    expect(await move(dev("d"), dev("d"))).toBe(false);
+    await db.query("delete from public.mirror_guest_drafts where device_hash=$1", [dev("d")]);
+  });
+
+  it("붙이기 — 끝낸 측정이 없는 계정: 지금 시도 1에 답 · 완료 · 단어, 프로필 은하 · 이름 씨앗을 로그인 전 값으로, 묶음 지움", async () => {
+    expect(await save(G1, "다은", "da.eun")).toEqual({ ok: true });
+    await draft(dev("f"), { main: true, words: [4, 5, 6], seed: "zz9", galaxy: 4_000_000_000 }); await ans(dev("f"), "soc-3", 2); await ans(dev("f"), "gain-1", 1);
+    expect(await claim(G1, dev("f"))).toEqual({ ok: true, claimed: true, attempt: 1, fresh: true, main: true, words: true });
+    expect(await attemptsOf(G1)).toEqual([{ attempt_no: 1, done: true, words: [4, 5, 6] }]);
+    expect(await selfOf(G1)).toEqual([{ attempt_no: 1, question_id: "gain-1", level: 1 }, { attempt_no: 1, question_id: "soc-3", level: 2 }]);
+    expect(await seedsOf(G1)).toEqual({ galaxy_seed: "4000000000", person_seed: "zz9" });
+    expect((await db.query("select 1 from public.mirror_guest_drafts where device_hash=$1", [dev("f")])).rows).toHaveLength(0);
+    expect((await db.query("select 1 from public.mirror_guest_answers where device_hash=$1", [dev("f")])).rows).toHaveLength(0);
+    expect(await claim(G1, dev("f"))).toEqual({ ok: true, claimed: false });
+  });
+
+  it("붙이기 — 이미 측정한 계정: 새 시도(다시 하기)로 · 이전 시도 · 씨앗 그대로 · 진행 중 시도가 있으면 그 시도에", async () => {
+    expect(await save(G2, "은우", "eun.woo")).toEqual({ ok: true });
+    await db.query("update public.mirror_attempts set main_completed_at=now(), words='{1,2,3}' where user_id=$1 and attempt_no=1", [G2]);
+    await db.query("insert into public.mirror_self_answers(user_id,attempt_no,question_id,question_version,level) values ($1,1,'soc-3',1,3)", [G2]);
+    const before = await seedsOf(G2);
+    expect(before.person_seed).toBeNull(); // 프로필 person_seed는 빈 칸으로 시작(= 계정 id에서 만든 씨앗)
+    await draft(dev("1"), { seed: "aa1" }); await ans(dev("1"), "soc-3", 0);
+    expect(await claim(G2, dev("1"))).toEqual({ ok: true, claimed: true, attempt: 2, fresh: false, main: false, words: false });
+    expect(await attemptsOf(G2)).toEqual([{ attempt_no: 1, done: true, words: [1, 2, 3] }, { attempt_no: 2, done: false, words: null }]);
+    expect(await selfOf(G2)).toEqual([{ attempt_no: 1, question_id: "soc-3", level: 3 }, { attempt_no: 2, question_id: "soc-3", level: 0 }]);
+    expect(await seedsOf(G2)).toEqual(before);
+    // 시도 2가 아직 진행 중 → 다음 로그인 전 답은 시도 2에(시도 3을 만들지 않는다). 85를 끝낸 묶음이면 완료 시각 · 단어도.
+    await draft(dev("2"), { main: true, words: [7, 8, 9] }); await ans(dev("2"), "soc-4", 1);
+    expect(await claim(G2, dev("2"))).toMatchObject({ claimed: true, attempt: 2, fresh: false });
+    expect(await attemptsOf(G2)).toEqual([{ attempt_no: 1, done: true, words: [1, 2, 3] }, { attempt_no: 2, done: true, words: [7, 8, 9] }]);
+    expect(await seedsOf(G2)).toEqual(before);
+  });
+
+  it("붙이기 — 7일 지남 · 답 없음 → claimed false + 묶음 지움, 프로필 없는 계정 → NO_PROFILE(묶음은 남김)", async () => {
+    expect(await save(G3, "보라", "bo.ra")).toEqual({ ok: true });
+    await draft(dev("3"), { updated: new Date(Date.now() - 7 * 86_400_000 - 60_000).toISOString() }); await ans(dev("3"), "soc-3", 2);
+    expect(await claim(G3, dev("3"))).toEqual({ ok: true, claimed: false });
+    await draft(dev("4"));
+    expect(await claim(G3, dev("4"))).toEqual({ ok: true, claimed: false });
+    expect((await db.query("select 1 from public.mirror_guest_drafts where device_hash in ($1,$2)", [dev("3"), dev("4")])).rows).toHaveLength(0);
+    expect(await selfOf(G3)).toEqual([]);
+    await draft(dev("5")); await ans(dev("5"), "soc-3", 2);
+    expect(await claim(G4, dev("5"))).toEqual({ ok: false, code: "NO_PROFILE" });
+    expect((await db.query("select 1 from public.mirror_guest_drafts where device_hash=$1", [dev("5")])).rows).toHaveLength(1);
+    await db.query("delete from public.mirror_guest_drafts where device_hash=$1", [dev("5")]);
   });
 });

@@ -5,6 +5,7 @@
  * 글자 단계 28 / 17 / 15 / 13 · 줄간격 1.6 · 색 · 둥근 값은 mirror.module.css .root 토큰 변수만. 지난 호 목록 · 선반 · 「더 깊은 리포트」는 없앴다(R4 답: 셋 다 빼기).
  * 실시간 현황판(v3 4.1): 열 때마다 지금 반영된 값. 호 · 발행일 · 날짜는 화면에 없다.
  * 기록 링크(R8 23.1): 같은 그림(RecordSheet)을 /rec/토큰에서 읽기만으로(RecordView) — 주인 단추 없음 · 로그인 없음 · 인앱 그대로(BrowserGate 안 씀).
+ * R9 24.1 · 24.2: 예시 기록(ExampleRecord — 가상 인물 결과지, 맨 위 「예시」 · 아래에 떠 있는 「나도 해 보기」) · 로그인 전 내 기록(Record source="guest-record" — 맨 위 로그인 안내)도 같은 그림.
  */
 import { startTransition, useEffect, useState, type ReactNode } from "react";
 import { BOOKS } from "../../../lib/book/product";
@@ -14,7 +15,7 @@ import {
 } from "../../../lib/mirror/report";
 import type { RecordView as RecordViewData } from "../../../lib/mirror/api";
 import { mirrorApi, useHideSiteFooter } from "../client";
-import { StateView } from "../screens";
+import { LOGIN_ASK, LOGIN_ASK_SUB, StateView } from "../screens";
 import s0 from "../mirror.module.css";
 import r from "./record.module.css";
 
@@ -23,18 +24,55 @@ const BALANCED = "균형 · ";
 
 export const ShareGlyph = () => <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8v10M6.2 6.4 10 2.8l3.8 3.6M4.2 10.4v5.2c0 .9.7 1.6 1.6 1.6h8.4c.9 0 1.6-.7 1.6-1.6v-5.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
-export function Record({ onShare }: { onShare: () => void }) {
+/** source: record = 로그인한 내 기록, guest-record = 로그인 전 내 기록(R9 24.1 3 — 친구 칸은 「친구 답이 모이면 …」, 공유는 로그인 안내로). lead = 결과지 위에 놓을 것(로그인 안내). */
+export function Record({ onShare, source = "record", lead }: { onShare: () => void; source?: "record" | "guest-record"; lead?: ReactNode }) {
   const [sheet, setSheet] = useState<ResultSheet | null | undefined>(undefined), [error, setError] = useState(""), [retry, setRetry] = useState(0);
   useEffect(() => {
     let live = true;
     // 그리기는 끊어 가며(startTransition) — 기록을 여는 카메라 연출 중에 긴 프레임이 생기지 않게(REDESIGN-01 1.9).
-    void mirrorApi<{ sheet: ResultSheet | null }>("record").then(x => { if (!live) return; if (x.ok) startTransition(() => { setError(""); setSheet(x.data.sheet); }); else setError(x.data.error ?? "불러오지 못했습니다."); });
+    void mirrorApi<{ sheet: ResultSheet | null }>(source).then(x => { if (!live) return; if (x.ok) startTransition(() => { setError(""); setSheet(x.data.sheet); }); else setError(x.data.error ?? "불러오지 못했습니다."); });
     return () => { live = false; };
-  }, [retry]);
+  }, [retry, source]);
   if (error) return <div role="alert"><StateView name="record-error" line={error} action={{ label: "다시 불러오기", onClick: () => setRetry(x => x + 1) }} /></div>;
   if (sheet === undefined) return <p className={r.loading} role="status" data-record-loading>불러오는 중</p>;
   if (sheet === null) return <p className={r.loading} data-record-empty>내 질문을 다 답하면 결과지가 열려요.</p>;
-  return <RecordSheet sheet={sheet} onShare={onShare} />;
+  return <>{lead}<RecordSheet sheet={sheet} onShare={onShare} /></>;
+}
+
+/** 로그인 전 기록 맨 위 로그인 안내(24.1 4): 「공유하거나 친구 답을 받으려면 로그인이 필요해요」 · 「로그인하기」. */
+export function GuestLoginCard({ onLogin }: { onLogin: () => void }) {
+  return <section className={r.loginCard} data-guest-login>
+    <b>{LOGIN_ASK}</b>
+    <p className={r.sub}>{LOGIN_ASK_SUB}</p>
+    <button className={cx(s0.cta, s0.press)} type="button" onClick={onLogin} data-guest-login-go>로그인하기</button>
+  </section>;
+}
+
+/**
+ * 예시 기록(R9 24.2): 광고로 처음 온 사람의 첫 화면. 가상 인물의 완성된 결과지(서버 example — 실제 사용자 자료 없음)를 기록 링크 보기와 같은 그림(읽기 전용)으로.
+ * 맨 위 「예시」 표시 · 오른쪽 위 작은 「로그인」(이미 계정이 있는 사람) · 맨 아래 「나도 해 보기」(내리는 동안에도 아래에 떠 있다). 인앱 그대로(관문 없음).
+ */
+export function ExampleRecord({ onTry, onLogin, busy }: { onTry: () => void; onLogin: () => void; busy?: boolean }) {
+  const [view, setView] = useState<{ name: string; sheet: ResultSheet } | null>(null), [error, setError] = useState(""), [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void mirrorApi<{ name: string; sheet: ResultSheet }>("example").then(x => { if (!live) return; if (x.ok) startTransition(() => { setError(""); setView(x.data); }); else setError(x.data.error ?? "불러오지 못했습니다."); });
+    return () => { live = false; };
+  }, [retry]);
+  return <section className={s0.page} aria-label="예시 기록" data-mirror-screen="example">
+    <div className={s0.pg}>
+      <div className={s0.pghead}>
+        <span className={r.exampleTag} data-example-tag>예시</span>
+        <button className={r.exampleLogin} type="button" onClick={onLogin} data-example-login>로그인</button>
+      </div>
+      <p className={r.sub} data-example-note>{view ? `가상의 인물 「${view.name}」의 기록이에요. 친구 ${view.sheet.head.friends}명이 답했어요.` : "가상의 인물로 만든 기록이에요."}</p>
+      {error ? <div role="alert"><StateView name="example-error" line={error} action={{ label: "다시 불러오기", onClick: () => setRetry(x => x + 1) }} /></div>
+        : view ? <RecordSheet sheet={view.sheet} /> : <p className={r.loading} role="status" data-record-loading>불러오는 중</p>}
+      <div className={r.floatCta} data-example-cta>
+        <button className={cx(s0.cta, s0.press)} type="button" disabled={busy} onClick={onTry} data-example-try>나도 해 보기</button>
+      </div>
+    </div>
+  </section>;
 }
 
 /**
@@ -42,6 +80,7 @@ export function Record({ onShare }: { onShare: () => void }) {
  * friendsHidden = 반영된 친구 3명 전 — 서버가 친구 답 없이 그린 결과지를 주고, 친구 부분(싱크로율 · 친구가 본 대표 결 · 나/친구 비교 · 친구만 고른 단어) 자리에 안내 한 줄.
  */
 export function RecordSheet({ sheet: s, onShare, friendsHidden = false }: { sheet: ResultSheet; onShare?: () => void; friendsHidden?: boolean }) {
+  // 친구 3명 전 안내(R9 24.7): 머리에 한 번만(R8은 머리 · 요약 · 지표 세 곳).
   const h = s.head, hiddenLine = (at: string) => <p className={r.sub} data-friends-hidden={at}>{FRIENDS_HIDDEN_LINE}</p>;
   return <div className={r.record} data-record data-sheet-stage={s.stage} data-record-viewer={onShare ? undefined : friendsHidden ? "hidden" : "open"}>
     {/* A. 머리 */}
@@ -66,7 +105,6 @@ export function RecordSheet({ sheet: s, onShare, friendsHidden = false }: { shee
       {s.summary.words ? <Row label="친구들이 가장 많이 고른 말">{s.summary.words.length ? <Chips list={s.summary.words} /> : <p className={r.sub}>아직 고른 말이 없어요</p>}</Row> : null}
       {s.summary.split ? <Row label="가장 크게 갈린 3개">{s.summary.split.length ? <Pairs list={s.summary.split} /> : <p className={r.sub}>20점 넘게 갈린 면이 없어요</p>}</Row> : null}
       {s.summary.same ? <Row label="가장 같게 본 3개">{s.summary.same.length ? <Pairs list={s.summary.same} /> : <p className={r.sub}>같게 본 면이 아직 없어요</p>}</Row> : null}
-      {friendsHidden ? <Row label="친구들이 본 나">{hiddenLine("summary")}</Row> : null}
       <div className={r.names}>
         {/* 이름 아래 한 줄(R7 22.2b): 이름마다 두 문장. */}
         {s.summary.names.self ? <p data-name-self>내가 본 나 — {s.summary.names.self}</p> : null}
@@ -79,7 +117,6 @@ export function RecordSheet({ sheet: s, onShare, friendsHidden = false }: { shee
     {/* C. 20개 지표 */}
     <section className={r.part} data-sheet-indicators>
       <h3>20개 지표</h3>
-      {friendsHidden ? hiddenLine("indicators") : null}
       {groups(s.indicators).map(([g, list]) => <div key={g} className={r.group} data-group={g}>
         <h4>{g}</h4>
         {list.map(x => <IndicatorView key={x.facet} x={x} />)}

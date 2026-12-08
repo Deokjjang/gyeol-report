@@ -8,6 +8,8 @@
  * 기본 브라우저에서 ?h=로 들어오면 넘김 주소로 바로 보낸다(MirrorApp · MeApp 공통 — 이 관문이 맡는다).
  * 시작 주소의 ?next=(측정 하고 돌아오기 21.14 — 사이트 안 경로만)는 넘김 주소에 실어 기본 브라우저에서도 이어진다(handoffNext).
  * 화면 본체(MirrorApp · MeApp — three · 하늘)는 관문을 지난 뒤에만 받아 온다(인앱에서 무거운 묶음을 받지 않게).
+ * R9 24.1(질문 먼저 · 로그인은 공유할 때): 시작 주소(/ · /start — guestFirst)는 인앱에서도 화면 본체를 그대로 연다 — 예시 기록 · 질문 · 로그인 전 기록은 인앱에서,
+ *  로그인(로그인 안내의 「로그인하기」) · 로그인한 사람의 화면만 MirrorApp이 이 BrowserGate를 띄운다(넘김 주소 ?login=1 — 기본 브라우저에서 로그인 화면부터). /me는 지금처럼 들어오자마자.
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { externalBrowserUrl, IN_APP_MENU, IN_APP_MENU_HINT, inAppBrowser, inAppPlan, type InAppKind, type InAppPlan } from "../../lib/account/inAppBrowser";
@@ -23,10 +25,10 @@ export const handoffNext = (next: "/" | "/start" | "/me", search: string): strin
   return back ? `${next}?next=${encodeURIComponent(back)}` : next;
 };
 
-export default function OwnerGate({ next, children }: { next: "/" | "/start" | "/me"; children: ReactNode }) {
+export default function OwnerGate({ next, guestFirst = false, children }: { next: "/" | "/start" | "/me"; guestFirst?: boolean; children: ReactNode }) {
   const [gate] = useState<Gate>(() => {
     const ua = navigator.userAgent, kind = inAppBrowser(ua), h = new URLSearchParams(location.search).get("h");
-    if (kind) return { kind, ua, plan: inAppPlan(kind, ua) };
+    if (kind) return guestFirst ? null : { kind, ua, plan: inAppPlan(kind, ua) };
     return h && TOKEN.test(h) ? { go: `/api/mirror/handoff?t=${h}` } : null;
   });
   useEffect(() => { if (gate && "go" in gate) location.replace(gate.go); }, [gate]);
@@ -35,7 +37,14 @@ export default function OwnerGate({ next, children }: { next: "/" | "/start" | "
   return <BrowserGate {...gate} next={handoffNext(next, location.search)} />;
 }
 
-function BrowserGate({ kind, ua, plan, next }: { kind: InAppKind; ua: string; plan: InAppPlan; next: string }) {
+/** 인앱 정보(MirrorApp이 로그인 때 관문을 띄울지 고른다). 인앱이 아니면 null. */
+export const inAppGate = (): { kind: InAppKind; ua: string; plan: InAppPlan } | null => {
+  const ua = navigator.userAgent, kind = inAppBrowser(ua);
+  return kind ? { kind, ua, plan: inAppPlan(kind, ua) } : null;
+};
+
+/** onBack(R9): 로그인 안내에서 온 관문 — 「돌아가기」로 보던 화면(로그인 전 기록 · 하늘)에 남는다. */
+export function BrowserGate({ kind, ua, plan, next, onBack }: { kind: InAppKind; ua: string; plan: InAppPlan; next: string; onBack?: () => void }) {
   // 넘김 주소(발급 실패면 그 화면 주소 그대로 — 기본 브라우저에서 로그인부터).
   const [url, setUrl] = useState<string | null>(null), [note, setNote] = useState("");
   useEffect(() => {
@@ -68,6 +77,7 @@ function BrowserGate({ kind, ua, plan, next }: { kind: InAppKind; ua: string; pl
           <button className={s.link} type="button" onClick={() => void copy()} data-gate-copy>링크 복사</button>
         </>}
         {note ? <p className={s.fine} role="status">{note}</p> : null}
+        {onBack ? <button className={s.link} type="button" onClick={onBack} data-gate-back>돌아가기</button> : null}
       </div>
     </div></section>
   </div>;

@@ -2,7 +2,7 @@
 // 감사 01 반영: 낸 문항만 받기 · 일치율 12개부터 5단위 · 다시 하기 하루 3번 · 끝낼 때 무효 · 새 세션 상한 · 하늘 한 줄 3문항부터 방향만 · 랜딩 제한 · 빈 세션 하늘 제외.
 // R4 답 3: 답은 한 번(17문항)을 끝낼 때 friend-finish로 한꺼번에(끝내지 않은 답은 기기에만) · 답 시각은 서버가 회차를 낸 시각부터 받은 시각 사이로.
 import { NextResponse } from "next/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MAIN_QUESTIONS, QUESTION_BY_ID, QUESTIONS } from "../../../src/data/mirror/questions";
 import {
   diffLine, friendAgreement, handleFriend, keyedHex, LIMITED_MESSAGE, NEW_SESSION_LIMIT, RATE, rateKey, RESET_PER_DAY, roundAnswers, skyView, skyGuide, stampRound, tooFast,
@@ -315,5 +315,28 @@ describe("친구 흐름", () => {
     // 그 면 답이 2개뿐이면 한 줄 없음(한 문항 답이 드러나지 않게, 감사 F1).
     expect(diffLine(self, { id: "y", closeness: 2, answers: of("soc", 3, 2) })).toBeNull();
     expect(diffLine(self, { id: "z", closeness: 2, answers: of("soc", 3, 3) })).toBe("사교를 나보다 높게 봤어요");
+  });
+});
+
+describe("첫 친구 답 세기(R9 24.4)", () => {
+  it("이 주인에게 끝낸 친구 답이 처음 생길 때 한 번만 m_friend_first(유입 direct) — 같은 친구 다음 회차 · 두 번째 친구는 세지 않음", async () => {
+    const f = fakeStore(), funnel = vi.fn();
+    const go = async (action: string, body: Record<string, unknown>, device: string) => {
+      const r = await handleFriend({ body: { handle: "minji", ...body }, query: new URLSearchParams("handle=minji"), deviceHash: device, ip: null, userId: null, store: f.store, json, withDevice: x => x, now: f.now, funnel }, action);
+      return { status: r.status, body: await r.json() };
+    };
+    const finish = async (device: string, round: { id: string; version: number }[], words: number[] | null) => {
+      f.tick();
+      return go("friend-finish", { answers: round.map((q, i) => ({ questionId: q.id, version: q.version, level: 3, t: (i + 1) * f.step() })), ...(words ? { words } : {}) }, device);
+    };
+    const a = (await go("friend-start", { closeness: 2 }, dev("a"))).body.round;
+    expect(funnel).not.toHaveBeenCalled();
+    expect((await finish(dev("a"), a, [5, 6, 7])).status).toBe(200);
+    expect(funnel.mock.calls).toEqual([[["m_friend_first"], "owner-1", { direct: true }]]);
+    const a2 = (await go("friend-round", {}, dev("a"))).body.round;
+    expect((await finish(dev("a"), a2, null)).status).toBe(200);
+    const b = (await go("friend-start", { closeness: 1 }, dev("b"))).body.round;
+    expect((await finish(dev("b"), b, [1, 2, 3])).status).toBe(200);
+    expect(funnel).toHaveBeenCalledTimes(1);
   });
 });

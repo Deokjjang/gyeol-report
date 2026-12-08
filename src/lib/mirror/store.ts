@@ -4,7 +4,7 @@ import { friendCurrent, HIDDEN_FACETS, QUESTION_BY_ID } from "../../data/mirror/
 import type { Answer, Closeness, Level, MeasureSnapshot } from "./measure";
 import { TOO_FAST_ROUND_MS, type BoardSession, type FriendRow } from "./friend";
 import type { ReflectedFriend, Stage } from "./report";
-import type { MirrorProfile, MirrorStore, SaveProfileResult, SelfState, StoredIssue } from "./api";
+import { GUEST_TTL_SECONDS, type GuestDraft, type MirrorProfile, type MirrorStore, type SaveProfileResult, type SelfState, type StoredIssue } from "./api";
 import type { ProfileDeps } from "../account/profile";
 
 /**
@@ -25,29 +25,32 @@ async function opsBotAlert(text: string): Promise<void> {
 /**
  * 정기 정리(REDESIGN-01 20.5): 이미 있는 운영 크론(/api/internal/ops-jobs, 5분)이 하루 한 번 — 한국 시간 04:00~04:04에 도는 한 번 — 부른다.
  * 폭주 제한 창(mirror_rate_hits)은 하루 지난 것, 기기 넘김 값(mirror_handoffs)은 기한(3분)이 지난 것. 요청 때 함께 지우는 것(mirror_rate_hit 2% · 넘김 발급/사용)은 그대로.
+ * 로그인 전 답(mirror_guest_drafts, R9 24.3)은 마지막으로 답한 때부터 7일이 지난 것(답 행은 함께 지워진다). 읽을 때도 7일이 지난 것은 없는 것으로 본다(api.ts guestLive).
  */
 export const MIRROR_CLEANUP_UTC_HOUR = 19;
 export const mirrorCleanupDue = (now: Date): boolean => now.getUTCHours() === MIRROR_CLEANUP_UTC_HOUR && now.getUTCMinutes() < 5;
 type CleanupDb = { from(table: string): { delete(o: { count: "exact" }): { lt(column: string, value: string): PromiseLike<{ error: unknown; count: number | null }> } } };
-export async function mirrorCleanup(now = new Date(), db: CleanupDb | null = process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY ? createSupabaseServerClient() : null): Promise<{ rateHits: number; handoffs: number } | null> {
+export async function mirrorCleanup(now = new Date(), db: CleanupDb | null = process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY ? createSupabaseServerClient() : null): Promise<{ rateHits: number; handoffs: number; guests: number } | null> {
   if (!db) return null;
-  const [hits, handoffs] = await Promise.all([
+  const [hits, handoffs, guests] = await Promise.all([
     db.from("mirror_rate_hits").delete({ count: "exact" }).lt("window_start", new Date(now.getTime() - 86_400_000).toISOString()),
     db.from("mirror_handoffs").delete({ count: "exact" }).lt("expires_at", now.toISOString()),
+    db.from("mirror_guest_drafts").delete({ count: "exact" }).lt("updated_at", new Date(now.getTime() - GUEST_TTL_SECONDS * 1000).toISOString()),
   ]);
-  return hits.error || handoffs.error ? null : { rateHits: hits.count ?? 0, handoffs: handoffs.count ?? 0 };
+  return hits.error || handoffs.error || guests.error ? null : { rateHits: hits.count ?? 0, handoffs: handoffs.count ?? 0, guests: guests.count ?? 0 };
 }
 
 /** 「남이 본 나」 v2 저장소(service_role, 서버 전용). 표는 supabase/migrations/20261127120000_mirror_core.sql. */
 export function createMirrorStore(): MirrorStore | null {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
   const db = createSupabaseServerClient();
-  const PROFILE_COLS = "display_name,handle,handle_changed_at,mbti,receiving,share_line,share_show_count,galaxy_seed,report_code,sky_seen_at,birth_date,birth_time";
+  const PROFILE_COLS = "display_name,handle,handle_changed_at,mbti,receiving,share_line,share_show_count,galaxy_seed,report_code,sky_seen_at,birth_date,birth_time,person_seed";
   const toProfile = (r: Record<string, unknown>): MirrorProfile => ({
     name: String(r.display_name), handle: String(r.handle), handleChangedAt: (r.handle_changed_at as string | null) ?? null,
     mbti: (r.mbti as MirrorProfile["mbti"]) ?? null, receiving: r.receiving !== false, shareLine: (r.share_line as string | null) ?? null,
     shareShowCount: r.share_show_count === true, galaxySeed: Number(r.galaxy_seed), reportCode: String(r.report_code), skySeenAt: (r.sky_seen_at as string | null) ?? null,
     birthDate: (r.birth_date as string | null) ?? null, birthTime: r.birth_time ? String(r.birth_time).slice(0, 5) : null,
+    personSeed: (r.person_seed as string | null) ?? null,
   });
   const hiddenIds = new Set([...QUESTION_BY_ID.values()].filter(q => HIDDEN_FACETS.includes(q.facet)).map(q => q.id));
   return {
@@ -171,6 +174,50 @@ export function createMirrorStore(): MirrorStore | null {
       const { data, error } = await db.from("mirror_record_links").select("user_id").eq("token", token).maybeSingle();
       if (error) throw new Error("MIRROR_RECORD_LINK_READ");
       return data ? String(data.user_id) : null;
+    },
+    // ---------- 로그인 전 답(R9 24.3) ----------
+    async guestDraft(deviceHash): Promise<GuestDraft | null> {
+      const [d, a] = await Promise.all([
+        db.from("mirror_guest_drafts").select("person_seed,galaxy_seed,main_completed_at,words,updated_at").eq("device_hash", deviceHash).maybeSingle(),
+        db.from("mirror_guest_answers").select("question_id,question_version,level").eq("device_hash", deviceHash),
+      ]);
+      if (d.error || a.error) throw new Error("MIRROR_GUEST_READ");
+      if (!d.data) return null;
+      return {
+        personSeed: String(d.data.person_seed), galaxySeed: Number(d.data.galaxy_seed), mainCompletedAt: (d.data.main_completed_at as string | null) ?? null,
+        words: (d.data.words as number[] | null) ?? null, updatedAt: String(d.data.updated_at),
+        answers: (a.data ?? []).map(r => ({ questionId: String(r.question_id), version: Number(r.question_version), level: Number(r.level) as Level })),
+      };
+    },
+    async guestStart(deviceHash, personSeed, galaxySeed, staleBefore) {
+      await db.from("mirror_guest_drafts").delete().eq("device_hash", deviceHash).lt("updated_at", staleBefore);
+      const { error } = await db.from("mirror_guest_drafts").upsert({ device_hash: deviceHash, person_seed: personSeed, galaxy_seed: galaxySeed }, { onConflict: "device_hash", ignoreDuplicates: true });
+      return !error;
+    },
+    async guestAnswer(deviceHash, questionId, version, level) {
+      const at = new Date().toISOString();
+      const { error } = await db.from("mirror_guest_answers").upsert({ device_hash: deviceHash, question_id: questionId, question_version: version, level, answered_at: at }, { onConflict: "device_hash,question_id" });
+      if (error) return false;
+      const t = await db.from("mirror_guest_drafts").update({ updated_at: at }).eq("device_hash", deviceHash);
+      return !t.error;
+    },
+    async guestComplete(deviceHash) {
+      const at = new Date().toISOString();
+      const { error } = await db.from("mirror_guest_drafts").update({ main_completed_at: at, updated_at: at }).eq("device_hash", deviceHash).is("main_completed_at", null);
+      return !error;
+    },
+    async guestWords(deviceHash, words) {
+      const { error } = await db.from("mirror_guest_drafts").update({ words, updated_at: new Date().toISOString() }).eq("device_hash", deviceHash);
+      return !error;
+    },
+    async guestMove(fromHash, toHash) {
+      const { data, error } = await db.rpc("mirror_guest_move", { p_from: fromHash, p_to: toHash });
+      return !error && data === true;
+    },
+    async guestClaim(userId, deviceHash, ttlSeconds) {
+      const { data, error } = await db.rpc("mirror_guest_claim", { p_user: userId, p_device: deviceHash, p_ttl_seconds: ttlSeconds });
+      const r = data as { ok?: boolean; claimed?: boolean; main?: boolean; words?: boolean; fresh?: boolean } | null;
+      return error || r?.ok !== true ? null : { claimed: r.claimed === true, main: r.main === true, words: r.words === true, fresh: r.fresh === true };
     },
     async touchSkySeen(userId, at) {
       await db.from("mirror_profiles").update({ sky_seen_at: at }).eq("user_id", userId);

@@ -130,9 +130,11 @@ async function main() {
   const auth = `Basic ${Buffer.from(`${USER}:${password}`).toString("base64")}`;
   let ok = false;
   for (let i = 0; i < 90 && !ok; i++) { try { ok = (await fetch(`${origin}/`, { headers: { authorization: auth }, redirect: "manual" })).status === 200; } catch { /* DNS 전파 중 */ } if (!ok) await sleep(1000); }
-  const locked = await fetch(`${origin}/`, { redirect: "manual" }).then(r => r.status).catch(() => 0);
+  // R9: 첫 화면 「/」은 비밀번호 없이 열린다 — 잠김 확인은 로그인(/dev/v5-login)으로 한다.
+  const locked = await fetch(`${origin}/dev/v5-login`, { redirect: "manual" }).then(r => r.status).catch(() => 0);
+  const guestOpen = await fetch(`${origin}/`, { redirect: "manual" }).then(r => r.status).catch(() => 0);
   const friendOpen = await fetch(`${origin}/api/mirror/friend?handle=trial.f5`, { redirect: "manual" }).then(r => r.status).catch(() => 0);
-  console.log(`6/6 프록시: 주인 쪽 비밀번호 없이 ${locked} · 비밀번호로 ${ok ? 200 : "확인 못 함"} · 친구 쪽 비밀번호 없이 ${friendOpen}`);
+  console.log(`6/6 프록시: 로그인 비밀번호 없이 ${locked} · 비밀번호로 ${ok ? 200 : "확인 못 함"} · 첫 화면(로그인 전) 비밀번호 없이 ${guestOpen} · 친구 쪽 비밀번호 없이 ${friendOpen}`);
 
   console.log(`\n────────────────────────────────────────
  주소      ${origin}
