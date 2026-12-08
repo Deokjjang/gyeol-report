@@ -12,6 +12,9 @@ import { describe, expect, it } from "vitest";
 import { BookV2 } from "../../../../src/components/paid/v2/BookV2";
 import { buildBookV2View, type StoredBookLike } from "../../../../src/lib/paid/v2/view";
 import type { BookSlots } from "../../../../src/lib/paid/v2/slots";
+import { AnnualV2 } from "../../../../src/components/paid/v2/AnnualV2";
+import { buildAnnualView, type AnnualBookLike } from "../../../../src/lib/paid/v2/annualView";
+import type { AnnualSlots } from "../../../../src/lib/paid/v2/annualSlots";
 
 const CSS = readFileSync("src/components/paid/v2/book.module.css", "utf8");
 
@@ -299,5 +302,46 @@ describe.skipIf(!existsSync(BOOK) || !existsSync(SLOTS))("A: 그린 책(유나 p
       expect(box).toBeDefined();
       expect(order(box!).map(x => x.name)).toEqual(["헤드라인", "확신도 · 칩", "풀이"]);
     });
+  });
+});
+
+// R-1.3: 신년운(유나 2027)도 같은 CSS를 쓴다 — 같은 꼴 전수 · 띠 · 장 scroll-margin을 같은 엔진으로 본다.
+const ANNUAL = ".cache/paid/reader/r13-annual-P1-2027.json", ANNUAL_SLOTS = ".cache/paid/v2/r13-annual-P1-2027-slots.json";
+describe.skipIf(!existsSync(ANNUAL) || !existsSync(ANNUAL_SLOTS))("R-1.3: 그린 신년운(유나 2027, 로컬 .cache)", () => {
+  const html = existsSync(ANNUAL) && existsSync(ANNUAL_SLOTS)
+    ? renderToStaticMarkup(createElement(AnnualV2, { v: buildAnnualView(JSON.parse(readFileSync(ANNUAL, "utf8")) as AnnualBookLike, JSON.parse(readFileSync(ANNUAL_SLOTS, "utf8")) as AnnualSlots) }))
+    : "<div></div>";
+  const tree = parseHtml(html), els = all(tree);
+  const root = els.find(n => n.classes.includes("book"));
+  const ON = { "data-gl": "on", "data-gl-s3": "live", "data-gl-s4": "live", "data-gl-s6": "live", "data-motion": "on" };
+  for (const [state, attrs] of Object.entries({ 정적: {}, "3D 켬": ON } as Record<string, Record<string, string>>)) {
+    it(`${state}: 같은 꼴 전수 — 클래스가 있는 요소의 자기 규칙 속성을 부모의 태그 선택자가 덮지 않는다`, () => {
+      expect(root).toBeDefined();
+      for (const k of Object.keys(ON)) delete root!.attrs[k];
+      Object.assign(root!.attrs, attrs);
+      const bad: string[] = [];
+      for (const el of els) {
+        if (!el.classes.length) continue;
+        const own = new Set(RULES.filter(r => r.parts[r.parts.length - 1].c.classes.some(c => el.classes.includes(c)) && matches(el, r.parts)).flatMap(r => Object.keys(r.rule.decls)));
+        const { from } = cascade(el, RULES);
+        for (const k of own) {
+          const last = from[k].parts[from[k].parts.length - 1].c;
+          if (!last.classes.some(c => el.classes.includes(c))) bad.push(`${el.tag}.${el.classes.join(".")} ${k} ← ${from[k].rule.sel}`);
+        }
+      }
+      expect([...new Set(bad)]).toEqual([]);
+    });
+  }
+  it("띠(nav) 하나 · 모든 장 scroll-margin-top이 띠 높이 이상", () => {
+    expect(els.filter(n => n.tag === "nav").length).toBe(1);
+    const chapters = els.filter(n => n.classes.includes("chapter"));
+    expect(chapters.length).toBe(10);
+    for (const c of chapters) expect(cascade(c, RULES).value["scroll-margin-top"]).toBe("calc(var(--nav-h) + 8px)");
+  });
+  it("히트맵 칸은 세기 넷(0~3)만 · 색은 토큰", () => {
+    const cells = els.filter(n => n.classes.includes("heatCell"));
+    expect(cells.length).toBe(78 + 4);
+    expect(new Set(cells.map(c => c.attrs["data-l"]))).toEqual(new Set(["0", "1", "2", "3"]));
+    for (const l of ["0", "1", "2", "3"]) expect(cascade(cells.find(c => c.attrs["data-l"] === l)!, RULES).value.background).toMatch(/var\(--/);
   });
 });

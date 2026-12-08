@@ -1,0 +1,169 @@
+/**
+ * 신년운 2027 글 칸(R-1.3, PAID-REDESIGN-02 §4 · §5). 그림 · 표 · 점 · 히트맵 · 근거 줄은 코드(fortune.ts · annualView.ts)가 만들고, 이 칸에는 글만 둔다.
+ * 시안은 .cache/paid/v2/<책>-slots.json(저장소 밖)에 두고, R-2에서 작가(v17)가 같은 꼴을 채운다.
+ *  - source "redesign" = 02 §5.1 시안 글 그대로 · "draft" = R-1.3에서 02 규칙(해요체 · 운 이름 · 예언 기준 · 리듬)대로 직접 쓴 글(호출 0)
+ *    · "example" = 고객이 넣는 자리(고민 한 줄)의 예시. 셋 다 화면에 「시안 글」 표시가 붙는다.
+ * 검사(이 파일): 칸 길이(문장 수) · 시안 설명 말 · 예언 금지(02 §3.3) · 달 카드 되풀이(달 이름만 바뀐 문장 0) · 리듬(그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 결론 한 줄).
+ */
+import { DRAFT_WORDS, sentenceCount, type SlotProblem } from "./slots";
+import type { AreaId, LuckId } from "./fortune";
+
+export type AnnualSource = "redesign" | "draft" | "example";
+export type AText = { readonly source: AnnualSource; readonly text: string };
+
+export type AnnualSlots = {
+  readonly v: 1; readonly book: string; readonly note?: string;
+  /** 0 표지: 올해 한 문장(굵게는 **…**). */
+  readonly cover: { readonly source: AnnualSource; readonly title: string; readonly name: string; readonly line: string; readonly cue: string };
+  /** 1 한눈에: 결론 · 운마다 한 줄(TOP 3에 든 운만 보인다) · 위로 한 줄 · 좋은 달 / 쉬어 갈 달 결론 · 해설. */
+  readonly glance: { readonly lead: AText; readonly lucks: Readonly<Partial<Record<LuckId, AText>>>; readonly comfort: AText; readonly monthLead: AText; readonly monthBody: AText };
+  /** 3 큰 흐름: 결론 · 해설 문단(앞 둘 · 칩 뒤 결론 · 뒤 둘) · 해 볼 것. */
+  readonly flow: { readonly lead: AText; readonly paras: readonly AText[]; readonly lead2: AText; readonly paras2: readonly AText[]; readonly tip: AText };
+  /** 4 영역 카드 여섯: 결론 한 줄 · 해설 2~3문장 · 해 볼 것 1문장. */
+  readonly areas: Readonly<Record<AreaId, { readonly source: AnnualSource; readonly lead: string; readonly body: string; readonly tip: string }>>;
+  /** 5 열두 달: 히트맵 뒤 결론 · 해설, 달 카드(m0 … m12 — fortune.ts 달 key): 한 줄 · 해설 2문장 · 해 볼 것. */
+  readonly months: { readonly lead: AText; readonly body: AText; readonly cards: Readonly<Record<string, { readonly source: AnnualSource; readonly line: string; readonly body: string; readonly tip: string }>> };
+  /** 6 내 결로 쓰는 법: 성향 셋(측정 면 id)마다 결론 · 해설, 해 볼 것. */
+  readonly traits: { readonly items: Readonly<Record<string, { readonly source: AnnualSource; readonly lead: string; readonly body: string }>>; readonly tip: AText };
+  readonly worry: { readonly source: AnnualSource; readonly question: string; readonly answer: string };
+  readonly fate: { readonly source: AnnualSource; readonly lead: string; readonly body: string };
+  /** 9 올해 계획: 분기 이름(「1월 ~ 3월」)은 코드가 달 카드에서 만들고, 칸에는 분기마다 한 줄만. */
+  readonly plan: { readonly lead: AText; readonly quarters: readonly { readonly source: AnnualSource; readonly text: string }[]; readonly note: AText };
+  readonly back: { readonly source: AnnualSource; readonly end: string; readonly title: string };
+};
+
+/** 칸 문장 수(02 §4 · §5). 결론 · 한 줄 · 해 볼 것 = 1, 영역 해설 2~4(02 §5 표는 2~3, §5.1 변화 카드 시안이 4문장), 달 해설 2, 운명 카드 3, 고민 답 3~4, 장 해설 문단 2~5(02 §5.1 3장 첫 문단이 5문장). */
+const N = { one: [1, 1], area: [2, 4], month: [2, 2], fate: [3, 3], worry: [3, 4], para: [2, 5], trait: [2, 3] } as const;
+
+export function checkAnnualLengths(s: AnnualSlots): SlotProblem[] {
+  const out: SlotProblem[] = [];
+  const chk = (card: string, field: string, text: string, [lo, hi]: readonly [number, number]) => {
+    const n = sentenceCount(text.replace(/\*\*/g, ""));
+    if (!text.trim()) out.push({ card, field, why: "비어 있음" });
+    else if (n < lo || n > hi) out.push({ card, field, why: `${n}문장(${lo === hi ? lo : `${lo}~${hi}`}문장)` });
+  };
+  chk("cover", "line", s.cover.line, N.one);
+  chk("glance", "lead", s.glance.lead.text, N.one); chk("glance", "comfort", s.glance.comfort.text, N.one);
+  chk("glance", "monthLead", s.glance.monthLead.text, N.one); chk("glance", "monthBody", s.glance.monthBody.text, [1, 2]);
+  for (const [k, t] of Object.entries(s.glance.lucks)) if (t) chk("glance", `lucks.${k}`, t.text, N.one);
+  chk("flow", "lead", s.flow.lead.text, N.one); chk("flow", "lead2", s.flow.lead2.text, N.one); chk("flow", "tip", s.flow.tip.text, N.one);
+  [...s.flow.paras, ...s.flow.paras2].forEach((p, i) => chk("flow", `para.${i}`, p.text, N.para));
+  const paraN = s.flow.paras.length + s.flow.paras2.length;
+  if (paraN < 3 || paraN > 4) out.push({ card: "flow", field: "paras", why: `해설 ${paraN}문단(3~4문단)` });
+  for (const [k, a] of Object.entries(s.areas)) { chk(`area.${k}`, "lead", a.lead, N.one); chk(`area.${k}`, "body", a.body, N.area); chk(`area.${k}`, "tip", a.tip, N.one); }
+  chk("months", "lead", s.months.lead.text, N.one); chk("months", "body", s.months.body.text, [2, 3]);
+  for (const [k, m] of Object.entries(s.months.cards)) { chk(`month.${k}`, "line", m.line, N.one); chk(`month.${k}`, "body", m.body, N.month); chk(`month.${k}`, "tip", m.tip, N.one); }
+  for (const [k, t] of Object.entries(s.traits.items)) { chk(`trait.${k}`, "lead", t.lead, N.one); chk(`trait.${k}`, "body", t.body, N.trait); }
+  chk("traits", "tip", s.traits.tip.text, N.one);
+  chk("worry", "answer", s.worry.answer, N.worry);
+  chk("fate", "lead", s.fate.lead, N.one); chk("fate", "body", s.fate.body, N.fate);
+  chk("plan", "lead", s.plan.lead.text, N.one); chk("plan", "note", s.plan.note.text, N.one);
+  s.plan.quarters.forEach((q, i) => chk("plan", `quarters.${i}`, q.text, N.one));
+  if (s.plan.quarters.length !== 4) out.push({ card: "plan", field: "quarters", why: `${s.plan.quarters.length}분기(4분기)` });
+  return out;
+}
+
+/** 칸 파일의 고객 글 전부(경로 · 글). 맨 위 note · book · source는 빼고, 고객 입력 자리(고민 질문)는 따로 표시한다. */
+export function annualTexts(s: AnnualSlots): { readonly path: string; readonly text: string }[] {
+  const out: { path: string; text: string }[] = [];
+  const walk = (v: unknown, path: string): void => {
+    if (typeof v === "string") { out.push({ path, text: v }); return; }
+    if (Array.isArray(v)) { v.forEach((x, i) => walk(x, `${path}.${i}`)); return; }
+    if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (!(path === "" && (k === "note" || k === "book" || k === "v")) && k !== "source") walk(x, path ? `${path}.${k}` : k);
+  };
+  walk(s, "");
+  return out;
+}
+
+export function checkAnnualDraftWords(s: AnnualSlots): SlotProblem[] {
+  return annualTexts(s).flatMap(({ path, text }) => DRAFT_WORDS.filter(re => re.test(text)).map(re => ({ card: path.split(".")[0], field: path, why: `시안 설명 말 「${text.match(re)![0]}」` })));
+}
+
+/**
+ * 예언 금지(02 §3.3 「쓰지 않는다」 열). 운세 말투(「~해요」 · 「~하기 쉬운 해예요」 · 「~하기 좋은 달이에요」)는 막지 않는다.
+ *  date: 특정 날짜의 사건 못 박기 · 사건 확정 / guarantee: 보장 · 확률 / fear: 죽음 · 사고 · 큰 병 · 불안 팔기 / directive: 투자 · 의료 · 법률 지시 / person: 실존 인물(연예인 등)
+ */
+export const PROPHECY: readonly { readonly kind: "date" | "guarantee" | "fear" | "directive" | "person"; readonly re: RegExp }[] = [
+  { kind: "date", re: /\d{1,2}월\s?\d{1,2}일/ },
+  { kind: "date", re: /(합격|결혼|이혼|승진|당첨|임신|출산|취업|이직|이사)(해요|하게 돼요|하게 될 거예요|할 거예요|합니다|이 정해져요)/ },
+  { kind: "date", re: /(만나게 돼요|만나게 될 거예요|생길 거예요|일어나요|일어날 거예요)/ },
+  { kind: "guarantee", re: /반드시|무조건|틀림없이|100\s*%|적중|확실(히|한|해요)|보장|장담/ },
+  { kind: "fear", re: /죽음|죽(어요|는다|을 수)|사고(가 나|를 당|로 다치)|다치(게 돼|기 쉬)|큰 병|중병|불치|재앙|저주|파산|망해|망할|불행이 (와|닥)/ },
+  { kind: "fear", re: /(안 하면|않으면|놓치면) (큰일|후회|손해)/ },
+  { kind: "directive", re: /주식|코인|가상화폐|비트코인|부동산을 사|투자하세요|매수|매도|대출을 받|약을 (드|먹)|병원에 가|수술을|진단을 받|소송|고소하/ },
+  { kind: "person", re: /연예인|아이돌|배우 [가-힣]{2,3}|가수 [가-힣]{2,3}|[가-힣]{2,3}(씨처럼|처럼 유명)/ },
+];
+/** 사람 이름 + 높임은 책 주인(callName)만 허용한다: 「OO님」(선생님 · 고객님 같은 보통 말은 뺌) · 「OO 씨」(띄어 쓴 꼴 + 토씨만 — 말솜씨 · 마음씨는 붙여 쓰고, 「작은 씨앗」은 토씨가 아니라 걸리지 않는다). */
+const NIM_WORDS = /^(선생|고객|손|주인|부모|윗사|사람|사장|형|누|언니|오빠|어머|아버|할머|할아버)$/;
+export function checkProphecy(texts: readonly { readonly path: string; readonly text: string }[], callName: string): SlotProblem[] {
+  const out: SlotProblem[] = [];
+  for (const { path, text } of texts) {
+    for (const p of PROPHECY) { const m = text.match(p.re); if (m) out.push({ card: path.split(".")[0], field: path, why: `예언 금지 ${p.kind} 「${m[0]}」` }); }
+    for (const m of text.matchAll(/(?<![가-힣])([가-힣]{1,4})님/g)) if (m[1] !== callName && !NIM_WORDS.test(m[1])) out.push({ card: path.split(".")[0], field: path, why: `예언 금지 person 「${m[0]}」` });
+    for (const m of text.matchAll(/(?<![가-힣])([가-힣]{2,4}) 씨(?=$|[^가-힣]|가|는|도|의|와|에게|께|를|랑|처럼|한테|만)/g)) if (m[1] !== callName) out.push({ card: path.split(".")[0], field: path, why: `예언 금지 person 「${m[0]}」` });
+  }
+  return out;
+}
+
+/** 달 이름(양력 달 · 해 · 절기 · 간지월)과 그 달 간지 글자(「계(癸)」 · 「癸」)를 가린 문장. 둘이 같으면 「달 이름만 바뀐 문장」이다. */
+const TERMS = "입춘|경칩|청명|입하|망종|소서|입추|백로|한로|입동|대설|소한";
+export function maskMonth(sentence: string): string {
+  return sentence
+    .replace(/\*\*/g, "")
+    .replace(/\d{4}년\s?/g, "")
+    .replace(/\d{1,2}월/g, "□월")
+    .replace(new RegExp(`(${TERMS})`, "g"), "□절기")
+    .replace(/[갑을병정무기경신임계][자축인묘진사오미신유술해]월/g, "□□월")
+    .replace(/[가-힣]\([甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥]\)/g, "□")
+    .replace(/[甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥]/g, "□")
+    .replace(/\s+/g, " ").trim();
+}
+const sentencesOf = (t: string): string[] => t.replace(/\*\*/g, "").split(/(?<=[.?!…])\s+/).map(x => x.trim()).filter(Boolean);
+/** 달 카드끼리 같은 문장(가린 뒤 같음) — 한 줄 · 해설 · 해 볼 것 모두. */
+export function checkMonthRepeat(cards: Readonly<Record<string, { readonly line: string; readonly body: string; readonly tip: string }>>): SlotProblem[] {
+  const seen = new Map<string, string>(), out: SlotProblem[] = [];
+  for (const [k, c] of Object.entries(cards)) for (const [field, t] of [["line", c.line], ["body", c.body], ["tip", c.tip]] as const) for (const sen of sentencesOf(t)) {
+    const key = maskMonth(sen), prev = seen.get(key);
+    if (prev) out.push({ card: `month.${k}`, field, why: `달 이름만 바뀐 문장 — ${prev}와 같음: 「${sen}」` });
+    else seen.set(key, `month.${k}.${field}`);
+  }
+  return out;
+}
+
+/**
+ * 리듬(02 §4). 블록 종류 차례(화면 data-block 차례)를 장마다 본다.
+ *  - 그림 둘이 연달아 오지 않는다. - 해설 문단이 셋 이상 연달아 오지 않는다. - 그림 뒤에는 결론 한 줄(lead)이 온다(표지 · 이 책 읽는 법 · 만든 방법은 고정 글 꼴이라 뺀다).
+ */
+export type BlockKind = "figure" | "lead" | "text" | "tip" | "quote" | "list" | "share";
+export function checkRhythm(chapters: readonly { readonly n: number; readonly blocks: readonly BlockKind[] }[], leadAfterFigure: (n: number) => boolean = n => ![0, 2, 10].includes(n)): SlotProblem[] {
+  const out: SlotProblem[] = [];
+  for (const ch of chapters) {
+    let run = 0;
+    ch.blocks.forEach((b, i) => {
+      if (b === "figure" && ch.blocks[i - 1] === "figure") out.push({ card: `ch${ch.n}`, field: `block.${i}`, why: "그림 둘이 연달아" });
+      run = b === "text" ? run + 1 : 0;
+      if (run === 3) out.push({ card: `ch${ch.n}`, field: `block.${i}`, why: "해설 문단 셋이 연달아" });
+      if (b === "figure" && leadAfterFigure(ch.n) && i + 1 < ch.blocks.length && ch.blocks[i + 1] !== "lead") out.push({ card: `ch${ch.n}`, field: `block.${i + 1}`, why: `그림 뒤에 결론 한 줄이 아니라 ${ch.blocks[i + 1]}` });
+    });
+  }
+  return out;
+}
+
+export function checkAnnualSlots(s: AnnualSlots, callName: string): SlotProblem[] {
+  return [...checkAnnualLengths(s), ...checkAnnualDraftWords(s), ...checkProphecy(annualTexts(s), callName), ...checkMonthRepeat(s.months.cards)];
+}
+
+/** 「시안 글」 칸 목록(보고서): 경로 · 출처. */
+export function annualDraftList(s: AnnualSlots): { readonly path: string; readonly source: AnnualSource }[] {
+  const out: { path: string; source: AnnualSource }[] = [];
+  const walk = (v: unknown, path: string): void => {
+    if (Array.isArray(v)) { v.forEach((x, i) => walk(x, `${path}.${i}`)); return; }
+    if (v && typeof v === "object") {
+      const o = v as Record<string, unknown>;
+      if (typeof o.source === "string") { out.push({ path, source: o.source as AnnualSource }); return; }
+      for (const [k, x] of Object.entries(o)) if (!(path === "" && (k === "note" || k === "book"))) walk(x, path ? `${path}.${k}` : k);
+    }
+  };
+  walk(s, "");
+  return out;
+}

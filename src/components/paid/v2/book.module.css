@@ -22,7 +22,7 @@
 .num { font-variant-numeric: tabular-nums; }
 .mist { color: var(--mist); }
 .faint { color: var(--faint); }
-.draft { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--r-btn); border: 1px dashed var(--faint); color: var(--faint); font-size: var(--t-foot); line-height: 1; letter-spacing: 0; white-space: nowrap; }
+.draft { justify-self: start; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--r-btn); border: 1px dashed var(--faint); color: var(--faint); font-size: var(--t-foot); line-height: 1; letter-spacing: 0; white-space: nowrap; }
 
 /* 등장: 스프링. JS가 켜지기 전에는 그대로 보인다(첫 글 먼저). */
 .book[data-motion="on"] .rv:not([data-in]) { opacity: 0; transform: translateY(18px) scale(.985); }
@@ -62,6 +62,7 @@
 .coverText { display: grid; gap: 12px; text-align: center; }
 .coverLead { font-size: var(--t-13); font-weight: 700; letter-spacing: .08em; color: var(--gold); }
 .coverLine { font-size: var(--t-22); line-height: 1.5; font-weight: 700; }
+.coverText .draft { justify-self: center; }
 .cue { display: grid; justify-items: center; gap: 4px; color: var(--mist); font-size: var(--t-13); animation: cue 2.4s ease-in-out infinite; }
 .cue svg { width: 16px; height: 16px; }
 @keyframes cue { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
@@ -310,6 +311,71 @@
 .back p { font-size: var(--t-13); line-height: 1.6; }
 .back p a { color: var(--ink); }
 
+/* ---------- 신년운(R-1.3, PAID-REDESIGN-02 §4 · §5): 결론 한 줄 · 운 세기 점 · 짝 칸 · 읽는 법 · 원국 × 올해 · 영역 · 히트맵 · 계획 · 규칙표 ----------
+   색은 늘 토큰. 합 · 충 · 형 표시는 좋고 나쁨이 아니라 종류만 가른다(금 · 보라 · 안개). 히트맵은 2D + 등장(칸이 차례로 자란다). */
+.lead { font-size: var(--t-17); line-height: 1.5; font-weight: 800; letter-spacing: -0.02em; color: var(--pearl); }
+.para { font-size: var(--t-15); line-height: var(--lh-body); color: var(--mist); }
+.para strong { color: var(--pearl); }
+.foot { font-size: var(--t-13); line-height: 1.5; color: var(--mist); }
+.lvl { margin-left: 6px; font-size: var(--t-13); color: var(--mist); }
+.lucks { display: grid; gap: 8px; }
+.luck { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: baseline; gap: 4px 10px; padding: 14px 16px; }
+.luckRank { font-size: var(--t-13); font-weight: 800; color: var(--gold); }
+.luckName { font-size: var(--t-17); font-weight: 800; }
+.luckLine { grid-column: 2 / -1; font-size: var(--t-15); line-height: 1.5; color: var(--mist); }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pairTile { display: grid; gap: 4px; padding: 16px; }
+.pairKey { font-size: var(--t-13); font-weight: 700; color: var(--gold); }
+.pairTile[data-k="rest"] .pairKey { color: var(--violet); }
+.pairMonth { font-size: var(--t-28); font-weight: 800; line-height: 1.15; }
+.pairSub { font-size: var(--t-13); line-height: 1.5; color: var(--mist); }
+.readItem { display: grid; gap: 4px; padding: 14px 0 0; border-top: 1px solid var(--line); }
+.readItem:first-child { padding-top: 0; border-top: 0; }
+.readTerm { font-size: var(--t-15); font-weight: 800; color: var(--gold); }
+.readText { font-size: var(--t-15); line-height: var(--lh-body); color: var(--mist); }
+.mini3 { display: grid; gap: 8px; }
+.mini { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 2px 12px; align-items: center; padding: 14px 16px; }
+.miniArt { grid-row: span 2; display: grid; gap: 2px; font-size: var(--t-13); letter-spacing: .08em; color: var(--gold); }
+.miniTitle { font-size: var(--t-15); font-weight: 800; }
+.miniText { font-size: var(--t-13); line-height: 1.5; color: var(--mist); }
+.swatches { display: grid; grid-template-columns: repeat(4, 16px); gap: 4px; }
+.yearRow { display: grid; grid-template-columns: auto repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center; }
+.yearTag { font-size: var(--t-13); font-weight: 800; line-height: 1.35; color: var(--gold); }
+.yearCell { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 10px; padding: 10px 12px; border-radius: 16px; color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--ink)); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); }
+.yearChar { grid-row: span 2; font-size: var(--t-28); font-weight: 700; line-height: 1.1; }
+.yearGod { font-size: var(--t-13); font-weight: 700; color: var(--pearl); }
+.yearLuck { font-size: var(--t-13); color: var(--mist); }
+.touches { display: flex; justify-content: center; gap: 4px; min-height: 22px; }
+.touch { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-btn); font-size: var(--t-foot); font-style: normal; font-weight: 800; color: var(--ink); background: var(--gold); }
+.touch[data-k="chung"] { background: var(--violet); }
+.touch[data-k="hyeong"] { background: var(--mist); }
+.noTouch { font-size: var(--t-foot); font-style: normal; color: var(--faint); }
+.areaHead { display: grid; gap: 10px; }
+.areaTop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.areaName { font-size: var(--t-22); font-weight: 800; letter-spacing: -0.02em; }
+.monthTag { font-size: var(--t-13); font-weight: 700; color: var(--gold); }
+.flag { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--r-btn); font-size: var(--t-13); font-weight: 700; color: var(--ink); background: var(--gold); }
+.flag[data-k="rest"] { background: var(--violet); }
+.heat { display: grid; grid-template-columns: 72px repeat(6, minmax(0, 1fr)); gap: 4px; align-items: center; }
+.heatCol { font-size: var(--t-foot); font-weight: 700; letter-spacing: -0.02em; text-align: center; white-space: nowrap; color: var(--mist); }
+.heatRow { display: flex; align-items: center; gap: 4px; font-size: var(--t-13); white-space: nowrap; color: var(--pearl); }
+.heatMark { display: inline-block; width: 6px; height: 6px; flex: none; border-radius: var(--r-btn); background: var(--gold); }
+.heatMark[data-k="rest"] { background: var(--violet); }
+.heatCell { display: block; height: 22px; border-radius: 6px; background: var(--line); transition: transform .9s var(--ease), opacity .9s var(--ease); transition-delay: calc(var(--i, 0) * 24ms); }
+.heatCell[data-l="1"] { background: color-mix(in srgb, var(--gold) 32%, var(--ink)); }
+.heatCell[data-l="2"] { background: color-mix(in srgb, var(--gold) 62%, var(--ink)); }
+.heatCell[data-l="3"] { background: var(--gold); }
+.book[data-motion="on"] .rv:not([data-in]) .heatCell { opacity: 0; transform: scale(.4); }
+.planItem { display: flex; gap: 12px; align-items: flex-start; padding: 14px 0 0; border-top: 1px solid var(--line); font-size: var(--t-15); line-height: 1.55; cursor: pointer; }
+.planItem:first-child { padding-top: 0; border-top: 0; }
+.planCheck { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--gold); }
+.planLabel { font-weight: 800; color: var(--gold); }
+.fateMeta { font-size: var(--t-13); font-weight: 700; letter-spacing: .04em; color: var(--violet); }
+.rules { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 6px 10px; font-size: var(--t-13); line-height: 1.5; }
+.rules2 { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; margin-top: 12px; font-size: var(--t-13); line-height: 1.5; }
+.rulesHead { font-weight: 800; color: var(--pearl); }
+.rulesName { color: var(--gold); white-space: nowrap; }
+
 /* ---------- 3D가 켜졌을 때: 판을 조금 더 비춰 3D가 묻히지 않게(글 대비는 유지 — 뒤는 거의 검정) ---------- */
 .book[data-gl="on"] .panel { background: color-mix(in srgb, var(--surface) 42%, transparent); }
 .book[data-gl="on"] .card, .book[data-gl="on"] .dcard, .book[data-gl="on"] .consult { background: color-mix(in srgb, var(--surface) 64%, transparent); }
@@ -323,6 +389,6 @@
 .diag { position: fixed; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 60; min-width: 172px; max-width: 64vw; padding: 8px 10px; border-radius: 12px; background: var(--chip); border: 1px solid var(--line); color: var(--pearl); font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; pointer-events: none; white-space: pre-wrap; }
 
 @media (prefers-reduced-motion: reduce) {
-  .rv, .fill, .ringArc, .dial, .palace, .fateCard, .coverBook { transition: none !important; }
+  .rv, .fill, .ringArc, .dial, .palace, .fateCard, .coverBook, .heatCell { transition: none !important; }
   .cue, .tw { animation: none; }
 }

@@ -1,0 +1,335 @@
+/**
+ * 신년운 2027 시안(R-1.3, PAID-REDESIGN-02 §5) — 장 0~10을 한 장의 긴 세로 스크롤로. 틀 · 무대(Stage) · 3D는 종합 시안(BookV2)과 같고, 본문 뼈대만 독자의 질문 순이다.
+ * 블록 꼴(02 §4): [그림] → 결론 한 줄(굵게) → 해설 2~4문장 → 해 볼 것. 블록마다 data-block(figure · lead · text · tip · quote · list · share)을 달아 리듬 시험이 차례를 본다.
+ * 3D는 01의 장면만 다시 쓴다: S1 표지 책 · S4 만세력 기둥(3장) · S3 성향 고리(6장) · S6 운명 카드(8장). 히트맵 · 운 카드 · 달 카드는 2D + 등장 움직임.
+ * 숫자 · 점 · 표 · 히트맵 · 근거 줄은 annualView.ts(엔진 값) 계산값, 글은 slots(모두 「시안 글」 표시). 공유는 두 곳뿐(운명 카드 · 뒷장 대표 카드).
+ */
+import { Fragment, type CSSProperties, type ReactNode } from "react";
+import m from "../../mirror/mirror.module.css";
+import s from "./book.module.css";
+import { Stage } from "./Stage";
+import { FateCard } from "./FateCard";
+import { ROOT_STYLE, ELEMENT_COLOR } from "../../../lib/paid/v2/tokens";
+import { dotsOf, LEVEL_KO, type Level, type UnitLuck } from "../../../lib/paid/v2/fortune";
+import { READING_GUIDE } from "../../../lib/paid/v2/guide";
+import type { AnnualView, MonthView } from "../../../lib/paid/v2/annualView";
+import type { AnnualSource } from "../../../lib/paid/v2/annualSlots";
+
+const css = (o: Record<string, string | number>) => o as CSSProperties;
+const DRAFT_NOTE: Readonly<Record<AnnualSource, string>> = {
+  redesign: "PAID-REDESIGN-02 §5.1 시안 글 그대로",
+  draft: "R-1.3 시안 글 — 02 규칙(해요체 · 운 이름 · 예언 기준)대로 계산 근거만으로 쓴 글. R-2에서 작가가 같은 칸을 채운다",
+  example: "고객이 넣는 자리 — 예시 고민(이 책 주인이 넣은 것이 아님)",
+};
+/** 「시안 글」 표시. 예시 칸(고객이 넣는 자리)은 폰에서도 보이게 표시 글자에 「예시 고민」을 붙인다(title은 폰에서 안 보인다). */
+const Draft = ({ sources }: { sources: readonly AnnualSource[] }) => <span className={s.draft} title={[...new Set(sources)].map(x => DRAFT_NOTE[x]).join(" / ")}>{sources.includes("example") ? "시안 글 · 예시 고민" : "시안 글"}</span>;
+const Down = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
+/** 「**굵게**」만 살린다. */
+const rich = (t: string): ReactNode => t.split("**").map((x, i) => (i % 2 ? <strong key={i}>{x}</strong> : <Fragment key={i}>{x}</Fragment>));
+
+const Lead = ({ t }: { t: string }) => <p className={`${s.lead} ${s.rv}`} data-block="lead">{rich(t)}</p>;
+const Text = ({ t }: { t: string }) => <p className={`${s.para} ${s.rv}`} data-block="text">{rich(t)}</p>;
+const Tip = ({ t }: { t: string }) => <div className={`${s.try} ${s.rv}`} data-block="tip"><b>해 볼 것</b><span>{t}</span></div>;
+const Dots = ({ l }: { l: Level }) => <span className={s.dots} aria-label={`세기 ${LEVEL_KO[l]}`}>{dotsOf(l)}</span>;
+const LuckChip = ({ l }: { l: UnitLuck }) => <span className={s.chip}>{l.name} <Dots l={l.level} /></span>;
+const Why = ({ lines, extra }: { lines: readonly string[]; extra?: ReactNode }) => (
+  <details className={s.why}>
+    <summary>근거 보기 ›</summary>
+    <div className={s.whyBody}>{lines.map((l, i) => <div key={i} className={s.whyLine}><i className={s.dot} style={css({ "--c": "var(--sight-myeongri)" })} /><span>{l}</span></div>)}{extra}</div>
+  </details>
+);
+
+const CHAPTERS = ["표지", "한눈에", "읽는 법", "큰 흐름", "영역별 운", "열두 달", "내 결로", "고민 답", "운명 카드", "올해 계획", "만든 방법"] as const;
+const TOUCH_SHORT = { hap: "합", chung: "충", hyeong: "형" } as const;
+const AREA_SHORT: Readonly<Record<string, string>> = { work: "일", money: "돈", love: "사랑", people: "사람", condition: "컨디션", change: "변화" };
+
+function Chapter({ n, scene, title, q, children }: { n: number; scene?: string; title: string; q: string; children: ReactNode }) {
+  return (
+    <section id={`ch${n}`} className={s.chapter} data-ch={n} data-scene={scene}>
+      <header className={`${s.chHead} ${s.rv}`}><span className={s.kicker}>{String(n).padStart(2, "0")}</span><h2 className={s.chTitle}>{title}</h2><p className={s.chLead}>{q}</p></header>
+      <div className={s.stack}>{children}</div>
+    </section>
+  );
+}
+
+function MonthCard({ v, mo }: { v: AnnualView; mo: MonthView }) {
+  const t = v.slots.months.cards[mo.key];
+  return (
+    <article className={`${s.dcard} ${s.rv}`} data-month={mo.key}>
+      <div className={s.areaHead} data-block="figure">
+        <div className={s.areaTop}>
+          <b className={s.areaName}>{mo.label}</b><span className={s.monthTag}>{mo.termLine} · {mo.ganjiLine}</span>
+          {mo.isBest ? <span className={s.flag}>가장 좋은 달</span> : null}{mo.isRest ? <span className={s.flag} data-k="rest">쉬어 갈 달</span> : null}
+        </div>
+        <div className={s.chips}>{mo.top.map(l => <LuckChip key={l.id} l={l} />)}</div>
+        {mo.before ? <span className={s.foot}>{mo.before}</span> : null}
+      </div>
+      {t ? <><Lead t={t.line} /><Text t={t.body} /><Tip t={t.tip} /></> : null}
+      <Why lines={mo.signals.map(x => x.text)} extra={<p>좋은 신호 {mo.good} · 쉬어 갈 신호 {mo.rest}</p>} />
+      {t ? <Draft sources={[t.source]} /> : null}
+    </article>
+  );
+}
+
+export function AnnualV2({ v }: { v: AnnualView }) {
+  const S = v.slots, y = v.yearPillar, R = 38, C = 2 * Math.PI * R;
+  const fateNumeral = `${v.tarot.card.roman} · ${v.tarot.card.en}`;
+  return (
+    <div className={s.book} style={ROOT_STYLE as CSSProperties} data-book={v.id} data-product="annual">
+      <canvas className={s.gl} id="book-gl" aria-hidden="true" />
+      <div className={s.grain} aria-hidden="true" />
+      <div className={s.page}>
+        {/* 0 표지 (S1 책의 탄생) */}
+        <section id="ch0" data-ch={0} data-scene="S1">
+          <header className={s.bar}>
+            <div className={`${m.wordmark} ${m.sm}`}><b>결리포트</b><span>GYEOL REPORT</span></div>
+            <span className={s.barTitle}>{S.cover.title}</span>
+          </header>
+          <div className={s.cover}>
+            <div className={s.coverBook} data-gl="s1-book" data-cover data-block="figure">
+              <div className={s.coverMeta}><span>GYEOL REPORT</span><span>{v.year} · {y.ko}년</span></div>
+              <svg className={s.coverRings} viewBox="0 0 248 160" aria-hidden="true"><circle cx="186" cy="54" r="40" fill="none" stroke="currentColor" strokeOpacity="0.16" /><circle cx="186" cy="54" r="62" fill="none" stroke="currentColor" strokeOpacity="0.1" /><circle cx="186" cy="54" r="86" fill="none" stroke="currentColor" strokeOpacity="0.06" /><circle cx="186" cy="54" r="6" fill="currentColor" /><circle cx="148" cy="30" r="3" fill="currentColor" fillOpacity="0.5" /><circle cx="222" cy="98" r="2.5" fill="currentColor" fillOpacity="0.5" /><circle cx="132" cy="86" r="2" fill="currentColor" fillOpacity="0.4" /></svg>
+              <div>
+                <h1 className={s.coverTitle} id="book-title">{S.cover.title.split(" ").map((w, i) => <span key={i}>{i ? <br /> : null}{w}</span>)}</h1>
+                <script dangerouslySetInnerHTML={{ __html: "try{requestAnimationFrame(function(){performance.mark('book-first-text')})}catch(e){}" }} />
+                <p className={s.coverName}>{S.cover.name}</p>
+                <div className={s.coverFoot}><span>PERSONAL EDITION</span><span>{v.asOf} 발행</span></div>
+              </div>
+            </div>
+            <div className={s.coverText}>
+              <p className={s.coverLead}>올해 한 문장</p>
+              <p className={s.coverLine} data-block="lead">{rich(S.cover.line)}</p>
+              <Draft sources={[S.cover.source]} />
+            </div>
+            <div className={s.cue}><span>{S.cover.cue}</span><Down /></div>
+          </div>
+        </section>
+
+        <nav className={s.nav} aria-label="장 목차">
+          {CHAPTERS.slice(1).map((name, i) => <a key={name} href={`#ch${i + 1}`} data-nav={i + 1}>{name}</a>)}
+        </nav>
+
+        {/* 1 한눈에 */}
+        <Chapter n={1} title="한눈에" q="올해 무슨 운이 와?">
+          <section className={`${s.panel} ${s.rv}`} data-block="figure">
+            <div className={s.panelHead}><h3 className={s.panelTitle}>들어오는 운 TOP {v.top3.length}</h3><span className={s.foot}>{y.ko}년 · {y.term}부터</span></div>
+            <div className={s.lucks}>
+              {v.top3.map((l, i) => (
+                <div key={l.id} className={`${s.luck} ${s.tile}`}>
+                  <span className={s.luckRank}>{i + 1}</span><b className={s.luckName}>{l.name}</b><span><Dots l={l.level} /><span className={s.lvl}>{LEVEL_KO[l.level]}</span></span>
+                  {S.glance.lucks[l.id] ? <p className={s.luckLine}>{S.glance.lucks[l.id]!.text}</p> : null}
+                </div>
+              ))}
+            </div>
+            {v.otherLucks.length ? <p className={s.foot}>그 밖에 들어오는 운 · {v.otherLucks.map(l => `${l.name} ${dotsOf(l.level)}`).join(" · ")}</p> : null}
+          </section>
+          <Lead t={S.glance.lead.text} />
+          <Text t={S.glance.comfort.text} />
+          <section className={`${s.pair} ${s.rv}`} data-block="figure">
+            {v.best ? <div className={`${s.pairTile} ${s.tile}`}><span className={s.pairKey}>가장 좋은 달</span><b className={s.pairMonth}>{v.best.label}</b><span className={s.pairSub}>{v.best.termLine} · {v.best.ganjiLine}<br />좋은 신호 {v.best.good} · 쉬어 갈 신호 {v.best.rest}</span></div> : null}
+            {v.rest ? <div className={`${s.pairTile} ${s.tile}`} data-k="rest"><span className={s.pairKey}>쉬어 갈 달</span><b className={s.pairMonth}>{v.rest.label}</b><span className={s.pairSub}>{v.rest.termLine} · {v.rest.ganjiLine}<br />쉬어 갈 신호 {v.rest.rest} · 좋은 신호 {v.rest.good}</span></div> : null}
+          </section>
+          <Lead t={S.glance.monthLead.text} />
+          <Text t={S.glance.monthBody.text} />
+          <Draft sources={[S.glance.lead.source, S.glance.comfort.source, S.glance.monthLead.source]} />
+        </Chapter>
+
+        {/* 2 이 책 읽는 법 (고정 글) */}
+        <Chapter n={2} title="이 책 읽는 법" q={READING_GUIDE.question}>
+          <section className={`${s.panel} ${s.rv}`} data-block="list">
+            {READING_GUIDE.terms.map(t => <div key={t.term} className={s.readItem}><b className={s.readTerm}>{t.term}</b><p className={s.readText}>{t.text}</p></div>)}
+          </section>
+          <section className={`${s.mini3} ${s.rv}`} data-block="figure">
+            {READING_GUIDE.figures.map(f => (
+              <div key={f.kind} className={`${s.mini} ${s.tile}`}>
+                <div className={s.miniArt} aria-hidden="true">
+                  {f.kind === "strength" ? ([3, 2, 1] as const).map(l => <span key={l}>{dotsOf(l)} {LEVEL_KO[l]}</span>) : null}
+                  {f.kind === "confidence" ? <><span>●●●● 강</span><span>●●●○ 중</span><span>●●○○ 약</span></> : null}
+                  {f.kind === "heat" ? <span className={s.swatches}>{([0, 1, 2, 3] as const).map(l => <i key={l} className={s.heatCell} data-l={l} />)}</span> : null}
+                </div>
+                <b className={s.miniTitle}>{f.title}</b>
+                <p className={s.miniText}>{f.text}</p>
+              </div>
+            ))}
+          </section>
+          <Draft sources={["draft"]} />
+        </Chapter>
+
+        {/* 3 올해의 큰 흐름 (S4 만세력 기둥) */}
+        <Chapter n={3} scene="S4" title="올해의 큰 흐름" q="왜 그런 운이야?">
+          <section className={`${s.panel} ${s.natalPanel} ${s.rv}`} data-block="figure">
+            <div className={s.panelHead}><h3 className={s.panelTitle}>태어난 판 × {v.year} {y.ko}년</h3><span className={s.foot}>올해 글자가 닿는 자리</span></div>
+            <div className={s.yearRow}>
+              <span className={s.yearTag}>{v.year}<br />{y.ko}년</span>
+              <div className={s.yearCell} style={css({ "--c": ELEMENT_COLOR[y.stemEl] })}><b className={s.yearChar}>{y.ganji[0]}</b><span className={s.yearGod}>{y.stemGod}</span><span className={s.yearLuck}>{y.stemLuck}</span></div>
+              <div className={s.yearCell} style={css({ "--c": ELEMENT_COLOR[y.branchEl] })}><b className={s.yearChar}>{y.ganji[1]}</b><span className={s.yearGod}>{y.branchGod}</span><span className={s.yearLuck}>{y.branchLuck}</span></div>
+            </div>
+            <div className={s.pillars}>
+              {v.natal.map(p => (
+                <div key={p.key} className={s.pillar} data-gl="s4-pillar" data-el={p.stemEl} data-el2={p.branchEl} data-me={p.me ? "1" : undefined}>
+                  <span data-me={p.me ? "" : undefined}>{p.label}</span>
+                  <span>{p.topGod}</span>
+                  <div className={s.cell} data-me={p.me ? "" : undefined} style={css({ "--c": ELEMENT_COLOR[p.stemEl] })}><b>{p.stem}</b><span>{p.stemKo}</span></div>
+                  <div className={s.cell} style={css({ "--c": ELEMENT_COLOR[p.branchEl] })}><b>{p.branch}</b><span>{p.branchKo}</span></div>
+                  <span>{p.botGod}</span>
+                  <span className={s.touches}>{p.touches.length ? p.touches.map((t, i) => <em key={i} className={s.touch} data-k={t.kind} title={t.name}>{TOUCH_SHORT[t.kind]}</em>) : <em className={s.noTouch}>—</em>}</span>
+                </div>
+              ))}
+            </div>
+            <p className={s.foot}>아래 표시는 올해 글자가 그 자리와 이루는 관계예요 · 합 = 묶임 · 충 = 부딪힘 · 형 = 엇걸림</p>
+          </section>
+          <Lead t={S.flow.lead.text} />
+          {S.flow.paras.map((p, i) => <Text key={i} t={p.text} />)}
+          <div className={`${s.chips} ${s.rv}`} data-block="figure">{v.fortune.lucks.map(l => <LuckChip key={l.id} l={l} />)}</div>
+          <Lead t={S.flow.lead2.text} />
+          {S.flow.paras2.map((p, i) => <Text key={i} t={p.text} />)}
+          <Tip t={S.flow.tip.text} />
+          <Why lines={v.fortune.yearUnit.signals.map(x => x.text)} extra={<p>{y.startKst} {y.term}부터 {v.year + 1}년 입춘 전까지 · 좋은 신호 {v.fortune.yearUnit.good} · 쉬어 갈 신호 {v.fortune.yearUnit.rest}</p>} />
+          <Draft sources={[S.flow.lead.source, ...S.flow.paras.map(p => p.source), ...S.flow.paras2.map(p => p.source)]} />
+        </Chapter>
+
+        {/* 4 영역별 운 */}
+        <Chapter n={4} title="영역별 운" q="일 · 돈 · 사랑 · 사람 · 컨디션 · 변화는?">
+          {v.areas.map(a => {
+            const t = S.areas[a.id];
+            return (
+              <article key={a.id} className={`${s.dcard} ${s.rv}`} data-area={a.id}>
+                <div className={s.areaHead} data-block="figure">
+                  <div className={s.areaTop}><b className={s.areaName}>{a.name}</b><Dots l={a.level} /><span className={s.lvl}>{LEVEL_KO[a.level]}</span></div>
+                  <div className={s.chips}>
+                    {a.lucks.map(l => <LuckChip key={l.id} l={l} />)}
+                    {a.best ? <span className={s.chip} data-k="best">좋은 달 · {a.best.label}({a.best.term}부터){a.best.isRest ? " · 쉬어 갈 달과 같음" : ""}</span> : null}
+                  </div>
+                </div>
+                {t ? <><Lead t={t.lead} /><Text t={t.body} /><Tip t={t.tip} /></> : null}
+                <Why lines={a.lines.length ? a.lines : ["올해 기둥에는 이 영역을 가리키는 신호가 없어요"]} extra={a.best ? <p>좋은 달 {a.best.label}({a.best.term}부터) · {a.bestLines.join(" · ")}</p> : null} />
+                {t ? <Draft sources={[t.source]} /> : null}
+              </article>
+            );
+          })}
+        </Chapter>
+
+        {/* 5 열두 달 */}
+        <Chapter n={5} title="열두 달" q="언제 뭘 하면 돼?">
+          <section className={`${s.panel} ${s.rv}`} data-block="figure">
+            <div className={s.panelHead}><h3 className={s.panelTitle}>달 × 영역</h3><span className={s.legend}><span><i className={s.heatMark} />좋은 달</span><span><i className={s.heatMark} data-k="rest" />쉬어 갈 달</span></span></div>
+            <div className={s.heat} role="table" aria-label="달마다 영역별 신호 세기">
+              <span />{v.heat.cols.map(c => <b key={c.id} className={s.heatCol}>{AREA_SHORT[c.id] ?? c.name}</b>)}
+              {v.heat.rows.map((r, ri) => (
+                <Fragment key={r.key}>
+                  <span className={s.heatRow}>{r.label}{r.best ? <i className={s.heatMark} /> : null}{r.rest ? <i className={s.heatMark} data-k="rest" /> : null}</span>
+                  {r.cells.map((c, ci) => <i key={ci} className={s.heatCell} data-l={c.level} style={css({ "--i": ri + ci })} aria-label={`${r.label} ${v.heat.cols[ci].name} ${LEVEL_KO[c.level]}`} />)}
+                </Fragment>
+              ))}
+            </div>
+          </section>
+          <Lead t={S.months.lead.text} />
+          <Text t={S.months.body.text} />
+          <Draft sources={[S.months.lead.source, S.months.body.source]} />
+          {v.months.map(mo => <MonthCard key={mo.key} v={v} mo={mo} />)}
+        </Chapter>
+
+        {/* 6 올해 운을 내 결로 쓰는 법 (S3 고리) */}
+        <Chapter n={6} scene="S3" title="올해 운을 내 결로 쓰는 법" q="그래서 나는 어떻게?">
+          <section className={`${s.panel} ${s.ringPanel} ${s.rv}`} data-block="figure">
+            <div className={s.panelHead}><h3 className={s.panelTitle}>올해와 맞물리는 성향 {v.traits.length}</h3><span className={s.legend}><span><i className={s.dot} style={css({ "--c": "var(--gold)" })} />나</span><span><i className={s.dot} style={css({ "--c": "var(--pearl)" })} />친구들</span></span></div>
+            <div className={s.rings}>
+              {v.traits.map(r => {
+                const a = ((r.friend ?? 0) / 100) * 2 * Math.PI - Math.PI / 2;
+                return (
+                  <div key={r.facet} className={`${s.ringTile} ${s.tile} ${s.rv}`} data-gl="s3-ring" data-pct={r.me} data-fr={r.friend ?? ""}>
+                    <div className={s.ring}>
+                      <svg viewBox="0 0 88 88" aria-hidden="true">
+                        <circle cx="44" cy="44" r={R} fill="none" stroke="var(--line)" strokeWidth="7" />
+                        <circle className={s.ringArc} cx="44" cy="44" r={R} fill="none" stroke="var(--gold)" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${C} ${C}`} strokeDashoffset={C * (1 - r.me / 100)} transform="rotate(-90 44 44)" style={css({ "--len": C })} />
+                        {r.friend !== null ? <circle cx={44 + R * Math.cos(a)} cy={44 + R * Math.sin(a)} r="4.5" fill="var(--pearl)" stroke="var(--ink)" strokeWidth="2" /> : null}
+                      </svg>
+                      <b className={s.num}><span data-count={r.me}>{r.me}</span><small>%</small></b>
+                    </div>
+                    <b className={s.ringName}>{r.name}</b>
+                    <span className={s.ringDesc}>{r.desc}</span>
+                    <span className={s.ringFr}>{r.friend !== null ? `친구들 ${r.friend}%` : "나만 답한 면"}</span>
+                    <span className={s.foot}>{r.from}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+          {v.traits.map(t => { const x = S.traits.items[t.facet]; return x ? <Fragment key={t.facet}><Lead t={x.lead} /><Text t={x.body} /></Fragment> : null; })}
+          <Tip t={S.traits.tip.text} />
+          <Draft sources={[...Object.values(S.traits.items).map(x => x.source), S.traits.tip.source]} />
+        </Chapter>
+
+        {/* 7 고민 한 줄 답 */}
+        <Chapter n={7} title="고민 한 줄 답" q="내 고민은?">
+          <section className={`${s.worry} ${s.rv}`}>
+            <span className={s.worryKicker}>고민 한 줄에 대한 답</span>
+            <blockquote data-block="quote">{S.worry.question}</blockquote>
+            <p data-block="text">{rich(S.worry.answer)}</p>
+            <Draft sources={[S.worry.source]} />
+          </section>
+        </Chapter>
+
+        {/* 8 운명 카드 2027 (S6 홀로그램 — 메이저 아르카나) */}
+        <Chapter n={8} scene="S6" title={`운명 카드 ${v.year}`} q="올해 나를 비추는 한 장">
+          <section className={`${s.fate} ${s.rv}`}>
+            <span className={s.fateKicker}>운명 카드 · 기다리는 동안 고른 한 장</span>
+            <div data-block="figure"><FateCard name={v.tarot.card.ko} numeral={fateNumeral} /></div>
+            <span className={s.fateMeta}>{v.tarot.card.ko} · {v.tarot.card.roman} · {v.tarot.card.en} · {v.tarot.reversed ? "역방향" : "정방향"}</span>
+            <div className={s.chips}>{v.tarot.words.map(w => <span key={w} className={s.chip}>{w}</span>)}</div>
+            <b data-block="lead">{S.fate.lead}</b>
+            <p data-block="text">{S.fate.body}</p>
+            <button type="button" className={`${s.violet} ${m.press}`} data-block="share" data-share="fate">운명 카드 공유</button>
+            <Draft sources={[S.fate.source]} />
+          </section>
+        </Chapter>
+
+        {/* 9 올해 계획 */}
+        <Chapter n={9} title="올해 계획" q="뭐부터 해?">
+          <Lead t={S.plan.lead.text} />
+          <section className={`${s.panel} ${s.rv}`} data-block="list">
+            {v.quarters.map((q, i) => (
+              <label key={q.label} className={s.planItem}><input type="checkbox" className={s.planCheck} /><span><b className={s.planLabel}>{q.label}</b> · {S.plan.quarters[i]?.text}</span></label>
+            ))}
+          </section>
+          <Text t={S.plan.note.text} />
+          <Draft sources={[S.plan.lead.source, ...S.plan.quarters.map(q => q.source)]} />
+        </Chapter>
+
+        {/* 10 만든 방법 · 뒷장 (니다체) */}
+        <Chapter n={10} title="만든 방법" q="어떻게 믿어?">
+          <section className={`${s.made} ${s.rv}`} data-block="list">
+            <div className={s.madeRow}><span>재료</span><p>태어난 날 · 시각 · 곳, 내가 답한 성향 {v.made.facets}가지{v.made.friends ? ` · ${v.made.friends}의 답` : ""}{v.made.mbti ? ` · MBTI ${v.made.mbti}` : ""}입니다.</p></div>
+            <div className={s.madeRow}><span>계산 기준</span><p>{v.made.chartLine?.replace(/^계산 기준: /, "")}</p></div>
+            <div className={s.madeRow}><span>운의 세기</span><p>이 책의 운의 세기는 세운 · 월운의 십성, 원국과의 합 · 충, 신살을 정해진 규칙표로 계산한 값입니다. 달은 절기 기준이며 {v.year}년 입춘부터 셉니다.</p></div>
+            <details className={s.more}>
+                <summary><span>규칙표 · 신호 → 운 이름 · 영역 · 좋은 달</span><b>펼치기</b></summary>
+                <div className={s.moreBody}>
+                  <div className={s.rules}>
+                    <b className={s.rulesHead}>근거</b><b className={s.rulesHead}>운 이름</b><b className={s.rulesHead}>뜻</b>
+                    {v.rules.signals.map(([b, n, d]) => <Fragment key={n}><span>{b}</span><span className={s.rulesName}>{n}</span><span>{d}</span></Fragment>)}
+                  </div>
+                  <div className={s.rules2}>
+                    {v.rules.areas.map(([a, ls]) => <Fragment key={a}><b className={s.rulesHead}>{a}</b><span>{ls}</span></Fragment>)}
+                    <b className={s.rulesHead}>세기</b><span>{v.rules.levels}</span>
+                    <b className={s.rulesHead}>좋은 달</b><span>{v.rules.good}</span>
+                    <b className={s.rulesHead}>쉬어 갈 달</b><span>{v.rules.rest}</span>
+                  </div>
+                </div>
+              </details>
+            <div className={s.madeRow}><span>그림</span><p>숫자 · 점 · 표 · 히트맵은 모두 계산값 그대로입니다. 운의 세기는 좋고 나쁨이 아니라 그 운을 가리키는 신호의 수입니다.</p></div>
+            <div className={s.madeRow}><span>기준일</span><p>{v.asOf} 기준으로 만들었습니다. 같은 입력이면 언제 열어도 같은 값이 나옵니다.</p></div>
+            <div className={s.madeRow}><span>알림</span><p>운세는 참고용 해석이며, 투자 · 의료 · 법률 판단을 대신하지 않습니다.</p></div>
+          </section>
+          <footer className={`${s.back} ${s.rv}`}>
+            <span>{S.back.end}</span>
+            <h2>{S.back.title}</h2>
+            <a href="#ch1" className={`${s.backBtn} ${m.press}`} data-block="share" data-share="back">대표 카드 공유하기</a>
+            <p>사주 · 20가지 성향 · MBTI를 바탕으로 AI가 작성했습니다.<br />{v.asOf} 발행 · 결리포트</p>
+          </footer>
+        </Chapter>
+      </div>
+      <Stage seed={v.seed} fate={{ name: v.tarot.card.ko, numeral: fateNumeral }} />
+    </div>
+  );
+}
