@@ -7,15 +7,17 @@ import "server-only";
  * 규칙
  *  1 순위 — 「가장 센 · 가장 큰 · 1위 · 가장 자주」가 운 · 영역 이름과 같은 문장에 있으면 그 운 · 영역이 그 자리에서 1위(비김 포함)여야 한다.
  *  2 세기 — 세기 낱말(조용 · 은은 · 보통 · 뚜렷)이나 점(●○)이 운 · 영역 이름과 같은 문장에 있으면 계산 값과 같아야 한다(가장 가까운 앞 이름 → 칸의 이름 → 가장 가까운 뒤 이름에 붙인다).
- *  3 달 목록 — 「좋은 달 · 쉬어 갈 달 · 가장 밝은 · 가장 진한 · 움직임이 큰 · 가장 좋은 · 가장 많이 모이는」과 같은 마디의 「N월」은 그 목록(가장 좋은 달 · 쉬어 갈 달 · 영역의 좋은 달)에 있어야 한다.
+ *  3 달 목록 — 「좋은 달 · 쉬어 갈 달 · 가장 밝은 · 가장 진한 · 움직임이 큰 · 가장 좋은 · 가장 많이 모이는」과 같은 마디의 「N월」은 그 목록(가장 좋은 달 · 쉬어 갈 달 · 영역의 좋은 달 · 「가장 진한 줄」은 여섯 영역 세기 합이 가장 큰 달)에 있어야 한다.
  *     올해 · 영역 자리에서 「가장」으로 달을 말하면 비긴 달을 모두 말해야 한다(MAT-2a.1 「비기면 모두」). 「N월부터 M월까지 내리 진한」은 그 달들이 모두 조용이 아니어야 한다.
- *  4 운 있음 — 운 이름은 그 마디 · 문장의 달(없으면 칸의 달)에 실제로 있는 운이어야 한다. 영역 칸에서 달이 없으면 그 영역에 닿은 올해 신호의 운, 나머지는 올해 운.
+ *  4 운 있음 — 운 이름은 그 마디 · 문장의 달(없으면 칸의 달)에 실제로 있는 운이어야 한다. 영역 칸에서 달이 없으면 그 영역에 닿은 올해 신호의 운(조용한 영역은 세운 십성의 운), 나머지는 올해 운.
  *  5 운명 카드 — 운명 카드 칸 글의 카드 이름(한국어 · 영어 · 로마 숫자) · 방향은 배정과 같아야 한다. 첫 줄에는 뽑힌 카드 이름이 있어야 한다.
  *  낱말 — 「조용」은 세기 낱말로만(조용히 · 조용한 · 조용해 0, SELECT §4), 옛 세기 낱말(약 · 중 · 강 + 점) 0.
  * 일부러 보지 않는 것(MAT-3 보고 §4): 운을 다 말하지 않은 문장(빠진 운) · 맨 「합 · 충 · 형」 낱말과 그 횟수(엔진 관계 수는 factsCheck가 본다) · 측정 % 값.
  */
 import { AREAS, LUCKS, TEN_GOD_LUCK, areaLevelOf, type AreaId, type Fortune, type FortuneUnit, type LuckId } from "./fortune";
 import { TAROT, type TarotDraw } from "./tarot";
+import { checkProphecy } from "./annualSlots";
+import type { SlotProblem } from "./slots";
 import type { TenGod } from "../../saju/types";
 
 export type ClaimRule = "1 순위" | "2 세기" | "3 달 목록" | "4 운 있음" | "5 운명 카드" | "낱말";
@@ -77,6 +79,8 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
   const F = input.fortune, Y = F.yearUnit, out: ClaimProblem[] = [];
   const unit = (k: string): FortuneUnit => F.months.find(m => m.key === k)!;
   const labelOf = (k: string) => unit(k).label;
+  const rowSum = (m: FortuneUnit) => AREAS.reduce((n, a) => n + areaLevelOf(a.id, m.areas[a.id]), 0);
+  const rowTop = F.months.filter(m => rowSum(m) === Math.max(...F.months.map(rowSum))).map(m => m.key);
   const area = (id: AreaId) => F.areas.find(a => a.id === id)!;
   const areaName = (id: AreaId) => AREAS.find(a => a.id === id)!.name;
   const luckName = (id: LuckId) => LUCKS.find(l => l.id === id)!.name;
@@ -87,7 +91,9 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
       return { key: F.months.find(u => u.calYear === y && u.calMonth === n)?.key ?? null, at: m.index!, raw: m[0] };
     });
   /** 영역에 닿은 올해 신호의 운(식상생재는 그 십성의 운). */
-  const areaLucks = (id: AreaId): LuckId[] => [...new Set(Y.signals.filter(s => (s.areas[id] ?? 0) > 0).map(s => s.luck ?? (s.kind === "saeng" ? TEN_GOD_LUCK[s.ref.key as TenGod] : null)).filter((x): x is LuckId => !!x))];
+  /** 영역에 닿은 올해 신호의 운(식상생재는 그 십성의 운). 조용한 영역(0점)은 세운 천간 · 지지 본기 십성의 운(SELECT §2 「조용이면 세운 십성 × 그 영역 장면」). */
+  const areaLucks = (id: AreaId): LuckId[] => area(id).n === 0 ? [...new Set([TEN_GOD_LUCK[Y.stemGod], TEN_GOD_LUCK[Y.branchGod]])]
+    : [...new Set(Y.signals.filter(s => (s.areas[id] ?? 0) > 0).map(s => s.luck ?? (s.kind === "saeng" ? TEN_GOD_LUCK[s.ref.key as TenGod] : null)).filter((x): x is LuckId => !!x))];
   const luckIn = (u: FortuneUnit | null, id: LuckId) => (u ? u.lucks : F.lucks).find(l => l.id === id);
   const top = (ls: readonly { n: number }[]) => Math.max(0, ...ls.map(l => l.n));
 
@@ -116,16 +122,19 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
       for (const mk of marks.filter((x, i, a) => !a.some((y, j) => j < i && Math.abs(y.at - x.at) <= 3 && y.v === x.v))) {
         const e = nearest(mk.at, 0, S.length);
         if (!e) continue;
-        // 세기가 붙는 달: 같은 마디에서 세기 표시 앞에 나온 달이 하나면 그 달, 아니면 칸의 달, 없으면 올해.
+        // 세기가 붙는 달: 같은 마디에서 세기 표시 앞에 나온 달(없으면 같은 문장에서 앞에 나온 달)이 하나면 그 달, 아니면 칸의 달, 없으면 올해.
         const cl = clausesOf(S).find(c => mk.at >= c.from && mk.at <= c.from + c.text.length)!;
-        const cm = monthsIn(cl.text).filter(x => x.key && cl.from + x.at < mk.at);
-        const mkey = cm.length === 1 ? cm[0].key! : ctx.month ?? null;
-        if (e.t === "luck") {
-          const l = luckIn(mkey ? unit(mkey) : null, e.id);
-          if (l && l.level !== mk.v) bad("2 세기", S, `${luckName(e.id)} ${mkey ? labelOf(mkey) : "올해"} ${LEVEL_NAME[l.level]} — 글은 「${mk.raw}」`);
-        } else {
-          const lv = mkey ? areaLevelOf(e.id, unit(mkey).areas[e.id]) : area(e.id).level;
-          if (lv !== mk.v) bad("2 세기", S, `${areaName(e.id)} ${mkey ? labelOf(mkey) : "올해"} ${LEVEL_NAME[lv]} — 글은 「${mk.raw}」`);
+        const cmc = monthsIn(cl.text).filter(x => x.key && cl.from + x.at < mk.at), cms = sMonths.filter(x => x.key && x.at < mk.at);
+        const cm = cmc.length ? cmc : cms;
+        // 달이 여럿이면(「1월 · 8월 · 11월에 뚜렷」) 달마다 본다.
+        for (const mkey of cm.length ? [...new Set(cm.map(x => x.key!))] : [ctx.month ?? null]) {
+          if (e.t === "luck") {
+            const l = luckIn(mkey ? unit(mkey) : null, e.id);
+            if (l && l.level !== mk.v) bad("2 세기", S, `${luckName(e.id)} ${mkey ? labelOf(mkey) : "올해"} ${LEVEL_NAME[l.level]} — 글은 「${mk.raw}」`);
+          } else {
+            const lv = mkey ? areaLevelOf(e.id, unit(mkey).areas[e.id]) : area(e.id).level;
+            if (lv !== mk.v) bad("2 세기", S, `${areaName(e.id)} ${mkey ? labelOf(mkey) : "올해"} ${LEVEL_NAME[lv]} — 글은 「${mk.raw}」`);
+          }
         }
       }
 
@@ -142,6 +151,8 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
         };
         for (const sm of cl.text.matchAll(/가장\s*|제일\s*|1위|으뜸/g)) {
           const at = cl.from + sm.index!, rest = cl.text.slice(sm.index! + sm[0].length);
+          // 「가장 진한 줄」 — 달 칸 그림의 한 줄(그 달 여섯 영역 세기의 합)이 가장 큰 달. 비기면 모두.
+          if (/^(진한|밝은|짙은)\s*줄/.test(rest)) { listCheck(rowTop, "가장 진한 줄(그 달 영역 세기 합)", true); continue; }
           const cls = sm[0].startsWith("1위") || sm[0].startsWith("으뜸") ? "strength" : /^(세|센|강|크|큰|커|높|두드러)/.test(rest) ? "strength" : /^(밝|진하|진한|진해|짙)/.test(rest) ? "bright" : /^자주/.test(rest) ? "freq" : /^(좋|편안|든든)/.test(rest) ? "good" : /^많/.test(rest) ? "many" : null;
           if (!cls) continue;
           const tgt = cls === "bright" || cls === "freq" ? nearest(at, cl.from, end, ["area"]) ?? nearest(at, 0, S.length, ["area"])
@@ -212,4 +223,21 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
     }
   }
   return out;
+}
+
+// ---------- 운명 카드 이름 예외(SELECT §8) ----------
+/**
+ * 불안 · 예언 검사에서 운명 카드 이름(한국어 · 영어 · 로마 숫자)을 뺀다 — 「XIII 죽음」 같은 카드 이름이 예언 금지(fear)에 걸리지 않게. annualSlots PROPHECY는 그대로 두고 글을 가린 뒤 부른다.
+ * 어디서나: 「로마 숫자 + 이름」 · 「이름 카드」 · 영어 이름. 운명 카드 칸(fate.*)에서만: 낱말 경계의 한국어 이름(「죽음은 …」). 다른 칸의 맨 「죽음」은 그대로 걸린다.
+ */
+export function maskTarotNames(path: string, text: string): string {
+  let t = text;
+  for (const c of TAROT) {
+    t = t.split(`${c.roman} ${c.ko}`).join("□카드").split(`${c.ko} 카드`).join("□카드").split(c.en).join("□카드");
+    if (path.startsWith("fate.")) t = t.replace(new RegExp(`(?<![가-힣])${c.ko}(?=[은는이가의를도와,.·\\s)]|$)`, "g"), "□카드");
+  }
+  return t;
+}
+export function checkProphecyExceptTarot(texts: readonly { readonly path: string; readonly text: string }[], callName: string): SlotProblem[] {
+  return checkProphecy(texts.map(t => ({ path: t.path, text: maskTarotNames(t.path, t.text) })), callName);
 }
