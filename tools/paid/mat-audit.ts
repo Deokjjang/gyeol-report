@@ -24,6 +24,7 @@ import { buildAnnualView, type AnnualBookLike } from "@/lib/paid/v2/annualView";
 import { TAROT, TAROT_DRAW_VERSION, isTarotDraw, type TarotDraw } from "@/lib/paid/v2/tarot";
 import { annualTexts, type AnnualSlots } from "@/lib/paid/v2/annualSlots";
 import { READING_GUIDE } from "@/lib/paid/v2/guide";
+import { SHINSAL_DOMAINS, TAROT_FIELDS as TAROT_V2_FIELDS, situationOf, type V2Requires } from "@/data/paid/v2/schema";
 
 const OUT = process.argv[2];
 if (!OUT) throw new Error("usage: mat-audit.ts <결과 폴더>");
@@ -40,7 +41,7 @@ const HANGUL = /[가-힣]/;
 type Kind = "뜻" | "이미지" | "장면" | "강점" | "조심" | "쓰는 법" | "지금 맥락" | "열쇠말" | "이름";
 type Unit = { lens: string; file: string; group: string; key: string; vid: string; field: string; kind: Kind; domain: string; pos: string; period: string; cond: string; text: string };
 const units: Unit[] = [];
-const DOMAIN: Record<string, string> = { work: "일", money: "돈", study: "공부", love: "연애", marriage: "결혼", relationships: "관계", alone: "혼자", people: "관계", mind: "혼자", rel: "관계", condition: "컨디션", move: "이동" };
+const DOMAIN: Record<string, string> = { work: "일", money: "돈", study: "공부", love: "연애", marriage: "결혼", relationships: "관계", alone: "혼자", people: "관계", mind: "혼자", rel: "관계", condition: "컨디션", move: "이동", change: "변화", common: "공통" };
 const D7 = ["일", "돈", "공부", "연애", "결혼", "관계", "혼자"] as const;
 const D8 = [...D7, "컨디션"] as const;
 const condOf = (r: any): string => (r ? Object.entries(r).filter(([, v]) => v !== "any" && v !== undefined && !(Array.isArray(v) && !v.length)).map(([k, v]) => `${k}:${Array.isArray(v) ? v.join("+") : v}`).join(" · ") : "");
@@ -235,6 +236,28 @@ const BANK = "src/data/mirror/reportBankC.json";
   for (const [id, text] of Object.entries(m)) { const k = tags[id]?.k ?? "untagged"; push({ lens: "장면 소재", file, group: `작가 재료(파생):${k}`, key: id, vid: "" }, "text", K[k] ?? "뜻", text); }
 }
 
+// (j) 유료 v2 재료(MAT-2a · src/data/paid/v2) — 행(P1 · P2 · P3 · P4 · P1s · M6 · C1) 단위 + 타로 DB(T1)
+const V2DIR = "src/data/paid/v2";
+type V2U = { row: string; file: string; id: string; key: string; seat?: string; domain: string; kind: string; requires: V2Requires; text: string };
+const v2Units: V2U[] = [];
+let v2Tarot: any = null;
+{
+  const V2_LENS: Record<string, string> = { P1: "명리·기간", P2: "명리·기간", P3: "명리·기간", P4: "명리·기간", P1s: "명리·기간", M6: "측정", C1: "지금 맥락" };
+  const v2Vid = (row: string, u: any): string => (row === "P1" ? `period:${u.key}` : row === "P2" ? `v2rel:${u.key}@${u.seat}` : row === "P3" ? `v2shin:${u.key}` : row === "P4" ? `v2stage:${u.key}` : row === "P1s" ? `periodGroup:${u.key.split("@")[0]}` : row === "M6" ? `v2m6:${u.key}` : `ctx:${u.key}`);
+  if (existsSync(join(ROOT, V2DIR))) for (const file of listJson(V2DIR)) {
+    const j = readJson(file);
+    if (file.endsWith("/tarot.json")) {
+      v2Tarot = j;
+      for (const c of j.cards) { const b: Base = { lens: "타로", file, group: "v2:T1", key: `${c.n}`, vid: `tarot:${c.n}` }; push(b, "nameLine", "뜻", c.nameLine); for (const side of ["upright", "reversed"] as const) for (const f of TAROT_V2_FIELDS) push(b, `${side}.${f}`, f === "symbols" ? "이미지" : f === "advice" ? "쓰는 법" : f === "meaning" ? "뜻" : "장면", c[side][f], { cond: side === "upright" ? "정방향" : "역방향", domain: f === "work" ? "일" : f === "love" ? "연애" : f === "relationships" ? "관계" : "공통" }); }
+      continue;
+    }
+    for (const u of j.units) {
+      v2Units.push({ ...u, row: j.row, file });
+      push({ lens: V2_LENS[j.row], file, group: `v2:${j.row}`, key: u.key, vid: v2Vid(j.row, u) }, u.id, u.kind, u.text, { domain: DOMAIN[u.domain] ?? u.domain, pos: u.seat ?? "", period: u.period === "공통" ? "" : u.period, cond: condOf(u.requires) });
+    }
+  }
+}
+
 // ── 2. 파일 전수 목록 · 읽는 코드 ─────────────────────────────────
 const walk = (dir: string, ok: (p: string) => boolean): string[] => readdirSync(join(ROOT, dir)).flatMap(n => { const p = `${dir}/${n}`, s = statSync(join(ROOT, p)); return s.isDirectory() ? (["node_modules", ".next", ".cache"].includes(n) ? [] : walk(p, ok)) : ok(p) ? [p] : []; });
 const DATA_FILES = [...walk(KV, p => p.endsWith(".json")), ...walk("src/data/paid", p => p.endsWith(".json")), BANK, "src/lib/brief/data/terms.json", "src/lib/brief/data/props.json"];
@@ -302,7 +325,7 @@ const engineRows: unknown[][] = [
   ["명리", "월운 절기 경계", "있음", "src/lib/saju/detections/timeline.ts:17", `${months.length}달 · 첫 절입 ${months[0]?.startKst}`],
   ["명리", "기간 십성(천간 · 지지 본기)", "있음(지지는 본기만)", "src/lib/saju/detections/analyze.ts:79-80", `2027 ${inc.stemTenGod ?? ""} · ${inc.branchTenGod ?? ""}`],
   ["명리", "기간 관계 × 닿는 원국 자리", "있음", "src/lib/saju/detections/analyze.ts:75 (members[].position)", `2027 ${inc.relations.length}건: ${inc.relations.map((r: any) => `${r.kind}(${r.members.map((x: any) => x.position).join("-")})`).join(" · ")}`],
-  ["명리", "기간 신살", "부분(4종)", "analyzeIncoming 없음 · src/lib/paid/v2/fortune.ts:134만 도화 · 역마 · 홍염 · 천을귀인", fortune.yearUnit.signals.filter((s: any) => s.kind === "shinsal").map((s: any) => s.text).join(" · ") || "2027 해당 없음"],
+  ["명리", "기간 신살", "있음(6종 · MAT-2a v2 층)", "analyzeIncoming 없음 · src/lib/paid/v2/fortune.ts periodShinsal(도화 · 역마 · 화개 · 천을귀인 · 문창 · 홍염) → unit.engine.shinsal", fortune.yearUnit.signals.filter((s: any) => s.kind === "shinsal").map((s: any) => s.text).join(" · ") || "2027 해당 없음"],
   ["명리", "기간 12운성(일간 기준)", "있음", "src/lib/saju/detections/analyze.ts:82", `2027 ${inc.twelveStage}`],
   ["자미", "12궁 주성 14", "있음", "src/lib/ziwei/chart.ts:79", m1.ziwei ? m1.ziwei.palaces.map(p => `${p.id}:${p.majors.join("+") || "공궁"}`).join(" · ") : "-"],
   ["자미", "보성 8 · 살성 6", "있음", "src/lib/ziwei/ids.ts:36-49", m1.ziwei ? `${m1.ziwei.palaces.reduce((a, p) => a + p.helpers.length, 0)} · ${m1.ziwei.palaces.reduce((a, p) => a + p.malefics.length, 0)}` : "-"],
@@ -436,6 +459,32 @@ addRow("T1", "7", "타로", "타로 22 × 정/역 × (뜻 · 그림 상징 · �
   () => [...["정", "역"].flatMap(o => TAROT_FIELDS.map(f => ({ domain: o, kind: f, min: 1, have: 0 }))), { domain: "—", kind: "이름 한 줄 뜻", min: 1, have: 0 }],
   () => [...["정", "역"].flatMap(o => TAROT_FIELDS.map(f => ({ domain: o, kind: f, min: 1, have: 0 }))), { domain: "—", kind: "이름 한 줄 뜻", min: 1, have: 0 }]);
 
+// ── 4c. MATERIALS-02 §1.1 행별 목표(신년운 열 8행) — MAT-2a가 채운 뒤 빈칸 · 얇음을 다시 잰다 ──
+type Row02 = { id: string; name: string; target: string; cells: Cell[]; v2: number };
+const rows02: Row02[] = [];
+const v2n = (row: string, f: (u: V2U) => boolean) => v2Units.filter(u => u.row === row && f(u)).length;
+const c02 = (row: string, value: string, domain: string, kind: string, min: number, have: number): Cell => ({ row, value, domain, kind, min, have });
+const D8_EN: Record<string, string> = { 일: "work", 돈: "money", 공부: "study", 연애: "love", 결혼: "marriage", 관계: "relationships", 혼자: "alone", 컨디션: "condition" };
+const KO_OF: Record<string, string> = Object.fromEntries(Object.entries(D8_EN).map(([k, v]) => [v, k]).concat([["change", "변화"], ["common", "공통"]]));
+const conditioned = (r: V2Requires) => r.relationship !== "any" || r.job !== "any" || r.children !== "any";
+rows02.push({ id: "P1", name: "기간 십성 10 × 영역 8 → 장면 6(있는 조건 없는 장면 + v2 장면 — v2는 상황 조건 장면도 셈, MATERIALS-02 §1.3)", target: "모자란 180", v2: v2n("P1", () => true),
+  cells: TG.flatMap(t => D8.map(d => c02("P1", t, d, "장면", 6, periodScenes(t, d) + v2n("P1", u => u.key === t && u.domain === D8_EN[d] && conditioned(u.requires))))) });
+rows02.push({ id: "P2", name: "기간 관계 9 × 닿는 자리 4 → 뜻 1 + 그 자리 영역 장면 3", target: "144", v2: v2n("P2", () => true),
+  cells: RELK.flatMap(r => ["year", "month", "day", "hour"].flatMap(p => [c02("P2", `${r}@${p}`, "공통", "뜻", 1, v2n("P2", u => u.key === r && u.seat === p && u.kind === "뜻")), c02("P2", `${r}@${p}`, p === "year" ? "관계" : p === "month" ? "일" : p === "day" ? "연애 · 변화" : "변화", "장면", 3, v2n("P2", u => u.key === r && u.seat === p && u.kind === "장면"))])) });
+rows02.push({ id: "P3", name: "기간 신살 6 → 뜻 1 + 닿는 영역 2 × 장면 4", target: "54", v2: v2n("P3", () => true),
+  cells: PSHIN.flatMap(k => [c02("P3", k, "공통", "뜻", 1, v2n("P3", u => u.key === k && u.kind === "뜻")), ...SHINSAL_DOMAINS[k as keyof typeof SHINSAL_DOMAINS].map(d => c02("P3", k, KO_OF[d], "장면", 4, v2n("P3", u => u.key === k && u.kind === "장면" && u.domain === d)))]) });
+rows02.push({ id: "P4", name: "기간 12운성 12 → 뜻 1 + 컨디션 장면 2 + 일 장면 2", target: "60", v2: v2n("P4", () => true),
+  cells: STAGES.flatMap(k => [c02("P4", k, "공통", "뜻", 1, v2n("P4", u => u.key === k && u.kind === "뜻")), c02("P4", k, "컨디션", "장면", 2, v2n("P4", u => u.key === k && u.kind === "장면" && u.domain === "condition")), c02("P4", k, "일", "장면", 2, v2n("P4", u => u.key === k && u.kind === "장면" && u.domain === "work"))]) });
+rows02.push({ id: "P1s", name: "해 상황(annual-situation v2) — 묶음 5 × 상황 9 → 구체 장면 2(45칸을 v2 판으로 다시 씀)", target: "45칸(장면 90)", v2: v2n("P1s", () => true),
+  cells: ["PEER", "OUTPUT", "WEALTH", "OFFICER", "RESOURCE"].flatMap(g => SITU.map(st => c02("P1s", `${g}@${st}`, "—", "장면", 2, v2n("P1s", u => u.key === `${g}@${st}`)))) });
+rows02.push({ id: "M6", name: "면 20 × 극 2 × 기간 십성 묶음 5 → 쓰는 법 1", target: "200", v2: v2n("M6", () => true),
+  cells: FACET_IDS.flatMap(f => ["high", "low"].flatMap(pl => ["PEER", "OUTPUT", "WEALTH", "OFFICER", "RESOURCE"].map(g => c02("M6", `${f}:${pl}@${g}`, "—", "쓰는 법", 1, v2n("M6", u => u.key === `${f}:${pl}@${g}`))))) });
+const ctxOf = (k: string) => v2Units.filter(u => u.row === "C1" && u.key === k).map(u => situationOf(u.requires));
+rows02.push({ id: "C1", name: "지금 맥락표(신년운 개념 37) → 공통 1 + 맞는 상황 4 이상(일 상태 1 · 연애 상태 1 이상)", target: "개념마다 공통 1 + 맞는 상황들", v2: v2n("C1", () => true),
+  cells: CTX_NEW.flatMap(k => { const xs = ctxOf(k), sit = new Set(xs.filter(x => x && x !== "공통")); return [c02("C1", k, "공통", "맥락 한 줄", 1, xs.filter(x => x === "공통").length), c02("C1", k, "상황(서로 다른)", "맥락 한 줄", 4, sit.size), c02("C1", k, "일 상태", "맥락 한 줄", 1, [...sit].filter(x => String(x).startsWith("status:")).length), c02("C1", k, "연애 상태", "맥락 한 줄", 1, [...sit].filter(x => String(x).startsWith("love:")).length)]; }) });
+rows02.push({ id: "T1", name: "타로 22 × 정/역 × 7칸 + 이름 한 줄 뜻", target: "330", v2: v2Tarot ? v2Tarot.cards.length * 15 : 0,
+  cells: Array.from({ length: 22 }, (_, n) => { const c = v2Tarot?.cards?.find((x: any) => x.n === n); return [...(["upright", "reversed"] as const).flatMap(side => TAROT_V2_FIELDS.map(f => c02("T1", String(n), side === "upright" ? "정" : "역", f, 1, c?.[side]?.[f] ? 1 : 0))), c02("T1", String(n), "—", "이름 한 줄 뜻", 1, c?.nameLine ? 1 : 0)]; }).flat() });
+
 const sumCells = (cs: readonly Cell[]) => ({ cells: cs.length, empty: cs.filter(c => c.have === 0).length, thin: cs.filter(c => c.have > 0 && c.have < c.min).length, ok: cs.filter(c => c.have >= c.min).length, need: cs.reduce((a, c) => a + c.min, 0), have: cs.reduce((a, c) => a + Math.min(c.have, c.min), 0), gap: cs.reduce((a, c) => a + Math.max(0, c.min - c.have), 0) });
 const rowSummary = rows.map(r => ({ r, A: sumCells(r.cellsA), B: sumCells(r.cellsB) }));
 writeCsv("3-gap-rows.csv", ["행", "§", "렌즈", "값 × 칸", "값 수", "신년운", "종합", "A 칸 수", "A 빈칸", "A 얇음", "A 충족", "A 필요 단위", "A 있음(최소까지)", "A 모자람", "B 칸 수", "B 빈칸", "B 얇음", "B 충족", "B 필요 단위", "B 있음(최소까지)", "B 모자람", "메모"],
@@ -443,6 +492,10 @@ writeCsv("3-gap-rows.csv", ["행", "§", "렌즈", "값 × 칸", "값 수", "신
 writeCsv("3b-gap-cells-A.csv", ["행", "값", "영역(칸)", "종류", "있음", "최소"], rows.flatMap(r => r.cellsA.map(c => [c.row, c.value, c.domain, c.kind, c.have, c.min])));
 const colTotals = (["신년운", "종합"] as const).map(col => { const rs = rowSummary.filter(x => x.r.cols.includes(col)); const byLens = new Map<string, { A: number; B: number; needA: number; needB: number }>(); for (const x of rs) { const o = byLens.get(x.r.lens) ?? { A: 0, B: 0, needA: 0, needB: 0 }; o.A += x.A.gap; o.B += x.B.gap; o.needA += x.A.need; o.needB += x.B.need; byLens.set(x.r.lens, o); } return { col, byLens: [...byLens], A: rs.reduce((a, x) => a + x.A.gap, 0), B: rs.reduce((a, x) => a + x.B.gap, 0), rows: rs.map(x => x.r.id) }; });
 writeCsv("7-fill-estimate.csv", ["상품 열", "렌즈", "A 필요", "A 모자람(채울 단위)", "B 필요", "B 모자람(채울 단위)"], colTotals.flatMap(t => [...t.byLens.map(([l, o]) => [t.col, l, o.needA, o.A, o.needB, o.B]), [t.col, "합계", "", t.A, "", t.B]]));
+
+const row02Summary = rows02.map(r => ({ r, S: sumCells(r.cells) }));
+writeCsv("3c-gap-rows-02.csv", ["행", "값 × 칸(MATERIALS-02 §1.1)", "목표", "칸 수", "빈칸", "얇음", "충족", "필요 단위", "있음(최소까지)", "모자람", "v2 단위 수"], row02Summary.map(({ r, S }) => [r.id, r.name, r.target, S.cells, S.empty, S.thin, S.ok, S.need, S.have, S.gap, r.v2]));
+writeCsv("3d-gap-cells-02.csv", ["행", "값", "영역(칸)", "종류", "있음", "최소"], rows02.flatMap(r => r.cells.filter(c => c.have < c.min).map(c => [c.row, c.value, c.domain, c.kind, c.have, c.min])));
 
 // ── 5. 실제 쓰임(저장된 책) ──────────────────────────────────────
 const unitsByVid = new Map<string, number>(); for (const u of units) if (u.vid) unitsByVid.set(u.vid, (unitsByVid.get(u.vid) ?? 0) + 1);
@@ -535,6 +588,6 @@ const sizeOf = (ps: string[]) => ps.reduce((a, p) => a + statSync(join(ROOT, p))
 codeRows.push(["src/lib/report-knowledge/**", `${rk.length}개 .ts`, `${(sizeOf(rk) / 1e6).toFixed(1)}MB`, "옛 v3 · v4 해석 지식(유료 v1은 annualMonthJie만 import)"], ["src/lib/interpretation-v3 · v4/**", `${iv.length}개`, `${(sizeOf(iv) / 1e6).toFixed(1)}MB`, "옛 v3 · v4 결정론 빌더"]);
 writeCsv("8-code-text.csv", ["파일", "상수", "줄", "쓰는 곳"], codeRows);
 
-const summary = { generatedAt: new Date().toISOString(), units: units.length, byLens: Object.fromEntries([...new Set(units.map(u => u.lens))].map(l => [l, units.filter(u => u.lens === l).length])), byKind: Object.fromEntries([...new Set(units.map(u => u.kind))].map(k => [k, units.filter(u => u.kind === k).length])), files: DATA_FILES.length, rows: rowSummary.map(({ r, A, B }) => ({ id: r.id, values: r.values, A, B })), columns: colTotals.map(t => ({ col: t.col, A: t.A, B: t.B, rows: t.rows })), books: books.map(b => b.id), samples: sampleRows.length };
+const summary = { generatedAt: new Date().toISOString(), units: units.length, byLens: Object.fromEntries([...new Set(units.map(u => u.lens))].map(l => [l, units.filter(u => u.lens === l).length])), byKind: Object.fromEntries([...new Set(units.map(u => u.kind))].map(k => [k, units.filter(u => u.kind === k).length])), files: DATA_FILES.length, rows: rowSummary.map(({ r, A, B }) => ({ id: r.id, values: r.values, A, B })), columns: colTotals.map(t => ({ col: t.col, A: t.A, B: t.B, rows: t.rows })), books: books.map(b => b.id), samples: sampleRows.length, rows02: row02Summary.map(({ r, S }) => ({ id: r.id, v2: r.v2, ...S })), annual02: { empty: row02Summary.reduce((a, x) => a + x.S.empty, 0), thin: row02Summary.reduce((a, x) => a + x.S.thin, 0), gap: row02Summary.reduce((a, x) => a + x.S.gap, 0), v2Units: v2Units.length, v2Tarot: v2Tarot ? v2Tarot.cards.length * 15 : 0 } };
 writeFileSync(join(OUT, "summary.json"), JSON.stringify(summary, null, 2));
 console.log(JSON.stringify({ units: summary.units, byLens: summary.byLens, columns: summary.columns }, null, 1));
