@@ -3,7 +3,8 @@
  * 블록 꼴(02 §4): [그림] → 결론 한 줄(굵게) → 해설 2~4문장 → 해 볼 것. 블록마다 data-block(figure · lead · text · tip · quote · list · share)을 달아 리듬 시험이 차례를 본다.
  * 3D는 01의 장면만 다시 쓴다: S1 표지 책 · S4 만세력 기둥(3장) · S3 성향 고리(6장) · S6 운명 카드(8장). 히트맵 · 운 카드 · 달 카드는 2D + 등장 움직임.
  * 숫자 · 점 · 표 · 히트맵 · 근거 줄은 annualView.ts(엔진 값) 계산값, 글은 slots(모두 「시안 글」 표시). 공유는 두 곳뿐(운명 카드 · 뒷장 대표 카드).
- * MAT-2a.1: 영역 세기는 영역 기준선(첫 기준선 아래 「조용」 ○○○) · 가장 좋은 달 · 쉬어 갈 달 · 영역의 좋은 달은 비기면 모두(최대 3) · 확신도 범례 높음 · 중간 · 낮음(MATERIALS-03 §3~§6).
+ * MAT-2a.1: 영역 세기는 영역 기준선(첫 기준선 아래 「조용」 ○○○) · 가장 좋은 달 · 쉬어 갈 달 · 영역의 좋은 달은 비기면 모두(최대 3)(MATERIALS-03 §3~§6).
+ * MAT-3(SELECT §8): 「이 책 읽는 법」은 신년운 것만(확신도 · 자미두수 없음 — guide.ts READING_GUIDES.annual) · 6장 성향마다 작은 고리(결론 줄 안 — 블록 차례는 그대로).
  */
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import m from "../../mirror/mirror.module.css";
@@ -28,7 +29,18 @@ const Down = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 /** 「**굵게**」만 살린다. */
 const rich = (t: string): ReactNode => t.split("**").map((x, i) => (i % 2 ? <strong key={i}>{x}</strong> : <Fragment key={i}>{x}</Fragment>));
 
-const Lead = ({ t }: { t: string }) => <p className={`${s.lead} ${s.rv}`} data-block="lead">{rich(t)}</p>;
+const Lead = ({ t, pre }: { t: string; pre?: ReactNode }) => <p className={`${s.lead} ${s.rv}`} data-block="lead">{pre}{rich(t)}</p>;
+/** 6장 성향마다 작은 고리(SELECT §8): 나 % 호 + 친구들 점. 3D 고리(data-gl="s3-ring")와 따로인 2D 그림이라 결론 줄 안에 둔다(그림 연속 0). */
+function MiniRing({ me, friend }: { me: number; friend: number | null }) {
+  const r = 9, c = 2 * Math.PI * r, a = ((friend ?? 0) / 100) * 2 * Math.PI - Math.PI / 2;
+  return (
+    <svg className={s.miniRing} viewBox="0 0 24 24" aria-hidden="true" data-mini-ring={me}>
+      <circle cx="12" cy="12" r={r} fill="none" stroke="var(--line)" strokeWidth="3" />
+      <circle cx="12" cy="12" r={r} fill="none" stroke="var(--gold)" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${c} ${c}`} strokeDashoffset={c * (1 - me / 100)} transform="rotate(-90 12 12)" />
+      {friend !== null ? <circle cx={12 + r * Math.cos(a)} cy={12 + r * Math.sin(a)} r="2.4" fill="var(--pearl)" stroke="var(--ink)" strokeWidth="1" /> : null}
+    </svg>
+  );
+}
 const Text = ({ t }: { t: string }) => <p className={`${s.para} ${s.rv}`} data-block="text">{rich(t)}</p>;
 const Tip = ({ t }: { t: string }) => <div className={`${s.try} ${s.rv}`} data-block="tip"><b>해 볼 것</b><span>{t}</span></div>;
 const Dots = ({ l }: { l: Level }) => <span className={s.dots} aria-label={`세기 ${LEVEL_KO[l]}`}>{dotsOf(l)}</span>;
@@ -163,7 +175,6 @@ export function AnnualV2({ v }: { v: AnnualView }) {
               <div key={f.kind} className={`${s.mini} ${s.tile}`}>
                 <div className={s.miniArt} aria-hidden="true">
                   {f.kind === "strength" ? ([3, 2, 1] as const).map(l => <span key={l}>{dotsOf(l)} {LEVEL_KO[l]}</span>) : null}
-                  {f.kind === "confidence" ? <><span>●●●● 높음</span><span>●●●○ 중간</span><span>●●○○ 낮음</span></> : null}
                   {f.kind === "heat" ? <span className={s.swatches}>{([0, 1, 2, 3] as const).map(l => <i key={l} className={s.heatCell} data-l={l} />)}</span> : null}
                 </div>
                 <b className={s.miniTitle}>{f.title}</b>
@@ -274,7 +285,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
               })}
             </div>
           </section>
-          {v.traits.map(t => { const x = S.traits.items[t.facet]; return x ? <Fragment key={t.facet}><Lead t={x.lead} /><Text t={x.body} /></Fragment> : null; })}
+          {v.traits.map(t => { const x = S.traits.items[t.facet]; return x ? <Fragment key={t.facet}><Lead t={x.lead} pre={<MiniRing me={t.me} friend={t.friend} />} /><Text t={x.body} /></Fragment> : null; })}
           <Tip t={S.traits.tip.text} />
           <Draft sources={[...Object.values(S.traits.items).map(x => x.source), S.traits.tip.source]} />
         </Chapter>

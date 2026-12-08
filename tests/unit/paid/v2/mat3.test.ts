@@ -1,0 +1,149 @@
+// MAT-3 시험: 책 안 규칙(SELECT §4) · 두 책 사이 같은 문장(§6) · 운명 카드 이름 예외(§8) · 「이 책 읽는 법」 상품별(§8 — 설명한 것 ⊆ 화면에 나온 것) · 6장 작은 고리
+//  · 시안 두 권(로컬 .cache — 없으면 건너뜀): 칸 검사 · 사실 대조 · 4층 · 책 안 규칙 0, 분량 4,000~6,500, 리듬, 두 책 같은 문장 0.
+import { existsSync, readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { AnnualV2 } from "../../../../src/components/paid/v2/AnnualV2";
+import { BookV2 } from "../../../../src/components/paid/v2/BookV2";
+import { buildAnnualView, type AnnualBookLike } from "../../../../src/lib/paid/v2/annualView";
+import { buildBookV2View, type StoredBookLike } from "../../../../src/lib/paid/v2/view";
+import { checkProphecy, checkRhythm, type AnnualSlots, type BlockKind } from "../../../../src/lib/paid/v2/annualSlots";
+import type { BookSlots } from "../../../../src/lib/paid/v2/slots";
+import { checkBookRules, crossBook, FIXED_TEXT } from "../../../../src/lib/paid/v2/bookRules";
+import { checkProphecyExceptTarot, maskTarotNames } from "../../../../src/lib/paid/v2/claimsCheck";
+import { READING_GUIDES } from "../../../../src/lib/paid/v2/guide";
+import { isTarotDraw, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
+import { MAT3_BOOKS } from "../../../../tools/paid/v2-brief";
+import { mat3Problems } from "../../../../tools/paid/v2-mat3-check";
+
+const T = (path: string, text: string) => ({ path, text });
+
+describe("책 안 규칙(SELECT §4)", () => {
+  it("같은 첫 두 어절은 책 안에서 2번까지", () => {
+    const two = [T("a", "올해는 돈이 돌아요."), T("b", "올해는 돈이 모여요.")];
+    expect(checkBookRules(two)).toEqual([]);
+    const three = [...two, T("c", "올해는 돈이 남아요.")];
+    expect(checkBookRules(three).map(p => [p.rule, p.path])).toEqual([["첫 두 어절", "c"]]);
+    // 따옴표 · 굵게 표시는 어절에 넣지 않는다.
+    expect(checkBookRules([...two, T("c", "**「올해는 돈이」** 커요.")]).map(p => p.rule)).toEqual(["첫 두 어절"]);
+  });
+  it("같은 끝 어절이 세 문장 연달아 나오면 걸린다(칸을 넘어서도)", () => {
+    expect(checkBookRules([T("a", "가는 와요. 나는 와요."), T("b", "다는 와요.")]).map(p => [p.rule, p.path])).toEqual([["끝 어절 셋", "b"]]);
+    expect(checkBookRules([T("a", "가는 와요. 나는 와요. 다는 커요. 라는 와요.")])).toEqual([]);
+  });
+  it("고정 글(표지 제목 · 이름 · 안내 · 뒷장 · 고객 고민)은 보지 않는다", () => {
+    for (const p of ["cover.title", "cover.name", "cover.cue", "back.end", "back.title", "worry.question"]) expect(FIXED_TEXT.test(p), p).toBe(true);
+    for (const p of ["cover.line", "worry.answer", "fate.lead"]) expect(FIXED_TEXT.test(p), p).toBe(false);
+    expect(checkBookRules([T("cover.cue", "내려서 읽기 와요."), T("back.end", "내려서 읽기 와요."), T("back.title", "내려서 읽기 와요.")])).toEqual([]);
+  });
+  it("두 책 사이: 같은 문장은 문제, 비슷한 문장(0.6 이상)은 목록만, 고정 글은 빼고 본다", () => {
+    const a = [T("cover.cue", "내려서 읽기"), T("x", "2월은 사람·관계 칸이 뚜렷해요. 하나는 아주 다른 문장이에요.")];
+    const b = [T("cover.cue", "내려서 읽기"), T("y", "2월은 사람·관계 칸이 뚜렷해요. 3월은 사람·관계 칸이 뚜렷해요.")];
+    const r = crossBook(a, b);
+    expect(r.same.map(x => [x.path, x.sentence])).toEqual([["y", "2월은 사람·관계 칸이 뚜렷해요."]]);
+    expect(r.similar.map(x => [x.pathA, x.pathB])).toEqual([["x", "y"]]);
+    expect(r.similar[0].score).toBeGreaterThanOrEqual(0.6);
+  });
+});
+
+describe("운명 카드 이름은 불안 · 예언 검사에서 뺀다(SELECT §8)", () => {
+  it("카드 이름(로마 숫자 + 이름 · 「이름 카드」 · 영어)은 어디서나 가린다", () => {
+    expect(checkProphecy([T("fate.lead", "올해의 카드는 XIII 죽음, 정방향이에요.")], "유나").length).toBeGreaterThan(0);
+    expect(checkProphecyExceptTarot([T("fate.lead", "올해의 카드는 XIII 죽음, 정방향이에요.")], "유나")).toEqual([]);
+    expect(checkProphecyExceptTarot([T("back.card", "죽음 카드 · DEATH")], "유나")).toEqual([]);
+    expect(maskTarotNames("x", "XVIII 달 · THE MOON")).toBe("□카드 · □카드");
+  });
+  it("맨 한국어 이름은 운명 카드 칸(fate.*)에서만 가린다 — 다른 칸의 「죽음」은 그대로 걸린다", () => {
+    expect(checkProphecyExceptTarot([T("fate.body", "죽음은 끝이 아니라 정리를 뜻하는 카드예요.")], "유나")).toEqual([]);
+    expect(checkProphecyExceptTarot([T("flow.paras.0", "죽음은 끝이 아니라 정리예요.")], "유나").length).toBeGreaterThan(0);
+    // 낱말 안의 같은 글자(「달력」 · 「별일」)는 가리지 않는다. 맨 「한 달」은 가려지지만 그 자리의 다른 예언 꼴은 그대로 걸린다.
+    expect(maskTarotNames("fate.body", "달력에 별일 없이 적어요.")).toBe("달력에 별일 없이 적어요.");
+    expect(checkProphecyExceptTarot([T("fate.body", "한 달 뒤 사고가 나요.")], "유나").length).toBeGreaterThan(0);
+  });
+  it("나머지 예언 금지(날짜 · 보장 · 지시)는 그대로 본다", () => {
+    for (const bad of ["반드시 돈이 들어와요.", "이 주식 사세요.", "10월에 귀인을 만나게 돼요."]) expect(checkProphecyExceptTarot([T("fate.body", bad)], "유나").length, bad).toBeGreaterThan(0);
+  });
+});
+
+/** 「이 책 읽는 법」 항목이 그 책 화면(읽는 법 장 밖)에서 어디에 나오는지. 항목을 더하면 여기에도 자리를 적어야 시험이 지나간다. */
+const SHOWN: Readonly<Record<string, RegExp>> = {
+  "명리(사주)": /data-gl="s4-pillar"/,
+  "자미두수": /자미두수로 본 나/,
+  "올해 운 · 이달 운": /data-month="[^"]+"[\s\S]*?부터/,
+  "20가지 성향": /data-gl="s3-ring"/,
+  "영역 세기": /data-area="/,
+  strength: /aria-label="세기 (은은|보통|뚜렷)"/,
+  heat: /aria-label="달마다 영역별 신호 세기"/,
+  confidence: /확신도 /,
+};
+type Guide = { readonly terms: readonly { readonly term: string }[]; readonly figures: readonly { readonly kind: string }[]; readonly area?: { readonly term: string } };
+const explained = (g: Guide) => [...g.terms.map(t => t.term), ...(g.area ? [g.area.term] : []), ...g.figures.map(f => f.kind)];
+const notShown = (g: Guide, html: string) => explained(g).filter(k => !SHOWN[k] || !SHOWN[k].test(html));
+
+describe("「이 책 읽는 법」 상품별(SELECT §8)", () => {
+  it("신년운은 확신도 · 자미두수를 설명하지 않는다(신년운 화면에 없다)", () => {
+    expect(explained(READING_GUIDES.annual)).not.toContain("confidence");
+    expect(explained(READING_GUIDES.annual)).not.toContain("자미두수");
+    for (const k of [...explained(READING_GUIDES.annual), ...explained(READING_GUIDES.comprehensive)]) expect(SHOWN[k], k).toBeDefined();
+  });
+});
+
+const P37C = ".cache/paid/reader/p37c.json", P37C_SLOTS = ".cache/paid/v2/p37c-slots.json";
+describe.skipIf(!existsSync(P37C) || !existsSync(P37C_SLOTS))("종합 한 권 — 설명할 것 ⊆ 화면에 나온 것(로컬 .cache)", () => {
+  it("명리 · 자미두수 · 성향 · 확신도가 종합 화면에 있다", () => {
+    const v = buildBookV2View(JSON.parse(readFileSync(P37C, "utf8")) as StoredBookLike, JSON.parse(readFileSync(P37C_SLOTS, "utf8")) as BookSlots);
+    expect(notShown(READING_GUIDES.comprehensive, renderToStaticMarkup(createElement(BookV2, { v })))).toEqual([]);
+  });
+});
+
+const have = (p: "P1" | "P2") => [MAT3_BOOKS[p].book, MAT3_BOOKS[p].slots, MAT3_BOOKS[p].tarot].every(f => existsSync(f));
+for (const p of ["P1", "P2"] as const) {
+  describe.skipIf(!have(p))(`시안 ${p} 2027(MAT-3, 로컬 .cache)`, () => {
+    const f = MAT3_BOOKS[p];
+    const book = have(p) ? (JSON.parse(readFileSync(f.book, "utf8")) as AnnualBookLike) : null;
+    const slots = have(p) ? (JSON.parse(readFileSync(f.slots, "utf8")) as AnnualSlots) : null;
+    const drawn = have(p) ? (JSON.parse(readFileSync(f.tarot, "utf8")) as TarotDraw) : null;
+    const v = book && slots && drawn && isTarotDraw(drawn) ? buildAnnualView(book, slots, drawn) : null;
+    const html = v ? renderToStaticMarkup(createElement(AnnualV2, { v })) : "";
+    const chapterHtml = (n: number) => { const a = html.indexOf(`id="ch${n}"`), b = html.indexOf(`id="ch${n + 1}"`); return html.slice(a, b < 0 ? undefined : b); };
+    const x = have(p) ? mat3Problems(p) : null;
+
+    it("칸 검사(길이 · 시안 설명 말 · 예언 금지(카드 이름 뺌) · 달 카드 되풀이) 0 · 사실 대조 0 · 4층 0 · 책 안 규칙 0", () => {
+      expect(x!.slot).toEqual([]);
+      expect(x!.claims).toEqual([]);
+      expect(x!.layer4).toEqual([]);
+      expect(x!.rules).toEqual([]);
+    });
+    it("분량 4,000~6,500자(고정 글 · 굵게 표시 빼고) · 해요체", () => {
+      expect(x!.chars).toBeGreaterThan(4000);
+      expect(x!.chars).toBeLessThan(6500);
+      expect(x!.texts.filter(t => /니다[.\s]?$/.test(t.text.trim()))).toEqual([]);
+    });
+    it("리듬: 모든 장에서 그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 결론", () => {
+      const chapters = Array.from({ length: 11 }, (_, n) => ({ n, blocks: [...chapterHtml(n).matchAll(/data-block="(\w+)"/g)].map(m => m[1] as BlockKind) }));
+      expect(chapters.every(c => c.blocks.length > 0)).toBe(true);
+      expect(checkRhythm(chapters)).toEqual([]);
+    });
+    it("6장: 3D 고리는 성향 수 그대로, 성향마다 결론 줄 안에 작은 고리 하나", () => {
+      expect(html.match(/data-gl="s3-ring"/g)?.length).toBe(v!.traits.length);
+      expect([...chapterHtml(6).matchAll(/data-block="lead"[^>]*>(?:<svg[^>]*data-mini-ring="(\d+)")?/g)].map(m => Number(m[1]))).toEqual(v!.traits.map(t => t.me));
+      expect(html.match(/data-mini-ring=/g)?.length).toBe(v!.traits.length);
+    });
+    it("「이 책 읽는 법」: 설명한 것 ⊆ 화면(읽는 법 장 밖)에 나온 것 · 확신도 범례 없음", () => {
+      const outside = html.replace(chapterHtml(2), "");
+      expect(notShown(READING_GUIDES.annual, outside)).toEqual([]);
+      expect(html).not.toMatch(/확신도|●●●● 높음/);
+    });
+    it("운명 카드는 저장된 뽑기 그대로 · 칸 글의 카드 이름 · 방향과 같다", () => {
+      expect(slots!.fate.lead).toContain(`${v!.tarot.card.roman} ${v!.tarot.card.ko}`);
+      expect(slots!.fate.lead).toContain(v!.tarot.reversed ? "역방향" : "정방향");
+    });
+  });
+}
+
+describe.skipIf(!have("P1") || !have("P2"))("두 책 사이(SELECT §6, 로컬 .cache)", () => {
+  it("같은 문장 0(고정 글 빼고)", () => {
+    expect(crossBook(mat3Problems("P1").texts, mat3Problems("P2").texts).same).toEqual([]);
+  });
+});
