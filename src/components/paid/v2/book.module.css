@@ -294,6 +294,7 @@
 .worry { display: grid; gap: 12px; padding: 24px 18px; border-radius: 28px; border: 1px solid var(--line); }
 .worryKicker { font-size: var(--t-13); font-weight: 700; color: var(--gold); }
 .worry blockquote { margin: 0; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); font-size: var(--t-15); }
+.worry blockquote[data-customer] { overflow-wrap: anywhere; }
 .worry p { font-size: var(--t-15); line-height: var(--lh-body); color: var(--mist); }
 .worry strong { color: var(--pearl); }
 
@@ -372,6 +373,10 @@
 .planItem:first-child { padding-top: 0; border-top: 0; }
 .planCheck { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--gold); }
 .planLabel { font-weight: 800; color: var(--gold); }
+/* MAT-3.1 9장: 좋은 달이 든 분기에 나의 한 줄 다시 부르기(고객 글은 q 안에 글자 그대로). */
+.planRecall { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 8px; padding: 8px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent); font-size: var(--t-13); color: var(--mist); }
+.planRecall b { font-weight: 700; color: var(--gold); }
+.planRecall q { quotes: "「" "」"; overflow-wrap: anywhere; }
 .fateMeta { font-size: var(--t-13); font-weight: 700; letter-spacing: .04em; color: var(--violet); }
 .rules { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 6px 10px; font-size: var(--t-13); line-height: 1.5; }
 .rules2 { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; margin-top: 12px; font-size: var(--t-13); line-height: 1.5; }

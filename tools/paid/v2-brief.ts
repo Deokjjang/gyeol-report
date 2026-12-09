@@ -17,12 +17,6 @@ export const MAT31_BOOKS = {
   P1: { book: ".cache/paid/reader/r13-annual-P1-2027.json", tarot: ".cache/paid/v2/r13-annual-P1-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P1-2027-input.json", slots: ".cache/paid/v2/mat31-annual-P1-2027-slots.json" },
   P2: { book: ".cache/paid/reader/c3-annual-P2-2027.json", tarot: ".cache/paid/v2/mat3-annual-P2-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P2-2027-input.json", slots: ".cache/paid/v2/mat31-annual-P2-2027-slots.json" },
 } as const;
-/** MAT-3 시안(칸 v1 · 고민 칸 예시) — 비교용 기록. */
-export const MAT3_BOOKS = {
-  P1: { book: ".cache/paid/reader/r13-annual-P1-2027.json", tarot: ".cache/paid/v2/r13-annual-P1-2027-tarot.json", slots: ".cache/paid/v2/mat3-annual-P1-2027-slots.json" },
-  P2: { book: ".cache/paid/reader/c3-annual-P2-2027.json", tarot: ".cache/paid/v2/mat3-annual-P2-2027-tarot.json", slots: ".cache/paid/v2/mat3-annual-P2-2027-slots.json" },
-} as const;
-
 /** 입력 json → 검증된 입력(오류면 멈춘다 — 상황 모름이면 브리프를 만들지 않음). 오류 글에는 한 줄을 넣지 않는다. */
 export function readAnnualInput(path: string): AnnualOrderInput {
   const r = parseAnnualInput(JSON.parse(readFileSync(path, "utf8")));

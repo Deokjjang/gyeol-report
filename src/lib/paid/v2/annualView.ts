@@ -3,6 +3,8 @@
  * 운 · 세기 · 히트맵 · 좋은 달은 fortune.ts가 엔진 값으로 계산하고(MAT-2a.1: 영역 세기는 영역 기준선 · 좋은 달 · 쉬어 갈 달은 비기면 목록), 원국 · 측정 · MBTI · 계산 기준 줄은 책의 결과지(draft.sheet, 코드 표)에서 읽는다.
  * 책의 달 표(draft.facts, timeline.ts 코드 표)는 엔진 관계 값(unit.engine.relations)과 맞는지 대조만 한다(factsCheck — 시험이 0건을 본다).
  * 운명 카드는 저장된 뽑기(TarotDraw)만 읽는다(MAT-2a — 책 id 해시 씨앗은 뺐다).
+ * MAT-3.1(SELECT-02 §2.2): 나의 한 줄(검증된 입력 — annualInput)을 받아 7장 그림(한 줄 영역의 세기 · 좋은 달 · 쉬어 갈 달 · 닿는 운) · 8장 카드 칸 · 9장 다시 부를 분기를 만든다.
+ *  고객의 한 줄 글자는 그대로 넘긴다(화면이 React 글자로 찍는다 — HTML로 해석하지 않음). 위기 한 줄이면 7장은 고정 안내 글(lineText), 8 · 9장은 한 줄과 잇지 않는다.
  */
 import { computeFortune, fortuneInputOf, rulesTable, areaLevelOf, LUCK_OF, AREAS, TEN_GOD_KO, TEN_GOD_LUCK, charKo, type Fortune, type FortuneUnit, type UnitLuck, type NatalPillars, type AreaId, type Level } from "./fortune";
 import { FACET_IDS, FACET_TEXT, type FacetId } from "../measure/snapshot";
@@ -16,6 +18,8 @@ import type { EarthlyBranch, HeavenlyStem, Pillar, TenGod } from "../../saju/typ
 import { hash32 } from "../../mirror/hash";
 import { shownTarot, type TarotDraw, type TarotShown } from "./tarot";
 import type { AnnualSlots } from "./annualSlots";
+import type { AnnualLine } from "./annualInput";
+import { CRISIS_GUIDE, DECISION_NOTE } from "./lineText";
 import type { Element } from "./tokens";
 
 /** 저장된 세운 책에서 읽는 것만. */
@@ -128,14 +132,35 @@ export type AnnualView = {
   readonly rules: ReturnType<typeof rulesTable>;
   readonly made: { readonly mbti: string | null; readonly friends: string | null; readonly chartLine: string | null; readonly facets: number };
   readonly factsProblems: readonly string[];
+  /** 7 · 8 · 9장 나의 한 줄(입력이 없으면 null — 그때 7장은 비운다). */
+  readonly line: LineView | null;
+};
+export type LineView = {
+  readonly kind: AnnualLine["kind"];
+  /** 고객의 한 줄(가린 뒤) — 화면은 자기 칸에 글자 그대로 찍는다. 생성 글에는 넣지 않는다. */
+  readonly text: string;
+  readonly area: AnnualView["areas"][number];
+  readonly rest: readonly MonthView[];
+  readonly crisis: boolean;
+  /** 위기 한 줄의 고정 안내 글(위기가 아니면 null). */
+  readonly guide: readonly string[] | null;
+  /** 의료 · 법률 · 투자 결정 한 줄의 고정 꼬리(아니면 null). */
+  readonly note: string | null;
+  /** 9장에서 한 줄을 다시 부르는 분기(quarters 차례) — 그 영역 좋은 달이 처음 드는 분기. 위기 · 좋은 달 없음이면 null. */
+  readonly recall: number | null;
 };
 
 /** 9장 분기 자르기(달 13개: 3 · 3 · 3 · 4) — 화면과 브리프(나의 한 줄 다시 부르기)가 같은 자르기를 쓴다. */
 export const quarterCuts = (n: number): readonly (readonly [number, number])[] => [[0, 3], [3, 6], [6, 9], [9, n]];
+/** 한 줄을 다시 부를 분기: 그 영역 좋은 달이 처음 드는 분기(달 차례). 브리프 recallOf와 같은 규칙(시험이 둘을 맞춰 본다). */
+export const recallQuarterOf = (monthKeys: readonly string[], bestKeys: readonly string[]): number | null => {
+  const i = quarterCuts(monthKeys.length).findIndex(([a, b]) => monthKeys.slice(a, b).some(k => bestKeys.includes(k)));
+  return i < 0 ? null : i;
+};
 const POS_LABEL: Readonly<Record<ChartPosition, string>> = { hour: "시주", day: "일주 · 나", month: "월주", year: "연주" };
 const kstDate = (iso: string) => `${iso.slice(0, 4)}.${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
 
-export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot: TarotDraw): AnnualView {
+export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot: TarotDraw, line: AnnualLine | null = null): AnnualView {
   const sheet = book.draft.sheet, natal = natalOf(sheet), spec = book.evidencePacket.fixture?.spec ?? "";
   const year = Number(/:(\d{4})$/.exec(spec)?.[1] ?? /(\d{4})/.exec(book.draft.title)?.[1]);
   const fortune = computeFortune(fortuneInputOf(natal, year)), y = fortune.yearUnit, dm = natal.day.stem;
@@ -163,6 +188,16 @@ export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot:
   });
 
   const rows = measureOf(sheet);
+  const areas = fortune.areas.map(a => {
+    const inArea = (u: FortuneUnit) => u.signals.filter(s => (s.areas[a.id] ?? 0) > 0).map(s => s.text);
+    return { ...a, bests: a.bestMonths.map(k => { const month = byKey.get(k)!; return { month, lines: inArea(month) }; }), lines: inArea(y) };
+  });
+  const lineArea = line ? areas.find(a => a.id === line.area)! : null;
+  const lineView: LineView | null = line && lineArea ? {
+    kind: line.kind, text: line.text, area: lineArea, rest: fortune.rest.map(k => byKey.get(k)!), crisis: line.crisis,
+    guide: line.crisis ? CRISIS_GUIDE : null, note: !line.crisis && line.decision ? DECISION_NOTE[line.decision] : null,
+    recall: line.crisis ? null : recallQuarterOf(months.map(m => m.key), lineArea.bestMonths),
+  } : null;
   return {
     id: book.id, seed: hash32(book.id), callName: book.draft.callName, title: book.draft.title,
     asOf: book.evidencePacket.fixture?.asOf ?? (book.createdAtIso ?? "").slice(0, 10), year, slots, fortune,
@@ -172,13 +207,11 @@ export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot:
     top3: fortune.lucks.slice(0, 3), otherLucks: fortune.lucks.slice(3),
     best: fortune.best.map(k => byKey.get(k)!), rest: fortune.rest.map(k => byKey.get(k)!), months,
     heat: { cols: AREAS.map(a => ({ id: a.id, name: a.name })), rows: months.map(m => ({ key: m.key, label: m.label, cells: AREAS.map(a => ({ n: m.areas[a.id], level: areaLevelOf(a.id, m.areas[a.id]) })), best: m.isBest, rest: m.isRest })) },
-    areas: fortune.areas.map(a => {
-      const inArea = (u: FortuneUnit) => u.signals.filter(s => (s.areas[a.id] ?? 0) > 0).map(s => s.text);
-      return { ...a, bests: a.bestMonths.map(k => { const month = byKey.get(k)!; return { month, lines: inArea(month) }; }), lines: inArea(y) };
-    }),
+    areas,
     traits: traitsOf(rows, y.stemGod, y.branchGod),
     tarot: shownTarot(tarot), quarters, rules: rulesTable(),
     made: { mbti: summaryCell(sheet, "MBTI"), friends: summaryCell(sheet, "남이 본 나"), chartLine: sheet.find(l => l.startsWith("> 계산 기준: "))?.slice(2) ?? null, facets: rows.length },
     factsProblems: factsCheck(book.draft.facts, fortune),
+    line: lineView,
   };
 }

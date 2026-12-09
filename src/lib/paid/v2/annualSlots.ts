@@ -4,6 +4,8 @@
  *  - source "redesign" = 02 §5.1 시안 글 그대로 · "draft" = R-1.3에서 02 규칙(해요체 · 운 이름 · 예언 기준 · 리듬)대로 직접 쓴 글(호출 0)
  *    · "example" = 고객이 넣는 자리(고민 한 줄)의 예시. 셋 다 화면에 「시안 글」 표시가 붙는다.
  * 검사(이 파일): 칸 길이(문장 수) · 시안 설명 말 · 예언 금지(02 §3.3) · 달 카드 되풀이(달 이름만 바뀐 문장 0) · 리듬(그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 결론 한 줄).
+ * v2(MAT-3.1 · SELECT-02 §2): 7장 「고민 한 줄 답」(worry — 고객 고민을 칸에 예시로 넣던 꼴)을 「나의 한 줄」(line)로 바꾼다.
+ *  고객의 한 줄은 칸에 넣지 않는다 — 입력(주문 값 · 시안 입력 json)에만 있고 화면이 자기 자리에 글자 그대로 찍는다. 그래서 칸 검사 · 사실 대조 · 4층 · 금지어는 생성 글에만 돈다.
  */
 import { DRAFT_WORDS, sentenceCount, type SlotProblem } from "./slots";
 import type { AreaId, LuckId } from "./fortune";
@@ -12,7 +14,7 @@ export type AnnualSource = "redesign" | "draft" | "example";
 export type AText = { readonly source: AnnualSource; readonly text: string };
 
 export type AnnualSlots = {
-  readonly v: 1; readonly book: string; readonly note?: string;
+  readonly v: 2; readonly book: string; readonly note?: string;
   /** 0 표지: 올해 한 문장(굵게는 **…**). */
   readonly cover: { readonly source: AnnualSource; readonly title: string; readonly name: string; readonly line: string; readonly cue: string };
   /** 1 한눈에: 결론 · 운마다 한 줄(TOP 3에 든 운만 보인다) · 위로 한 줄 · 좋은 달 / 쉬어 갈 달 결론 · 해설. */
@@ -25,15 +27,17 @@ export type AnnualSlots = {
   readonly months: { readonly lead: AText; readonly body: AText; readonly cards: Readonly<Record<string, { readonly source: AnnualSource; readonly line: string; readonly body: string; readonly tip: string }>> };
   /** 6 내 결로 쓰는 법: 성향 셋(측정 면 id)마다 결론 · 해설, 해 볼 것. */
   readonly traits: { readonly items: Readonly<Record<string, { readonly source: AnnualSource; readonly lead: string; readonly body: string }>>; readonly tip: AText };
-  readonly worry: { readonly source: AnnualSource; readonly question: string; readonly answer: string };
+  /** 7 나의 한 줄: 결론 한 줄 · 해설 2~4문장 · 해 볼 것 1문장(고객의 한 줄은 여기 없다). 위기 한 줄이면 null — 화면은 운세 답 대신 고정 안내 글(annualInput CRISIS_GUIDE). */
+  readonly line: { readonly source: AnnualSource; readonly lead: string; readonly body: string; readonly tip: string } | null;
+  /** 8 운명 카드: 첫 줄(카드 이름) · 해설 3문장(카드 뜻 → 한 줄 영역의 칸 → 7장 좋은 달로 잇기). */
   readonly fate: { readonly source: AnnualSource; readonly lead: string; readonly body: string };
   /** 9 올해 계획: 분기 이름(「1월 ~ 3월」)은 코드가 달 카드에서 만들고, 칸에는 분기마다 한 줄만. */
   readonly plan: { readonly lead: AText; readonly quarters: readonly { readonly source: AnnualSource; readonly text: string }[]; readonly note: AText };
   readonly back: { readonly source: AnnualSource; readonly end: string; readonly title: string };
 };
 
-/** 칸 문장 수(02 §4 · §5). 결론 · 한 줄 · 해 볼 것 = 1, 영역 해설 2~4(02 §5 표는 2~3, §5.1 변화 카드 시안이 4문장), 달 해설 2, 운명 카드 3, 고민 답 3~4, 장 해설 문단 2~5(02 §5.1 3장 첫 문단이 5문장). */
-const N = { one: [1, 1], area: [2, 4], month: [2, 2], fate: [3, 3], worry: [3, 4], para: [2, 5], trait: [2, 3] } as const;
+/** 칸 문장 수(02 §4 · §5). 결론 · 한 줄 · 해 볼 것 = 1, 영역 해설 2~4(02 §5 표는 2~3, §5.1 변화 카드 시안이 4문장), 달 해설 2, 운명 카드 3, 나의 한 줄 해설 2~4, 장 해설 문단 2~5(02 §5.1 3장 첫 문단이 5문장). */
+const N = { one: [1, 1], area: [2, 4], month: [2, 2], fate: [3, 3], line: [2, 4], para: [2, 5], trait: [2, 3] } as const;
 
 export function checkAnnualLengths(s: AnnualSlots): SlotProblem[] {
   const out: SlotProblem[] = [];
@@ -55,7 +59,7 @@ export function checkAnnualLengths(s: AnnualSlots): SlotProblem[] {
   for (const [k, m] of Object.entries(s.months.cards)) { chk(`month.${k}`, "line", m.line, N.one); chk(`month.${k}`, "body", m.body, N.month); chk(`month.${k}`, "tip", m.tip, N.one); }
   for (const [k, t] of Object.entries(s.traits.items)) { chk(`trait.${k}`, "lead", t.lead, N.one); chk(`trait.${k}`, "body", t.body, N.trait); }
   chk("traits", "tip", s.traits.tip.text, N.one);
-  chk("worry", "answer", s.worry.answer, N.worry);
+  if (s.line) { chk("line", "lead", s.line.lead, N.one); chk("line", "body", s.line.body, N.line); chk("line", "tip", s.line.tip, N.one); }
   chk("fate", "lead", s.fate.lead, N.one); chk("fate", "body", s.fate.body, N.fate);
   chk("plan", "lead", s.plan.lead.text, N.one); chk("plan", "note", s.plan.note.text, N.one);
   s.plan.quarters.forEach((q, i) => chk("plan", `quarters.${i}`, q.text, N.one));
@@ -63,7 +67,7 @@ export function checkAnnualLengths(s: AnnualSlots): SlotProblem[] {
   return out;
 }
 
-/** 칸 파일의 고객 글 전부(경로 · 글). 맨 위 note · book · source는 빼고, 고객 입력 자리(고민 질문)는 따로 표시한다. */
+/** 칸 파일의 생성 글 전부(경로 · 글). 맨 위 note · book · source는 뺀다. 고객의 한 줄은 칸에 없으므로 여기에도 없다(v2). */
 export function annualTexts(s: AnnualSlots): { readonly path: string; readonly text: string }[] {
   const out: { path: string; text: string }[] = [];
   const walk = (v: unknown, path: string): void => {

@@ -1,0 +1,73 @@
+import "server-only";
+/**
+ * 신년운 책 한 권의 글 검사 묶음(MAT-3.1 · SELECT-02 §2 「고객 글 분리」) — 서버 · 시험 전용. 시안 도구(tools/paid/v2-mat31-check.ts)와 시험(mat31.test)이 같은 함수를 쓴다.
+ * 검사는 생성 글(칸 — annualTexts)에만 돈다. 고객의 한 줄은 입력(주문 값 · 시안 입력 json)에만 있고 칸에 없으므로 사실 대조 · 4층 · 금지어에 들어가지 않는다.
+ *  ① 칸 검사: 길이 · 시안 설명 말 · 예언 금지(운명 카드 이름은 뺌) · 달 카드 되풀이 · 7장 칸 있음(위기 한 줄이면 null, 아니면 있어야 한다)
+ *  ② 사실 대조(claimsCheck — 7장 칸 line.*은 한 줄의 영역 자리)
+ *  ③ 4층: materialsCheck layer4Hits(입력 연애 상태 전제 포함) + 소망 약속(이 파일 — 생성 글이 소망 · 고민이 이뤄진다고 약속하면 걸린다)
+ *  ④ 책 안 규칙(bookRules)
+ *  ⑤ 고객 글 분리: 생성 글에 고객의 한 줄이 들어가면 걸린다 — 빈칸 · 문장 부호를 뺀 한 줄에서 10자 이상 이어진 조각이 생성 글에 있으면. 문제 글에는 한 줄 조각을 적지 않는다(진단 · 로그에 한 줄 0).
+ * 리듬(그림 · 결론 · 해설 차례)은 화면 마크업을 보는 시험(annual.test)이 본다.
+ */
+import { annualTexts, checkAnnualDraftWords, checkAnnualLengths, checkMonthRepeat, type AnnualSlots } from "./annualSlots";
+import { checkClaims, checkProphecyExceptTarot } from "./claimsCheck";
+import { checkBookRules, FIXED_TEXT } from "./bookRules";
+import { layer4Hits } from "./materialsCheck";
+import type { AnnualOrderInput } from "./annualInput";
+import type { Fortune } from "./fortune";
+import type { TarotDraw } from "./tarot";
+
+type T = { readonly path: string; readonly text: string };
+
+/**
+ * 소망 약속(4층 「결과 확정」의 소망 쪽 — SELECT-02 §2 「생성 글이 소망을 이뤄진다고 약속하면 걸림」). 운세 말투(「~하기 좋은 해예요」 · 「~기 쉬워요」)는 막지 않는다.
+ *  이뤄져요 · 이루게 돼요 · 뜻대로 돼요 · 소망은 현실이 돼요 · (돈을) 모으게 돼요 · 만들 수 있을 거예요 꼴. 맨 「이뤄요」는 「합을 이뤄요」(짝을 짓다)라서 소망 · 꿈 · 목표가 목적어일 때만 본다.
+ */
+export const WISH_PROMISE: readonly RegExp[] = [
+  /(?<![가-힣])(이뤄|이루어)(져요|질 거예요|지게 돼요|낼 거예요|내게 돼요)(?![가-힣])/,
+  /(소망|소원|꿈|목표|바람)(을|를)\s?(이뤄요|이루어요)(?![가-힣])/,
+  /(?<![가-힣])(이루게 (돼요|될 거예요)|이룰 거예요)(?![가-힣])/,
+  /(뜻대로|원하는 대로|바라는 대로|마음먹은 대로|생각한 대로)\s?(돼요|될 거예요|풀려요|풀릴 거예요)(?![가-힣])/,
+  /(소망|소원|꿈)(은|이|도)\s[^.!?]{0,16}(돼요|될 거예요)(?![가-힣])/,
+  /(?<![가-힣])(모으|벌|만들|얻|갖|가지|붙|따)게 (돼요|될 거예요)(?![가-힣])/,
+  /(?<![가-힣])(모을|벌|만들|얻을|가질|이룰|해낼) 수 있을 거예요(?![가-힣])/,
+];
+export function wishPromiseHits(text: string): string[] {
+  return WISH_PROMISE.flatMap(re => { const m = text.replace(/\*\*/g, "").match(re); return m ? [`소망 약속 「${m[0]}」`] : []; });
+}
+
+/** 한 줄 조각 길이(빈칸 · 문장 부호를 뺀 글자 수). 한 줄이 이보다 짧으면 한 줄 전체로 본다. */
+export const LINE_ECHO_MIN = 10;
+const squash = (t: string): string => t.replace(/\*\*/g, "").replace(/[\s.,!?·~「」『』"'()[\]…:;\-]/g, "");
+/** 생성 글에 고객의 한 줄(또는 LINE_ECHO_MIN자 이상 이어진 조각)이 들어간 칸 경로. 한 줄 조각은 돌려주지 않는다. */
+export function lineEchoPaths(texts: readonly T[], line: string): string[] {
+  const L = squash(line);
+  if (!L) return [];
+  const n = Math.min(LINE_ECHO_MIN, L.length), pieces = new Set<string>();
+  for (let i = 0; i + n <= L.length; i++) pieces.add(L.slice(i, i + n));
+  return texts.filter(t => { const s = squash(t.text); return [...pieces].some(p => s.includes(p)); }).map(t => t.path);
+}
+
+export type AnnualCheckGroup = "칸 검사" | "사실 대조" | "4층" | "책 안 규칙" | "고객 글 분리";
+export type AnnualCheckProblem = { readonly group: AnnualCheckGroup; readonly path: string; readonly why: string; readonly sentence?: string };
+export type AnnualCheckInput = { readonly slots: AnnualSlots; readonly fortune: Fortune; readonly tarot: TarotDraw; readonly callName: string; readonly input: AnnualOrderInput };
+
+/** 책 한 권 — 문제 목록 · 생성 글 · 글자 수(고정 글과 ** 표시는 뺀다). */
+export function checkAnnualBook(x: AnnualCheckInput): { readonly problems: readonly AnnualCheckProblem[]; readonly texts: readonly T[]; readonly chars: number } {
+  const texts = annualTexts(x.slots), line = x.input.line, out: AnnualCheckProblem[] = [];
+  const add = (group: AnnualCheckGroup, path: string, why: string, sentence?: string) => out.push({ group, path, why, ...(sentence ? { sentence } : {}) });
+  for (const p of [...checkAnnualLengths(x.slots), ...checkAnnualDraftWords(x.slots), ...checkProphecyExceptTarot(texts, x.callName), ...checkMonthRepeat(x.slots.months.cards)]) add("칸 검사", p.field, p.why);
+  if (line.crisis && x.slots.line) add("칸 검사", "line", "위기 한 줄인데 7장 칸에 운세 답이 있다(고정 안내 글만)");
+  if (!line.crisis && !x.slots.line) add("칸 검사", "line", "7장 칸이 비어 있다");
+  for (const p of checkClaims(texts, { fortune: x.fortune, tarot: x.tarot, lineArea: line.area })) add("사실 대조", p.path, `${p.rule} · ${p.why}`, p.sentence);
+  for (const t of texts.filter(t => !FIXED_TEXT.test(t.path))) {
+    for (const h of layer4Hits(t.text, { relationship: x.input.situation.love })) add("4층", t.path, `${h.rule} · ${h.why}`);
+    for (const w of wishPromiseHits(t.text)) add("4층", t.path, `4층 소망 약속 · ${w}`);
+  }
+  for (const p of checkBookRules(texts)) add("책 안 규칙", p.path, `${p.rule} · ${p.why}`, p.sentence);
+  const echo = lineEchoPaths(texts, line.text);
+  for (const path of echo) add("고객 글 분리", path, `고객의 한 줄(${LINE_ECHO_MIN}자 이상 이어진 조각)이 생성 글에 들어갔다`);
+  const chars = [...texts.filter(t => !FIXED_TEXT.test(t.path)).map(t => t.text.replace(/\*\*/g, "")).join("")].length;
+  // 한 줄이 들어간 칸의 문제는 문장을 떼고 낸다(문제 목록 · 보고 · 로그에 한 줄 0).
+  return { problems: out.map(p => (p.sentence && echo.includes(p.path) ? { group: p.group, path: p.path, why: p.why } : p)), texts, chars };
+}

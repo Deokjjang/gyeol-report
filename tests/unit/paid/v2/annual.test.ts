@@ -9,6 +9,7 @@ import { TAROT, TAROT_DRAW_VERSION, isTarotDraw, shownTarot, type TarotDraw } fr
 import { annualDraftList, annualTexts, checkAnnualSlots, checkMonthRepeat, checkProphecy, checkRhythm, maskMonth, type AnnualSlots, type BlockKind } from "../../../../src/lib/paid/v2/annualSlots";
 import { DRAFT_WORDS } from "../../../../src/lib/paid/v2/slots";
 import { READING_GUIDE } from "../../../../src/lib/paid/v2/guide";
+import { parseAnnualInput } from "../../../../src/lib/paid/v2/annualInput";
 
 const t = (text: string) => [{ path: "x", text }];
 
@@ -99,13 +100,15 @@ describe("6장 성향 셋 · 「이 책 읽는 법」 고정 글", () => {
   });
 });
 
-const BOOK = ".cache/paid/reader/r13-annual-P1-2027.json", SLOTS = ".cache/paid/v2/r13-annual-P1-2027-slots.json";
-describe.skipIf(!existsSync(BOOK) || !existsSync(SLOTS))("그린 신년운(유나 2027, 로컬 .cache)", () => {
+/** MAT-3.1부터 칸 v2(7장 나의 한 줄) 시안 칸 · 입력을 그린다. */
+const BOOK = ".cache/paid/reader/r13-annual-P1-2027.json", SLOTS = ".cache/paid/v2/mat31-annual-P1-2027-slots.json", INPUT = ".cache/paid/v2/mat31-annual-P1-2027-input.json";
+describe.skipIf(![BOOK, SLOTS, INPUT].every(f => existsSync(f)))("그린 신년운(유나 2027, 로컬 .cache)", () => {
   const book = existsSync(BOOK) ? (JSON.parse(readFileSync(BOOK, "utf8")) as AnnualBookLike) : null;
   const slots = existsSync(SLOTS) ? (JSON.parse(readFileSync(SLOTS, "utf8")) as AnnualSlots) : null;
+  const input = existsSync(INPUT) ? parseAnnualInput(JSON.parse(readFileSync(INPUT, "utf8"))) : null;
   /** 시험은 고정 뽑기를 넣는다(개발 화면은 .cache의 저장된 뽑기 — 아래 시험이 꼴만 본다). */
   const DRAW: TarotDraw = { version: TAROT_DRAW_VERSION, n: 4, reversed: false, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" };
-  const v = book && slots ? buildAnnualView(book, slots, DRAW) : null;
+  const v = book && slots && input?.ok ? buildAnnualView(book, slots, DRAW, input.input.line) : null;
   const html = v ? renderToStaticMarkup(createElement(AnnualV2, { v })) : "";
   /** 장 n의 HTML 조각: id="chN"부터 다음 장 앞까지. */
   const chapterHtml = (n: number) => { const a = html.indexOf(`id="ch${n}"`), b = html.indexOf(`id="ch${n + 1}"`); return html.slice(a, b < 0 ? undefined : b); };
@@ -144,10 +147,9 @@ describe.skipIf(!existsSync(BOOK) || !existsSync(SLOTS))("그린 신년운(유�
       const cards = [...html.matchAll(new RegExp(`<article[^>]*data-${k}="[^"]+"[\\s\\S]*?</article>`, "g"))].map(x => x[0]);
       expect(cards.every(c => c.includes(">시안 글<")), k).toBe(true);
     }
-    for (const n of [0, 1, 2, 3, 4, 5, 6, 8, 9]) expect(chapterHtml(n).includes(">시안 글<"), `ch${n}`).toBe(true);
-    // 7장 고민은 고객이 넣는 자리의 예시 — 폰에서도 보이게 표시 글자에 적는다(title만으로는 안 보인다).
-    expect(chapterHtml(7).includes(">시안 글 · 예시 고민<"), "ch7").toBe(true);
-    expect(count(/예시 고민</g)).toBe(1);
+    for (const n of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) expect(chapterHtml(n).includes(">시안 글<"), `ch${n}`).toBe(true);
+    // MAT-3.1: 7장 한 줄은 주문서 입력(시안 입력 파일)이라 「예시 고민」 표시는 없다 — 생성 글(line.*)만 「시안 글」.
+    expect(count(/예시 고민</g)).toBe(0);
     expect(annualDraftList(slots!).length).toBeGreaterThan(30);
   });
   it("만든 방법은 니다체 · 기준일(발행일) · 규칙표(운 이름 15)", () => {

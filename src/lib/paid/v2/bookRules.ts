@@ -3,13 +3,13 @@ import "server-only";
  * 책 안 글 되풀이 규칙(MAT-3 · SELECT-01 §4) · 두 책 사이 같은 문장(§6) — 서버 · 시험 전용. 글 칸(annualTexts 차례 = 책 차례)을 문장으로 나눠 본다.
  *  - 첫 두 어절: 책 안에서 같은 첫 두 어절은 2번까지.
  *  - 끝 어절: 같은 끝 어절이 연달아 3번 나오면 안 된다.
- *  - 두 책 같은 문장: 고정 글(표지 제목 · 이름 · 안내 · 뒷장 · 고객이 넣는 고민)을 빼고 0. 비슷한 문장(바이그램 다이스 0.6 이상)은 목록으로만 낸다.
+ *  - 두 책 같은 문장: 고정 글(표지 제목 · 이름 · 안내 · 뒷장)을 빼고 0. 고객의 한 줄은 칸에 없다(MAT-3.1 · 칸 v2). 비슷한 문장(바이그램 다이스 0.6 이상)은 목록으로만 낸다.
  * 「조용」 낱말 · 같은 단위 · 쓰는 법 한 절 하나는 claimsCheck(낱말) · annualBrief(briefProblems)가 본다. 달 카드 13장 사이 되풀이는 annualSlots checkMonthRepeat.
  */
 import { bigrams, dice } from "./materialsCheck";
 
-/** 고정 글 · 고객 입력 자리(두 책이 같아도 되는 칸). */
-export const FIXED_TEXT = /^(cover\.(title|name|cue)|back\.(end|title)|worry\.question)$/;
+/** 고정 글(두 책이 같아도 되는 칸). */
+export const FIXED_TEXT = /^(cover\.(title|name|cue)|back\.(end|title))$/;
 export const SIMILAR_CROSS_BOOK = 0.6;
 export type BookRuleProblem = { readonly rule: "첫 두 어절" | "끝 어절 셋" | "두 책 같은 문장"; readonly path: string; readonly sentence: string; readonly why: string };
 type T = { readonly path: string; readonly text: string };

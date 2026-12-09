@@ -11,13 +11,14 @@ import "server-only";
 import { JOB_STATUSES, RELATIONSHIP_STATUSES } from "../../report-generation/reportInputTypes";
 import { AREAS, type AreaId } from "./fortune";
 import { situationFromInput, type BriefJob, type BriefLove } from "./annualBrief";
+import type { Decision } from "./lineText";
 
 export const ANNUAL_INPUT_VERSION = "annual-input-1" as const;
 export const LINE_KINDS = ["고민", "소망"] as const;
 export type LineKind = (typeof LINE_KINDS)[number];
 export const LINE_MIN = 5, LINE_MAX = 60;
 export type Masked = "전화" | "주소" | "주민번호";
-export type Decision = "의료" | "법률" | "투자";
+export type { Decision } from "./lineText";
 
 /** 거른 한 줄(책에 찍는 글은 text — 가린 뒤). */
 export type AnnualLine = {
@@ -101,18 +102,8 @@ export function maskLine(text: string): { readonly text: string; readonly masked
   return { text: out, masked: [...masked] };
 }
 
-/** 위기 한 줄의 고정 안내 글(운세 답 대신). 안내 번호는 넣지 않는다 — R-3에서 공식 출처로 확인해 넣는다(MAT-3.1 issues). */
-export const CRISIS_GUIDE = [
-  "이 한 줄에는 운세로 답하지 않을게요.",
-  "지금 마음이 많이 무겁다면 혼자 견디지 말고, 믿을 수 있는 사람이나 전문 상담 기관에 지금 마음을 그대로 이야기해 주세요.",
-  "도움을 청하는 일은 약한 게 아니라 나를 지키는 일이에요.",
-] as const;
-/** 의료 · 법률 · 투자 결정 한 줄의 고정 꼬리(7장 아래). */
-export const DECISION_NOTE: Readonly<Record<Decision, string>> = {
-  의료: "이 답은 올해 흐름과 시기만 말해요. 몸에 관한 결정은 의료 전문가와 함께 정해 주세요.",
-  법률: "이 답은 올해 흐름과 시기만 말해요. 법에 관한 결정은 법률 전문가와 함께 정해 주세요.",
-  투자: "이 답은 올해 흐름과 시기만 말해요. 돈을 넣고 빼는 결정은 금융 전문가와 함께 정해 주세요.",
-};
+/** 위기 한 줄의 고정 안내 글 · 결정 한 줄의 고정 꼬리 — 화면 값도 읽게 lineText.ts에 둔다(여기서는 다시 내보낸다). */
+export { CRISIS_GUIDE, DECISION_NOTE } from "./lineText";
 
 // ---------- 검증 ----------
 const isOneOf = <T extends string>(xs: readonly T[], v: unknown): v is T => typeof v === "string" && (xs as readonly string[]).includes(v);

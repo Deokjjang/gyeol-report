@@ -5,6 +5,8 @@
  * 숫자 · 점 · 표 · 히트맵 · 근거 줄은 annualView.ts(엔진 값) 계산값, 글은 slots(모두 「시안 글」 표시). 공유는 두 곳뿐(운명 카드 · 뒷장 대표 카드).
  * MAT-2a.1: 영역 세기는 영역 기준선(첫 기준선 아래 「조용」 ○○○) · 가장 좋은 달 · 쉬어 갈 달 · 영역의 좋은 달은 비기면 모두(최대 3)(MATERIALS-03 §3~§6).
  * MAT-3(SELECT §8): 「이 책 읽는 법」은 신년운 것만(확신도 · 자미두수 없음 — guide.ts READING_GUIDES.annual) · 6장 성향마다 작은 고리(결론 줄 안 — 블록 차례는 그대로).
+ * MAT-3.1(SELECT-02 §2): 차례 6 → 7 나의 한 줄 → 8 운명 카드(그 영역 쪽으로 읽기) → 9 계획(좋은 달이 든 분기에 한 줄 다시 부르기). 고객의 한 줄은 v.line.text로만 찍는다.
+ *   「만든 방법」은 신년운 재료만(MBTI 문구 없음 — MAT-3 #12).
  */
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import m from "../../mirror/mirror.module.css";
@@ -52,7 +54,7 @@ const Why = ({ lines, extra }: { lines: readonly string[]; extra?: ReactNode }) 
   </details>
 );
 
-const CHAPTERS = ["표지", "한눈에", "읽는 법", "큰 흐름", "영역별 운", "열두 달", "내 결로", "고민 답", "운명 카드", "올해 계획", "만든 방법"] as const;
+const CHAPTERS = ["표지", "한눈에", "읽는 법", "큰 흐름", "영역별 운", "열두 달", "내 결로", "나의 한 줄", "운명 카드", "올해 계획", "만든 방법"] as const;
 const TOUCH_SHORT = { hap: "합", chung: "충", hyeong: "형" } as const;
 const AREA_SHORT: Readonly<Record<string, string>> = { work: "일", money: "돈", love: "사랑", people: "사람", condition: "컨디션", change: "변화" };
 
@@ -98,7 +100,9 @@ function PairTile({ k, title, ms }: { k: "best" | "rest"; title: string; ms: rea
 }
 
 export function AnnualV2({ v }: { v: AnnualView }) {
-  const S = v.slots, y = v.yearPillar, R = 38, C = 2 * Math.PI * R;
+  const S = v.slots, y = v.yearPillar, R = 38, C = 2 * Math.PI * R, L = v.line;
+  /** 8 · 9장이 한 줄에 이어지는가(위기 한 줄이면 잇지 않는다). */
+  const linked = L !== null && !L.crisis;
   const fateNumeral = `${v.tarot.card.roman} · ${v.tarot.card.en}`;
   return (
     <div className={s.book} style={ROOT_STYLE as CSSProperties} data-book={v.id} data-product="annual">
@@ -290,23 +294,41 @@ export function AnnualV2({ v }: { v: AnnualView }) {
           <Draft sources={[...Object.values(S.traits.items).map(x => x.source), S.traits.tip.source]} />
         </Chapter>
 
-        {/* 7 고민 한 줄 답 */}
-        <Chapter n={7} title="고민 한 줄 답" q="내 고민은?">
-          <section className={`${s.worry} ${s.rv}`}>
-            <span className={s.worryKicker}>고민 한 줄에 대한 답</span>
-            <blockquote data-block="quote">{S.worry.question}</blockquote>
-            <p data-block="text">{rich(S.worry.answer)}</p>
-            <Draft sources={[S.worry.source]} />
-          </section>
+        {/* 7 나의 한 줄(SELECT-02 §2.2) — 고객의 한 줄은 자기 칸(blockquote)에 글자 그대로(React 글자 — HTML로 해석하지 않음), 생성 글(S.line)에는 넣지 않는다.
+            차례: 한 줄 → 영역 계산 값(그림) → 결론 · 해설(장면) → 해 볼 것. 위기 한 줄이면 운세 답 대신 고정 안내 글만. */}
+        <Chapter n={7} title="나의 한 줄" q={!L ? "나의 한 줄은?" : L.kind === "고민" ? "내 고민은 언제 · 무엇을 조심?" : "내 소망은 언제 · 무엇부터?"}>
+          {L ? (
+            <section className={`${s.worry} ${s.rv}`} data-line={L.crisis ? "crisis" : L.kind}>
+              <span className={s.worryKicker}>나의 한 줄 · {L.kind}</span>
+              <blockquote data-block="quote" data-customer="">{L.text}</blockquote>
+            </section>
+          ) : <p className={s.para} data-block="text">주문서에 나의 한 줄이 없어 이 장은 비워 두었어요.</p>}
+          {L?.guide ? <><Lead t={L.guide[0]} /><Text t={L.guide.slice(1).join(" ")} /></> : null}
+          {L && linked ? (
+            <article className={`${s.dcard} ${s.rv}`} data-line-area={L.area.id}>
+              <div className={s.areaHead} data-block="figure">
+                <div className={s.areaTop}><b className={s.areaName}>{L.area.name}</b><Dots l={L.area.level} /><span className={s.lvl}>{LEVEL_KO[L.area.level]}</span></div>
+                <div className={s.chips}>
+                  {L.area.lucks.map(l => <LuckChip key={l.id} l={l} />)}
+                  {L.area.bests.length ? <span className={s.chip} data-k="best">{L.area.bestLabel} · {L.area.bests.map(b => `${b.month.label}(${b.month.term}부터)`).join(" · ")}</span> : null}
+                  {L.rest.length ? <span className={s.chip} data-k="rest">쉬어 갈 달 · {L.rest.map(m => `${m.label}(${m.term}부터)`).join(" · ")}</span> : null}
+                </div>
+              </div>
+              {S.line ? <><Lead t={S.line.lead} /><Text t={S.line.body} /><Tip t={S.line.tip} /></> : null}
+              {L.note ? <p className={s.foot} data-line-note="">{L.note}</p> : null}
+              <Why lines={L.area.lines.length ? L.area.lines : ["올해 기둥에는 이 영역을 가리키는 신호가 없어요"]} />
+              {S.line ? <Draft sources={[S.line.source]} /> : null}
+            </article>
+          ) : null}
         </Chapter>
 
         {/* 8 운명 카드 2027 (S6 홀로그램 — 메이저 아르카나) */}
         <Chapter n={8} scene="S6" title={`운명 카드 ${v.year}`} q="올해 나를 비추는 한 장">
           <section className={`${s.fate} ${s.rv}`}>
-            <span className={s.fateKicker}>운명 카드 · 기다리는 동안 고른 한 장</span>
+            <span className={s.fateKicker}>{linked ? "운명 카드 · 이 한 줄을 떠올리며 뽑은 카드" : "운명 카드 · 기다리는 동안 고른 한 장"}</span>
             <div data-block="figure"><FateCard name={v.tarot.card.ko} numeral={fateNumeral} /></div>
             <span className={s.fateMeta}>{v.tarot.card.ko} · {v.tarot.card.roman} · {v.tarot.card.en} · {v.tarot.reversed ? "역방향" : "정방향"}</span>
-            <div className={s.chips}>{v.tarot.words.map(w => <span key={w} className={s.chip}>{w}</span>)}</div>
+            <div className={s.chips}>{L && linked ? <span className={s.chip} data-k="line">{L.area.name} 쪽으로 읽기</span> : null}{v.tarot.words.map(w => <span key={w} className={s.chip}>{w}</span>)}</div>
             <b data-block="lead">{S.fate.lead}</b>
             <p data-block="text">{S.fate.body}</p>
             <button type="button" className={`${s.violet} ${m.press}`} data-block="share" data-share="fate">운명 카드 공유</button>
@@ -318,9 +340,14 @@ export function AnnualV2({ v }: { v: AnnualView }) {
         <Chapter n={9} title="올해 계획" q="뭐부터 해?">
           <Lead t={S.plan.lead.text} />
           <section className={`${s.panel} ${s.rv}`} data-block="list">
-            {v.quarters.map((q, i) => (
-              <label key={q.label} className={s.planItem}><input type="checkbox" className={s.planCheck} /><span><b className={s.planLabel}>{q.label}</b> · {S.plan.quarters[i]?.text}</span></label>
-            ))}
+            {v.quarters.map((q, i) => {
+              const recall = L && linked && L.recall === i;
+              return (
+                <label key={q.label} className={s.planItem} data-recall={recall ? "" : undefined}><input type="checkbox" className={s.planCheck} />
+                  <span><b className={s.planLabel}>{q.label}</b> · {S.plan.quarters[i]?.text}{recall ? <span className={s.planRecall}><b>나의 한 줄</b><q>{L.text}</q></span> : null}</span>
+                </label>
+              );
+            })}
           </section>
           <Text t={S.plan.note.text} />
           <Draft sources={[S.plan.lead.source, ...S.plan.quarters.map(q => q.source)]} />
@@ -329,7 +356,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
         {/* 10 만든 방법 · 뒷장 (니다체) */}
         <Chapter n={10} title="만든 방법" q="어떻게 믿어?">
           <section className={`${s.made} ${s.rv}`} data-block="list">
-            <div className={s.madeRow}><span>재료</span><p>태어난 날 · 시각 · 곳, 내가 답한 성향 {v.made.facets}가지{v.made.friends ? ` · ${v.made.friends}의 답` : ""}{v.made.mbti ? ` · MBTI ${v.made.mbti}` : ""}입니다.</p></div>
+            <div className={s.madeRow}><span>재료</span><p>태어난 날 · 시각 · 곳, 내가 답한 성향 {v.made.facets}가지{v.made.friends ? ` · ${v.made.friends}의 답` : ""}{L ? " · 주문서에 적은 나의 한 줄" : ""}입니다.</p></div>
             <div className={s.madeRow}><span>계산 기준</span><p>{v.made.chartLine?.replace(/^계산 기준: /, "")}</p></div>
             <div className={s.madeRow}><span>운의 세기</span><p>이 책의 운의 세기는 세운 · 월운의 십성, 원국과의 합 · 충 · 형, 신살, 12운성을 정해진 규칙표로 계산한 값입니다. 달은 절기 기준이며 {v.year}년 입춘부터 셉니다.</p></div>
             <div className={s.madeRow}><span>영역 세기</span><p>영역마다 신호가 모이는 길의 수가 달라, 같은 영역 안에서 견줘 세기를 정합니다. 영역마다 기준선을 따로 두고, 첫 기준선 아래는 「조용」으로 적습니다. 조용은 나쁘다는 뜻이 아닙니다.</p></div>
@@ -357,7 +384,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
             <span>{S.back.end}</span>
             <h2>{S.back.title}</h2>
             <a href="#ch1" className={`${s.backBtn} ${m.press}`} data-block="share" data-share="back">대표 카드 공유하기</a>
-            <p>사주 · 20가지 성향 · MBTI를 바탕으로 AI가 작성했습니다.<br />{v.asOf} 발행 · 결리포트</p>
+            <p>사주 · 올해 운 · 20가지 성향과 나의 한 줄을 바탕으로 AI가 작성했습니다.<br />{v.asOf} 발행 · 결리포트</p>
           </footer>
         </Chapter>
       </div>

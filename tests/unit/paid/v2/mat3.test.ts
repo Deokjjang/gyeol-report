@@ -1,5 +1,6 @@
 // MAT-3 시험: 책 안 규칙(SELECT §4) · 두 책 사이 같은 문장(§6) · 운명 카드 이름 예외(§8) · 「이 책 읽는 법」 상품별(§8 — 설명한 것 ⊆ 화면에 나온 것) · 6장 작은 고리
-//  · 시안 두 권(로컬 .cache — 없으면 건너뜀): 칸 검사 · 사실 대조 · 4층 · 책 안 규칙 0, 분량 4,000~6,500, 리듬, 두 책 같은 문장 0.
+//  · 시안 두 권(로컬 .cache — 없으면 건너뜀): MAT-3.1부터 칸 v2(7장 나의 한 줄) 시안 두 권을 본다 — annualCheck 0(칸 검사 · 사실 대조 · 4층 · 책 안 규칙 · 고객 글 분리),
+//    분량 4,000~6,000, 리듬, 두 책 같은 문장 0. MAT-3 칸 v1 시안은 7장 꼴이 달라 화면 · 검사에서 내렸다(MAT-3.1 「내가 정한 것」).
 import { existsSync, readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -14,8 +15,9 @@ import { checkBookRules, crossBook, FIXED_TEXT } from "../../../../src/lib/paid/
 import { checkProphecyExceptTarot, maskTarotNames } from "../../../../src/lib/paid/v2/claimsCheck";
 import { READING_GUIDES } from "../../../../src/lib/paid/v2/guide";
 import { isTarotDraw, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
-import { MAT3_BOOKS } from "../../../../tools/paid/v2-brief";
-import { mat3Problems } from "../../../../tools/paid/v2-mat3-check";
+import { MAT31_BOOKS } from "../../../../tools/paid/v2-brief";
+import { mat31Book, MAT31_MAX_CHARS } from "../../../../tools/paid/v2-mat31-check";
+import { parseAnnualInput } from "../../../../src/lib/paid/v2/annualInput";
 
 const T = (path: string, text: string) => ({ path, text });
 
@@ -32,9 +34,9 @@ describe("책 안 규칙(SELECT §4)", () => {
     expect(checkBookRules([T("a", "가는 와요. 나는 와요."), T("b", "다는 와요.")]).map(p => [p.rule, p.path])).toEqual([["끝 어절 셋", "b"]]);
     expect(checkBookRules([T("a", "가는 와요. 나는 와요. 다는 커요. 라는 와요.")])).toEqual([]);
   });
-  it("고정 글(표지 제목 · 이름 · 안내 · 뒷장 · 고객 고민)은 보지 않는다", () => {
-    for (const p of ["cover.title", "cover.name", "cover.cue", "back.end", "back.title", "worry.question"]) expect(FIXED_TEXT.test(p), p).toBe(true);
-    for (const p of ["cover.line", "worry.answer", "fate.lead"]) expect(FIXED_TEXT.test(p), p).toBe(false);
+  it("고정 글(표지 제목 · 이름 · 안내 · 뒷장)은 보지 않는다 — 고객의 한 줄은 칸에 없다(MAT-3.1), 7장 생성 글(line.*)은 본다", () => {
+    for (const p of ["cover.title", "cover.name", "cover.cue", "back.end", "back.title"]) expect(FIXED_TEXT.test(p), p).toBe(true);
+    for (const p of ["cover.line", "line.lead", "line.body", "line.tip", "fate.lead"]) expect(FIXED_TEXT.test(p), p).toBe(false);
     expect(checkBookRules([T("cover.cue", "내려서 읽기 와요."), T("back.end", "내려서 읽기 와요."), T("back.title", "내려서 읽기 와요.")])).toEqual([]);
   });
   it("두 책 사이: 같은 문장은 문제, 비슷한 문장(0.6 이상)은 목록만, 고정 글은 빼고 본다", () => {
@@ -97,27 +99,26 @@ describe.skipIf(!existsSync(P37C) || !existsSync(P37C_SLOTS))("종합 한 권 �
   });
 });
 
-const have = (p: "P1" | "P2") => [MAT3_BOOKS[p].book, MAT3_BOOKS[p].slots, MAT3_BOOKS[p].tarot].every(f => existsSync(f));
+const have = (p: "P1" | "P2") => [MAT31_BOOKS[p].book, MAT31_BOOKS[p].slots, MAT31_BOOKS[p].tarot, MAT31_BOOKS[p].input].every(f => existsSync(f));
 for (const p of ["P1", "P2"] as const) {
-  describe.skipIf(!have(p))(`시안 ${p} 2027(MAT-3, 로컬 .cache)`, () => {
-    const f = MAT3_BOOKS[p];
+  describe.skipIf(!have(p))(`시안 ${p} 2027(MAT-3.1 칸 v2, 로컬 .cache)`, () => {
+    const f = MAT31_BOOKS[p];
     const book = have(p) ? (JSON.parse(readFileSync(f.book, "utf8")) as AnnualBookLike) : null;
     const slots = have(p) ? (JSON.parse(readFileSync(f.slots, "utf8")) as AnnualSlots) : null;
     const drawn = have(p) ? (JSON.parse(readFileSync(f.tarot, "utf8")) as TarotDraw) : null;
-    const v = book && slots && drawn && isTarotDraw(drawn) ? buildAnnualView(book, slots, drawn) : null;
+    const input = have(p) ? parseAnnualInput(JSON.parse(readFileSync(f.input, "utf8"))) : null;
+    const v = book && slots && drawn && isTarotDraw(drawn) && input?.ok ? buildAnnualView(book, slots, drawn, input.input.line) : null;
     const html = v ? renderToStaticMarkup(createElement(AnnualV2, { v })) : "";
     const chapterHtml = (n: number) => { const a = html.indexOf(`id="ch${n}"`), b = html.indexOf(`id="ch${n + 1}"`); return html.slice(a, b < 0 ? undefined : b); };
-    const x = have(p) ? mat3Problems(p) : null;
+    const x = have(p) ? mat31Book(p) : null;
 
-    it("칸 검사(길이 · 시안 설명 말 · 예언 금지(카드 이름 뺌) · 달 카드 되풀이) 0 · 사실 대조 0 · 4층 0 · 책 안 규칙 0", () => {
-      expect(x!.slot).toEqual([]);
-      expect(x!.claims).toEqual([]);
-      expect(x!.layer4).toEqual([]);
-      expect(x!.rules).toEqual([]);
+    it("칸 검사(길이 · 시안 설명 말 · 예언 금지(카드 이름 뺌) · 달 카드 되풀이) 0 · 사실 대조 0 · 4층 0 · 책 안 규칙 0 · 고객 글 분리 0 · 브리프 검사 0", () => {
+      expect(x!.problems).toEqual([]);
+      expect(x!.brief).toEqual([]);
     });
-    it("분량 4,000~6,500자(고정 글 · 굵게 표시 빼고) · 해요체", () => {
+    it(`분량 4,000~${MAT31_MAX_CHARS}자(고정 글 · 굵게 표시 빼고) · 해요체`, () => {
       expect(x!.chars).toBeGreaterThan(4000);
-      expect(x!.chars).toBeLessThan(6500);
+      expect(x!.chars).toBeLessThanOrEqual(MAT31_MAX_CHARS);
       expect(x!.texts.filter(t => /니다[.\s]?$/.test(t.text.trim()))).toEqual([]);
     });
     it("리듬: 모든 장에서 그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 결론", () => {
@@ -144,6 +145,6 @@ for (const p of ["P1", "P2"] as const) {
 
 describe.skipIf(!have("P1") || !have("P2"))("두 책 사이(SELECT §6, 로컬 .cache)", () => {
   it("같은 문장 0(고정 글 빼고)", () => {
-    expect(crossBook(mat3Problems("P1").texts, mat3Problems("P2").texts).same).toEqual([]);
+    expect(crossBook(mat31Book("P1").texts, mat31Book("P2").texts).same).toEqual([]);
   });
 });
