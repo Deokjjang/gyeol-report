@@ -7,8 +7,10 @@
  *  - 기울기는 --tx · --ty(도), 뒤집힘은 --flip(0 앞 · 1 뒤)로 .fateStage에 둔다. 3D(S6)는 [data-gl="s6-card"]의 data-tx · data-ty · data-flip을 읽는다.
  *  - 센서는 카드가 화면 근처에 있을 때만 듣는다.
  * 앞면 그림은 캔버스(Read 운명 카드)의 다리 아치와 별 34개(같은 씨앗 7)다.
+ * 신년운(MAT-3.2 · SELECT-03 §5-3)은 애시드 카드: 앞 · 뒷면 그림을 서버가 그린 SVG(AcidCard.tsx)로 받고(acid), 박 띠 · 이름 글자는 그리지 않는다.
+ *  뒤집는 순간에만 짧은 애시드 효과(data-flipping — 색 어긋남 · 흔들림, book.module.css)를 낸다. 동작 줄이기면 뒤집기 연출 · 효과 없이 앞면 그대로.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import s from "./book.module.css";
 
 type Tilt = "none" | "sensor" | "drag";
@@ -23,7 +25,11 @@ const STARS = (() => {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const MAX_X = 22, MAX_Y = 18;
 
-export function FateCard({ name, numeral }: { name: string; numeral: string }) {
+/** 애시드 카드 뒤집기 효과 길이(ms) — book.module.css acidFlip과 같은 값. */
+const ACID_FLIP_MS = 620;
+
+export function FateCard({ name, numeral, acid }: { name: string; numeral: string; acid?: { readonly front: ReactNode; readonly back: ReactNode } }) {
+  const isAcid = !!acid;
   const stage = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const [tilt, setTilt] = useState<Tilt>("none");
@@ -34,6 +40,13 @@ export function FateCard({ name, numeral }: { name: string; numeral: string }) {
     if (!el || !c) return;
     const S = st.current;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let flipT = 0;
+    /** 애시드 카드: 앞 · 뒤가 바뀌는 순간에만 효과(동작 줄이기면 없음). */
+    const glitch = () => {
+      if (!isAcid || reduce) return;
+      window.clearTimeout(flipT); el.dataset.flipping = "";
+      flipT = window.setTimeout(() => { delete el.dataset.flipping; }, ACID_FLIP_MS);
+    };
     const write = () => {
       el.style.setProperty("--tx", S.tx.toFixed(2)); el.style.setProperty("--ty", S.ty.toFixed(2)); el.style.setProperty("--flip", String(S.flip));
       el.dataset.tx = S.tx.toFixed(2); el.dataset.ty = S.ty.toFixed(2); el.dataset.flip = String(S.flip);
@@ -64,14 +77,14 @@ export function FateCard({ name, numeral }: { name: string; numeral: string }) {
       S.near = en.isIntersecting;
       if (en.isIntersecting && en.intersectionRatio >= 0.6 && !S.seen) {
         S.seen = true;
-        if (!reduce) { S.flip = 0; write(); }
+        if (!reduce) { S.flip = 0; glitch(); write(); }
       }
     }, { threshold: [0, 0.6] });
     io.observe(el);
     if (!reduce) { S.flip = 1; write(); }
 
     const tap = async () => {
-      S.flip = S.flip ? 0 : 1; write();
+      S.flip = S.flip ? 0 : 1; glitch(); write();
       if (needsAsk && !S.asked && !reduce) {
         S.asked = true;
         try {
@@ -100,18 +113,22 @@ export function FateCard({ name, numeral }: { name: string; numeral: string }) {
     el.addEventListener("pointerdown", down); el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up); el.addEventListener("keydown", key);
     return () => {
-      io.disconnect(); cancelAnimationFrame(S.raf);
+      io.disconnect(); cancelAnimationFrame(S.raf); window.clearTimeout(flipT);
       window.removeEventListener("deviceorientation", onOrient);
       el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); el.removeEventListener("keydown", key);
     };
-  }, []);
+  }, [isAcid]);
 
   return (
     <>
-      <div ref={stage} className={s.fateStage} data-gl="s6-card" data-tilt={tilt} data-tx="0" data-ty="0" data-flip="0"
+      <div ref={stage} className={s.fateStage} data-gl={acid ? undefined : "s6-card"} data-acid={acid ? "" : undefined} data-tilt={tilt} data-tx="0" data-ty="0" data-flip="0"
         role="button" tabIndex={0} aria-label={`운명 카드 ${name} — 누르면 뒤집혀요`}>
         <div ref={card} className={s.fateCard}>
+          {acid ? <>
+            <div className={`${s.fateFace} ${s.acidFace}`}>{acid.front}</div>
+            <div className={`${s.fateFace} ${s.fateBack} ${s.acidFace}`}>{acid.back}</div>
+          </> : <>
           <div className={s.fateFace}>
             <svg viewBox="0 0 168 252" aria-hidden="true">
               {STARS.map((t, i) => <circle key={i} className={s.tw} cx={t.x} cy={t.y} r={t.r} fill="#E9E1FF" style={{ animationDelay: t.d }} />)}
@@ -131,9 +148,10 @@ export function FateCard({ name, numeral }: { name: string; numeral: string }) {
             </svg>
             <i className={s.holo} />
           </div>
+          </>}
         </div>
       </div>
-      <span className={s.fateHint}>{tilt === "sensor" ? "폰을 기울이면 박이 빛을 받아요 · 누르면 뒤집혀요" : tilt === "drag" ? "카드를 끌어 기울여 보세요 · 누르면 뒤집혀요" : "카드를 누르거나 끌어 보세요"}</span>
+      <span className={s.fateHint}>{tilt === "sensor" ? (acid ? "폰을 기울여 보세요 · 누르면 뒤집혀요" : "폰을 기울이면 박이 빛을 받아요 · 누르면 뒤집혀요") : tilt === "drag" ? "카드를 끌어 기울여 보세요 · 누르면 뒤집혀요" : "카드를 누르거나 끌어 보세요"}</span>
     </>
   );
 }

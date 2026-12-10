@@ -30,6 +30,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": resolve(rootDir, "src"),
+      // next/font는 Next 컴파일러가 바꿔 넣는 모듈(node_modules 쪽은 빈 파일) — 시험에서는 이름만 돌려주는 대역(MAT-3.2 표지 · 운명 카드 글꼴).
+      "next/font/google": resolve(rootDir, "tests/helpers/nextFontGoogle.ts"),
     },
   },
 });

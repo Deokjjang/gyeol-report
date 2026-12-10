@@ -125,16 +125,19 @@ describe.skipIf(![BOOK, SLOTS, INPUT].every(f => existsSync(f)))("그린 신년�
     expect(chapters.every(c => c.blocks.length > 0)).toBe(true);
     expect(checkRhythm(chapters)).toEqual([]);
   });
-  it("공유는 두 곳뿐(운명 카드 · 뒷장 대표 카드)", () => {
+  it("공유는 두 곳뿐(운명 카드 · 뒷장 대표 카드) — 단추마다 자기 공유 카드(팝오버)를 연다(MAT-3.2)", () => {
     expect([...html.matchAll(/data-share="(\w+)"/g)].map(x => x[1])).toEqual(["fate", "back"]);
     expect(count(/공유/g)).toBe(2);
+    expect([...html.matchAll(/data-share="\w+"[^>]*popoverTarget="([\w-]+)"|popoverTarget="([\w-]+)"[^>]*data-share=/gi)].map(x => x[1] ?? x[2])).toEqual(["share-fate", "share-back"]);
+    expect([...html.matchAll(/<div id="(share-\w+)" popover="auto"[^>]*data-share-sheet="(\w+)"/g)].map(x => `${x[1]}:${x[2]}`)).toEqual(["share-fate:fate", "share-back:back"]);
   });
-  it("3D는 01 장면만: S1 책 · S4 기둥 넷 · S3 고리(성향 수) · S6 카드, S2 · S5 없음", () => {
-    expect(count(/data-gl="s1-book"/g)).toBe(1);
-    expect(count(/data-gl="s4-pillar"/g)).toBe(4);
-    expect(count(/data-gl="s3-ring"/g)).toBe(v!.traits.length);
-    expect(count(/data-gl="s6-card"/g)).toBe(1);
-    expect(count(/data-gl="s2-|data-gl="s5-|data-scene="S2"|data-scene="S5"/g)).toBe(0);
+  it("신년운은 3D 없음(MAT-3.2 — 표지 WebGL 하나만): 장면 표시 · 3D 표시 · 책 캔버스 0, 기둥 넷 · 고리(성향 수)는 2D", () => {
+    expect(count(/data-scene=/g)).toBe(0);
+    expect(count(/data-gl=/g)).toBe(0);
+    expect(count(/id="book-gl"/g)).toBe(0);
+    expect(count(/data-pillar="/g)).toBe(4);
+    expect(count(/data-ring="/g)).toBe(v!.traits.length);
+    expect(count(/data-cover="y2027"/g)).toBe(1);
   });
   it("영역 카드 6 · 달 카드 13(시작 절기 표시) · 히트맵 13 × 6", () => {
     expect(count(/data-area="/g)).toBe(6);

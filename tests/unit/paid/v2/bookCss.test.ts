@@ -214,7 +214,8 @@ describe.skipIf(!existsSync(BOOK) || !existsSync(SLOTS))("A: 그린 책(유나 p
           const { value, from } = cascade(el, RULES);
           expect([...el.text.trim()].length, `아이콘 글자 1~2자(일 · 돈 · 사랑 · 관계 · 마음): ${el.text}`).toBeGreaterThan(0);
           expect([...el.text.trim()].length).toBeLessThanOrEqual(2);
-          expect({ display: value.display, "place-items": value["place-items"], color: value.color, background: value.background }).toEqual({ display: "grid", "place-items": "center", color: "var(--ink)", background: "var(--gold)" });
+          // 포인트 색은 상품 토큰 --accent(MAT-3.2) — 종합은 금색(ROOT_STYLE --accent = GOLD, 아래 시험).
+          expect({ display: value.display, "place-items": value["place-items"], color: value.color, background: value.background }).toEqual({ display: "grid", "place-items": "center", color: "var(--ink)", background: "var(--accent)" });
           for (const k of ["display", "color", "place-items"]) expect(from[k].rule.sel, k).toBe(".cIcon");
         }
       });
@@ -223,8 +224,8 @@ describe.skipIf(!existsSync(BOOK) || !existsSync(SLOTS))("A: 그린 책(유나 p
         const one = (cls: string) => { const el = els.find(n => n.classes.includes(cls)); expect(el, cls).toBeDefined(); return cascade(el!, RULES).value; };
         expect(one("cSub")).toMatchObject({ display: "block", color: "var(--mist)" });
         expect(one("cTitle")["font-size"]).toBe("var(--t-17)");
-        expect(one("fateKicker").color).toBe("var(--violet)");
-        expect(one("worryKicker").color).toBe("var(--gold)");
+        expect(one("fateKicker").color).toBe("var(--fate)");
+        expect(one("worryKicker").color).toBe("var(--accent)");
       });
       it("같은 꼴 전수: 클래스가 있는 요소의 자기 규칙 속성을 부모의 태그 선택자가 덮지 않는다", () => {
         set();

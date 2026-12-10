@@ -70,10 +70,10 @@ describe("운명 카드 이름은 불안 · 예언 검사에서 뺀다(SELECT §
 
 /** 「이 책 읽는 법」 항목이 그 책 화면(읽는 법 장 밖)에서 어디에 나오는지. 항목을 더하면 여기에도 자리를 적어야 시험이 지나간다. */
 const SHOWN: Readonly<Record<string, RegExp>> = {
-  "명리(사주)": /data-gl="s4-pillar"/,
+  "명리(사주)": /data-gl="s4-pillar"|data-pillar="/, // 신년운(MAT-3.2)은 3D 없이 2D 기둥(data-pillar)
   "자미두수": /자미두수로 본 나/,
   "올해 운 · 이달 운": /data-month="[^"]+"[\s\S]*?부터/,
-  "20가지 성향": /data-gl="s3-ring"/,
+  "20가지 성향": /data-gl="s3-ring"|data-ring="/, // 신년운(MAT-3.2)은 3D 없이 2D 고리(data-ring)
   "영역 세기": /data-area="/,
   strength: /aria-label="세기 (은은|보통|뚜렷)"/,
   heat: /aria-label="달마다 영역별 신호 세기"/,
@@ -126,8 +126,9 @@ for (const p of ["P1", "P2"] as const) {
       expect(chapters.every(c => c.blocks.length > 0)).toBe(true);
       expect(checkRhythm(chapters)).toEqual([]);
     });
-    it("6장: 3D 고리는 성향 수 그대로, 성향마다 결론 줄 안에 작은 고리 하나", () => {
-      expect(html.match(/data-gl="s3-ring"/g)?.length).toBe(v!.traits.length);
+    it("6장: 고리(2D — MAT-3.2 3D 뺌)는 성향 수 그대로, 성향마다 결론 줄 안에 작은 고리 하나", () => {
+      expect(html.match(/data-ring="/g)?.length).toBe(v!.traits.length);
+      expect(html).not.toMatch(/data-gl="s3-ring"/);
       expect([...chapterHtml(6).matchAll(/data-block="lead"[^>]*>(?:<svg[^>]*data-mini-ring="(\d+)")?/g)].map(m => Number(m[1]))).toEqual(v!.traits.map(t => t.me));
       expect(html.match(/data-mini-ring=/g)?.length).toBe(v!.traits.length);
     });

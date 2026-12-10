@@ -16,7 +16,7 @@ describe("무료 토큰과 같다", () => {
   for (const [k, v] of Object.entries(FREE_TOKENS)) it(`${k}`, () => { expect(freeRoot[k], `${k}가 무료 .root에 없음`).toBeDefined(); expect(norm(v)).toBe(norm(freeRoot[k])); });
   it("책 토큰은 무료 토큰 이름을 덮지 않는다", () => {
     for (const k of Object.keys(BOOK_TOKENS)) expect(freeRoot[k], `${k}`).toBeUndefined();
-    expect(Object.keys(ROOT_STYLE).length).toBe(Object.keys(FREE_TOKENS).length + Object.keys(BOOK_TOKENS).length);
+    expect(Object.keys(ROOT_STYLE).length).toBe(Object.keys(FREE_TOKENS).length + Object.keys(BOOK_TOKENS).length + 3); // + 상품 포인트 색 3(--accent · --rest · --fate, MAT-3.2)
   });
 });
 

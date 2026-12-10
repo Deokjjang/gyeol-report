@@ -146,9 +146,9 @@ describe.skipIf(!have("P1"))("보관 — 분석 이벤트 · 로그 · 진단 �
     expect(sent.length).toBeGreaterThan(0);
     expect(sent.join("\n")).not.toContain(t);
   });
-  it("개발 화면은 주소 값 product · person만 읽고, 한 줄은 입력 파일에서만 읽는다 · 책 화면은 서버 그림(use client 아님)", () => {
+  it("개발 화면은 주소 값 product · person(· MAT-3.2 22장 모음 cards · rev)만 읽고, 한 줄은 입력 파일에서만 읽는다 · 책 화면은 서버 그림(use client 아님)", () => {
     const page = readFileSync("src/app/dev/book-v2/page.tsx", "utf8");
-    expect([...new Set([...page.matchAll(/\bq\.(\w+)/g)].map(m => m[1]))].sort()).toEqual(["person", "product"]);
+    expect([...new Set([...page.matchAll(/\bq\.(\w+)/g)].map(m => m[1]))].sort()).toEqual(["cards", "person", "product", "rev"]);
     expect(page).not.toMatch(/console\./);
     expect(readFileSync("src/components/paid/v2/AnnualV2.tsx", "utf8")).not.toMatch(/^["']use client["']/m);
   });

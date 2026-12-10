@@ -4,6 +4,7 @@
  *  - 등장(.rv → data-in, 스프링) · 장 목차 표시 · 숫자 올라가기 · 하이라이트 깊이(--d) · 표지 열림(--open). 「동작 줄이기」면 하나도 켜지 않는다.
  *  - 3D: 첫 글(performance mark 'book-first-text') 뒤 한가할 때 engine(과 three)을 동적 import. ?tier=high|mid|low|off 로 등급 고정.
  *    지금 장면 + 다음 장면만 엔진에 알린다(data-scene 구역). 20초 입력 없음 · 탭 숨김이면 멈춘다.
+ *  - gl={false}(신년운 — MAT-3.2 결정: 표지 WebGL 하나만): 3D 엔진 · three를 불러오지 않는다(등급 off · 「3D 없음」). 등장 · 목차 · 진단은 그대로.
  *  - 진단: window.__bookV2(등급 · fps · DPR · 장면 · 첫 글 ms · three 불러오기 ms · 등급 내림 기록). ?diag=1이면 화면 구석에 미터.
  *    책 시험 서버(pnpm paid:trial)는 같은 값을 .cache/paid/v2/diag/에 남긴다(scripts/dev/paid-trial-lib.ts의 기록 스크립트가 이 객체를 읽는다).
  */
@@ -19,14 +20,14 @@ declare global { interface Window { __bookV2?: BookDiag } }
 const LIVE_ATTR: Readonly<Record<LiveKey, string>> = { s3: "data-gl-s3", s4: "data-gl-s4", s6: "data-gl-s6" };
 const easeOut = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 
-export function Stage({ seed, fate }: { seed: number; fate: { name: string; numeral: string } }) {
+export function Stage({ seed, fate, gl = true }: { seed: number; fate: { name: string; numeral: string }; gl?: boolean }) {
   const [diag, setDiag] = useState<string | null>(null);
   const { name, numeral } = fate;
 
   useEffect(() => {
     const root = document.querySelector<HTMLElement>("[data-book]");
     const canvas = root?.querySelector<HTMLCanvasElement>("#book-gl");
-    if (!root || !canvas) return;
+    if (!root || (gl && !canvas)) return; // 3D 없는 책(gl={false})은 캔버스를 두지 않는다
     const q = new URLSearchParams(location.search);
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const tq = q.get("tier");
@@ -126,12 +127,13 @@ export function Stage({ seed, fate }: { seed: number; fate: { name: string; nume
     };
     const start = async () => {
       if (dead) return;
+      if (!gl) { off("3D 없음(신년운 — 표지 WebGL 하나만)"); return; }
       if (tq === "off") { off("?tier=off"); return; }
       const a = performance.now();
       try {
         const { startEngine } = await import("./engine/engine");
         const e = await startEngine({
-          canvas, root, seed, reduce, forced, fate: { name, numeral },
+          canvas: canvas!, root, seed, reduce, forced, fate: { name, numeral },
           hooks: {
             onTier: (t, why) => { D.tier = t; D.drops.push({ t: (performance.now() - t0) / 1000, to: t, why }); },
             onLive: live,
@@ -160,7 +162,7 @@ export function Stage({ seed, fate }: { seed: number; fate: { name: string; nume
       dead = true; cancelAnimationFrame(raf); cleanup.forEach(f => f());
       engine?.dispose(); engine = null;
     };
-  }, [seed, name, numeral]);
+  }, [seed, name, numeral, gl]);
 
   return diag ? <div className={s.diag} aria-hidden="true">{diag}</div> : null;
 }
