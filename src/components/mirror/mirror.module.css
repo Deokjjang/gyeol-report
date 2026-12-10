@@ -240,6 +240,8 @@ select.input { appearance: none; -webkit-appearance: none; }
 /* MAIN-02: 하늘 배경이 없어 관계 · 결과 · 상태 화면의 글자 묶음은 화면 가운데에. */
 .friendRoot .intro, .friendRoot .resultScene { justify-content: center; }
 .friendRoot .resultBlock { max-height: none; }
+/* MAIN-03: 결과 끝 작은 한 줄(.footer margin-top:auto)이 남는 높이를 다 가져가 글자 묶음이 위로 붙지 않게 — 위 · 아래 여백을 반씩. */
+.friendRoot .resultScene > .resultBlock { margin-top: auto; }
 .closeList { display: grid; gap: 8px; margin-top: 24px; }
 .closeOpt { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 44px; box-sizing: border-box; padding: 10px 24px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--surface); font-size: 15px; text-align: left; cursor: pointer; }
 /* 관계 고르기 예시(19.8): 각 칸 아래 작고 흐리게. */

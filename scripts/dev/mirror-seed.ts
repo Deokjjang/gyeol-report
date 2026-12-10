@@ -3,13 +3,13 @@
  *   pnpm exec tsx scripts/dev/mirror-seed.ts --as t5 --owner-ready trial.f5 --friends 0 --reset   # 주인 프로필 · 85+15문항 · 단어(무작위)
  *   pnpm exec tsx scripts/dev/mirror-seed.ts --as t5 --friends 5                                  # 친구 5명(한 번~다섯 번, 덜 답한 문항부터)
  *   pnpm exec tsx scripts/dev/mirror-seed.ts --as cust --wipe                                     # 그 계정의 이 기능 데이터 전부 지움
- * 옵션: --closeness mix|1|2|3 · --rounds mix|1~5 · --skip 0(기본, 옛 빈 답 재현용) · --seed N · --arrive K(마지막 K명은 하늘을 본 뒤 도착)
+ * 옵션: --closeness mix|1|2|3 · --rounds mix|1~4(묶음 20 · 20 · 20 · 25) · --skip 0(기본, 옛 빈 답 재현용) · --seed N · --arrive K(마지막 K명은 하늘을 본 뒤 도착)
  */
 import { randomUUID } from "node:crypto";
 import { HIDDEN_QUESTIONS, MAIN_QUESTIONS, type FacetId } from "../../src/data/mirror/questions";
 import { sessionSeed } from "../../src/lib/mirror/friend";
 import { hash32, seededRandom } from "../../src/lib/mirror/hash";
-import { answerCounts, pickRound, type Answer, type Closeness, type FriendSession, type Level } from "../../src/lib/mirror/measure";
+import { answerCounts, pickRound, roundsFor, type Answer, type Closeness, type FriendSession, type Level } from "../../src/lib/mirror/measure";
 import { assertEnvFileLocal, assertLocal, localSupabase, psql } from "./local";
 
 const args = process.argv.slice(2);
@@ -58,7 +58,7 @@ function main() {
   const seenAt = Date.now() - 3_600_000;
   for (let k = 0; k < friends; k++) {
     const closeness = (closenessOpt === "mix" ? (() => { const r = rand(); return r < .3 ? 3 : r < .75 ? 2 : 1; })() : Number(closenessOpt)) as Closeness;
-    const rounds = roundsOpt === "mix" ? (() => { const r = rand(); return r < .08 ? 5 : r < .25 ? 2 : 1; })() : Number(roundsOpt);
+    const rounds = roundsOpt === "mix" ? (() => { const r = rand(); return r < .08 ? 4 : r < .25 ? 2 : 1; })() : Number(roundsOpt);
     const id = randomUUID(), device = hash32(`${id}:d`).toString(16).padStart(8, "0").repeat(8), asked = new Set<string>(), answers: Answer[] = [];
     const skill = (rand() - .5) * .2;
     for (let r = 0; r < rounds; r++) for (const x of pickRound({ asked, counts: answerCounts([...existing, { id, closeness, answers }]), seed: id })) {
@@ -71,7 +71,7 @@ function main() {
     const seed = sessionSeed(owner, device);
     const end = k >= friends - arrive ? seenAt + 60_000 * (k + 1) : seenAt - 3_600_000 * (friends - k) * (1 + rand());
     const start = new Date(end - answers.length * 6000).toISOString(), words = (() => { const w = new Set<number>(); while (w.size < 3) w.add(Math.floor(rand() * 40)); return `{${[...w].join(",")}}`; })();
-    rows.push(`(${q(id)},${q(owner)},${closeness},${q(device)},${seed},${Math.ceil(answers.length / 17)},${q(words)},${q(start)},${q(new Date(end).toISOString())})`);
+    rows.push(`(${q(id)},${q(owner)},${closeness},${q(device)},${seed},${roundsFor(answers.length)},${q(words)},${q(start)},${q(new Date(end).toISOString())})`);
     answers.forEach((a, i) => answerRows.push(`(${q(id)},${q(a.questionId)},${a.version},${a.level === null ? "null" : a.level},${q(new Date(Date.parse(start) + i * 6000).toISOString())})`));
   }
   for (let i = 0; i < rows.length; i += 200) psql(`insert into public.mirror_friend_sessions(id,owner_id,closeness,device_hash,galaxy_seed,rounds,words,started_at,ended_at) values ${rows.slice(i, i + 200).join(",")};`);

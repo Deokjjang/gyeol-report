@@ -236,6 +236,8 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(rec).toContain('<WordSky agree={h.agreement} label="싱크로율"');
     for (const k of ['{ key: "open", title: "같이 고른 단어", words: s.johari.open }', '{ key: "blind", title: "친구들만 고른 단어", words: s.johari.blind }', '{ key: "hidden", title: "나만 고른 단어", words: s.johari.hidden }']) expect(rec).toContain(k);
     expect(rec).not.toMatch(/JCell|resultNum/); expect(app).not.toMatch(/resultNum|resultLab/);
+    // 결과 끝 작은 한 줄(margin-top:auto)과 여백을 나눠 글자 묶음이 화면 가운데에(위로 붙지 않게).
+    expect(css).toContain(".friendRoot .resultScene > .resultBlock { margin-top: auto; }");
   });
   it("친구 첫 화면(MAIN-03 10): 표지 크게 · 세로 가운데 · 「약 2분 · 익명」 · 동의 줄은 작게(11px clickwrap 그대로)", () => {
     const app = read("src/components/mirror/friend/FriendApp.tsx"), css = read("src/components/mirror/mirror.module.css");
