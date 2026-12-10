@@ -3,10 +3,12 @@
  * 항목·위탁·국외 이전·보관 기간은 코드에서 실제로 쓰는 것만 적는다(추출 표: docs/v5/final3/legal-ops-report.md).
  * 문구를 바꾸면 CHECKOUT_POLICY_VERSIONS.privacy를 올린다(회원 재동의). 예외: 운영 Q(2026-11-07)·광고 측정 기본 허용(결정 A, 2026-11-09) 개정은 덕짱님 결정으로 문서 개정 공지만(동의 버전 그대로, policyVersions.ts).
  * Meta 광고 측정 문구는 analytics/metaConsent 한 곳에서 고친다(광고 설정 창과 13번이 같은 문장).
+ * ads-01(X 픽셀·무료 이벤트·광고 클릭 식별자): AD_NOTICE_FROM부터 공지, AD_CHANGE_FROM 시행 — 13번에 「…부터」 판을 날짜를 박아 함께 싣는다(consent-01과 같은 방식). 동의 버전 그대로.
  */
 import { GYEOL_BUSINESS_INFO as business } from "./businessInfo";
 import { POLICY_EFFECTIVE_DATES_KO, POLICY_HISTORY } from "./policyVersions";
-import { META_DEFAULT_FROM_KO, META_NOTICE_FROM_KO, META_OPTIN_UNTIL_KO, metaBehaviorRows, metaChangeRows, metaOptInNotice, metaOptInTransferNotice, metaTrackingNotice, metaTransferNotice } from "../analytics/metaConsent";
+import { META_DEFAULT_FROM_KO, META_NOTICE_FROM_KO, META_OPTIN_UNTIL_KO, metaBehaviorRows, metaChangeRows, metaOptInNotice, metaOptInTransferNotice, metaTrackingNotice, metaTransferNotice,
+  AD_CHANGE_FROM_KO, AD_NOTICE_FROM_KO, AD_UNTIL_KO, adBehaviorRows, adChangeRows, adTrackingNotice, xTransferNotice } from "../analytics/metaConsent";
 import { META_OPTOUT_POLICY_EFFECTIVE_DATE_KO } from "./policyVersions";
 
 export type PolicyTable = { readonly captionKo: string; readonly head: readonly string[]; readonly rows: readonly (readonly string[])[] };
@@ -92,7 +94,7 @@ export const privacyPolicyDestructionItems = [
 
 /** 5·6. 제3자 제공·처리 위탁 */
 export const privacyPolicyThirdPartyKo =
-  "회사는 이용자의 개인정보를 이 방침에 적은 범위를 넘어 이용하거나 제3자에게 제공하지 않습니다. 다만 이용자가 따로 동의한 경우(아래 13번 광고 측정의 선택 동의 등)와 법령에 특별한 규정이 있는 경우는 예외입니다. 광고 성과 측정을 위해 Meta에 보내는 행태정보와 거부 방법은 아래 13번에 적었습니다.";
+  `회사는 이용자의 개인정보를 이 방침에 적은 범위를 넘어 이용하거나 제3자에게 제공하지 않습니다. 다만 이용자가 따로 동의한 경우(아래 13번 광고 측정의 선택 동의 등)와 법령에 특별한 규정이 있는 경우는 예외입니다. 광고 성과 측정을 위해 Meta에(${AD_CHANGE_FROM_KO}부터는 X에도) 보내는 행태정보와 거부 방법은 아래 13번에 적었습니다.`;
 export const privacyPolicyProcessorRows = [
   ["토스페이먼츠(주)", "결제 승인·취소·환불, 결제 내역 확인, 영수증", "국내"],
   ["Supabase", "회원·주문·리포트·이용권 정보 저장, 로그인 처리", "저장 위치 국내(서울), 운영사 국외(아래 7번)"],
@@ -135,7 +137,7 @@ export const privacyPolicyOverseasRows = [
     "주문 처리에 쓰는 운영자 알림이라 따로 거부할 수 없습니다. 이전을 원하지 않으면 결제하지 않으면 됩니다."],
 ] as const;
 export const privacyPolicyOverseasNoteKo =
-  "회사는 위 업체와의 계약에서 개인정보 보호 의무를 정하고, 위탁 업무 외 이용을 금지합니다. 광고 성과 측정(Meta)으로 보내는 정보와 거부 방법은 아래 13번에 적었습니다(이메일·휴대폰 번호 해시값은 선택 동의한 경우에만).";
+  `회사는 위 업체와의 계약에서 개인정보 보호 의무를 정하고, 위탁 업무 외 이용을 금지합니다. 광고 성과 측정(Meta, ${AD_CHANGE_FROM_KO}부터 X도)으로 보내는 정보와 국외 이전(이전받는 자·국가·연락처·항목·시기와 방법·목적·보유 기간)·거부 방법은 아래 13번에 적었습니다(이메일·휴대폰 번호 해시값은 선택 동의한 경우에만, Meta에만).`;
 
 /** 8. 권리 */
 export const privacyPolicyUserRightsKo =
@@ -158,10 +160,11 @@ export const privacyPolicyCookieRows = [
   ["로그인 진행·돌아갈 주소", "소셜 로그인 확인과 로그인 뒤 원래 화면으로 돌아가기", "10분"],
   ["친구 초대·캠페인 연결", "초대·캠페인으로 들어온 경우 혜택 연결", "10분"],
   ["광고 설정 기록", "광고 성과 측정 동의·거부 기록, 광고 측정 안내를 봤는지", "1년"],
+  ["광고 클릭 식별자", `광고를 눌러 들어온 주소의 클릭 식별자(fbclid·twclid 값만)를 광고 성과 측정에 쓰기(${AD_CHANGE_FROM_KO}부터, 「광고 설정」에서 거부하지 않은 브라우저만 — 거부하면 바로 지움)`, "7일"],
   ["로그인 완료 표시", "방문 통계에서 로그인 완료를 한 번 세기(값은 「member」뿐, 식별자 아님)", "2분(읽으면 바로 지움)"],
   ["운영자 시험 표시", "운영자(관리자) 계정으로 로그인한 브라우저를 방문 통계·광고 측정에서 빼기(값은 「1」뿐, 식별자 아님)", "1년"],
   ["유입 표시", "처음 들어온 광고 주소의 유입 값(utm_source·utm_campaign·utm_content — 예: meta·free_book_1111)을 기억해, 로그인 뒤 가입·무료 책·결제를 그 유입의 방문 통계로 세기(광고 주소의 값뿐, 식별자 아님)", "30일"],
-  ["브라우저 저장소(세션)", "입력 중인 리포트 정보 임시 저장, 결제·이용권 진행 상태 확인, 광고 측정 변경 안내를 이번 방문에 미뤘는지, 방문 통계(유입 표시를 쿠키에 못 쓸 때의 사본, 같은 단계를 한 번만 셌는지)", "브라우저 창을 닫을 때까지"],
+  ["브라우저 저장소(세션)", "입력 중인 리포트 정보 임시 저장, 결제·이용권 진행 상태 확인, 광고 측정 변경 안내를 이번 방문에 미뤘는지, 심리·성향 테스트 광고 측정 이벤트를 이번 방문에 한 번만 보냈는지, 방문 통계(유입 표시를 쿠키에 못 쓸 때의 사본, 같은 단계를 한 번만 셌는지)", "브라우저 창을 닫을 때까지"],
   ["브라우저 저장소(로컬)", "안내 창을 이미 봤는지 기억", "이용자가 지울 때까지"],
 ] as const;
 /** F: 방문 통계(개인을 알아볼 수 없는 집계). */
@@ -200,6 +203,9 @@ export const prePaymentPrivacyNoticeKo =
 // 정적으로 만든 화면도 시행일 앞뒤 모두 맞다. 시행일이 지나 「12월 9일까지」 판을 뺄 때는 변경 이력에 남긴다.
 export const privacyPolicyMetaChangeKo = `광고 성과 측정 방식이 ${META_DEFAULT_FROM_KO} 0시(한국 시간)부터 바뀝니다. ${META_OPTIN_UNTIL_KO}까지는 아래 「${META_OPTIN_UNTIL_KO}까지」대로 동의한 경우에만 보내고, ${META_DEFAULT_FROM_KO}부터는 「${META_DEFAULT_FROM_KO}부터」대로 거부하지 않으면 기본으로 보냅니다. ${META_NOTICE_FROM_KO}부터 서비스 화면(첫 방문 안내·사이트 맨 아래 「광고 설정」)과 이 방침에 알립니다.`;
 export { metaTrackingNotice as privacyPolicyMetaNoticeKo, metaTransferNotice as privacyPolicyMetaRetentionKo } from "../analytics/metaConsent";
+// ads-01: X 추가·무료 이벤트·광고 클릭 식별자(AD_CHANGE_FROM 시행) — 위 12월 10일 판 뒤에 같은 꼴(변경 안내 문단·표 + 「…부터」 판 + 이전 안내)으로 잇는다.
+export const privacyPolicyAdChangeKo = `광고 성과 측정이 ${AD_CHANGE_FROM_KO} 0시(한국 시간)부터 바뀝니다. ${AD_UNTIL_KO}까지는 위 「${META_DEFAULT_FROM_KO}부터」대로 Meta에만 보내고, ${AD_CHANGE_FROM_KO}부터는 아래 「${AD_CHANGE_FROM_KO}부터」대로 X에도 보내며 보내는 항목이 늘어납니다. ${AD_NOTICE_FROM_KO}부터 서비스 화면(첫 방문 안내·사이트 맨 아래 「광고 설정」)과 이 방침에 알립니다.`;
+export const privacyPolicyAdMetaTransferKo = `이전 항목은 위 표에서 Meta로 보내는 항목이고, 이전받는 자·국가·연락처·이전 시기와 방법·목적·보유 기간·거부 방법은 위 「${META_DEFAULT_FROM_KO}부터 · Meta 제공·국외 이전」과 같습니다.`;
 
 /** 화면 두 곳이 그대로 그리는 순서(법정 필수 항목 전부). */
 export const privacyPolicySections: readonly PolicySection[] = [
@@ -215,12 +221,15 @@ export const privacyPolicySections: readonly PolicySection[] = [
   { titleKo: "10. 자동 수집 장치(쿠키 등)의 설치·운영과 거부", blocks: [table("쿠키·브라우저 저장소", ["종류", "목적", "보관 기간"], privacyPolicyCookieRows), p(privacyPolicyVisitStatsKo), p(privacyPolicyCookieRefuseKo)] },
   { titleKo: "11. 개인정보의 안전성 확보 조치", blocks: [ul(...privacyPolicySecurityItems)] },
   { titleKo: "12. 개인정보 보호책임자", blocks: [p(privacyPolicyOfficerKo), p(privacyPolicyOfficerNoteKo)] },
-  { titleKo: "13. 행태정보와 광고 성과 측정(Meta)", blocks: [
+  { titleKo: "13. 행태정보와 광고 성과 측정(Meta · X)", blocks: [
     p(privacyPolicyMetaChangeKo), table(`광고 성과 측정 변경 안내(${META_DEFAULT_FROM_KO} 시행)`, ["구분", "내용"], metaChangeRows),
     p(`[${META_OPTIN_UNTIL_KO}까지] ${metaOptInNotice}`), p(`[${META_OPTIN_UNTIL_KO}까지 · Meta 제공·국외 이전] ${metaOptInTransferNotice}`),
     p(`[${META_DEFAULT_FROM_KO}부터] ${metaTrackingNotice}`), table(`${META_DEFAULT_FROM_KO}부터 광고 성과 측정으로 보내는 행태정보`, ["구분", "내용"], metaBehaviorRows),
-    p(`[${META_DEFAULT_FROM_KO}부터 · Meta 제공·국외 이전] ${metaTransferNotice}`)] },
+    p(`[${META_DEFAULT_FROM_KO}부터 · Meta 제공·국외 이전] ${metaTransferNotice}`),
+    p(privacyPolicyAdChangeKo), table(`광고 성과 측정 변경 안내(${AD_CHANGE_FROM_KO} 시행)`, ["구분", "내용"], adChangeRows),
+    p(`[${AD_CHANGE_FROM_KO}부터] ${adTrackingNotice}`), table(`${AD_CHANGE_FROM_KO}부터 광고 성과 측정으로 보내는 행태정보`, ["구분", "내용"], adBehaviorRows),
+    p(`[${AD_CHANGE_FROM_KO}부터 · Meta 제공·국외 이전] ${privacyPolicyAdMetaTransferKo}`), p(`[${AD_CHANGE_FROM_KO}부터 · X 제공·국외 이전] ${xTransferNotice}`)] },
   { titleKo: "14. 권익침해 구제 방법", blocks: [p("개인정보 침해로 상담이나 구제가 필요하면 아래 기관에 문의할 수 있습니다."), ul(...privacyPolicyRemedyItems)] },
   { titleKo: "15. 자동화된 결정", blocks: [p(privacyPolicyAutomatedKo)] },
-  { titleKo: "16. 방침의 변경과 시행일", blocks: [p(`이 방침은 ${POLICY_EFFECTIVE_DATES_KO.privacy}부터 시행합니다. 다만 13번 광고 성과 측정의 변경(아래 변경 이력 첫 줄)은 ${META_OPTOUT_POLICY_EFFECTIVE_DATE_KO}부터 시행합니다. 내용이 바뀌면 시행 7일 전(이용자에게 불리한 변경은 30일 전)부터 서비스 화면에 알립니다.`), ul(...POLICY_HISTORY.privacy)] },
+  { titleKo: "16. 방침의 변경과 시행일", blocks: [p(`이 방침은 ${POLICY_EFFECTIVE_DATES_KO.privacy}부터 시행합니다. 다만 13번 광고 성과 측정의 변경은 아래 변경 이력에 적은 날(${META_OPTOUT_POLICY_EFFECTIVE_DATE_KO}, ${AD_CHANGE_FROM_KO})부터 시행합니다. 내용이 바뀌면 시행 7일 전(이용자에게 불리한 변경은 30일 전)부터 서비스 화면에 알립니다.`), ul(...POLICY_HISTORY.privacy)] },
 ];

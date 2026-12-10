@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { pageView, syncLocalFacts, setMetaChoice, setMetaFrame, syncMetaFacts } from "../../lib/analytics/client";
-import { markTesterBrowser } from "../../lib/analytics/funnel";
+import { freeStep, pageView, rememberAdClicks, syncLocalFacts, setAdChange, setMetaChoice, setMetaFrame, syncMetaFacts } from "../../lib/analytics/client";
+import { FUNNEL_STEP_EVENT, markTesterBrowser } from "../../lib/analytics/funnel";
 import { META_NOTICE_VERSION, metaOrigin, metaPiiNotice, metaTrackingNotice, metaTransferNotice, metaLocalReview, META_AVAILABLE_EVENT, META_CARD_SEEN_KEY, META_SETTINGS_EVENT,
   META_CARD_LATER_KEY, META_DEFAULT_FROM_SHORT_KO, metaChangeCardNotice, metaChangeRows, metaMaySend, metaOptInMeasurementLabel, metaOptInNotice, metaOptInTransferNotice,
-  META_CARD_HOLD_EVENT, metaCardHeld } from "../../lib/analytics/metaConsent";
+  META_CARD_HOLD_EVENT, metaCardHeld, AD_CHANGE_FROM_KO, AD_CHANGE_FROM_DAY_KO, adCardNotice, adChangeRows, adPiiNote, adTrackingNotice, xTransferNotice } from "../../lib/analytics/metaConsent";
 import styles from "./metaConsent.module.css";
 
 // The notice card is shown once per notice version. Seen-state lives in localStorage AND a plain 1-year cookie so that either one surviving is enough.
@@ -30,6 +30,8 @@ export default function MetaPixel() {
   const bundleCallback = pathname?.startsWith("/account/tickets/checkout/") || pathname?.startsWith("/dev/account/tickets/");
   const [choice, setChoice] = useState<boolean | null | undefined>(undefined), [open, setOpen] = useState(false), [card, setCard] = useState(false), [available, setAvailable] = useState(false);
   const [optout, setOptout] = useState(false);
+  // ads-01: X·무료 이벤트·광고 클릭 식별자 시행 여부(서버 시계, GET 응답 ad — AD_CHANGE_FROM 뒤에만 true). 광고 설정 창 문구 판도 이 값으로 고른다.
+  const [ad, setAd] = useState(false);
   // W3 P2: 생성 대기 화면이 떠 있는 동안 카드를 숨긴다(본 것으로 치지 않는다 — 대기 화면을 떠나면 보인다).
   const [held, setHeld] = useState(false);
   useEffect(() => { const sync = () => setHeld(metaCardHeld()); sync(); window.addEventListener(META_CARD_HOLD_EVENT, sync); return () => window.removeEventListener(META_CARD_HOLD_EVENT, sync); }, []);
@@ -48,14 +50,24 @@ export default function MetaPixel() {
     window.addEventListener(META_SETTINGS_EVENT, settings);
     return () => { window.removeEventListener("gyeol:meta-withdrawn", withdrawn); window.removeEventListener(META_SETTINGS_EVENT, settings); };
   }, []);
+  // ads-01 무료 이벤트: 퍼널 단계 이름표(m_q_first·m_q_core·m_share_first)만 받아 픽셀 창으로(시행일·광고 설정 규칙·세션당 1번은 freeStep이 본다).
+  useEffect(() => {
+    const step = (event: Event) => freeStep((event as CustomEvent).detail);
+    window.addEventListener(FUNNEL_STEP_EVENT, step);
+    return () => window.removeEventListener(FUNNEL_STEP_EVENT, step);
+  }, []);
   useEffect(() => {
     if (!metaLocalReview(new URL(window.location.href)) && (process.env.NODE_ENV !== "production" || !metaOrigin(window.location.origin))) return;
     let current = true;
+    // ads-01: 처음 들어온 주소(이번 페이지 로드)의 검색어 — 광고 클릭 식별자(fbclid·twclid) 값만 읽는다. 서버 답을 기다리는 동안 주소가 바뀌어도 이 값을 쓴다.
+    const landing = window.location.search;
     void fetch("/api/analytics/meta", { cache: "no-store", headers: { "x-request-id": crypto.randomUUID() } }).then(r => r.ok ? r.json() : null).then(result => {
       if (!current || !result) return;
       if (result.tester === true) markTesterBrowser(); // F 추가 3: 서버가 본 「시험」 브라우저 — 퍼널·메타 모두 이 브라우저를 뺀다.
       const known = result.choice === true ? true : result.choice === false ? false : null, effective = result.optout === true;
       setMetaChoice(result.ready === true ? known : false, effective); setChoice(known); setOptout(effective); setReady(result.ready === true); setAvailable(true);
+      // 거부(false)는 setMetaChoice가 클릭 식별자를 바로 지운다. 저장은 시행일 뒤·보낼 수 있는 브라우저만(rememberAdClicks가 다시 본다) — 픽셀 창 요청보다 먼저 쿠키를 둔다(창 서버가 twclid를 읽음).
+      setAdChange(result.ad === true); setAd(result.ad === true); rememberAdClicks(landing);
       if (!effective) {
         // 시행일 전: 정할 때까지 방문마다 변경 안내 카드(동의·거부·자세히). 본 것으로 치지 않는다.
         setCard(known === null && result.ready === true && !cardLater());
@@ -135,8 +147,11 @@ export default function MetaPixel() {
       <a href="/privacy">개인정보처리방침</a>
       <div className={styles.actions}><button disabled={busy} onClick={() => void choose(false)}>거부</button><button disabled={busy || !Object.values(consents).every(Boolean)} onClick={() => void choose(true)}>동의하고 허용</button><button disabled={busy} onClick={dismiss}>닫기</button></div>
       {failed ? <p role="alert">설정을 저장하지 못했습니다. 다시 시도해 주세요.</p> : null}</div>
-    : open ? <div className={styles.panel}><strong>광고 설정</strong><p>{metaTrackingNotice}</p><p>{metaPiiNotice}</p>
-      <details><summary>Meta 제공·국외 이전 상세 고지</summary><p>{metaTransferNotice}</p><a href="https://www.facebook.com/legal/technology_terms" target="_blank" rel="noreferrer">Meta 비즈니스 도구 약관</a> · <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noreferrer">Meta 개인정보처리방침</a></details>
+    : open ? <div className={styles.panel}><strong>광고 설정</strong><p>{ad ? adTrackingNotice : metaTrackingNotice}</p><p>{metaPiiNotice} {adPiiNote}</p>
+      {!ad ? <section className={styles.change} aria-label="광고 성과 측정 변경 안내(X 추가)"><strong>{AD_CHANGE_FROM_DAY_KO}부터 바뀝니다</strong>
+        <dl>{adChangeRows.map(([label, text]) => <div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl></section> : null}
+      <details><summary>Meta · X 제공·국외 이전 상세 고지</summary><p>{metaTransferNotice}</p><p>{ad ? xTransferNotice : `[${AD_CHANGE_FROM_KO}부터 · X] ${xTransferNotice}`}</p>
+        <a href="https://www.facebook.com/legal/technology_terms" target="_blank" rel="noreferrer">Meta 비즈니스 도구 약관</a> · <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noreferrer">Meta 개인정보처리방침</a> · <a href="https://legal.x.com/ads-terms/korea.html" target="_blank" rel="noreferrer">X 광고 약관(전환 추적)</a> · <a href="https://x.com/en/privacy" target="_blank" rel="noreferrer">X 개인정보처리방침</a></details>
       <p>지금 설정: {choice === false ? "거부(보내지 않음)" : choice === true ? "선택 동의(해시값 포함)" : "기본(행태정보만)"}</p>
       <label><input type="checkbox" checked={consents.measurement} onChange={e => setConsents({ ...consents, measurement: e.target.checked })} /> [선택] 이메일·휴대폰 번호 해시값과 가입 완료 여부의 광고 측정 수집·이용에 동의</label>
       <label><input type="checkbox" checked={consents.metaUse} onChange={e => setConsents({ ...consents, metaUse: e.target.checked })} /> [선택] 위 정보의 Meta 제공 및 Meta의 광고·서비스 개선 이용에 동의</label>
@@ -147,7 +162,7 @@ export default function MetaPixel() {
     : showCard && !optout ? <div className={styles.card} ref={cardNode} data-meta-card="change"><strong>광고 성과 측정 변경 안내</strong><p>{metaChangeCardNotice}</p>
         <div><button disabled={busy} onClick={() => openPanel(true)}>동의</button><button disabled={busy} onClick={() => void choose(false)}>거부</button><button disabled={busy} onClick={() => openPanel(false)}>자세히</button><button disabled={busy} className={styles.later} aria-label="닫기(나중에 정하기)" onClick={dismiss}>×</button></div>
         {failed ? <p role="alert">설정을 저장하지 못했습니다. 다시 시도해 주세요.</p> : null}</div>
-    : showCard ? <div className={styles.card} ref={cardNode} data-meta-card="notice"><strong>광고 성과 측정 안내</strong><p>광고 성과를 재려고 방문·상품 조회·결제 여부 같은 행동 정보를 Meta에 보냅니다. 이름·이메일·전화번호는 보내지 않습니다. 원하지 않으면 거부를 누르세요. 거부해도 이용에 영향이 없고, 페이지 맨 아래 ‘광고 설정’에서 언제든 바꿀 수 있습니다.</p>
+    : showCard ? <div className={styles.card} ref={cardNode} data-meta-card="notice"><strong>광고 성과 측정 안내</strong><p>광고 성과를 재려고 방문·상품 조회·결제 여부 같은 행동 정보를 Meta에 보냅니다. 이름·이메일·전화번호는 보내지 않습니다. 원하지 않으면 거부를 누르세요. 거부해도 이용에 영향이 없고, 페이지 맨 아래 ‘광고 설정’에서 언제든 바꿀 수 있습니다.</p><p>{adCardNotice}</p>
         <div><button disabled={busy} onClick={() => void choose(false)}>거부</button><button disabled={busy} onClick={() => openPanel(false)}>자세히</button><button disabled={busy} onClick={dismiss}>확인</button></div>
         {failed ? <p role="alert">설정을 저장하지 못했습니다. 다시 시도해 주세요.</p> : null}</div> : null}
   </aside>;

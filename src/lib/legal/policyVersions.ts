@@ -1,4 +1,4 @@
-import { META_NOTICE_FROM_KO } from "../analytics/metaConsent";
+import { AD_CHANGE_FROM_KO, AD_NOTICE_FROM_KO, META_NOTICE_FROM_KO } from "../analytics/metaConsent";
 // Version identifiers for the current text, not effective dates.
 // Increment the relevant identifier whenever its canonical policy text changes.
 // terms·privacy를 올리면 회원은 다음 로그인 때 다시 동의한다(account/policy ACCOUNT_POLICY_VERSIONS). 결제 전 동의 기록(consentEvidence.policyVersions)에도 새 값이 남는다.
@@ -14,6 +14,8 @@ import { META_NOTICE_FROM_KO } from "../analytics/metaConsent";
 // 그 전까지 결제·이용권·공유 링크 발급이 막힌다(공유는 「현재 동의 회원만」 규칙 그대로 — tests/unit/sharing/bookShareV5.test.tsx).
 // 약관도 그대로(약관을 올리면 회원 전원이 다시 동의해야 한다 — 바꾸지 않음).
 // 결정 A(2026-11-09): 광고 측정 기본 허용(거부할 수 있음)·개인 식별 정보는 선택 동의만 — 처리방침 13번 등 문서 개정 공지만, 동의 버전 그대로.
+// ads-01(2026-12-10 결정): X 픽셀·무료 이벤트·광고 클릭 식별자 — 처리방침 5·7·10·13·16번 문서 개정 공지만(30일 공지 뒤 시행), 동의 버전 그대로.
+//   시행일·공지일은 analytics/metaConsent AD_CHANGE_FROM·AD_NOTICE_FROM 두 줄에서만 고친다(변경 이력 첫 줄이 그 값을 읽는다).
 export const CHECKOUT_POLICY_VERSIONS = {
   terms: "2026-11-06.1",
   privacy: "2026-11-06.1",
@@ -78,6 +80,7 @@ export const POLICY_HISTORY = {
     "이전 약관(2026년 9월 24일 시행, 문서 버전 2026-06-14.1)",
   ],
   privacy: [
+    `${AD_CHANGE_FROM_KO} 시행(${AD_NOTICE_FROM_KO}부터 공지, 문서 개정 — 동의 버전 2026-11-06.1 그대로라 다시 동의하지 않아도 됩니다): 광고 성과 측정의 받는 자에 X Corp.(미국)를 더함(X 픽셀 — Meta와 같은 격리된 창, 같은 「광고 설정」 거부, 이메일·휴대폰 번호 해시값은 X에 보내지 않음), 보내는 항목에 심리·성향 테스트 시작·필수 완료·공유 여부와 시각, 광고 클릭 식별자(광고를 눌러 들어온 주소의 fbclid·twclid 값, 브라우저 7일 보관)를 더함, 보내지 않는 정보에 심리·성향 테스트의 답·결과·애착 이름을 적음, 13번에 X 제공·국외 이전 안내를, 10번에 광고 클릭 식별자 쿠키(7일)를 적음`,
     `${AM_POLICY_DATE_KO} 개정(문서 개정 — 동의 버전 2026-11-06.1 그대로): 리포트 입력 항목에 세운 리포트의 「이루고 싶은 것이나 요즘 고민」(선택, 200자 이내)을 더함 — 리포트를 쓰는 자료로만 쓰고 다른 입력값과 같은 기간 보관·삭제, 민감한 내용은 적지 않아도 된다는 안내`,
     `${FREE_BOOK_POLICY_DATE_KO} 개정(문서 개정 — 동의 버전 2026-11-06.1 그대로): 가입 이용권 중복 지급을 막는 기록(로그인 제공자와 회원번호를 되돌릴 수 없게 바꾼 값, 이용권·선물 기록과 같은 기간 보관), 개인을 알아볼 수 없는 방문 통계(날짜·방문 단계·처음 들어온 광고 주소의 유입 표시별 횟수만, 회원 식별자·IP 주소·쿠키 식별자 저장 없음)와 유입 표시 쿠키(30일)·브라우저 저장소 항목을 적음`,
     `${META_OPTOUT_POLICY_EFFECTIVE_DATE_KO} 시행(${META_NOTICE_FROM_KO}부터 공지, 문서 개정 — 동의 버전 2026-11-06.1 그대로라 다시 동의하지 않아도 됩니다): 광고 성과 측정을 「동의한 경우에만」에서 「기본으로 보내고 「광고 설정」에서 거부할 수 있음」으로 바꿈(이름·이메일·전화번호 없는 행태정보 — 방문·상품 조회·결제 시작·유료 결제 여부와 시각, 무작위 전환 식별자, 상품·금액, IP 주소·브라우저 정보), 이메일·휴대폰 번호 해시값과 가입 완료 여부는 로그인한 채 따로 동의한 회원만, 13번에 보내는 항목·목적·거부 방법을 표로 정리`,
