@@ -1,9 +1,11 @@
 "use client";
 /**
- * 새 메인(MAIN-01 §1 · §8 · §9 · §12 · MAIN-02 2): 정식 공개 "/" · 숨은 공개 /start.
- *  - 맨 위: 원래 로고 + 내 계정(메인에만) — 스크롤하면 같이 올라가 사라진다. 칩 바(리퀴드 글래스)만 위에 붙고, 스크롤에 따라 현재 칩이 옮겨 간다.
- *  - 순서: 심리 · 성향(ANSWER ME! 표지 + 테이프 라벨) → 넉넉한 여백 + 가운데 흐린 문장 → 2027 표지(「2027」 깃발 글자만) → 「모든 리포트 보기」 → 사업자 정보 · 광고 설정.
- *  - 표지마다 아래 오른쪽에 작게 「*AI 생성 이미지 · 가상인물」(§11). 표지 안에 결리포트 로고는 넣지 않는다.
+ * 새 메인(MAIN-01 §1 · §8 · §9 · §12 · §13 · MAIN-02 2 · MAIN-03 1~4): 정식 공개 "/" · 숨은 공개 /start.
+ *  - 맨 위: 원래 로고 + 메뉴(☰, 메인에만) — 스크롤하면 같이 올라가 사라진다. 칩 바(리퀴드 글래스)만 위에 붙고, 스크롤에 따라 현재 칩이 옮겨 간다.
+ *  - 메뉴 시트(§13): 묶음 셋 — 「내 기록 · 내 서재」 · 「계정 · 로그아웃」 · 「문의하기(카카오톡 채팅)」. 로그인 전에는 로그인이 있어야 하는 칸을 빼고 「로그인」 · 「문의하기」만(겹치지 않게 — 덕짱).
+ *  - 순서: 심리 · 성향(ANSWER ME! 표지 + 테이프 라벨) → 넉넉한 여백 + 가운데 흐린 문장 → 2027 표지(「2027」 깃발 글자만) → 전체 푸터(이 화면에만).
+ *  - 표지 아래 설명은 가운데. AI 표기는 표지 아래가 아니라 푸터 한 줄(§13). 표지 안에 결리포트 로고는 넣지 않는다.
+ *  - 푸터의 카카오톡은 채널(친구 추가 · 소식), 메뉴의 카카오톡은 문의 채팅(덕짱).
  *  - 배경은 검정 + 별(은하 없음). 움직임 줄이기면 별도 멈춘다.
  *  - 2027을 누르면 비트 드롭 → 연결 주소(Y2027_HREF)가 비어 있으면 「곧 열려요」, 차 있으면 그 주소로.
  */
@@ -11,16 +13,17 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LivingCover } from "./LivingCover";
 import { Wordmark } from "../mirror/Wordmark";
-import { Footer } from "../mirror/Footer";
 import MetaSettingsLink from "../analytics/MetaSettingsLink";
+import { THREADS_PATH, X_PATH } from "../legal/SocialIconLinks";
 import { useHideSiteFooter } from "../mirror/siteFooter";
 import { MIRROR_APP_PATH } from "../../lib/mirror/gate";
 import { MIND_LINE } from "../../lib/mirror/meta";
-import { AI_NOTE, ANSWER_ME_LABEL, SOON, Y2027_HREF, Y2027_LINE } from "../../lib/mirror/mainLinks";
+import { AI_COVER_LINE, ANSWER_ME_LABEL, SOON, Y2027_HREF, Y2027_LINE } from "../../lib/mirror/mainLinks";
+import { GYEOL_BUSINESS_INFO as B } from "../../lib/legal/businessInfo";
+import { KAKAO_CHANNEL_URL, SOCIAL_LINKS, SUPPORT_CHAT_URL, safeSocialUrl } from "../../lib/legal/socialLinks";
 import s from "./main.module.css";
-import m from "../mirror/mirror.module.css";
 
-const SECTIONS = [{ id: "mind", label: "심리·성향" }, { id: "y2027", label: "2027 신년운" }] as const;
+const SECTIONS = [{ id: "mind", label: "심리·성향" }, { id: "y2027", label: "2027" }] as const;
 type SectionId = typeof SECTIONS[number]["id"];
 export const MAIN_BRIDGE = ["사주와 자미두수, 타로와 MBTI로", "나를 더 깊이 읽어 보세요"] as const;
 const reduced = () => typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -56,7 +59,7 @@ function Stars() {
 export function MainHub() {
   const router = useRouter();
   useHideSiteFooter();
-  const [at, setAt] = useState<SectionId>("mind"), [soon, setSoon] = useState(false);
+  const [at, setAt] = useState<SectionId>("mind"), [soon, setSoon] = useState(false), [menu, setMenu] = useState(false);
   const bar = useRef<HTMLElement>(null), chips = useRef<Partial<Record<SectionId, HTMLButtonElement | null>>>({}), soonTimer = useRef(0);
 
   // 검정 바탕(스크롤 끝 튕김에도 흰 바탕이 비치지 않게) · 테스트 화면을 미리 받아 둔다.
@@ -90,9 +93,9 @@ export function MainHub() {
     <Stars />
     <header className={s.top}>
       <Wordmark size="sm" />
-      <a className={s.acct} href="/me" aria-label="내 계정" data-main-account>
-        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="6.2" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.4" /><path d="M2.8 16c.8-3.2 3.3-5 6.2-5s5.4 1.8 6.2 5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
-      </a>
+      <button type="button" className={s.acct} aria-label="메뉴" aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)} data-main-menu>
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+      </button>
     </header>
     <nav ref={bar} className={s.chap} aria-label="섹션" data-main-chips>
       {SECTIONS.map(x => <button key={x.id} ref={el => { chips.current[x.id] = el; }} type="button" className={`${s.chip} ${at === x.id ? s.chipOn : ""}`} aria-current={at === x.id ? "true" : undefined} onClick={() => jump(x.id)} data-main-chip={x.id}>{x.label}</button>)}
@@ -102,19 +105,95 @@ export function MainHub() {
         <LivingCover kind="answerme" start="eager" label="ANSWER ME! 나에 대한 인터뷰 시작하기" alt="ANSWER ME! 마이크를 내민 가상 인물 콜라주 표지" onPress={toMind}>
           <span className={s.tag} aria-hidden="true">{ANSWER_ME_LABEL}</span>
         </LivingCover>
-        <p className={s.ai}>{AI_NOTE}</p>
         <p className={s.desc}>{MIND_LINE}</p>
       </section>
       <div className={s.kw}><i aria-hidden="true" /><p>{MAIN_BRIDGE[0]}<br />{MAIN_BRIDGE[1]}</p></div>
-      <section id="y2027" className={s.sec} aria-label="2027 신년운">
+      <section id="y2027" className={s.sec} aria-label="2027">
         <LivingCover kind="y2027" start="near" label="2027 신년운 표지" alt="2027 신년운 — 갓과 선글라스를 쓴 가상 인물과 빨간 양 캐릭터 표지" onPress={to2027}>
           {soon ? <span className={s.soon} role="status" data-y2027-soon>{SOON}</span> : null}
         </LivingCover>
-        <p className={s.ai}>{AI_NOTE}</p>
         <p className={s.desc}>{Y2027_LINE}</p>
       </section>
-      <a className={s.all} href="/products" data-main-products>모든 리포트 보기 →</a>
     </main>
-    <div className={s.foot}><Footer kind="full" /><MetaSettingsLink className={m.footerAd} /></div>
+    <MainFooter />
+    {menu ? <MenuSheet onClose={() => setMenu(false)} /> : null}
   </div>;
+}
+
+type Who = "unknown" | "guest" | "member";
+type MenuItem = { label: string; data: string; href?: string; sub?: string };
+/** 메뉴 묶음(§13 · 덕짱 「묶을 수 있는 것은 묶고 겹치지 않게」): 문의 = 카카오톡 채팅(SUPPORT_CHAT_URL). 로그아웃은 href 없는 칸(버튼). */
+export function menuGroups(who: "guest" | "member"): MenuItem[][] {
+  const ask: MenuItem[] = [{ label: "문의하기", data: "ask", href: SUPPORT_CHAT_URL, sub: "카카오톡" }];
+  return who === "member"
+    ? [[{ label: "내 기록", data: "record", href: MIRROR_APP_PATH }, { label: "내 서재", data: "library", href: "/me#reports" }], [{ label: "계정", data: "account", href: "/me" }, { label: "로그아웃", data: "logout" }], ask]
+    : [[{ label: "로그인", data: "login", href: `${MIRROR_APP_PATH}?login=1` }], ask];
+}
+/**
+ * 메뉴 시트(§13): 열 때마다 /auth/session으로 로그인 여부만 본다(메인 첫 화면에는 세션 요청 · 계정 코드를 싣지 않는다).
+ * 회원 = 「내 기록 · 내 서재」 / 「계정 · 로그아웃」 / 「문의하기」, 로그인 전 = 「로그인」 / 「문의하기」.
+ */
+export function MenuSheet({ onClose }: { onClose: () => void }) {
+  const [who, setWho] = useState<Who>("unknown"), [busy, setBusy] = useState(false);
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    let live = true;
+    void fetch("/auth/session", { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(d => { if (live) setWho(d?.status === "member" || d?.status === "needs_consent" ? "member" : "guest"); }, () => { if (live) setWho("guest"); });
+    first.current?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    addEventListener("keydown", key);
+    return () => { live = false; removeEventListener("keydown", key); };
+  }, [onClose]);
+  async function logout() {
+    if (busy) return; setBusy(true);
+    const r = await fetch("/auth/logout", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).catch(() => null);
+    setBusy(false);
+    if (!r?.ok) return;
+    if (typeof BroadcastChannel !== "undefined") { const c = new BroadcastChannel("gyeol-account"); c.postMessage("refresh"); c.close(); }
+    setWho("guest");
+  }
+  const row = (i: MenuItem) => i.href
+    ? <a key={i.data} className={s.sheetRow} href={i.href} data-menu={i.data} {...(i.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : null)}>{i.label}{i.sub ? <small>{i.sub}</small> : null}</a>
+    : <button key={i.data} type="button" className={s.sheetRow} disabled={busy} onClick={() => void logout()} data-menu={i.data}>{i.label}</button>;
+  return <div className={s.sheetBack} onClick={e => { if (e.target === e.currentTarget) onClose(); }} data-main-menu-sheet={who}>
+    <div className={s.sheet} role="dialog" aria-modal="true" aria-label="메뉴">
+      <div className={s.sheetHead}><span>메뉴</span><button ref={first} type="button" className={s.sheetClose} onClick={onClose} aria-label="닫기">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg></button></div>
+      {who === "unknown" ? <div className={s.sheetGroup} aria-busy="true"><span className={s.sheetRow} /></div> : menuGroups(who).map(g => <div key={g[0].data} className={s.sheetGroup}>{g.map(row)}</div>)}
+    </div>
+  </div>;
+}
+
+/** 사업자 정보(기존 BusinessFooter와 같은 내용) — 접힌 칸 안 줄. 값 칸에 data-business-line(캡처에서 가린다). */
+const BUSINESS_ROWS: readonly (readonly [string, string])[] = [
+  ["상호", B.businessName], ["대표", B.representativeKo], ["사업자등록번호", B.businessRegistrationNumber], ["통신판매업 신고번호", B.mailOrderSalesRegistrationNumber],
+  ["주소", B.businessAddressKo], ["고객센터", B.customerServicePhone], ["이메일", B.supportContactEmail],
+];
+const INSTAGRAM = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>;
+const KAKAO = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.5 2 10.8c0 2.7 1.8 5 4.5 6.5L5.4 21l4.4-2.5c.7.1 1.4.2 2.2.2 5.5 0 10-3.5 10-7.9S17.5 3 12 3Z" /></svg>;
+const glyph = (d: string) => <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d={d} /></svg>;
+/**
+ * 메인 전체 푸터(§13 · MAIN-03 4) — 이 화면에만. ① SNS(X · 인스타 · 스레드) + 카카오톡 채널 ② 이용약관 · 개인정보처리방침 · 광고 설정(기존 부품)
+ * ③ 「사업자 정보 ▾」 접힘(서재 푸터의 접기 모양 — 위아래 가는 선, 오른쪽 표시가 돈다) ④ AI 표기 한 줄 · ©.
+ */
+export function MainFooter() {
+  const icons = [
+    { key: "x", href: safeSocialUrl(SOCIAL_LINKS.x), label: "결리포트 X", icon: glyph(X_PATH) },
+    { key: "instagram", href: safeSocialUrl(SOCIAL_LINKS.instagram), label: "결리포트 인스타그램", icon: INSTAGRAM },
+    { key: "threads", href: safeSocialUrl(SOCIAL_LINKS.threads), label: "결리포트 스레드", icon: glyph(THREADS_PATH) },
+    { key: "kakao", href: KAKAO_CHANNEL_URL, label: "결리포트 카카오톡 채널", icon: KAKAO },
+  ];
+  return <footer className={s.mf} data-main-footer>
+    <nav className={s.mfIcons} aria-label="결리포트 소셜과 카카오톡 채널">
+      {icons.map(i => i.href ? <a key={i.key} href={i.href} target="_blank" rel="noopener noreferrer" aria-label={i.label} className={s.mfIcon} data-social={i.key}>{i.icon}</a> : null)}
+    </nav>
+    <nav className={s.mfLinks} aria-label="정책 링크"><a href="/terms">이용약관</a><a href="/privacy"><b>개인정보처리방침</b></a><MetaSettingsLink className={s.mfAd} /></nav>
+    <details className={s.mfBiz} data-main-business>
+      <summary>사업자 정보 <span aria-hidden="true">▾</span></summary>
+      <dl>{BUSINESS_ROWS.map(([k, v]) => <div key={k}><dt>{k}</dt><dd data-business-line>{v}</dd></div>)}</dl>
+      <p>전화 상담은 제공하지 않습니다.</p>
+    </details>
+    <p className={s.mfAi} data-ai-line>{AI_COVER_LINE}</p>
+    <p className={s.mfCopy}>© GYEOL REPORT</p>
+  </footer>;
 }

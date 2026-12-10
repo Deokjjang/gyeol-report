@@ -11,7 +11,7 @@
 import { startTransition, useEffect, useState, type ReactNode } from "react";
 import { BOOKS } from "../../../lib/book/product";
 import { funnel } from "../../../lib/analytics/funnel";
-import { AI_NOTE, SOON, Y2027_HREF, Y2027_LINE } from "../../../lib/mirror/mainLinks";
+import { SOON, Y2027_HREF, Y2027_LINE } from "../../../lib/mirror/mainLinks";
 import {
   CELL_LABELS, chipText, COMING_SOON, evidenceRows, FRIENDS_HIDDEN_LINE, headLine, heldText, HIDDEN_LOCKED, mbtiCellText, NEXT_TITLE, nextLeftText, PENDING_LINE,
   type Chip, type Indicator, type MapView, type Pair, type ResultSheet,
@@ -19,6 +19,7 @@ import {
 import type { RecordView as RecordViewData } from "../../../lib/mirror/api";
 import { mirrorApi, useHideSiteFooter } from "../client";
 import { LOGIN_ASK, LOGIN_ASK_SUB, StateView } from "../screens";
+import { Footer } from "../Footer";
 import s0 from "../mirror.module.css";
 import r from "./record.module.css";
 
@@ -145,6 +146,8 @@ export function RecordSheet({ sheet: s, onShare, friendsHidden = false }: { shee
 
     {/* 기록 → 신년운(MAIN-02 · m_rec_annual): 맨 아래 하나 — 떠 있거나 따라다니지 않는다. */}
     <AnnualCard />
+    {/* 기록 끝 작은 한 줄(MAIN-03 4): 약관 · 처리방침 · 문의. */}
+    <Footer kind="mini" />
   </div>;
 }
 
@@ -297,7 +300,6 @@ export function AnnualCard() {
         {soon ? <em role="status" data-rec-annual-soon>{SOON}</em> : <em>보러 가기 ›</em>}
       </span>
     </button>
-    <p className={r.annualNote}>{AI_NOTE}</p>
   </section>;
 }
 

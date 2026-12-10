@@ -8,7 +8,6 @@ import { inAppBrowser } from "../../lib/account/inAppBrowser";
 import { WORDS } from "../../data/mirror/names";
 import { FACETS, FACET_BY_ID, type FacetId, type Question } from "../../data/mirror/questions";
 import { archivo } from "../main/coverFonts";
-import { AI_NOTE } from "../../lib/mirror/mainLinks";
 import { levelOf, MBTI_TYPES, optionOrder, pickOf, wordOrder, type Level, type Mbti } from "../../lib/mirror/measure";
 import { handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "../../lib/mirror/profileRules";
 import { mirrorApi, type Member, type SessionView } from "./client";
@@ -74,8 +73,10 @@ export const ConsentNote = () => <p className={s.clickwrap} data-consent-note>�
 /**
  * next: 로그인 뒤 돌아올 곳(이 서비스 시작 주소 또는 /me). 큰 버튼은 카카오 하나, Google은 보조 버튼. 동의 고지는 가입 1단계에만(13.1).
  * 인앱(21.4): 주인 화면은 입구 관문(BrowserGate)이 기본 브라우저로 넘기므로 이 화면은 인앱에서 뜨지 않는다 — 그래도 인앱이면 Google은 감춘다(인앱에서 막힌다).
- * 맨 아래 푸터 full(11.1 — 화면 맨 아래에 붙는다).
+ * 푸터 없음(MAIN-03 4): 버튼 아래 작은 「이용약관 · 개인정보처리방침」 한 줄만. 동의는 지금처럼 가입 1단계 「다음」에서 기록하므로 여기에는 동의 문장을 쓰지 않는다.
+ * 왜 로그인하는지 한 줄(§13): LOGIN_WHY.
  */
+export const LOGIN_WHY = "기록을 저장하고 친구에게 물어보려면 로그인해 주세요.";
 export function LoginScreen({ next = "/mind", extra }: { next?: "/mind" | "/me"; extra?: ReactNode }) {
   // 이 화면은 브라우저에서만 그려진다(MirrorEntry ssr:false) — 첫 그림에서 바로 판별한다.
   const [inApp] = useState(() => !!inAppBrowser(navigator.userAgent));
@@ -99,6 +100,7 @@ export function LoginScreen({ next = "/mind", extra }: { next?: "/mind" | "/me";
     <div className={s.loginMain}>
       <div className={s.logoIn}><Wordmark size="lg" sweep /></div>
       <p className={s.tagline}>나의 모든 결</p>
+      <p className={s.loginWhy} data-login-why>{LOGIN_WHY}</p>
       <div className={s.auth}>
         {again ? <div className={s.authNote} role="status" data-handoff-relogin><p><b>로그인해서 이어 하기</b></p><p>이 브라우저로는 바로 이어지지 않았어요. 같은 계정으로 로그인하면 그대로 이어져요.</p></div> : null}
         {trial && trialMain ? <>
@@ -114,7 +116,7 @@ export function LoginScreen({ next = "/mind", extra }: { next?: "/mind" | "/me";
         {process.env.NODE_ENV === "development" ? <p className={s.fine}><a href={`/dev/v5-login?next=${encodeURIComponent(next)}`} data-dev-login>로컬 검수 계정으로 들어가기</a></p> : null}
       </div>
     </div>
-    <Footer kind="full" />
+    <Footer kind="mini" ask={false} />
   </div></section>;
 }
 
@@ -332,17 +334,16 @@ function UpdateScreen({ session, entry, onSaved }: { session: Member; entry: Ext
   </div></section>;
 }
 
-/* ---------- 소개(MAIN-01 §12 확정 문구) ---------- */
+/* ---------- 소개(MAIN-01 §13 · MAIN-03 5): 소개만 니다체(무게). 질문 · 버튼 · 결과는 해요체 그대로(인터뷰 말투). ---------- */
 export const MIND_INTRO = {
   title: "ANSWER ME!", sub: "나에 대한 인터뷰",
   lines: [
-    "성격 5요인 — 성격 심리학에서 가장 널리 쓰는 틀로 내 성향을 봐요.",
-    "성인 애착 — 가까운 사이에서 내가 기대고 거리 두는 방식을 봐요.",
-    "내가 본 나 × 친구가 본 나 — 걱정처럼 속에서 일어나는 건 내가, 똑똑함처럼 평가가 걸린 건 친구가 더 정확하게 본다는 연구가 있어요(Vazire, 2010).",
+    "성격 5요인 — 성격 심리학에서 가장 널리 쓰는 틀로 성향을 봅니다.",
+    "성인 애착 — 가까운 사이에서 기대고 거리를 두는 방식을 봅니다.",
+    "내가 본 나 × 친구가 본 나 — 걱정처럼 속에서 일어나는 모습은 내가, 똑똑함처럼 평가가 걸린 모습은 친구가 더 정확하게 본다는 연구가 있습니다(Vazire, 2010).",
   ],
-  fine: "재미로 보는 테스트예요. 진단이 아니에요.", start: "인터뷰 시작",
+  fine: "이 질문들은 위 연구의 개념을 바탕으로 결리포트가 새로 만든 문항입니다. 표준화된 심리검사나 진단이 아닙니다.", start: "인터뷰 시작",
 } as const;
-/** 표지 그림을 보이는 곳마다 붙이는 표기(인공지능기본법 — MAIN-01 §11). */
 /**
  * /mind 첫 화면(MAIN-01 §3 · §12): 위쪽에만 애시드 순간(표지 정지 그림 한 띠가 한 번 번쩍 — 움직임 줄이기면 그대로) · 제목 · 부제 · 근거 세 줄 · 고지 · 「인터뷰 시작」.
  * 광고 안내 카드는 이 화면에서 보인다(5문항 화면에서만 잠시 숨긴다).
@@ -351,7 +352,6 @@ export function MindIntro({ answered, onStart, busy, note }: { answered: number;
   return <section className={cx(s.scene, s.scroll, s.mindIntro)} data-mirror-screen="intro"><div className={s.wrap}>
     <div className={s.acid} aria-hidden="true" data-acid>
       <picture><source srcSet="/covers/answerme/static.webp" type="image/webp" /><img src="/covers/answerme/static.jpg" alt="" width={983} height={1452} decoding="async" /></picture>
-      <small>{AI_NOTE}</small>
     </div>
     <h1 className={cx(s.mindTitle, archivo.className)} data-intro-title>{MIND_INTRO.title}</h1>
     <p className={s.mindSub}>{MIND_INTRO.sub}</p>
@@ -503,13 +503,13 @@ export function WordsScreen({ title, seed, initial, button, busy, onSubmit, glow
   </div></section>;
 }
 
-/* ---------- 필수 뒤 나머지(MAIN-01 §3): 「다음은 ○○ 부분이에요. 진행할까요?」 — 하나씩 ---------- */
+/* ---------- 필수 뒤 나머지(MAIN-01 §3 · §13): 하나씩 — 무엇이 열리는지 한 줄(유머 · 맞춤 = 친구에게도 열림, 나만 아는 나 = 나만 봄) ---------- */
 export type MorePart = "extra" | "hidden";
-export const MORE_PART: Readonly<Record<MorePart, { name: string; line: string }>> = {
-  extra: { name: "유머 · 맞춤", line: "웃음을 쓰는 방식 4가지와 자리마다 바뀌는 정도 · 25문항 · 약 3분" },
-  hidden: { name: "나만 아는 나", line: "얻기 · 지키기 · 섬세 — 친구는 볼 수 없는 세 가지 · 15문항 · 약 2분" },
+export const MORE_PART: Readonly<Record<MorePart, { name: string; count: number; line: string }>> = {
+  extra: { name: "유머 · 맞춤", count: 25, line: "답하면 친구에게도 이 25문항이 열려 결과를 더 볼 수 있어요." },
+  hidden: { name: "나만 아는 나", count: 15, line: "친구에게는 열리지 않는, 나만 보는 결과예요." },
 };
-export const moreTitle = (part: MorePart) => `다음은 ${MORE_PART[part].name} 부분이에요. 진행할까요?`;
+export const moreTitle = (part: MorePart) => `다음은 ${MORE_PART[part].name} ${MORE_PART[part].count}문항이에요.`;
 export function MoreOffer({ part, onYes, onLater }: { part: MorePart; onYes: () => void; onLater: () => void }) {
   return <section className={s.scene} data-mirror-screen="more" data-more={part}><div className={cx(s.wrap, s.intro)}>
     <div className={s.space} />

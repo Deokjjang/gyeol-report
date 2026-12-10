@@ -1,6 +1,6 @@
 /**
  * 공유 카드 9:16(1080×1920) — 구조(REDESIGN-01 2장: 위 줄 @아이디 · 로고, 아래 글자 블록, 내 사진 모드) 그대로, 배경만 바꿨다(MAIN-01 §5 · MAIN-02).
- *  - 표지 카드: ANSWER ME 표지 정지 그림(covers/answerme/static, 880×1300)을 카드 폭에 맞춰 위 줄 아래에 놓고 나머지는 검정. 주소 줄 오른쪽에 「*AI 생성 이미지 · 가상인물」.
+ *  - 표지 카드: ANSWER ME 표지 정지 그림(covers/answerme/static, 880×1300)을 카드 폭에 맞춰 위 줄 아래에 놓고 나머지는 검정. AI 표기는 카드에 넣지 않는다(MAIN-01 §13 — 메인 푸터 · 이용약관 한 줄).
  *    그림을 못 받으면 검정 바탕만 — 하늘 · 은하는 그리지 않는다.
  *  - 글자: cardText(src/lib/mirror/card.ts)가 정한 블록을 그 위에 따로 그린다. 1080 폭 기준 좌우 72 · 아래 96.
  *  - 글자 블록 뒤(7.7): 카드 아래 45%에 검정 그라데이션.
@@ -9,7 +9,6 @@
  *    아래 45% 그라데이션은 그 자리가 밝을수록 진하게. 글자는 흰색 + 엷은 그림자.
  */
 import { CARD_MARGIN, type CardBlock, type CardText, type CardTone } from "../../../lib/mirror/card";
-import { AI_NOTE } from "../../../lib/mirror/mainLinks";
 
 export const CARD_W = 1080, CARD_H = 1920;
 /** 표지 그림 자리: 카드 폭에 맞춰 위 줄(로고 · GYEOL REPORT) 아래부터. */
@@ -90,7 +89,6 @@ export function drawCard(ctx: CanvasRenderingContext2D, o: CardInput): { luma: n
       if (b.role === "line") { endX = x + ctx.measureText(row).width; endY = y + l.lh / 2; }
       if (b.suffix) { const w = ctx.measureText(row).width; ctx.font = `400 ${b.suffix.size}px ${font}`; ctx.fillStyle = TONE[b.suffix.tone]; ctx.fillText(b.suffix.text, x + w + 16, base); }
       // 표지 카드: 주소 줄 오른쪽 끝에 AI 그림 표시(작게 · 흐리게).
-      if (b.role === "link" && o.cover && !o.photo) { ctx.font = `400 22px ${font}`; ctx.fillStyle = TONE.dim; ctx.textAlign = "right"; ctx.fillText(AI_NOTE, W - X, base); ctx.textAlign = "left"; }
       y += l.lh;
     }
     if (b.role === "line") line = { x: X - 12, y: top0 - 10, w: maxW + 24, h: y - top0 + 20, endX, endY };

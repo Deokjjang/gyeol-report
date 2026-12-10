@@ -80,7 +80,9 @@
 .loginMain { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 0 48px; }
 .logoIn { animation: up 1.6s .2s var(--ease) both; }
 .tagline { margin: 16px 0 0; font-size: 15px; color: var(--mist); animation: up 1.2s .9s var(--ease) both; }
-.auth { margin-top: 56px; width: 100%; display: grid; gap: 8px; animation: up 1.1s 1.4s var(--ease) both; }
+.auth { margin-top: 40px; width: 100%; display: grid; gap: 8px; animation: up 1.1s 1.4s var(--ease) both; }
+/* 왜 로그인하는지 한 줄(MAIN-03 12): 로고 · 「나의 모든 결」 아래, 버튼보다 먼저 보인다. */
+.loginWhy { margin: 28px 0 0; max-width: 300px; font-size: 14px; line-height: 1.55; color: var(--pearl); animation: up 1.2s 1.1s var(--ease) both; }
 .kakao { display: flex; align-items: center; justify-content: center; gap: 8px; height: 56px; border: 0; border-radius: var(--r-btn); background: var(--kakao); color: rgba(0, 0, 0, 0.85) !important; font-size: 17px; font-weight: 600; cursor: pointer; }
 .kakao svg { width: 20px; height: 20px; fill: rgba(0, 0, 0, 0.85); }
 .google svg { width: 18px; height: 18px; }
@@ -324,7 +326,6 @@ select.input { appearance: none; -webkit-appearance: none; }
 .acid { position: relative; height: min(34svh, 280px); margin: 0 calc(-1 * var(--side)) 24px; overflow: hidden; flex: none; background: #0a0a0a; }
 .acid picture, .acid img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
 .acid::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, var(--ink) 100%); pointer-events: none; }
-.acid small { position: absolute; right: 12px; bottom: 8px; z-index: 1; font-size: 10.5px; line-height: 1.4; color: var(--mist); }
 .acid img { animation: acidIn .7s steps(1) both; }
 @keyframes acidIn {
   0% { opacity: 0; } 14% { opacity: 1; filter: saturate(2.4) hue-rotate(40deg) contrast(1.4); transform: translateX(-6px); }

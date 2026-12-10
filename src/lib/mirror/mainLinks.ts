@@ -8,7 +8,7 @@
 export const Y2027_HREF: string = "";
 export const Y2027_LINE = "2027 신년운 · 한 해의 흐름을 미리 읽어 보는 리포트";
 export const SOON = "곧 열려요";
-/** 표지 그림(가상 인물 · AI 생성)이 보이는 곳마다 작게(메인 표지 아래 · /mind 소개 · 공유 카드 · 기록 2027 카드). */
-export const AI_NOTE = "*AI 생성 이미지 · 가상인물";
+/** 표지 그림(가상 인물 · AI 생성) 표기(MAIN-01 §13): 표지 · 기록 · 공유 카드 · 친구 화면에서는 빼고, 메인 푸터 한 줄 + 이용약관 한 줄로만. */
+export const AI_COVER_LINE = "표지 인물은 AI로 만든 가상 인물입니다";
 /** ANSWER ME 테이프 라벨 기본 글(메인 표지 · 결과가 없을 때 사진 카드). */
 export const ANSWER_ME_LABEL = "나 회피형이야?";

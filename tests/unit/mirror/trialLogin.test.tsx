@@ -155,11 +155,13 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     // MAIN-01 §3 끝: 로그인 전이면 로그인(인앱이면 관문), 로그인 상태면 홈 + 공유 카드.
     expect(app).toMatch(/if \(guest\) \{ funnel\("m_login_ask"\); claimMark\.set\(\); gateBack\.current = "home"; setPhase\(inApp \? "gate" : "login"\); return; \}\n\s+setPhase\("home"\); setSheet\(true\);/);
   });
-  it("/mind 소개(MAIN-01 §12 확정 문구): 제목 · 부제 · 근거 세 줄 · 고지 · 「인터뷰 시작」 · 위쪽 애시드 띠(표지 정지 그림 + AI 표기) — 예시 기록 화면은 없다", () => {
+  it("/mind 소개(MAIN-03 5 니다체): 제목 · 부제 · 근거 세 줄 · 문항 출처 고지 · 「인터뷰 시작」 · 위쪽 애시드 띠(표지 정지 그림, AI 표기 없음) — 예시 기록 화면은 없다", () => {
     const html = renderToStaticMarkup(<MindIntro answered={0} onStart={() => undefined} note={<GuestStartNote />} />);
     const text = html.replace(/<[^>]+>/g, "");
-    for (const t of ["ANSWER ME!", "나에 대한 인터뷰", "성격 5요인", "성격 심리학에서 가장 널리 쓰는 틀로 내 성향을 봐요.", "성인 애착", "가까운 사이에서 내가 기대고 거리 두는 방식을 봐요.",
-      "내가 본 나 × 친구가 본 나", "걱정처럼 속에서 일어나는 건 내가, 똑똑함처럼 평가가 걸린 건 친구가 더 정확하게 본다는 연구가 있어요(Vazire, 2010).", "재미로 보는 테스트예요. 진단이 아니에요.", "인터뷰 시작", "*AI 생성 이미지 · 가상인물"]) expect(text, t).toContain(t);
+    for (const t of ["ANSWER ME!", "나에 대한 인터뷰", "성격 5요인", "성격 심리학에서 가장 널리 쓰는 틀로 성향을 봅니다.", "성인 애착", "가까운 사이에서 기대고 거리를 두는 방식을 봅니다.",
+      "내가 본 나 × 친구가 본 나", "걱정처럼 속에서 일어나는 모습은 내가, 똑똑함처럼 평가가 걸린 모습은 친구가 더 정확하게 본다는 연구가 있습니다(Vazire, 2010).",
+      "이 질문들은 위 연구의 개념을 바탕으로 결리포트가 새로 만든 문항입니다. 표준화된 심리검사나 진단이 아닙니다.", "인터뷰 시작"]) expect(text, t).toContain(t);
+    expect(text).not.toMatch(/AI 생성|가상인물/);
     expect(MIND_INTRO.lines).toHaveLength(3);
     expect(html).toContain('src="/covers/answerme/static.jpg"'); expect(html).toContain("data-acid");
     expect(renderToStaticMarkup(<MindIntro answered={12} onStart={() => undefined} />)).toContain("이어서 하기");
@@ -178,10 +180,12 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(html.match(/data-state="done"/g)).toHaveLength(3);
     expect(html).toContain('data-stamp="trust"'); expect(html).toContain('data-answered="1"');
     expect(text).toContain("16 / 60");
-    expect(moreTitle("extra")).toBe("다음은 유머 · 맞춤 부분이에요. 진행할까요?");
-    expect(moreTitle("hidden")).toBe("다음은 나만 아는 나 부분이에요. 진행할까요?");
+    // MAIN-03 6: 60 뒤 안내 — 무엇이 열리는지 한 줄.
+    expect(moreTitle("extra")).toBe("다음은 유머 · 맞춤 25문항이에요.");
+    expect(moreTitle("hidden")).toBe("다음은 나만 아는 나 15문항이에요.");
     const more = renderToStaticMarkup(<MoreOffer part="extra" onYes={() => undefined} onLater={() => undefined} />);
-    for (const m of ["data-more-yes", "data-more-later", "25문항"]) expect(more).toContain(m);
+    for (const m of ["data-more-yes", "data-more-later", "다음은 유머 · 맞춤 25문항이에요.", "답하면 친구에게도 이 25문항이 열려 결과를 더 볼 수 있어요."]) expect(more).toContain(m);
+    expect(renderToStaticMarkup(<MoreOffer part="hidden" onYes={() => undefined} onLater={() => undefined} />)).toContain("친구에게는 열리지 않는, 나만 보는 결과예요.");
     const app = read("src/components/mirror/MirrorApp.tsx");
     expect(app).toContain('useEffect(() => (phase === "quiz" ? holdMetaCard() : undefined), [phase]);');
     expect(app).toMatch(/\[\[1, "m_q_first"\], \[30, "m_q_half"\]\]/);

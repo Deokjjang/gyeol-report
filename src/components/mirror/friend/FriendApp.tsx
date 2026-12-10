@@ -11,11 +11,11 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { SHARE_DESCRIPTION } from "../../../lib/mirror/card";
 import type { LandingData } from "../../../lib/mirror/landing";
-import { AI_NOTE } from "../../../lib/mirror/mainLinks";
 import type { Closeness, Level } from "../../../lib/mirror/measure";
 import { fillName } from "../../../lib/mirror/text";
 import { mirrorApi, useHideSiteFooter, useKeyboardFocus } from "../client";
 import { FriendStartNote, QuizScreen, StateView, WordsScreen } from "../screens";
+import { Footer } from "../Footer";
 import { QUESTION_BY_ID } from "../../../data/mirror/questions";
 import s from "../mirror.module.css";
 import { webEvent } from "../../../lib/analytics/web";
@@ -198,7 +198,6 @@ function Landing({ title, name = "landing", children }: { title: string; name?: 
   return <section className={cx(s.scene, s.scroll, s.mindIntro)} data-friend-screen={name}><div className={s.wrap}>
     <div className={s.acid} aria-hidden="true" data-acid>
       <picture><source srcSet="/covers/answerme/static.webp" type="image/webp" /><img src="/covers/answerme/static.jpg" alt="" width={880} height={1300} decoding="async" /></picture>
-      <small>{AI_NOTE}</small>
     </div>
     <h1 className={s.title} data-friend-title>{title}</h1>
     <p className={s.sub}>{SHARE_DESCRIPTION}</p>
@@ -220,6 +219,8 @@ function ResultScene({ name, agree, label, lead, fallback, children }: { name: s
       </div>
       <div className={s.actions}>{children}</div>
     </div>
+    {/* 친구 결과 끝 작은 한 줄(MAIN-03 4). */}
+    <Footer kind="mini" />
   </div></section>;
 }
 

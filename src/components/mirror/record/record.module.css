@@ -141,7 +141,6 @@
 .annualText b { font-size: 15px; font-weight: 600; line-height: 1.5; text-wrap: balance; }
 .annualText em { font-style: normal; font-size: 13px; color: var(--mist); }
 .annualText em[role="status"] { color: var(--lime); }
-.annualNote { margin: 0; justify-self: end; font-size: 11px; color: var(--faint); }
 
 /* 리포트 배너(21.7): 누르지 않는 정적인 배너 — 표면 위 책 표지(서재 표지와 같은 배치 · 책 색) + 글. 표지 한 권 왼쪽 · 글 오른쪽. */
 .soon { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 16px; width: 100%; padding: 20px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--pearl); text-align: left; }
