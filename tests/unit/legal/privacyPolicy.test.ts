@@ -109,7 +109,7 @@ describe("privacy policy (v5 최종3)", () => {
     const sources = privacyPolicyCollectionRows.map(([source]) => source);
     for (const source of ["「남이 본 나」 가입·프로필", "「남이 본 나」 내 답", "「남이 본 나」 친구 답(공개 링크로 답한 사람)", "「남이 본 나」 기기·남용 방지"]) expect(sources).toContain(source);
     const items = privacyPolicyCollectionItems.join("\n");
-    for (const item of ["MBTI(선택)", "만 14세 이상 확인 일시", "질문 85개와 「나만 아는 나」 질문 15개", "다시 하기 이력(이전 답 포함)", "단어 3개", "친밀도(아는 사이·친구·가까운 사이 중 하나)", "브라우저 식별값(되돌릴 수 없게 바꾼 값)", "IP 주소 원래 값은 저장하지 않음"]) expect(items).toContain(item);
+    for (const item of ["MBTI(선택)", "만 14세 이상 확인 일시", "기본 질문 60개, 더 답하는 질문 25개, 「나만 아는 나」 질문 15개", "다시 하기 이력(이전 답 포함)", "단어 3개", "친밀도(아는 사이·친구·가까운 사이 중 하나)", "브라우저 식별값(되돌릴 수 없게 바꾼 값)", "IP 주소 원래 값은 저장하지 않음"]) expect(items).toContain(item);
     const rows = Object.fromEntries(privacyPolicyRetentionRows.map(([k, v]) => [k, v]));
     expect(rows["「남이 본 나」 요청 수를 세는 값"]).toMatch(/^하루가 지나면 지움/);
     expect(rows["「남이 본 나」 탈퇴한 회원의 아이디(글자만, 계정과 연결 없음)"]).toMatch(/^계속 보관/);
@@ -139,14 +139,14 @@ describe("privacy policy (v5 최종3)", () => {
     expect(all).toContain("질문 답(네 칸 중 하나)과 답한 시각");
     const rows = Object.fromEntries(privacyPolicyRetentionRows.map(([k, v]) => [k, v]));
     expect(rows["「남이 본 나」 친구로 남긴 답(친밀도·단어·브라우저 식별값 포함)"]).toContain("회원의 결과 기록에 함께 남은 사본은 답을 받은 회원이 탈퇴할 때 지움");
-    expect(privacyPolicyCookieRows.find(([kind]) => kind === "브라우저 저장소(로컬)")?.[1]).toContain("보내거나 「다시 하기」를 누르면 지움), 첫 화면 연출·안내를 이미 봤는지와 처음 공유했을 때의 친구 수 기억");
+    expect(privacyPolicyCookieRows.find(([kind]) => kind === "브라우저 저장소(로컬)")?.[1]).toContain("(한 번의 질문을 다 답해 보내거나 「다시 하기」를 누르면 지움), 처음 공유했을 때의 친구 수 기억");
     const s16Text = policyText([privacyPolicySections.find(s => s.titleKo.startsWith("16. "))!]).join("\n");
     for (const marker of [
-      "그 친구와의 싱크로율(그 친구 답이 12개 이상일 때)과 가장 다르게 본 면 한 줄이 보입니다.",
       "(답 17개가 8초 안에 들어온 경우)",
       "「남이 본 나」에서는 「광고 설정」이 설정 화면 맨 아래에만 있으니", // R7 22.8-5: 설정 푸터에만 둔다.
       "같은 브라우저에서 답하다가 중간에 나간 뒤 다시 열면 「다시 하기」가 보입니다.",
-      "질문 17개를 다 보낸 뒤 다시 열었을 때는 화면에 「다시 하기」가 없습니다.",
+      "한 번의 질문을 다 보낸 뒤 다시 열었을 때는 화면에 「다시 하기」가 없습니다.",
+      "친구 답은 한 번의 질문을 끝까지 답한 단위로 셉니다.",
     ]) expect(s16Text).toContain(marker);
     expect(s16Text).not.toContain("쿠키를 지우기 전에 「다시 하기」로 지워 주세요");
   });
@@ -172,12 +172,14 @@ describe("privacy policy (v5 최종3)", () => {
   it("R9 24.3: 로그인 전 답 — 항목 · 7일 · 매일 정리 · 로그인하면 옮기고 지움 · 다시 하기 · 넘김 · 로그인 전엔 공유 없음", () => {
     expect(privacyPolicyPurposeItems.join("\n")).toContain("로그인 전 답 임시 보관과 로그인 뒤 계정에 붙이기");
     const items = Object.fromEntries(privacyPolicyCollectionRows.map(([k, v]) => [k, v]));
-    expect(items["「남이 본 나」 로그인 전 답"]).toBe("로그인하기 전에 답한 질문 85개와 「나만 아는 나」 질문 15개의 답과 답한 시각, 나를 나타내는 단어 3개, 질문 순서·은하 모양 값(무작위로 만든 값), 처음·마지막으로 답한 시각, 그 브라우저의 식별값(되돌릴 수 없게 바꾼 값). 이름·연락처·계정 정보는 받지 않음");
+    expect(items["「남이 본 나」 로그인 전 답"]).toBe("로그인하기 전에 답한 기본 질문 60개, 더 답하는 질문 25개, 「나만 아는 나」 질문 15개의 답과 답한 시각, 나를 나타내는 단어 3개, 질문 순서 값·화면 표시용 값(무작위로 만든 값), 처음·마지막으로 답한 시각, 그 브라우저의 식별값(되돌릴 수 없게 바꾼 값). 이름·연락처·계정 정보는 받지 않음");
     const keep = Object.fromEntries(privacyPolicyRetentionRows.map(([k, v]) => [k, v]));
     expect(keep["「남이 본 나」 로그인 전 답"]).toMatch(/^마지막으로 답한 때부터 7일\. 7일 안에 로그인하면 그 계정의 내 답으로 옮기고\(이미 측정을 끝낸 계정은 새 「다시 하기」로\) 로그인 전 기록은 바로 지움\. 로그인하지 않으면 7일이 지난 뒤로는 쓰지 않고 매일 한 번 정리할 때 지움/);
     expect(privacyPolicyCookieRows.find(([kind]) => kind === "「남이 본 나」 브라우저 식별값")?.[1]).toContain("로그인 전 답을 그 브라우저에 묶어 두기");
     expect(privacyPolicyCookieRows.find(([kind]) => kind === "브라우저 저장소(로컬)")?.[1]).toContain("「로그인하기」를 누른 시각(로그인 뒤 로그인 전 답을 이 계정에 붙일지 확인하는 데 1시간 안에만 쓰고, 붙이면 지움)");
-    expect(privacyPolicyCookieRows.find(([kind]) => kind === "브라우저 저장소(세션)")?.[1]).toContain("「남이 본 나」 하늘 그림을 받지 못해 페이지를 한 번 새로 고쳤는지(그림이 뜨면 지움)"); // 24.7
+    // MAIN-02: 은하 · 하늘 화면을 뺐다 — 하늘 그림 새로 고침 표시 · 은하 모양 값 · 친구 은하 누르기는 방침에서도 빠진다(저장 칸은 표시용 · 순서 값으로 그대로).
+    const legacy = [privacyPolicyPurposeItems.join("\n"), ...privacyPolicyCollectionRows.flat(), ...privacyPolicyCookieRows.flat(), ...policyText(privacyPolicySections)].join("\n");
+    for (const gone of ["은하", "하늘 그림", "하늘 화면", "질문 85개", "질문 17개"]) expect(legacy).not.toContain(gone);
     const s16 = privacyPolicySections.find(s => s.titleKo.startsWith("16. "))!;
     const s16Text = policyText([s16]).join("\n");
     for (const marker of [
