@@ -60,14 +60,16 @@ export const metaChangeCardNotice = `광고 성과 측정 방식이 ${META_DEFAU
 /** 시행일 전 동의 칸 첫 줄: 지금 항목에 더해, 시행일부터 이 동의가 「선택 동의」로 읽혀 붙는 해시값까지 알리고 받는다. */
 export const metaOptInMeasurementLabel = `[선택] 위 항목의 광고 측정 수집·이용에 동의(${META_DEFAULT_FROM_SHORT_KO}부터는 로그인한 채 동의한 회원의 이메일·휴대폰 번호 해시값도 함께 — 「선택 동의」)`;
 
-// ── ads-01(MAIN-01 §12, 덕짱님 결정 2026-12-10): X 픽셀 · 무료 이벤트(Meta·X) · 광고 클릭 식별자 — 한 시각(AD_CHANGE_FROM)에 함께 켠다. ──
-// 받는 자(X Corp.)와 보내는 항목이 늘어 처리방침 16번 「이용자에게 불리한 변경은 30일 전부터 서비스 화면에 알림」 대상으로 본다.
-// 공지 시작 = 이 판의 운영 배포일, 시행 = 그날 + 31일 0시(KST). 그 전에는 셋 다 아무에게도 보내지 않는다(픽셀 창에 X 코드 없음·무료 이벤트 없음·클릭 식별자 저장 없음).
-// 그 뒤 규칙은 Meta와 같다: 거부 = 모두 안 보냄, 기록 없음 = 보냄, 동의 = 보냄. 이메일·휴대폰 번호 해시값은 Meta 선택 동의 회원만 그대로 — X에는 보내지 않는다.
+// ── ads-01(MAIN-01 §12, 덕짱님 결정 2026-12-10): X 픽셀 · 무료 이벤트(Meta·X) · 광고 클릭 식별자 — 세 가지를 같은 때 함께 켠다. ──
+// 받는 자(X)와 보내는 항목이 늘어 처리방침 16번 「이용자에게 불리한 변경은 30일 전부터 서비스 화면에 알림」 대상으로 본다.
+// 공지 시작 = 이 판의 운영 배포일, 시행 = 그날 + 31일 0시(KST).
+// ads-01.1(§12 끝 줄 수정): 기존 이용자(공지 전 방문·가입 기록이 있는 브라우저)는 시행일부터, 신규 이용자(공지 뒤 처음 온 브라우저)는 공지일부터 — 판정은 analytics/adCohort 한 함수.
+//   공지일 전에는 아무에게도 보내지 않는다(픽셀 창에 X 코드 없음·무료 이벤트 없음·클릭 식별자 저장 없음).
+// 켜진 뒤 규칙은 Meta와 같다: 거부 = 모두 안 보냄, 기록 없음 = 보냄, 동의 = 보냄. 이메일·휴대폰 번호 해시값은 Meta 선택 동의 회원만 그대로 — X에는 보내지 않는다.
 // ★ 배포가 밀리면 아래 두 줄만 고친다(AD_NOTICE_FROM = 운영 배포일 KST, AD_CHANGE_FROM = 그날 + 31일 0시 KST). 카드·광고 설정 창·처리방침·서버가 모두 이 두 값을 읽는다(시험이 +31일을 대조).
 export const AD_NOTICE_FROM = "2026-12-12";
 export const AD_CHANGE_FROM = "2027-01-12T00:00:00+09:00";
-/** 시행 여부는 서버 시계로만 정한다(GET /api/analytics/meta 응답 ad, 픽셀 창 X 코드, 서버 전송 fbc). */
+/** 시행 여부는 서버 시계로만 정한다(GET /api/analytics/meta 응답 ad, 픽셀 창 X 코드, 서버 전송 fbc). 공지일~시행일 전 신규 이용자는 analytics/adCohort adOnFor. */
 export const adChangeOn = (now = Date.now(), from: string = AD_CHANGE_FROM) => now >= Date.parse(from);
 const AD = kstDay(AD_CHANGE_FROM), AD_UNTIL = kstDay(AD_CHANGE_FROM, -1), AD_NOTICE = kstDay(`${AD_NOTICE_FROM}T00:00:00+09:00`);
 /** 「2027년 1월 12일」·「1월 12일(화)」·「2027년 1월 12일(화)」·「2027년 1월 11일」·「2026년 12월 12일」. */
@@ -77,10 +79,12 @@ export const AD_CHANGE_FROM_KO = AD.full, AD_CHANGE_FROM_SHORT_KO = AD.short, AD
 export const X_PIXEL_ID = "ri334";
 export type XEventKey = "start" | "core" | "share" | "purchase";
 /**
- * X 이벤트 ID(덕짱님이 X 이벤트 관리자에서 만들어 준다, 꼴 tw-ri334-xxxxx). 비어 있거나 꼴이 틀리면 그 이벤트만 X로 보내지 않는다(기본 코드의 방문은 그대로).
- * 결제(purchase)는 서버가 확인한 사실(픽셀 거울 mirrorFacts)만, 금액·통화만 붙인다.
+ * X 이벤트 ID(덕짱님이 X 이벤트 관리자에서 만듦, 2026-12-10 — ~/Desktop/gyeol-review/ads-01/X-EVENTS.md, 4개 모두 「코드로 정의」). 꼴 tw-ri334-xxxxx.
+ * 비어 있거나 꼴이 틀리면 그 이벤트만 X로 보내지 않는다(기본 코드의 방문은 그대로).
+ * 결제(purchase)는 서버가 확인한 사실(픽셀 거울 mirrorFacts, purchase_ id)만, 금액·통화만 붙인다.
+ * FreeCoreDone은 X 이벤트 관리자에 Lead 유형이 없어 「Sign up(가입)」 유형으로 만들었다 — X 보고서의 「가입」은 실제 회원가입이 아니다(이름으로 구분).
  */
-export const X_EVENT_IDS: Readonly<Record<XEventKey, string>> = { start: "", core: "", share: "", purchase: "" };
+export const X_EVENT_IDS: Readonly<Record<XEventKey, string>> = { start: "tw-ri334-rmvfn", core: "tw-ri334-rmvfx", share: "tw-ri334-rmvfr", purchase: "tw-ri334-rmvfu" };
 export const xEventId = (id: unknown): string | null => typeof id === "string" && new RegExp(`^tw-${X_PIXEL_ID}-[a-z0-9]{3,10}$`).test(id) ? id : null;
 /** 무료(심리·성향 테스트) 광고 이벤트 — Meta 사용자 지정 이벤트 이름(값 없음). 이름은 결과가 드러나지 않게 중립(시작·필수 완료·공유). */
 export const FREE_AD_EVENTS = ["FreeStart", "FreeCoreDone", "FreeShare"] as const;
@@ -92,13 +96,18 @@ export const freeAdEvent = (step: unknown): FreeAdEvent | null => typeof step ==
 export const X_EVENT_OF: Readonly<Record<FreeAdEvent | "Purchase", XEventKey>> = { FreeStart: "start", FreeCoreDone: "core", FreeShare: "share", Purchase: "purchase" };
 
 /**
- * X 제공·국외 이전 안내. 이전받는 자·국가·연락처·보유 기간은 X 공식 문서에서 옮긴다(2026-12-10 검색 색인으로 확인, 원문 직접 대조는 출시 전 — docs/v5/final4/legal-review.md 「ads-01」):
- *  - https://x.com/en/privacy (한국 등 EU·EFTA·영국 밖 이용자의 처리자 X Corp., 865 FM 1209, Building 2, Bastrop, TX 78602 「Attn: Privacy Policy Inquiry」,
- *    광고를 보거나 반응한 정보·광고 파트너가 공유한 정보 최대 12개월)
- *  - https://help.x.com/en/rules-and-policies/global-operations-and-data-transfer (미국·아일랜드 등에 저장) · https://legal.x.com/ads-terms/korea.html (전환 추적 프로그램 약관)
+ * X 제공·국외 이전 안내(ads-01.1). 이전받는 자·국가·연락처·목적·보유 기간은 덕짱님이 2026-12-10 16:20경(KST) Chrome에서 직접 연 원문 기준이다
+ * (~/Desktop/gyeol-review/ads-01/X-PRIVACY-CHECK.md, 캡처 captures-x/P01~P17 — docs/v5/final4/legal-review.md 「ads-01」):
+ *  - X 개인정보처리방침(https://x.com/ko/privacy · /en/privacy, 효력 발생일 2026-01-15) 10절: EU·EFTA·영국 밖(한국 포함) 이용자의 데이터 컨트롤러 X Corp.,
+ *    주소 「X Corp., Attn: Privacy Policy Inquiry, 800 W Cesar Chavez St., Austin, TX 78701」, 문의 양식 https://help.x.com/forms/privacy.
+ *    4절: 광고·비즈니스 파트너가 공유한 정보·광고 조회·상호작용 정보 최대 12개월, 쿠키 최대 13개월. 6.2절: 전 세계 여러 국가로 전송(국가 목록 없음).
+ *  - X 한국 광고 약관(https://legal.x.com/ads-terms/korea.html, 영문 우선 — 영문 2026-08-14·국문 2025-04-25): 계약 상대 X Asia Pacific Internet Pte. Ltd.(싱가포르).
+ *  두 문서가 맡는 회사를 다르게 적어 둘 다 적는다(받는 쪽을 넓게 알리는 쪽이 안전). 「확인 안 됨」(국내대리인·픽셀 데이터만의 기간·나라 목록)은 쓰지 않는다.
  * 이전 방법(브라우저가 격리 창의 X 픽셀로 X 서버에 HTTPS 직접 전송, 결리포트 서버는 X에 보내지 않음)은 이 코드의 실제 동작이다.
  */
-export const xTransferNotice = "이전받는 자: X Corp. / 국가: 미국 / 연락처: X Corp., Attn: Privacy Policy Inquiry, 865 FM 1209, Building 2, Bastrop, TX 78602, USA 및 X 개인정보처리방침의 문의 창구. 위 표의 X로 보내는 항목은 이벤트가 생길 때마다 이용자의 브라우저가 X 픽셀(사이트 화면·주소·로그인 정보를 읽을 수 없는 격리된 창)로 X 서버에 HTTPS로 직접 보냅니다(결리포트 서버는 X에 보내지 않습니다). 목적: 광고 성과 측정(어떤 광고가 방문·테스트·결제로 이어졌는지), 광고 게재·최적화. X는 이 정보를 맞춤형 광고·서비스 개선에도 이용할 수 있습니다. X 보유 기간: X 개인정보처리방침에 따라 광고를 보거나 반응한 정보와 광고 파트너가 공유한 정보는 최대 12개월. 결리포트는 X로 보내는 정보를 따로 저장하지 않고, 광고 클릭 식별자(twclid)는 이용자 브라우저의 쿠키에 7일 둡니다. 사이트의 「광고 설정」에서 언제든 거부할 수 있으며(거부하면 Meta·X 모두 보내지 않고 광고 클릭 식별자도 바로 지웁니다) 서비스 이용상 불이익은 없습니다. 이미 X로 이전된 정보의 처리·삭제 요청과 X의 맞춤형 광고 설정은 X 개인정보처리방침의 창구에서도 할 수 있습니다.";
+export const xTransferNotice = "이전받는 자: X Corp.(미국 — X 개인정보처리방침에서 한국 이용자 정보를 책임지는 회사), X Asia Pacific Internet Pte. Ltd.(싱가포르 — X 한국 광고 약관의 계약 상대) / 국가: 미국·싱가포르, 그리고 X가 데이터를 처리하는 그 밖의 국가 / 연락처: X Corp., Attn: Privacy Policy Inquiry, 800 W Cesar Chavez St., Austin, TX 78701 및 X 개인정보 문의 양식(https://help.x.com/forms/privacy). 위 표의 X로 보내는 항목은 이벤트가 생길 때마다 이용자의 브라우저가 X 픽셀(사이트 화면·주소·로그인 정보를 읽을 수 없는 격리된 창)로 X 서버에 HTTPS로 직접 보냅니다(결리포트 서버는 X에 보내지 않습니다). 목적: X 한국 광고 약관에 적힌 쓰임 — 전환 측정·보고, 맞춤 오디언스, 광고 최적화, X 서비스 개선. X 보유 기간: X 개인정보처리방침에 따름 — 광고주가 보낸 정보·광고 상호작용 최대 12개월, 쿠키 최대 13개월. 결리포트는 X로 보내는 정보를 따로 저장하지 않고, 광고 클릭 식별자(twclid)는 이용자 브라우저의 쿠키에 7일 둡니다. 사이트의 「광고 설정」에서 언제든 거부할 수 있으며(거부하면 Meta·X 모두 보내지 않고 광고 클릭 식별자도 바로 지웁니다) 서비스 이용상 불이익은 없습니다. 이미 X로 이전된 정보의 처리·삭제 요청과 X의 맞춤형 광고 설정은 X 개인정보처리방침의 창구에서도 할 수 있습니다.";
+/** X 받는 자(표 칸). */
+export const X_RECIPIENTS_KO = "X Corp.(미국)·X Asia Pacific Internet Pte. Ltd.(싱가포르)";
 /** AD_CHANGE_FROM부터의 기본 안내(광고 설정 창·처리방침 13번 「…부터」 판). 그 전에는 metaTrackingNotice 그대로. */
 export const adTrackingNotice = "결리포트는 광고 성과를 재려고 행태정보를 Meta와 X에 보냅니다: 방문·상품 조회·결제 시작·유료 결제 여부와 발생 시각, 심리·성향 테스트 시작·필수 완료·공유 여부와 시각, 무작위 전환 식별자, 상품 분류·결제금액, 광고 클릭 식별자(광고를 눌러 들어온 주소의 fbclid·twclid 값, 브라우저 7일 보관), 보낼 때 함께 전달되는 IP 주소·브라우저 정보. X에는 이 가운데 방문·테스트·유료 결제 여부와 결제금액, 광고 클릭 식별자(twclid), IP 주소·브라우저 정보만 갑니다. Meta 픽셀·X 픽셀은 각 회사의 쿠키 등 온라인 식별자를 받을 수 있습니다. 이름·이메일·전화번호·생년월일·MBTI 값·사주·계정 ID·공유 토큰·방문한 페이지 주소와 심리·성향 테스트의 답·결과·애착 이름은 보내지 않습니다. 원하지 않으면 사이트 맨 아래 「광고 설정」에서 거부할 수 있습니다. 거부하면 그 브라우저에서는 Meta·X 모두 보내지 않고, 로그인한 채 거부하면 그 계정으로 로그인한 다른 브라우저와 그 계정의 결제도 보내지 않습니다. 거부해도 가입·무료 이용권·결제·리포트 이용에 영향이 없습니다.";
 /** 이메일·휴대폰 번호 해시값(선택 동의)은 Meta에만 — 광고 설정 창이 선택 동의 안내 옆에 붙인다. */
@@ -109,21 +118,28 @@ export const adBehaviorRows = [
   ["보내지 않는 정보", "이름·이메일·전화번호·생년월일·MBTI 값·사주·계정 ID·공유 토큰·방문한 페이지 주소, 심리·성향 테스트의 답·결과·애착 이름(선택 동의한 회원의 이메일·휴대폰 번호 해시값은 아래 「선택 동의」 — Meta에만)"],
   ["수집 방법", "사이트에 넣은 Meta 픽셀·X 픽셀(사이트 화면·주소·로그인 정보를 읽을 수 없는 격리된 창 하나)과 Meta 서버 전송(Meta 전환 API). X에는 서버 전송을 하지 않습니다. 광고 클릭 식별자는 처음 들어온 주소에서 값만 읽어 이 사이트의 쿠키에 7일 둡니다."],
   ["목적", "광고 성과 측정(어떤 광고가 방문·테스트·결제로 이어졌는지), 광고 게재·최적화. Meta와 X는 이 정보를 광고 측정·맞춤형 광고·서비스 개선에도 이용할 수 있습니다."],
-  ["받는 자", "Meta Platforms, Inc.(미국), X Corp.(미국) — 아래 이전 안내"],
+  ["받는 자", `Meta Platforms, Inc.(미국), ${X_RECIPIENTS_KO} — 아래 이전 안내`],
   ["거부 방법", `${metaBehaviorRows[5][1]} 거부하면 Meta와 X 모두에 보내지 않고, 저장해 둔 광고 클릭 식별자도 바로 지웁니다.`],
   ["선택 동의", `${metaBehaviorRows[6][1]} X에는 보내지 않습니다.`],
 ] as const;
-/** 공지(처리방침 16번 「서비스 화면에 알림」): 광고 설정 창(시행 전)과 처리방침 13번이 같은 표를 쓴다. */
+/** 기존 이용자의 뜻(처리방침 13·16번·변경 이력·광고 설정 창이 같은 문장). 판정은 analytics/adCohort. */
+export const adExistingUserKo = `새 방침 게시(${AD_NOTICE_FROM_KO}) 전에 이 사이트를 방문했거나 가입한 적이 있는 이용자 — 이 브라우저에 게시 전 광고 안내·광고 설정(동의·거부) 기록이 있거나, 게시 전에 가입한 계정으로 로그인한 경우`;
+/** 적용 대상(ads-01.1): 새 방침 게시 뒤 처음 이용하는 분은 게시일부터, 그 전부터 이용하던 분은 시행일부터. */
+export const adApplyKo = `새 방침 게시 뒤 처음 이용하는 분에게는 게시일(${AD_NOTICE_FROM_KO})부터, 그 전부터 이용하던 분(${adExistingUserKo})에게는 시행일(${AD_CHANGE_FROM_KO})부터 적용합니다.`;
+/** 공지(처리방침 16번 「서비스 화면에 알림」): 광고 설정 창(시행 전 기존 이용자)과 처리방침 13번이 같은 표를 쓴다. */
 export const adChangeRows = [
   ["시행일", `${AD_CHANGE_FROM_DAY_KO} 0시(한국 시간)부터. ${AD_NOTICE_FROM_KO}부터 미리 알립니다.`],
-  ["바뀌는 점", `${AD_UNTIL_KO}까지는 Meta에만 보냅니다. ${AD_CHANGE_FROM_SHORT_KO}부터는 X(X Corp.)에도 보내고, 심리·성향 테스트 시작·필수 완료·공유 여부와 광고 클릭 식별자를 더해 보냅니다. 거부하지 않으면 보내는 방식과 「광고 설정」의 거부 방법은 그대로이고, 이메일·휴대폰 번호 해시값은 그 뒤에도 선택 동의한 회원만 Meta에만 보냅니다.`],
+  ["적용 대상", adApplyKo],
+  ["바뀌는 점", `그 전부터 이용하던 분에게는 ${AD_UNTIL_KO}까지 Meta에만 보냅니다. ${AD_CHANGE_FROM_SHORT_KO}부터는 X에도 보내고, 심리·성향 테스트 시작·필수 완료·공유 여부와 광고 클릭 식별자를 더해 보냅니다. 거부하지 않으면 보내는 방식과 「광고 설정」의 거부 방법은 그대로이고, 이메일·휴대폰 번호 해시값은 그 뒤에도 선택 동의한 회원만 Meta에만 보냅니다.`],
   ["더하는 항목", "심리·성향 테스트 시작·필수 완료·공유 여부와 시각(Meta·X), 광고 클릭 식별자(광고를 눌러 들어온 주소의 fbclid는 Meta에, twclid는 X에 — 브라우저 7일 보관), X 픽셀로 X에 가는 방문·유료 결제 여부와 결제금액·통화, IP 주소·브라우저 정보, X 쿠키 등 온라인 식별자"],
   ["보내지 않는 정보", adBehaviorRows[1][1]],
-  ["받는 자", "X Corp.(미국)을 더합니다(Meta Platforms, Inc.(미국)는 그대로) — 아래 X 이전 안내"],
+  ["받는 자", `${X_RECIPIENTS_KO}를 더합니다(Meta Platforms, Inc.(미국)는 그대로) — 아래 X 이전 안내`],
   ["거부 방법", `${adBehaviorRows[5][1]} 지금 거부해 두면 ${AD_CHANGE_FROM_SHORT_KO} 뒤에도 Meta·X 모두 보내지 않습니다.`],
 ] as const;
-/** 첫 방문 안내 카드에 붙이는 한 줄(지금 안내는 그대로). 날짜를 박아 시행일 앞뒤 모두 맞다. */
+/** 안내 카드 — 기존 이용자 판(지금 안내 + 이 한 줄). 날짜를 박아 시행일 앞뒤 모두 맞다. 기록 없음 + 동의한 기존 이용자에게 한 번(30일 공지). */
 export const adCardNotice = `${AD_CHANGE_FROM_DAY_KO}부터는 X에도 보내고, 심리·성향 테스트 시작·완료·공유 여부와 광고 클릭 식별자(브라우저 7일 보관)를 더해 보냅니다.`;
+/** 안내 카드 — 신규 이용자 판(공지일 뒤 처음 온 브라우저): 지금 보내는 곳(Meta · X)과 항목. */
+export const adNewCardNotice = "광고 성과를 재려고 방문·상품 조회·결제 여부, 심리·성향 테스트 시작·완료·공유 여부 같은 행동 정보와 광고 클릭 식별자(브라우저 7일 보관)를 Meta와 X에 보냅니다. 이름·이메일·전화번호는 보내지 않습니다. 원하지 않으면 거부를 누르세요. 거부해도 이용에 영향이 없고, 페이지 맨 아래 ‘광고 설정’에서 언제든 바꿀 수 있습니다.";
 
 export const metaLocalReview = (url: URL) => process.env.NODE_ENV === "development" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
 export const metaCookieName = (local: boolean) => local ? "gyeol-local-meta-consent" : META_CONSENT_COOKIE;
@@ -144,6 +160,7 @@ export function holdMetaCard(): () => void {
   return () => { delete root.dataset.metaCardHold; notify(); };
 }
 // ads-01: X 추가 공지(AD_NOTICE_FROM)로 판을 올려, 안내를 이미 본 사람도 한 번 더 본다. 동의 판(META_CONSENT_VERSION)은 그대로 — 올리면 기존 동의·거부 기록이 풀린다.
+// ads-01.1: 예전 판(notice-20261109-optout 등)의 카드 기록은 「기존 이용자」 증거다(analytics/adCohort OLD_NOTICE_VERSIONS).
 export const META_NOTICE_VERSION = "notice-20261212-x";
 export const META_CARD_SEEN_KEY = `gyeol-meta-card-seen:${META_NOTICE_VERSION}`;
 export const META_CARD_LATER_KEY = "gyeol-meta-card-later";

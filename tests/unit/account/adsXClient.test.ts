@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // ads-01(MAIN-01 §12) 브라우저 쪽: 무료 이벤트(퍼널 이름표 → 픽셀 창) · 광고 클릭 식별자 쿠키 저장/삭제.
-// [날짜 전/후(서버 GET 응답 ad)] × [동의 · 기록 없음 · 거부 · 서버 답 전] × [시험 브라우저] — Meta·X 네트워크 없음(픽셀 창은 가짜 postMessage).
+// [꺼짐/켜짐(서버 GET 응답 ad — 시행 뒤 모두, ads-01.1: 공지일부터 신규)] × [동의 · 기록 없음 · 거부 · 서버 답 전] × [시험 브라우저] — Meta·X 네트워크 없음(픽셀 창은 가짜 postMessage).
+// 신규·기존 판정과 서버까지 이은 표는 adsCohort.test.ts.
 const storage = () => { const values = new Map<string, string>(); return { getItem: (k: string) => values.get(k) ?? null, setItem: (k: string, v: string) => void values.set(k, v), removeItem: (k: string) => void values.delete(k), clear: () => values.clear() }; };
 const LANDING = "?utm_source=meta&fbclid=IwAR_valid-click_123&twclid=tw_valid-click_123&email=private";
 let cookies: string[] = [], steps: unknown[] = [];
@@ -75,6 +76,12 @@ describe("무료 이벤트·클릭 식별자: 경계와 지움", () => {
     Object.assign(window, { location: { origin: "https://gyeol-preview.vercel.app", protocol: "https:", hostname: "gyeol-preview.vercel.app", pathname: "/", search: LANDING, hash: "" } });
     const { client, free } = await boot(true, "동의", false); client.freeStep("m_q_first");
     expect(free()).toEqual([]); expect(cookies).toEqual([]);
+  });
+  it("ads-01.1 꺼진 브라우저(기존 이용자, 시행 전)는 남아 있는 클릭 식별자만 지운다 — 없으면 아무것도 쓰지 않는다", async () => {
+    const client = await import("../../../src/lib/analytics/client");
+    client.clearAdClicks(true); expect(cookies).toEqual([]);
+    vi.stubGlobal("document", { set cookie(value: string) { cookies.push(value); }, get cookie() { return "a=1; gyeol-ad-twclid=tw_valid-click_123"; } });
+    client.clearAdClicks(true); expect(cookies).toEqual(CLEARED);
   });
   it("클릭 식별자가 없거나 꼴이 틀리면 쿠키를 쓰지 않는다(예전 값을 지우지도 않음)", async () => {
     const client = await import("../../../src/lib/analytics/client");
