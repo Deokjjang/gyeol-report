@@ -1,25 +1,25 @@
 "use client";
 /**
- * 공유 시트(REDESIGN-01 11.6 · 21.5 · R9 24.5): 위 줄 「내 하늘」 · 오른쪽 X(닫기) → 카드 미리보기 → 카드 바로 아래 줄 [✎ 한마디 · 친구 수] →
+ * 공유 시트(REDESIGN-01 11.6 · 21.5 · R9 24.5 · MAIN-02): 위 줄 [표지 | 내 사진] · 오른쪽 X(닫기) → 카드 미리보기 → 카드 바로 아래 줄 [✎ 한마디 · 친구 수] →
  * 아래 아이콘(지름 56 · 간격 32 · 글자 없음): 카카오톡 · 링크 복사 · 사진 저장. 큰 글자 버튼 · 글줄 · 맨 아래 「닫기」는 없앴다.
  *  - 넘기는 것은 링크뿐(21.5): 폰 공유 창에 문구를 같이 넘기지 않는다(「복사」를 누르면 문구 전체가 복사돼 검색창에 들어갔다).
- *  - 카카오톡: 카카오 공유(피드 — 은하 그림 · 「답하러 가기」 단추). 운영 키와 도메인 등록이 필요해 시험 서버 · 키 없는 곳에서는 숨긴다.
+ *  - 카카오톡: 카카오 공유(피드 — 링크 미리보기 그림 · 「답하러 가기」 단추). 운영 키와 도메인 등록이 필요해 시험 서버 · 키 없는 곳에서는 숨긴다.
  *  - 사진 저장: 아이폰은 그림 파일 공유 창(「이미지 저장」 한 번이면 사진첩 — 웹은 사진첩에 바로 못 쓴다), 안드로이드 · 데스크톱은 바로 내려받기.
  *  - ✎ · 「친구 수」(21.5): 카드 위에 띄우면 좁은 폰에서 주소 줄을 가려, 카드 바로 아래 줄로 옮겼다(한마디 고치기 칸은 그대로 카드의 한마디 자리에).
- *  - 복사 · 카카오 뒤 토스트: 「링크를 복사해 뒀어요 · 스토리에선 링크 스티커에 붙여 넣으면 바로 답을 받아요」. 처음 공유한 때의 친구 수를 기억해 두면(SHARED_KEY),
- *    하늘에 친구 별이 처음 생길 때 한 번만 「스토리에 올리면 더 많은 별이 와요」(MirrorApp).
+ *  - 복사 · 카카오 뒤 토스트: 「링크를 복사해 뒀어요 · 스토리에선 링크 스티커에 붙여 넣으면 바로 답을 받아요」. 처음 공유한 때의 친구 수를 기억해 둔다(SHARED_KEY).
  * 주인은 인앱에 남지 않는다(21.4 — 입구 관문이 기본 브라우저로 넘긴다) — 인앱 띠 「브라우저로 열면 …」은 없앴다.
- * 카드 = 「내 하늘」(스토리 비율 9:16): 하늘 장면을 카메라만 바꿔 렌더한 그림(shot) 위에 글자 블록(cardText)을 2D로 합성한다(drawCard).
- * R9 24.5: 무료 공유는 기록 링크(기록 오른쪽 위)와 이 「내 하늘」 카드 둘만 — 「내 사진」 탭(내 사진 위에 은하를 얹은 카드)은 뺐다.
+ * 카드(스토리 비율 9:16, drawCard): 「표지」 = ANSWER ME 표지 정지 그림 위에 글자 블록(cardText), 「내 사진」 = 내 사진 위에 「ANSWER ME!」 · 테이프 라벨 스티커(MAIN-01 §12).
+ * 하늘 · 은하 그림은 없앴다(MAIN-02). 사진은 이 기기 안에서만 카드에 합쳐진다.
  * 버튼을 누른 순간의 복사 · 공유는 await 없이 바로 부른다(아이폰 사파리는 기다린 뒤의 클립보드 · 공유를 막는다) — 카드 PNG는 미리 만들어 둔다.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type WheelEvent as RWheelEvent } from "react";
 import Script from "next/script";
 import { cardFace, cardText, kakaoFeed, previewPath, previewVersion, type CardState } from "../../../lib/mirror/card";
 import { charCount, LINE_MAX, lineProblem, normalizeLine } from "../../../lib/mirror/profileRules";
 import { onTrialHost } from "../../../lib/mirror/trial";
 import { copyText, linkHost, mirrorApi, myLink } from "../client";
-import { CARD_AVOID, CARD_H, CARD_W, drawCard, type CardBox } from "./drawCard";
+import { CARD_H, CARD_W, drawCard, photoRect, type CardBox, type CardPhoto } from "./drawCard";
+import { archivo } from "../../main/coverFonts";
 import s from "../mirror.module.css";
 import { webEvent } from "../../../lib/analytics/web";
 import { funnel } from "../../../lib/analytics/funnel";
@@ -46,32 +46,34 @@ const ICON = {
 };
 export type ShareSettings = { line: string | null; showCount: boolean };
 export type ShareSheetProps = {
-  handle: string; name: string; seed: number; halo: boolean; state: CardState; share: ShareSettings;
+  handle: string; name: string; state: CardState; share: ShareSettings;
+  /** 사진 카드 테이프 라벨 글(card.ts tapeLabel). */ tag: string;
   onSaved?: (x: ShareSettings) => void; onClose: () => void; say: (m: string) => void;
-  /** 하늘 장면 렌더(카드 배경 1080×1920 · 사진 카드의 내 은하). WebGL이 없으면 null → 2D 대체. */
-  shot?: (frame: "card" | "galaxy", width: number, height: number, o?: { avoid?: readonly (readonly [number, number, number, number])[] }) => HTMLCanvasElement | null;
 };
+/** 표지 카드 배경(정지 그림 880×1300). */
+const COVER_SRC = "/covers/answerme/static.jpg";
 
 export function ShareSheet(p: ShareSheetProps) {
   const [line, setLine] = useState(p.share.line ?? ""), [showCount, setShowCount] = useState(p.share.showCount), [editing, setEditing] = useState(false);
-  const [lineBox, setLineBox] = useState<CardBox | null>(null);
-  const canvas = useRef<HTMLCanvasElement>(null), blob = useRef<Blob | null>(null), saved = useRef<ShareSettings>(p.share);
+  const [mode, setMode] = useState<"cover" | "photo">("cover"), [photo, setPhoto] = useState<CardPhoto | null>(null), [lineBox, setLineBox] = useState<CardBox | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), fileInput = useRef<HTMLInputElement>(null), blob = useRef<Blob | null>(null), saved = useRef<ShareSettings>(p.share);
   const url = useMemo(() => myLink(p.handle), [p.handle]);
   const normalized = normalizeLine(line);
   const lineErr = normalized ? lineProblem(normalized) ?? (charCount(normalized) > LINE_MAX ? `${LINE_MAX}자까지 쓸 수 있어요.` : "") : "";
   const face = useMemo(() => cardFace({ handle: p.handle, state: p.state, showCount, line: lineErr ? null : normalized || null, host: linkHost() }), [p.handle, p.state, showCount, normalized, lineErr]);
   const text = useMemo(() => cardText({ handle: p.handle, state: p.state, showCount, line: lineErr ? null : normalized || null, host: linkHost() }), [p.handle, p.state, showCount, normalized, lineErr]);
   const canCount = p.state.friends > 0;
-  // 하늘 렌더는 시트가 열린 다음 프레임에 한 번(카드 배경). 그 전에는 카드를 그리지 않는다(2D 대체가 번쩍이지 않게).
-  const [shots, setShots] = useState<{ sky: HTMLCanvasElement | null; galaxy: HTMLCanvasElement | null } | null>(null);
-  const shotFn = useRef(p.shot);
+  const usePhoto = mode === "photo" && !!photo;
+  // 표지 그림은 시트가 열릴 때 한 번 받는다. 받기 전에는 카드를 그리지 않는다(검정 대체가 번쩍이지 않게) — 못 받으면 검정 바탕.
+  const [cover, setCover] = useState<HTMLImageElement | null | undefined>(undefined);
   useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      let sky: HTMLCanvasElement | null = null, galaxy: HTMLCanvasElement | null = null;
-      try { sky = shotFn.current?.("card", CARD_W, CARD_H, { avoid: CARD_AVOID }) ?? null; galaxy = shotFn.current?.("galaxy", 768, 768) ?? null; } catch (err) { console.error("[mirror card] 하늘 렌더 실패 — 2D로 그려요.", err); }
-      setShots({ sky, galaxy });
-    });
-    return () => cancelAnimationFrame(id);
+    let live = true;
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => { if (live) setCover(img); };
+    img.onerror = () => { if (live) setCover(null); };
+    img.src = COVER_SRC;
+    return () => { live = false; };
   }, []);
   // 카카오톡 단추: 키가 있고 시험 서버가 아닐 때만(21.5 — 시험 서버 주소는 카카오에 등록되지 않는다). 사진 저장: 아이폰만 그림 파일 공유 창.
   const [env] = useState(() => {
@@ -79,16 +81,24 @@ export function ShareSheet(p: ShareSheetProps) {
     return { kakao: !!kakaoKey && !onTrialHost(location.hostname), ios };
   });
 
-  // 카드 그리기(글꼴이 준비된 뒤) + PNG 미리 만들기.
+  // 카드 그리기(글꼴이 준비된 뒤 — 스티커 글꼴 Archivo Black은 따로 불러 둔다) + PNG 미리 만들기.
   const render = useCallback(() => {
     const ctx = canvas.current?.getContext("2d");
-    if (!ctx || !shots) return;
-    const out = drawCard(ctx, { text, seed: p.seed, halo: p.halo, photo: null, sky: shots.sky, galaxy: shots.galaxy });
+    if (!ctx || cover === undefined) return;
+    const out = drawCard(ctx, {
+      text, photo: usePhoto ? photo : null, cover: cover ? { image: cover, width: cover.naturalWidth, height: cover.naturalHeight } : null,
+      sticker: { font: archivo.style.fontFamily, label: p.tag },
+    });
     setLineBox(out.line);
     blob.current = null;
     canvas.current!.toBlob(b => { blob.current = b; }, "image/png");
-  }, [text, shots, p.seed, p.halo]);
-  useEffect(() => { let live = true; void document.fonts.ready.then(() => { if (live) render(); }); return () => { live = false; }; }, [render]);
+  }, [text, cover, usePhoto, photo, p.tag]);
+  useEffect(() => {
+    let live = true;
+    const sticker = document.fonts.load(`400 150px ${archivo.style.fontFamily}`, "ANSWER ME!").catch(() => []);
+    void Promise.all([document.fonts.ready, sticker]).then(() => { if (live) render(); });
+    return () => { live = false; };
+  }, [render]);
 
   // 설정 저장(한마디 · 스위치): 바뀐 뒤 잠깐 있다가, 시트를 닫을 때도 한 번. 거르기에 걸린 한마디는 저장하지 않는다.
   const onSaved = useRef(p.onSaved);
@@ -125,7 +135,7 @@ export function ShareSheet(p: ShareSheetProps) {
     download(f0); p.say("사진을 내려받았어요");
   }
   const initKakao = () => { try { if (kakaoKey && window.Kakao && !window.Kakao.isInitialized()) window.Kakao.init(kakaoKey); } catch { /* 키 · SDK 문제 → 링크 복사로 */ } };
-  /** 카카오톡(21.5): 피드 카드 — 은하 그림(링크 미리보기와 같은 그림) · 「{이름}은 어떤 사람일까?」 · 한마디 · 「답하러 가기」. SDK가 없으면 링크 복사. */
+  /** 카카오톡(21.5): 피드 카드 — 링크 미리보기와 같은 그림 · 「{이름}은 어떤 사람일까?」 · 한마디 · 「답하러 가기」. SDK가 없으면 링크 복사. */
   function kakaoShare() {
     initKakao();
     if (!window.Kakao?.isInitialized()) { void copyLink(); return; }
@@ -133,6 +143,32 @@ export function ShareSheet(p: ShareSheetProps) {
     const line = lineErr ? null : normalized || null, image = new URL(previewPath(p.handle, previewVersion({ state: p.state, line, showCount, receiving: true })), url).toString();
     try { window.Kakao.Share.sendDefault(kakaoFeed({ name: p.name, line, url, image })); } catch { void copyLink(); }
   }
+
+  // 사진: 고르기 · 끌어서 옮기기 · 두 손가락(또는 휠)으로 확대(R9 전 「내 사진」 그대로).
+  async function pick(fl: FileList | null) {
+    const f0 = fl?.[0];
+    if (!f0 || !f0.type.startsWith("image/")) return;
+    try { const bmp = await createImageBitmap(f0); setPhoto({ image: bmp, width: bmp.width, height: bmp.height, dx: 0, dy: 0, zoom: 1 }); setMode("photo"); }
+    catch { p.say("사진을 열지 못했습니다. 다른 사진을 골라 주세요."); }
+  }
+  const pointers = useRef(new Map<number, { x: number; y: number }>()), gesture = useRef<{ dist: number; zoom: number } | null>(null);
+  const toCard = (el: HTMLElement) => CARD_W / el.getBoundingClientRect().width;
+  function onDown(e: RPointerEvent<HTMLDivElement>) {
+    if (!usePhoto || (e.target as HTMLElement).closest("button,input,label")) return;
+    e.currentTarget.setPointerCapture(e.pointerId); pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2) { const [a, b] = [...pointers.current.values()]; gesture.current = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom: photo!.zoom }; }
+  }
+  function onMove(e: RPointerEvent<HTMLDivElement>) {
+    if (!usePhoto || !pointers.current.has(e.pointerId)) return;
+    const prev = pointers.current.get(e.pointerId)!, k = toCard(e.currentTarget);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2 && gesture.current) {
+      const [a, b] = [...pointers.current.values()], zoom = Math.min(4, Math.max(1, gesture.current.zoom * Math.hypot(a.x - b.x, a.y - b.y) / gesture.current.dist));
+      setPhoto(x => x && { ...x, zoom });
+    } else setPhoto(x => { if (!x) return x; const r = photoRect({ ...x, dx: x.dx + (e.clientX - prev.x) * k, dy: x.dy + (e.clientY - prev.y) * k }); return { ...x, dx: r.dx, dy: r.dy }; });
+  }
+  function onUp(e: RPointerEvent<HTMLDivElement>) { pointers.current.delete(e.pointerId); if (pointers.current.size < 2) gesture.current = null; }
+  function onWheel(e: RWheelEvent<HTMLDivElement>) { if (usePhoto) setPhoto(x => x && { ...x, zoom: Math.min(4, Math.max(1, x.zoom * (e.deltaY < 0 ? 1.06 : 1 / 1.06))) }); }
 
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
   // 아이콘 순서(21.5): 카카오톡(운영만) · 링크 복사 · 사진 저장. 첫 아이콘이 주 동작.
@@ -142,10 +178,14 @@ export function ShareSheet(p: ShareSheetProps) {
     {env.kakao ? <Script id="gyeol-kakao-sdk" src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.3/kakao.min.js" integrity="sha384-oroumrnFVE0xtgqyDZJARgERibXg2C28380uaUZz2kHDS5CR7tu20eGiOU6GkTpy"
       crossOrigin="anonymous" strategy="afterInteractive" onReady={initKakao} /> : null}
     <div className={s.shareTop}>
-      <h2 className={s.shareTitle} data-share-mode="galaxy">내 하늘</h2>
+      <div className={s.pill} role="tablist" aria-label="카드 배경">
+        <button type="button" role="tab" aria-selected={mode === "cover"} className={cx(mode === "cover" && s.pillOn)} onClick={() => setMode("cover")} data-share-mode="cover">표지</button>
+        <button type="button" role="tab" aria-selected={mode === "photo"} className={cx(mode === "photo" && s.pillOn)} onClick={() => { if (photo) setMode("photo"); else fileInput.current?.click(); }} data-share-mode="photo">내 사진</button>
+      </div>
       <button type="button" className={cx(s.iconBtn, s.press)} onClick={close} aria-label="닫기" data-share-close>{ICON.close}</button>
     </div>
-    <div className={s.cardFrame} data-share-card>
+    <input ref={fileInput} type="file" accept="image/*" hidden onChange={e => { void pick(e.target.files); e.target.value = ""; }} data-share-photo-input />
+    <div className={cx(s.cardFrame, usePhoto && s.cardPhoto)} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel} data-share-card={usePhoto ? "photo" : "cover"}>
       <canvas ref={canvas} width={CARD_W} height={CARD_H} aria-label={`${face.handle} 공유 카드`} />
       {lineBox && editing ? <input className={s.lineInput} style={{ left: pct(lineBox.x, CARD_W), top: pct(lineBox.y, CARD_H), width: pct(lineBox.w, CARD_W), height: pct(Math.min(lineBox.h, 110), CARD_H) }}
         autoFocus enterKeyHint="done" value={line} placeholder="나는 어떤 사람이야?" aria-label="한마디(20자)"
@@ -157,6 +197,7 @@ export function ShareSheet(p: ShareSheetProps) {
       {canCount ? <button type="button" role="switch" aria-checked={showCount} className={cx(s.toolChip, showCount && s.countOn, s.press)} onClick={() => setShowCount(v => !v)} data-share-count={showCount ? "on" : "off"}>친구 수</button> : null}
     </div>
     {lineErr ? <p className={s.shareErr} role="alert">{lineErr}</p> : null}
+    {usePhoto ? <p className={s.shareNote} data-photo-note>사진은 이 기기 안에서만 카드에 합쳐져요.</p> : null}
     {/* 아래 아이콘(11.6 · 21.5): 글자 없음 · aria-label. 첫 아이콘이 주 동작(카카오톡은 카카오 노랑). */}
     <div className={s.shareIcons} data-share-icons={keys.length}>
       {keys.map((k, i) => <button key={k} type="button" className={cx(s.shareIcon, i === 0 && (k === "kakao" ? s.shareKakao : s.shareMain), s.press)} aria-label={LABEL[k]} data-share={k} {...(i === 0 ? { "data-share-primary": "" } : {})}

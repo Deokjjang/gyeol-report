@@ -10,6 +10,7 @@ import { QUESTION_BY_ID } from "../../data/mirror/questions";
 import { hash32 } from "./hash";
 import { DEFAULT_LINE, normalizeLine } from "./profileRules";
 import { fillName } from "./text";
+import { ANSWER_ME_LABEL } from "./mainLinks";
 
 /** 카드 숫자 · 이름(서버가 보고서와 같은 함수로 계산 — report.ts cardState). */
 export type CardState = { selfName: string | null; othersName: string | null; agreement: number | null; friends: number };
@@ -70,9 +71,9 @@ export function kakaoFeed(o: { name: string; line: string | null; url: string; i
 }
 
 /**
- * 공유 카드 글자 블록(REDESIGN-01 2장, 1080 폭 기준 px — 좌우 여백 72 · 아래 여백 96, 큰 글자는 단계마다 하나만). 카드는 「내 하늘」 사진(scene.ts shot) 위에 이것을 그린다.
+ * 공유 카드 글자 블록(REDESIGN-01 2장, 1080 폭 기준 px — 좌우 여백 72 · 아래 여백 96, 큰 글자는 단계마다 하나만). 카드는 표지 그림(MAIN-02) 또는 내 사진 위에 이것을 그린다.
  *  - 친구 답 17개 전(self): 「내가 본 나」(26, 흐림) · 이름(56, 최대 2줄) · 한마디(34) · 주소(26)
- *  - 17~85개 전(sync): 「싱크로율」(26, 흐림) · 71%(168) · 「내가 본 나」 이름 한 줄(38) · (친구 수 켜면) 「친구 100명이 그린 내 하늘」(30) · 한마디 · 주소
+ *  - 17~85개 전(sync): 「싱크로율」(26, 흐림) · 71%(168) · 「내가 본 나」 이름 한 줄(38) · (친구 수 켜면) 「친구 100명이 답해 줬어요」(30) · 한마디 · 주소
  *  - 85개(compare, 비교 열림): 「내가 본 나」 이름(44) · 「남이 본 나」 이름(44) · 71% 싱크로율(80) · 친구 수 · 한마디 · 주소
  *  - 위: 왼쪽 @아이디(30), 오른쪽 결리포트 로고. 장면 카드(보고서 장면)는 근거 줄 · 장면 문장 · 주소.
  * 링크 미리보기(og) · 카카오 문구는 3장(R2)에서 이 값으로 옮긴다 — 지금은 cardFace를 그대로 쓴다.
@@ -87,7 +88,10 @@ export type CardBlock = {
 };
 export type CardText = { handle: string; stage: "self" | "sync" | "compare" | "scene"; blocks: CardBlock[] };
 export const CARD_MARGIN = { side: 72, bottom: 96, top: 88 } as const;
-export const friendsLine = (n: number): string => `친구 ${n}명이 그린 내 하늘`;
+/** 친구 수 줄(MAIN-02: 하늘 · 은하 말 없이 숫자만). */
+export const friendsLine = (n: number): string => `친구 ${n}명이 답해 줬어요`;
+/** 사진 카드 테이프 라벨(MAIN-01 §12): 「{이름:은는} {애착 이름}일까?」(기록의 가까운 관계 이름 그대로), 결과가 아직 없으면 「나 회피형이야?」. */
+export const tapeLabel = (name: string, attach: string | null): string => (attach && name ? fillName(`{이름:은는} ${attach}일까?`, name) : ANSWER_ME_LABEL);
 
 export function cardText(o: { handle: string; state: CardState; showCount: boolean; line: string | null; host?: string; scene?: { count: string; text: string } | null }): CardText {
   const s = o.state, pct = s.agreement === null ? null : `${s.agreement}%`, line = normalizeLine(o.line ?? "") || DEFAULT_LINE;

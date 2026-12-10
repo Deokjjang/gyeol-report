@@ -1,6 +1,6 @@
 // 결 리포트 결과지(REDESIGN-03 v3): 1장 표기 · 2.1 칩 · 2.2 지도 경계 · 4장 단계별 노출 · 5장 분포 3명 · 반영 규칙 · 자동 점검 · 공유 카드 · 링크 미리보기.
 import { describe, expect, it } from "vitest";
-import { BASE_FACETS, QUESTIONS, type FacetId } from "../../../src/data/mirror/questions";
+import { BASE_FACETS, CORE_QUESTIONS, EXTRA_FACETS, QUESTIONS, type FacetId } from "../../../src/data/mirror/questions";
 import { BALANCED_NAME, NAME_DICT } from "../../../src/data/mirror/names";
 import { BANNED, NAME_ADDON, NAME_LINE, NAME_LINE_AVOID } from "../../../src/data/mirror/reportBank";
 import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
@@ -14,7 +14,7 @@ import { galaxySvg } from "../../../src/lib/mirror/galaxy";
 import { skySvg } from "../../../src/lib/mirror/ogSky";
 import { skyLayout } from "../../../src/lib/mirror/render/layout";
 import {
-  buildResultSheet, cardState, COMING_SOON, evidenceRows, finishedFriends, headLine, heldText, ISSUE_MARK, ITEM_MIN_PEOPLE, leanLabel, MBTI_NOTE, nameLine, PENDING_LINE, rawPercent, recordDue, reflectedSessions, reflectFriends,
+  buildResultSheet, cardState, COMING_SOON, evidenceRows, finishedFriends, headLine, heldText, ISSUE_MARK, ITEM_MIN_PEOPLE, leanLabel, MBTI_NOTE, nameLine, NOT_YET_LINE, PENDING_LINE, rawPercent, recordDue, reflectedSessions, reflectFriends,
   sheetProblems, sheetToText, stageProblems, typeChip, type ReflectedFriend, type ResultSheet, type StoredSheet,
 } from "../../../src/lib/mirror/report";
 
@@ -458,5 +458,21 @@ describe("링크 미리보기 「내 하늘」 그림(REDESIGN-01 3장)", () => 
         expect(Math.abs(pic[i][1] - (p0[1] - (world[i][1] - w0[1]) * s))).toBeLessThan(0.3);
       }
     }
+  });
+});
+
+describe("MAIN-02: 필수 60으로 끝낸 기록", () => {
+  it("유머 · 맞춤 5면을 아직 안 했으면 그 지표는 「아직」 줄 하나 · 유머 스타일 없음 · 필수 12면은 그대로 열림 — 같은 줄이 여러 번이어도 반복 검사에 걸리지 않는다", () => {
+    const core = new Set(CORE_QUESTIONS.map(q => q.id));
+    const self = new Map([...selfOf(base, "s")].filter(([id]) => core.has(id)));
+    const s = buildResultSheet({ seed: "u", name: "민지", date: D, mbti: "INFP", self, selfWords: [0, 4, 26], sessions: [] });
+    for (const f of EXTRA_FACETS) {
+      const x = s.indicators.find(i => i.facet === f)!;
+      expect(x.self, f).toBeNull(); expect(x.lines, f).toEqual([NOT_YET_LINE]);
+    }
+    for (const q of CORE_QUESTIONS) expect(s.indicators.find(i => i.facet === q.facet)!.self, q.facet).not.toBeNull();
+    expect(s.humor.style).toBeNull();
+    expect(s.maps.attach?.selfType).toBeTruthy();
+    expect(sheetProblems(s).filter(x => x.startsWith("반복"))).toEqual([]);
   });
 });

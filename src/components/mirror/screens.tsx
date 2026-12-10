@@ -8,6 +8,7 @@ import { inAppBrowser } from "../../lib/account/inAppBrowser";
 import { WORDS } from "../../data/mirror/names";
 import { FACETS, FACET_BY_ID, type FacetId, type Question } from "../../data/mirror/questions";
 import { archivo } from "../main/coverFonts";
+import { AI_NOTE } from "../../lib/mirror/mainLinks";
 import { levelOf, MBTI_TYPES, optionOrder, pickOf, wordOrder, type Level, type Mbti } from "../../lib/mirror/measure";
 import { handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "../../lib/mirror/profileRules";
 import { mirrorApi, type Member, type SessionView } from "./client";
@@ -342,7 +343,6 @@ export const MIND_INTRO = {
   fine: "재미로 보는 테스트예요. 진단이 아니에요.", start: "인터뷰 시작",
 } as const;
 /** 표지 그림을 보이는 곳마다 붙이는 표기(인공지능기본법 — MAIN-01 §11). */
-export const AI_IMAGE_NOTE = "*AI 생성 이미지 · 가상인물";
 /**
  * /mind 첫 화면(MAIN-01 §3 · §12): 위쪽에만 애시드 순간(표지 정지 그림 한 띠가 한 번 번쩍 — 움직임 줄이기면 그대로) · 제목 · 부제 · 근거 세 줄 · 고지 · 「인터뷰 시작」.
  * 광고 안내 카드는 이 화면에서 보인다(5문항 화면에서만 잠시 숨긴다).
@@ -351,7 +351,7 @@ export function MindIntro({ answered, onStart, busy, note }: { answered: number;
   return <section className={cx(s.scene, s.scroll, s.mindIntro)} data-mirror-screen="intro"><div className={s.wrap}>
     <div className={s.acid} aria-hidden="true" data-acid>
       <picture><source srcSet="/covers/answerme/static.webp" type="image/webp" /><img src="/covers/answerme/static.jpg" alt="" width={983} height={1452} decoding="async" /></picture>
-      <small>{AI_IMAGE_NOTE}</small>
+      <small>{AI_NOTE}</small>
     </div>
     <h1 className={cx(s.mindTitle, archivo.className)} data-intro-title>{MIND_INTRO.title}</h1>
     <p className={s.mindSub}>{MIND_INTRO.sub}</p>

@@ -12,9 +12,18 @@
 /* A. 머리 */
 .head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .title { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -.02em; line-height: 1.4; }
+/* 애시드 순간(MAIN-02): 기록 첫 화면 머리 제목에서만 짧게(0.7초, 표지 글리치와 같은 계단) — 연두 · 색 어긋남 뒤 보통 글자. */
+.head .title { animation: acidTitle .7s steps(1) both; }
+@keyframes acidTitle {
+  0% { opacity: 0; } 14% { opacity: 1; color: var(--lime); text-shadow: -3px 0 #FF3BD4, 3px 0 #2BD9FF; transform: translateX(-4px); }
+  28% { color: var(--pearl); text-shadow: 2px 0 var(--lime); transform: translateX(3px); } 42% { color: var(--lime); text-shadow: none; transform: none; }
+  56% { color: var(--pearl); text-shadow: -2px 0 var(--lime); transform: translateX(-2px); } 70%, 100% { color: var(--pearl); text-shadow: none; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .head .title { animation: none; } }
 .nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .num { display: grid; align-content: space-between; gap: 8px; min-height: 96px; padding: 16px 12px; box-sizing: border-box; border-radius: var(--r-input); background: var(--surface); }
 .num b { font-size: 22px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.num[data-num="agreement"] b { color: var(--lime); }
 .numWait { font-size: 13px; line-height: 1.4; color: var(--mist); }
 .num small { font-size: 13px; color: var(--faint); }
 .pending { margin: 0; font-size: 13px; line-height: 1.6; color: var(--mist); }
@@ -25,7 +34,7 @@
 .rowLabel { margin: 0; font-size: 13px; color: var(--faint); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; box-sizing: border-box; border-radius: var(--r-btn); border: 1px solid var(--line); font-style: normal; font-size: 13px; color: var(--pearl); white-space: nowrap; }
-.chipMine { border-color: var(--pearl); }
+.chipMine { border-color: var(--lime); color: var(--lime); }
 .typeChip { display: inline-grid; gap: 0; padding: 8px 16px; border-radius: var(--r-input); border: 1px solid var(--line); font-size: 15px; line-height: 1.4; }
 .typeChip small { font-size: 11px; color: var(--faint); }
 .pairs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -53,7 +62,7 @@
 .track::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--line); }
 .tick { position: absolute; left: 50%; top: 4px; bottom: 4px; width: 1px; background: var(--line); }
 .me, .them { position: absolute; top: 50%; width: 12px; height: 12px; transform: translate(-50%, -50%); border-radius: 50%; box-sizing: border-box; }
-.me { border: 2px solid var(--pearl); background: var(--ink); z-index: 1; }
+.me { border: 2px solid var(--lime); background: var(--ink); z-index: 1; }
 .them { background: var(--pearl); }
 .ends { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--faint); }
 .ends span:last-child { text-align: right; }
@@ -73,7 +82,7 @@
 .cells p { margin: 0; display: grid; justify-items: center; align-content: center; gap: 0; min-height: 48px; padding: 8px 4px; box-sizing: border-box; border-radius: var(--r-input); border: 1px solid var(--line); }
 .cells b { font-size: 17px; font-weight: 600; color: var(--pearl); font-variant-numeric: tabular-nums; }
 .cells small { font-size: 11px; color: var(--faint); white-space: nowrap; }
-.cells .cellMine { border-color: var(--pearl); box-shadow: inset 0 0 0 1px var(--pearl); }
+.cells .cellMine { border-color: var(--lime); box-shadow: inset 0 0 0 1px var(--lime); }
 .cells .cellMine small { color: var(--pearl); }
 
 /* D. MBTI */
@@ -114,12 +123,25 @@
 .ladder li:not(:last-child)::after { content: ""; position: absolute; left: 3.5px; top: 32px; bottom: -16px; width: 1px; background: var(--line); }
 .ladder b { font-weight: 500; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--faint); }
 .ladder span { font-size: 15px; color: var(--faint); }
-.ladder li.on::before { background: var(--pearl); border-color: var(--pearl); }
+.ladder li.on::before { background: var(--lime); border-color: var(--lime); }
 .ladder li.on b, .ladder li.on span { color: var(--pearl); }
 .share { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 56px; border: 0; border-radius: var(--r-btn); background: var(--pearl); color: var(--ink) !important; font-size: 17px; font-weight: 600; cursor: pointer; transition: transform .2s var(--ease); }
 .share:active { transform: scale(.97); }
 
 .bridgeTitle { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+
+/* 기록 → 2027 신년운(MAIN-02): 맨 아래 카드 하나 — 왼쪽 2027 표지 정지 그림, 오른쪽 한 줄 · 「보러 가기 ›」(주소가 비면 「곧 열려요」). */
+.annual { display: grid; gap: 8px; }
+.annualBtn { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 16px; width: 100%; padding: 16px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--pearl); text-align: left; cursor: pointer; transition: transform .2s var(--ease); }
+.annualBtn:active { transform: scale(.98); }
+.annualPic { display: block; aspect-ratio: 880 / 1165; border-radius: 8px; overflow: hidden; background: #0a0a0a; }
+.annualPic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.annualText { display: grid; gap: 4px; min-width: 0; }
+.annualTag { font-size: 11px; font-weight: 600; letter-spacing: .18em; color: var(--lime); }
+.annualText b { font-size: 15px; font-weight: 600; line-height: 1.5; text-wrap: balance; }
+.annualText em { font-style: normal; font-size: 13px; color: var(--mist); }
+.annualText em[role="status"] { color: var(--lime); }
+.annualNote { margin: 0; justify-self: end; font-size: 11px; color: var(--faint); }
 
 /* 리포트 배너(21.7): 누르지 않는 정적인 배너 — 표면 위 책 표지(서재 표지와 같은 배치 · 책 색) + 글. 표지 한 권 왼쪽 · 글 오른쪽. */
 .soon { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 16px; width: 100%; padding: 20px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--pearl); text-align: left; }

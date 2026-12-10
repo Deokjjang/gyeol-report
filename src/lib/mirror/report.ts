@@ -71,6 +71,8 @@ export const COMING_SOON = {
 } as const;
 /** 문항 버전이 바뀌어 내 점수가 없는 면(감사 F3). */
 export const STALE_LINE = "바뀐 질문에 다시 답하면 열려요.";
+/** 아직 답하지 않은 성향(MAIN-02 — 필수 60으로 끝나면 유머 · 맞춤 5면은 나중에 할 수 있다). */
+export const NOT_YET_LINE = "아직 답하지 않았어요. 이어서 답하면 열려요.";
 export const HIDDEN_LOCKED = "나만 아는 15문항에 답하면 열려요.";
 /** 반영을 기다리는 친구 답이 있을 때 A 숫자 칸 아래 한 줄(4.1). 반영 규칙상 기다리는 친구는 늘 1명이다. */
 export const PENDING_LINE = "1명이 새로 답했어요 · 1명 더 오면 함께 보여요";
@@ -219,7 +221,7 @@ export function buildResultSheet(input: SheetInput): ResultSheet {
       mine.push({ id: q.id, situation: sit(q.self.situation), a: q.self.a, b: q.self.b, cell: cellOf(q, a.level) });
       mineLevels.push(a.level);
     }
-    if (s === null) lines.push(f.friend ? STALE_LINE : HIDDEN_LOCKED);
+    if (s === null) lines.push(!f.friend ? HIDDEN_LOCKED : questionsOf(f.id).some(q => input.self.get(q.id)) ? STALE_LINE : NOT_YET_LINE);
     else {
       const b = band5(s), t = P.pick(`facet:${f.id}:band.${b}.conclusion`, C.facets[f.id].bands[b].conclusion, { friends: o !== null });
       if (t) lines.push(t);
@@ -579,7 +581,7 @@ export function sheetProblems(s: ResultSheet): string[] {
     if (x.others === null && x.lines.some(t => FRIEND_REF.test(t))) out.push(`친구 값 없는데 친구 문장(${x.name}): ${x.lines.join(" / ")}`);
   }
   const seen = new Map<string, string>();
-  for (const x of s.indicators) for (const t of x.lines) { if (t === STALE_LINE || t === HIDDEN_LOCKED) continue; const was = seen.get(t); if (was) out.push(`반복(${was} · ${x.name}): ${t}`); seen.set(t, x.name); }
+  for (const x of s.indicators) for (const t of x.lines) { if (t === STALE_LINE || t === HIDDEN_LOCKED || t === NOT_YET_LINE) continue; const was = seen.get(t); if (was) out.push(`반복(${was} · ${x.name}): ${t}`); seen.set(t, x.name); }
   if (s.mbti.note !== MBTI_NOTE) out.push("MBTI 주석 없음");
   // 실시간 현황판(4.1): 호 · 발행일 · 날짜 · 보고서 번호는 어디에도 없다.
   for (const l of text.split("\n")) if (ISSUE_MARK.test(l)) out.push(`호 · 발행일 노출: ${l.trim()}`);

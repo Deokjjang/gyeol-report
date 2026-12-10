@@ -177,11 +177,14 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(app).toMatch(/\[\[1, "m_q_first"\], \[30, "m_q_half"\]\]/);
     expect(app).toContain('if (guest) funnel("m_q_core");'); expect(app).toContain('if (part === "extra" && guest) funnel("m_q_all");');
   });
-  it("공유 줄이기(24.5): 공유 시트는 「내 하늘」 카드 하나(내 사진 탭 · 사진 고르기 없음) · 첫 공유는 한 번만 센다", () => {
-    const sheet = read("src/components/mirror/share/ShareSheet.tsx");
-    expect(sheet).toContain('data-share-mode="galaxy"');
-    const code = sheet.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, ""); // 주석의 설명(「내 사진」 탭을 뺐다)은 빼고 본다
-    for (const gone of ["내 사진", 'type="file"', "data-share-mode=\"photo\"", "setMode("]) expect(code, gone).not.toContain(gone);
+  it("공유 카드(MAIN-02): [표지 | 내 사진] — 표지 = ANSWER ME 정지 그림, 사진 = 「ANSWER ME!」 · 테이프 라벨 스티커, 하늘 · 은하 렌더 없음 · 첫 공유는 한 번만 센다", () => {
+    const sheet = read("src/components/mirror/share/ShareSheet.tsx"), draw = read("src/components/mirror/share/drawCard.ts");
+    expect(sheet).toContain('data-share-mode="cover"'); expect(sheet).toContain('data-share-mode="photo"'); expect(sheet).toContain('type="file"');
+    expect(sheet).toContain('const COVER_SRC = "/covers/answerme/static.jpg";');
+    expect(sheet).toMatch(/sticker: \{ font: archivo\.style\.fontFamily, label: p\.tag \}/);
+    const code = (x: string) => x.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, ""); // 주석의 설명(은하를 뺐다)은 빼고 본다
+    for (const gone of ["shot", "galaxy", "sky", "photoGalaxy", "paintStars"]) { expect(code(sheet), gone).not.toContain(gone); expect(code(draw), gone).not.toContain(gone); }
+    expect(read("src/components/mirror/MirrorApp.tsx")).toContain("tag={tapeLabel(member.profile.name, attach)}");
     expect(sheet).toMatch(/const SHARE_FIRST_KEY = "gyeol-mirror-share-first-v1"/);
     expect(sheet).toMatch(/export function countFirstShare\(\)/);
   });

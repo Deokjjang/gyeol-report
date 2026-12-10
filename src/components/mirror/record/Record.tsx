@@ -1,6 +1,7 @@
 "use client";
 /**
- * 기록 = 결 리포트 결과지(REDESIGN-03): A 머리 · (혼자면 G) · B 요약 · C 20개 지표(근거 보기 접힘) · D MBTI 표 · E 지도 · 유머 · F 조하리 · (17부터 G) · 리포트 배너(19.10, H 다리 카드를 대신함).
+ * 기록 = 결 리포트 결과지(REDESIGN-03): A 머리 · (혼자면 G) · B 요약 · C 20개 지표(근거 보기 접힘) · D MBTI 표 · E 지도 · 유머 · F 조하리 · (17부터 G) · 2027 신년운 카드(MAIN-02).
+ * MAIN-02: 구조는 그대로, 느낌만 표지와 맞춘다 — 집 스타일(검정 · 표면 · 선 · 알약 단추) + 연두 포인트, 애시드는 머리 제목에서만 짧게. 아직 답하지 않은 성향은 「아직」.
  * 모델은 서버가 만든 ResultSheet 하나(src/lib/mirror/report.ts) — 글 출력(sheetToText)과 같은 값을 그린다. 화면은 보이는 모양만 정한다.
  * 글자 단계 28 / 17 / 15 / 13 · 줄간격 1.6 · 색 · 둥근 값은 mirror.module.css .root 토큰 변수만. 지난 호 목록 · 선반 · 「더 깊은 리포트」는 없앴다(R4 답: 셋 다 빼기).
  * 실시간 현황판(v3 4.1): 열 때마다 지금 반영된 값. 호 · 발행일 · 날짜는 화면에 없다.
@@ -9,6 +10,8 @@
  */
 import { startTransition, useEffect, useState, type ReactNode } from "react";
 import { BOOKS } from "../../../lib/book/product";
+import { funnel } from "../../../lib/analytics/funnel";
+import { AI_NOTE, SOON, Y2027_HREF, Y2027_LINE } from "../../../lib/mirror/mainLinks";
 import {
   CELL_LABELS, chipText, COMING_SOON, evidenceRows, FRIENDS_HIDDEN_LINE, headLine, heldText, HIDDEN_LOCKED, mbtiCellText, NEXT_TITLE, nextLeftText, PENDING_LINE,
   type Chip, type Indicator, type MapView, type Pair, type ResultSheet,
@@ -58,7 +61,7 @@ export function RecordSheet({ sheet: s, onShare, friendsHidden = false }: { shee
   return <div className={r.record} data-record data-sheet-stage={s.stage} data-record-viewer={onShare ? undefined : friendsHidden ? "hidden" : "open"}>
     {/* A. 머리 */}
     <header className={r.head} data-sheet-head>
-      <h2 className={r.title}>{h.name}의 결 리포트</h2>
+      <h2 className={r.title} data-record-title>{h.name}의 결 리포트</h2>
       {friendsHidden ? hiddenLine("head") : <div className={r.nums}>
         <div className={r.num} data-num="agreement">{h.agreement !== null ? <b>{h.agreement}%</b> : <span className={r.numWait}>친구 답 17개면 열려요</span>}<small>싱크로율</small></div>
         <div className={r.num} data-num="friends"><b>{h.friends}명</b><small>친구</small></div>
@@ -119,7 +122,7 @@ export function RecordSheet({ sheet: s, onShare, friendsHidden = false }: { shee
       <MapBox title="가까운 관계" m={s.maps.attach} />
       <MapBox title="나만 아는 나" m={s.maps.focus} />
       <div className={r.humor} data-humor>
-        <h4>유머{s.humor.style ? <em className={r.chip}>{s.humor.style}</em> : null}{s.humor.othersStyle ? <em className={r.chip}>친구 {s.humor.othersStyle}</em> : null}</h4>
+        <h4>유머{s.humor.style ? <em className={r.chip}>{s.humor.style}</em> : s.humor.bars.every(b => b.self === null) ? <em className={r.chip} data-not-yet="humor">아직</em> : null}{s.humor.othersStyle ? <em className={r.chip}>친구 {s.humor.othersStyle}</em> : null}</h4>
         {s.humor.bars.map(b => <div key={b.facet} className={r.humorRow}>
           <span className={r.humorName}>{b.name}</span>
           <Bar low={b.low} high={b.high} self={b.self} others={b.others} />
@@ -140,8 +143,8 @@ export function RecordSheet({ sheet: s, onShare, friendsHidden = false }: { shee
 
     {onShare && s.next && !s.next.top ? <Next s={s} onShare={onShare} /> : null}
 
-    {/* 리포트 배너(19.10): 맨 아래 하나 — 떠 있거나 따라다니지 않는다. */}
-    <ComingSoonBanner />
+    {/* 기록 → 신년운(MAIN-02 · m_rec_annual): 맨 아래 하나 — 떠 있거나 따라다니지 않는다. */}
+    <AnnualCard />
   </div>;
 }
 
@@ -212,7 +215,7 @@ function IndicatorView({ x }: { x: Indicator }) {
     </header>
     <Bar low={x.low} high={x.high} self={x.self} others={x.others} />
     <p className={r.values}>
-      <span>○ 나 {x.selfLabel ? <LeanText label={x.selfLabel} balanced={x.selfBalanced} /> : "-"}</span>
+      <span>○ 나 {x.selfLabel ? <LeanText label={x.selfLabel} balanced={x.selfBalanced} /> : x.self === null ? <span data-not-yet={x.facet}>아직</span> : "-"}</span>
       {x.othersLabel ? <span>● 친구 <LeanText label={x.othersLabel} balanced={x.othersBalanced} />{x.othersChip && !x.othersBalanced ? <em className={r.chip}>{x.othersChip}</em> : null}</span> : null}
     </p>
     {x.lines.map(t => <p key={t} className={r.body}>{t}</p>)}
@@ -273,7 +276,33 @@ function Next({ s, onShare }: { s: ResultSheet; onShare: () => void }) {
 }
 
 /**
- * 리포트 배너(21.7 — 19.10을 대신한다): 결과지 맨 아래 · 설정 「내 리포트」가 비었을 때. 누르는 동작 · 시트 없이 놓인 정적인 배너 하나(눈도장).
+ * 기록 → 2027 신년운(MAIN-02): 결과지 맨 아래 카드 하나 — 메인 2027 표지 정지 그림 · 한 줄. 누르면 퍼널 m_rec_annual,
+ * 연결 주소(Y2027_HREF)가 비어 있으면 「곧 열려요」, 차 있으면 그 주소로(메인 표지와 같은 상수).
+ */
+export function AnnualCard() {
+  const [soon, setSoon] = useState(false);
+  const go = () => {
+    funnel("m_rec_annual");
+    if (Y2027_HREF) { location.assign(Y2027_HREF); return; }
+    setSoon(true);
+  };
+  return <section className={r.annual} aria-label="2027 신년운" data-rec-annual>
+    <button type="button" className={r.annualBtn} onClick={go} data-rec-annual-go>
+      <span className={r.annualPic}>
+        <picture><source srcSet="/covers/y2027/static.webp" type="image/webp" /><img src="/covers/y2027/static.jpg" alt="" loading="lazy" decoding="async" /></picture>
+      </span>
+      <span className={r.annualText}>
+        <small className={r.annualTag}>2027</small>
+        <b>{Y2027_LINE}</b>
+        {soon ? <em role="status" data-rec-annual-soon>{SOON}</em> : <em>보러 가기 ›</em>}
+      </span>
+    </button>
+    <p className={r.annualNote}>{AI_NOTE}</p>
+  </section>;
+}
+
+/**
+ * 리포트 배너(21.7 — 19.10을 대신한다): 설정 「내 리포트」가 비었을 때(MeApp). 결과지 맨 아래는 2027 카드로 바꿨다(MAIN-02). 누르는 동작 · 시트 없이 놓인 정적인 배너 하나(눈도장).
  * 우리 책 표지 모양(서재의 표지와 같은 색 · 글자 배치)을 쓴다: 표지 한 권(종합) + 글(시안 A — R7 22.8-17에서 B 「여러 권」 시안은 지웠다).
  */
 export function ComingSoonBanner() {

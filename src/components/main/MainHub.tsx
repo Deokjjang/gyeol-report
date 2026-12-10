@@ -16,17 +16,13 @@ import MetaSettingsLink from "../analytics/MetaSettingsLink";
 import { useHideSiteFooter } from "../mirror/siteFooter";
 import { MIRROR_APP_PATH } from "../../lib/mirror/gate";
 import { MIND_LINE } from "../../lib/mirror/meta";
-import { Y2027_HREF } from "../../lib/mirror/mainLinks";
+import { AI_NOTE, ANSWER_ME_LABEL, SOON, Y2027_HREF, Y2027_LINE } from "../../lib/mirror/mainLinks";
 import s from "./main.module.css";
 import m from "../mirror/mirror.module.css";
 
 const SECTIONS = [{ id: "mind", label: "심리·성향" }, { id: "y2027", label: "2027 신년운" }] as const;
 type SectionId = typeof SECTIONS[number]["id"];
 export const MAIN_BRIDGE = ["사주와 자미두수, 타로와 MBTI로", "나를 더 깊이 읽어 보세요"] as const;
-export const Y2027_LINE = "2027 신년운 · 한 해의 흐름을 미리 읽어 보는 리포트";
-export const AI_NOTE = "*AI 생성 이미지 · 가상인물";
-export const ANSWER_ME_LABEL = "나 회피형이야?";
-export const SOON = "곧 열려요";
 const reduced = () => typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** 뒤 별(y2027 시안의 별 120개 · 같은 씨앗). 은하 없음. 화면이 숨으면 멈추고, 움직임 줄이기면 한 번만 그린다. */
