@@ -31,7 +31,9 @@ export function createAccountPort(request: NextRequest): AccountPort | null {
       const providerUserId = own ? String(own.identity_data?.provider_id ?? own.identity_data?.sub ?? own.id ?? "") || null : null;
       verified = { id: data.user.id, provider: provider as AccountProvider, displayName: safeDisplayName(data.user.user_metadata.name ?? data.user.user_metadata.full_name ?? data.user.user_metadata.preferred_username),
         email: data.user.email ?? null, emailVerified: data.user.user_metadata.email_verified === true || Boolean(data.user.email_confirmed_at),
-        kakaoId: kakao ? String(kakao.identity_data?.provider_id ?? kakao.identity_data?.sub ?? kakao.id ?? "") || null : null, lastSignInAt: data.user.last_sign_in_at ?? null, providerUserId };
+        kakaoId: kakao ? String(kakao.identity_data?.provider_id ?? kakao.identity_data?.sub ?? kakao.id ?? "") || null : null, lastSignInAt: data.user.last_sign_in_at ?? null, providerUserId,
+        // ads-01.1: 가입 시각(getUser 응답에 이미 있음, 추가 호출 없음) — 광고 측정 신규·기존 판정(공지일 전 가입 = 기존)에만 쓴다. 서버 메모리에만.
+        createdAt: data.user.created_at };
       return verified;
     },
     async start(provider, callback, scope) {

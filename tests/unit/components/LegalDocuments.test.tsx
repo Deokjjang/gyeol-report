@@ -79,10 +79,10 @@ describe("legal document rendering", () => {
     expect(content).toContain(privacy.privacyPolicyMetaNoticeKo);
     expect(content).toContain(privacy.privacyPolicyMetaRetentionKo);
     expect(content).toContain("결제수단 상세 정보를 저장하지 않습니다.");
-    expect(html.match(/<table\b/g)).toHaveLength(6); // 수집·보유·위탁·쿠키·광고 측정 변경 안내·12월 10일부터 행태정보(13번) 표, 국외 이전은 업체별 목록(dl)
+    expect(html.match(/<table\b/g)).toHaveLength(8); // 수집·보유·위탁·쿠키·광고 측정 변경 안내·12월 10일부터 행태정보·(ads-01) X 추가 변경 안내·1월 12일부터 행태정보(13번) 표, 국외 이전은 업체별 목록(dl)
     expect(html.match(/data-policy-rows/g)).toHaveLength(1);
     expect(html.match(/<h2\b/g)).toHaveLength(privacy.privacyPolicySections.length + 1);
-    expect(content).toContain("행태정보와 광고 성과 측정(Meta)");
+    expect(content).toContain("행태정보와 광고 성과 측정(Meta · X)"); // ads-01: 화면의 「Meta」만 적힌 곳 → 「Meta · X」
     // W3 P2: 대체 작가(OpenAI 임시본)가 없어져 위탁·국외 이전에서도 뺐다.
     expect(content).not.toContain("OpenAI, LLC"); expect(content).not.toMatch(/임시 리포트|임시본/); // 지난 판 변경 이력 한 줄에만 업체 이름이 기록으로 남는다
     expect(html).not.toContain("deterministic");

@@ -42,9 +42,10 @@ describe("Meta consent card (mobile visible, once, footer settings)", () => {
     // 판이 바뀌어 예전 「동의 요청」 카드를 본 사람도 새 안내(기본 허용·거부 방법)를 한 번 본다.
     expect(META_CARD_SEEN_KEY).toBe(`gyeol-meta-card-seen:${META_NOTICE_VERSION}`);
     expect(source).toContain("${SEEN_COOKIE}=${META_NOTICE_VERSION}");
-    expect(source).toContain("const firstVisit = known === null && result.ready === true && !cardSeen();");
+    // ads-01.1: 기록 없음은 누구나, 동의한 기존 이용자도 한 번(adCardFor — 시험 tests/unit/account/adsCohort.test.ts). 거부한 사람·동의한 신규는 띄우지 않고 본 것으로 친다.
+    expect(source).toContain("const firstVisit = adCardFor(known, group) && result.ready === true && !cardSeen();");
     // W3 P2: 생성 대기 화면이 카드를 숨기는 동안(holdMetaCard)에는 본 것으로 치지 않고, 대기 화면을 떠나 처음 보일 때 센다.
-    expect(source).toContain("if ((firstVisit && !metaCardHeld()) || known !== null) markCardSeen();");
+    expect(source).toContain("if ((firstVisit && !metaCardHeld()) || (known !== null && !adCardFor(known, group))) markCardSeen();");
     expect(source).toContain("const showCard = card && !held;");
     expect(source).toContain("useEffect(() => { if (showCard && optout) markCardSeen(); }, [showCard, optout]);");
     expect(source).toMatch(/: showCard && !optout \? <div className=\{styles\.card\}/); expect(source).toMatch(/: showCard \? <div className=\{styles\.card\}/);

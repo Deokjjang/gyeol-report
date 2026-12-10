@@ -18,8 +18,10 @@ import {
   privacyPolicySections,
   privacyPolicySensitiveInfoLimitKo,
   privacyPolicyUnder14Ko,
+  privacyPolicyAdChangeKo,
+  privacyPolicyAdMetaTransferKo,
 } from "../../../src/lib/legal/privacyPolicy";
-import { META_DEFAULT_FROM, metaChangeRows, metaOptInNotice, metaOptInTransferNotice, metaTrackingNotice, metaTransferNotice } from "../../../src/lib/analytics/metaConsent";
+import { META_DEFAULT_FROM, metaChangeRows, metaOptInNotice, metaOptInTransferNotice, metaTrackingNotice, metaTransferNotice, adTrackingNotice, xTransferNotice } from "../../../src/lib/analytics/metaConsent";
 
 const copy = policyText(privacyPolicySections).join("\n");
 
@@ -28,7 +30,7 @@ describe("privacy policy (v5 최종3)", () => {
     expect(privacyPolicySections.map(s => s.titleKo.replace(/^\d+\. /, ""))).toEqual([
       "개인정보의 처리 목적", "처리하는 개인정보 항목", "개인정보의 보유 기간", "개인정보의 파기 절차와 방법", "개인정보의 제3자 제공",
       "개인정보 처리 위탁", "개인정보의 국외 이전", "정보주체의 권리와 행사 방법", "만 14세 미만 아동과 미성년자",
-      "자동 수집 장치(쿠키 등)의 설치·운영과 거부", "개인정보의 안전성 확보 조치", "개인정보 보호책임자", "행태정보와 광고 성과 측정(Meta)",
+      "자동 수집 장치(쿠키 등)의 설치·운영과 거부", "개인정보의 안전성 확보 조치", "개인정보 보호책임자", "행태정보와 광고 성과 측정(Meta · X)",
       "권익침해 구제 방법", "자동화된 결정", "방침의 변경과 시행일",
     ]);
     expect(copy).toContain("개인정보 보호책임자: 장덕민(대표) · 이메일 support@gyeolreport.com · 전화 050-6664-8562");
@@ -90,7 +92,10 @@ describe("privacy policy (v5 최종3)", () => {
     const texts = s13.blocks.map(b => b.kind === "p" ? b.text : b.kind === "table" ? b.table.captionKo : "");
     expect(texts[0]).toMatch(/^광고 성과 측정 방식이 2026년 12월 10일 0시\(한국 시간\)부터 바뀝니다\. 2026년 12월 9일까지는 아래 「2026년 12월 9일까지」대로 동의한 경우에만 보내고, 2026년 12월 10일부터는 「2026년 12월 10일부터」대로 거부하지 않으면 기본으로 보냅니다\. 2026년 11월 9일부터 서비스 화면/);
     expect(texts.slice(1)).toEqual(["광고 성과 측정 변경 안내(2026년 12월 10일 시행)", `[2026년 12월 9일까지] ${metaOptInNotice}`, `[2026년 12월 9일까지 · Meta 제공·국외 이전] ${metaOptInTransferNotice}`,
-      `[2026년 12월 10일부터] ${metaTrackingNotice}`, "2026년 12월 10일부터 광고 성과 측정으로 보내는 행태정보", `[2026년 12월 10일부터 · Meta 제공·국외 이전] ${metaTransferNotice}`]);
+      `[2026년 12월 10일부터] ${metaTrackingNotice}`, "2026년 12월 10일부터 광고 성과 측정으로 보내는 행태정보", `[2026년 12월 10일부터 · Meta 제공·국외 이전] ${metaTransferNotice}`,
+      // ads-01: 12월 10일 판 뒤에 X 추가(2027년 1월 12일 시행) 판을 같은 꼴로 잇는다 — 위 여섯 블록은 그대로.
+      privacyPolicyAdChangeKo, "광고 성과 측정 변경 안내(2027년 1월 12일 시행)", `[2027년 1월 12일부터] ${adTrackingNotice}`, "2027년 1월 12일부터 광고 성과 측정으로 보내는 행태정보",
+      `[2027년 1월 12일부터 · Meta 제공·국외 이전] ${privacyPolicyAdMetaTransferKo}`, `[2027년 1월 12일부터 · X 제공·국외 이전] ${xTransferNotice}`]);
     expect(metaChangeRows.map(([k]) => k)).toEqual(["시행일", "바뀌는 점", "보내는 항목", "목적", "받는 자", "거부 방법"]);
     expect(metaChangeRows[0][1]).toBe("2026년 12월 10일(목) 0시(한국 시간)부터. 2026년 11월 9일부터 미리 알립니다.");
     expect(metaChangeRows[5][1]).toContain("지금 거부해 두면 12월 10일(목) 뒤에도 보내지 않습니다.");

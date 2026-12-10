@@ -4,6 +4,8 @@ import { isIP } from "node:net";
 import type { NextRequest } from "next/server";
 import { createSupabaseServerClient } from "../db/supabaseServer";
 import { META_CONSENT_COOKIE, META_CONSENT_VERSION, metaConsentValue, metaDefaultOn, metaOrigin } from "./metaConsent";
+import { adNoticeOn } from "./adCohort";
+import { validFbc } from "./adClick";
 import { metaProduct, metaPurchase, type MetaEvent } from "./events";
 
 export function metaDeliveryReady() {
@@ -80,7 +82,7 @@ export function browserMetaEvent(value: unknown): MetaEvent | null {
   return null;
 }
 export type MetaDelivery = { event_name: MetaEvent["event"]; event_id: string; event_time: number;
-  user_data: { client_ip_address: string; client_user_agent: string } & MetaMatch; custom_data?: Record<string, unknown> };
+  user_data: { client_ip_address: string; client_user_agent: string; fbc?: string } & MetaMatch; custom_data?: Record<string, unknown> };
 /**
  * 이벤트 관리자 「테스트 이벤트」 확인용(운영 Q 추가). META_TEST_EVENT_CODE(예: TEST12345, 덕짱님이 넣고 확인 뒤 지움)가 있으면
  * 서버 전송에 test_event_code를 붙인다 — 붙은 이벤트도 Meta는 일반 이벤트처럼 처리하므로 확인이 끝나면 지운다.
@@ -109,7 +111,10 @@ export async function transmitMeta(event: MetaDelivery, transport: typeof fetch 
         event_source_url: "https://www.gyeolreport.com/", // Constant, never request URL/referrer.
         // em·ph는 선택 동의 회원의 해시만(metaUserMatch·대기표 meta_user_match). 그 밖의 칸은 넣지 않는다.
         // 해시는 시행일(META_DEFAULT_FROM)부터만 — DB meta_user_match도 시행 전 빈 값이지만, 법률 검토로 코드 스위치만 바꿔도(null·연기) 여기서 같이 멈춘다.
-        user_data: { client_ip_address: event.user_data.client_ip_address, client_user_agent: event.user_data.client_user_agent, ...(metaDefaultOn() ? metaMatchKeys(event.user_data) : {}) },
+        // fbc(광고 클릭 식별자, ads-01)는 공지일(AD_NOTICE_FROM)부터만, 꼴이 맞는 값만 — 코드 스위치만 바꿔도 여기서 같이 멈춘다.
+        // 공지일~시행일 전에는 신규 이용자만 붙는다(누구에게 붙일지는 POST가 판정 함수 adOnFor로 정하고, 기존 이용자의 클릭 식별자 쿠키는 저장하지 않거나 GET이 지운다).
+        user_data: { client_ip_address: event.user_data.client_ip_address, client_user_agent: event.user_data.client_user_agent, ...(metaDefaultOn() ? metaMatchKeys(event.user_data) : {}),
+          ...(adNoticeOn() && validFbc(event.user_data.fbc) ? { fbc: event.user_data.fbc } : {}) },
         ...(customData ? { custom_data: customData } : {}),
       }], ...metaTestEventCode() }),
     });

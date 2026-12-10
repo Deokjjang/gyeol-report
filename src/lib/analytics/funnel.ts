@@ -54,9 +54,12 @@ export function utmQuery(src: FunnelSource = currentUtm()): string {
   if (src.content !== "-") q.set("utm_content", src.content);
   return q.toString();
 }
+/** ads-01: 퍼널 단계를 화면 안에 알린다(detail = 단계 이름). 광고 측정(MetaPixel)이 이름표로 무료 이벤트를 고르고, 시행일·광고 설정 규칙은 그쪽이 지킨다. 퍼널 저장 규칙과는 무관. */
+export const FUNNEL_STEP_EVENT = "gyeol:funnel-step";
 /** 단계 1번(이 브라우저 세션에서). 실패해도 화면에 영향 없음. 반환: 보냈는가(시험). */
 export function funnel(step: FunnelStep): boolean {
   if (typeof window === "undefined" || testerBrowser() || SERVER_FUNNEL_STEPS.includes(step)) return false;
+  try { window.dispatchEvent(new CustomEvent(FUNNEL_STEP_EVENT, { detail: step })); } catch { /* 광고 측정이 못 받아도 퍼널은 그대로 */ }
   const s = session();
   if (get(s, DONE_KEY + step) === "1") return false;
   set(s, DONE_KEY + step, "1");
