@@ -1,11 +1,10 @@
 // 「남이 본 나」 v2 서버 라우트 본체(handleMirror): 관문 · 출처 · 동의 재사용 · 프로필(MBTI) · 85/15 답 · 완료 · 단어 · 스냅샷 · 다시 하기 · 일회용 토큰. 외부 호출 0.
 import { NextRequest, NextResponse } from "next/server";
 import { describe, expect, it, vi } from "vitest";
-import { HIDDEN_QUESTIONS, MAIN_QUESTIONS } from "../../../src/data/mirror/questions";
+import { CORE_QUESTIONS, EXTRA_QUESTIONS, HIDDEN_QUESTIONS, MAIN_QUESTIONS } from "../../../src/data/mirror/questions";
 import type { AccountPort } from "../../../src/lib/account/handler";
 import { ACCOUNT_POLICY_VERSIONS, type AccountIdentity, type AccountSnapshot } from "../../../src/lib/account/policy";
 import { DEVICE_COOKIE, deviceHash, GUEST_NAME, GUEST_TTL_SECONDS, handleMirror, HANDOFF_FROM_COOKIE, HANDOFF_SECONDS, RECORD_FRIENDS_MIN, safeMirrorNext, type GuestDraft, type MirrorProfile, type MirrorStore, type SelfState } from "../../../src/lib/mirror/api";
-import { EXAMPLE_NAME } from "../../../src/lib/mirror/example";
 import { FRIENDS_HIDDEN_LINE, type ResultSheet } from "../../../src/lib/mirror/report";
 import { RecordSheet, RecordView } from "../../../src/components/mirror/record/Record";
 import { readFileSync } from "node:fs";
@@ -232,7 +231,7 @@ describe("세션 · 프로필", () => {
 });
 
 describe("내 측정", () => {
-  it("85문항: 4단계 레벨만 · 다 답해야 완료 · 완료 뒤 85는 고정, 15는 85를 끝낸 뒤에만", async () => {
+  it("필수 60(MAIN-02): 4단계 레벨만 · 필수 12면을 다 답해야 완료 · 완료 뒤 필수는 고정, 나머지 25는 그 부분을 다 답하면 고정, 15는 필수를 끝낸 뒤에만", async () => {
     const f = fakes({ snapshot: consented });
     expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 3 })).status).toBe(409);
     await post(f, "profile", profileBody());
@@ -240,13 +239,29 @@ describe("내 측정", () => {
     expect((await post(f, "answer", { questionId: "soc-3", version: 2, level: 3 })).status).toBe(400);
     expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 4 })).status).toBe(400);
     expect((await post(f, "answer", { questionId: "gain-1", version: 1, level: 3 })).status).toBe(409);
-    await answerAll(f, MAIN_QUESTIONS.slice(0, 84));
+    expect(CORE_QUESTIONS).toHaveLength(60); expect(EXTRA_QUESTIONS).toHaveLength(25);
+    await answerAll(f, CORE_QUESTIONS.slice(0, 59));
+    await answerAll(f, EXTRA_QUESTIONS); // 나머지 25를 먼저 다 답해도 필수 60이 빠지면 끝낼 수 없다
     expect((await post(f, "complete")).status).toBe(409);
-    await answerAll(f, MAIN_QUESTIONS.slice(84));
+    await answerAll(f, CORE_QUESTIONS.slice(59));
     const done = await (await post(f, "complete")).json();
     expect(done.self.mainCompletedAt).toBe("2026-11-30T00:00:00.000Z");
     expect(Object.keys(done.self.answers)).toHaveLength(85);
     expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 0 })).status).toBe(409);
+    expect((await post(f, "answer", { questionId: "mood-1", version: 1, level: 0 })).status).toBe(409); // 나머지 25도 다 답했으면 고정
+    await answerAll(f, HIDDEN_QUESTIONS, 3);
+  });
+  it("필수 60만 끝내고 나머지 25는 나중에(MAIN-02): 끝낸 뒤에도 답할 수 있고, 그 부분을 다 답하기 전에는 고칠 수 있다", async () => {
+    const f = fakes({ snapshot: consented });
+    await post(f, "profile", profileBody());
+    await answerAll(f, CORE_QUESTIONS);
+    const done = await (await post(f, "complete")).json();
+    expect(Object.keys(done.self.answers)).toHaveLength(60);
+    expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 0 })).status).toBe(409);
+    await answerAll(f, EXTRA_QUESTIONS.slice(0, 24));
+    expect((await post(f, "answer", { questionId: "mood-1", version: 1, level: 0 })).status).toBe(200); // 아직 그 부분 안 끝남 — 고칠 수 있다
+    await answerAll(f, EXTRA_QUESTIONS.slice(24));
+    expect((await post(f, "answer", { questionId: "mood-1", version: 1, level: 3 })).status).toBe(409);
     await answerAll(f, HIDDEN_QUESTIONS, 3);
   });
   it("단어 3개: 정확히 3개 · 85 뒤 · 저장하면 측정 스냅샷 한 장(유료 연결부 1)", async () => {
@@ -553,15 +568,17 @@ describe("로그인 전 측정(R9 24.1 · 24.3)", () => {
     expect((await (await g(f, "guest-start", {})).json()).guest.seed).toBe(start.guest.seed);
     expect((await g(f, "guest-answer", { questionId: "soc-9", version: 1, level: 3 })).status).toBe(400);
     expect((await g(f, "guest-answer", { questionId: "soc-3", version: 1, level: 4 })).status).toBe(400);
-    expect((await g(f, "guest-answer", { questionId: "gain-1", version: 1, level: 3 })).status).toBe(409); // 15는 85 뒤
-    await answerAllGuest(f, MAIN_QUESTIONS.slice(0, 84));
+    expect((await g(f, "guest-answer", { questionId: "gain-1", version: 1, level: 3 })).status).toBe(409); // 15는 필수 60 뒤
+    await answerAllGuest(f, CORE_QUESTIONS.slice(0, 59));
     expect((await g(f, "guest-complete", {})).status).toBe(409);
     expect((await g(f, "guest-words", { words: [1, 2, 3] })).status).toBe(409);
-    await answerAllGuest(f, MAIN_QUESTIONS.slice(84));
+    await answerAllGuest(f, CORE_QUESTIONS.slice(59));
     const done = await (await g(f, "guest-complete", {})).json();
     expect(done.guest.mainCompletedAt).toBe("2026-11-30T03:00:00.000Z");
-    expect(Object.keys(done.guest.answers)).toHaveLength(85);
-    expect((await g(f, "guest-answer", { questionId: "soc-3", version: 1, level: 0 })).status).toBe(409); // 85는 고정
+    expect(Object.keys(done.guest.answers)).toHaveLength(60);
+    expect((await g(f, "guest-answer", { questionId: "soc-3", version: 1, level: 0 })).status).toBe(409); // 필수 60은 고정
+    await answerAllGuest(f, EXTRA_QUESTIONS); // 나머지 25는 필수 뒤에 이어서(진행할까요?)
+    expect((await g(f, "guest-answer", { questionId: "adapt-1", version: 1, level: 0 })).status).toBe(409); // 그 부분을 다 답하면 고정
     expect((await (await g(f, "guest-record")).json()).sheet).toBeNull(); // 단어 전에는 결과지 없음
     expect((await g(f, "guest-words", { words: [1, 2] })).status).toBe(400);
     expect((await g(f, "guest-words", { words: [1, 2, 3] })).status).toBe(200);
@@ -721,20 +738,6 @@ describe("로그인 전 측정(R9 24.1 · 24.3)", () => {
     expect((await g(f, "guest-claim", {})).status).toBe(503);
   });
 
-  it("예시 기록(24.2): 로그인 없이 · 가상 인물 「지우」 · 친구 6명 · 결과지 전부(주인 전용 「다음 단계」 · 대기 줄 없음) · 늘 같은 값", async () => {
-    const f = fakes({ user: null });
-    const r = await (await g(f, "example")).json();
-    expect(r.name).toBe(EXAMPLE_NAME);
-    const sheet = r.sheet as ResultSheet;
-    expect(sheet.head.friends).toBe(6);
-    expect(sheet.head.pending).toBe(0);
-    expect(sheet.head.agreement).not.toBeNull();
-    expect(sheet).not.toHaveProperty("next");
-    expect(JSON.stringify(await (await g(f, "example")).json())).toBe(JSON.stringify(r));
-    expect(f.guests.size).toBe(0); expect(f.rate.keys).toEqual([]);
-    const html = renderToStaticMarkup(createElement(RecordSheet, { sheet }));
-    for (const owner of ["data-sheet-share", "data-sheet-next", "data-pending-line"]) expect(html, owner).not.toContain(owner);
-  });
 });
 
 describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)", () => {

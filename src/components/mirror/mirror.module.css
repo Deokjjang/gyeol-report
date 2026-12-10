@@ -11,9 +11,13 @@
   --pearl: #F2F2F2; --mist: rgba(255, 255, 255, 0.62); --faint: rgba(255, 255, 255, 0.5);
   --r-card: 20px; --r-input: 16px; --r-btn: 999px; --side: 24px; --max: 440px;
   --kakao: #FEE500; --ok: #4D8DFF; --bad: #FF5C5C; --chip: rgba(11, 11, 13, 0.85); --glass: rgba(0, 0, 0, 0.35);
+  /* MAIN-02: 표지와 맞춘 연두 포인트(ANSWER ME 표지 셰이더 lime = vec3(.8, 1, .2)) · 테이프 라벨 종이. */
+  --lime: #CCFF33; --tape: #F6F3EA;
   --font: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   --ease: cubic-bezier(.2, .75, .1, 1);
-  position: fixed; inset: 0; z-index: 50; background: var(--ink); color: var(--pearl); font-family: var(--font); font-size: 15px; line-height: 1.6; overflow: hidden;
+  /* 광고 안내 카드(첫 방문 — body 흐름 맨 위, MetaPixel이 --meta-card-h를 둔다)를 가리지 않게 그 아래에서 시작한다(MAIN-01 §11).
+     transform = 안쪽 fixed 화면(.scene · .page · 시트)이 이 상자를 기준으로 — 카드가 있으면 모두 그 아래, 5문항 화면에서는 카드를 잠시 숨긴다(holdMetaCard). */
+  position: fixed; inset: var(--meta-card-h, 0px) 0 0 0; transform: translateZ(0); z-index: 50; background: var(--ink); color: var(--pearl); font-family: var(--font); font-size: 15px; line-height: 1.6; overflow: hidden;
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
   word-break: keep-all; color-scheme: dark;
 }
@@ -344,3 +348,62 @@ select.input { appearance: none; -webkit-appearance: none; }
 @media (prefers-reduced-motion: reduce) {
   .root *, .root *::before, .root *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- MAIN-02 /mind: 소개 · 5문항 화면 · 도장 · 홈(기록) ---------- */
+/* 소개: 위쪽에만 애시드 순간 — 표지 정지 그림 한 띠가 들어오며 한 번 번쩍(0.7초). 움직임 줄이기면 그대로. */
+.mindIntro .wrap { gap: 0; padding-bottom: 8px; }
+.acid { position: relative; height: min(34svh, 280px); margin: 0 calc(-1 * var(--side)) 24px; overflow: hidden; flex: none; background: #0a0a0a; }
+.acid picture, .acid img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.acid::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, var(--ink) 100%); pointer-events: none; }
+.acid small { position: absolute; right: 12px; bottom: 8px; z-index: 1; font-size: 10.5px; line-height: 1.4; color: var(--mist); }
+.acid img { animation: acidIn .7s steps(1) both; }
+@keyframes acidIn {
+  0% { opacity: 0; } 14% { opacity: 1; filter: saturate(2.4) hue-rotate(40deg) contrast(1.4); transform: translateX(-6px); }
+  28% { filter: saturate(1.6) contrast(1.2); transform: translateX(5px); } 42% { filter: invert(1) hue-rotate(180deg); transform: none; }
+  56% { filter: saturate(2) contrast(1.3); transform: translateX(-3px); } 70%, 100% { filter: none; transform: none; opacity: 1; }
+}
+.mindTitle { margin: 0; font-weight: 400; font-size: 44px; line-height: 1; letter-spacing: .01em; color: var(--lime); }
+.mindSub { margin: 8px 0 24px; font-size: 17px; font-weight: 600; color: var(--pearl); }
+.mindLines { margin: 0 0 16px; padding: 0; list-style: none; display: grid; gap: 12px; }
+.mindLines li { display: grid; gap: 2px; padding-left: 12px; border-left: 2px solid var(--lime); }
+.mindLines b { font-size: 15px; font-weight: 600; }
+.mindLines span { font-size: 13px; line-height: 1.6; color: var(--mist); }
+.mindIntro .cta { margin-top: 24px; }
+/* 5문항 화면: 위 줄 고정(스크롤해도 성향 바가 보인다). */
+.facetScene { padding-top: 0; }
+.facetWrap { gap: 0; }
+.facetHead { position: sticky; top: 0; z-index: 2; margin: 0 calc(-1 * var(--side)); padding: calc(8px + env(safe-area-inset-top, 0px)) var(--side) 0; background: var(--ink); border-bottom: 1px solid var(--line); }
+.facetHead .qhead { gap: 12px; }
+.traits { flex: 1; display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; align-items: center; }
+.traits i { display: block; height: 6px; border-radius: 2px; background: var(--line); transition: background .3s var(--ease); }
+.traits i.traitDone { background: var(--lime); }
+.traits i.traitNow { background: var(--pearl); }
+.facetLab { margin: 4px 0 12px; font-size: 15px; color: var(--mist); }
+.facetLab b { color: var(--pearl); font-weight: 600; }
+.fq { display: grid; gap: 8px; padding: 16px 0; scroll-margin-top: 120px; }
+.fq + .fq { border-top: 1px solid var(--line); }
+.fqTitle { margin: 0; font-size: 17px; font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.fq .ends p { font-size: 14px; color: var(--mist); }
+.fqDone .ends p { color: var(--pearl); }
+.fdots .dot { width: 48px; height: 48px; }
+.fdots .dotBig i { width: 34px; height: 34px; }
+.fdots .dotSmall i { width: 22px; height: 22px; }
+.fdots .dotOn i { background: var(--lime); border-color: var(--lime); }
+.facetWrap .qfoot { padding: 8px 0 calc(16px + env(safe-area-inset-bottom, 0px)); }
+/* 도장: 성향 하나를 마치면 가운데에 0.7초(연두 테두리 · 기울어 찍힘). 움직임 줄이기면 찍힌 모양 그대로 잠깐. */
+.stamp { position: fixed; left: 50%; top: 46%; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 136px; height: 136px; margin: -68px 0 0 -68px; border: 4px solid var(--lime); border-radius: 50%;
+  color: var(--lime); background: rgba(0, 0, 0, .72); transform: rotate(-12deg); animation: stampIn .42s cubic-bezier(.3, 1.6, .5, 1) both; pointer-events: none; }
+.stamp b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+.stamp small { font-size: 13px; font-weight: 700; letter-spacing: .2em; }
+@keyframes stampIn { from { opacity: 0; transform: rotate(-24deg) scale(1.7); } 60% { opacity: 1; } to { opacity: 1; transform: rotate(-12deg) scale(1); } }
+/* 홈(인터뷰를 끝낸 뒤 첫 화면 = 기록): 위 줄 로고 · 기록 링크 공유 · 계정, 아직 안 한 부분 한 줄, 아래 「친구에게 물어보기」. */
+.homeHead { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.homeHead > :first-child { margin-right: auto; }
+.homeHead .headAction { margin: 0; }
+.moreRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); font-size: 15px; text-align: left; cursor: pointer; }
+.moreRow small { color: var(--lime); font-size: 13px; white-space: nowrap; }
+.homeAsk { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 3; }
+@media (prefers-reduced-motion: reduce) {
+  .acid img, .stamp { animation: none; }
+}
+

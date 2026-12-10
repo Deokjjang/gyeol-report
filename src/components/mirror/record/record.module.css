@@ -136,10 +136,6 @@
 /* 기록 링크로 보는 화면(R8 23.1): 결과지 아래 「나도 해 보기」 · 「OO에게 답해 주기」. */
 .viewerCta { display: grid; gap: 8px; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 
-/* 예시 기록(R9 24.2): 맨 위 「예시」 표시 · 오른쪽 위 작은 「로그인」 · 맨 아래에 떠 있는 「나도 해 보기」(내려도 아래에 남는다). */
-.exampleTag { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: var(--r-btn); border: 1px solid var(--pearl); color: var(--pearl); font-size: 13px; font-weight: 600; letter-spacing: .04em; }
-.exampleLogin { margin: 0 -12px 0 auto; min-height: 48px; padding: 0 12px; border: 0; background: transparent; color: var(--mist); font-size: 15px; cursor: pointer; }
-.floatCta { position: sticky; bottom: 0; z-index: 2; margin: 0 calc(-1 * var(--side)); padding: 24px var(--side) calc(16px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to bottom, transparent, var(--ink) 40%); }
 /* 로그인 전 기록 맨 위 로그인 안내(R9 24.1 4). */
 .loginCard { display: grid; gap: 8px; padding: 16px; border-radius: var(--r-card); border: 1px solid var(--line); background: var(--surface); text-align: center; }
 .loginCard b { font-size: 15px; font-weight: 600; line-height: 1.5; text-wrap: balance; }

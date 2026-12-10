@@ -7,9 +7,9 @@
 export const FUNNEL_STEPS = [
   "land", "free_view", "home_view", "product_view", "input_start", "input_done",
   "pay_click", "pay_open", "ticket_click", "login_new", "login_member", "signup_grant", "free_book", "book_start", "book_published", "paid",
-  // 무료 「남이 본 나」(REDESIGN-01 24.4, SQL 20261208141000): 예시 기록 → 나도 해 보기 → 질문 1 · 17 · 51 · 85 → 기록 → 로그인 안내 → 로그인 완료 → 첫 공유 → 첫 친구 답.
-  //  이름 규칙은 funnel_daily.step(^[a-z_]{2,24}$ — 숫자 없음).
-  "m_example", "m_try", "m_q_first", "m_q_seventeen", "m_q_fiftyone", "m_q_all", "m_record", "m_login_ask", "m_login_done", "m_share_first", "m_friend_first",
+  // 무료 「남이 본 나」(REDESIGN-01 24.4 → MAIN-02, SQL 20261208141000 → 20261210120000): 인터뷰 시작 → 질문 1 · 30 · 60(필수 완료) · 85(필수 + 유머 · 맞춤) → 기록 → 로그인 안내
+  //  → 로그인 완료 → 첫 공유 → 첫 친구 답 · 친구 화면 「나도 해 보기」 · 기록 → 신년운. 이름 규칙은 funnel_daily.step(^[a-z_]{2,24}$ — 숫자 없음).
+  "m_try", "m_q_first", "m_q_half", "m_q_core", "m_q_all", "m_record", "m_login_ask", "m_login_done", "m_share_first", "m_friend_first", "m_friend_try", "m_rec_annual",
 ] as const;
 export type FunnelStep = typeof FUNNEL_STEPS[number];
 /** 회원 단계: 서버가 로그인 계정을 보고 시험 계정(ops_test_user와 같은 목록)이면 세지 않는다. */
@@ -20,8 +20,9 @@ export const FUNNEL_LABEL: Readonly<Record<FunnelStep, string>> = {
   land: "랜딩(이번 방문 첫 화면)", free_view: "/free 조회", home_view: "메인 조회", product_view: "상품 화면", input_start: "입력 시작", input_done: "입력 완료",
   pay_click: "결제하기", pay_open: "결제창 열림", ticket_click: "이용권 사용", login_new: "신규 가입", login_member: "기존 회원 로그인",
   signup_grant: "가입 이용권 지급", free_book: "무료 책(가입 이용권으로 책 시작)", book_start: "책 생성 시작", book_published: "책 발행", paid: "결제 완료",
-  m_example: "무료 · 예시 기록 보기", m_try: "무료 · 나도 해 보기", m_q_first: "무료 · 질문 1", m_q_seventeen: "무료 · 질문 17", m_q_fiftyone: "무료 · 질문 51", m_q_all: "무료 · 질문 85",
+  m_try: "무료 · 인터뷰 시작", m_q_first: "무료 · 질문 1", m_q_half: "무료 · 질문 30", m_q_core: "무료 · 질문 60(필수 완료)", m_q_all: "무료 · 질문 85(유머 · 맞춤까지)",
   m_record: "무료 · 기록(로그인 전)", m_login_ask: "무료 · 로그인 안내", m_login_done: "무료 · 로그인 완료(로그인 전 답 붙임)", m_share_first: "무료 · 첫 공유", m_friend_first: "무료 · 첫 친구 답",
+  m_friend_try: "무료 · 친구 화면 → 나도 해 보기", m_rec_annual: "무료 · 기록 → 신년운",
 };
 export const isFunnelStep = (v: unknown): v is FunnelStep => typeof v === "string" && (FUNNEL_STEPS as readonly string[]).includes(v);
 /** 유입 값: 소문자·숫자·_·-만, 없거나 틀리면 '-'(SQL과 같은 규칙). */

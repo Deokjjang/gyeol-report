@@ -70,9 +70,9 @@ const ROWS: readonly Row[] = [
   ["drive", "a", "쉬는 날에도", "뭔가 해 놓아야 마음이 편하다", "아무것도 안 해도 마음이 편하다", "{이름:은는} 쉬는 날 뭐 했냐고 물으면", "운동·공부·정리처럼 뭔가 했다고 말한다", "\"아무것도 안 하고 푹 쉬었어\"라고 말한다"],
   ["drive", "a", "게임이나 운동에서 지면", "이길 때까지 다시 한다", "재밌었으면 됐다고 생각한다", "{이름:은는} 게임이나 운동에서 지면", "이길 때까지 다시 한다", "재밌었으면 됐다고 웃어넘긴다"],
   ["imag", "a", "심심할 때 내가 먼저 꺼내는 말은", "'만약에 ~라면?' 같은 상상 이야기", "지금 보이는 것·먹는 것 이야기", "{이름:이가} 심심할 때 먼저 꺼내는 말은", "'만약에 ~라면?' 같은 상상 이야기", "지금 보이는 것·먹는 것 이야기"],
-  ["imag", "a", "노래를 들을 때", "가사와 분위기에 푹 빠진다", "리듬과 소리가 좋으면 된다", "{이름:은는} 좋아하는 노래 얘기를 할 때", "가사와 분위기 얘기를 한다", "리듬과 소리 얘기를 한다"],
-  ["imag", "a", "처음 가 본 곳 이야기를 할 때", "분위기와 느낌부터 말한다", "위치와 쓸 만한 정보부터 말한다", "{이름:은는} 처음 가 본 곳 이야기를 할 때", "분위기와 느낌부터 말한다", "위치와 쓸 만한 정보부터 말한다"],
-  ["imag", "a", "선물을 고를 때", "의미와 이야기가 담긴 걸 고른다", "실제로 잘 쓸 만한 걸 고른다", "{이름:은는} 선물을 고를 때", "의미와 이야기가 담긴 걸 고른다", "실제로 잘 쓸 만한 걸 고른다"],
+  ["imag", "a", "구름이나 얼룩을 보면", "무슨 모양 같은지 자꾸 떠오른다", "별생각 없이 지나간다", "{이름:은는} 구름이나 얼룩을 보면", "무슨 모양 같다고 말한다", "별말 없이 지나간다"],
+  ["imag", "a", "새 카페에 가면", "여기서 뭘 하면 재밌을지 상상이 먼저 간다", "메뉴 · 가격 · 자리부터 본다", "{이름:은는} 새 카페에 가면", "여기서 뭘 하면 재밌을지부터 말한다", "메뉴 · 가격 · 자리부터 본다"],
+  ["imag", "a", "새 물건이 생기면", "원래 용도 말고 다른 쓰임을 떠올려 본다", "원래 용도대로 잘 쓴다", "{이름:은는} 새 물건이 생기면", "다른 쓰임을 떠올려 말한다", "원래 용도대로 잘 쓴다"],
   ["imag", "a", "있었던 일을 이야기할 때", "비유와 상상을 섞어 재밌게 한다", "있었던 그대로 생생하게 전한다", "{이름:은는} 있었던 일을 이야기할 때", "비유와 상상을 섞어 재밌게 한다", "있었던 그대로 생생하게 전한다"],
   ["inq", "a", "새 기계나 앱을 쓰게 되면", "설명이나 원리를 먼저 찾아본다", "일단 눌러 보면서 익힌다", "{이름:은는} 새 앱이나 기계를 같이 처음 써 볼 때", "설명부터 찾아 읽는다", "일단 눌러 보면서 익힌다"],
   ["inq", "a", "궁금한 게 생기면", "끝까지 찾아보고 파고든다", "필요한 만큼만 알고 넘어간다", "{이름:은는} 궁금한 게 생기면", "끝까지 찾아보고 파고든다", "필요한 만큼만 알고 넘어간다"],
@@ -146,8 +146,10 @@ const ROWS: readonly Row[] = [
 const R6_BOTH = ["lead-2", "trust-1", "trust-2", "trust-3", "trust-4", "plan-2", "drive-3", "emo-4", "emo-5", "check-3", "tease-2", "tease-4", "tease-5", "selfdp-3", "adapt-2"] as const;
 /** R7 22.8-1: 친구 문장 29개(R6 부록 「바꿀 문장 제안」) — 나 문장 · 방향 키는 그대로. */
 const R7_FRIEND = ["soc-1", "soc-2", "soc-5", "lead-3", "lead-5", "emp-3", "trust-5", "plan-1", "plan-3", "plan-4", "drive-1", "drive-2", "drive-4", "imag-2", "inq-1", "inq-3", "inq-5", "emo-1", "worry-1", "worry-2", "worry-3", "check-4", "dist-2", "dist-5", "cope-1", "cope-2", "cope-3", "cope-4", "adapt-3"] as const;
-const SELF_BUMPS: Readonly<Record<string, number>> = { ...Object.fromEntries(R6_BOTH.map(id => [id, 2])), "guard-5": 2 };
-const FRIEND_BUMPS: Readonly<Record<string, number>> = Object.fromEntries([...R6_BOTH, ...R7_FRIEND].map(id => [id, 2]));
+/** MAIN-01 §12: 상상 73 · 74 · 75줄(감정이 섞인 문장 → 상상만) — 나 · 친구 문장 함께, 방향 키 그대로. 지금 판 + 1. */
+const MAIN02_BOTH: Readonly<Record<string, number>> = { "imag-2": 3, "imag-3": 2, "imag-4": 2 };
+const SELF_BUMPS: Readonly<Record<string, number>> = { ...Object.fromEntries(R6_BOTH.map(id => [id, 2])), "guard-5": 2, ...MAIN02_BOTH };
+const FRIEND_BUMPS: Readonly<Record<string, number>> = { ...Object.fromEntries([...R6_BOTH, ...R7_FRIEND].map(id => [id, 2])), ...MAIN02_BOTH };
 
 const seen = new Map<FacetId, number>();
 /** 100문항. id는 「면-번호」(soc-1 … sense-5)로 고정, no는 설계본 번호(1~100). */
@@ -174,5 +176,13 @@ export const HIDDEN_FACETS: readonly FacetId[] = FACETS.filter(f => !f.friend).m
 export const BASE_FACETS: readonly FacetId[] = ["soc", "lead", "emp", "trust", "plan", "drive", "imag", "inq", "emo", "worry"];
 export const HUMOR_FACETS: readonly FacetId[] = ["mood", "cope", "tease", "selfdp"];
 export const MAIN_QUESTIONS: readonly Question[] = QUESTIONS.filter(q => q.friend);
+/**
+ * MAIN-02(MAIN-01 §3): 필수 12면 = 기본 10 + 가까운 관계 2(확인 · 거리) = 60문항 — 끝내면 결과 · 로그인 · 공유.
+ * 나머지는 「다음은 ○○ 부분이에요. 진행할까요?」로 하나씩: 유머 4 + 맞춤 = 25문항(EXTRA), 나만 아는 나 3 = 15문항(HIDDEN).
+ */
+export const CORE_FACETS: readonly FacetId[] = [...BASE_FACETS, "check", "dist"];
+export const EXTRA_FACETS: readonly FacetId[] = [...HUMOR_FACETS, "adapt"];
+export const CORE_QUESTIONS: readonly Question[] = QUESTIONS.filter(q => CORE_FACETS.includes(q.facet));
+export const EXTRA_QUESTIONS: readonly Question[] = QUESTIONS.filter(q => EXTRA_FACETS.includes(q.facet));
 export const HIDDEN_QUESTIONS: readonly Question[] = QUESTIONS.filter(q => !q.friend);
 export const questionsOf = (facet: FacetId): readonly Question[] => QUESTIONS.filter(q => q.facet === facet);

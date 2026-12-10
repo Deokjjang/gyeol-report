@@ -7,7 +7,7 @@
 import { createHmac } from "node:crypto";
 import type { NextResponse } from "next/server";
 import type { FunnelStep } from "../analytics/funnelModel";
-import { FACET_BY_ID, MAIN_FACETS, QUESTION_BY_ID, type FacetId } from "../../data/mirror/questions";
+import { FACET_BY_ID, MAIN_FACETS, MAIN_QUESTIONS, QUESTION_BY_ID, type FacetId } from "../../data/mirror/questions";
 import { josa } from "../brief/labels";
 import { hash32, seededShuffle } from "./hash";
 import { pickDiverseSeed } from "./galaxy";
@@ -134,7 +134,16 @@ async function newSessionCapped(ctx: FriendCtx, ownerId: string): Promise<boolea
 
 /** 친구에게 보일 문항: 문장은 주인 이름으로 채운다. */
 const questionView = (owner: OwnerRow, id: string) => { const q = QUESTION_BY_ID.get(id)!; return { id: q.id, version: q.version, ...friendSentence(q, owner.name)! }; };
-/** 새 한 번(17문항)을 뽑아 세션에 남긴다. */
+/**
+ * MAIN-02(MAIN-01 §3): 친구는 주인이 끝낸 성향만 답한다. 주인이 아직 5문항을 다 답하지 않은 면(selfScores가 null — 필수만 끝냈으면 유머 · 맞춤)의 문항은
+ * 「이미 물은 것」처럼 친다 → 한 묶음 = 끝낸 면마다 1문항(pickRound · canAskMore · 합의 계산은 그대로).
+ */
+export function closedFor(self: SelfAnswers): ReadonlySet<string> {
+  const scores = selfScores(self);
+  return new Set(MAIN_QUESTIONS.filter(q => scores[q.facet] === null).map(q => q.id));
+}
+const plus = (asked: ReadonlySet<string>, closed: ReadonlySet<string>): Set<string> => new Set([...asked, ...closed]);
+/** 새 한 번(주인이 끝낸 면마다 1문항)을 뽑아 세션에 남긴다. */
 async function issueRound(ctx: FriendCtx, owner: OwnerRow, sessionId: string, asked: ReadonlySet<string>, sessions: readonly FriendSession[]) {
   const ids = pickRound({ asked, counts: answerCounts(sessions), seed: sessionId }).map(q => q.id);
   return (await ctx.store.setRound(sessionId, ids)) ? ids.map(id => questionView(owner, id)) : null;
@@ -171,20 +180,20 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
   const owner = /^[a-z0-9._]{3,20}$/.test(handle) ? await store.ownerByHandle(handle) : null;
   if (!owner) return json({ code: "NOT_FOUND", error: "없는 주소입니다." }, 404);
   const ownerDevice = (ctx.userId !== null && ctx.userId === owner.userId) || await store.deviceOwnedBy(ctx.deviceHash, owner.userId);
-  const [board, row] = await Promise.all([store.board(owner.userId), store.friendSession(owner.userId, ctx.deviceHash, ctx.userId)]);
+  const [board, row, self] = await Promise.all([store.board(owner.userId), store.friendSession(owner.userId, ctx.deviceHash, ctx.userId), store.ownerSelf(owner.userId)]);
+  const closed = closedFor(self);
   const counted = board.filter(s => !s.ownerDevice);
   const remaining = remainingToFull(counted), full = openState(counted).full;
   const base = { name: owner.name, ownerDevice, receiving: owner.receiving, remaining, full };
   const mine = (r: FriendRow | null) => r ? {
     closeness: r.closeness, galaxySeed: r.galaxySeed, asked: r.answers.length, stage: friendStage(r.answers.length), words: r.words, ended: !!r.endedAt,
-    canMore: canAskMore(new Set(r.answers.map(a => a.questionId))),
+    canMore: canAskMore(plus(new Set(r.answers.map(a => a.questionId)), closed)),
     // 이 기기의 내 몫 색(19.3): 보낸 답의 면 색 무게(내가 한 답 — 이 기기에만).
     tones: toneWeights(r.answers.flatMap(a => a.level === null ? [] : [[a.questionId, a.level] as const])),
   } : null;
 
   if (action === "friend") {
     // 회차를 마치고 나갔다가 다시 온 친구(19.5): 선택 화면부터 — 그 화면의 싱크로율을 함께 준다(이 기기의 내 몫만).
-    const self = await store.ownerSelf(owner.userId);
     const agreement = row && row.answers.length ? friendAgreement(self, { id: row.id, closeness: row.closeness, answers: row.answers }) : null;
     return ctx.withDevice(json({ ...base, session: mine(row), agreement, sky: await ownerSky(store, owner, board, self, row?.id ?? null) }));
   }
@@ -199,7 +208,7 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
     if (row) {
       if (row.answers.length || row.closeness === ctx.body.closeness) return json({ ...base, session: mine(row) });
       if (!await store.resetFriendSession(row.id, ctx.body.closeness)) return json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
-      const round = await issueRound(ctx, owner, row.id, new Set(), counted.filter(s => s.id !== row.id));
+      const round = await issueRound(ctx, owner, row.id, closed, counted.filter(s => s.id !== row.id));
       const fresh = await store.friendSession(owner.userId, ctx.deviceHash, ctx.userId);
       return round ? json({ ...base, session: mine(fresh), round }) : json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
     }
@@ -207,7 +216,7 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
     // 은하 모양은 이 하늘에 이미 있는 은하들과 가장 다른 쪽으로 뽑아 저장한다(다시 그려도 같다).
     const seed = pickDiverseSeed(`${owner.userId}:${ctx.deviceHash}`, [owner.galaxySeed, ...board.map(s => s.galaxySeed)], [owner.galaxySeed, ...board.slice(-2).map(s => s.galaxySeed)]);
     const id = await store.createFriendSession(owner.userId, ctx.body.closeness, ctx.deviceHash, ctx.userId, seed);
-    const round = id ? await issueRound(ctx, owner, id, new Set(), counted) : null;
+    const round = id ? await issueRound(ctx, owner, id, closed, counted) : null;
     if (!id || !round) return json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
     const fresh = await store.friendSession(owner.userId, ctx.deviceHash, ctx.userId);
     return ctx.withDevice(json({ ...base, session: mine(fresh), round }));
@@ -216,11 +225,11 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
   const asked = new Set(row.answers.map(a => a.questionId));
 
   if (action === "friend-round") {
-    if (!canAskMore(asked)) return json({ code: "ROUND_DONE", ...base, session: mine(row), round: [] });
+    if (!canAskMore(plus(asked, closed))) return json({ code: "ROUND_DONE", ...base, session: mine(row), round: [] });
     // 이어서 하기: 낸 한 번에 아직 답하지 않은 문항이 있으면 그것부터(새로 고쳐도 같은 문항).
     const pending = (row.round ?? []).filter(id => !asked.has(id) && QUESTION_BY_ID.has(id));
     if (pending.length) return json({ ...base, session: mine(row), round: pending.map(id => questionView(owner, id)) });
-    const round = await issueRound(ctx, owner, row.id, asked, counted);
+    const round = await issueRound(ctx, owner, row.id, plus(asked, closed), counted);
     return round ? json({ ...base, session: mine(row), round }) : json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
   }
   if (action === "friend-finish") {
@@ -248,7 +257,6 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
     if (!await store.finishFriendSession(row.id, finalWords, Math.ceil(answers.length / ROUND_SIZE))) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
     // 첫 친구 답(R9 24.4): 이 주인에게 끝낸 친구 답이 하나도 없다가 처음 생긴 때 한 번. 요청은 친구 브라우저라 유입은 direct로 센다(주인 유입을 모른다).
     if (firstFriend && answers.length) ctx.funnel?.(["m_friend_first"], owner.userId, { direct: true });
-    const self = await store.ownerSelf(owner.userId);
     const session: FriendSession = { id: row.id, closeness: row.closeness, answers };
     const after = [...counted.filter(s => s.id !== row.id), session];
     // 하늘(19.6): 방금 끝낸 내 몫을 넣은 주인 하늘(도착 자리 그대로 — 처음이면 맨 뒤).
@@ -263,7 +271,7 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
   if (!isClose(ctx.body.closeness)) return json({ code: "INPUT_INVALID", error: "다시 골라 주세요." }, 400);
   if (await limited(ctx, "start") || await store.rateHit(rateKey("reset", "ses", row.id), 86_400) > RESET_PER_DAY) return busy();
   if (!await store.resetFriendSession(row.id, ctx.body.closeness)) return json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
-  const round = await issueRound(ctx, owner, row.id, new Set(), counted.filter(s => s.id !== row.id));
+  const round = await issueRound(ctx, owner, row.id, closed, counted.filter(s => s.id !== row.id));
   const fresh = await store.friendSession(owner.userId, ctx.deviceHash, ctx.userId);
   return round ? json({ ...base, session: mine(fresh), round }) : json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
 }

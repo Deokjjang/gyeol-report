@@ -55,8 +55,12 @@ describe("4단계 채점", () => {
   });
   it("내 답 · 친구 답 판을 따로 본다(R8 23.6): 친구 문장만 바뀐 문항은 옛 내 답도 지금 답 · 옛 친구 답은 빠진다", () => {
     // R7 22.8-1 친구 문장 29개 = 내 문장 1판부터 그대로 · 친구 문장 2판. R6 15개 = 둘 다 2판. guard-5 = 나만(2판).
-    expect(QUESTIONS.filter(q => q.selfFrom === 1 && q.friendFrom === 2).map(q => q.id)).toHaveLength(29);
-    expect(QUESTIONS.filter(q => q.selfFrom === 2 && q.friendFrom === 2).map(q => q.id)).toHaveLength(15);
+    // MAIN-02(MAIN-01 §12): 상상 73 · 74 · 75줄(imag-2 · 3 · 4)은 나 · 친구 문장 함께 새 판 — imag-2는 R7 친구 문장(2판)에서 3판으로.
+    expect(QUESTIONS.filter(q => q.selfFrom === 1 && q.friendFrom === 2).map(q => q.id)).toHaveLength(28);
+    expect(["imag-2", "imag-3", "imag-4"].map(id => { const q = QUESTION_BY_ID.get(id)!; return [q.version, q.selfFrom, q.friendFrom, q.self.situation, q.friend!.situation]; })).toEqual([
+      [3, 3, 3, "구름이나 얼룩을 보면", "{이름:은는} 구름이나 얼룩을 보면"], [2, 2, 2, "새 카페에 가면", "{이름:은는} 새 카페에 가면"], [2, 2, 2, "새 물건이 생기면", "{이름:은는} 새 물건이 생기면"]]);
+    expect([QUESTION_BY_ID.get("imag-1")!.version, QUESTION_BY_ID.get("imag-5")!.version]).toEqual([1, 1]);
+    expect(QUESTIONS.filter(q => q.selfFrom === 2 && q.friendFrom === 2).map(q => q.id)).toHaveLength(15 + 2); // R6 15 + MAIN-02 imag-3 · 4
     expect(QUESTION_BY_ID.get("guard-5")).toMatchObject({ version: 2, selfFrom: 2, friendFrom: 1, friend: null });
     expect(QUESTIONS.every(q => q.version === Math.max(q.selfFrom, q.friendFrom))).toBe(true);
     expect([selfCurrent("soc-1", 1), selfCurrent("soc-1", 2), friendCurrent("soc-1", 1), friendCurrent("soc-1", 2)]).toEqual([true, true, false, true]);

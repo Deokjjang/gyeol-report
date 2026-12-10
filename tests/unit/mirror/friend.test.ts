@@ -3,7 +3,7 @@
 // R4 답 3: 답은 한 번(17문항)을 끝낼 때 friend-finish로 한꺼번에(끝내지 않은 답은 기기에만) · 답 시각은 서버가 회차를 낸 시각부터 받은 시각 사이로.
 import { NextResponse } from "next/server";
 import { describe, expect, it, vi } from "vitest";
-import { MAIN_QUESTIONS, QUESTION_BY_ID, QUESTIONS } from "../../../src/data/mirror/questions";
+import { CORE_FACETS, EXTRA_QUESTIONS, MAIN_QUESTIONS, QUESTION_BY_ID, QUESTIONS } from "../../../src/data/mirror/questions";
 import {
   diffLine, friendAgreement, handleFriend, keyedHex, LIMITED_MESSAGE, NEW_SESSION_LIMIT, RATE, rateKey, RESET_PER_DAY, roundAnswers, skyView, skyGuide, stampRound, tooFast,
   type BoardSession, type FriendRow, type FriendStore, type OwnerRow,
@@ -93,6 +93,28 @@ describe("친구 흐름", () => {
     // 한 번이라도 끝낸 뒤에는 그대로(다시 하기로만 바꾼다).
     await finishRound(f, changed.body.round);
     expect((await call(f, "friend-start", { closeness: 1 })).body.session.closeness).toBe(3);
+  });
+  it("MAIN-02: 친구는 주인이 끝낸 성향만 — 필수 60만 끝낸 주인이면 한 묶음 = 필수 12면마다 1문항, 5번이면 더 없음", async () => {
+    const f = fakeStore();
+    for (const q of EXTRA_QUESTIONS) f.self.delete(q.id);
+    const facets = (round: { id: string }[]) => new Set(round.map(q => QUESTION_BY_ID.get(q.id)!.facet));
+    let round = (await call(f, "friend-start", { closeness: 2 })).body.round as { id: string; version: number }[];
+    expect(round).toHaveLength(12);
+    expect(facets(round)).toEqual(new Set(CORE_FACETS));
+    for (let i = 0; i < 5; i++) {
+      expect((await finishRound(f, round, () => 3, undefined, i === 0 ? [5, 6, 7] : null)).status).toBe(200);
+      if (i === 4) break;
+      round = (await call(f, "friend-round")).body.round;
+      expect(round).toHaveLength(12);
+      expect(facets(round)).toEqual(new Set(CORE_FACETS));
+    }
+    expect((await call(f, "friend-round")).body.code).toBe("ROUND_DONE");
+    expect((await call(f, "friend")).body.session).toMatchObject({ asked: 60, canMore: false });
+    // 주인이 나머지를 마저 끝내면 그 면이 열린다(다음 묶음 = 새로 연 5면마다 1문항).
+    for (const q of EXTRA_QUESTIONS) f.self.set(q.id, { questionId: q.id, version: q.version, level: 3 });
+    const more = (await call(f, "friend-round")).body.round as { id: string }[];
+    expect(more).toHaveLength(5);
+    expect([...facets(more)].every(x => !CORE_FACETS.includes(x))).toBe(true);
   });
   it("두 번째 친구의 은하는 첫 친구 · 주인과 다른 색 · 모양 쪽으로", async () => {
     const f = fakeStore();

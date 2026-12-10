@@ -5,7 +5,7 @@
  * 글자 단계 28 / 17 / 15 / 13 · 줄간격 1.6 · 색 · 둥근 값은 mirror.module.css .root 토큰 변수만. 지난 호 목록 · 선반 · 「더 깊은 리포트」는 없앴다(R4 답: 셋 다 빼기).
  * 실시간 현황판(v3 4.1): 열 때마다 지금 반영된 값. 호 · 발행일 · 날짜는 화면에 없다.
  * 기록 링크(R8 23.1): 같은 그림(RecordSheet)을 /rec/토큰에서 읽기만으로(RecordView) — 주인 단추 없음 · 로그인 없음 · 인앱 그대로(BrowserGate 안 씀).
- * R9 24.1 · 24.2: 예시 기록(ExampleRecord — 가상 인물 결과지, 맨 위 「예시」 · 아래에 떠 있는 「나도 해 보기」) · 로그인 전 내 기록(Record source="guest-record" — 맨 위 로그인 안내)도 같은 그림.
+ * R9 24.1: 로그인 전 내 기록(Record source="guest-record" — 맨 위 로그인 안내)도 같은 그림. 예시 기록(가상 인물)은 MAIN-02에서 뺐다(덕짱 답 「흐름에서 뺌」).
  */
 import { startTransition, useEffect, useState, type ReactNode } from "react";
 import { BOOKS } from "../../../lib/book/product";
@@ -45,33 +45,6 @@ export function GuestLoginCard({ onLogin }: { onLogin: () => void }) {
     <b>{LOGIN_ASK}</b>
     <p className={r.sub}>{LOGIN_ASK_SUB}</p>
     <button className={cx(s0.cta, s0.press)} type="button" onClick={onLogin} data-guest-login-go>로그인하기</button>
-  </section>;
-}
-
-/**
- * 예시 기록(R9 24.2): 광고로 처음 온 사람의 첫 화면. 가상 인물의 완성된 결과지(서버 example — 실제 사용자 자료 없음)를 기록 링크 보기와 같은 그림(읽기 전용)으로.
- * 맨 위 「예시」 표시 · 오른쪽 위 작은 「로그인」(이미 계정이 있는 사람) · 맨 아래 「나도 해 보기」(내리는 동안에도 아래에 떠 있다). 인앱 그대로(관문 없음).
- */
-export function ExampleRecord({ onTry, onLogin, busy }: { onTry: () => void; onLogin: () => void; busy?: boolean }) {
-  const [view, setView] = useState<{ name: string; sheet: ResultSheet } | null>(null), [error, setError] = useState(""), [retry, setRetry] = useState(0);
-  useEffect(() => {
-    let live = true;
-    void mirrorApi<{ name: string; sheet: ResultSheet }>("example").then(x => { if (!live) return; if (x.ok) startTransition(() => { setError(""); setView(x.data); }); else setError(x.data.error ?? "불러오지 못했습니다."); });
-    return () => { live = false; };
-  }, [retry]);
-  return <section className={s0.page} aria-label="예시 기록" data-mirror-screen="example">
-    <div className={s0.pg}>
-      <div className={s0.pghead}>
-        <span className={r.exampleTag} data-example-tag>예시</span>
-        <button className={r.exampleLogin} type="button" onClick={onLogin} data-example-login>로그인</button>
-      </div>
-      <p className={r.sub} data-example-note>{view ? `가상의 인물 「${view.name}」의 기록이에요. 친구 ${view.sheet.head.friends}명이 답했어요.` : "가상의 인물로 만든 기록이에요."}</p>
-      {error ? <div role="alert"><StateView name="example-error" line={error} action={{ label: "다시 불러오기", onClick: () => setRetry(x => x + 1) }} /></div>
-        : view ? <RecordSheet sheet={view.sheet} /> : <p className={r.loading} role="status" data-record-loading>불러오는 중</p>}
-      <div className={r.floatCta} data-example-cta>
-        <button className={cx(s0.cta, s0.press)} type="button" disabled={busy} onClick={onTry} data-example-try>나도 해 보기</button>
-      </div>
-    </div>
   </section>;
 }
 

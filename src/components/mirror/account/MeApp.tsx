@@ -1,6 +1,6 @@
 "use client";
 /**
- * 새 내 계정 /me — 설정(REDESIGN-01 11.4 · 19.11): 1 프로필(이름 · @아이디 · MBTI → 프로필 편집) · 2 질문 다시 하기(→ 하위 화면: 85문항 다시 하기 · 나만 아는 나 15문항) · 3 내 리포트(늘 — 서재).
+ * 새 내 계정 /me — 설정(REDESIGN-01 11.4 · 19.11): 1 프로필(이름 · @아이디 · MBTI → 프로필 편집) · 2 질문 다시 하기(→ 하위 화면: 필수 60문항 다시 하기 · 나만 아는 나 15문항) · 3 내 리포트(늘 — 서재).
  *  푸터(links)는 화면 맨 아래에 붙는다. 혜택 알림은 어디에도 없다(11.3 — 쓰기만 멈춤, DB 칸은 그대로).
  *  프로필 편집(11.5): 이름 · @아이디 · MBTI(4글자) · 답 받기 · 로그인 계정(로고) · 로그아웃 · 탈퇴 — 계정 일은 전부 여기.
  *  안쪽 화면은 주소 끝(#edit · #library · #retake)으로 나눠 뒤로 가기가 된다.
@@ -92,15 +92,15 @@ export default function MeApp({ appPath, ticketShop }: { appPath: "/mind"; ticke
   else if (view === "retake" && mirror?.profile && mirror.self.everCompleted) body = <Retake mirror={mirror} appPath={appPath} onBack={back} say={say} />;
   else {
     const p = mirror?.profile, name = p?.name ?? mirror?.who.name ?? acct.displayName ?? "";
-    // 위 왼쪽은 늘 앱으로(상품 목록 아님 — 19.10). 글자는 그대로: 결과지가 있으면 「하늘」, 아니면 「결리포트」.
-    body = <Page title="설정" onBack={null} home={appPath} homeLabel={p && mirror?.self.everCompleted ? "하늘" : "결리포트"} foot>
+    // 위 왼쪽은 늘 앱으로(상품 목록 아님 — 19.10). 결과지가 있으면 「기록」(MAIN-02 — 하늘을 뺐다), 아니면 「결리포트」.
+    body = <Page title="설정" onBack={null} home={appPath} homeLabel={p && mirror?.self.everCompleted ? "기록" : "결리포트"} foot>
       <div className={s.list} data-me-list>
         <button type="button" className={s.row} onClick={() => go("edit")} disabled={!mirror} data-me-profile={p ? "mirror" : "account"} data-me-edit>
           <span className={m.who}><span className={s.avatar} aria-hidden="true">{[...name][0] ?? "나"}</span><span><b>{name || "회원"}</b>{p ? <span className={s.rowSub}>@{p.handle} · {p.mbti ?? "MBTI 모름"}</span> : null}</span></span>
           <small>›</small>
         </button>
-        {mirror && !p ? <a className={s.row} href={appPath} data-me-make-star><span>내 결 측정하기</span><small>85문항 · 약 11분 ›</small></a> : null}
-        {/* 질문 다시 하기(19.11): 하위 화면으로 — 85문항 다시 하기 · 나만 아는 나 15문항. */}
+        {mirror && !p ? <a className={s.row} href={appPath} data-me-make-star><span>ANSWER ME! 인터뷰</span><small>필수 60문항 · 약 8분 ›</small></a> : null}
+        {/* 질문 다시 하기(19.11): 하위 화면으로 — 필수 60문항 다시 하기 · 나만 아는 나 15문항. */}
         {p && mirror?.self.everCompleted ? <button type="button" className={s.row} onClick={() => go("retake")} data-me-row="retake"><span>질문 다시 하기</span><small>›</small></button> : null}
         {/* 내 리포트(19.11): 늘 둔다 → 서재(산 책). 비어 있으면 서재 자리에 리포트 배너. */}
         <button type="button" className={s.row} onClick={() => go("reports")} data-me-row="library"><span>내 리포트</span><small>›</small></button>
@@ -138,9 +138,9 @@ function SwitchRow({ label, sub, on, busy, onChange, data }: { label: string; su
   </label>;
 }
 
-/* ---------- 질문 다시 하기(19.11 하위 화면 — 「남이 본 나」 결과지가 있을 때): 85문항 다시 하기 · 나만 아는 나 15문항 ---------- */
+/* ---------- 질문 다시 하기(19.11 하위 화면 — 「남이 본 나」 결과지가 있을 때): 필수 60문항 다시 하기 · 나만 아는 나 15문항 ---------- */
 /** 다시 하기 확인(덕짱 4 답 4). 지난 시도 · 호 · 친구 답은 지우지 않는다(SPEC 「다시 하기」). */
-const RETAKE_CONFIRM = "85개를 처음부터 다시 답해요. 지난 결과와 친구들 답은 그대로 남아요.";
+const RETAKE_CONFIRM = "필수 60개를 처음부터 다시 답해요. 지난 결과와 친구들 답은 그대로 남아요.";
 function Retake({ mirror, appPath, onBack, say }: { mirror: Member; appPath: string; onBack: () => void; say: (t: string) => void }) {
   const self = mirror.self, [busy, setBusy] = useState(false), [confirm, setConfirm] = useState(false);
   const hiddenDone = HIDDEN_QUESTIONS.every(q => self.answers[q.id] !== undefined);
@@ -152,12 +152,12 @@ function Retake({ mirror, appPath, onBack, say }: { mirror: Member; appPath: str
   }
   return <Page title="질문 다시 하기" onBack={onBack}>
     <div className={s.list} data-retake-menu>
-      {/* 85문항: 새로 답하는 동안 하늘이 닫혀 한 번 더 묻는다. 진행 중이면 이어서. */}
-      {!self.mainCompletedAt ? <a className={s.row} href={appPath} data-me-row="retake-85" data-retake="continue"><span>85문항 다시 하기</span><small>이어서 하기 ›</small></a>
+      {/* 필수 60문항: 새로 답하는 동안 기록이 닫혀 한 번 더 묻는다. 진행 중이면 이어서. */}
+      {!self.mainCompletedAt ? <a className={s.row} href={appPath} data-me-row="retake-85" data-retake="continue"><span>필수 60문항 다시 하기</span><small>이어서 하기 ›</small></a>
         : confirm ? <div className={cx(s.row, s.rowStatic, m.confirm)} data-me-retake-confirm><span>{RETAKE_CONFIRM}</span>
           <span className={m.confirmBtns}><button type="button" className={cx(s.btn2, m.small)} disabled={busy} onClick={() => void startRetake()} data-me-retake-start>시작</button><button type="button" className={s.link} onClick={() => setConfirm(false)}>취소</button></span></div>
-        : <button type="button" className={s.row} onClick={() => setConfirm(true)} data-me-row="retake-85"><span>85문항 다시 하기</span><small>›</small></button>}
-      {/* 15문항: 안 했으면 「하기」, 했으면 「다시 하기」 — 둘 다 같은 주소(다 답했으면 1번부터 다시). 85문항을 다시 하는 중에는 하늘이 닫혀 있어 두지 않는다. */}
+        : <button type="button" className={s.row} onClick={() => setConfirm(true)} data-me-row="retake-85"><span>필수 60문항 다시 하기</span><small>›</small></button>}
+      {/* 15문항: 안 했으면 「하기」, 했으면 「다시 하기」 — 둘 다 같은 주소(다 답했으면 처음부터 다시). 필수 60문항을 다시 하는 중에는 두지 않는다. */}
       {self.mainCompletedAt ? <a className={s.row} href={`${appPath}?test=hidden`} data-me-row="hidden" data-hidden-done={hiddenDone ? "1" : "0"}><span>나만 아는 나 15문항</span><small>{hiddenDone ? "다시 하기" : "하기"} ›</small></a> : null}
     </div>
   </Page>;
@@ -179,7 +179,7 @@ function Library({ books, ticketShop, contactRequired, onSaved, onBack }: { book
 
 /* ---------- 프로필 편집(11.5): 이름 · @아이디(30일에 한 번) · MBTI(4글자) · 답 받기 · 로그인 계정(로고) · 로그아웃 · 탈퇴(맨 아래, 흐린 작은 글) ---------- */
 const MIRROR_WITHDRAW = [
-  "「남이 본 나」: 내 답(85 · 15)과 다시 하기 기록, 친구들이 나에 대해 남긴 답 · 단어, 결과지 기록을 바로 지웁니다. @아이디는 다른 사람도 다시 쓸 수 없습니다.",
+  "「남이 본 나」: 내 답(질문 85 · 나만 아는 나 15)과 다시 하기 기록, 친구들이 나에 대해 남긴 답 · 단어, 결과지 기록을 바로 지웁니다. @아이디는 다른 사람도 다시 쓸 수 없습니다.",
   "내가 다른 사람에게 남긴 답은 이름 없이 그 사람의 기록에 남습니다.",
 ] as const;
 function Edit({ mirror, onBack, onSaved, onView, say }: { mirror: Member; onBack: () => void; onSaved: (v: Member) => void; onView: (v: Member) => void; say: (t: string) => void }) {

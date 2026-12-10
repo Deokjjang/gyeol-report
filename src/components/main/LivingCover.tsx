@@ -8,12 +8,10 @@
  *  - 라벨(「나 회피형이야?」)과 「2027」 글자는 HTML이다. 표지 안에 결리포트 로고는 넣지 않는다.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Anton, Archivo_Black } from "next/font/google";
+import { anton, archivo } from "./coverFonts";
 import { ANSWERME_FS, VERTEX, Y2027_FS } from "./coverShaders";
 import s from "./main.module.css";
 
-const archivo = Archivo_Black({ weight: "400", subsets: ["latin"], display: "swap" });
-const anton = Anton({ weight: "400", subsets: ["latin"], display: "swap" });
 
 export type CoverKind = "answerme" | "y2027";
 const BASE = "/covers";

@@ -2,9 +2,10 @@
 // + 주인 화면 인앱 관문(REDESIGN-01 21.4): 인앱이면 기본 브라우저로 넘기는 화면(카톡 자동 · 안드로이드 크롬 · 아이폰 메뉴 그림), ?h=면 넘김 주소로.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { GUEST_KEEP_LINE, GuestStartNote, LOGIN_ASK, LoginAsk, LoginScreen } from "../../../src/components/mirror/screens";
+import { GUEST_KEEP_LINE, GuestStartNote, LOGIN_ASK, LoginAsk, LoginScreen, MIND_INTRO, MindIntro, MoreOffer, moreTitle, FacetPage, type TraitCell } from "../../../src/components/mirror/screens";
+import { FACETS, questionsOf } from "../../../src/data/mirror/questions";
 import OwnerGate, { BrowserGate, handoffNext } from "../../../src/components/mirror/BrowserGate";
-import { ExampleRecord, GuestLoginCard } from "../../../src/components/mirror/record/Record";
+import { GuestLoginCard } from "../../../src/components/mirror/record/Record";
 import { readFileSync } from "node:fs";
 import { inAppBrowser, inAppPlan } from "../../../src/lib/account/inAppBrowser";
 import { contactFormOn, viewOf } from "../../../src/components/mirror/account/MeApp";
@@ -13,7 +14,7 @@ const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebK
 const at = (hostname: string, ua = IPHONE) => {
   vi.stubGlobal("location", { hostname, href: `https://${hostname}/start`, search: "", pathname: "/start" });
   vi.stubGlobal("navigator", { userAgent: ua });
-  return renderToStaticMarkup(<LoginScreen next="/start" />);
+  return renderToStaticMarkup(<LoginScreen next="/mind" />);
 };
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -136,17 +137,45 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(app).toMatch(/Record source="guest-record"[^\n]*lead=\{<GuestLoginCard onLogin=\{goLogin\} \/>\}/);
     expect(app.match(/askLogin/g)!.length).toBeGreaterThanOrEqual(4);
   });
-  it("가입 직후 공유 안내 → 닫으면 하늘 · 로그인 전 답을 붙이는 것은 「로그인하기」를 누른 뒤 1시간 안의 이 브라우저만", () => {
+  it("가입 직후 공유 안내 → 닫으면 홈(기록) · 로그인 전 답을 붙이는 것은 「로그인하기」(또는 인터뷰 끝의 로그인)를 누른 뒤 1시간 안의 이 브라우저만", () => {
     const app = read("src/components/mirror/MirrorApp.tsx");
     expect(app).toContain('const CLAIM_KEY = "gyeol-mirror-claim", CLAIM_MS = 3_600_000;');
     expect(app).toMatch(/claimMark\.take\(\)\) \{ const c = await claim\(\)/);
-    expect(app).toMatch(/\(ask \|\| claimed\) && /);
+    expect(app).toMatch(/\(boot\.ask \|\| claimed\) && p === "home"/);
+    // MAIN-01 §3 끝: 로그인 전이면 로그인(인앱이면 관문), 로그인 상태면 홈 + 공유 카드.
+    expect(app).toMatch(/if \(guest\) \{ funnel\("m_login_ask"\); claimMark\.set\(\); gateBack\.current = "home"; setPhase\(inApp \? "gate" : "login"\); return; \}\n\s+setPhase\("home"\); setSheet\(true\);/);
   });
-  it("예시 기록(24.2): 「예시」 표시 · 작은 「로그인」 · 아래에 떠 있는 「나도 해 보기」 · 기록 링크 보기와 같은 결과지 부품", () => {
-    const html = renderToStaticMarkup(<ExampleRecord onTry={() => undefined} onLogin={() => undefined} />);
-    for (const m of ['data-mirror-screen="example"', "data-example-tag", ">예시<", "data-example-login", "data-example-try", "나도 해 보기", "data-record-loading"]) expect(html).toContain(m);
-    expect(read("src/components/mirror/record/record.module.css")).toMatch(/\.floatCta \{[^}]*position: sticky;[^}]*bottom: 0/);
-    expect(read("src/components/mirror/record/Record.tsx")).toMatch(/view \? <RecordSheet sheet=\{view\.sheet\} \/>/);
+  it("/mind 소개(MAIN-01 §12 확정 문구): 제목 · 부제 · 근거 세 줄 · 고지 · 「인터뷰 시작」 · 위쪽 애시드 띠(표지 정지 그림 + AI 표기) — 예시 기록 화면은 없다", () => {
+    const html = renderToStaticMarkup(<MindIntro answered={0} onStart={() => undefined} note={<GuestStartNote />} />);
+    const text = html.replace(/<[^>]+>/g, "");
+    for (const t of ["ANSWER ME!", "나에 대한 인터뷰", "성격 5요인", "성격 심리학에서 가장 널리 쓰는 틀로 내 성향을 봐요.", "성인 애착", "가까운 사이에서 내가 기대고 거리 두는 방식을 봐요.",
+      "내가 본 나 × 친구가 본 나", "걱정처럼 속에서 일어나는 건 내가, 똑똑함처럼 평가가 걸린 건 친구가 더 정확하게 본다는 연구가 있어요(Vazire, 2010).", "재미로 보는 테스트예요. 진단이 아니에요.", "인터뷰 시작", "*AI 생성 이미지 · 가상인물"]) expect(text, t).toContain(t);
+    expect(MIND_INTRO.lines).toHaveLength(3);
+    expect(html).toContain('src="/covers/answerme/static.jpg"'); expect(html).toContain("data-acid");
+    expect(renderToStaticMarkup(<MindIntro answered={12} onStart={() => undefined} />)).toContain("이어서 하기");
+    expect(read("src/components/mirror/MirrorApp.tsx")).not.toMatch(/ExampleRecord|"example"|m_example/);
+    expect(read("src/lib/mirror/api.ts")).not.toMatch(/action === "example"/);
+  });
+  it("5문항 화면(MAIN-01 §3): 「성향: 사교」만(양쪽 설명 숨김) · 20칸 성향 바 · 문항 5개 · 도장 · 「진행할까요?」", () => {
+    const cells = Object.fromEntries(FACETS.map((f, i) => [f.id, i < 3 ? "done" : i === 3 ? "now" : "todo"])) as Record<string, TraitCell>;
+    const qs = questionsOf("trust");
+    const html = renderToStaticMarkup(<FacetPage facet="trust" qs={qs} seed="s1" answers={{ [qs[0].id]: 3 }} done={16} total={60} cells={cells} stamp busy={false} canBack canNext={false} onPick={() => undefined} onBack={() => undefined} onNext={() => undefined} />);
+    const text = html.replace(/<[^>]+>/g, "");
+    expect(text).toContain("성향: 신뢰");
+    for (const hidden of ["확인하고 믿음", "일단 믿고 봄"]) expect(text, hidden).not.toContain(hidden);
+    expect(html.match(/data-question="/g)).toHaveLength(5);
+    expect(html.match(/data-cell="/g)).toHaveLength(20);
+    expect(html.match(/data-state="done"/g)).toHaveLength(3);
+    expect(html).toContain('data-stamp="trust"'); expect(html).toContain('data-answered="1"');
+    expect(text).toContain("16 / 60");
+    expect(moreTitle("extra")).toBe("다음은 유머 · 맞춤 부분이에요. 진행할까요?");
+    expect(moreTitle("hidden")).toBe("다음은 나만 아는 나 부분이에요. 진행할까요?");
+    const more = renderToStaticMarkup(<MoreOffer part="extra" onYes={() => undefined} onLater={() => undefined} />);
+    for (const m of ["data-more-yes", "data-more-later", "25문항"]) expect(more).toContain(m);
+    const app = read("src/components/mirror/MirrorApp.tsx");
+    expect(app).toContain('useEffect(() => (phase === "quiz" ? holdMetaCard() : undefined), [phase]);');
+    expect(app).toMatch(/\[\[1, "m_q_first"\], \[30, "m_q_half"\]\]/);
+    expect(app).toContain('if (guest) funnel("m_q_core");'); expect(app).toContain('if (part === "extra" && guest) funnel("m_q_all");');
   });
   it("공유 줄이기(24.5): 공유 시트는 「내 하늘」 카드 하나(내 사진 탭 · 사진 고르기 없음) · 첫 공유는 한 번만 센다", () => {
     const sheet = read("src/components/mirror/share/ShareSheet.tsx");
@@ -162,6 +191,6 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(sky).toMatch(/catch \(err\) \{\n\s+if \(cancelled\) return;\n\s+if \(threeReload\(\)\) \{[^\n]*location\.reload\(\); return; \}\n\s+throw err;/);
     expect(sky).toMatch(/performance\.now\(\) > 10_000 \|\| typing \|\| sessionStorage\.getItem\(THREE_RELOAD_KEY\) === "1"/);
     expect(sky).toContain("sessionStorage.removeItem(THREE_RELOAD_KEY)");
-    expect(read("src/components/mirror/MirrorApp.tsx")).toMatch(/prefetchRecordLink/);
+    expect(read("src/components/mirror/MirrorApp.tsx")).toMatch(/isHomeMember \|\| recordLink\.current/);
   });
 });

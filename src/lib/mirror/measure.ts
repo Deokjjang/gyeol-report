@@ -4,7 +4,7 @@
  */
 import { BALANCED_NAME, NAME_AVOID, NAME_DICT, WORDS, WORD_PICK } from "../../data/mirror/names";
 import {
-  BASE_FACETS, FACETS, FACET_BY_ID, friendCurrent, HIDDEN_QUESTIONS, HUMOR_FACETS, MAIN_FACETS, QUESTIONS, QUESTION_BY_ID, questionsOf, selfCurrent,
+  BASE_FACETS, CORE_FACETS, EXTRA_FACETS, FACETS, FACET_BY_ID, friendCurrent, HIDDEN_QUESTIONS, HUMOR_FACETS, MAIN_FACETS, QUESTIONS, QUESTION_BY_ID, questionsOf, selfCurrent,
   type FacetId, type Question,
 } from "../../data/mirror/questions";
 import { hash32, seededShuffle } from "./hash";
@@ -62,6 +62,18 @@ export function selfScores(self: SelfAnswers): Record<FacetId, number | null> {
 }
 export const selfMainDone = (self: SelfAnswers): boolean => MAIN_FACETS.every(f => questionsOf(f).every(q => { const a = self.get(q.id); return !!a && selfScored(a); }));
 export const selfHiddenDone = (self: SelfAnswers): boolean => HIDDEN_QUESTIONS.every(q => { const a = self.get(q.id); return !!a && selfScored(a); });
+/** MAIN-02: 이 면들의 문항을 지금 판으로 다 답했나. 필수(끝내기 · 결과) = 12면 60문항, 나머지 25(유머 · 맞춤)는 따로. 점수 계산은 그대로(selfScores — 덜 답한 면은 null). */
+export const selfFacetsDone = (self: SelfAnswers, facets: readonly FacetId[]): boolean => facets.every(f => questionsOf(f).every(q => { const a = self.get(q.id); return !!a && selfScored(a); }));
+export const selfCoreDone = (self: SelfAnswers): boolean => selfFacetsDone(self, CORE_FACETS);
+export const selfExtraDone = (self: SelfAnswers): boolean => selfFacetsDone(self, EXTRA_FACETS);
+/**
+ * MAIN-02 답 고정: 필수 60은 그 시도를 끝내면 고정(이름 · 결과가 그 답으로 선다). 나머지 25는 그 부분을 다 답하면 고정 — 5문항 화면 안에서는 고칠 수 있게.
+ * 고정된 문항에 지금 판 답이 이미 있으면 true(SELF_DONE). 나만 아는 15는 고정하지 않는다(지금처럼 언제든 다시).
+ */
+export function selfAnswerLocked(q: Pick<Question, "id" | "facet" | "friend">, completed: boolean, answers: readonly Answer[]): boolean {
+  if (!q.friend || !completed || !answers.some(a => a.questionId === q.id && selfCurrent(q.id, a.version))) return false;
+  return CORE_FACETS.includes(q.facet) || selfExtraDone(new Map(answers.map(a => [a.questionId, a])));
+}
 
 /** 친구 한 사람의 면 점수와 답 수(답한 문항 평균). */
 export function personFacets(session: FriendSession): Map<FacetId, { score: number; n: number }> {

@@ -15,7 +15,7 @@ import type { CardState } from "./card";
 import { buildResultSheet, cardState, finishedFriends, isSheet, recordDue, reflectedSessions, reflectFriends, type ResultSheet, type Stage, type StoredSheet } from "./report";
 import { hash32 } from "./hash";
 import { safeReturnPath } from "./returnPath";
-import { buildSnapshot, MBTI_TYPES, selfMainDone, validWords, type Answer, type Level, type Mbti, type MeasureSnapshot } from "./measure";
+import { buildSnapshot, MBTI_TYPES, selfAnswerLocked, selfCoreDone, validWords, type Answer, type Level, type Mbti, type MeasureSnapshot } from "./measure";
 import { charCount, handleChangeAllowedAt, handleProblem, HANDLE_MESSAGES, LINE_MAX, lineProblem, nameProblem, normalizeHandle, normalizeLine, normalizeName } from "./profileRules";
 
 export type MirrorProfile = {
@@ -168,13 +168,11 @@ export const CORE_ROUTES: Readonly<Record<string, "GET" | "POST">> = {
   "record-link": "POST", "record-view": "GET",
   // 로그인 전 측정(R9 24.1 · 24.3): guest-* = 로그인하지 않은 브라우저만(익명 표시 = 기기 해시), guest-claim = 로그인한 뒤 그 답을 계정에 붙인다.
   "guest-start": "POST", "guest-answer": "POST", "guest-complete": "POST", "guest-words": "POST", "guest-record": "GET", "guest-claim": "POST",
-  // 예시 기록(24.2): 가상 인물의 결과지 — 로그인 없이 · 인앱 그대로(저장소를 읽지 않는다).
-  example: "GET",
 };
 /** 로그인하지 않은 브라우저만 쓰는 주소(시험 서버 비밀번호 없는 경로 — trial.ts와 같아야 한다). */
 export const GUEST_ROUTES: readonly string[] = ["guest-start", "guest-answer", "guest-complete", "guest-words", "guest-record"];
-/** 시험 서버에서 비밀번호 없이 여는 「남이 본 나」 API(로그인 전 흐름 — 24.8 5): 세션 · 예시 · 로그인 전 답 · 넘김. trial.ts가 이 목록과 같다(trial.test). */
-export const GUEST_OPEN_ACTIONS: readonly string[] = ["session", "example", "handoff", ...GUEST_ROUTES];
+/** 시험 서버에서 비밀번호 없이 여는 「남이 본 나」 API(로그인 전 흐름 — 24.8 5): 세션 · 로그인 전 답 · 넘김. trial.ts가 이 목록과 같다(trial.test). 예시 기록은 MAIN-02에서 뺐다. */
+export const GUEST_OPEN_ACTIONS: readonly string[] = ["session", "handoff", ...GUEST_ROUTES];
 /**
  * 로그인 전 폭주 제한(24.3 — 친구 링크와 같은 수준, 창 1시간): start = 새로 시작(친구 새 세션과 같은 값), save = 답 하나 · 완료 · 단어(친구 답을 하나씩 받던 때의 값).
  */
@@ -278,13 +276,15 @@ async function guestAction(action: string, c: GuestCtx): Promise<NextResponse> {
   if (action === "guest-answer") {
     const q = typeof c.body.questionId === "string" ? QUESTION_BY_ID.get(c.body.questionId) : undefined;
     if (!q || c.body.version !== q.version || !isLevel(c.body.level)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었습니다. 화면을 새로 고쳐 주세요." }, 400);
-    if (q.friend && draft.mainCompletedAt && draft.answers.some(a => a.questionId === q.id && selfCurrent(q.id, a.version))) return json({ code: "SELF_DONE", error: "이미 질문을 다 답했습니다." }, 409);
-    if (!q.friend && !draft.mainCompletedAt) return json({ code: "SELF_ORDER", error: "85문항을 먼저 끝내 주세요." }, 409);
+    // MAIN-02: 필수 60은 끝내면 고정, 나머지 25는 그 부분을 다 답하면 고정(selfAnswerLocked). 나만 아는 15는 필수를 끝낸 뒤에.
+    if (selfAnswerLocked(q, !!draft.mainCompletedAt, draft.answers)) return json({ code: "SELF_DONE", error: "이미 질문을 다 답했습니다." }, 409);
+    if (!q.friend && !draft.mainCompletedAt) return json({ code: "SELF_ORDER", error: "필수 60문항을 먼저 끝내 주세요." }, 409);
     return await store.guestAnswer(c.deviceHash, q.id, q.version, c.body.level) ? json({ ok: true }) : json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 눌러 주세요." }, 503);
   }
   if (action === "guest-complete") {
     if (!draft.mainCompletedAt) {
-      if (!selfMainDone(new Map(draft.answers.map(a => [a.questionId, a])))) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
+      // MAIN-02(덕짱 답 「60에서 완료」): 끝내기 = 필수 12면 60문항. 요청 · 응답 꼴 · 저장 키 · 점수 계산은 그대로.
+      if (!selfCoreDone(new Map(draft.answers.map(a => [a.questionId, a])))) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
       if (!await store.guestComplete(c.deviceHash)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
     }
     const now2 = await current();
@@ -362,10 +362,6 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       return json({ handle, available: !taken, ...(taken ? { message: HANDLE_MESSAGES.taken } : {}) });
     }
 
-    if (action === "example") {
-      const { exampleSheet, EXAMPLE_NAME } = await import("./example");
-      return json({ name: EXAMPLE_NAME, sheet: exampleSheet() });
-    }
     // 기록 링크로 보기(R8 23.1): 로그인 없이 · 인앱 그대로. 폭주 제한은 친구 링크 열기(view)와 같은 값을 따로 센다. 틀리거나 없는 토큰 · 탈퇴한 주인은 404.
     if (action === "record-view") {
       const busy = await store.rateHit(rateKey("record", "dev", deviceHash(device)), 3600) > RATE.view.dev || (!!ip && await store.rateHit(rateKey("record", "ip", ip), 3600) > RATE.view.ip);
@@ -507,16 +503,16 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     if (action === "answer") {
       const q = typeof body.questionId === "string" ? QUESTION_BY_ID.get(body.questionId) : undefined;
       if (!q || body.version !== q.version || !isLevel(body.level)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었습니다. 화면을 새로 고쳐 주세요." }, 400);
-      // 85문항은 그 시도를 끝내면 고정(이름 · 은하가 그 답으로 선다). 단 문항 버전이 바뀌어 지금 버전 답이 없는 문항은 다시 받는다(감사 F3).
-      // 15문항은 85를 끝낸 적이 있어야 하고 언제든 다시 답할 수 있다.
-      if (q.friend && self.mainCompletedAt && self.answers.some(a => a.questionId === q.id && selfCurrent(q.id, a.version))) return json({ code: "SELF_DONE", error: "이미 질문을 다 답했습니다." }, 409);
-      if (!q.friend && !self.everCompleted) return json({ code: "SELF_ORDER", error: "85문항을 먼저 끝내 주세요." }, 409);
+      // 필수 60은 그 시도를 끝내면 고정(이름 · 결과가 그 답으로 선다), 나머지 25는 그 부분을 다 답하면 고정(MAIN-02). 문항 버전이 바뀌어 지금 버전 답이 없는 문항은 다시 받는다(감사 F3).
+      // 15문항은 필수를 끝낸 적이 있어야 하고 언제든 다시 답할 수 있다.
+      if (selfAnswerLocked(q, !!self.mainCompletedAt, self.answers)) return json({ code: "SELF_DONE", error: "이미 질문을 다 답했습니다." }, 409);
+      if (!q.friend && !self.everCompleted) return json({ code: "SELF_ORDER", error: "필수 60문항을 먼저 끝내 주세요." }, 409);
       return await store.saveSelfAnswer(user.id, self.attempt, q.id, q.version, body.level) ? json({ ok: true }) : json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 눌러 주세요." }, 503);
     }
     if (action === "complete") {
       if (!self.mainCompletedAt) {
         const answers = new Map(self.answers.map(a => [a.questionId, a]));
-        if (!selfMainDone(answers)) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
+        if (!selfCoreDone(answers)) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
         if (!await store.completeMain(user.id, self.attempt)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
       }
       return json({ ok: true, ...(await sessionView()) });

@@ -1,12 +1,13 @@
 "use client";
 /**
- * 「남이 본 나」 화면들(v2): 로그인 · 가입 · 첫 빛 · 내 측정(85 · 15) · 내 단어 · 은하 탄생 이름 · 15문항 제안 · 하늘 · 상태(오류 · 빈 상태).
- * 모양은 디자인 토큰(mirror.module.css, REDESIGN-01 5.5)만 쓴다. 한 화면에 큰 버튼은 하나.
+ * 「남이 본 나」 화면들(v2 → MAIN-02 /mind): 로그인 · 가입 · 소개(ANSWER ME!) · 5문항 화면(성향 하나 · 성향 바 · 도장) · 내 단어 · 「진행할까요?」 · 친구 질문 · 상태(오류 · 빈 상태).
+ * 모양은 디자인 토큰(mirror.module.css, REDESIGN-01 5.5 집 스타일) + 연두 포인트만 쓴다. 한 화면에 큰 버튼은 하나.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { inAppBrowser } from "../../lib/account/inAppBrowser";
 import { WORDS } from "../../data/mirror/names";
-import type { Question } from "../../data/mirror/questions";
+import { FACETS, FACET_BY_ID, type FacetId, type Question } from "../../data/mirror/questions";
+import { archivo } from "../main/coverFonts";
 import { levelOf, MBTI_TYPES, optionOrder, pickOf, wordOrder, type Level, type Mbti } from "../../lib/mirror/measure";
 import { handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "../../lib/mirror/profileRules";
 import { mirrorApi, type Member, type SessionView } from "./client";
@@ -330,22 +331,45 @@ function UpdateScreen({ session, entry, onSaved }: { session: Member; entry: Ext
   </div></section>;
 }
 
-/* ---------- 첫 빛 ---------- */
-/** 어둠 속에 아이디가 주소로 새겨지고 가운데 빛 하나가 켜진다(1.5초). 하늘(Sky)이 빛을 켜고, 여기는 주소 글자만. */
-export function FirstLight({ handle, onDone }: { handle: string; onDone: () => void }) {
-  useEffect(() => { const t = window.setTimeout(onDone, 2100); return () => clearTimeout(t); }, [onDone]);
-  return <section className={s.scene} data-mirror-screen="light" onClick={onDone}><div className={cx(s.wrap, s.center)}>
-    <p className={s.engrave} aria-live="polite">{[..."gyeolreport.com/@" + handle].map((ch, i) => <span key={i} style={{ animationDelay: `${i * 34}ms` }}>{ch}</span>)}</p>
+/* ---------- 소개(MAIN-01 §12 확정 문구) ---------- */
+export const MIND_INTRO = {
+  title: "ANSWER ME!", sub: "나에 대한 인터뷰",
+  lines: [
+    "성격 5요인 — 성격 심리학에서 가장 널리 쓰는 틀로 내 성향을 봐요.",
+    "성인 애착 — 가까운 사이에서 내가 기대고 거리 두는 방식을 봐요.",
+    "내가 본 나 × 친구가 본 나 — 걱정처럼 속에서 일어나는 건 내가, 똑똑함처럼 평가가 걸린 건 친구가 더 정확하게 본다는 연구가 있어요(Vazire, 2010).",
+  ],
+  fine: "재미로 보는 테스트예요. 진단이 아니에요.", start: "인터뷰 시작",
+} as const;
+/** 표지 그림을 보이는 곳마다 붙이는 표기(인공지능기본법 — MAIN-01 §11). */
+export const AI_IMAGE_NOTE = "*AI 생성 이미지 · 가상인물";
+/**
+ * /mind 첫 화면(MAIN-01 §3 · §12): 위쪽에만 애시드 순간(표지 정지 그림 한 띠가 한 번 번쩍 — 움직임 줄이기면 그대로) · 제목 · 부제 · 근거 세 줄 · 고지 · 「인터뷰 시작」.
+ * 광고 안내 카드는 이 화면에서 보인다(5문항 화면에서만 잠시 숨긴다).
+ */
+export function MindIntro({ answered, onStart, busy, note }: { answered: number; onStart: () => void; busy?: boolean; /** 로그인 전(R9): 동의 고지 · 7일 보관 줄. */ note?: ReactNode }) {
+  return <section className={cx(s.scene, s.scroll, s.mindIntro)} data-mirror-screen="intro"><div className={s.wrap}>
+    <div className={s.acid} aria-hidden="true" data-acid>
+      <picture><source srcSet="/covers/answerme/static.webp" type="image/webp" /><img src="/covers/answerme/static.jpg" alt="" width={983} height={1452} decoding="async" /></picture>
+      <small>{AI_IMAGE_NOTE}</small>
+    </div>
+    <h1 className={cx(s.mindTitle, archivo.className)} data-intro-title>{MIND_INTRO.title}</h1>
+    <p className={s.mindSub}>{MIND_INTRO.sub}</p>
+    <ul className={s.mindLines}>{MIND_INTRO.lines.map(line => { const [head, ...rest] = line.split(" — "); return <li key={head}><b>{head}</b><span>{rest.join(" — ")}</span></li>; })}</ul>
+    <p className={s.fine} data-intro-fine>{MIND_INTRO.fine}</p>
+    <div className={s.space} />
+    <button className={cx(s.cta, s.press)} type="button" disabled={busy} onClick={onStart} data-start>{answered > 0 ? "이어서 하기" : MIND_INTRO.start}</button>
+    {note}
   </div></section>;
 }
 
-/* ---------- 내 측정 시작 ---------- */
+/* ---------- 바뀐 질문 다시(감사 F3) ---------- */
 /** kind "fix": 문항 버전이 바뀌어 지금 버전 답이 없는 질문만 다시(감사 F3). */
 export function IntroScreen({ kind, answered, onStart, count = 0, note }: { kind: "main" | "hidden" | "fix"; answered: number; onStart: () => void; count?: number; /** 로그인 전(R9): 동의 고지 · 7일 보관 줄. */ note?: ReactNode }) {
   return <section className={s.scene} data-mirror-screen={kind === "fix" ? "fix" : "intro"}><div className={cx(s.wrap, s.intro)}>
     <div className={s.space} />
     <div className={s.textBlock}>
-      <h1 className={s.qtitle}>{kind === "main" ? "나에 대한 질문 85개 · 약 11분" : kind === "fix" ? `바뀐 질문 ${count}개` : "나만 아는 나 · 15문항 · 약 2분"}</h1>
+      <h1 className={s.qtitle}>{kind === "main" ? "나에 대한 질문 60개 · 약 8분" : kind === "fix" ? `바뀐 질문 ${count}개` : "나만 아는 나 · 15문항 · 약 2분"}</h1>
       <p className={s.sub}>둘 다 좋은 답이에요. 끌리는 쪽으로, 끌리는 만큼 누르세요.</p>
       <button className={cx(s.cta, s.press)} type="button" onClick={onStart} data-start>{answered > 0 ? "이어서 하기" : "시작"}</button>
       {note}
@@ -399,6 +423,64 @@ export function QuizScreen({ q, seed, done, total, label = "", picked, milestone
   </div></section>;
 }
 
+/* ---------- 5문항 화면(MAIN-01 §3): 「성향: 사교」만(양쪽 설명 숨김) · 위에 20칸 성향 바 · 성향 하나를 마치면 짧은 도장 ---------- */
+/** 성향 바 칸 상태: 다 답함(연두) · 지금 · 아직. */
+export type TraitCell = "done" | "now" | "todo";
+export function TraitBar({ cells }: { cells: Readonly<Record<FacetId, TraitCell>> }) {
+  const done = FACETS.filter(f => cells[f.id] === "done").length;
+  return <div className={s.traits} role="img" aria-label={`성향 20개 중 ${done}개 끝`} data-trait-bar={done}>
+    {FACETS.map(f => <i key={f.id} className={cx(cells[f.id] === "done" && s.traitDone, cells[f.id] === "now" && s.traitNow)} data-cell={f.id} data-state={cells[f.id]} />)}
+  </div>;
+}
+/**
+ * 한 화면 = 성향 하나의 5문항(문항마다 상황 · 두 행동 · 동그라미 4개 — 둘 다 좋은 답, 끌리는 쪽으로 끌리는 만큼). 위 줄: ‹ 앞 성향 · 성향 바 · 「12 / 60」.
+ * 처음 다섯 번째 답을 하면 도장(0.7초) 뒤 다음 성향으로. 끝낸 성향으로 돌아왔으면 「다음」으로 넘어간다. 답은 누를 때마다 저장(부르는 쪽).
+ */
+export function FacetPage({ facet, qs, seed, answers, done, total, cells, stamp, busy, canBack, canNext, onPick, onBack, onNext }: {
+  facet: FacetId; qs: readonly Question[]; seed: string; answers: Readonly<Record<string, Level>>; done: number; total: number; cells: Readonly<Record<FacetId, TraitCell>>;
+  /** 도장 중인 성향(이 화면을 방금 끝냄). */ stamp: boolean; busy: boolean; canBack: boolean; canNext: boolean;
+  onPick: (q: Question, level: Level) => void; onBack: () => void; onNext: () => void;
+}) {
+  const name = FACET_BY_ID.get(facet)!.name, rows = useRef<(HTMLDivElement | null)[]>([]);
+  const [pressed, setPress] = useState<{ id: string; i: number; k: number } | null>(null), taps = useRef(0);
+  function choose(q: Question, i: number, level: Level, at: number) {
+    taps.current += 1; setPress({ id: q.id, i, k: taps.current });
+    const first = answers[q.id] === undefined;
+    onPick(q, level);
+    // 다음 빈 문항을 화면 가운데로(움직임 줄이기면 바로).
+    if (!first) return;
+    const next = qs.findIndex((x, j) => j > at && answers[x.id] === undefined);
+    const el = next >= 0 ? rows.current[next] : null;
+    if (el) window.setTimeout(() => el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 120);
+  }
+  return <section className={cx(s.scene, s.scroll, s.facetScene)} data-mirror-screen="quiz" data-facet={facet}><div className={cx(s.wrap, s.facetWrap)}>
+    <div className={s.facetHead}>
+      <div className={s.qhead}>
+        <button className={cx(s.backIcon, !canBack && s.hide)} type="button" onClick={onBack} disabled={!canBack || busy} aria-label="앞 성향" data-quiz-back><BackIcon /></button>
+        <TraitBar cells={cells} />
+        <span className={s.qcount} data-quiz-count={done}><span key={done} className={s.roll}>{done}</span> / {total}</span>
+      </div>
+      <p className={s.facetLab} data-facet-label={facet}>성향: <b>{name}</b></p>
+    </div>
+    {qs.map((q, at) => {
+      const [left, right] = optionOrder(seed, q.id), picked = answers[q.id], pick = picked === undefined ? null : pickOf(q, picked);
+      const dots: { side: "a" | "b"; strong: boolean }[] = [{ side: left, strong: true }, { side: left, strong: false }, { side: right, strong: false }, { side: right, strong: true }];
+      return <div key={q.id} ref={el => { rows.current[at] = el; }} className={cx(s.fq, pick && s.fqDone)} data-question={q.id} data-answered={pick ? "1" : "0"}>
+        <p className={s.fqTitle}>{q.self.situation}</p>
+        <div className={s.ends}><p>{left === "a" ? q.self.a : q.self.b}</p><p>{right === "a" ? q.self.a : q.self.b}</p></div>
+        <div className={cx(s.dots, s.fdots)} role="radiogroup" aria-label={q.self.situation}>
+          {dots.map((d, i) => { const on = !!pick && pick.side === d.side && pick.strong === d.strong, level = levelOf(q, d.side, d.strong);
+            return <button key={i} type="button" role="radio" disabled={busy} aria-checked={on} aria-label={`${d.side === left ? "왼쪽" : "오른쪽"} 행동에 ${d.strong ? "확실히" : "조금"}`}
+              className={cx(s.dot, d.strong ? s.dotBig : s.dotSmall, on && s.dotOn)} data-level={level} onClick={() => choose(q, i, level, at)}>
+              <i />{pressed?.id === q.id && pressed.i === i ? <b key={pressed.k} className={s.ring} aria-hidden="true" /> : null}</button>; })}
+        </div>
+      </div>;
+    })}
+    <div className={s.qfoot}>{canNext ? <button className={cx(s.qnext, s.press)} type="button" onClick={onNext} disabled={busy} data-quiz-next>다음</button> : null}</div>
+    {stamp ? <div className={s.stamp} role="status" data-stamp={facet}><b>{name}</b><small>끝</small></div> : null}
+  </div></section>;
+}
+
 /* ---------- 단어 3개(4장 · 11.8 — 주인 · 친구 같은 규칙): 제목 + 「2 / 3」, 3개면 나머지는 흐리게, 고른 말을 다시 누르면 빠진다. 3개일 때만 버튼이 켜진다 ----------
  * 글자가 먼저: 칩은 0.2초 안에 나타나고 칩마다 표면색 바탕(#0B0B0D · 알파 .85). 은하는 0.8초 뒤 위 20% 띠에 0.6배 · 밝기 0.35로(scene.ts BAND.words) — 칩 영역은 그 띠 아래에서 시작한다. */
 /**
@@ -421,54 +503,35 @@ export function WordsScreen({ title, seed, initial, button, busy, onSubmit, glow
   </div></section>;
 }
 
-/* ---------- 은하 탄생 이름 ---------- */
-/** 「내가 본 나」 이름이 한 글자씩. 두 번째부터는 짧게, 누르면 건너뛴다. */
-export function BirthName({ name, short, onDone }: { name: string; short: boolean; onDone: () => void }) {
-  const step = short ? 25 : 70;
-  useEffect(() => { const t = window.setTimeout(onDone, (short ? 900 : 1800) + [...name].length * step); return () => clearTimeout(t); }, [name, short, step, onDone]);
-  return <section className={s.scene} data-mirror-screen="birth-name" onClick={onDone}><div className={cx(s.wrap, s.birth)}>
+/* ---------- 필수 뒤 나머지(MAIN-01 §3): 「다음은 ○○ 부분이에요. 진행할까요?」 — 하나씩 ---------- */
+export type MorePart = "extra" | "hidden";
+export const MORE_PART: Readonly<Record<MorePart, { name: string; line: string }>> = {
+  extra: { name: "유머 · 맞춤", line: "웃음을 쓰는 방식 4가지와 자리마다 바뀌는 정도 · 25문항 · 약 3분" },
+  hidden: { name: "나만 아는 나", line: "얻기 · 지키기 · 섬세 — 친구는 볼 수 없는 세 가지 · 15문항 · 약 2분" },
+};
+export const moreTitle = (part: MorePart) => `다음은 ${MORE_PART[part].name} 부분이에요. 진행할까요?`;
+export function MoreOffer({ part, onYes, onLater }: { part: MorePart; onYes: () => void; onLater: () => void }) {
+  return <section className={s.scene} data-mirror-screen="more" data-more={part}><div className={cx(s.wrap, s.intro)}>
     <div className={s.space} />
-    <p className={s.lab}>내가 본 나</p>
-    <h1 className={s.gname} data-self-name>{[...name].map((ch, i) => <span key={i} style={{ animationDelay: `${i * step}ms` }}>{ch}</span>)}</h1>
-  </div></section>;
-}
-
-/* ---------- 15문항 제안(한 번) ---------- */
-export function HiddenOffer({ onYes, onLater }: { onYes: () => void; onLater: () => void }) {
-  return <section className={s.scene} data-mirror-screen="offer"><div className={cx(s.wrap, s.intro)}>
-    <div className={s.space} />
-    <h1 className={s.qtitle}>나만 아는 나 · 15문항 · 약 2분</h1>
-    <p className={s.sub}>남은 볼 수 없는 세 가지를 재요</p>
+    <h1 className={s.qtitle}>{moreTitle(part)}</h1>
+    <p className={s.sub}>{MORE_PART[part].line}</p>
     <div className={s.actions}>
-      <button className={cx(s.cta, s.press)} type="button" onClick={onYes} data-offer-yes>이어서 하기</button>
-      <button className={s.link} type="button" onClick={onLater} data-offer-later>나중에</button>
+      <button className={cx(s.cta, s.press)} type="button" onClick={onYes} data-more-yes>진행할게요</button>
+      <button className={s.link} type="button" onClick={onLater} data-more-later>나중에</button>
     </div>
   </div></section>;
 }
 
-/** 측정 하고 돌아오기(REDESIGN-01 21.14): ?next=로 들어온 사람이 85를 끝내면(이미 끝냈으면 들어오자마자) — 「돌아가기」(받은 사이트 안 경로로) · 「내 하늘 먼저 보기」. */
+/** 측정 하고 돌아오기(REDESIGN-01 21.14): ?next=로 들어온 사람이 인터뷰를 끝내면(이미 끝냈으면 들어오자마자) — 「돌아가기」(받은 사이트 안 경로로) · 「내 기록 먼저 보기」. */
 export function ReturnScreen({ onGo, onStay }: { onGo: () => void; onStay: () => void }) {
   return <section className={s.scene} data-mirror-screen="return"><div className={cx(s.wrap, s.intro)}>
     <div className={s.space} />
-    <h1 className={s.qtitle}>측정을 마쳤어요</h1>
+    <h1 className={s.qtitle}>인터뷰를 마쳤어요</h1>
     <p className={s.sub}>보던 화면으로 돌아가 이어서 볼 수 있어요</p>
     <div className={s.actions}>
       <button className={cx(s.cta, s.press)} type="button" onClick={onGo} data-return-go>돌아가기</button>
-      <button className={s.link} type="button" onClick={onStay} data-return-stay>내 하늘 먼저 보기</button>
+      <button className={s.link} type="button" onClick={onStay} data-return-stay>내 기록 먼저 보기</button>
     </div>
-  </div></section>;
-}
-
-/* ---------- 하늘(메인, 5.4) ---------- */
-/** 왼쪽 위 작은 로고, 오른쪽 위 계정 동그라미, 내 은하 아래 이름 한 줄 ›, 맨 아래 「물어보기」. 안내 한 줄(guide)은 친구 답 17개 전 · 답 받기를 껐을 때만 온다. */
-export function SkyScreen({ initial, name, guide, covered, quiet, onAccount, onRecord, onAsk }: {
-  initial: string; name: string; guide: string | null; covered?: boolean; /** 친구 은하 카드가 떠 있을 때: 이름 · 안내 줄을 감춘다(카드가 그 자리로 올라온다). */ quiet?: boolean; onAccount: () => void; onRecord: () => void; onAsk: () => void;
-}) {
-  return <section className={s.scene} data-mirror-screen="sky" inert={covered} style={covered ? { visibility: "hidden" } : undefined}><div className={s.wrap}>
-    <div className={s.hbar}><Wordmark size="sm" /><button className={s.icon} type="button" aria-label="계정" onClick={onAccount} data-account>{initial}</button></div>
-    <div className={s.skyMid} style={quiet ? { visibility: "hidden" } : undefined}><button className={s.myName} type="button" onClick={onRecord} data-my-name data-sky-avoid>{name} ›</button></div>
-    {guide ? <p className={s.guide} data-guide data-sky-avoid style={quiet ? { visibility: "hidden" } : undefined}>{guide}</p> : null}
-    <button className={cx(s.cta, s.press)} type="button" onClick={onAsk} data-ask data-sky-avoid>물어보기</button>
   </div></section>;
 }
 

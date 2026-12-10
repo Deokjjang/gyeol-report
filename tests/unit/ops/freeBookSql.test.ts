@@ -238,4 +238,18 @@ describe("무료 「남이 본 나」 단계 수 세기(R9 24.4)", () => {
     const cols = await h.all<{ column_name: string }>("select column_name from information_schema.columns where table_schema='public' and table_name='funnel_daily' order by ordinal_position");
     expect(cols.map(c => c.column_name)).not.toEqual(expect.arrayContaining(["user_id"]));
   });
+  it("MAIN-02(20261210120000): 필수 60 기준 단계로 — m_q_half · m_q_core · m_friend_try · m_rec_annual은 받고, 뺀 m_example · m_q_seventeen · m_q_fiftyone은 STEP, 화면 목록과 같다 · 쌓인 행은 그대로", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { FUNNEL_STEPS } = await import("../../../src/lib/analytics/funnelModel");
+    await h.db.exec("reset role");
+    try { await h.db.exec(readFileSync("supabase/migrations/20261210120000_v5_funnel_mind_steps.sql", "utf8")); } finally { await h.db.exec("set role service_role"); }
+    const now = FUNNEL_STEPS.filter(x => x.startsWith("m_"));
+    expect(now).toEqual(["m_try", "m_q_first", "m_q_half", "m_q_core", "m_q_all", "m_record", "m_login_ask", "m_login_done", "m_share_first", "m_friend_first", "m_friend_try", "m_rec_annual"]);
+    for (const step of now) expect(await funnel.call("hit", { step, source: "meta", campaign: "mind_02" }), step).toEqual({ ok: true });
+    for (const step of ["m_example", "m_q_seventeen", "m_q_fiftyone"]) expect(await funnel.call("hit", { step, source: "meta", campaign: "mind_02" }), step).toMatchObject({ ok: false, code: "STEP" });
+    expect(await funnel.call("hit", { step: "free_view", source: "meta", campaign: "mind_02" })).toEqual({ ok: true });
+    const rows = await h.all<{ step: string; n: number }>("select step, n from funnel_daily where campaign='mind_02' order by step");
+    expect(Object.fromEntries(rows.map(r => [r.step, r.n]))).toEqual({ ...Object.fromEntries(now.map(x => [x, 1])), free_view: 1 });
+    expect((await h.one<{ n: number }>("select n from funnel_daily where campaign='mirror_r9' and step='m_example'")).n).toBe(2);
+  });
 });
