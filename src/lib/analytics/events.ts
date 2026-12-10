@@ -1,4 +1,5 @@
 import { getReportProduct } from "../payment/reportProductCatalog";
+import type { FreeAdEvent } from "./metaConsent";
 
 // Interactions are observations, never authority for money, grants or publication.
 export const INTERACTIONS = ["campaign_landing_opened", "campaign_cta_clicked", "book_viewed", "book_selected", "input_started", "input_completed", "signup_started", "checkout_started", "coupon_applied", "ticket_selected", "report_opened", "referral_landing_opened", "referral_cta_clicked"] as const;
@@ -6,7 +7,8 @@ export const FACTS = ["account_created", "required_consent_completed", "campaign
 export type Interaction = typeof INTERACTIONS[number];
 export type FunnelEvent = { event: Interaction | typeof FACTS[number]; eventId: string; productType?: string; campaign?: string; occurredAt?: string; value?: number; currency?: "KRW" };
 export type PurchaseFact = { eventId: string; productType: string; value: number; currency: "KRW" };
-export type MetaEvent = { event: "PageView" | "ViewContent" | "InitiateCheckout" | "Purchase" | "CompleteRegistration"; params: Record<string, unknown>; eventId?: string };
+// FreeAdEvent(ads-01 무료 이벤트)는 픽셀 창에만 간다(값 없음, 서버 전송·DB 없음).
+export type MetaEvent = { event: "PageView" | "ViewContent" | "InitiateCheckout" | "Purchase" | "CompleteRegistration" | FreeAdEvent; params: Record<string, unknown>; eventId?: string };
 
 // Rebuild the allowlisted payload; do NOT spread an input, report or OAuth object.
 export function metaProduct(event: "ViewContent" | "InitiateCheckout", productType: string): MetaEvent | null {

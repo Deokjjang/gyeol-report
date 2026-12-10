@@ -1,6 +1,7 @@
 "use client";
-import { metaMaySend, metaOrigin } from "./metaConsent";
+import { freeAdEvent, metaMaySend, metaOrigin } from "./metaConsent";
 import { funnel, testerBrowser } from "./funnel";
+import { AD_CLICK_COOKIE, adClickClearCookies, adClickCookies } from "./adClick";
 import type { FunnelStep } from "./funnelModel";
 import { metaProduct, metaPurchase, type FunnelEvent, type Interaction, type MetaEvent, type PurchaseFact } from "./events";
 
@@ -17,7 +18,33 @@ export const localMeasurement = () => process.env.NODE_ENV !== "production" && t
 let metaAllowed = false, metaPurchaseAllowed = false;
 let pixelFrame: Window | null = null;
 const pixelPending = new Map<string, MetaEvent>();
-export function setMetaChoice(choice: boolean | null, optout = false) { metaAllowed = metaMaySend(choice, optout); metaPurchaseAllowed = metaMaySend(choice, optout, "Purchase"); lastPage = undefined; if (!metaAllowed) { pending.clear(); pixelPending.clear(); pixelFrame = null; if (retry) clearTimeout(retry); retry = undefined; } }
+export function setMetaChoice(choice: boolean | null, optout = false) { metaAllowed = metaMaySend(choice, optout); metaPurchaseAllowed = metaMaySend(choice, optout, "Purchase"); lastPage = undefined; if (!metaAllowed) { pending.clear(); pixelPending.clear(); pixelFrame = null; if (retry) clearTimeout(retry); retry = undefined; } if (choice === false) clearAdClicks(); }
+// ads-01: 서버가 정한 이 브라우저의 켜짐 여부(GET 응답 ad — 시행일 AD_CHANGE_FROM 뒤 모두, ads-01.1: 공지일부터 신규 이용자). 꺼져 있으면 무료 이벤트·광고 클릭 식별자 모두 없음(X 코드는 픽셀 창 서버가 넣지 않는다).
+let adOn = false;
+export function setAdChange(on: boolean) { adOn = on === true; }
+/** X·무료 이벤트·클릭 식별자: 서버가 켠 브라우저 + Meta와 같은 규칙(운영 주소·서버 답 뒤·거부 아님·시험 브라우저 아님). */
+export const publicAdAllowed = () => adOn && publicMetaAllowed();
+/** 무료 이벤트(퍼널 이름표 m_q_first·m_q_core·m_share_first → FreeStart·FreeCoreDone·FreeShare): 픽셀 창에만(Meta 사용자 지정 이벤트 + X 이벤트), 값 없음, 브라우저 세션당 1번. */
+export function freeStep(step: unknown) {
+  const event = freeAdEvent(step);
+  if (!event || manualReviewSilent() || typeof window === "undefined" || !publicAdAllowed()) return;
+  // 보낼 수 있을 때만 1번 표시를 남긴다(그 전에 남기면 같은 세션에서 다시 오지 않는다 — interaction과 같은 규칙).
+  const key = `gyeol-ad-free:${event}`;
+  try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch { if (delivered.has(key)) return; }
+  delivered.add(key);
+  mirrorMetaEvent({ event, params: {}, eventId: crypto.randomUUID() });
+}
+/** 처음 들어온 주소의 fbclid·twclid 값만 1st-party 쿠키 7일(형식 검사). 켜진 브라우저(시행일 뒤, 공지일부터 신규)·거부하지 않은 브라우저만. */
+export function rememberAdClicks(search: string) {
+  if (!publicAdAllowed()) return;
+  try { for (const cookie of adClickCookies(search, Date.now(), window.location.protocol === "https:")) document.cookie = cookie; } catch { /* 쿠키를 못 쓰면 클릭 식별자 없이 */ }
+}
+/** 거부하면 바로 지운다(이 브라우저의 광고 클릭 식별자 쿠키 둘). onlyIfPresent: 꺼진 브라우저(기존 이용자, 시행일 전)에 남아 있을 때만 지운다 — 없으면 아무것도 쓰지 않는다. */
+export function clearAdClicks(onlyIfPresent = false) {
+  if (typeof document === "undefined") return;
+  if (onlyIfPresent) { try { const names = document.cookie.split("; ").map(c => c.split("=")[0]); if (!Object.values(AD_CLICK_COOKIE).some(name => names.includes(name))) return; } catch { return; } }
+  try { for (const cookie of adClickClearCookies(window.location?.protocol === "https:")) document.cookie = cookie; } catch { /* 쿠키를 못 쓰면 지울 것도 없다 */ }
+}
 export function setMetaFrame(frame: Window | null) {
   pixelFrame = frame;
   if (frame && metaAllowed) for (const [id, event] of pixelPending) { frame.postMessage({ type: "gyeol:pixel", ...event }, "*"); pixelPending.delete(id); }
