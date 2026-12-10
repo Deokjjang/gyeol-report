@@ -78,15 +78,21 @@ export type CardText = { handle: string; stage: "self" | "sync" | "compare" | "s
 export const CARD_MARGIN = { side: 72, bottom: 96, top: 88 } as const;
 /** 친구 수 줄(MAIN-02: 하늘 · 은하 말 없이 숫자만). */
 export const friendsLine = (n: number): string => `친구 ${n}명이 답해 줬어요`;
-/** 공유 카드 테이프 라벨(MAIN-01 §12 · MAIN-03 7 — 표지 · 사진 카드 둘 다): 「{이름:은는} {애착 이름}일까?」, 결과가 아직 없으면 「나 회피형이야?」. */
-export const tapeLabel = (name: string, attach: string | null): string => (attach && name ? fillName(`{이름:은는} ${attach}일까?`, name) : ANSWER_ME_LABEL);
+/** 두 축이 다 균형일 때 tapeAttach가 돌려주는 이름(기록 지도 이름 「균형」과 같은 말). */
+export const TAPE_BALANCED = "균형";
+/**
+ * 공유 카드 테이프 라벨(MAIN-01 §12 · MAIN-03 7 — 표지 · 사진 카드 둘 다): 「{이름:은는} {애착 이름}일까?」, 결과가 아직 없으면 「나 회피형이야?」.
+ * 두 축 다 균형이면 「{이름:은는} 어떤 사람일까?」(MAIN-04 5 — 「균형일까?」는 어색해서).
+ */
+export const tapeLabel = (name: string, attach: string | null): string =>
+  !attach || !name ? ANSWER_ME_LABEL : fillName(attach === TAPE_BALANCED ? "{이름:은는} 어떤 사람일까?" : `{이름:은는} ${attach}일까?`, name);
 /**
  * 테이프 라벨의 애착 이름 하나(MAIN-03 7): 기록 이름이 「A · B 사이」(한 축이 균형 띠 41~59)면 그 축 값이 기운 쪽 하나로 — 50 이상이면 높은 쪽(B), 아니면 A.
- * 라벨이 두 줄이 되지 않게. 둘 다 균형이면 「균형」, 그 밖에는 기록 이름 그대로. 값은 반올림해서 넘긴다(report.ts와 같게).
+ * 라벨이 두 줄이 되지 않게. 둘 다 균형이면 TAPE_BALANCED(라벨은 「어떤 사람일까?」), 그 밖에는 기록 이름 그대로. 값은 반올림해서 넘긴다(report.ts와 같게).
  */
 export function tapeAttach(check: number, dist: number): string {
   const r = attachment(check, dist);
-  if (r.type === null) return "균형";
+  if (r.type === null) return TAPE_BALANCED;
   if (!r.alt) return ATTACHMENT_LABEL[r.type];
   const mid = poleOf(check) === "M" ? check : dist;
   return ATTACHMENT_LABEL[mid >= 50 ? r.alt : r.type];

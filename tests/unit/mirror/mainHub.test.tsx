@@ -1,11 +1,10 @@
-// MAIN-03 1~4: 메인 메뉴 시트 묶음 · 메인 전체 푸터(SNS · 카카오톡 채널 · 약관 · 사업자 정보 접힘 · AI 한 줄 · ©) · 칩 「2027」 · AI 표기는 푸터에만.
+// MAIN-03 1~4 · MAIN-04 2 · 4: 메인 메뉴 시트 묶음 · 메인 전체 푸터(SNS · 카카오톡 채널 → 사업자 정보 접힘 → 약관 · 방침 · 광고 설정) · 칩 「2027」 · AI 표기는 약관에만 · 유료 구역 문장.
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MainFooter, menuGroups } from "../../../src/components/main/MainHub";
+import { MAIN_BRIDGE, MainFooter, menuGroups } from "../../../src/components/main/MainHub";
 import { KAKAO_CHANNEL_URL, SOCIAL_LINKS, SUPPORT_CHAT_URL } from "../../../src/lib/legal/socialLinks";
 import { GYEOL_BUSINESS_INFO as B } from "../../../src/lib/legal/businessInfo";
-import { AI_COVER_LINE } from "../../../src/lib/mirror/mainLinks";
 import { termsPolicySections } from "../../../src/lib/legal/termsPolicy";
 
 const read = (p: string) => readFileSync(p, "utf8");
@@ -21,7 +20,7 @@ describe("메인 메뉴(§13)", () => {
   });
 });
 
-describe("메인 전체 푸터(MAIN-03 4)", () => {
+describe("메인 전체 푸터(MAIN-03 4 · MAIN-04 2)", () => {
   const html = renderToStaticMarkup(<MainFooter />), text = html.replace(/<[^>]+>/g, " ");
   it("SNS 아이콘 X · 인스타 · 스레드 + 카카오톡은 채널 주소(문의 채팅 아님)", () => {
     expect([...html.matchAll(/data-social="([a-z]+)"/g)].map(m => m[1])).toEqual(["x", "instagram", "threads", "kakao"]);
@@ -32,16 +31,25 @@ describe("메인 전체 푸터(MAIN-03 4)", () => {
     expect(html).toContain('href="/terms"'); expect(html).toContain('href="/privacy"');
     expect(read("src/components/main/MainHub.tsx")).toContain("<MetaSettingsLink className={s.mfAd} />");
   });
-  it("「사업자 정보 ▾」는 처음에 접혀 있고, 안에 기존 사업자 정보가 그대로", () => {
+  it("「사업자 정보 ▾」는 처음에 접혀 있고, 안에 기존 사업자 정보가 그대로(항목 7개 + 전화 상담 안내) — 펼치면 11px 이어 쓰기", () => {
     const details = html.slice(html.indexOf("<details"), html.indexOf("</summary>"));
     expect(details).toContain("data-main-business"); expect(details).toContain("<summary>사업자 정보"); expect(details).toContain("▾");
     expect(details).not.toMatch(/<details[^>]*\sopen/);
-    for (const v of [B.businessName, B.representativeKo, B.businessRegistrationNumber, B.mailOrderSalesRegistrationNumber, B.businessAddressKo, B.customerServicePhone, B.supportContactEmail]) expect(text).toContain(v);
+    for (const v of [B.businessName, `대표 ${B.representativeKo}`, `사업자등록번호 ${B.businessRegistrationNumber}`, `통신판매업 신고번호 ${B.mailOrderSalesRegistrationNumber}`, B.businessAddressKo, `고객센터 ${B.customerServicePhone}`, B.supportContactEmail, "전화 상담은 제공하지 않습니다."]) expect(text.replace(/\s+/g, " "), v).toContain(v);
     expect(html.match(/data-business-line/g)).toHaveLength(7);
+    expect(read("src/components/main/main.module.css")).toMatch(/\.mfBizText \{[^}]*font-size: 11px/);
   });
-  it("AI 표기 한 줄 · ©", () => {
-    expect(AI_COVER_LINE).toBe("표지 인물은 AI로 만든 가상 인물입니다");
-    expect(text).toContain(AI_COVER_LINE); expect(text).toContain("© GYEOL REPORT");
+  it("차례: SNS 아이콘(+ 카카오톡) → 「사업자 정보 ▾」 → 이용약관 · 개인정보처리방침 · 광고 설정", () => {
+    const at = (x: string) => html.indexOf(x);
+    expect(at('data-social="x"')).toBeGreaterThan(-1);
+    expect(at('data-social="kakao"')).toBeLessThan(at("data-main-business"));
+    expect(at("</details>")).toBeLessThan(at('href="/terms"'));
+    expect(at('href="/terms"')).toBeLessThan(at('href="/privacy"'));
+    expect(html.trimEnd().endsWith("</nav></footer>")).toBe(true); // 정책 링크 줄이 맨 끝
+  });
+  it("AI 한 줄 · 결리포트 글자 · ©는 없다(AI 표기는 이용약관에만)", () => {
+    expect(text).not.toMatch(/AI로 만든|가상 인물|©|GYEOL REPORT|결리포트/); // 보이는 글만(아이콘 aria-label은 태그 안)
+    expect(read("src/lib/mirror/mainLinks.ts")).not.toContain("AI_COVER_LINE");
   });
 });
 
@@ -52,6 +60,10 @@ describe("메인 화면 글(MAIN-03 2 · 3)", () => {
     expect(hub).not.toMatch(/모든 리포트 보기|\/products|AI_NOTE|2027 신년운"/);
     expect(hub).toContain("data-main-menu");
     expect(read("src/components/main/main.module.css")).toMatch(/\.desc \{[^}]*text-align: center/);
+  });
+  it("유료 구역 문장(MAIN-04 4): 「사주 · 자미두수 · 타로에 내 성향까지 더해 / 나를 더 깊이 읽어 보세요」", () => {
+    expect(MAIN_BRIDGE).toEqual(["사주 · 자미두수 · 타로에 내 성향까지 더해", "나를 더 깊이 읽어 보세요"]);
+    expect(hub).toContain("<p>{MAIN_BRIDGE[0]}<br />{MAIN_BRIDGE[1]}</p>");
   });
   it("표지 · 기록 · 공유 카드 · 친구 화면에서 AI 표기를 뺐다 — 약관에 한 줄", () => {
     for (const f of ["src/components/mirror/screens.tsx", "src/components/mirror/record/Record.tsx", "src/components/mirror/share/drawCard.ts", "src/components/mirror/friend/FriendApp.tsx"]) expect(read(f), f).not.toMatch(/AI_NOTE|AI 생성 이미지 · 가상인물/);

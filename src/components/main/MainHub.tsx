@@ -18,14 +18,14 @@ import { THREADS_PATH, X_PATH } from "../legal/SocialIconLinks";
 import { useHideSiteFooter } from "../mirror/siteFooter";
 import { MIRROR_APP_PATH } from "../../lib/mirror/gate";
 import { MIND_LINE } from "../../lib/mirror/meta";
-import { AI_COVER_LINE, ANSWER_ME_LABEL, SOON, Y2027_HREF, Y2027_LINE } from "../../lib/mirror/mainLinks";
+import { ANSWER_ME_LABEL, SOON, Y2027_HREF, Y2027_LINE } from "../../lib/mirror/mainLinks";
 import { GYEOL_BUSINESS_INFO as B } from "../../lib/legal/businessInfo";
 import { KAKAO_CHANNEL_URL, SOCIAL_LINKS, SUPPORT_CHAT_URL, safeSocialUrl } from "../../lib/legal/socialLinks";
 import s from "./main.module.css";
 
 const SECTIONS = [{ id: "mind", label: "심리·성향" }, { id: "y2027", label: "2027" }] as const;
 type SectionId = typeof SECTIONS[number]["id"];
-export const MAIN_BRIDGE = ["사주와 자미두수, 타로와 MBTI로", "나를 더 깊이 읽어 보세요"] as const;
+export const MAIN_BRIDGE = ["사주 · 자미두수 · 타로에 내 성향까지 더해", "나를 더 깊이 읽어 보세요"] as const;
 const reduced = () => typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** 뒤 별(y2027 시안의 별 120개 · 같은 씨앗). 은하 없음. 화면이 숨으면 멈추고, 움직임 줄이기면 한 번만 그린다. */
@@ -164,17 +164,20 @@ export function MenuSheet({ onClose }: { onClose: () => void }) {
   </div>;
 }
 
-/** 사업자 정보(기존 BusinessFooter와 같은 내용) — 접힌 칸 안 줄. 값 칸에 data-business-line(캡처에서 가린다). */
-const BUSINESS_ROWS: readonly (readonly [string, string])[] = [
-  ["상호", B.businessName], ["대표", B.representativeKo], ["사업자등록번호", B.businessRegistrationNumber], ["통신판매업 신고번호", B.mailOrderSalesRegistrationNumber],
-  ["주소", B.businessAddressKo], ["고객센터", B.customerServicePhone], ["이메일", B.supportContactEmail],
+/**
+ * 사업자 정보(기존 BusinessFooter와 같은 항목 · 같은 표기) — 펼치면 작은 글씨로 이어 쓴다(MAIN-04 2: 11px · 2~3줄). [앞말, 값].
+ * 값 칸에 data-business-line(캡처에서 가린다). 주소만 줄 안에서 끊길 수 있고 나머지는 한 덩어리로 넘어간다.
+ */
+const BUSINESS_ITEMS: readonly (readonly [string, string])[] = [
+  ["", B.businessName], ["대표", B.representativeKo], ["사업자등록번호", B.businessRegistrationNumber], ["통신판매업 신고번호", B.mailOrderSalesRegistrationNumber],
+  ["", B.businessAddressKo], ["고객센터", B.customerServicePhone], ["", B.supportContactEmail],
 ];
 const INSTAGRAM = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>;
 const KAKAO = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.5 2 10.8c0 2.7 1.8 5 4.5 6.5L5.4 21l4.4-2.5c.7.1 1.4.2 2.2.2 5.5 0 10-3.5 10-7.9S17.5 3 12 3Z" /></svg>;
 const glyph = (d: string) => <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d={d} /></svg>;
 /**
- * 메인 전체 푸터(§13 · MAIN-03 4) — 이 화면에만. ① SNS(X · 인스타 · 스레드) + 카카오톡 채널 ② 이용약관 · 개인정보처리방침 · 광고 설정(기존 부품)
- * ③ 「사업자 정보 ▾」 접힘(서재 푸터의 접기 모양 — 위아래 가는 선, 오른쪽 표시가 돈다) ④ AI 표기 한 줄 · ©.
+ * 메인 전체 푸터(§13 · MAIN-04 2) — 이 화면에만. ① SNS(X · 인스타 · 스레드) + 카카오톡 채널 ② 「사업자 정보 ▾」 접힘(서재 푸터의 접기 모양 — 위아래 가는 선, 오른쪽 표시가 돈다)
+ * ③ 이용약관 · 개인정보처리방침 · 광고 설정(기존 부품). AI 표기 · 결리포트 글자 · ©는 두지 않는다(AI 표기는 이용약관에).
  */
 export function MainFooter() {
   const icons = [
@@ -187,13 +190,13 @@ export function MainFooter() {
     <nav className={s.mfIcons} aria-label="결리포트 소셜과 카카오톡 채널">
       {icons.map(i => i.href ? <a key={i.key} href={i.href} target="_blank" rel="noopener noreferrer" aria-label={i.label} className={s.mfIcon} data-social={i.key}>{i.icon}</a> : null)}
     </nav>
-    <nav className={s.mfLinks} aria-label="정책 링크"><a href="/terms">이용약관</a><a href="/privacy"><b>개인정보처리방침</b></a><MetaSettingsLink className={s.mfAd} /></nav>
     <details className={s.mfBiz} data-main-business>
       <summary>사업자 정보 <span aria-hidden="true">▾</span></summary>
-      <dl>{BUSINESS_ROWS.map(([k, v]) => <div key={k}><dt>{k}</dt><dd data-business-line>{v}</dd></div>)}</dl>
-      <p>전화 상담은 제공하지 않습니다.</p>
+      <p className={s.mfBizText}>
+        {BUSINESS_ITEMS.map(([k, v]) => <span key={v} className={v === B.businessAddressKo ? s.mfWrap : undefined}>{k ? `${k} ` : null}<span data-business-line>{v}</span></span>)}
+        <span>전화 상담은 제공하지 않습니다.</span>
+      </p>
     </details>
-    <p className={s.mfAi} data-ai-line>{AI_COVER_LINE}</p>
-    <p className={s.mfCopy}>© GYEOL REPORT</p>
+    <nav className={s.mfLinks} aria-label="정책 링크"><a href="/terms">이용약관</a><a href="/privacy"><b>개인정보처리방침</b></a><MetaSettingsLink className={s.mfAd} /></nav>
   </footer>;
 }

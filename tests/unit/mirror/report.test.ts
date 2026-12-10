@@ -1,5 +1,8 @@
 // 결 리포트 결과지(REDESIGN-03 v3): 1장 표기 · 2.1 칩 · 2.2 지도 경계 · 4장 단계별 노출 · 5장 분포 3명 · 반영 규칙 · 자동 점검 · 공유 카드 · 링크 미리보기.
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { JOHARI_CAP, RecordSheet } from "../../../src/components/mirror/record/Record";
 import { BASE_FACETS, CORE_QUESTIONS, EXTRA_FACETS, QUESTIONS, type FacetId } from "../../../src/data/mirror/questions";
 import { BALANCED_NAME, NAME_DICT } from "../../../src/data/mirror/names";
 import { BANNED, NAME_ADDON, NAME_LINE, NAME_LINE_AVOID } from "../../../src/data/mirror/reportBank";
@@ -237,6 +240,25 @@ describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
     const t = sheetToText(w);
     for (const k of ["같이 고른 단어", "친구들만 고른 단어", "나만 고른 단어"]) expect(t).toContain(k);
     for (const k of ["아직 모르는 나", "열린 나", "나만 모르는 나"]) expect(t).not.toContain(k);
+  });
+  it("MAIN-04 1: 기록 낱말 칸 — 친구들만 고른 단어가 6개를 넘으면 많이 고른 순 6개 + 「더 보기」, 칸 안에 싱크로율 숫자 없음(머리에만)", () => {
+    const many = make(friends(8, 1, seen, "jm"));
+    expect(JOHARI_CAP).toBe(6);
+    expect(many.johari!.blind.length).toBeGreaterThan(JOHARI_CAP);
+    const html = renderToStaticMarkup(createElement(RecordSheet, { sheet: many }));
+    const part = html.slice(html.indexOf("data-sheet-johari"), html.indexOf("</section>", html.indexOf("data-sheet-johari")));
+    const cell = (title: string) => { const a = part.indexOf(`data-johari="${title}"`), b = part.indexOf("data-johari=", a + 12); return part.slice(a, b < 0 ? undefined : b); };
+    const blind = cell("친구들만 고른 단어");
+    const chips = [...blind.matchAll(/<span class="[^"]*chip[^"]*">([^<]+)<\/span>/g)].map(m => m[1]);
+    expect(chips).toHaveLength(JOHARI_CAP);
+    expect(chips[0]).toContain(many.johari!.blind[0].label); // 많이 고른 순 앞에서부터
+    expect(part).toContain(`data-johari-more="${many.johari!.blind.length - JOHARI_CAP}"`); expect(part).toContain(">더 보기</button>");
+    expect(part.match(/data-johari-more/g)).toHaveLength(1); // 같이 고른 · 나만 고른 칸은 다 보인다
+    expect(part).not.toMatch(/싱크로율|data-agreement|%/);
+    expect(html.match(/싱크로율/g)).toHaveLength(1); // 머리 숫자 하나만
+    const few = make(friends(1, 1, seen, "jf"));
+    expect(few.johari!.blind.length).toBeLessThanOrEqual(JOHARI_CAP);
+    expect(renderToStaticMarkup(createElement(RecordSheet, { sheet: few }))).not.toContain("data-johari-more");
   });
   it("A 머리 작은 글자: 「내 답 100문항 · 친구 n명 반영」 · 날짜 · 호 · 발행일 없음(4.1)", () => {
     const s = make(friends(3, 1, seen, "h"));

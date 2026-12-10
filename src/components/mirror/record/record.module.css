@@ -50,7 +50,7 @@
 .group { display: grid; gap: 0; }
 /* 화면 밖 묶음은 배치를 미룬다(기록을 열 때 레이아웃이 한 프레임에 몰리지 않게 — REDESIGN-01 1.9). */
 .group { content-visibility: auto; contain-intrinsic-size: auto 560px; }
-.group h4, .map h4, .humor h4 { margin: 0; font-size: 13px; font-weight: 500; color: var(--faint); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.group h4, .map h4, .humor h4, .jcell h4 { margin: 0; font-size: 13px; font-weight: 500; color: var(--faint); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 /* C. 지표 */
 .ind { display: grid; gap: 8px; padding: 16px 0; border-bottom: 1px solid var(--line); }
@@ -110,7 +110,13 @@
 .humorRow { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px 12px; align-items: start; }
 .humorName { font-size: 13px; color: var(--mist); line-height: 24px; }
 
-/* F. 조하리 — 단어 별하늘(MAIN-03 11, WordSky · mirror.module.css .sky)이 그린다. */
+/* F. 조하리 */
+/* 단어 칸(21.6): 세로로 쌓고 칸마다 내용만큼 높이(두 칸 짝 높이 맞춤 없음). */
+.johari { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 8px; }
+.jcell { display: grid; align-content: start; gap: 8px; padding: 16px 12px; border-radius: var(--r-input); border: 1px solid var(--line); }
+.jcell .chip { min-height: 24px; padding: 0 8px; white-space: normal; }
+/* 「더 보기」(MAIN-04 1): 흐린 글자 한 줄 · 누르는 높이 44px. */
+.jmore { justify-self: start; min-height: 44px; margin: -8px 0 -12px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: var(--mist); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* G. 다음에 열리는 것 */
 .ladder { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }

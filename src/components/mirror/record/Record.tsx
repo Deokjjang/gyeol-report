@@ -21,7 +21,6 @@ import type { RecordView as RecordViewData } from "../../../lib/mirror/api";
 import { mirrorApi, useHideSiteFooter } from "../client";
 import { LOGIN_ASK, LOGIN_ASK_SUB, StateView } from "../screens";
 import { Footer } from "../Footer";
-import { WordSky } from "../WordSky";
 import s0 from "../mirror.module.css";
 import r from "./record.module.css";
 
@@ -136,13 +135,13 @@ export function RecordSheet({ sheet: s, onShare, friendsHidden = false }: { shee
     {/* F. 조하리 */}
     {s.johari ? <section className={r.part} data-sheet-johari>
       <h3>낱말 격자</h3>
-      {/* 21.6: 이름은 고른 사람으로 — 「나만 아는 나」(15문항 이름)와 겹치지 않는다. 아무도 안 고른 단어 칸은 없앴다.
-          MAIN-03 11: 세 칸을 단어 별하늘 하나에(친구 화면과 같은 효과) — 싱크로율이 위에서 세어 올라가고 칸마다 낱말이 떠오른다. */}
-      <WordSky agree={h.agreement} label="싱크로율" seed={`record:${h.name}`} groups={[
-        { key: "open", title: "같이 고른 단어", words: s.johari.open },
-        { key: "blind", title: "친구들만 고른 단어", words: s.johari.blind },
-        { key: "hidden", title: "나만 고른 단어", words: s.johari.hidden },
-      ]} />
+      <div className={r.johari}>
+        {/* 21.6: 이름은 고른 사람으로 — 「나만 아는 나」(15문항 이름)와 겹치지 않는다. 아무도 안 고른 단어 칸은 없앴다. 세로로 쌓고 칸마다 내용만큼.
+            MAIN-04 1: 친구들만 고른 단어는 많이 고른 순 6개 + 「더 보기」. */}
+        <JCell title="같이 고른 단어" list={s.johari.open} />
+        <JCell title="친구들만 고른 단어" list={s.johari.blind} cap={JOHARI_CAP} />
+        <JCell title="나만 고른 단어" list={s.johari.hidden} />
+      </div>
     </section> : null}
 
     {onShare && s.next && !s.next.top ? <Next s={s} onShare={onShare} /> : null}
@@ -263,6 +262,16 @@ function MapBox({ title, m }: { title: string; m: MapView | null }) {
       </div>
     </div>
     <p className={r.axis}><span>가로 {m.x.name}: {m.x.low} → {m.x.high}</span><span>세로 {m.y.name}: {m.y.low} → {m.y.high}</span></p>
+  </div>;
+}
+
+/** 친구들만 고른 단어 칸에 처음 보이는 수(MAIN-04 1) — 넘으면 「더 보기」로 나머지를 편다. */
+export const JOHARI_CAP = 6;
+function JCell({ title, list, cap }: { title: string; list: readonly Chip[]; cap?: number }) {
+  const [all, setAll] = useState(false), shown = cap && !all ? list.slice(0, cap) : list;
+  return <div className={r.jcell} data-johari={title}><h4>{title}</h4>
+    {list.length ? <Chips list={shown} /> : <p className={r.sub}>없음</p>}
+    {shown.length < list.length ? <button type="button" className={r.jmore} onClick={() => setAll(true)} data-johari-more={list.length - shown.length}>더 보기</button> : null}
   </div>;
 }
 

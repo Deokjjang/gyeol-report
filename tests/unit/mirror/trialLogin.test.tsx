@@ -4,10 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { GUEST_KEEP_LINE, GuestStartNote, LOGIN_ASK, LoginAsk, LoginScreen, MIND_INTRO, MindIntro, MoreOffer, moreTitle, FacetPage, FriendPage, type TraitCell } from "../../../src/components/mirror/screens";
 import { friendSentence } from "../../../src/lib/mirror/text";
-import { CORE_QUESTIONS, FACETS, questionsOf, type FacetId } from "../../../src/data/mirror/questions";
+import { CORE_QUESTIONS, FACET_BY_ID, FACETS, questionsOf, type FacetId } from "../../../src/data/mirror/questions";
 import OwnerGate, { BrowserGate, handoffNext, withUtm } from "../../../src/components/mirror/BrowserGate";
 import { GuestLoginCard } from "../../../src/components/mirror/record/Record";
-import { WordSky } from "../../../src/components/mirror/WordSky";
 import { existsSync, readFileSync } from "node:fs";
 import { inAppBrowser, inAppPlan } from "../../../src/lib/account/inAppBrowser";
 import { contactFormOn, viewOf } from "../../../src/components/mirror/account/MeApp";
@@ -193,7 +192,7 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(app).toMatch(/\[\[1, "m_q_first"\], \[30, "m_q_half"\]\]/);
     expect(app).toContain('if (guest) funnel("m_q_core");'); expect(app).toContain('if (part === "extra" && guest) funnel("m_q_all");');
   });
-  it("친구 한 화면 5문항(MAIN-03 8 — 주인 화면과 같은 꼴): 친구 문장(주인 이름) · 「5 / 20」 진행 막대 · 성향 이름 · 성향 바 없음 · 첫 묶음 뒤 단어 한 번 · 「20개 더 답하기」", () => {
+  it("친구 한 화면 5문항(MAIN-03 8 — 주인 화면과 같은 꼴): 친구 문장(주인 이름) · 「5 / 20」 진행 막대 · 문항마다 「성향: 사교」(MAIN-04 3) · 성향 바 없음 · 첫 묶음 뒤 단어 한 번 · 「20개 더 답하기」", () => {
     const qs = [0, 5, 10, 15, 20].map(i => CORE_QUESTIONS[i]);
     const sentences = new Map(qs.map(q => [q.id, friendSentence(q, "민지")!]));
     const html = renderToStaticMarkup(<FriendPage qs={qs} sentences={sentences} seed="friend:minji:1" answers={{ [qs[0].id]: 2 }} done={5} total={20} head="민지에 대한 질문" busy={false} canBack canNext={false} onPick={() => undefined} onBack={() => undefined} onNext={() => undefined} />);
@@ -203,7 +202,15 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(text).toContain("5 / 20"); expect(text).toContain("민지에 대한 질문");
     for (const q of qs) expect(text).toContain(sentences.get(q.id)!.situation);
     expect(text).toContain("민지");
-    expect(html).not.toContain("data-cell="); expect(text).not.toContain("성향:"); expect(html).not.toContain("data-stamp");
+    expect(html).not.toContain("data-cell="); expect(html).not.toContain("data-stamp");
+    // MAIN-04 3: 문항마다 작게 성향 이름 — 주인 화면 머리 글과 같은 말투(「성향: 」 + 굵은 이름) · 같은 꼴(.facetLab).
+    expect([...html.matchAll(/data-facet-label="([a-z]+)"/g)].map(m => m[1])).toEqual(qs.map(q => q.facet));
+    for (const q of qs) expect(text).toContain(`성향: ${FACET_BY_ID.get(q.facet)!.name}`);
+    expect(html.match(/성향: <b>/g)).toHaveLength(5);
+    const owner = renderToStaticMarkup(<FacetPage facet="trust" qs={questionsOf("trust")} seed="s1" answers={{}} done={0} total={60} cells={Object.fromEntries(FACETS.map(f => [f.id, "todo"])) as Record<FacetId, TraitCell>} stamp={false} busy={false} canBack={false} canNext={false} onPick={() => undefined} onBack={() => undefined} onNext={() => undefined} />);
+    const cls = (h: string) => h.match(/<p class="([^"]+)" data-facet-label/)![1].split(" ")[0];
+    expect(cls(html)).toBe(cls(owner)); // 같은 글자 꼴(크기 · 색)
+    expect(owner.match(/data-facet-label/g)).toHaveLength(1); // 주인 화면은 머리에 한 번 그대로
     expect(html).toContain('data-answered="1"'); expect(html).toContain('aria-label="앞 화면"');
     const app = read("src/components/mirror/friend/FriendApp.tsx");
     expect(app).toContain("const PER_PAGE = 5");
@@ -215,28 +222,16 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(app).toContain('webEvent("mirror_friend_round", { round: String(r.data.session?.stage ?? 0) })');
     expect(read("src/components/mirror/screens.tsx")).not.toMatch(/export function QuizScreen/);
   });
-  it("단어 별하늘(MAIN-03 11): 캔버스 별 · 리퀴드 글래스 낱말 · 싱크로율 숫자 — 서버 그림은 다 보이는 정지 상태, 움직임은 붙은 뒤 · 움직임 줄이기면 정지", () => {
-    const html = renderToStaticMarkup(<WordSky agree={72} label="민지와 나의 싱크로율" seed="t" groups={[{ key: "friend", words: [{ label: "다정한" }, { label: "엉뚱한" }, { label: "든든한", count: 2 }] }]} />);
-    const text = html.replace(/<[^>]+>/g, "");
-    expect(html).toContain("data-word-sky"); expect(html).toContain("<canvas"); expect(html).not.toContain("data-motion");
-    expect(html).toContain('data-agreement="72"'); expect(text).toContain("민지와 나의 싱크로율"); expect(text).toContain("72%");
-    for (const w of ["다정한", "엉뚱한", "든든한×2"]) expect(text).toContain(w);
-    const none = renderToStaticMarkup(<WordSky agree={null} label="싱크로율" seed="t" groups={[{ key: "hidden", title: "나만 고른 단어", words: [] }]} />);
-    expect(none).not.toContain("data-agreement"); expect(none).toContain("나만 고른 단어"); expect(none).toContain("없음");
-    const src = read("src/components/mirror/WordSky.tsx"), css = read("src/components/mirror/mirror.module.css");
-    expect(src).not.toMatch(/from "three"|@react-three/); expect(src).toContain('getContext("2d")');
-    expect(src).toMatch(/if \(!el \|\| reduced\(\)\) return;/); // 움직임 줄이기면 armed를 달지 않는다 → 처음부터 다 보임 · 별은 한 번만 그림
-    expect(src).toMatch(/const loop = \(\) => \{ if \(!still && seen && !document\.hidden && !raf\)/);
-    expect(css).toMatch(/backdrop-filter: blur\(12px\)/); expect(css).toMatch(/@keyframes skyRise \{ from \{ opacity: 0; transform: translateY\(44px\)/);
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^}]*\}\s*\.sky \.glass \{ animation: none; opacity: 1; \}/);
-    // 쓰는 곳: 친구 결과 · 마지막 화면(친구가 고른 단어) · 주인 기록의 낱말 칸(세 칸을 별하늘 하나에)
-    const app = read("src/components/mirror/friend/FriendApp.tsx"), rec = read("src/components/mirror/record/Record.tsx");
-    expect(app.match(/<ResultScene name="(result|final)" agree=\{agree\} words=\{mine\?\.words\}/g)).toHaveLength(2);
-    expect(app).toContain("<WordSky agree={agree} label={label} seed={seed}");
-    expect(rec).toContain('<WordSky agree={h.agreement} label="싱크로율"');
-    for (const k of ['{ key: "open", title: "같이 고른 단어", words: s.johari.open }', '{ key: "blind", title: "친구들만 고른 단어", words: s.johari.blind }', '{ key: "hidden", title: "나만 고른 단어", words: s.johari.hidden }']) expect(rec).toContain(k);
-    expect(rec).not.toMatch(/JCell|resultNum/); expect(app).not.toMatch(/resultNum|resultLab/);
-    // 결과 끝 작은 한 줄(margin-top:auto)과 여백을 나눠 글자 묶음이 화면 가운데에(위로 붙지 않게).
+  it("단어 3개(MAIN-04 1 — MAIN-03 별하늘을 d3514c41 모습 · 동작으로 되돌림): 친구 결과 · 마지막 = 싱크로율 글 + 큰 숫자, 기록 낱말 칸 = 칸 셋 · 별하늘 코드 없음", () => {
+    const app = read("src/components/mirror/friend/FriendApp.tsx"), rec = read("src/components/mirror/record/Record.tsx"), css = read("src/components/mirror/mirror.module.css");
+    expect(existsSync("src/components/mirror/WordSky.tsx")).toBe(false);
+    for (const [f, x] of [["FriendApp", app], ["Record", rec], ["mirror.module.css", css], ["record.module.css", read("src/components/mirror/record/record.module.css")]] as const) expect(x, f).not.toMatch(/WordSky|skyRise|\.glass|data-word-sky|backdrop-filter: blur\(12px\) saturate/);
+    expect(app.match(/<ResultScene name="(result|final)" agree=\{agree\} label=/g)).toHaveLength(2);
+    expect(app).toContain("<p className={s.resultLab}>{label}</p>");
+    expect(app).toContain("<p className={s.resultNum} data-agreement={agree}>{agree}<small>%</small></p>");
+    expect(css).toMatch(/\.resultNum \{ margin: 0; font-size: 64px;/);
+    for (const k of ['<JCell title="같이 고른 단어" list={s.johari.open} />', '<JCell title="친구들만 고른 단어" list={s.johari.blind} cap={JOHARI_CAP} />', '<JCell title="나만 고른 단어" list={s.johari.hidden} />']) expect(rec).toContain(k);
+    // 결과 끝 작은 한 줄(MAIN-03 4, margin-top:auto)과 여백을 나눠 글자 묶음이 d3514c41처럼 화면 가운데에.
     expect(css).toContain(".friendRoot .resultScene > .resultBlock { margin-top: auto; }");
   });
   it("친구 첫 화면(MAIN-03 10): 표지 크게 · 세로 가운데 · 「약 2분 · 익명」 · 동의 줄은 작게(11px clickwrap 그대로)", () => {

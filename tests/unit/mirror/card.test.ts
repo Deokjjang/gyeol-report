@@ -1,6 +1,6 @@
 // 공유 카드 글: 카드 글자 블록(REDESIGN-01 2장 — render.test에서 옮김) · 카카오 피드 · 친구 수는 숫자만 · 사진 카드 테이프 라벨(MAIN-02).
 import { describe, expect, it } from "vitest";
-import { cardText, friendsLine, kakaoFeed, tapeAttach, tapeLabel } from "../../../src/lib/mirror/card";
+import { cardText, friendsLine, kakaoFeed, TAPE_BALANCED, tapeAttach, tapeLabel } from "../../../src/lib/mirror/card";
 import { ANSWER_ME_LABEL } from "../../../src/lib/mirror/mainLinks";
 import { ATTACHMENT_LABEL, attachment, mapTypeLabel } from "../../../src/lib/mirror/measure";
 import { drawCard, tapeYOnCover, TAPE_Y_PHOTO } from "../../../src/components/mirror/share/drawCard";
@@ -45,6 +45,13 @@ describe("공유 카드 글(MAIN-02)", () => {
       if (full.endsWith(" 사이")) expect(full.replace(/ 사이$/, "").split(" · ")).toContain(one); else expect(one).toBe(full);
     }
     expect(tapeLabel("민지", tapeAttach(50, 75))).toBe("민지는 불안-회피형일까?");
+  });
+  it("MAIN-04 5: 두 축 다 균형(41~59)이면 「{이름:은는} 어떤 사람일까?」 — 「균형일까?」는 쓰지 않는다", () => {
+    expect(tapeAttach(50, 50)).toBe(TAPE_BALANCED);
+    expect(tapeLabel("민지", tapeAttach(50, 50))).toBe("민지는 어떤 사람일까?");
+    expect(tapeLabel("서준", tapeAttach(41, 59))).toBe("서준은 어떤 사람일까?");
+    for (let c = 0; c <= 100; c++) for (let d = 0; d <= 100; d++) expect(tapeLabel("민지", tapeAttach(c, d))).not.toContain("균형");
+    expect(tapeLabel("민지", tapeAttach(40, 45))).toBe("민지는 안정형일까?"); // 한 축만 균형이면 그대로 가까운 쪽 하나
   });
   it("MAIN-03 7: 표지 카드에도 테이프 라벨(메인 표지처럼 표지 60% 높이 · 오른쪽) — 「ANSWER ME!」 스티커는 사진 카드만", () => {
     const text = cardText({ handle: "minji", state: { selfName: "쉬는 날도 바쁜 대장", othersName: null, agreement: null, friends: 0 }, showCount: false, line: null });

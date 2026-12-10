@@ -392,8 +392,9 @@ type Sentence = { situation: string; a: string; b: string };
  * 5문항 몸통(주인 FacetPage · 친구 FriendPage 같은 꼴): 문항마다 상황 · 둘 다 괜찮은 행동 두 개 · 동그라미 4개(큰 · 작은 · 작은 · 큰 — 가운데 없음).
  * 두 행동의 좌우는 문항마다 섞는다. 처음 답하면 다음 빈 문항을 화면 가운데로(움직임 줄이기면 바로).
  */
-function FiveRows({ qs, seed, answers, busy, onPick, text }: {
+function FiveRows({ qs, seed, answers, busy, onPick, text, facetEach = false }: {
   qs: readonly Question[]; seed: string; answers: Readonly<Record<string, Level>>; busy: boolean; onPick: (q: Question, level: Level) => void; text?: (q: Question) => Sentence;
+  /** 문항마다 위에 「성향: 사교」(친구 화면 — MAIN-04 3, 주인 화면 머리 글과 같은 꼴 · 크기). */ facetEach?: boolean;
 }) {
   const rows = useRef<(HTMLDivElement | null)[]>([]);
   const [pressed, setPress] = useState<{ id: string; i: number; k: number } | null>(null), taps = useRef(0);
@@ -410,6 +411,7 @@ function FiveRows({ qs, seed, answers, busy, onPick, text }: {
     const [left, right] = optionOrder(seed, q.id), picked = answers[q.id], pick = picked === undefined ? null : pickOf(q, picked), t = text?.(q) ?? q.self;
     const dots: { side: "a" | "b"; strong: boolean }[] = [{ side: left, strong: true }, { side: left, strong: false }, { side: right, strong: false }, { side: right, strong: true }];
     return <div key={q.id} ref={el => { rows.current[at] = el; }} className={cx(s.fq, pick && s.fqDone)} data-question={q.id} data-answered={pick ? "1" : "0"}>
+      {facetEach ? <p className={cx(s.facetLab, s.fqFacet)} data-facet-label={q.facet}>성향: <b>{FACET_BY_ID.get(q.facet)!.name}</b></p> : null}
       <p className={s.fqTitle}>{t.situation}</p>
       <div className={s.ends}><p>{left === "a" ? t.a : t.b}</p><p>{right === "a" ? t.a : t.b}</p></div>
       <div className={cx(s.dots, s.fdots)} role="radiogroup" aria-label={t.situation}>
@@ -447,7 +449,8 @@ export function FacetPage({ facet, qs, seed, answers, done, total, cells, stamp,
 }
 /**
  * 친구 한 화면 5문항(MAIN-03 8 — 주인 화면과 같은 꼴): 위 줄 ‹ 앞 화면 · 진행 막대 · 「5 / 20」(이번 묶음에서 답한 개수), 그 아래 「민지에 대한 질문」.
- * 한 묶음 안에서는 앞 화면으로 돌아가 고칠 수 있고, 다 답한 화면은 「다음」으로 넘어간다. 성향 이름은 보이지 않는다(친구 문장만).
+ * 한 묶음 안에서는 앞 화면으로 돌아가 고칠 수 있고, 다 답한 화면은 「다음」으로 넘어간다.
+ * 친구 묶음은 성향이 섞여 있어 문항마다 작게 「성향: 사교」(MAIN-04 3 — 주인 화면 머리 글과 같은 말투 · 크기).
  */
 export function FriendPage({ qs, sentences, seed, answers, done, total, head, busy, canBack, canNext, onPick, onBack, onNext }: {
   qs: readonly Question[]; sentences: ReadonlyMap<string, Sentence>; seed: string; answers: Readonly<Record<string, Level>>; done: number; total: number; head: string;
@@ -462,7 +465,7 @@ export function FriendPage({ qs, sentences, seed, answers, done, total, head, bu
       </div>
       <p className={s.facetLab} data-quiz-head>{head}</p>
     </div>
-    <FiveRows qs={qs} seed={seed} answers={answers} busy={busy} onPick={onPick} text={q => sentences.get(q.id) ?? q.self} />
+    <FiveRows qs={qs} seed={seed} answers={answers} busy={busy} onPick={onPick} text={q => sentences.get(q.id) ?? q.self} facetEach />
     <div className={s.qfoot}>{canNext ? <button className={cx(s.qnext, s.press)} type="button" onClick={onNext} disabled={busy} data-quiz-next>다음</button> : null}</div>
   </div></section>;
 }
