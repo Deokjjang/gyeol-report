@@ -102,10 +102,11 @@ export const X_EVENT_OF: Readonly<Record<FreeAdEvent | "Purchase", XEventKey>> =
  *    주소 「X Corp., Attn: Privacy Policy Inquiry, 800 W Cesar Chavez St., Austin, TX 78701」, 문의 양식 https://help.x.com/forms/privacy.
  *    4절: 광고·비즈니스 파트너가 공유한 정보·광고 조회·상호작용 정보 최대 12개월, 쿠키 최대 13개월. 6.2절: 전 세계 여러 국가로 전송(국가 목록 없음).
  *  - X 한국 광고 약관(https://legal.x.com/ads-terms/korea.html, 영문 우선 — 영문 2026-08-14·국문 2025-04-25): 계약 상대 X Asia Pacific Internet Pte. Ltd.(싱가포르).
+ *    목적(쓰임 네 가지 — 전환 측정·보고, 맞춤 오디언스, 광고 타게팅·게재 최적화, X 제품 개발)은 2026-12-10 설계 창이 같은 약관 원문에서 확인했다(ads-01.2, 캡처 생략).
  *  두 문서가 맡는 회사를 다르게 적어 둘 다 적는다(받는 쪽을 넓게 알리는 쪽이 안전). 「확인 안 됨」(국내대리인·픽셀 데이터만의 기간·나라 목록)은 쓰지 않는다.
  * 이전 방법(브라우저가 격리 창의 X 픽셀로 X 서버에 HTTPS 직접 전송, 결리포트 서버는 X에 보내지 않음)은 이 코드의 실제 동작이다.
  */
-export const xTransferNotice = "이전받는 자: X Corp.(미국 — X 개인정보처리방침에서 한국 이용자 정보를 책임지는 회사), X Asia Pacific Internet Pte. Ltd.(싱가포르 — X 한국 광고 약관의 계약 상대) / 국가: 미국·싱가포르, 그리고 X가 데이터를 처리하는 그 밖의 국가 / 연락처: X Corp., Attn: Privacy Policy Inquiry, 800 W Cesar Chavez St., Austin, TX 78701 및 X 개인정보 문의 양식(https://help.x.com/forms/privacy). 위 표의 X로 보내는 항목은 이벤트가 생길 때마다 이용자의 브라우저가 X 픽셀(사이트 화면·주소·로그인 정보를 읽을 수 없는 격리된 창)로 X 서버에 HTTPS로 직접 보냅니다(결리포트 서버는 X에 보내지 않습니다). 목적: X 한국 광고 약관에 적힌 쓰임 — 전환 측정·보고, 맞춤 오디언스, 광고 최적화, X 서비스 개선. X 보유 기간: X 개인정보처리방침에 따름 — 광고주가 보낸 정보·광고 상호작용 최대 12개월, 쿠키 최대 13개월. 결리포트는 X로 보내는 정보를 따로 저장하지 않고, 광고 클릭 식별자(twclid)는 이용자 브라우저의 쿠키에 7일 둡니다. 사이트의 「광고 설정」에서 언제든 거부할 수 있으며(거부하면 Meta·X 모두 보내지 않고 광고 클릭 식별자도 바로 지웁니다) 서비스 이용상 불이익은 없습니다. 이미 X로 이전된 정보의 처리·삭제 요청과 X의 맞춤형 광고 설정은 X 개인정보처리방침의 창구에서도 할 수 있습니다.";
+export const xTransferNotice = "이전받는 자: X Corp.(미국 — X 개인정보처리방침에서 한국 이용자 정보를 책임지는 회사), X Asia Pacific Internet Pte. Ltd.(싱가포르 — X 한국 광고 약관의 계약 상대) / 국가: 미국·싱가포르, 그리고 X가 데이터를 처리하는 그 밖의 국가 / 연락처: X Corp., Attn: Privacy Policy Inquiry, 800 W Cesar Chavez St., Austin, TX 78701 및 X 개인정보 문의 양식(https://help.x.com/forms/privacy). 위 표의 X로 보내는 항목은 이벤트가 생길 때마다 이용자의 브라우저가 X 픽셀(사이트 화면·주소·로그인 정보를 읽을 수 없는 격리된 창)로 X 서버에 HTTPS로 직접 보냅니다(결리포트 서버는 X에 보내지 않습니다). 목적: X 한국 광고 약관에 적힌 쓰임 — 전환 측정·보고, 맞춤 오디언스, 광고 타게팅·게재 최적화, X 제품 개발. X 보유 기간: X 개인정보처리방침에 따름 — 광고주가 보낸 정보·광고 상호작용 최대 12개월, 쿠키 최대 13개월. 결리포트는 X로 보내는 정보를 따로 저장하지 않고, 광고 클릭 식별자(twclid)는 이용자 브라우저의 쿠키에 7일 둡니다. 사이트의 「광고 설정」에서 언제든 거부할 수 있으며(거부하면 Meta·X 모두 보내지 않고 광고 클릭 식별자도 바로 지웁니다) 서비스 이용상 불이익은 없습니다. 이미 X로 이전된 정보의 처리·삭제 요청과 X의 맞춤형 광고 설정은 X 개인정보처리방침의 창구에서도 할 수 있습니다.";
 /** X 받는 자(표 칸). */
 export const X_RECIPIENTS_KO = "X Corp.(미국)·X Asia Pacific Internet Pte. Ltd.(싱가포르)";
 /** AD_CHANGE_FROM부터의 기본 안내(광고 설정 창·처리방침 13번 「…부터」 판). 그 전에는 metaTrackingNotice 그대로. */

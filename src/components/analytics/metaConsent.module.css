@@ -1,18 +1,21 @@
 /* First-visit card: in the page flow above all content (body is a flex column), never over a button, field or page navigation. Fixed-height screens subtract --meta-card-h. */
-.root { order: -1; color: #251e1b; font: 13px/1.65 sans-serif; }
+/* ads-01.2: 어두운 색(배경 #0B0B0D · 선 rgba(255,255,255,.12) · 글자 #F2F2F2, 버튼은 알약 외곽선 — 확인만 채움). 크기·위치·동작·문구는 그대로. */
+.root { order: -1; color: #F2F2F2; font: 13px/1.65 sans-serif; }
 /* Settings panel (opened from the footer link or "자세히 보고 선택") is a user-invoked dialog. */
-.panel { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); right: 12px; z-index: 90; width: min(420px, calc(100vw - 24px)); box-sizing: border-box; padding: 20px; background: #fffdf9; border: 1px solid #d4c9bd; border-radius: 12px; box-shadow: 0 4px 24px #0002; max-height: min(70vh, calc(100dvh - 90px)); overflow: auto; }
+.panel { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); right: 12px; z-index: 90; width: min(420px, calc(100vw - 24px)); box-sizing: border-box; padding: 20px; background: #0B0B0D; color-scheme: dark; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,.5); max-height: min(70vh, calc(100dvh - 90px)); overflow: auto; }
 .panel p { margin: 10px 0; } .panel a { text-decoration: underline; }
 .panel label { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0; } .panel input { min-width: 18px; min-height: 18px; margin-top: 3px; }
 .actions { display: flex; gap: 10px; margin-top: 12px; }
-.actions button, .card button { border: 1px solid #b5a99b; background: #fffdf9; color: #49382e; border-radius: 7px; padding: 8px 14px; cursor: pointer; }
+.actions button, .card button { border: 1px solid rgba(255,255,255,.12); background: transparent; color: #F2F2F2; border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+.actions button:focus-visible, .card button:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 2px; }
+.card button.confirm { background: #F2F2F2; border-color: #F2F2F2; color: #0B0B0D; }
 .actions button:disabled { opacity: .55; cursor: wait; }
-.card { box-sizing: border-box; padding: 10px max(16px, env(safe-area-inset-left, 0px)) 10px max(16px, env(safe-area-inset-right, 0px)); background: #fffdf9; border-bottom: 1px solid #d4c9bd; font-size: 12px; line-height: 1.6; }
+.card { box-sizing: border-box; padding: 10px max(16px, env(safe-area-inset-left, 0px)) 10px max(16px, env(safe-area-inset-right, 0px)); background: #0B0B0D; color-scheme: dark; border-bottom: 1px solid rgba(255,255,255,.12); font-size: 12px; line-height: 1.6; }
 .card p { margin: 4px 0 8px; }
 .card div { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (min-width: 768px) { .card { display: flex; align-items: center; justify-content: center; gap: 24px; padding-block: 8px; } .card p { margin: 0; max-width: 640px; } }
 .card button { min-height: 36px; padding: 6px 12px; font-size: 12px; }
 /* 시행일 전 변경 안내(광고 설정 창 안) — 바뀌는 점·항목·목적·거부 방법·시행일. */
-.change { margin: 10px 0; padding: 10px 12px; border: 1px solid #d4c9bd; border-radius: 8px; background: #faf5ee; }
+.change { margin: 10px 0; padding: 10px 12px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; background: transparent; }
 .change dl { margin: 6px 0 0; } .change dl div { margin: 6px 0; } .change dt { font-weight: 600; } .change dd { margin: 0; }
 .card button.later { min-width: 36px; padding-inline: 10px; }

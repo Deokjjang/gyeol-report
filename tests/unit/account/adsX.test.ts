@@ -263,10 +263,10 @@ describe("공지 · 처리방침 · 화면", () => {
       "이전받는 자: X Corp.(미국 — X 개인정보처리방침에서 한국 이용자 정보를 책임지는 회사), X Asia Pacific Internet Pte. Ltd.(싱가포르 — X 한국 광고 약관의 계약 상대)",
       "국가: 미국·싱가포르, 그리고 X가 데이터를 처리하는 그 밖의 국가",
       "연락처: X Corp., Attn: Privacy Policy Inquiry, 800 W Cesar Chavez St., Austin, TX 78701 및 X 개인정보 문의 양식(https://help.x.com/forms/privacy)",
-      "목적: X 한국 광고 약관에 적힌 쓰임 — 전환 측정·보고, 맞춤 오디언스, 광고 최적화, X 서비스 개선",
+      "목적: X 한국 광고 약관에 적힌 쓰임 — 전환 측정·보고, 맞춤 오디언스, 광고 타게팅·게재 최적화, X 제품 개발",
       "X 보유 기간: X 개인정보처리방침에 따름 — 광고주가 보낸 정보·광고 상호작용 최대 12개월, 쿠키 최대 13개월",
       "HTTPS로 직접", "「광고 설정」에서 언제든 거부"]) expect(xTransferNotice).toContain(part);
-    for (const gone of ["865 FM 1209", "Bastrop", "국내대리인", "국내 대리인", "아일랜드"]) expect(xTransferNotice).not.toContain(gone);
+    for (const gone of ["865 FM 1209", "Bastrop", "국내대리인", "국내 대리인", "아일랜드", "X 서비스 개선"]) expect(xTransferNotice).not.toContain(gone);
     expect(adTrackingNotice).toContain("심리·성향 테스트의 답·결과·애착 이름은 보내지 않습니다");
     expect(adChangeRows.map(([k]) => k)).toEqual(["시행일", "적용 대상", "바뀌는 점", "더하는 항목", "보내지 않는 정보", "받는 자", "거부 방법"]);
     expect(adChangeRows[0][1]).toBe("2027년 1월 12일(화) 0시(한국 시간)부터. 2026년 12월 12일부터 미리 알립니다.");
