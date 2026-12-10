@@ -10,10 +10,10 @@ const DIR = "src/data/paid/v2";
 const jsonFiles = readdirSync(DIR).filter(f => f.endsWith(".json")).sort();
 
 describe("불러오기 — 서버 전용", () => {
-  it("materials.ts는 import \"server-only\"로 시작하고, 폴더의 json 14개를 모두 싣는다(MAT-3.1 r1-rest-face 더함)", () => {
+  it("materials.ts는 import \"server-only\"로 시작하고, 폴더의 json 16개를 모두 싣는다(MAT-3.1 r1-rest-face · MAT-3.2 p1-period · p1s-money 더함)", () => {
     expect(readFileSync("src/lib/paid/v2/materials.ts", "utf8").startsWith('import "server-only";')).toBe(true);
     expect([...Object.keys(MATERIAL_FILES), ...Object.keys(TAROT_FILES)].map(n => `${n}.json`).sort()).toEqual(jsonFiles);
-    expect(jsonFiles).toHaveLength(14);
+    expect(jsonFiles).toHaveLength(16);
   });
   it("재료 json을 import하는 곳은 materials.ts 하나 · 재료 불러오기를 import하는 클라이언트 부품 0", () => {
     const walk = (d: string): string[] => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : /\.(ts|tsx)$/.test(n) ? [p] : []; });
@@ -27,9 +27,17 @@ describe("불러오기 — 서버 전용", () => {
 describe("행별 목표 수(MATERIALS-02 §1.1 신년운 열 — 장면 수 · 쓰는 법은 짝)", () => {
   const m = materials(), count = (row: keyof typeof m.byRow, f: (u: (typeof m.units)[number]) => boolean = () => true) => m.byRow[row].filter(f).length;
   const scene = (u: (typeof m.units)[number]) => u.kind === "장면";
-  it("P1 장면 180 = 십성 10 × (일 · 돈 · 공부 · 연애 · 관계 · 혼자 1 + 결혼 6 + 컨디션 6)", () => {
-    expect(count("P1", scene)).toBe(180);
-    for (const t of V2_TEN_GODS) { expect(count("P1", u => scene(u) && u.key === t && u.domain === "marriage")).toBe(6); expect(count("P1", u => scene(u) && u.key === t && u.domain === "condition")).toBe(6); for (const d of ["work", "money", "study", "love", "relationships", "alone"]) expect(count("P1", u => scene(u) && u.key === t && u.domain === d)).toBe(1); }
+  it("P1 장면 202 = 십성 10 × (일 · 돈 · 공부 · 연애 · 관계 · 혼자 1 + 결혼 6 + 컨디션 6 + 해 · 달 2) + 식상생재 돈 2(MAT-3.2 SELECT-03 §3)", () => {
+    expect(count("P1", scene)).toBe(202);
+    const money2 = new Set(["食神", "傷官"]);
+    for (const t of V2_TEN_GODS) {
+      expect(count("P1", u => scene(u) && u.key === t && u.domain === "marriage")).toBe(6); expect(count("P1", u => scene(u) && u.key === t && u.domain === "condition")).toBe(6);
+      for (const d of ["work", "money", "study", "love", "relationships", "alone"]) expect(count("P1", u => scene(u) && u.key === t && u.domain === d)).toBe(d === "money" && money2.has(t) ? 2 : 1);
+      // 해 · 달 장면(MAT-3.2): 영역 없는 common · 조건 없음 · 쓰는 법 짝 없음 — 옛 장면(knowledge-v5) 자리를 v2로.
+      const per = m.byRow.P1.filter(u => u.key === t && u.domain === "common");
+      expect(per.map(u => u.id).sort()).toEqual([`p1.${t}.period.1`, `p1.${t}.period.2`]);
+      expect(per.every(u => u.kind === "장면" && Object.values(u.requires).every(v => v === "any"))).toBe(true);
+    }
   });
   it("쓰는 법(MAT-2a.1 장면 나누기): P행에서 장면 하나에 많아야 하나, id = 장면 id + .use · 같은 칸", () => {
     for (const row of ["P1", "P2", "P3", "P4", "P1s"] as const) {
@@ -57,9 +65,13 @@ describe("행별 목표 수(MATERIALS-02 §1.1 신년운 열 — 장면 수 · �
     expect(count("P4", u => u.kind !== "쓰는 법")).toBe(60);
     for (const k of V2_STAGES) { expect(unitsOf("P4", k, { kind: "뜻" })).toHaveLength(1); expect(unitsOf("P4", k, { domain: "condition", kind: "장면" })).toHaveLength(2); expect(unitsOf("P4", k, { domain: "work", kind: "장면" })).toHaveLength(2); }
   });
-  it("P1s 90 = 묶음 5 × 상황 9 × 장면 2", () => {
-    expect(count("P1s", scene)).toBe(90);
-    for (const g of V2_GROUPS) for (const s of SITUATIONS) expect(unitsOf("P1s", `${g}@${s}`, { kind: "장면" })).toHaveLength(2);
+  it("P1s 120 = 묶음 5 × 상황 9 × 장면 2 + 묶음 5 × 일 상태 6 × 돈 장면 1(MAT-3.2 SELECT-03 §3)", () => {
+    expect(count("P1s", scene)).toBe(120);
+    for (const g of V2_GROUPS) for (const s of SITUATIONS) {
+      const us = unitsOf("P1s", `${g}@${s}`, { kind: "장면" });
+      expect(us.filter(u => u.domain !== "money")).toHaveLength(2);
+      expect(us.filter(u => u.domain === "money")).toHaveLength(s.startsWith("status:") ? 1 : 0);
+    }
   });
   it("M6 200 = 면 20 × 극 2 × 묶음 5 × 쓰는 법 1 · 기간 「세운」(MATERIALS-03 §2)", () => {
     expect(count("M6")).toBe(200);

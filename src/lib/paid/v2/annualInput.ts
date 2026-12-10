@@ -4,14 +4,17 @@ import "server-only";
  *  - 상황 필수: 일 상태 · 연애 상태(reportInputTypes 지금 값 그대로). 빈 값 · 모르는 값이면 오류 — 신년운 브리프를 만들지 않는다.
  *  - 나의 한 줄: 종류(고민 · 소망) · 한 줄(5~60자) · 영역(6 중 하나). 영역은 낱말 표(결정론)로 미리 고르고, 고객이 고친 값이 있으면 그 값.
  *    낱말이 하나도 안 걸리면 고객이 고른다(영역 값이 없으면 오류).
- *  - 거르기: 전화 · 주소 · 주민번호 꼴은 「(가림)」으로 가린다. 욕설 · 성적 표현은 받지 않는다(오류 — 다시 쓰게).
- *    위기 낱말은 crisis(7장에 운세 답 대신 고정 안내 글 — 안내 번호는 R-3에서 공식 출처로 확인). 의료 · 법률 · 투자 결정이면 decision(답은 흐름 · 시기만).
+ *  - 거르기: 전화 · 주소 · 주민번호 꼴은 「(가림)」으로 가린다. 욕설 · 성적 표현은 받지 않는다(오류 code "rejected" — 다시 쓰게).
+ *    위기 한 줄(SELECT-03 §1)은 막는 오류(code "crisis" · guide = CRISIS_GUIDE): 주문서가 그 자리에서 안내를 보이고 그 한 줄로는 다음으로 가지 않는다.
+ *    위기 한 줄은 결제 · 책 · 저장에 들어가지 않는다(검증된 입력이 없다). 낱말 표는 lineWords.ts, 뜻으로 한 번 더 보는 거르개는 lineScreen.ts.
+ *    의료 · 법률 · 투자 결정이면 decision(답은 흐름 · 시기만).
  *  - 보관: 한 줄은 책 안에만 쓴다. 이 모듈은 한 줄을 로그 · 분석 이벤트 · 진단으로 내보내지 않는다(오류 글에도 한 줄을 넣지 않는다).
  */
 import { JOB_STATUSES, RELATIONSHIP_STATUSES } from "../../report-generation/reportInputTypes";
 import { AREAS, type AreaId } from "./fortune";
 import { situationFromInput, type BriefJob, type BriefLove } from "./annualBrief";
-import type { Decision } from "./lineText";
+import { CRISIS_GUIDE, REJECT_WHY, type Decision } from "./lineText";
+import { isCrisisLine, isRejectedLine } from "./lineWords";
 
 export const ANNUAL_INPUT_VERSION = "annual-input-1" as const;
 export const LINE_KINDS = ["고민", "소망"] as const;
@@ -29,6 +32,7 @@ export type AnnualLine = {
   /** 낱말 표가 고른 값(없으면 null — 고객이 고름). */
   readonly suggested: AreaId | null;
   readonly masked: readonly Masked[];
+  /** 위기 한 줄은 검증에서 막혀 여기 오지 않는다(늘 false). 책 안 안전망(lineWords crisisOf)이 읽는 자리로 남긴다. */
   readonly crisis: boolean;
   readonly decision: Decision | null;
 };
@@ -38,7 +42,11 @@ export type AnnualOrderInput = {
   readonly line: AnnualLine;
 };
 export type AnnualInputField = "jobStatus" | "relationshipStatus" | "line.kind" | "line.text" | "line.area";
-export type AnnualInputError = { readonly field: AnnualInputField; readonly why: string };
+/** code: crisis = 위기 한 줄(주문서가 guide를 그대로 보인다) · rejected = 욕설 · 성적 · 혐오 · 폭력(다시 쓰게). 오류 글에는 고객의 한 줄을 넣지 않는다. */
+export type AnnualInputErrorCode = "crisis" | "rejected";
+export type AnnualInputError = { readonly field: AnnualInputField; readonly why: string; readonly code?: AnnualInputErrorCode; readonly guide?: readonly string[] };
+export const CRISIS_ERROR: AnnualInputError = { field: "line.text", code: "crisis", why: CRISIS_GUIDE[0], guide: CRISIS_GUIDE };
+export const REJECT_ERROR: AnnualInputError = { field: "line.text", code: "rejected", why: REJECT_WHY };
 export type AnnualInputResult = { readonly ok: true; readonly input: AnnualOrderInput } | { readonly ok: false; readonly errors: readonly AnnualInputError[] };
 
 // ---------- 영역 낱말 표(결정론) ----------
@@ -76,22 +84,13 @@ const MASKS: readonly { readonly kind: Masked; readonly re: RegExp }[] = [
   { kind: "주소", re: /[가-힣]{1,10}(?:동|읍|면|리)\s?\d{1,5}(?:-\d{1,5})?번지/g },
 ];
 export const MASK_TEXT = "(가림)";
-/** 욕설 · 성적 표현. 글자 사이 빈칸으로 피해 가는 꼴(「존 나」)도 걸고, 다른 낱말의 일부(「시발점 · 전성기 · 자위대 · 아저씨 발 · 기존 나의」)는 걸지 않는다(낱말 첫머리만). */
-const REJECT: readonly RegExp[] = [
-  /(?<![가-힣])씨\s*발|(?<![가-힣])씨\s*바|(?<![가-힣])시\s*발(?!점)|ㅅㅂ|ㅆㅂ|(?<![가-힣])병신|ㅂㅅ|개\s*새\s*끼|개색기|좆|(?<![가-힣])존\s*나|(?<![가-힣])지랄|미친\s*(?:놈|년)|썅|엿\s*먹/,
-  /섹\s*스|야동|(?<![가-힣])자위(?!대)|성관계|(?<![가-힣])성기(?!능)|떡\s*치/,
-];
-/** 위기 낱말. 두 글자 낱말(자해 · 자살)은 낱말 첫머리만(「혼자 살아」는 걸지 않음), 긴 말은 글자 사이 빈칸을 허용한다(「살 기 싫 어」). 걸리면 운세 답 대신 고정 안내 글. */
-const flex = (w: string) => [...w].join("\\s*");
-const CRISIS: RegExp = new RegExp(`(?<![가-힣])(?:자해|자살)|${["죽고싶", "죽어버리고싶", "사라지고싶", "없어지고싶", "살기싫", "살고싶지않", "그만살고싶", "목숨을끊", "삶을끝내", "생을마감", "극단적선택", "극단적인선택", "죽음을생각", "죽을생각", "뛰어내리고싶", "손목을긋"].map(flex).join("|")}`);
 /** 의료 · 법률 · 투자 결정(먼저 나온 자리). 답은 흐름 · 시기만 — 지시하지 않는다(MATERIALS-03 §1 4층). */
 const DECISIONS: readonly { readonly kind: Decision; readonly re: RegExp }[] = [
   { kind: "의료", re: /수술|시술|입원|치료|진단|약을\s?(?:끊|먹|바꾸|줄이)|병원을\s?(?:옮|바꾸)/ },
   { kind: "법률", re: /소송|고소|고발|변호사|법원|재판|위자료|합의금/ },
   { kind: "투자", re: /주식|코인|비트코인|가상화폐|투자|펀드|매수|매도|대출을\s?받|청약/ },
 ];
-export function isCrisisLine(text: string): boolean { return CRISIS.test(text); }
-export function isRejectedLine(text: string): boolean { return REJECT.some(re => re.test(text)); }
+export { isCrisisLine, isRejectedLine } from "./lineWords";
 export function decisionOf(text: string): Decision | null {
   const hit = DECISIONS.map(d => ({ d: d.kind, at: text.search(d.re) })).filter(x => x.at >= 0).sort((x, y) => x.at - y.at)[0];
   return hit?.d ?? null;
@@ -103,9 +102,11 @@ export function maskLine(text: string): { readonly text: string; readonly masked
 }
 
 /** 위기 한 줄의 고정 안내 글 · 결정 한 줄의 고정 꼬리 — 화면 값도 읽게 lineText.ts에 둔다(여기서는 다시 내보낸다). */
-export { CRISIS_GUIDE, DECISION_NOTE } from "./lineText";
+export { CRISIS_GUIDE, DECISION_NOTE, REJECT_WHY } from "./lineText";
 
 // ---------- 검증 ----------
+/** 한 줄 글자 다듬기(제어 문자 → 빈칸 · 빈칸 하나로 · 앞뒤 빈칸 없앰). 문자열이 아니면 빈 글. */
+export const normalizeLine = (v: unknown): string => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim() : "");
 const isOneOf = <T extends string>(xs: readonly T[], v: unknown): v is T => typeof v === "string" && (xs as readonly string[]).includes(v);
 /** 시안 입력 파일 · 주문서 값 → 검증된 신년운 입력. 오류 글에는 고객의 한 줄을 넣지 않는다. */
 export function parseAnnualInput(raw: unknown): AnnualInputResult {
@@ -118,10 +119,12 @@ export function parseAnnualInput(raw: unknown): AnnualInputResult {
   if (!sit.love) errors.push({ field: "relationshipStatus", why: "연애 상태는 필수예요(상황 모름으로는 신년운을 만들지 않아요)." });
   const line = r.line ?? {};
   if (!isOneOf(LINE_KINDS, line.kind)) errors.push({ field: "line.kind", why: "「고민」 · 「소망」 중 하나를 골라 주세요." });
-  const text = typeof line.text === "string" ? line.text.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim() : "";
+  const text = normalizeLine(line.text);
   const len = [...text].length;
   if (len < LINE_MIN || len > LINE_MAX) errors.push({ field: "line.text", why: `한 줄은 ${LINE_MIN}~${LINE_MAX}자로 써 주세요(지금 ${len}자).` });
-  else if (isRejectedLine(text)) errors.push({ field: "line.text", why: "욕설 · 성적 표현은 받지 않아요. 다시 써 주세요." });
+  // 위기가 먼저(욕설이 섞여 있어도 안내를 보인다).
+  else if (isCrisisLine(text)) errors.push(CRISIS_ERROR);
+  else if (isRejectedLine(text)) errors.push(REJECT_ERROR);
   const picked = line.area === undefined || line.area === null || line.area === "" ? null : line.area;
   if (picked !== null && !AREAS.some(a => a.id === picked)) errors.push({ field: "line.area", why: "영역 값이 여섯 영역 중 하나가 아니에요." });
   const masked = maskLine(text), suggested = areaOfLine(masked.text);
@@ -132,7 +135,36 @@ export function parseAnnualInput(raw: unknown): AnnualInputResult {
     ok: true,
     input: {
       jobStatus: job, relationshipStatus: rel, situation: { job: sit.job!, love: sit.love! },
-      line: { kind: line.kind as LineKind, text: masked.text, area: area!, areaFrom: picked ? "고객" : "낱말 표", suggested, masked: masked.masked, crisis: isCrisisLine(text), decision: decisionOf(text) },
+      line: { kind: line.kind as LineKind, text: masked.text, area: area!, areaFrom: picked ? "고객" : "낱말 표", suggested, masked: masked.masked, crisis: false, decision: decisionOf(text) },
     },
   };
+}
+
+// ---------- 보관(SELECT-03 §2) ----------
+/**
+ * 주문에 저장하는 꼴: inputSnapshot.paidV1.annual(R-3 주문서가 채운다) → report_input_snapshots.payload_json.
+ *  - 책과 같이 보관: 책이 발행되면 그 입력의 만료가 없어지고(서비스 종료 또는 탈퇴까지), 탈퇴하면 ops_account('withdraw')가 report_input_snapshots를 지우고 책 원고를 비운다.
+ *  - 관리 화면: 주문 상세 RPC는 payload_json의 reportInputPayload만 돌려준다(paidV1은 안 돌려준다) — 한 줄 글자 0. 「한 줄 있음」 표시는 RPC가 유무만 돌려줘야 해서 R-3(SQL).
+ *  - 가림 처리 뒤 글자만(가린 꼴 이름은 남긴다). 위기 여부 · 거르개 응답 · 낱말 표가 고른 영역 값은 저장하지 않는다(다시 계산한다).
+ */
+export type AnnualStoredInput = {
+  readonly v: typeof ANNUAL_INPUT_VERSION;
+  readonly jobStatus: string; readonly relationshipStatus: string;
+  /** masked = 가린 꼴 이름만(전화 · 주소 · 주민번호 — 가린 글자는 없다). */
+  readonly line: { readonly kind: LineKind; readonly text: string; readonly area: AreaId; readonly areaFrom: AnnualLine["areaFrom"]; readonly masked: readonly Masked[] };
+};
+export function annualStoredOf(input: AnnualOrderInput): AnnualStoredInput {
+  const L = input.line;
+  return { v: ANNUAL_INPUT_VERSION, jobStatus: input.jobStatus, relationshipStatus: input.relationshipStatus, line: { kind: L.kind, text: L.text, area: L.area, areaFrom: L.areaFrom, masked: L.masked } };
+}
+/** 저장 값 → 검증된 입력(같은 검증을 다시 지난다 — 가림은 다시 해도 같다). 고객이 고른 영역이 아니면 낱말 표가 다시 고른다. */
+export function annualInputOfStored(stored: AnnualStoredInput): AnnualInputResult {
+  const L = stored.line;
+  const r = parseAnnualInput({ jobStatus: stored.jobStatus, relationshipStatus: stored.relationshipStatus, line: { kind: L.kind, text: L.text, area: L.areaFrom === "고객" ? L.area : undefined } });
+  return r.ok ? { ok: true, input: { ...r.input, line: { ...r.input.line, masked: L.masked } } } : r;
+}
+/** 관리 화면 표시(SELECT-03 §2): 「한 줄 있음」만 — 글자 · 길이 · 영역도 내지 않는다. */
+export function annualLineAdminLabel(paidV1: unknown): "한 줄 있음" | null {
+  const a = (paidV1 as { annual?: { line?: { text?: unknown } } } | null)?.annual?.line?.text;
+  return typeof a === "string" && a.length > 0 ? "한 줄 있음" : null;
 }

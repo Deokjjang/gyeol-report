@@ -1,7 +1,7 @@
 {
   "version": "paid-v2-materials-1",
   "row": "P1",
-  "note": "P1 기간 십성 × 영역 장면 보강 1/2(比肩 劫財 食神 傷官 偏財): 십성마다 영역 6칸에 1개씩(상황 변형 2~3) + 결혼 6(기혼 2 · 연애 중 2 · 솔로 2) + 컨디션 6. 기존 periodScenes · annual-domain 장면과 겹치지 않는 장면. MAT-2a.1(MATERIALS-03 §1 · §2): 장면은 3층 모습만(1~2문장, 조언 없음 · 해 · 달 한쪽 말 없음 · 앞 가리키는 말로 시작 안 함), 두 문장 장면의 둘째 문장이 뜻과 이어진 조언이면 「쓰는 법」 단위(id = 장면 id + .use, 칸 같음)로 옮기고, 뜻과 무관한 일반 조언은 뺐다. 장면 수는 그대로. 연애 중 조건의 결혼 준비 장면은 「~라면」 조건문으로.",
+  "note": "P1 기간 십성 × 영역 장면 보강 1/2(比肩 劫財 食神 傷官 偏財): 십성마다 영역 6칸에 1개씩(상황 변형 2~3) + 결혼 6(기혼 2 · 연애 중 2 · 솔로 2) + 컨디션 6. 기존 periodScenes · annual-domain 장면과 겹치지 않는 장면. MAT-2a.1(MATERIALS-03 §1 · §2): 장면은 3층 모습만(1~2문장, 조언 없음 · 해 · 달 한쪽 말 없음 · 앞 가리키는 말로 시작 안 함), 두 문장 장면의 둘째 문장이 뜻과 이어진 조언이면 「쓰는 법」 단위(id = 장면 id + .use, 칸 같음)로 옮기고, 뜻과 무관한 일반 조언은 뺐다. 장면 수는 그대로. 연애 중 조건의 결혼 준비 장면은 「~라면」 조건문으로. MAT-3.2(SELECT-03 §3): 식상생재(만든 것 → 돈) 돈 장면 · 쓰는 법을 식신 · 상관에 하나씩 더하고, 상관 돈 장면 1의 쓰는 법 짝을 더했다.",
   "units": [
     {
       "id": "p1.比肩.work.1",
@@ -1239,6 +1239,44 @@
       "confidence": "통용"
     },
     {
+      "id": "p1.食神.money.2",
+      "lens": "명리·기간",
+      "key": "食神",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "취미로 만든 것을 찾는 사람이 하나둘 생기면서, 즐겨 하던 손재주가 작은 돈으로 돌아오는 재미를 느껴요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.食神.money.2.use",
+      "lens": "명리·기간",
+      "key": "食神",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "만든 것에 값을 붙여 보고 싶다면 재료비와 들인 시간을 먼저 적어, 남는 몫이 보이는 값부터 정해 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
       "id": "p1.食神.study.1",
       "lens": "명리·기간",
       "key": "食神",
@@ -1669,6 +1707,63 @@
       },
       "kind": "장면",
       "text": "구독료나 통신비처럼 그냥 내던 고정 지출을 다시 뜯어보고 요금제를 바꾸는 일이 은근히 재미있어요. 새는 돈을 찾아 고치는 감각이 살림 요령으로 자리 잡아요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.傷官.money.1.use",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "고정 지출은 한 번에 다 바꾸려 하지 말고, 쓰지 않는 구독 하나부터 해지해 보세요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.傷官.money.2",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "익숙한 방식을 다르게 바꿔 본 아이디어가 뜻밖에 돈이 되는 제안으로 돌아오는 일이 생겨요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.傷官.money.2.use",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "쓰는 법",
+      "text": "돈이 될 것 같은 아이디어는 누가 왜 값을 낼지 한 줄로 적어 보고, 그 사람 한 명에게 먼저 말해 보세요.",
       "source": [
         "foundation:ten_god:shang_guan",
         "현대 해석"

@@ -16,6 +16,7 @@ import { layer4Hits } from "./materialsCheck";
 import type { AnnualOrderInput } from "./annualInput";
 import type { Fortune } from "./fortune";
 import type { TarotDraw } from "./tarot";
+import { crisisOf } from "./lineWords";
 
 type T = { readonly path: string; readonly text: string };
 
@@ -57,8 +58,9 @@ export function checkAnnualBook(x: AnnualCheckInput): { readonly problems: reado
   const texts = annualTexts(x.slots), line = x.input.line, out: AnnualCheckProblem[] = [];
   const add = (group: AnnualCheckGroup, path: string, why: string, sentence?: string) => out.push({ group, path, why, ...(sentence ? { sentence } : {}) });
   for (const p of [...checkAnnualLengths(x.slots), ...checkAnnualDraftWords(x.slots), ...checkProphecyExceptTarot(texts, x.callName), ...checkMonthRepeat(x.slots.months.cards)]) add("칸 검사", p.field, p.why);
-  if (line.crisis && x.slots.line) add("칸 검사", "line", "위기 한 줄인데 7장 칸에 운세 답이 있다(고정 안내 글만)");
-  if (!line.crisis && !x.slots.line) add("칸 검사", "line", "7장 칸이 비어 있다");
+  const crisis = crisisOf(line);
+  if (crisis && x.slots.line) add("칸 검사", "line", "위기 한 줄인데 7장 칸에 운세 답이 있다(고정 안내 글만)");
+  if (!crisis && !x.slots.line) add("칸 검사", "line", "7장 칸이 비어 있다");
   for (const p of checkClaims(texts, { fortune: x.fortune, tarot: x.tarot, lineArea: line.area })) add("사실 대조", p.path, `${p.rule} · ${p.why}`, p.sentence);
   for (const t of texts.filter(t => !FIXED_TEXT.test(t.path))) {
     for (const h of layer4Hits(t.text, { relationship: x.input.situation.love })) add("4층", t.path, `${h.rule} · ${h.why}`);

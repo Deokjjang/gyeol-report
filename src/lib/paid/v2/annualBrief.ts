@@ -25,10 +25,11 @@ import { hash32 } from "../../mirror/hash";
 import type { TenGod } from "../../saju/types";
 import type { TarotField, V2Kind, V2Requires, V2Unit } from "../../../data/paid/v2/schema";
 import type { AnnualLine, Decision, Masked } from "./annualInput";
+import { crisisOf } from "./lineWords";
 import tgpFile from "../../../data/knowledge-v5/timeline/ten-god-period.json";
 import { SAJU_FOUNDATION_KNOWLEDGE } from "../../report-knowledge/sajuFoundationKnowledge";
 
-export const ANNUAL_BRIEF_VERSION = "annual-brief-2" as const;
+export const ANNUAL_BRIEF_VERSION = "annual-brief-3" as const;
 
 // ---------- 입력 ----------
 export type BriefJob = "employee" | "job_seeker" | "student" | "business" | "freelancer" | "other";
@@ -284,19 +285,19 @@ const byPts = (ss: readonly Signal[]) => ss.map((s, i) => ({ s, i })).sort((a, b
 /** 신호가 닿은 영역의 domain(영역 점수 순). */
 const prefOf = (sit: BriefSituation, s: Signal): string[] =>
   [...new Set(Object.entries(s.areas).filter(([, v]) => (v ?? 0) > 0).sort((x, y) => (y[1] ?? 0) - (x[1] ?? 0)).flatMap(([a]) => areaDomains(a as AreaId, sit)))];
-/** 큰 흐름 · 달 카드 후보(SELECT-02 §5-2): 그 신호가 닿은 영역의 domain에서(영역 없는 옛 장면은 v2 뒤 — 그 신호의 해 · 달 장면이라 뜻을 보여 준다). 닿은 영역이 없는 신호(쉬어 갈 12운성 등)는 거르지 않는다.
+/** 큰 흐름 · 달 카드 후보(SELECT-02 §5-2): 그 신호가 닿은 영역의 domain에서(영역 없는 해 · 달 장면 — v2 P1 common 장면 먼저, 옛 장면은 그 뒤 — 은 그 신호의 뜻을 보여 주므로 영역 안으로 친다, SELECT-03 §3). 닿은 영역이 없는 신호(쉬어 갈 12운성 등)는 거르지 않는다.
  *  fallback이면 닿은 영역 밖 v2 단위(생활 장면 빼고)를 순위 +100으로 뒤에 붙인다(달 카드 · 해 볼 것이 비지 않게). */
 function flowCands(b: Book, s: Signal, rank: number, kinds: readonly V2Kind[], fallback: boolean): Cand[] {
   const pref = prefOf(b.sit, s), all = sigCands(b, s, rank, kinds, null, pref);
   if (!pref.length) return all;
-  const inArea = (c: Cand) => c.u.legacy || pref.includes(domainOf(c.u));
+  const inArea = (c: Cand) => c.u.legacy || c.u.domain === "common" || pref.includes(domainOf(c.u));
   // 대안에서도 생활 장면은 뺀다(변화에 닿은 신호만 — SELECT-02 §5-1).
   return [...all.filter(inArea), ...(fallback ? all.filter(c => !inArea(c) && !isLifeScene(c.u)).map(c => ({ ...c, rank: c.rank + 100 })) : [])];
 }
-/** P1 신호 하나의 십성 묶음 상황 단위(P1s — P1 일 · 학업 장면은 십성마다 한 일 상태 조건뿐이라): 일·학업 = 묶음@status:일 상태, 사랑·인연 = 묶음@love:연애 상태. 그 신호 이름으로 붙인다(한 문단 = 신호 하나). */
+/** P1 신호 하나의 십성 묶음 상황 단위(P1s — P1 일 · 학업 장면은 십성마다 한 일 상태 조건뿐이라): 일·학업 · 돈 = 묶음@status:일 상태(돈은 그 열쇠의 money 단위 — SELECT-03 §3), 사랑·인연 = 묶음@love:연애 상태. 그 신호 이름으로 붙인다(한 문단 = 신호 하나). */
 function p1sOf(b: Book, a: AreaId, s: Signal, rank: number, kind: V2Kind): Cand[] {
   if (s.ref.row !== "P1") return [];
-  const g = groupOf(s.ref.key as TenGod), k = a === "work" && b.sit.job ? `${g}@status:${b.sit.job}` : a === "love" && b.sit.love ? `${g}@love:${b.sit.love}` : null;
+  const g = groupOf(s.ref.key as TenGod), k = (a === "work" || a === "money") && b.sit.job ? `${g}@status:${b.sit.job}` : a === "love" && b.sit.love ? `${g}@love:${b.sit.love}` : null;
   if (!k) return [];
   const doms = areaDomains(a, b.sit);
   return unitsOf("P1s", k).filter(u => u.kind === kind && doms.includes(domainOf(u))).flatMap(u => {
@@ -361,7 +362,8 @@ export const fateFields = (line: { readonly area: AreaId; readonly crisis: boole
 export function buildAnnualBrief(input: BriefInput): AnnualBrief {
   const { job, love } = input.situation;
   if (!job || !love) throw new Error(UNKNOWN_SITUATION);
-  const F = input.fortune, Y = F.yearUnit, sit = { job, love } as const, L = input.line;
+  // 위기 안전망(SELECT-03 §1): 주문서에서 막히지 않고 들어온 위기 한 줄은 지금 낱말 표로 한 번 더 보고 고정 안내로 돌린다.
+  const F = input.fortune, Y = F.yearUnit, sit = { job, love } as const, L = { ...input.line, crisis: crisisOf(input.line) };
   const b: Book = { key: input.key, sit, used: new Set(), sigUse: new Map(), useIn: new Set() };
   const filled: BriefSlot[] = [];
   const put = (path: string, section: string, need: string, units: readonly BriefUnit[], keys?: readonly BriefKey[]) => { filled.push({ path, section, need, ...grouped(units), ...(keys ? { keys } : {}) }); };
@@ -408,9 +410,9 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
     if (us.length) put(`flow.signal.${fi++}`, "flow", "뜻 1 · 장면 1(그 신호가 닿은 영역 장면 — 장면은 뜻을 보여 줄 때만)", us);
   }
   if (fi === 0) put("flow.signal.0", "flow", "뜻 1 · 장면 1", []);
-  // 상황 장면: 천간 십성 묶음 × 일 상태 → 지지 본기 묶음 × 연애 상태(둘). 7장 · 영역 카드가 그 열쇠를 이미 썼으면 엇바꾼 열쇠(지지 × 일 · 천간 × 연애)로.
+  // 상황 장면: 천간 십성 묶음 × 일 상태 → 지지 본기 묶음 × 연애 상태(둘). 돈 상황 장면은 돈 칸 몫이라 여기서 쓰지 않는다. 7장 · 영역 카드가 그 열쇠를 이미 썼으면 엇바꾼 열쇠(지지 × 일 · 천간 × 연애)로.
   const sitKeys = [...new Set([`${groupOf(Y.stemGod)}@status:${sit.job}`, `${groupOf(Y.branchGod)}@love:${sit.love}`, `${groupOf(Y.branchGod)}@status:${sit.job}`, `${groupOf(Y.stemGod)}@love:${sit.love}`])];
-  const sitUs = take(b, "flow", sitKeys.flatMap((k, i) => unitsOf("P1s", k).filter(u => u.kind === "장면").flatMap(u => { const t = tierOf(u, sit); return t === null ? [] : [{ u, rank: i, tier: t, dom: 0, sig: `상황 ${k}`, sigKey: `P1s|${k}` }]; })), 2, 1);
+  const sitUs = take(b, "flow", sitKeys.flatMap((k, i) => unitsOf("P1s", k).filter(u => u.kind === "장면" && u.domain !== "money").flatMap(u => { const t = tierOf(u, sit); return t === null ? [] : [{ u, rank: i, tier: t, dom: 0, sig: `상황 ${k}`, sigKey: `P1s|${k}` }]; })), 2, 1);
   put("flow.situation", "flow", sitUs.length ? "P1s 상황 장면 1~2" : `${NEED.calc}(상황 이름만 — 상황 장면 열쇠 넷을 7장 · 영역 카드가 모두 씀)`, sitUs);
   // 1위 신호의 쓰는 법이 다 쓰였으면(영역 카드가 먼저 고름) 다음 신호의 쓰는 법. 같은 신호 안에서는 닿은 영역 것 먼저.
   let tip: BriefUnit[] = [];

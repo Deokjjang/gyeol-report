@@ -13,7 +13,7 @@ import { crossBook } from "@/lib/paid/v2/bookRules";
 import { computeFortune, fortuneInputOf } from "@/lib/paid/v2/fortune";
 import { natalOf, type AnnualBookLike } from "@/lib/paid/v2/annualView";
 import type { TarotDraw } from "@/lib/paid/v2/tarot";
-import { briefOfFixture, MAT31_BOOKS, readAnnualInput } from "./v2-brief";
+import { briefOfFixture, MAT31_BOOKS, readAnnualInput, readSafetyNetInput } from "./v2-brief";
 
 export const MAT31_MAX_CHARS = 6000;
 /** 7장 표본(책 말고 7장 글만): 입력 · 7장 칸(위기는 null). 책 · 카드는 그 사람 책을 쓴다. */
@@ -38,7 +38,8 @@ export function mat31Book(person: keyof typeof MAT31_BOOKS) {
 
 /** 7장 표본: 표본 칸 파일의 line만 그 사람 책 칸에 넣고, 7장 칸 경로(line.*)의 문제만 본다. */
 export function mat31Sample(which: keyof typeof MAT31_SAMPLES) {
-  const s = MAT31_SAMPLES[which], b = load(s.person), input = readAnnualInput(s.input);
+  // 위기 표본은 주문서에서 막히는 한 줄 — 책 안 안전망(고정 안내)을 본다(SELECT-03 §1).
+  const s = MAT31_SAMPLES[which], b = load(s.person), input = which === "crisis" ? readSafetyNetInput(s.input) : readAnnualInput(s.input);
   const base = readJson<AnnualSlots>(MAT31_BOOKS[s.person].slots), sample = readJson<Pick<AnnualSlots, "line">>(s.slots);
   const slots: AnnualSlots = { ...base, line: sample.line };
   const r = checkAnnualBook({ slots, fortune: b.fortune, tarot: b.tarot, callName: b.callName, input });

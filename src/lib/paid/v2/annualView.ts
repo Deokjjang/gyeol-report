@@ -20,6 +20,7 @@ import { shownTarot, type TarotDraw, type TarotShown } from "./tarot";
 import type { AnnualSlots } from "./annualSlots";
 import type { AnnualLine } from "./annualInput";
 import { CRISIS_GUIDE, DECISION_NOTE } from "./lineText";
+import { crisisOf } from "./lineWords";
 import type { Element } from "./tokens";
 
 /** 저장된 세운 책에서 읽는 것만. */
@@ -193,10 +194,12 @@ export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot:
     return { ...a, bests: a.bestMonths.map(k => { const month = byKey.get(k)!; return { month, lines: inArea(month) }; }), lines: inArea(y) };
   });
   const lineArea = line ? areas.find(a => a.id === line.area)! : null;
+  // 위기 안전망(SELECT-03 §1): 브리프와 같은 판정(lineWords crisisOf) — 정상 흐름에서는 주문서에서 막혀 닿지 않는다.
+  const crisis = line ? crisisOf(line) : false;
   const lineView: LineView | null = line && lineArea ? {
-    kind: line.kind, text: line.text, area: lineArea, rest: fortune.rest.map(k => byKey.get(k)!), crisis: line.crisis,
-    guide: line.crisis ? CRISIS_GUIDE : null, note: !line.crisis && line.decision ? DECISION_NOTE[line.decision] : null,
-    recall: line.crisis ? null : recallQuarterOf(months.map(m => m.key), lineArea.bestMonths),
+    kind: line.kind, text: line.text, area: lineArea, rest: fortune.rest.map(k => byKey.get(k)!), crisis,
+    guide: crisis ? CRISIS_GUIDE : null, note: !crisis && line.decision ? DECISION_NOTE[line.decision] : null,
+    recall: crisis ? null : recallQuarterOf(months.map(m => m.key), lineArea.bestMonths),
   } : null;
   return {
     id: book.id, seed: hash32(book.id), callName: book.draft.callName, title: book.draft.title,

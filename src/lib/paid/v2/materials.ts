@@ -11,6 +11,8 @@ import p2 from "@/data/paid/v2/p2-relation.json";
 import p3 from "@/data/paid/v2/p3-shinsal.json";
 import p4 from "@/data/paid/v2/p4-stage.json";
 import p1s from "@/data/paid/v2/p1s-situation.json";
+import p1sMoney from "@/data/paid/v2/p1s-money.json";
+import p1Period from "@/data/paid/v2/p1-period.json";
 import m6a from "@/data/paid/v2/m6-facet-1.json";
 import m6b from "@/data/paid/v2/m6-facet-2.json";
 import c1a from "@/data/paid/v2/c1-context-1.json";
@@ -22,7 +24,7 @@ import t1c from "@/data/paid/v2/t1-tarot-3.json";
 
 /** 파일 이름 → 내용. 시험이 폴더의 *.json과 같은지 본다. */
 export const MATERIAL_FILES: Readonly<Record<string, unknown>> = {
-  "p1-ten-god-1": p1a, "p1-ten-god-2": p1b, "p2-relation": p2, "p3-shinsal": p3, "p4-stage": p4, "p1s-situation": p1s,
+  "p1-ten-god-1": p1a, "p1-ten-god-2": p1b, "p1-period": p1Period, "p2-relation": p2, "p3-shinsal": p3, "p4-stage": p4, "p1s-situation": p1s, "p1s-money": p1sMoney,
   "m6-facet-1": m6a, "m6-facet-2": m6b, "c1-context-1": c1a, "c1-context-2": c1b, "r1-rest-face": r1,
 };
 export const TAROT_FILES: Readonly<Record<string, unknown>> = { "t1-tarot-1": t1a, "t1-tarot-2": t1b, "t1-tarot-3": t1c };

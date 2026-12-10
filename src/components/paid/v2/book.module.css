@@ -295,6 +295,8 @@
 .worryKicker { font-size: var(--t-13); font-weight: 700; color: var(--gold); }
 .worry blockquote { margin: 0; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); font-size: var(--t-15); }
 .worry blockquote[data-customer] { overflow-wrap: anywhere; }
+.guideLine { display: block; }
+.guideLine a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .worry p { font-size: var(--t-15); line-height: var(--lh-body); color: var(--mist); }
 .worry strong { color: var(--pearl); }
 

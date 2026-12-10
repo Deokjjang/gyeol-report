@@ -411,12 +411,12 @@ describe("MAT-3.1 · 글 규칙(SELECT-02 §5)", () => {
     }
     expect(slot(B, "areas.work").groups.length).toBeGreaterThanOrEqual(2);
   });
-  it("큰 흐름 장면은 그 신호가 닿은 영역 domain(영역 없는 옛 장면 · 닿은 영역 없는 신호는 예외) — MAT-3 예 「재주가 돈을 낳는 … 동네를 걷는 오후」", () => {
+  it("큰 흐름 장면은 그 신호가 닿은 영역 domain(영역 없는 해 · 달 장면 — v2 common · 옛 장면 — 과 닿은 영역 없는 신호는 예외) — MAT-3 예 「재주가 돈을 낳는 … 동네를 걷는 오후」", () => {
     const sigByText = new Map<string, Signal>();
     for (const x of F.yearUnit.signals) sigByText.set(x.text, x);
     for (const s of ALL_SITS) for (const sl of brief(s).slots.filter(x => x.path.startsWith("flow.signal."))) for (const u of sl.units.filter(x => x.kind === "장면")) {
       const sg = sigByText.get(u.why.signal)!, doms = Object.entries(sg.areas).filter(([, v]) => (v ?? 0) > 0).flatMap(([a]) => areaDomains(a as AreaId, s));
-      if (u.legacy || !doms.length) continue;
+      if (u.legacy || u.domain === "common" || !doms.length) continue;
       expect(doms, `${sl.path} ${u.id}`).toContain(domainOf(src.get(u.id)!));
     }
   });

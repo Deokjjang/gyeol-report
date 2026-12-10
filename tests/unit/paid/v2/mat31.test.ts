@@ -19,7 +19,7 @@ import { natalOf } from "../../../../src/lib/paid/v2/annualView";
 import { isTarotDraw, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import { webEventProps, WEB_EVENTS } from "../../../../src/lib/analytics/web";
 import { bookDiagScript } from "../../../../scripts/dev/paid-trial-lib";
-import { briefOfFixture, MAT31_BOOKS } from "../../../../tools/paid/v2-brief";
+import { briefOfFixture, MAT31_BOOKS, readSafetyNetInput } from "../../../../tools/paid/v2-brief";
 import { mat31Sample, MAT31_SAMPLES } from "../../../../tools/paid/v2-mat31-check";
 
 const readJson = <X,>(p: string): X => JSON.parse(readFileSync(p, "utf8")) as X;
@@ -196,19 +196,24 @@ for (const p of ["P1", "P2"] as const) {
 describe.skipIf(!have("P1") || !existsSync(MAT31_SAMPLES.crisis.slots))("위기 한 줄 화면(표본, 로컬 .cache)", () => {
   const b = have("P1") ? load("P1") : null;
   const raw = existsSync(MAT31_SAMPLES.crisis.input) ? parseAnnualInput(readJson(MAT31_SAMPLES.crisis.input)) : null;
+  const net = existsSync(MAT31_SAMPLES.crisis.input) ? readSafetyNetInput(MAT31_SAMPLES.crisis.input) : null;
   const sample = existsSync(MAT31_SAMPLES.crisis.slots) ? readJson<Pick<AnnualSlots, "line">>(MAT31_SAMPLES.crisis.slots) : null;
-  it("입력은 위기(crisis)이고 7장 칸은 null · 7장 검사 0", () => {
-    expect(raw?.ok && raw.input.line.crisis).toBe(true);
+  it("주문서 입력은 위기로 막힘(code crisis — SELECT-03 §1) · 책 안 안전망은 7장 칸 null · 7장 검사 0", () => {
+    expect(raw?.ok).toBe(false);
+    expect(raw && !raw.ok ? raw.errors[0].code : null).toBe("crisis");
+    expect(net?.line.crisis).toBe(true);
     expect(sample!.line).toBeNull();
     expect(mat31Sample("crisis").problems).toEqual([]);
     expect(mat31Sample("crisis").brief).toEqual([]);
   });
   it("7장은 한 줄 + 고정 안내 글만(운세 그림 · 결론 · 해 볼 것 없음), 8장은 잇지 않고, 9장 다시 부르기 없음", () => {
-    const line = raw!.ok ? raw!.input.line : null;
+    const line = net!.line;
     const { html, v } = render(b!, line, { ...b!.slots, line: null });
     const ch7 = chapterOf(html, 7);
     expect([...ch7.matchAll(/data-block="(\w+)"/g)].map(m => m[1])).toEqual(["quote", "lead", "text"]);
-    for (const g of CRISIS_GUIDE) expect(ch7).toContain(g);
+    const ch7Text = ch7.replace(/<[^>]+>/g, "");
+    for (const g of CRISIS_GUIDE) expect(ch7Text).toContain(g);
+    for (const n of ["109", "112", "119"]) expect(ch7).toContain(`href="tel:${n}"`);
     expect(ch7).not.toMatch(/data-line-area|해 볼 것|시안 글/);
     expect(chapterOf(html, 8)).toContain("기다리는 동안 고른 한 장");
     expect(chapterOf(html, 8)).not.toContain("쪽으로 읽기");

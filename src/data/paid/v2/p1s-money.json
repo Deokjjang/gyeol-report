@@ -1,0 +1,1207 @@
+{
+  "version": "paid-v2-materials-1",
+  "row": "P1s",
+  "note": "P1s 돈(MAT-3.2 · SELECT-03 §3): 세운·월운 묶음(비겁 · 식상 · 재성 · 관성 · 인성) × 일 상태 6(주문서 7 → 브리프 6)마다 돈 장면 1 + 쓰는 법 1. 식상 = 식상생재(만든 것 → 돈) 길, 재성 = 들어오는 돈 관리, 비겁 = 내 몫 · 나가는 돈, 관성 = 책임 · 기준으로 내는 돈, 인성 = 배움 · 도움에 드는 돈. 4장 돈 카드 · 7장(돈 영역)이 상황에 맞는 v2 재료로 채워지게(같은 신호 같은 영역 · 종류는 책에 한 번이라 십성 재료만으로는 모자람). 장면은 3층 모습만, 쓰는 법은 짝(id = 장면 id + .use). 금액 · 상품 · 투자 지시 없음.",
+  "units": [
+    {
+      "id": "p1s.PEER@status:employee.money.1",
+      "lens": "명리·기간",
+      "key": "PEER@status:employee",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "employee"
+      },
+      "kind": "장면",
+      "text": "회사 동기 모임에서 누가 어떻게 돈을 모으는지 견주는 이야기가 오가면, 월급 말고 내 몫의 돈 길을 따로 세우고 싶어져요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:employee.money.1.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:employee",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "employee"
+      },
+      "kind": "쓰는 법",
+      "text": "회사 동기와 돈 이야기를 나눈 날엔 남과 견주기 전에 내 기준(한 달에 남길 몫)부터 한 줄로 적어요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:job_seeker.money.1",
+      "lens": "명리·기간",
+      "key": "PEER@status:job_seeker",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "job_seeker"
+      },
+      "kind": "장면",
+      "text": "면접 준비로 정장 대여비와 교통비가 줄줄이 나가면서, 또래보다 늦게 버는 것 같아 지갑이 더 신경 쓰여요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:job_seeker.money.1.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:job_seeker",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "job_seeker"
+      },
+      "kind": "쓰는 법",
+      "text": "면접 준비에 나가는 돈은 지원 한 건마다 칸을 나눠 적고, 내 속도에 맞는 지출 선을 스스로 정해 두세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:student.money.1",
+      "lens": "명리·기간",
+      "key": "PEER@status:student",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "장면",
+      "text": "조별 과제 뒤풀이나 동아리 회비를 친구들과 더치로 나누다 보면, 내가 쓰는 돈이 생각보다 자주 새어 나가요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:student.money.1.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:student",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "쓰는 법",
+      "text": "동아리 · 조별 모임 돈은 정산하는 날을 먼저 정하고, 학기마다 내 몫 한도를 미리 나눠 정해요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:business.money.1",
+      "lens": "명리·기간",
+      "key": "PEER@status:business",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "장면",
+      "text": "근처에 비슷한 가게가 생기면 가격을 내려 맞서고 싶은 마음과 내 기준을 지키고 싶은 마음이 매출 앞에서 부딪혀요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:business.money.1.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:business",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "쓰는 법",
+      "text": "옆 가게와 견주는 날엔 가격을 바로 내리기보다 단골이 내 가게를 찾는 까닭 하나를 먼저 적어 두세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:freelancer.money.1",
+      "lens": "명리·기간",
+      "key": "PEER@status:freelancer",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "freelancer"
+      },
+      "kind": "장면",
+      "text": "같은 일을 하는 동료의 단가를 듣고 나면 내 견적이 낮은 건 아닌지 자꾸 견주게 돼요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:freelancer.money.1.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:freelancer",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "freelancer"
+      },
+      "kind": "쓰는 법",
+      "text": "단가가 신경 쓰이면 남의 숫자 대신 내 작업 시간으로 시간당 기준을 스스로 셈해 견적표에 적어 두세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:other.money.1",
+      "lens": "명리·기간",
+      "key": "PEER@status:other",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "other"
+      },
+      "kind": "장면",
+      "text": "가족이나 친구와 같이 쓰는 생활비를 두고, 내가 더 내는 건 아닌지 마음속 계산이 길어져요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.PEER@status:other.money.1.use",
+      "lens": "명리·기간",
+      "key": "PEER@status:other",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "other"
+      },
+      "kind": "쓰는 법",
+      "text": "같이 쓰는 생활비는 누가 무엇을 내는지 한 장으로 나눠 적어, 일상에서 서운한 셈이 쌓이지 않게 해 두세요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:employee.money.1",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:employee",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "employee"
+      },
+      "kind": "장면",
+      "text": "업무를 줄여 준 내 아이디어가 팀 성과로 잡히면서, 만든 결과가 평가와 보상으로 이어지는 길이 눈에 들어와요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:employee.money.1.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:employee",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "employee"
+      },
+      "kind": "쓰는 법",
+      "text": "회사에서 만든 개선안은 전후 숫자(줄어든 시간 · 줄어든 비용)를 한 장으로 남겨, 평가 면담 때 꺼낼 수 있게 해 두세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:job_seeker.money.1",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:job_seeker",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "job_seeker"
+      },
+      "kind": "장면",
+      "text": "포트폴리오에 넣으려고 만든 작업물을 보고 작은 의뢰가 들어오면서, 준비하던 실력이 먼저 돈이 되는 순간을 겪어요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:job_seeker.money.1.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:job_seeker",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "job_seeker"
+      },
+      "kind": "쓰는 법",
+      "text": "취업 준비로 만든 결과물 가운데 하나를 골라, 작은 의뢰나 재능 거래로 받아 줄 곳에 먼저 올려 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:student.money.1",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:student",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "장면",
+      "text": "전공 수업에서 익힌 실력을 살려 과외나 디자인 같은 작은 일을 맡으면, 만든 결과가 바로 용돈이 되는 재미가 붙어요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:student.money.1.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:student",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "쓰는 법",
+      "text": "학기 중 작은 일은 시험 기간을 피해 받을 수 있는 만큼만 정하고, 만든 결과물은 한 폴더에 모아 두세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:business.money.1",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:business",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "장면",
+      "text": "새 메뉴나 상품을 직접 만들어 내놓으면 손님 반응이 매출로 바로 보여서, 만드는 일과 버는 일이 한 줄로 이어져요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:business.money.1.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:business",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "쓰는 법",
+      "text": "새로 만든 메뉴 · 상품은 두 주쯤 손님 반응과 매출을 따로 적어, 남길 것과 접을 것을 숫자로 가려 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:freelancer.money.1",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:freelancer",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "freelancer"
+      },
+      "kind": "장면",
+      "text": "한 번 만든 작업물을 템플릿이나 강의로 다시 엮어 팔 수 있겠다는 아이디어가 떠오르면서, 같은 실력이 두 번 돈이 되는 길이 보여요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:freelancer.money.1.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:freelancer",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "freelancer"
+      },
+      "kind": "쓰는 법",
+      "text": "의뢰로 만든 작업 가운데 다시 쓸 수 있는 틀 하나를 골라, 클라이언트 정보는 지우고 상품으로 다듬어 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:other.money.1",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:other",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "other"
+      },
+      "kind": "장면",
+      "text": "집에서 즐겨 만들던 소품이나 그림을 주변에 선물하다가, 값을 받고 팔아 보라는 말을 듣는 일이 생겨요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OUTPUT@status:other.money.1.use",
+      "lens": "명리·기간",
+      "key": "OUTPUT@status:other",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "other"
+      },
+      "kind": "쓰는 법",
+      "text": "집에서 만든 것을 팔아 보고 싶다면 하루에 쓸 수 있는 시간과 재료비부터 적고, 동네 장터 한 번으로 시작해 보세요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:employee.money.1",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:employee",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "employee"
+      },
+      "kind": "장면",
+      "text": "월급날 고정 지출이 빠져나가고 남는 돈을 보며, 회사 일 말고 통장을 나눠 관리할 계획을 차곡차곡 세우고 싶어져요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:employee.money.1.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:employee",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "employee"
+      },
+      "kind": "쓰는 법",
+      "text": "월급이 들어오는 날 아침에 저축 몫이 먼저 다른 통장으로 옮겨지도록, 회사 급여일에 맞춰 자동이체를 걸어 두세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:job_seeker.money.1",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:job_seeker",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "job_seeker"
+      },
+      "kind": "장면",
+      "text": "구직 기간이 길어질수록 남은 생활비를 셈하는 손이 바빠지고, 단기 일이나 아르바이트 공고에도 눈이 가요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:job_seeker.money.1.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:job_seeker",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "job_seeker"
+      },
+      "kind": "쓰는 법",
+      "text": "구직 기간의 생활비는 몇 달을 버틸 수 있는지 한 번 셈해 두고, 단기 일은 면접 일정과 겹치지 않는 것만 골라 보세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:student.money.1",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:student",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "장면",
+      "text": "방학 아르바이트로 번 돈과 용돈이 섞이면서, 처음으로 내 통장 잔액을 계획대로 관리해 보고 싶어져요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:student.money.1.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:student",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "쓰는 법",
+      "text": "방학에 번 돈은 개강 전에 학기 생활비 몫부터 떼어 두고, 남는 돈만 쓰는 돈으로 옮겨 두세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:business.money.1",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:business",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "장면",
+      "text": "거래처 대금이 들어오는 날과 나가는 날이 엇갈리면서, 매출보다 통장에 남는 돈의 흐름을 더 자주 들여다보게 돼요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:business.money.1.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:business",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "쓰는 법",
+      "text": "매출이 들어오는 날과 거래처 정산일을 한 장의 달력에 같이 적어, 돈이 비는 주가 언제인지 미리 보이게 해 두세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:freelancer.money.1",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:freelancer",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "freelancer"
+      },
+      "kind": "장면",
+      "text": "일감이 몰리는 때와 비는 때의 수입 차이가 커서, 들어온 돈을 바로 쓰지 않고 따로 모아 두는 통장이 아쉬워져요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:freelancer.money.1.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:freelancer",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "freelancer"
+      },
+      "kind": "쓰는 법",
+      "text": "외주 대금이 들어오면 세금과 일이 비는 때의 생활비 몫부터 떼어 다른 통장으로 옮겨요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:other.money.1",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:other",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "other"
+      },
+      "kind": "장면",
+      "text": "장보기와 공과금처럼 집에서 나가는 돈을 가계부에 적다 보면, 새는 칸과 줄일 칸이 한눈에 들어와요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.WEALTH@status:other.money.1.use",
+      "lens": "명리·기간",
+      "key": "WEALTH@status:other",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "other"
+      },
+      "kind": "쓰는 법",
+      "text": "가계부는 하루 끝에 한 줄만 적어도 충분하니, 생활비 칸 세 개(장보기 · 공과금 · 나머지)로 단순하게 시작해 보세요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OFFICER@status:employee.money.1",
+      "lens": "명리·기간",
+      "key": "OFFICER@status:employee",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "employee"
+      },
+      "kind": "장면",
+      "text": "평가 시즌이 다가오면 자격증 응시료나 교육비처럼 회사 기준을 맞추느라 내 돈이 드는 일이 생겨요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OFFICER@status:employee.money.1.use",
+      "lens": "명리·기간",
+      "key": "OFFICER@status:employee",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "employee"
+      },
+      "kind": "쓰는 법",
+      "text": "회사 기준을 맞추느라 드는 교육비는 사내 지원 제도가 있는지 인사 담당에게 먼저 물어 두세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OFFICER@status:job_seeker.money.1",
+      "lens": "명리·기간",
+      "key": "OFFICER@status:job_seeker",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "job_seeker"
+      },
+      "kind": "장면",
+      "text": "공채 일정에 맞춰 응시료와 서류 발급비가 줄지어 나가면서, 정해진 절차를 따르는 데도 돈이 든다는 걸 실감해요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OFFICER@status:job_seeker.money.1.use",
+      "lens": "명리·기간",
+      "key": "OFFICER@status:job_seeker",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "job_seeker"
+      },
+      "kind": "쓰는 법",
+      "text": "공채 시즌 전에 응시료 · 서류 발급비 · 교통비를 지원할 곳 수만큼 적어, 준비 예산을 원칙대로 묶어 두세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OFFICER@status:student.money.1",
+      "lens": "명리·기간",
+      "key": "OFFICER@status:student",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "장면",
+      "text": "장학금 기준 성적이나 등록금 납부 기한처럼 지켜야 할 선이 돈과 바로 묶여 있다는 게 크게 느껴져요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OFFICER@status:student.money.1.use",
+      "lens": "명리·기간",
+      "key": "OFFICER@status:student",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "쓰는 법",
+      "text": "장학금 기준과 등록금 기한은 학기 첫날 휴대폰 달력에 알림으로 걸어 두고, 신청 서류는 한 폴더에 모아 두세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OFFICER@status:business.money.1",
+      "lens": "명리·기간",
+      "key": "OFFICER@status:business",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "장면",
+      "text": "세금 신고 기한과 직원 급여일처럼 미룰 수 없는 지출 날짜가 겹치면, 가게를 책임지는 무게가 통장에서 먼저 느껴져요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OFFICER@status:business.money.1.use",
+      "lens": "명리·기간",
+      "key": "OFFICER@status:business",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "쓰는 법",
+      "text": "부가세 · 급여처럼 정해진 날 나가는 돈은 매출이 들어올 때마다 일정 비율을 원칙대로 떼어 사업용 통장에 묶어 두세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OFFICER@status:freelancer.money.1",
+      "lens": "명리·기간",
+      "key": "OFFICER@status:freelancer",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "freelancer"
+      },
+      "kind": "장면",
+      "text": "계약서에 적힌 마감과 수정 횟수를 지키느라 일정이 빠듯해지고, 약속을 넘긴 수정 요청을 돈으로 따질지 고민돼요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OFFICER@status:freelancer.money.1.use",
+      "lens": "명리·기간",
+      "key": "OFFICER@status:freelancer",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "freelancer"
+      },
+      "kind": "쓰는 법",
+      "text": "계약 전에 수정 횟수와 추가 비용 기준을 한 줄로 적어 클라이언트와 같이 확인해요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OFFICER@status:other.money.1",
+      "lens": "명리·기간",
+      "key": "OFFICER@status:other",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "other"
+      },
+      "kind": "장면",
+      "text": "관리비 · 보험료 · 공과금처럼 꼬박꼬박 내야 하는 돈의 날짜를 지키는 일이 생활의 질서처럼 느껴져요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.OFFICER@status:other.money.1.use",
+      "lens": "명리·기간",
+      "key": "OFFICER@status:other",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "other"
+      },
+      "kind": "쓰는 법",
+      "text": "꼭 내야 하는 생활 고정비는 날짜순으로 한 장에 적고, 자동이체로 묶어 하루의 질서를 지켜 두세요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.RESOURCE@status:employee.money.1",
+      "lens": "명리·기간",
+      "key": "RESOURCE@status:employee",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "employee"
+      },
+      "kind": "장면",
+      "text": "회사 교육비 지원이나 선배의 돈 관리 조언처럼, 배우고 도움받는 쪽에서 돈 이야기가 풀려요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.RESOURCE@status:employee.money.1.use",
+      "lens": "명리·기간",
+      "key": "RESOURCE@status:employee",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "employee"
+      },
+      "kind": "쓰는 법",
+      "text": "사내 교육비 지원 제도를 확인해, 배우고 싶은 강의 하나를 회사 돈으로 들을 수 있는지 알아보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.RESOURCE@status:job_seeker.money.1",
+      "lens": "명리·기간",
+      "key": "RESOURCE@status:job_seeker",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "job_seeker"
+      },
+      "kind": "장면",
+      "text": "자격증 하나를 더 딸지, 그 돈으로 생활비를 버틸지 사이에서 준비 비용을 이리저리 따져 보게 돼요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.RESOURCE@status:job_seeker.money.1.use",
+      "lens": "명리·기간",
+      "key": "RESOURCE@status:job_seeker",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "job_seeker"
+      },
+      "kind": "쓰는 법",
+      "text": "자격증 비용은 지원하려는 공고 세 곳에서 실제로 요구하는지 먼저 확인한 뒤에 써 보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.RESOURCE@status:student.money.1",
+      "lens": "명리·기간",
+      "key": "RESOURCE@status:student",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "장면",
+      "text": "교재비와 학원비처럼 공부에 드는 돈이 커지면서, 어디까지가 나를 위한 배움값인지 셈해 보게 돼요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.RESOURCE@status:student.money.1.use",
+      "lens": "명리·기간",
+      "key": "RESOURCE@status:student",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "student"
+      },
+      "kind": "쓰는 법",
+      "text": "교재는 새로 사기 전에 학교 도서관과 선배에게 먼저 물어보고, 아낀 돈은 꼭 필요한 강의 하나에 써 보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.RESOURCE@status:business.money.1",
+      "lens": "명리·기간",
+      "key": "RESOURCE@status:business",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "장면",
+      "text": "세무 상담이나 사업 교육처럼 남의 도움을 사는 돈이 아깝지 않게 느껴지고, 서류를 제대로 챙기고 싶어져요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.RESOURCE@status:business.money.1.use",
+      "lens": "명리·기간",
+      "key": "RESOURCE@status:business",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "business"
+      },
+      "kind": "쓰는 법",
+      "text": "사업 관련 서류는 계약서 · 영수증 · 세금 자료로 폴더를 나누고, 모르는 칸은 상담 한 번으로 정리해 두세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.RESOURCE@status:freelancer.money.1",
+      "lens": "명리·기간",
+      "key": "RESOURCE@status:freelancer",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "freelancer"
+      },
+      "kind": "장면",
+      "text": "견적을 낼 때마다 계약서 문장을 다시 읽게 되고, 단가를 정하는 법을 먼저 익힌 사람의 조언이 든든하게 느껴져요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.RESOURCE@status:freelancer.money.1.use",
+      "lens": "명리·기간",
+      "key": "RESOURCE@status:freelancer",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "freelancer"
+      },
+      "kind": "쓰는 법",
+      "text": "단가와 계약서 쓰는 법은 같은 일을 먼저 한 선배에게 한 번 물어 메모하고, 견적 틀로 만들어 써요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.RESOURCE@status:other.money.1",
+      "lens": "명리·기간",
+      "key": "RESOURCE@status:other",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "other"
+      },
+      "kind": "장면",
+      "text": "동네 도서관 강좌나 무료 교육처럼 돈을 덜 들이고 공부할 길을 찾는 시간이 늘어요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1s.RESOURCE@status:other.money.1.use",
+      "lens": "명리·기간",
+      "key": "RESOURCE@status:other",
+      "period": "세운·월운",
+      "domain": "money",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "other"
+      },
+      "kind": "쓰는 법",
+      "text": "구청 · 도서관 무료 강의 목록을 한 번 훑어, 하루 한 시간 들을 수 있는 수업 하나를 골라 보세요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    }
+  ]
+}

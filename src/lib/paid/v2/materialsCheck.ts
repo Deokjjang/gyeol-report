@@ -315,7 +315,8 @@ function rowShape(f: V2File, u: V2Unit): string[] {
   switch (f.row) {
     case "P1":
       need(u.lens === "명리·기간" && u.period === "세운·월운", "P1 렌즈 · 기간"); need(tg.includes(u.key), `P1 키 「${u.key}」(십성)`);
-      need(SCENE_OR_USE(u.kind), "P1은 장면 · 쓰는 법"); pairIdOk("P1"); need((PERIOD_DOMAINS_8 as readonly string[]).includes(u.domain), `P1 영역 「${u.domain}」(영역 8)`); need(!u.seat, "P1 자리 없음"); break;
+      // MAT-3.2: 영역 없는(common) 기간 장면 — 큰 흐름 · 달 카드가 옛 장면 자리에 고르는 v2 장면(장면만 · 조건 없음).
+      need(SCENE_OR_USE(u.kind), "P1은 장면 · 쓰는 법"); pairIdOk("P1"); need(u.domain === "common" ? u.kind === "장면" && JSON.stringify(u.requires) === JSON.stringify(ANY) : (PERIOD_DOMAINS_8 as readonly string[]).includes(u.domain), `P1 영역 「${u.domain}」(영역 8 · 또는 common 기간 장면 — 장면 · 조건 없음)`); need(!u.seat, "P1 자리 없음"); break;
     case "P2":
       need(u.lens === "명리·기간" && u.period === "세운·월운", "P2 렌즈 · 기간"); need((V2_RELATIONS as readonly string[]).includes(u.key), `P2 키 「${u.key}」`); need(!!u.seat, "P2 자리 필요");
       if (u.kind === "뜻") need(u.domain === "common", "P2 뜻 영역 common"); else { need(SCENE_OR_USE(u.kind), "P2는 뜻 · 장면 · 쓰는 법"); pairIdOk("P2"); if (u.seat) need(SEAT_DOMAINS[u.seat].includes(u.domain), `P2 ${u.seat} ${u.kind} 영역 「${u.domain}」(${SEAT_DOMAINS[u.seat].join(" · ")})`); } break;
@@ -329,7 +330,8 @@ function rowShape(f: V2File, u: V2Unit): string[] {
       const [g, s] = u.key.split("@") as [string, Situation];
       need(u.lens === "명리·기간" && u.period === "세운·월운", "P1s 렌즈 · 기간"); need((V2_GROUPS as readonly string[]).includes(g) && (SITUATIONS as readonly string[]).includes(s), `P1s 키 「${u.key}」(묶음@상황)`);
       need(SCENE_OR_USE(u.kind), "P1s는 장면 · 쓰는 법"); pairIdOk("P1s");
-      if ((SITUATIONS as readonly string[]).includes(s)) { need(JSON.stringify(u.requires) === JSON.stringify(requiresOf(s)), `P1s 상황 조건이 ${s}와 다름`); need(u.domain === domainOfSituation(s), `P1s 영역 「${u.domain}」(${domainOfSituation(s)})`); }
+      // MAT-3.2: 일 상태 키는 돈(money) 영역도 받는다(4장 돈 카드 · 7장 돈 — 묶음 × 일 상태 돈 장면).
+      if ((SITUATIONS as readonly string[]).includes(s)) { need(JSON.stringify(u.requires) === JSON.stringify(requiresOf(s)), `P1s 상황 조건이 ${s}와 다름`); need(u.domain === domainOfSituation(s) || (u.domain === "money" && s.startsWith("status:")), `P1s 영역 「${u.domain}」(${domainOfSituation(s)}${s.startsWith("status:") ? " · money" : ""})`); }
       break;
     }
     case "M6": {
@@ -490,7 +492,8 @@ export function checkTarotFile(file: string, raw: unknown, majorPath = "src/data
  * 폴더 전체(또는 묶음 하나) 검사: 파일마다 checkMaterialFile · checkTarotFile + 행 · 종류 안 되풀이 상한(행이 파일 둘에 걸쳐도 한 행으로) + 행 모양(장면 수).
  * only를 주면 그 단위만 본다(묶음 검사 — 되풀이 상한도 그 단위끼리, 행 모양은 건너뜀).
  */
-export const SCENE_TARGET: Readonly<Record<string, Readonly<Partial<Record<string, number>>>>> = { P1: { 장면: 180 }, P2: { 장면: 108, 뜻: 36 }, P3: { 장면: 48, 뜻: 6 }, P4: { 장면: 48, 뜻: 12 }, P1s: { 장면: 90 }, M6: { "쓰는 법": 200 }, R1: { 강점: 16 } };
+/** MAT-3.2: P1 180 + 식상생재 돈 2 + 기간 장면 20 = 202 · P1s 90 + 돈 30 = 120. */
+export const SCENE_TARGET: Readonly<Record<string, Readonly<Partial<Record<string, number>>>>> = { P1: { 장면: 202 }, P2: { 장면: 108, 뜻: 36 }, P3: { 장면: 48, 뜻: 6 }, P4: { 장면: 48, 뜻: 12 }, P1s: { 장면: 120 }, M6: { "쓰는 법": 200 }, R1: { 강점: 16 } };
 export function checkFolder(dir = "src/data/paid/v2", opts: { root?: string; index?: KnowledgeIndex; only?: (id: string) => boolean } = {}): MaterialProblem[] {
   const root = opts.root ?? process.cwd(), idx = opts.index ?? knowledgeIndex(root), only = opts.only;
   const files = readdirSync(join(root, dir)).filter(f => f.endsWith(".json")).sort().map(f => join(dir, f));

@@ -18,6 +18,7 @@ import type { PaidPerson } from "../people";
 import type { FindPerson, ProductSpec } from "../products/books";
 import { PAID_MAX_YEAR, PAID_MIN_YEAR, type BirthPlace } from "../time/policy";
 import { PAID_LUNAR_INVALID_MESSAGE, solarDateOf } from "./calendar";
+import type { AnnualStoredInput } from "../v2/annualInput";
 
 export const PAID_V1_INPUT_VERSION = 1 as const;
 export const PAID_ADULT19_VERSION = "paid-adult19-v1";
@@ -37,6 +38,8 @@ export type PaidV1Input = {
   /** 허락된 초대만(결제 준비가 bind로 묶음). 상대 측정 스냅샷. */
   readonly partner?: { readonly inviteId: string; readonly snapshotId: string; readonly schema: number };
   readonly adult19: { readonly version: typeof PAID_ADULT19_VERSION; readonly at: string };
+  /** 신년운 상황 · 나의 한 줄(SELECT-03 §2 · annualInput AnnualStoredInput) — 주문서(R-3)가 거르기(lineScreen)를 지난 값만 채운다. 가림 처리 뒤 글자만. */
+  readonly annual?: AnnualStoredInput;
 };
 export type PaidInputCode = "PAID_LOGIN_REQUIRED" | "PAID_MEASURE_REQUIRED" | "PAID_INPUT_INVALID" | "PAID_PLACE_INVALID" | "PAID_YEAR_OUT_OF_RANGE"
   | "PAID_GENDER_REQUIRED" | "PAID_ADULT_ONLY" | "PAID_ADULT_CONFIRM_REQUIRED" | "PAID_RECEIVER_INVALID" | "PAID_LUNAR_DATE_INVALID";

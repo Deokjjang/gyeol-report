@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { buildAnnualBrief, briefProblems, type AnnualBrief } from "@/lib/paid/v2/annualBrief";
-import { parseAnnualInput, type AnnualOrderInput } from "@/lib/paid/v2/annualInput";
+import { maskLine, normalizeLine, parseAnnualInput, type AnnualOrderInput } from "@/lib/paid/v2/annualInput";
 import { computeFortune, fortuneInputOf } from "@/lib/paid/v2/fortune";
 import { measureOf, natalOf, type AnnualBookLike } from "@/lib/paid/v2/annualView";
 import { isTarotDraw, type TarotDraw } from "@/lib/paid/v2/tarot";
@@ -23,6 +23,20 @@ export function readAnnualInput(path: string): AnnualOrderInput {
   if (!r.ok) throw new Error(`입력 오류(${path}): ${r.errors.map(e => `${e.field} — ${e.why}`).join(" / ")}`);
   return r.input;
 }
+
+/**
+ * 위기 안전망 표본(SELECT-03 §1): 주문서에서는 막히는 한 줄(code crisis)을 책 칸에 넣어 본다(정상 흐름에서는 닿지 않는다 — 시험 · 측정 도구만).
+ * 같은 상황 · 같은 종류로 검증을 지난 뒤 한 줄만 가림 처리한 위기 글로 바꾼다(책 안 판정은 lineWords crisisOf가 다시 한다).
+ */
+export function safetyNetInputOf(raw: { jobStatus: string; relationshipStatus: string; line: { kind: string; text: string; area?: string } }): AnnualOrderInput {
+  const blocked = parseAnnualInput(raw);
+  if (blocked.ok || blocked.errors[0]?.code !== "crisis") throw new Error("위기 표본이 아님(주문서에서 code crisis로 막혀야 한다)");
+  const twin = parseAnnualInput({ ...raw, line: { kind: raw.line.kind, text: "올해는 몸과 마음을 잘 챙기고 싶어요", area: raw.line.area ?? "condition" } });
+  if (!twin.ok) throw new Error(`위기 표본 상황 오류: ${twin.errors.map(e => e.field).join(",")}`);
+  const m = maskLine(normalizeLine(raw.line.text));
+  return { ...twin.input, line: { ...twin.input.line, text: m.text, masked: m.masked, areaFrom: "고객", suggested: null, crisis: true, decision: null } };
+}
+export function readSafetyNetInput(path: string): AnnualOrderInput { return safetyNetInputOf(JSON.parse(readFileSync(path, "utf8"))); }
 
 export function briefOfFixture(person: keyof typeof MAT31_BOOKS, input: AnnualOrderInput = readAnnualInput(MAT31_BOOKS[person].input)): AnnualBrief {
   const f = MAT31_BOOKS[person];

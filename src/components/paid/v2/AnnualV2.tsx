@@ -16,6 +16,7 @@ import { FateCard } from "./FateCard";
 import { ROOT_STYLE, ELEMENT_COLOR } from "../../../lib/paid/v2/tokens";
 import { dotsOf, LEVEL_KO, type Level, type UnitLuck } from "../../../lib/paid/v2/fortune";
 import { READING_GUIDE } from "../../../lib/paid/v2/guide";
+import { CRISIS_TEL } from "../../../lib/paid/v2/lineText";
 import type { AnnualView, MonthView } from "../../../lib/paid/v2/annualView";
 import type { AnnualSource } from "../../../lib/paid/v2/annualSlots";
 
@@ -44,6 +45,9 @@ function MiniRing({ me, friend }: { me: number; friend: number | null }) {
   );
 }
 const Text = ({ t }: { t: string }) => <p className={`${s.para} ${s.rv}`} data-block="text">{rich(t)}</p>;
+/** 안내 글 안 전화번호(CRISIS_TEL)만 tel: 연결로 — 글자는 그대로. */
+const TEL_RE = new RegExp(`(${CRISIS_TEL.join("|")})`);
+const telLinked = (g: string): ReactNode[] => g.split(TEL_RE).map((x, i) => ((CRISIS_TEL as readonly string[]).includes(x) ? <a key={i} href={`tel:${x}`}>{x}</a> : x));
 const Tip = ({ t }: { t: string }) => <div className={`${s.try} ${s.rv}`} data-block="tip"><b>해 볼 것</b><span>{t}</span></div>;
 const Dots = ({ l }: { l: Level }) => <span className={s.dots} aria-label={`세기 ${LEVEL_KO[l]}`}>{dotsOf(l)}</span>;
 const LuckChip = ({ l }: { l: UnitLuck }) => <span className={s.chip}>{l.name} <Dots l={l.level} /></span>;
@@ -303,7 +307,8 @@ export function AnnualV2({ v }: { v: AnnualView }) {
               <blockquote data-block="quote" data-customer="">{L.text}</blockquote>
             </section>
           ) : <p className={s.para} data-block="text">주문서에 나의 한 줄이 없어 이 장은 비워 두었어요.</p>}
-          {L?.guide ? <><Lead t={L.guide[0]} /><Text t={L.guide.slice(1).join(" ")} /></> : null}
+          {/* 위기 안전망(SELECT-03 §1): 주문서와 같은 안내 글. 번호는 누르면 바로 걸리게(글자는 CRISIS_GUIDE 그대로). */}
+          {L?.guide ? <><Lead t={L.guide[0]} /><p className={`${s.para} ${s.rv}`} data-block="text" data-crisis-guide="">{L.guide.slice(1).map(g => <span key={g} className={s.guideLine}>{telLinked(g)}</span>)}</p></> : null}
           {L && linked ? (
             <article className={`${s.dcard} ${s.rv}`} data-line-area={L.area.id}>
               <div className={s.areaHead} data-block="figure">

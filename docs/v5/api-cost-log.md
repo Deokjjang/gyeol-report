@@ -1345,6 +1345,41 @@
 | 2026-11-13 18:40 | AM2 P | anthropic/claude-sonnet-5-5 | 1089 | 28193 | 173 | 0.00954660 | complete | req_011Cgzhw21VVHdwEU7TA6B9U | 32.12920241 |
 | 2026-11-13 18:40 | AM2 P | anthropic/claude-sonnet-5-5 | 1582 | 28193 | 219 | 0.01099260 | complete | req_011Cgzhw3tbe4xFUZviggEiQ | 32.14019501 |
 | 2026-11-13 18:40 | AM2 P | anthropic/claude-sonnet-5-5 | 1045 | 28193 | 2513 | 0.03285860 | complete | req_011CgzhwM6Cu4mjyjGwKY96y | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(1/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(2/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(3/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(4/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(5/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(6/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(7/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(8/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(9/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(10/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(11/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(12/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(13/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(14/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(15/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(16/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(17/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(18/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(19/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(20/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(21/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(22/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(23/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(24/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(25/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(26/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(27/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(28/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(29/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:58 | MAT-3.2 거르개 확인(30/30 · 시험 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:59 | MAT-3.2 거르개 다시 확인(1/5 · 관용 바꿈 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:59 | MAT-3.2 거르개 다시 확인(2/5 · 관용 바꿈 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:59 | MAT-3.2 거르개 다시 확인(3/5 · 관용 바꿈 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:59 | MAT-3.2 거르개 다시 확인(4/5 · 관용 바꿈 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
+| 2026-12-10 14:59 | MAT-3.2 거르개 다시 확인(5/5 · 관용 바꿈 문장) | openai/omni-moderation-latest | — | — | — | 0.00000000 | complete | — | 32.17305361 |
 누적 합계: **$32.17305361** (P0-2 점검 상한 $0.10, 개발 총 상한 $8)
 
 메모
@@ -1354,3 +1389,4 @@
   - 헛쓴 비용: ① Haiku 첫 측정 17회 $0.0863 — 생각(기본 effort medium)이 출력 상한 6,000을 다 써 글자 0(length). 이후 effort low + 상한 32,000, 44회 length 0. ② 워커 경로 재생 두 번째 실행 검수 $0.0043 — 도구가 관문 캐시를 안 물려 같은 입력을 다시 부름(고침).
 - `GET /v1/models`(무료)에 나오는 모델이라도 deprecated일 수 있다(gpt-4.1-nano는 목록에 있었지만 404). 새 모델은 호출 전에 최소 호출로 확인한다.
 - 추론 모델(gpt-5-nano 등)은 출력 상한 안에서 추론에 토큰을 쓸 수 있어 배관 검증에는 비추론 모델이 안전하다.
+- 2026-12-10 MAT-3.2: OpenAI 무료 거르개(`/v1/moderations`, omni-moderation-latest) 35회 — 시험 문장 30개(고객 글 아님) 한 문장씩 30회 + 관용 표현 바꿈으로 보낸 글이 달라진 5문장 다시 5회. 무료(공식 문서 「The moderation endpoint is free to use」)라 비용 0 · 누적 그대로. 토큰 · request id는 응답에 없어 「—」.

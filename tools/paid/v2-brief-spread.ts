@@ -16,6 +16,7 @@ import { calculateSaju } from "@/lib/saju/calculateSaju";
 import { computeFortune, fortuneInputOf, AREAS } from "@/lib/paid/v2/fortune";
 import { buildAnnualBrief, briefPool, briefProblems, isLifeScene, SITUATION_KO, UNKNOWN_SITUATION, type AnnualBrief, type BriefJob, type BriefLove, type BriefProblemKind, type BriefSituation } from "@/lib/paid/v2/annualBrief";
 import { parseAnnualInput, type AnnualLine } from "@/lib/paid/v2/annualInput";
+import { safetyNetInputOf } from "./v2-brief";
 import { GROUP_FACETS, type MeasureRow } from "@/lib/paid/v2/annualView";
 import { TAROT_DRAW_VERSION, type TarotDraw } from "@/lib/paid/v2/tarot";
 
@@ -59,7 +60,7 @@ function main() {
   for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(sitRnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
   const mRnd = mulberry32(SEED + 2), lRnd = mulberry32(SEED + 3);
   const people: Person[] = [];
-  let blockedInput = 0, blockedBrief = 0;
+  let blockedInput = 0, blockedBrief = 0, blockedCrisis = 0;
   for (let i = 0; i < N; i++) {
     const d = new Date(from + Math.floor(rnd() * ((to - from) / 86400000 + 1)) * 86400000);
     const date = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`, time = `${pad(Math.floor(rnd() * 24))}:${pad(Math.floor(rnd() * 60))}`;
@@ -71,7 +72,11 @@ function main() {
     const key = `annual:S${i + 1}:${YEAR}`, sit = order[i];
     const areaId = AREAS[Math.floor(lRnd() * AREAS.length)].id, kindI = lRnd() < 0.5 ? 0 : 1;
     const rawLine = i % 20 === 7 ? CRISIS_LINE : i % 20 === 13 ? DECISION_LINES[Math.floor(i / 20) % DECISION_LINES.length] : { kind: kindI ? "소망" : "고민", text: LINES[areaId][kindI] };
-    const parsed = parseAnnualInput({ jobStatus: RAW_JOB[sit.job!], relationshipStatus: sit.love!, line: rawLine });
+    // 위기 한 줄(SELECT-03 §1)은 주문서에서 막힌다(code crisis) — 막힌 수를 세고, 책 칸은 안전망(고정 안내)으로 잰다.
+    const rawIn = { jobStatus: RAW_JOB[sit.job!], relationshipStatus: sit.love!, line: rawLine };
+    const first = parseAnnualInput(rawIn);
+    if (rawLine === CRISIS_LINE && !first.ok && first.errors[0]?.code === "crisis") blockedCrisis++;
+    const parsed = rawLine === CRISIS_LINE ? { ok: true as const, input: safetyNetInputOf(rawIn) } : first;
     if (!parsed.ok) throw new Error(`합성 입력 오류 S${i + 1}: ${parsed.errors.map(e => e.field).join(",")}`);
     const { line } = parsed.input;
     const brief = buildAnnualBrief({ key, callName: `S${i + 1}`, fortune, situation: parsed.input.situation, measure, tarot, line });
@@ -117,7 +122,8 @@ function main() {
     "## 1. 0이어야 하는 것", "", `| 잰 것 | ${N}권 |`, "| --- | --- |",
     ...kinds.map(k => `| ${k} | ${count(probs, k)} |`), "",
     `- 상황 모름으로 막힌 책: 0/${N}(상황을 늘 배정 — 입력 검증을 지난 책만 만든다)`,
-    `- 같은 사람을 상황 모름으로 넣으면: 입력 검증 오류 ${blockedInput}/${N} · 브리프 오류(「${UNKNOWN_SITUATION}」) ${blockedBrief}/${N}`, "");
+    `- 같은 사람을 상황 모름으로 넣으면: 입력 검증 오류 ${blockedInput}/${N} · 브리프 오류(「${UNKNOWN_SITUATION}」) ${blockedBrief}/${N}`,
+    `- 위기 한 줄(SELECT-03 §1): 주문서 입력 검증에서 막힘(code crisis) ${blockedCrisis}/${people.filter(p => p.line.crisis).length} — 책 칸은 안전망(고정 안내)으로 잰다`, "");
   L.push("## 2. 옛 장면(knowledge-v5) 비율 · 조용한 영역 수", "",
     `- 옛 장면을 쓴 책: ${units.filter(us => us.some(u => u.legacy)).length}/${N}권 · 책마다 옛 장면 비율 평균 ${pct(avg(legacyShare))} · 최대 ${pct(Math.max(...legacyShare))} · 옛 장면 단위 합 ${units.flat().filter(u => u.legacy).length}/${units.flat().length}`,
     `- 책마다 단위 수: 평균 ${avg(units.map(u => u.length)).toFixed(1)} · 최소 ${Math.min(...units.map(u => u.length))} · 최대 ${Math.max(...units.map(u => u.length))}`,

@@ -1,0 +1,387 @@
+{
+  "version": "paid-v2-materials-1",
+  "row": "P1",
+  "note": "P1 기간 장면(MAT-3.2 · SELECT-03 §3): 십성마다 영역 없는(common) 세운·월운 장면 2 — 큰 흐름 · 달 카드가 그 신호의 닿은 영역 장면을 다 쓴 뒤 옛 장면(knowledge-v5 ten-god-period) 대신 고르는 v2 장면(옛 장면과 같은 자리: 같은 신호 · 영역 없음 · 장면은 책에 한 번). 영역 카드 · 7장에는 오지 않는다. 장면은 3층 모습만 · 해 · 달 한쪽 말 없음.",
+  "units": [
+    {
+      "id": "p1.比肩.period.1",
+      "lens": "명리·기간",
+      "key": "比肩",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "남의 속도에 맞추기보다 내 페이스대로 밀고 나가 보고 싶은 일이 하나둘 늘어나요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.比肩.period.2",
+      "lens": "명리·기간",
+      "key": "比肩",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "또래와 나란히 걷는 자리에서 내 몫을 스스로 챙기려는 마음이 또렷해져요.",
+      "source": [
+        "foundation:ten_god:bijian",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.劫財.period.1",
+      "lens": "명리·기간",
+      "key": "劫財",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "여럿이 같은 것을 두고 견주는 자리가 잦아지면서, 지기 싫은 마음이 생각보다 크게 올라와요.",
+      "source": [
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.劫財.period.2",
+      "lens": "명리·기간",
+      "key": "劫財",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "모임과 약속이 몰리면서 나가는 돈과 시간이 함께 늘어나는 흐름이 보여요.",
+      "source": [
+        "foundation:ten_god:jie_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.食神.period.1",
+      "lens": "명리·기간",
+      "key": "食神",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "하고 싶던 취미나 작은 창작을 다시 꺼내 손에 익히는 시간이 반가워져요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.食神.period.2",
+      "lens": "명리·기간",
+      "key": "食神",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "느긋하게 무언가를 만들고 표현하는 시간이 늘면서 표정도 한결 편안해져요.",
+      "source": [
+        "foundation:ten_god:shi_shen",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.傷官.period.1",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "익숙한 규칙이 답답하게 느껴지면서 다르게 해 볼 방법을 자꾸 궁리하게 돼요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.傷官.period.2",
+      "lens": "명리·기간",
+      "key": "傷官",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "돌려 말하기보다 하고 싶은 말을 또렷하게 꺼내고 싶은 순간이 잦아져요.",
+      "source": [
+        "foundation:ten_god:shang_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏財.period.1",
+      "lens": "명리·기간",
+      "key": "偏財",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "새로운 사람과 기회가 여기저기서 들고 나며 하루의 반경이 넓어지는 흐름이에요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏財.period.2",
+      "lens": "명리·기간",
+      "key": "偏財",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "가만히 있기보다 발로 뛰며 직접 움직일 때 일이 풀리는 감각이 살아나요.",
+      "source": [
+        "foundation:ten_god:pian_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正財.period.1",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "정해진 순서대로 하나씩 해내며 차곡차곡 쌓이는 안정감이 반가운 시기예요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正財.period.2",
+      "lens": "명리·기간",
+      "key": "正財",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "들쭉날쭉하던 생활 리듬을 계획대로 다잡고 싶은 마음이 커져요.",
+      "source": [
+        "foundation:ten_god:zheng_cai",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏官.period.1",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "미뤄 둔 어려운 일이나 큰 결정을 피하지 않고 마주하는 장면이 생겨요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏官.period.2",
+      "lens": "명리·기간",
+      "key": "偏官",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "마감과 책임이 한꺼번에 몰려오면서 버티는 힘이 시험대에 오르는 느낌이에요.",
+      "source": [
+        "foundation:ten_god:qi_sha",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正官.period.1",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "약속과 절차를 지키는 내 모습이 주변의 신뢰로 돌아오는 장면이 늘어요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正官.period.2",
+      "lens": "명리·기간",
+      "key": "正官",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "내가 선 자리에서 기준을 바로 세우고 싶은 마음이 단단해져요.",
+      "source": [
+        "foundation:ten_god:zheng_guan",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏印.period.1",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "낯선 분야로 관심이 바뀌면서 혼자 파고드는 시간이 길어져요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.偏印.period.2",
+      "lens": "명리·기간",
+      "key": "偏印",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "말로 설명하기 어려운 직감이 먼저 움직여 방향을 트는 일이 생겨요.",
+      "source": [
+        "foundation:ten_god:pian_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正印.period.1",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "배우고 준비하는 시간이 마음을 든든하게 받쳐 주는 흐름이에요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    },
+    {
+      "id": "p1.正印.period.2",
+      "lens": "명리·기간",
+      "key": "正印",
+      "period": "세운·월운",
+      "domain": "common",
+      "requires": {
+        "relationship": "any",
+        "children": "any",
+        "job": "any"
+      },
+      "kind": "장면",
+      "text": "믿을 만한 어른이나 멘토의 한마디가 생각을 정리해 주는 일이 생겨요.",
+      "source": [
+        "foundation:ten_god:zheng_yin",
+        "현대 해석"
+      ],
+      "confidence": "통용"
+    }
+  ]
+}

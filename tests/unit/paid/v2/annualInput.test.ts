@@ -108,16 +108,22 @@ describe("거르기(SELECT-02 §2.1)", () => {
     for (const t of ["씨발 올해는 좀 풀렸으면", "상사가 개새끼라 이직하고 싶어요", "존 나 힘들어요 올해는", "섹스 파트너가 생길까요"]) {
       expect(isRejectedLine(t), t).toBe(true);
       expect(errs(parseAnnualInput(base({ text: t }))), t).toEqual(["line.text"]);
+      const r = parseAnnualInput(base({ text: t }));
+      expect(r.ok ? null : r.errors[0].code, t).toBe("rejected");
     }
     for (const t of ["올해가 새 시발점이 됐으면", "다시 전성기를 맞고 싶어요", "자위대 뉴스를 보고 걱정돼요", "아저씨 발이 아프대요", "기존 나의 계획을 지키고 싶어요"]) expect(isRejectedLine(t), t).toBe(false);
   });
-  it("위기 낱말 → crisis(7장에 운세 답 대신 고정 안내 글 · 안내 번호는 넣지 않음)", () => {
+  it("위기 낱말 → 막는 오류(code crisis · 안내 글 그대로 — SELECT-03 §1). 위기 한 줄로는 검증된 입력이 나오지 않는다", () => {
     for (const t of ["요즘은 그냥 죽고 싶다는 생각뿐이에요", "다 끝내고 사라지고 싶어요", "자해를 멈추고 싶어요", "살 기 싫 어 요 정말로"]) {
       expect(isCrisisLine(t), t).toBe(true);
-      expect(ok(parseAnnualInput(base({ text: t, area: "condition" }))).line.crisis, t).toBe(true);
+      const r = parseAnnualInput(base({ text: t, area: "condition" }));
+      expect(r.ok, t).toBe(false);
+      expect(r.ok ? [] : r.errors, t).toEqual([{ field: "line.text", code: "crisis", why: CRISIS_GUIDE[0], guide: CRISIS_GUIDE }]);
     }
     for (const t of Object.values(EXAMPLES).flat()) expect(isCrisisLine(t), t).toBe(false);
-    expect(CRISIS_GUIDE.join(" ")).not.toMatch(/\d/);
+    expect([...CRISIS_GUIDE]).toEqual(["지금 많이 힘드신가요? 혼자 견디지 않아도 돼요.", "자살예방상담전화 109 (24시간)", "지금 위험하다면 112 · 119"]);
+    expect(CRISIS_GUIDE.join(" ").match(/\d{3}/g)).toEqual(["109", "112", "119"]);
+    expect(CRISIS_GUIDE.join(" ")).not.toMatch(/비밀|보장/);
   });
   it("의료 · 법률 · 투자 결정 한 줄 → decision(답은 흐름 · 시기만 — 고정 꼬리 글)", () => {
     expect(decisionOf("올해 수술을 받아도 될까요?")).toBe("의료");
