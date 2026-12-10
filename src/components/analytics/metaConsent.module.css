@@ -1,14 +1,13 @@
 /* First-visit card: in the page flow above all content (body is a flex column), never over a button, field or page navigation. Fixed-height screens subtract --meta-card-h. */
-/* ads-01.2: 어두운 색(배경 #0B0B0D · 선 rgba(255,255,255,.12) · 글자 #F2F2F2, 버튼은 알약 외곽선 — 확인만 채움). 크기·위치·동작·문구는 그대로. */
+/* ads-01.2: 어두운 색(배경 #0B0B0D · 선 rgba(255,255,255,.12) · 글자 #F2F2F2, 버튼은 모두 같은 알약 외곽선 rgba(255,255,255,.34) — 배경 대비 3:1 이상, 채운 버튼 없음(ads-01.3: 거부가 덜 보이지 않게). 크기·위치·동작·문구는 그대로. */
 .root { order: -1; color: #F2F2F2; font: 13px/1.65 sans-serif; }
 /* Settings panel (opened from the footer link or "자세히 보고 선택") is a user-invoked dialog. */
 .panel { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); right: 12px; z-index: 90; width: min(420px, calc(100vw - 24px)); box-sizing: border-box; padding: 20px; background: #0B0B0D; color-scheme: dark; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,.5); max-height: min(70vh, calc(100dvh - 90px)); overflow: auto; }
 .panel p { margin: 10px 0; } .panel a { text-decoration: underline; }
 .panel label { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0; } .panel input { min-width: 18px; min-height: 18px; margin-top: 3px; }
 .actions { display: flex; gap: 10px; margin-top: 12px; }
-.actions button, .card button { border: 1px solid rgba(255,255,255,.12); background: transparent; color: #F2F2F2; border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+.actions button, .card button { border: 1px solid rgba(255,255,255,.34); background: transparent; color: #F2F2F2; border-radius: 999px; padding: 8px 14px; cursor: pointer; }
 .actions button:focus-visible, .card button:focus-visible { outline: 2px solid #F2F2F2; outline-offset: 2px; }
-.card button.confirm { background: #F2F2F2; border-color: #F2F2F2; color: #0B0B0D; }
 .actions button:disabled { opacity: .55; cursor: wait; }
 .card { box-sizing: border-box; padding: 10px max(16px, env(safe-area-inset-left, 0px)) 10px max(16px, env(safe-area-inset-right, 0px)); background: #0B0B0D; color-scheme: dark; border-bottom: 1px solid rgba(255,255,255,.12); font-size: 12px; line-height: 1.6; }
 .card p { margin: 4px 0 8px; }
