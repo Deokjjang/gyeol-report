@@ -56,10 +56,10 @@ async function handle(request: NextRequest, context: { params: Promise<{ action:
   // F: 시험 계정(관리자·누나 계정 + DB 「시험 계정 표」) — 세션 응답·로그인 콜백이 「시험」 브라우저 표시를 남긴다(퍼널·메타 전송 제외).
   const { liveTestAccountIds } = await import("../../../lib/ops/notify/deps");
   const testers = await liveTestAccountIds(), isTester = (id: string) => testers.has(id.toLowerCase());
-  // 「남이 본 나」(명령 3/3): 이 서비스 시작 주소("/" — 정식 공개, "/start" — 숨은 공개)로 시작한 로그인만 동의 · 프로필을 그 화면이 받는다.
-  // 상품 · 결제 · 책 · 내 계정(/me)에서 시작한 로그인은 지금처럼 돌아갈 곳(next)으로 바로 간다 — 프로필 · 질문지로 빠지지 않는다.
-  const { mirrorRootEnabled, mirrorRoutesEnabled } = await import("../../../lib/mirror/gate");
-  const mirrorFlow = (next: string) => (next === "/" && mirrorRootEnabled()) || (next === "/start" && mirrorRoutesEnabled());
+  // 「남이 본 나」(명령 3/3 · MAIN-02): 테스트 주소(/mind)로 시작한 로그인만 동의 · 프로필을 그 화면이 받는다(관문은 routes와 같다).
+  // "/" · /start는 이제 표지 허브라 동의를 받지 않는다 — 그곳으로 돌아가는 로그인은 상품 · 결제 · 책 · /me처럼 계정 화면(동의)을 거친다.
+  const { mirrorRoutesEnabled } = await import("../../../lib/mirror/gate");
+  const mirrorFlow = (next: string) => next === "/mind" && mirrorRoutesEnabled();
   if (action !== "session") return handleAccount(request, action, port, false, { isTester, mirrorFlow });
   // 재동의 화면 맨 위 한 줄(P 본문 3): 안 쓴 보상 이용권이 있는 기존 회원에게만(읽기 전용 ops_comp_campaign 'popup').
   const { compCampaignStore } = await import("../../../lib/ops/comp/popup");

@@ -66,7 +66,7 @@ export const MIRROR_TRIAL_OPEN_PATHS: readonly string[] = [
   "/rec/*", "/api/mirror/record-view",
   // 로그인 전 흐름(R9 24.1 · 24.8-5): 광고로 온 사람이 인앱에서 비밀번호 없이 예시 기록 → 질문 → 내 기록 → 로그인 안내(넘김)까지.
   //  API 이름은 api.ts GUEST_OPEN_ACTIONS와 같아야 한다(tests/unit/mirror/trial.test.ts). 로그인(/auth/* · /dev/v5-login)과 로그인 뒤 붙이기(guest-claim)는 그대로 비밀번호 — 기본 브라우저에서 묻는다.
-  "/", "/start", "/api/mirror/session", "/api/mirror/example", "/api/mirror/handoff",
+  "/", "/start", "/mind", "/covers/*", "/og/*", "/api/mirror/session", "/api/mirror/example", "/api/mirror/handoff",
   "/api/mirror/guest-start", "/api/mirror/guest-answer", "/api/mirror/guest-complete", "/api/mirror/guest-words", "/api/mirror/guest-record",
 ];
 /**

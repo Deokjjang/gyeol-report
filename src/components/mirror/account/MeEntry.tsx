@@ -5,4 +5,4 @@ import dynamic from "next/dynamic";
 const black = () => <div style={{ position: "fixed", inset: 0, zIndex: 50, background: "#000" }} />;
 const MeApp = dynamic(() => import("./MeApp"), { ssr: false, loading: black });
 const OwnerGate = dynamic(() => import("../BrowserGate"), { ssr: false, loading: black });
-export function MeEntry(props: { appPath: "/" | "/start"; ticketShop: boolean }) { return <OwnerGate next="/me"><MeApp {...props} /></OwnerGate>; }
+export function MeEntry(props: { appPath: "/mind"; ticketShop: boolean }) { return <OwnerGate next="/me"><MeApp {...props} /></OwnerGate>; }

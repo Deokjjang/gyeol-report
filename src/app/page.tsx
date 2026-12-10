@@ -1,8 +1,11 @@
 import { bookExperiencePublicEnabled } from "../lib/book/publicGate";
-import { mirrorRootEnabled } from "../lib/mirror/gate";
-import { MirrorEntry } from "../components/mirror/MirrorEntry";
+import { mindForward, mirrorRootEnabled } from "../lib/mirror/gate";
+import { MainHub } from "../components/main/MainHub";
 import { DEFAULT_VIEWPORT, MIRROR_VIEWPORT } from "../lib/mirror/viewport";
-import type { Viewport } from "next";
+import { MAIN_METADATA } from "../lib/mirror/meta";
+import { safeReturnPath } from "../lib/mirror/returnPath";
+import type { Metadata, Viewport } from "next";
+import { redirect } from "next/navigation";
 import { BookHomeRoute } from "../components/book/BookRoutes";
 import Link from "next/link";
 import { REPORT_PRICE_LABEL_KO } from "../lib/payment/reportProductCatalog";
@@ -15,13 +18,23 @@ import styles from "./home.module.css";
 
 /** AM: 판매 상태(대운·세운 시각 관문)가 정적 화면에 굳지 않게 60초마다 다시 그린다(ops/config FORTUNE_SALES_OPEN_AT). */
 export const revalidate = 60;
-/** "/"가 「남이 본 나」일 때(정식 공개)만 그 viewport(5.7), 아니면 지금 책 홈 그대로. */
+/** "/"가 새 메인일 때(정식 공개)만 그 viewport(5.7), 아니면 지금 책 홈 그대로. */
 export function generateViewport(): Viewport { return mirrorRootEnabled() ? MIRROR_VIEWPORT : DEFAULT_VIEWPORT; }
+/** 정식 공개 뒤 "/" 미리보기 그림 = 애시드 그림 하나(MAIN-01 §12). 그 전에는 사이트 기본(layout) 그대로. */
+export function generateMetadata(): Metadata { return mirrorRootEnabled() ? MAIN_METADATA : {}; }
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-export default function Home() {
-  // 「남이 본 나」(명령 3/3): root 관문(정식 공개)이 열려 있으면 "/"는 이 서비스. 기존 책 홈은 /products(같은 BookHomeRoute · 이벤트 팝업 · 판매 시각 관문)로 간다.
-  // 숨은 공개(routes만)에서는 "/"는 지금 홈 그대로이고, 이 서비스는 /start에서 열린다.
-  if (mirrorRootEnabled()) return <MirrorEntry appPath="/" />;
+/** 정식 공개 "/" = 새 메인. 예전 "/"로 오던 테스트 표시는 /mind로 그대로 넘긴다(인앱 넘김 · 로그인 복귀 · 공유 링크). */
+async function RootMain({ searchParams }: { searchParams?: SearchParams }) {
+  const to = mindForward((await searchParams) ?? {}, safeReturnPath);
+  if (to) redirect(to);
+  return <MainHub />;
+}
+
+export default function Home({ searchParams }: { searchParams?: SearchParams } = {}) {
+  // 새 메인(MAIN-01 §1 · §12): root 관문(정식 공개)이 열려 있으면 "/"는 표지 허브. 기존 책 홈은 /products(같은 BookHomeRoute · 이벤트 팝업 · 판매 시각 관문)로 간다.
+  // 숨은 공개(routes만)에서는 "/"는 지금 홈 그대로이고, 새 메인은 /start · 테스트는 /mind에서 열린다. 검색 값은 root 관문이 열렸을 때만 읽는다(지금 홈은 정적 그대로).
+  if (mirrorRootEnabled()) return <RootMain searchParams={searchParams} />;
   if (bookExperiencePublicEnabled()) return <BookHomeRoute />;
   return (
     <main className={styles.home}>

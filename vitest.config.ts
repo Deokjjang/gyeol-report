@@ -30,6 +30,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": resolve(rootDir, "src"),
+      // 표지 글꼴(next/font)은 빌드가 바꿔 주는 호출이라 시험에서는 이름만 같은 가짜로 잇는다.
+      "next/font/google": resolve(rootDir, "tests/helpers/nextFontGoogle.ts"),
     },
   },
 });

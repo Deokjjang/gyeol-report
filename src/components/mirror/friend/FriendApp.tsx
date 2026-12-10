@@ -49,7 +49,7 @@ const nowMs = () => Date.now(); // 이벤트에서만 부른다(렌더 중 아�
 /** 17번째 답 뒤 큰 순간을 보여 줄 시간(알갱이 0.6초 + 큰 순간 1.2초). */
 const MOMENT_WAIT = 1900;
 
-export default function FriendApp({ data, appPath }: { data: LandingData; appPath: "/" | "/start" }) {
+export default function FriendApp({ data, appPath }: { data: LandingData; appPath: "/mind" }) {
   const t = useCallback((tpl: string) => fillName(tpl, data.name), [data.name]);
   const [st, setSt] = useState<State | null>(null), [phase, setPhase] = useState<Phase>("boot");
   const [round, setRound] = useState<RoundQ[]>([]), [qi, setQi] = useState(0), [moving, setMoving] = useState(false), [picked, setPicked] = useState<Record<string, Level>>({});

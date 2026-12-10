@@ -45,7 +45,7 @@ const GOOGLE_G = <svg width="24" height="24" viewBox="0 0 18 18" aria-hidden="tr
 // eslint-disable-next-line @next/next/no-img-element
 const providerLogo = (p: "kakao" | "google") => p === "kakao" ? <img src="/brand/kakao-talk-share.svg" width={24} height={24} alt="" aria-hidden="true" /> : GOOGLE_G;
 
-export default function MeApp({ appPath, ticketShop }: { appPath: "/" | "/start"; ticketShop: boolean }) {
+export default function MeApp({ appPath, ticketShop }: { appPath: "/mind"; ticketShop: boolean }) {
   useHideSiteFooter(); useKeyboardFocus();
   // 서재 묶음 조회는 로그인 확인과 동시에 출발시킨다(기존 /account와 같다 — 회원이 아니면 401로 끝나고 버린다).
   useEffect(() => { void startLibraryHome(); }, []);

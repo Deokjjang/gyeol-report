@@ -440,7 +440,7 @@ describe("계정(D7)", () => {
 describe("다른 브라우저로 넘어가기 · 미리 채움 · 계정 정보", () => {
   it("일회용 토큰(감사 F5 · R4): 해시만 저장 · 기기 쿠키는 옮기지 않음 · 한 번 · 3분 · 같은 IP에서만(다르면 「로그인해서 이어 하기」)", async () => {
     const f = fakes({ user: null }), device = "E".repeat(43);
-    const mint = async (ip: string | null) => { const m = await (await run(f, "handoff", { method: "POST", body: { next: "/start" }, cookie: `${DEVICE_COOKIE}=${device}`, ip })).json(); return (m.path as string).slice(m.path.indexOf("?")); };
+    const mint = async (ip: string | null) => { const m = await (await run(f, "handoff", { method: "POST", body: { next: "/mind" }, cookie: `${DEVICE_COOKIE}=${device}`, ip })).json(); return (m.path as string).slice(m.path.indexOf("?")); };
     const query = await mint("1.1.1.1");
     // 저장소에는 토큰 원문 · 기기 쿠키 원문 · IP 원문이 없다.
     const row = JSON.stringify([...f.handoffs]);
@@ -449,21 +449,21 @@ describe("다른 브라우저로 넘어가기 · 미리 채움 · 계정 정보"
     expect(row).not.toContain("1.1.1.1");
     expect([...f.handoffs.values()][0].deviceHash).toBe(deviceHash(device));
     const first = await run(f, "handoff", { query, ip: "1.1.1.1" });
-    expect(first.headers.get("location")).toBe(`${ORIGIN}/start`);
+    expect(first.headers.get("location")).toBe(`${ORIGIN}/mind`);
     const set = first.headers.get("set-cookie") ?? "";
     expect(set).toContain(`${HANDOFF_FROM_COOKIE}=${deviceHash(device)}`);
     // 보낸 기기의 쿠키 값은 옮기지 않는다. R9 24.3: 받는 브라우저에 기기 쿠키가 없으면 새 값을 준다(넘어온 로그인 전 답을 이 브라우저에 묶는 표시).
     expect(set).not.toContain(`${DEVICE_COOKIE}=${device}`);
-    expect((await run(f, "handoff", { query, ip: "1.1.1.1" })).headers.get("location")).toBe(`${ORIGIN}/`);
+    expect((await run(f, "handoff", { query, ip: "1.1.1.1" })).headers.get("location")).toBe(`${ORIGIN}/mind`);
     // 다른 IP(와이파이 ↔ 데이터 · 다른 사람에게 보낸 주소) → 잇지 않고 돌아갈 화면에 「로그인해서 이어 하기」 표시, 쿠키 없음.
     const other = await run(f, "handoff", { query: await mint("1.1.1.1"), ip: "2.2.2.2" });
-    expect(other.headers.get("location")).toBe(`${ORIGIN}/start?handoff=login`);
+    expect(other.headers.get("location")).toBe(`${ORIGIN}/mind?handoff=login`);
     expect(f.handoffs.size).toBe(0);
     // 3분 지남 · 이상한 토큰 → 첫 화면, 쿠키 없음.
     expect(other.headers.get("set-cookie") ?? "").not.toContain(HANDOFF_FROM_COOKIE);
     const late = await run(f, "handoff", { query: await mint("1.1.1.1"), ip: "1.1.1.1", at: new Date(Date.parse("2026-11-30T03:00:00Z") + (HANDOFF_SECONDS + 1) * 1000).toISOString() });
-    expect(late.headers.get("location")).toBe(`${ORIGIN}/`);
-    expect((await run(f, "handoff", { query: "?t=bad" })).headers.get("location")).toBe(`${ORIGIN}/`);
+    expect(late.headers.get("location")).toBe(`${ORIGIN}/mind`);
+    expect((await run(f, "handoff", { query: "?t=bad" })).headers.get("location")).toBe(`${ORIGIN}/mind`);
   });
   it("넘김을 받은 브라우저에서 로그인하면 발급한 기기를 내 기기로 남기고 쿠키를 지운다", async () => {
     const f = fakes({ snapshot: consented }), from = deviceHash("F".repeat(43));
@@ -471,16 +471,16 @@ describe("다른 브라우저로 넘어가기 · 미리 채움 · 계정 정보"
     expect(f.devices).toEqual([deviceHash("D".repeat(43)), from]);
     expect(r.headers.get("set-cookie")).toMatch(new RegExp(`${HANDOFF_FROM_COOKIE}=;.*Max-Age=0`, "i"));
   });
-  it("돌아갈 곳은 주인 화면만", () => {
-    expect(["/", "/start", "/me"].map(safeMirrorNext)).toEqual(["/", "/start", "/me"]);
-    // 친구 흐름은 넘기지 않는다(덕짱 2-4 답): /@아이디 · /u/아이디도 첫 화면.
-    expect(["//evil.example", "https://evil.example", "/account", "/@minji.k", "/u/minji.k", 3].map(safeMirrorNext)).toEqual(["/", "/", "/", "/", "/", "/"]);
+  it("돌아갈 곳은 주인 화면만 — 테스트는 /mind(MAIN-02: 예전 시작 주소 \"/\" · /start로 만든 넘김도 /mind로)", () => {
+    expect(["/mind", "/", "/start", "/me"].map(safeMirrorNext)).toEqual(["/mind", "/mind", "/mind", "/me"]);
+    // 친구 흐름은 넘기지 않는다(덕짱 2-4 답): /@아이디 · /u/아이디도 테스트 첫 화면.
+    expect(["//evil.example", "https://evil.example", "/account", "/@minji.k", "/u/minji.k", 3].map(safeMirrorNext)).toEqual(["/mind", "/mind", "/mind", "/mind", "/mind", "/mind"]);
     // 인앱 공유 시트의 「브라우저로 열기」(REDESIGN-01 3장): 시트를 연 채로(?ask=1)만 더 받는다.
-    expect(["/?ask=1", "/start?ask=1"].map(safeMirrorNext)).toEqual(["/?ask=1", "/start?ask=1"]);
-    expect(["/?ask=2", "/me?ask=1", "/?ask=1&x=1", "/?h=x"].map(safeMirrorNext)).toEqual(["/", "/", "/", "/"]);
+    expect(["/mind?ask=1", "/?ask=1", "/start?ask=1"].map(safeMirrorNext)).toEqual(["/mind?ask=1", "/mind?ask=1", "/mind?ask=1"]);
+    expect(["/?ask=2", "/me?ask=1", "/?ask=1&x=1", "/?h=x", "/minds?ask=1"].map(safeMirrorNext)).toEqual(["/mind", "/mind", "/mind", "/mind", "/mind"]);
     // R9 24.1: 로그인 전 기록의 「로그인하기」(인앱 → 기본 브라우저)는 로그인 화면으로(?login=1)만 더 받는다.
-    expect(["/?login=1", "/start?login=1"].map(safeMirrorNext)).toEqual(["/?login=1", "/start?login=1"]);
-    expect(["/me?login=1", "/?login=2", "/?login=1&ask=1"].map(safeMirrorNext)).toEqual(["/", "/", "/"]);
+    expect(["/mind?login=1", "/?login=1", "/start?login=1"].map(safeMirrorNext)).toEqual(["/mind?login=1", "/mind?login=1", "/mind?login=1"]);
+    expect(["/me?login=1", "/?login=2", "/?login=1&ask=1"].map(safeMirrorNext)).toEqual(["/mind", "/mind", "/mind"]);
   });
   it("측정 하고 돌아오기(R6 21.14): 돌아갈 곳(?next=)은 사이트 안 경로만 — 열린 이동 막기", () => {
     // 받는 것: "/"로 시작하는 우리 경로(쿼리 · # 그대로, 정리한 꼴로).
@@ -492,11 +492,12 @@ describe("다른 브라우저로 넘어가기 · 미리 채움 · 계정 정보"
       `/${"a".repeat(RETURN_PATH_MAX)}`, null, 3, ["/x"]];
     for (const v of bad) expect(safeReturnPath(v), String(v)).toBeNull();
     // 넘김 주소(서버): 시작 주소 + ?next=(인코딩 · 거른 값)만. 이상하면 시작 주소만, 넘김 행 칸(200자)을 넘어도 시작 주소만.
-    expect(safeMirrorNext("/start?next=%2Freports%2Fr1")).toBe("/start?next=%2Freports%2Fr1");
-    expect(safeMirrorNext("/?next=/products")).toBe("/?next=%2Fproducts");
-    expect(["/start?next=%2F%2Fevil.example", "/start?next=https%3A%2F%2Fevil.example", "/start?next=%E0%A4%A", "/start?next=%2F..%2F%2Fevil.example"].map(safeMirrorNext)).toEqual(["/start", "/start", "/start", "/start"]);
-    expect(["/me?next=%2Fx", "/start?next=%2Fx&ask=1", "/x?next=%2Fy", "//start?next=%2Fx"].map(safeMirrorNext)).toEqual(["/", "/", "/", "/"]);
-    expect(safeMirrorNext(`/start?next=${encodeURIComponent(`/${"가".repeat(40)}`)}`)).toBe("/start");
+    expect(safeMirrorNext("/mind?next=%2Freports%2Fr1")).toBe("/mind?next=%2Freports%2Fr1");
+    expect(safeMirrorNext("/start?next=%2Freports%2Fr1")).toBe("/mind?next=%2Freports%2Fr1");
+    expect(safeMirrorNext("/?next=/products")).toBe("/mind?next=%2Fproducts");
+    expect(["/mind?next=%2F%2Fevil.example", "/mind?next=https%3A%2F%2Fevil.example", "/mind?next=%E0%A4%A", "/start?next=%2F..%2F%2Fevil.example"].map(safeMirrorNext)).toEqual(["/mind", "/mind", "/mind", "/mind"]);
+    expect(["/me?next=%2Fx", "/mind?next=%2Fx&ask=1", "/x?next=%2Fy", "//mind?next=%2Fx"].map(safeMirrorNext)).toEqual(["/mind", "/mind", "/mind", "/mind"]);
+    expect(safeMirrorNext(`/mind?next=${encodeURIComponent(`/${"가".repeat(40)}`)}`)).toBe("/mind");
   });
   it("측정 하고 돌아오기(R6 21.14): 인앱 → 기본 브라우저 넘김에 ?next=가 실려 이어지고, 바깥 주소는 실리지 않는다", async () => {
     const f = fakes({ user: null }), device = "G".repeat(43);
@@ -504,9 +505,9 @@ describe("다른 브라우저로 넘어가기 · 미리 채움 · 계정 정보"
       const m = await (await run(f, "handoff", { method: "POST", body: { next }, cookie: `${DEVICE_COOKIE}=${device}`, ip: "1.1.1.1" })).json();
       return (await run(f, "handoff", { query: (m.path as string).slice(m.path.indexOf("?")), ip: "1.1.1.1" })).headers.get("location");
     };
-    expect(await go("/start?next=%2Freports%2Fr1")).toBe(`${ORIGIN}/start?next=%2Freports%2Fr1`);
-    expect(await go("/start?next=%2F%2Fevil.example")).toBe(`${ORIGIN}/start`);
-    expect(await go("https://evil.example/start")).toBe(`${ORIGIN}/`);
+    expect(await go("/mind?next=%2Freports%2Fr1")).toBe(`${ORIGIN}/mind?next=%2Freports%2Fr1`);
+    expect(await go("/mind?next=%2F%2Fevil.example")).toBe(`${ORIGIN}/mind`);
+    expect(await go("https://evil.example/mind")).toBe(`${ORIGIN}/mind`);
   });
   it("prefill: 출생 칸은 무료 가입에서 비어 있다 · 로그인 전 401", async () => {
     const f = fakes({ snapshot: consented });
@@ -633,23 +634,23 @@ describe("로그인 전 측정(R9 24.1 · 24.3)", () => {
     const f = fakes({ user: null });
     await g(f, "guest-start", {});
     await g(f, "guest-answer", { questionId: "soc-3", version: 1, level: 1 });
-    const mint = async (ip: string) => { const m = await (await run(f, "handoff", { method: "POST", body: { next: "/?login=1" }, cookie: `${DEVICE_COOKIE}=${D}`, ip })).json(); return (m.path as string).slice(m.path.indexOf("?")); };
+    const mint = async (ip: string) => { const m = await (await run(f, "handoff", { method: "POST", body: { next: "/mind?login=1" }, cookie: `${DEVICE_COOKIE}=${D}`, ip })).json(); return (m.path as string).slice(m.path.indexOf("?")); };
     const other = await run(f, "handoff", { query: await mint("1.1.1.1"), ip: "2.2.2.2", cookie: `${DEVICE_COOKIE}=${D2}` });
-    expect(other.headers.get("location")).toBe(`${ORIGIN}/?login=1`); // 답을 옮겼으면 「로그인해서 이어 하기」 표시 없이 로그인 화면으로
+    expect(other.headers.get("location")).toBe(`${ORIGIN}/mind?login=1`); // 답을 옮겼으면 「로그인해서 이어 하기」 표시 없이 로그인 화면으로
     expect(other.headers.get("set-cookie") ?? "").not.toContain(HANDOFF_FROM_COOKIE);
     expect([...f.guests.keys()]).toEqual([deviceHash(D2)]);
     expect((await (await g(f, "session", undefined, { device: D2 })).json()).guest.answers).toEqual({ "soc-3": 1 });
     expect((await (await g(f, "session")).json()).guest).toBeNull();
     // 같은 IP: 답도 옮기고 내 기기 쿠키도.
-    const back = await run(f, "handoff", { method: "POST", body: { next: "/?login=1" }, cookie: `${DEVICE_COOKIE}=${D2}`, ip: "3.3.3.3" });
+    const back = await run(f, "handoff", { method: "POST", body: { next: "/mind?login=1" }, cookie: `${DEVICE_COOKIE}=${D2}`, ip: "3.3.3.3" });
     const q = ((await back.json()).path as string);
     const same = await run(f, "handoff", { query: q.slice(q.indexOf("?")), ip: "3.3.3.3", cookie: `${DEVICE_COOKIE}=${D}` });
     expect(same.headers.get("set-cookie") ?? "").toContain(`${HANDOFF_FROM_COOKIE}=${deviceHash(D2)}`);
     expect([...f.guests.keys()]).toEqual([deviceHash(D)]);
     // 로그인 전 답이 없는 브라우저의 다른 IP 넘김은 예전처럼 「로그인해서 이어 하기」.
     const empty = fakes({ user: null });
-    const m = await (await run(empty, "handoff", { method: "POST", body: { next: "/start" }, cookie: `${DEVICE_COOKIE}=${D}`, ip: "1.1.1.1" })).json();
-    expect((await run(empty, "handoff", { query: (m.path as string).slice(m.path.indexOf("?")), ip: "2.2.2.2" })).headers.get("location")).toBe(`${ORIGIN}/start?handoff=login`);
+    const m = await (await run(empty, "handoff", { method: "POST", body: { next: "/mind" }, cookie: `${DEVICE_COOKIE}=${D}`, ip: "1.1.1.1" })).json();
+    expect((await run(empty, "handoff", { query: (m.path as string).slice(m.path.indexOf("?")), ip: "2.2.2.2" })).headers.get("location")).toBe(`${ORIGIN}/mind?handoff=login`);
   });
 
   it("로그인 뒤 붙이기 — 새 계정: 지금 시도에 85 · 15 · 단어 · 완료 시각, 은하 · 이름 씨앗도 로그인 전과 같게, 결과지 한 장, 「로그인 완료」 한 번", async () => {

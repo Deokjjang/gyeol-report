@@ -52,13 +52,7 @@ export const displayLink = (handle: string): string => `${linkHost()}/@${handle}
  * 「남이 본 나」 화면(홈 · 질문지 · 친구 응답)에는 사이트 공통 푸터를 두지 않는다(명령 2 추가 1 — 사업자 정보는 로그인 화면 맨 아래 한 줄과 내 계정 > 설정에).
  * 레이아웃은 그대로 두고, 이 화면이 떠 있는 동안만 바깥 푸터를 숨긴다(화면 읽기 프로그램에도 안 읽히게 hidden).
  */
-export function useHideSiteFooter() {
-  useEffect(() => {
-    const footers = [...document.querySelectorAll<HTMLElement>("body > footer, body footer")].filter(el => !el.closest("[data-mirror-phase],[data-mirror-friend]") && !el.hidden);
-    for (const el of footers) el.hidden = true;
-    return () => { for (const el of footers) el.hidden = false; };
-  }, []);
-}
+export { useHideSiteFooter } from "./siteFooter";
 
 /** 키보드로 옮긴 초점인가(21.11): Tab · 방향 키를 누르면 켜지고, 누르거나 만지면 꺼진다. */
 export const KBD_KEYS = /^(Tab|Arrow(Up|Down|Left|Right))$/;

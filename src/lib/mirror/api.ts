@@ -126,19 +126,25 @@ export function maskEmail(email: string | null): string | null {
   const keep = m[1].length > 3 ? 3 : 1;
   return `${m[1].slice(0, keep)}***@${m[2]}`;
 }
-/** 다른 브라우저로 넘어간 뒤 돌아갈 곳: 주인 화면(/ · /start · /me)만. 친구 흐름은 넘기지 않는다(인앱에서 끝내고, 다른 브라우저는 새 세션 — 덕짱 2-4 답). */
+/**
+ * 다른 브라우저로 넘어간 뒤 돌아갈 곳: 주인 화면(테스트 /mind · 내 계정 /me)만. 친구 흐름은 넘기지 않는다(인앱에서 끝내고, 다른 브라우저는 새 세션 — 덕짱 2-4 답).
+ * 예전 시작 주소("/" · /start — MAIN-02 전에 만든 넘김)는 /mind로 읽는다(새 메인이 아니라 테스트로 돌아간다).
+ */
 export function safeMirrorNext(value: unknown): string {
+  if (value === "/me") return value;
   // ?ask=1 = 공유 시트를 열어 둔 채로(인앱 공유 시트의 「브라우저로 열기」, REDESIGN-01 3장).
   // ?login=1 = 로그인 안내에서 「로그인」을 누름(R9 24.1 4 — 인앱이면 넘긴 뒤 기본 브라우저에서 로그인 화면부터, 로그인 전 답을 붙인다).
-  if (typeof value === "string" && /^\/(?:start|me)?$|^\/(?:start)?\?(?:ask|login)=1$/.test(value)) return value;
-  // ?next= = 측정 하고 돌아오기(21.14): 돌아갈 곳은 사이트 안 경로만(safeReturnPath). 넘김 행 칸(next_path 200자)을 넘으면 시작 주소만. 그 밖의 쿼리는 받지 않는다.
-  const m = typeof value === "string" ? /^\/(start)?\?next=([^&#]*)$/.exec(value) : null;
-  if (!m) return "/";
+  const plain = typeof value === "string" ? /^\/(?:start|mind)?(\?(?:ask|login)=1)?$/.exec(value) : null;
+  if (plain) return `${MIND}${plain[1] ?? ""}`;
+  // ?next= = 측정 하고 돌아오기(21.14): 돌아갈 곳은 사이트 안 경로만(safeReturnPath). 넘김 행 칸(next_path 200자)을 넘으면 테스트 주소만. 그 밖의 쿼리는 받지 않는다.
+  const m = typeof value === "string" ? /^\/(?:start|mind)?\?next=([^&#]*)$/.exec(value) : null;
+  if (!m) return MIND;
   let back: string | null = null;
-  try { back = safeReturnPath(decodeURIComponent(m[2])); } catch { /* 잘못된 % */ }
-  const start = `/${m[1] ?? ""}`, out = back ? `${start}?next=${encodeURIComponent(back)}` : start;
-  return out.length <= 200 ? out : start;
+  try { back = safeReturnPath(decodeURIComponent(m[1])); } catch { /* 잘못된 % */ }
+  const out = back ? `${MIND}?next=${encodeURIComponent(back)}` : MIND;
+  return out.length <= 200 ? out : MIND;
 }
+const MIND = "/mind";
 /** 넘김이 같은 IP 조건에 걸렸을 때 돌아간 주소에 붙는 표시(?handoff=login): 로그인 화면이 「로그인해서 이어 하기」를 띄운다(조용히 실패하지 않는다). */
 export const HANDOFF_RELOGIN = ["handoff", "login"] as const;
 const isMbti = (v: unknown): v is Mbti => typeof v === "string" && (MBTI_TYPES as readonly string[]).includes(v);
@@ -327,7 +333,8 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       const real = !!done && HEX64.test(done.deviceHash), ok = real && done!.ipKey === ipKey;
       // 로그인 전 답(R9 24.3): 넘김을 받으면 보낸 기기의 답을 이 브라우저의 익명 표시로 옮긴다 — IP가 달라도(덕짱 답 12-08 「답만 옮김」). 기기를 내 기기로 남기는 것은 같은 IP일 때만(아래 쿠키).
       const moved = real ? await store.guestMove(done!.deviceHash, deviceHash(device)).catch(() => false) : false;
-      const target = new URL(real ? safeMirrorNext(done!.next) : "/", request.url);
+      // 쓴 · 지난 · 이상한 토큰은 테스트 첫 화면(/mind) — 숨은 공개에서 "/"는 책 홈이라 넘김에서 빠진 사람이 엉뚱한 곳에 닿지 않게(MAIN-02).
+      const target = new URL(real ? safeMirrorNext(done!.next) : MIND, request.url);
       if (real && !ok && !moved) target.searchParams.set(...HANDOFF_RELOGIN);
       if (dev && request.headers.get("host")) target.host = request.headers.get("host")!;
       const response = finish(NextResponse.redirect(target, 303));

@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { NextRequest, NextResponse } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { config, mirrorHandleFromPath, proxy } from "../../../src/proxy";
-import { ACCOUNT_MOVED_TO_ME, MIRROR_ROOT_LIVE, MIRROR_ROUTES_LIVE, accountMovedToMe, mirrorAppPath, mirrorRootEnabled, mirrorRoutesEnabled } from "../../../src/lib/mirror/gate";
+import { ACCOUNT_MOVED_TO_ME, MIRROR_ROOT_LIVE, MIRROR_ROUTES_LIVE, accountMovedToMe, mindForward, mirrorAppPath, mirrorMainPath, mirrorRootEnabled, mirrorRoutesEnabled } from "../../../src/lib/mirror/gate";
+import { safeReturnPath } from "../../../src/lib/mirror/returnPath";
 import { safeAccountNext } from "../../../src/lib/account/policy";
 import { maskEmail, safeMirrorNext } from "../../../src/lib/mirror/api";
 import { handleAccount, type AccountPort } from "../../../src/lib/account/handler";
@@ -17,8 +18,9 @@ describe("공개 관문 두 개(routes · root)", () => {
     expect(MIRROR_ROOT_LIVE).toBe(false);
   });
   it("로컬 개발(next dev)에서는 둘 다 열리고, 배포 빌드 · 시험에서는 상수(꺼짐)를 따른다", () => {
-    vi.stubEnv("NODE_ENV", "development"); expect([mirrorRoutesEnabled(), mirrorRootEnabled(), mirrorAppPath()]).toEqual([true, true, "/"]);
-    vi.stubEnv("NODE_ENV", "production"); expect([mirrorRoutesEnabled(), mirrorRootEnabled(), mirrorAppPath()]).toEqual([false, false, "/start"]);
+    // MAIN-02: 새 메인은 root 공개면 "/", 숨은 공개면 /start. 테스트는 늘 /mind.
+    vi.stubEnv("NODE_ENV", "development"); expect([mirrorRoutesEnabled(), mirrorRootEnabled(), mirrorMainPath(), mirrorAppPath()]).toEqual([true, true, "/", "/mind"]);
+    vi.stubEnv("NODE_ENV", "production"); expect([mirrorRoutesEnabled(), mirrorRootEnabled(), mirrorMainPath(), mirrorAppPath()]).toEqual([false, false, "/start", "/mind"]);
     vi.stubEnv("NODE_ENV", "test"); expect([mirrorRoutesEnabled(), mirrorRootEnabled()]).toEqual([false, false]);
   });
   it("root는 routes가 열려 있을 때만 · /account → /me는 대조 완료 + root가 열려 있을 때만", () => {
@@ -33,11 +35,13 @@ describe("공개 관문 두 개(routes · root)", () => {
     const src = readFileSync("src/lib/mirror/gate.ts", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     expect(src.match(/process\.env\.[A-Z_]+/g)).toEqual(["process.env.NODE_ENV"]);
   });
-  it("새 주소(API · 랜딩 · 미리보기 · /start · /me · 문항 통계)는 routes 관문 뒤, \"/\" 전환은 root 관문 뒤 — 탈퇴 정리만 관문과 상관없이 늘(R6 20.4)", () => {
+  it("새 주소(API · 랜딩 · 미리보기 · /start · /mind · /me · 문항 통계)는 routes 관문 뒤, \"/\" 전환은 root 관문 뒤 — 탈퇴 정리만 관문과 상관없이 늘(R6 20.4)", () => {
     const read = (p: string) => readFileSync(p, "utf8");
     expect(read("src/app/api/mirror/[action]/route.ts")).toMatch(/if \(!mirrorRoutesEnabled\(\)\) return new NextResponse\(null, \{ status: 404 \}\)/);
     expect(read("src/app/u/[handle]/page.tsx")).toMatch(/if \(!mirrorRoutesEnabled\(\)\) notFound\(\)/);
-    expect(read("src/app/start/page.tsx")).toMatch(/if \(!mirrorRoutesEnabled\(\)\) notFound\(\);\s+if \(mirrorRootEnabled\(\)\)/);
+    // /start: 관문 → 예전 표시는 /mind로 넘김 → 정식 공개면 "/"(새 메인) → 숨은 공개의 새 메인.
+    expect(read("src/app/start/page.tsx")).toMatch(/if \(!mirrorRoutesEnabled\(\)\) notFound\(\);\s+const to = mindForward\(await searchParams, safeReturnPath\);\s+if \(to\) redirect\(to\);\s+if \(mirrorRootEnabled\(\)\) redirect\("\/"\);\s+return <MainHub \/>;/);
+    expect(read("src/app/mind/page.tsx")).toMatch(/if \(!mirrorRoutesEnabled\(\)\) notFound\(\);\s+return <MirrorEntry appPath="\/mind" \/>;/);
     expect(read("src/app/me/page.tsx")).toMatch(/if \(!mirrorRoutesEnabled\(\)\) notFound\(\)/);
     // 20.4: 관문을 닫은 뒤에 탈퇴해도 지워지도록 탈퇴 정리는 관문 검사 없이 붙는다(행 0은 migration.test).
     expect(read("src/app/auth/[action]/route.ts")).toMatch(/\.mirrorWithdrawDep\(\),/);
@@ -45,18 +49,31 @@ describe("공개 관문 두 개(routes · root)", () => {
     const home = read("src/app/page.tsx");
     expect(home.indexOf("mirrorRootEnabled()")).toBeGreaterThan(-1);
     expect(home.indexOf("mirrorRootEnabled()")).toBeLessThan(home.indexOf("bookExperiencePublicEnabled()"));
+    expect(home).toMatch(/const to = mindForward\(\(await searchParams\) \?\? \{\}, safeReturnPath\);\s+if \(to\) redirect\(to\);\s+return <MainHub \/>;/);
     expect(read("src/app/account/page.tsx")).toMatch(/if \(accountMovedToMe\(\)\) redirect\("\/me#library"\)/);
   });
   it("친구 링크 탭 제목(R6 20.9): 뿌리 꼴(「%s | 결리포트」)을 건너뛰는 title.absolute — 「… · 결리포트 | 결리포트」 겹침 없음", () => {
     expect(readFileSync("src/app/layout.tsx", "utf8")).toContain('template: "%s | 결리포트"');
     expect(readFileSync("src/app/u/[handle]/page.tsx", "utf8")).toMatch(/title: \{ absolute: on \? `\$\{title\} · 결리포트` : title \}/);
   });
-  it("로그인 콜백: 이 서비스 시작 주소로 시작한 로그인만 동의 · 프로필을 그 화면이 받는다(\"/\"는 root, /start는 routes) — 상품 · 결제 · 책 · /me는 지금처럼", () => {
-    expect(readFileSync("src/app/auth/[action]/route.ts", "utf8")).toMatch(/const mirrorFlow = \(next: string\) => \(next === "\/" && mirrorRootEnabled\(\)\) \|\| \(next === "\/start" && mirrorRoutesEnabled\(\)\);/);
+  it("로그인 콜백: 테스트 주소(/mind)로 시작한 로그인만 동의 · 프로필을 그 화면이 받는다(routes 관문) — 새 메인(\"/\" · /start) · 상품 · 결제 · 책 · /me는 계정 화면을 거친다", () => {
+    expect(readFileSync("src/app/auth/[action]/route.ts", "utf8")).toMatch(/const mirrorFlow = \(next: string\) => next === "\/mind" && mirrorRoutesEnabled\(\);/);
   });
-  it("돌아갈 곳: /start · /me · /products 허용(관문이 닫히면 그 주소가 404), 이 서비스 넘김은 / · /start · /me만(친구 주소는 넘기지 않는다)", () => {
-    expect(["/start", "/me", "/products", "/report/new?product=saju-mbti-full", "/reports/report_abcdefghijklm"].map(v => safeAccountNext(v))).toEqual(["/start", "/me", "/products", "/report/new?product=saju-mbti-full", "/reports/report_abcdefghijklm"]);
-    expect(["/start", "/me", "/@minji.k", "/u/minji.k", "/", "/products", "https://x.com", "/me/x"].map(safeMirrorNext)).toEqual(["/start", "/me", "/", "/", "/", "/", "/", "/"]);
+  it("돌아갈 곳: /start · /mind · /me · /products 허용(관문이 닫히면 그 주소가 404), 이 서비스 넘김은 /mind · /me만(친구 주소는 넘기지 않는다)", () => {
+    expect(["/start", "/mind", "/me", "/products", "/report/new?product=saju-mbti-full", "/reports/report_abcdefghijklm"].map(v => safeAccountNext(v))).toEqual(["/start", "/mind", "/me", "/products", "/report/new?product=saju-mbti-full", "/reports/report_abcdefghijklm"]);
+    expect(["/start", "/me", "/@minji.k", "/u/minji.k", "/", "/products", "https://x.com", "/me/x"].map(safeMirrorNext)).toEqual(["/mind", "/me", "/mind", "/mind", "/mind", "/mind", "/mind", "/mind"]);
+  });
+  it("MAIN-02: 예전 \"/\" · /start로 오던 표시(?ask=1 · ?h= · ?handoff= · ?login=1 · ?next=)는 /mind로 그대로 넘기고, 없으면 새 메인", () => {
+    const fw = (p: Record<string, string | string[] | undefined>) => mindForward(p, safeReturnPath);
+    expect(fw({})).toBeNull();
+    expect(fw({ utm_source: "x", fbclid: "y" })).toBeNull();
+    expect(fw({ ask: "1" })).toBe("/mind?ask=1");
+    expect(fw({ h: "minji.k" })).toBe("/mind?h=minji.k");
+    expect(fw({ handoff: "login" })).toBe("/mind?handoff=login");
+    expect(fw({ login: "1" })).toBe("/mind?login=1");
+    expect(fw({ next: "/reports/r1" })).toBe("/mind?next=%2Freports%2Fr1");
+    expect(fw({ next: "//evil.example" })).toBeNull();
+    expect(fw({ ask: ["1", "2"] })).toBeNull();
   });
   it("가린 이메일: 앞 세 글자(짧으면 한 글자)만", () => {
     expect([maskEmail("minji99@kakao.com"), maskEmail("ab@x.com"), maskEmail(null), maskEmail("not-an-email")]).toEqual(["min***@kakao.com", "a***@x.com", null, null]);

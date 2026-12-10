@@ -19,13 +19,13 @@ import s from "./mirror.module.css";
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 type Gate = { go: string } | { kind: InAppKind; ua: string; plan: InAppPlan } | null;
-/** 넘김 뒤 열 주인 화면: 시작 주소(/ · /start)면 지금 주소의 ?next=(사이트 안 경로만)를 붙인다. 서버(safeMirrorNext)가 한 번 더 거른다. */
-export const handoffNext = (next: "/" | "/start" | "/me", search: string): string => {
+/** 넘김 뒤 열 주인 화면: 테스트(/mind)면 지금 주소의 ?next=(사이트 안 경로만)를 붙인다. 서버(safeMirrorNext)가 한 번 더 거른다. */
+export const handoffNext = (next: "/mind" | "/me", search: string): string => {
   const back = next === "/me" ? null : safeReturnPath(new URLSearchParams(search).get("next"));
   return back ? `${next}?next=${encodeURIComponent(back)}` : next;
 };
 
-export default function OwnerGate({ next, guestFirst = false, children }: { next: "/" | "/start" | "/me"; guestFirst?: boolean; children: ReactNode }) {
+export default function OwnerGate({ next, guestFirst = false, children }: { next: "/mind" | "/me"; guestFirst?: boolean; children: ReactNode }) {
   const [gate] = useState<Gate>(() => {
     const ua = navigator.userAgent, kind = inAppBrowser(ua), h = new URLSearchParams(location.search).get("h");
     if (kind) return guestFirst ? null : { kind, ua, plan: inAppPlan(kind, ua) };

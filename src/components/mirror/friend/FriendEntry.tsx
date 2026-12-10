@@ -4,4 +4,4 @@ import dynamic from "next/dynamic";
 import type { LandingData } from "../../../lib/mirror/landing";
 
 const FriendApp = dynamic(() => import("./FriendApp"), { ssr: false, loading: () => <div style={{ position: "fixed", inset: 0, background: "#000" }} /> });
-export function FriendEntry(props: { data: LandingData; appPath: "/" | "/start" }) { return <FriendApp {...props} />; }
+export function FriendEntry(props: { data: LandingData; appPath: "/mind" }) { return <FriendApp {...props} />; }

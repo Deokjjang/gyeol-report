@@ -64,7 +64,7 @@ function phaseFor(view: SessionView): Phase {
 }
 const staleIds = (view: SessionView): string[] => view.account === "guest" || !view.self.mainCompletedAt ? [] : MAIN_QUESTIONS.filter(q => view.self.answers[q.id] === undefined).map(q => q.id);
 
-export default function MirrorApp({ appPath = "/" }: { appPath?: "/" | "/start" }) {
+export default function MirrorApp({ appPath = "/mind" }: { appPath?: "/mind" }) {
   const [session, setSession] = useState<SessionView | null>(null), [phase, setPhase] = useState<Phase>("boot");
   const [answers, setAnswers] = useState<Record<string, Level>>({}), [qi, setQi] = useState(0), [moving, setMoving] = useState(false), [busy, setBusy] = useState(false);
   const [milestone, setMilestone] = useState<string | null>(null), [overlay, setOverlay] = useState<Overlay>(null), [toast, setToast] = useState<string | null>(null);
