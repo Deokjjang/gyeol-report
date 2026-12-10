@@ -165,12 +165,12 @@ export function MenuSheet({ onClose }: { onClose: () => void }) {
 }
 
 /**
- * 사업자 정보(기존 BusinessFooter와 같은 항목 · 같은 표기) — 펼치면 작은 글씨로 이어 쓴다(MAIN-04 2: 11px · 2~3줄). [앞말, 값].
- * 값 칸에 data-business-line(캡처에서 가린다). 주소만 줄 안에서 끊길 수 있고 나머지는 한 덩어리로 넘어간다.
+ * 사업자 정보(기존 BusinessFooter와 같은 항목 · 같은 표기 — 상호 · 주소 · 전화 · 이메일은 앞말 없이) — 펼치면 작은 글씨로 이어 쓴다(MAIN-04 2: 11px). [앞말, 값].
+ * 값 칸에 data-business-line(캡처에서 가린다). 항목은 한 덩어리로 다음 줄로 넘어가고(주소만 안에서 끊길 수 있다), 줄 첫머리의 「·」는 가린다(main.module.css .mfBizText).
  */
 const BUSINESS_ITEMS: readonly (readonly [string, string])[] = [
   ["", B.businessName], ["대표", B.representativeKo], ["사업자등록번호", B.businessRegistrationNumber], ["통신판매업 신고번호", B.mailOrderSalesRegistrationNumber],
-  ["", B.businessAddressKo], ["고객센터", B.customerServicePhone], ["", B.supportContactEmail],
+  ["", B.businessAddressKo], ["", B.customerServicePhone], ["", B.supportContactEmail],
 ];
 const INSTAGRAM = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>;
 const KAKAO = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.5 2 10.8c0 2.7 1.8 5 4.5 6.5L5.4 21l4.4-2.5c.7.1 1.4.2 2.2.2 5.5 0 10-3.5 10-7.9S17.5 3 12 3Z" /></svg>;
@@ -193,7 +193,7 @@ export function MainFooter() {
     <details className={s.mfBiz} data-main-business>
       <summary>사업자 정보 <span aria-hidden="true">▾</span></summary>
       <p className={s.mfBizText}>
-        {BUSINESS_ITEMS.map(([k, v]) => <span key={v} className={v === B.businessAddressKo ? s.mfWrap : undefined}>{k ? `${k} ` : null}<span data-business-line>{v}</span></span>)}
+        {BUSINESS_ITEMS.map(([k, v]) => <span key={v} className={v === B.businessAddressKo ? s.mfWrap : undefined} {...(v === B.customerServicePhone ? { "aria-label": `고객센터 ${v}` } : null)}>{k ? `${k} ` : null}<span data-business-line>{v}</span></span>)}
         <span>전화 상담은 제공하지 않습니다.</span>
       </p>
     </details>

@@ -82,8 +82,9 @@
 .mfBiz summary::-webkit-details-marker { display: none; }
 .mfBiz summary span { transition: transform .2s ease; }
 .mfBiz[open] summary span { transform: rotate(180deg); }
-.mfBizText { margin: 0; padding: 0 0 14px; font-size: 11px; line-height: 1.6; color: var(--mist); }
-.mfBizText > span { white-space: nowrap; }
-.mfBizText > span + span::before { content: "·"; margin: 0 5px; color: var(--faint); }
+/* 사업자 정보 이어 쓰기: 항목은 한 덩어리로 줄을 넘고, 사이 「·」는 왼쪽 틈(10px)에 그린다 — 글 칸을 틈만큼 왼쪽으로 내밀고 그 띠를 잘라 줄 첫머리의 「·」는 보이지 않게. */
+.mfBizText { display: flex; flex-wrap: wrap; margin: 0 0 0 -10px; padding: 0 0 14px; clip-path: inset(0 0 0 10px); font-size: 11px; line-height: 1.6; color: var(--mist); }
+.mfBizText > span { position: relative; margin-left: 10px; white-space: nowrap; }
+.mfBizText > span::before { content: "·"; position: absolute; left: -7px; color: var(--faint); }
 .mfBizText > .mfWrap { white-space: normal; }
 @media (prefers-reduced-motion: reduce) { .chip { transition: none; } .soon, .sheetBack, .sheet { animation: none; } .mfBiz summary span { transition: none; } }

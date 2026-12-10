@@ -31,13 +31,17 @@ describe("메인 전체 푸터(MAIN-03 4 · MAIN-04 2)", () => {
     expect(html).toContain('href="/terms"'); expect(html).toContain('href="/privacy"');
     expect(read("src/components/main/MainHub.tsx")).toContain("<MetaSettingsLink className={s.mfAd} />");
   });
-  it("「사업자 정보 ▾」는 처음에 접혀 있고, 안에 기존 사업자 정보가 그대로(항목 7개 + 전화 상담 안내) — 펼치면 11px 이어 쓰기", () => {
+  it("「사업자 정보 ▾」는 처음에 접혀 있고, 안에 기존 사업자 정보가 그대로(BusinessFooter 항목 7개 + 전화 상담 안내) — 펼치면 11px 이어 쓰기", () => {
     const details = html.slice(html.indexOf("<details"), html.indexOf("</summary>"));
     expect(details).toContain("data-main-business"); expect(details).toContain("<summary>사업자 정보"); expect(details).toContain("▾");
     expect(details).not.toMatch(/<details[^>]*\sopen/);
-    for (const v of [B.businessName, `대표 ${B.representativeKo}`, `사업자등록번호 ${B.businessRegistrationNumber}`, `통신판매업 신고번호 ${B.mailOrderSalesRegistrationNumber}`, B.businessAddressKo, `고객센터 ${B.customerServicePhone}`, B.supportContactEmail, "전화 상담은 제공하지 않습니다."]) expect(text.replace(/\s+/g, " "), v).toContain(v);
+    for (const v of [B.businessName, `대표 ${B.representativeKo}`, `사업자등록번호 ${B.businessRegistrationNumber}`, `통신판매업 신고번호 ${B.mailOrderSalesRegistrationNumber}`, B.businessAddressKo, B.customerServicePhone, B.supportContactEmail, "전화 상담은 제공하지 않습니다."]) expect(text.replace(/\s+/g, " "), v).toContain(v);
+    expect(html).toContain(`aria-label="고객센터 ${B.customerServicePhone}"`); // BusinessFooter처럼 보이는 앞말 없이, 읽기 프로그램에는 「고객센터」
     expect(html.match(/data-business-line/g)).toHaveLength(7);
-    expect(read("src/components/main/main.module.css")).toMatch(/\.mfBizText \{[^}]*font-size: 11px/);
+    // 항목은 한 덩어리로 줄을 넘고(flex-wrap), 줄 첫머리의 「·」는 잘라 낸 왼쪽 띠에 들어간다.
+    const css = read("src/components/main/main.module.css");
+    expect(css).toMatch(/\.mfBizText \{ display: flex; flex-wrap: wrap; margin: 0 0 0 -10px;[^}]*clip-path: inset\(0 0 0 10px\); font-size: 11px;/);
+    expect(css).toMatch(/\.mfBizText > span::before \{ content: "·"; position: absolute; left: -7px;/);
   });
   it("차례: SNS 아이콘(+ 카카오톡) → 「사업자 정보 ▾」 → 이용약관 · 개인정보처리방침 · 광고 설정", () => {
     const at = (x: string) => html.indexOf(x);
