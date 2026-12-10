@@ -16,6 +16,8 @@ import { fillName } from "../../../lib/mirror/text";
 import { mirrorApi, useHideSiteFooter, useKeyboardFocus } from "../client";
 import { FriendPage, FriendStartNote, StateView, WordsScreen } from "../screens";
 import { Footer } from "../Footer";
+import { WordSky } from "../WordSky";
+import { WORDS } from "../../../data/mirror/names";
 import { QUESTION_BY_ID, type Question } from "../../../data/mirror/questions";
 import s from "../mirror.module.css";
 import { webEvent } from "../../../lib/analytics/web";
@@ -193,12 +195,12 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
       canNext={!ending && !moving && (pi < frontPage || allDone)} onNext={goNext} onPick={answer} /> : null}
     {phase === "words" ? <WordsScreen title={t("{이름:을를} 잘 나타내는 말 3개를 골라 주세요")} seed={`friend:${data.handle}:${mine?.galaxySeed ?? 0}`} initial={mine?.words} button="보내기" busy={busy}
       onSubmit={w => void submitWords(w)} /> : null}
-    {phase === "result" ? <ResultScene name="result" agree={agree} label={t("{이름:과와} 나의 싱크로율")} fallback={t("{이름}에게 답을 보냈어요")}>
+    {phase === "result" ? <ResultScene name="result" agree={agree} words={mine?.words} seed={`friend:${data.handle}`} label={t("{이름:과와} 나의 싱크로율")} fallback={t("{이름}에게 답을 보냈어요")}>
       {/* 13.6 · 18.3: 버튼은 큰 「n개 더 답하기」 · 텍스트 「여기까지 할게요」뿐(결과 화면은 더 답할 문항이 있을 때만 온다). */}
       <button className={cx(s.cta, s.press)} type="button" disabled={busy} onClick={() => void nextRound()} data-friend-more-after>{more}</button>
       <button className={s.link} type="button" disabled={busy} onClick={() => stop(mine)} data-friend-stop>여기까지 할게요</button>
     </ResultScene> : null}
-    {phase === "final" ? <ResultScene name="final" agree={agree} label={t("{이름:과와} 나의 싱크로율")} lead={t("고마워요, {이름}에게 답이 전해졌어요")}>
+    {phase === "final" ? <ResultScene name="final" agree={agree} words={mine?.words} seed={`friend:${data.handle}`} label={t("{이름:과와} 나의 싱크로율")} lead={t("고마워요, {이름}에게 답이 전해졌어요")}>
       {/* 큰 버튼 「나도 해 보기」 → 인터뷰(/mind): 해 줄 게 더 없을 때만 — 이 화면에만(13.6). 퍼널 m_friend_try(MAIN-02). */}
       <a className={cx(s.cta, s.press)} href={appPath} onClick={() => funnel("m_friend_try")} data-measure-me>나도 해 보기</a>
     </ResultScene> : null}
@@ -224,16 +226,18 @@ function Landing({ title, name = "landing", children }: { title: string; name?: 
   </div></section>;
 }
 
-/** 결과 · 마지막 화면(15.2): 글자 블록 하나(lead 한 줄 · 싱크로율 · 버튼)를 화면 가운데에. */
-function ResultScene({ name, agree, label, lead, fallback, children }: { name: string; agree: number | null; label: string; lead?: string; fallback?: string; children: ReactNode }) {
+/**
+ * 결과 · 마지막 화면(15.2): 글자 블록 하나(lead 한 줄 · 단어 별하늘 · 버튼)를 화면 가운데에.
+ * 별하늘(MAIN-03 11): 친구가 고른 단어 3개가 떠오르고 싱크로율이 그 위에서 세어 올라간다. 싱크로율도 단어도 없으면 한 줄 안내만.
+ */
+function ResultScene({ name, agree, words, seed, label, lead, fallback, children }: { name: string; agree: number | null; words?: readonly number[] | null; seed: string; label: string; lead?: string; fallback?: string; children: ReactNode }) {
+  const picked = (words ?? []).map(w => ({ label: WORDS[w] })).filter(w => w.label);
   return <section className={s.scene} data-friend-screen={name}><div className={cx(s.wrap, s.resultScene)}>
     <div className={s.resultBlock} data-result-block>
       <div className={s.result}>
         {lead ? <p className={s.lead} data-final-lead>{lead}</p> : null}
-        {agree !== null ? <>
-          <p className={s.resultLab}>{label}</p>
-          <p className={s.resultNum} data-agreement={agree}>{agree}<small>%</small></p>
-        </> : !lead && fallback ? <p className={s.lead}>{fallback}</p> : null}
+        {agree !== null || picked.length ? <WordSky agree={agree} label={label} seed={seed} groups={picked.length ? [{ key: "friend", words: picked }] : []} />
+          : !lead && fallback ? <p className={s.lead}>{fallback}</p> : null}
       </div>
       <div className={s.actions}>{children}</div>
     </div>

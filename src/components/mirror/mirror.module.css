@@ -247,10 +247,8 @@ select.input { appearance: none; -webkit-appearance: none; }
 /* 결과(15.2). */
 .resultScene { justify-content: flex-end; }
 .resultBlock { display: grid; gap: 24px; max-height: 55dvh; box-sizing: border-box; padding-top: 16px; }
-.result { display: grid; justify-items: center; text-align: center; gap: 0; }
-.resultLab { margin: 0; font-size: 15px; color: var(--mist); }
-.resultNum { margin: 0; font-size: 64px; font-weight: 300; line-height: 1.25; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.resultNum small { font-size: 28px; font-weight: 300; margin-left: 4px; color: var(--mist); }
+.result { display: grid; justify-items: center; text-align: center; gap: 16px; }
+.result > .sky { justify-self: stretch; }
 
 /* ---------- 상태(오류 · 빈 상태 · 404 · 닫힌 링크): 문구 한 줄 + 할 일 버튼 하나 ---------- */
 .state { display: grid; gap: 24px; justify-items: center; text-align: center; width: 100%; }
@@ -376,7 +374,30 @@ select.input { appearance: none; -webkit-appearance: none; }
 .friendLanding .title, .friendLanding .sub { text-align: center; }
 .friendLanding .sub { margin-top: 8px; }
 .friendLanding .cta { margin-top: 24px; }
+/* 단어 별하늘(MAIN-03 11): 검정 하늘(캔버스 별) · 숫자가 위 · 리퀴드 글래스 낱말(투명 + 흐림 + 위 빛줄) — 아래에서 떠올라 자리 잡는다. */
+.sky { position: relative; display: grid; gap: 20px; justify-items: center; padding: 28px 16px 32px; border-radius: var(--r-card); background: radial-gradient(120% 80% at 50% 0%, #0b0d1a 0%, #000 70%); box-shadow: 0 0 0 1px var(--line); overflow: hidden; isolation: isolate; text-align: center; }
+.skyStars { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.skyNum { display: grid; justify-items: center; margin: 0; }
+.skyNum small { font-size: 15px; color: var(--mist); }
+.skyNum b { font-size: 64px; font-weight: 300; line-height: 1.2; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.skyNum b small { font-size: 28px; margin-left: 4px; }
+.skyGroup { display: grid; gap: 10px; justify-items: center; width: 100%; }
+.skyGroup h4 { margin: 0; font-size: 13px; font-weight: 500; color: var(--faint); }
+.skyWords { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 10px; }
+.skyNone { font-size: 13px; color: var(--faint); }
+.glass { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 20px; box-sizing: border-box; border-radius: var(--r-btn); font-size: 17px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .05) 60%, rgba(255, 255, 255, .1));
+  border: 1px solid rgba(255, 255, 255, .26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -8px 16px rgba(255, 255, 255, .05), 0 10px 28px rgba(0, 0, 0, .5);
+  -webkit-backdrop-filter: blur(12px) saturate(170%); backdrop-filter: blur(12px) saturate(170%); }
+.glass::after { content: ""; position: absolute; inset: 1px 14% auto; height: 40%; border-radius: var(--r-btn); background: linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0)); pointer-events: none; }
+.glass small { font-size: 12px; font-weight: 500; color: var(--mist); }
+.sky[data-motion="armed"] .glass, .sky[data-motion="armed"] .skyNum b { opacity: 0; }
+.sky[data-motion="on"] .glass { animation: skyRise .9s var(--ease) var(--d, 0ms) both; }
+@keyframes skyRise { from { opacity: 0; transform: translateY(44px) scale(.94); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+.srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 @media (prefers-reduced-motion: reduce) {
   .acid img, .coverBig img, .stamp { animation: none; }
+  .sky .glass { animation: none; opacity: 1; }
 }
 
