@@ -6,6 +6,7 @@
  *  - 글자 블록 뒤(7.7): 카드 아래 45%에 검정 그라데이션.
  *  - 사진 카드(MAIN-01 §12): 내 사진(꽉 채움) 위에 「ANSWER ME!」(표지 글자 — Archivo Black · 연두 · 흰 스티커 테두리) 스티커와
  *    테이프 라벨(「{이름:은는} {애착 이름}일까?」 — card.ts tapeLabel)을 얹는다. 작은 은하는 뺐다. 사진은 이 기기 밖으로 나가지 않는다.
+ *  - 표지 카드에도 같은 테이프 라벨(MAIN-03 7): 메인 표지 .tag 자리처럼 표지 그림 60% 높이 · 오른쪽(표지에 이미 ANSWER ME 글자가 있어 스티커는 없음).
  *    아래 45% 그라데이션은 그 자리가 밝을수록 진하게. 글자는 흰색 + 엷은 그림자.
  */
 import { CARD_MARGIN, type CardBlock, type CardText, type CardTone } from "../../../lib/mirror/card";
@@ -18,7 +19,7 @@ export type CardPhoto = { image: CanvasImageSource; width: number; height: numbe
 export type CardInput = {
   text: CardText; photo?: CardPhoto | null; font?: string;
   /** 표지 정지 그림(880×1300). 없으면 검정 바탕. */ cover?: { image: CanvasImageSource; width: number; height: number } | null;
-  /** 사진 카드 스티커: 「ANSWER ME!」 글꼴(Archivo Black — next/font 이름) · 테이프 라벨 글. */ sticker?: { font: string; label: string } | null;
+  /** 스티커: 「ANSWER ME!」 글꼴(Archivo Black — next/font 이름, 사진 카드만) · 테이프 라벨 글(표지 · 사진 카드 둘 다). */ sticker?: { font: string; label: string } | null;
 };
 /** 한마디가 그려진 자리(카드 픽셀) — 화면이 고치기 칸을 그 위에 띄운다. endX · endY = 마지막 줄 글자 끝. */
 export type CardBox = { x: number; y: number; w: number; h: number; endX: number; endY: number };
@@ -51,11 +52,13 @@ export function drawCard(ctx: CanvasRenderingContext2D, o: CardInput): { luma: n
     shade(ctx, gradientAlpha(luma ?? 0.5));
     const top = ctx.createLinearGradient(0, 0, 0, 260); top.addColorStop(0, "rgba(0,0,0,.45)"); top.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = top; ctx.fillRect(0, 0, W, 260);
-    if (o.sticker) { answerSticker(ctx, o.sticker.font); tape(ctx, o.sticker.label, font); }
+    if (o.sticker) { answerSticker(ctx, o.sticker.font); tape(ctx, o.sticker.label, font, TAPE_Y_PHOTO); }
   } else if (o.cover) {
     // 표지: 카드 폭에 맞춰 위 줄 아래부터(위 줄 글자가 표지 글자 위에 겹치지 않게), 남는 아래는 검정 — 글자 블록이 그 위에.
-    ctx.drawImage(o.cover.image, 0, COVER_TOP, W, Math.round(o.cover.height * (W / o.cover.width)));
+    const coverH = Math.round(o.cover.height * (W / o.cover.width));
+    ctx.drawImage(o.cover.image, 0, COVER_TOP, W, coverH);
     shade(ctx, 0.88);
+    if (o.sticker) tape(ctx, o.sticker.label, font, tapeYOnCover(coverH));
   }
 
   ctx.textBaseline = "alphabetic";
@@ -119,8 +122,11 @@ function answerSticker(ctx: CanvasRenderingContext2D, family: string) {
   for (const [t, x, y] of rows) ctx.fillText(t, x, y);
   ctx.restore();
 }
-/** 테이프 라벨(메인 표지 .tag와 같은 꼴 — 종이 · 검은 글자 900 · 5도 · 각진 그림자 · 위 양쪽 테이프 조각): 스티커 아래 오른쪽, 넘치면 글자를 줄인다. */
-function tape(ctx: CanvasRenderingContext2D, label: string, font: string) {
+/** 테이프 라벨 세로 자리(가운데, 카드 픽셀): 사진 카드는 「ANSWER ME!」 스티커 아래, 표지 카드는 메인 표지 .tag처럼 표지 그림 60% 높이(아래 글자 블록보다 위). */
+export const TAPE_Y_PHOTO = 640;
+export const tapeYOnCover = (coverH: number) => Math.round(COVER_TOP + coverH * 0.6);
+/** 테이프 라벨(메인 표지 .tag와 같은 꼴 — 종이 · 검은 글자 900 · 5도 · 각진 그림자 · 위 양쪽 테이프 조각): 오른쪽, 넘치면 글자를 줄인다. */
+function tape(ctx: CanvasRenderingContext2D, label: string, font: string, y: number) {
   ctx.save();
   ctx.shadowColor = "rgba(0,0,0,0)";
   let size = 46;
@@ -128,7 +134,7 @@ function tape(ctx: CanvasRenderingContext2D, label: string, font: string) {
   while (size > 30 && ctx.measureText(label).width > CARD_W - 2 * X - 80) { size -= 2; ctx.font = `900 ${size}px ${font}`; }
   const [text] = fit(ctx, label, CARD_W - 2 * X - 80, 1);
   const padX = 30, padY = 20, w = ctx.measureText(text).width + padX * 2, h = size + padY * 2;
-  ctx.translate(CARD_W - X - w / 2 - 8, 640); ctx.rotate(5 * Math.PI / 180);
+  ctx.translate(CARD_W - X - w / 2 - 8, y); ctx.rotate(5 * Math.PI / 180);
   ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(-w / 2 + 8, -h / 2 + 11, w, h);
   ctx.fillStyle = TAPE; ctx.fillRect(-w / 2, -h / 2, w, h);
   ctx.fillStyle = "#111"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, 0, 2);

@@ -209,15 +209,17 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
   </div>;
 }
 
-/** 첫 화면 · 다시 온 화면(MAIN-02): /mind 소개처럼 위쪽에 ANSWER ME 표지 띠(애시드 순간) · 제목 · 작은 글 · 버튼. */
+/**
+ * 첫 화면 · 다시 온 화면(MAIN-03 10): ANSWER ME 표지를 크게(세로 그림 전체 — 들어올 때 애시드 한 번) · 제목 · 「약 2분 · 익명」 · 버튼 · 작은 동의 줄을
+ * 한 덩어리로 세로 가운데에(위로 몰리지 않게). 화면이 낮으면 표지가 줄어든다(svh).
+ */
 function Landing({ title, name = "landing", children }: { title: string; name?: string; children: ReactNode }) {
-  return <section className={cx(s.scene, s.scroll, s.mindIntro)} data-friend-screen={name}><div className={s.wrap}>
-    <div className={s.acid} aria-hidden="true" data-acid>
-      <picture><source srcSet="/covers/answerme/static.webp" type="image/webp" /><img src="/covers/answerme/static.jpg" alt="" width={880} height={1300} decoding="async" /></picture>
+  return <section className={cx(s.scene, s.scroll, s.friendLanding)} data-friend-screen={name}><div className={s.wrap}>
+    <div className={s.coverBig} aria-hidden="true" data-acid data-friend-cover>
+      <picture><source srcSet="/covers/answerme/static.webp" type="image/webp" /><img src="/covers/answerme/static.jpg" alt="" width={880} height={1300} decoding="async" fetchPriority="high" /></picture>
     </div>
     <h1 className={s.title} data-friend-title>{title}</h1>
-    <p className={s.sub}>{SHARE_DESCRIPTION}</p>
-    <div className={s.space} />
+    <p className={s.sub} data-friend-sub>{SHARE_DESCRIPTION}</p>
     {children}
   </div></section>;
 }

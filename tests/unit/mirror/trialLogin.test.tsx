@@ -214,6 +214,15 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(app).toContain('webEvent("mirror_friend_round", { round: String(r.data.session?.stage ?? 0) })');
     expect(read("src/components/mirror/screens.tsx")).not.toMatch(/export function QuizScreen/);
   });
+  it("친구 첫 화면(MAIN-03 10): 표지 크게 · 세로 가운데 · 「약 2분 · 익명」 · 동의 줄은 작게(11px clickwrap 그대로)", () => {
+    const app = read("src/components/mirror/friend/FriendApp.tsx"), css = read("src/components/mirror/mirror.module.css");
+    expect(app).toContain("cx(s.scene, s.scroll, s.friendLanding)"); expect(app).toContain("className={s.coverBig}");
+    expect(app).toContain('fetchPriority="high"'); expect(app).not.toContain("2분이면 끝나요");
+    expect(css).toMatch(/\.friendLanding \.wrap \{ justify-content: center;/);
+    expect(css).toMatch(/\.coverBig \{[^}]*height: min\(50svh, 440px\)/);
+    expect(css).toMatch(/\.startNote \{ margin-top: 12px; \}/); // 글자 크기는 .clickwrap(11px) 그대로 — 13px 덮어쓰기 없음
+    expect(css).toMatch(/\.clickwrap \{[^}]*font-size: 11px/);
+  });
   it("공유 카드(MAIN-02): [표지 | 내 사진] — 표지 = ANSWER ME 정지 그림, 사진 = 「ANSWER ME!」 · 테이프 라벨 스티커, 하늘 · 은하 렌더 없음 · 첫 공유는 한 번만 센다", () => {
     const sheet = read("src/components/mirror/share/ShareSheet.tsx"), draw = read("src/components/mirror/share/drawCard.ts");
     expect(sheet).toContain('data-share-mode="cover"'); expect(sheet).toContain('data-share-mode="photo"'); expect(sheet).toContain('type="file"');
@@ -222,6 +231,7 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     const code = (x: string) => x.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, ""); // 주석의 설명(은하를 뺐다)은 빼고 본다
     for (const gone of ["shot", "galaxy", "sky", "photoGalaxy", "paintStars"]) { expect(code(sheet), gone).not.toContain(gone); expect(code(draw), gone).not.toContain(gone); }
     expect(read("src/components/mirror/MirrorApp.tsx")).toContain("tag={tapeLabel(member.profile.name, attach)}");
+    expect(read("src/components/mirror/MirrorApp.tsx")).toContain("tapeAttach(Math.round(scores.check), Math.round(scores.dist))"); // MAIN-03 7: 「사이」면 가까운 쪽 하나
     expect(sheet).toMatch(/const SHARE_FIRST_KEY = "gyeol-mirror-share-first-v1"/);
     expect(sheet).toMatch(/export function countFirstShare\(\)/);
   });

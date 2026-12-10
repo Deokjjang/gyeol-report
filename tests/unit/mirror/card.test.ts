@@ -1,7 +1,25 @@
 // 공유 카드 글: 카드 글자 블록(REDESIGN-01 2장 — render.test에서 옮김) · 카카오 피드 · 친구 수는 숫자만 · 사진 카드 테이프 라벨(MAIN-02).
 import { describe, expect, it } from "vitest";
-import { cardText, friendsLine, kakaoFeed, tapeLabel } from "../../../src/lib/mirror/card";
+import { cardText, friendsLine, kakaoFeed, tapeAttach, tapeLabel } from "../../../src/lib/mirror/card";
 import { ANSWER_ME_LABEL } from "../../../src/lib/mirror/mainLinks";
+import { ATTACHMENT_LABEL, attachment, mapTypeLabel } from "../../../src/lib/mirror/measure";
+import { drawCard, tapeYOnCover, TAPE_Y_PHOTO } from "../../../src/components/mirror/share/drawCard";
+
+/** 캔버스 대역: 부른 그리기 명령만 적어 둔다(글자 폭은 글자 수 × 20). */
+function fakeCtx() {
+  const calls: { m: string; a: unknown[] }[] = [], t: Record<string, unknown> = { font: "10px x" };
+  const ctx = new Proxy(t, {
+    get(_, k: string) {
+      if (k in t) return t[k];
+      if (k === "measureText") return (x: string) => ({ width: x.length * 20 });
+      if (k === "createLinearGradient") return () => ({ addColorStop() {} });
+      if (k === "getImageData") return (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) });
+      return (...a: unknown[]) => { calls.push({ m: k, a }); };
+    },
+    set(_, k: string, v) { t[k] = v; return true; },
+  });
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, calls };
+}
 
 describe("공유 카드 글(MAIN-02)", () => {
   it("친구 수 줄은 하늘 · 은하 말 없이 숫자만", () => {
@@ -15,13 +33,42 @@ describe("공유 카드 글(MAIN-02)", () => {
     expect(tapeLabel("민지", null)).toBe(ANSWER_ME_LABEL);
     expect(tapeLabel("", "회피형")).toBe("나 회피형이야?");
   });
+  it("MAIN-03 7: 애착 이름이 「A · B 사이」면 균형 띠 안 값이 기운 쪽 하나(50 이상 → 높은 쪽) — 라벨에 「사이」가 없다(두 줄 방지)", () => {
+    expect(tapeAttach(30, 75)).toBe("회피형");
+    expect(tapeAttach(50, 75)).toBe("불안-회피형"); expect(tapeAttach(45, 75)).toBe("회피형");
+    expect(tapeAttach(30, 55)).toBe("회피형"); expect(tapeAttach(30, 42)).toBe("안정형");
+    expect(tapeAttach(70, 59)).toBe("불안-회피형"); expect(tapeAttach(70, 41)).toBe("불안형");
+    expect(tapeAttach(50, 50)).toBe("균형");
+    for (let c = 0; c <= 100; c++) for (let d = 0; d <= 100; d++) {
+      const one = tapeAttach(c, d), full = mapTypeLabel(attachment(c, d), ATTACHMENT_LABEL);
+      expect(one).not.toContain("사이");
+      if (full.endsWith(" 사이")) expect(full.replace(/ 사이$/, "").split(" · ")).toContain(one); else expect(one).toBe(full);
+    }
+    expect(tapeLabel("민지", tapeAttach(50, 75))).toBe("민지는 불안-회피형일까?");
+  });
+  it("MAIN-03 7: 표지 카드에도 테이프 라벨(메인 표지처럼 표지 60% 높이 · 오른쪽) — 「ANSWER ME!」 스티커는 사진 카드만", () => {
+    const text = cardText({ handle: "minji", state: { selfName: "쉬는 날도 바쁜 대장", othersName: null, agreement: null, friends: 0 }, showCount: false, line: null });
+    const label = "민지는 회피형일까?", cover = { image: {} as CanvasImageSource, width: 880, height: 1300 };
+    const a = fakeCtx(); drawCard(a.ctx, { text, cover, sticker: { font: "Archivo", label } });
+    expect(a.calls.some(c => c.m === "fillText" && c.a[0] === label)).toBe(true);
+    expect(a.calls.some(c => c.m === "strokeText" && c.a[0] === "ANSWER")).toBe(false);
+    const coverH = Math.round(1300 * (1080 / 880)), y = tapeYOnCover(coverH);
+    expect(a.calls.some(c => c.m === "translate" && c.a[1] === y)).toBe(true);
+    expect(y).toBeGreaterThan(TAPE_Y_PHOTO); expect(y).toBeLessThan(1920 * 0.62); // 아래 글자 블록(아래 45% 안쪽)보다 위
+    const b = fakeCtx(); drawCard(b.ctx, { text, cover });
+    expect(b.calls.some(c => c.m === "fillText" && c.a[0] === label)).toBe(false);
+    const photo = { image: {} as CanvasImageSource, width: 1000, height: 1000, dx: 0, dy: 0, zoom: 1 };
+    const c = fakeCtx(); drawCard(c.ctx, { text, photo, sticker: { font: "Archivo", label } });
+    expect(c.calls.some(x => x.m === "strokeText" && x.a[0] === "ANSWER")).toBe(true);
+    expect(c.calls.some(x => x.m === "translate" && x.a[1] === TAPE_Y_PHOTO)).toBe(true);
+  });
 });
 
 describe("공유 카드 글자(REDESIGN-01 2장)", () => {
   it("카카오톡 공유(21.5): 링크 미리보기와 같은 제목 · 설명 · 1200×630 그림, 단추 「답하러 가기」 — 카드 · 단추 모두 내 링크", () => {
     const url = "https://gyeolreport.com/@minji.k", image = "https://gyeolreport.com/og/og-answerme-1200x630.jpg";
     const f = kakaoFeed({ name: "민지", line: null, url, image });
-    expect(f.content.title).toBe("민지는 어떤 사람일까?"); expect(f.content.description).toBe("2분이면 끝나요 · 이름은 남지 않아요");
+    expect(f.content.title).toBe("민지는 어떤 사람일까?"); expect(f.content.description).toBe("약 2분 · 익명");
     expect([f.content.imageUrl, f.content.imageWidth, f.content.imageHeight]).toEqual([image, 1200, 630]);
     expect(f.buttons).toEqual([{ title: "답하러 가기", link: { mobileWebUrl: url, webUrl: url } }]); expect(f.content.link.webUrl).toBe(url);
     expect(kakaoFeed({ name: "덕민", line: "  나는 어떤 사람이야?  ", url, image }).content).toMatchObject({ title: "덕민은 어떤 사람일까?", description: "나는 어떤 사람이야?" });

@@ -7,6 +7,7 @@
  * 화면 글자 「일치」는 「싱크로율」로(REDESIGN-01 5.6). 없앤 것: 「?%」 · 「남이 본 나 × 내가 아는 나」 · 「내 별자리에 별 하나 달아 줘」 · 단계 표시.
  */
 import { QUESTION_BY_ID } from "../../data/mirror/questions";
+import { ATTACHMENT_LABEL, attachment, poleOf } from "./measure";
 import { DEFAULT_LINE, normalizeLine } from "./profileRules";
 import { fillName } from "./text";
 import { ANSWER_ME_LABEL } from "./mainLinks";
@@ -46,8 +47,8 @@ export function sceneText(share: SceneShare, name: string): { count: string; tex
 
 /** 「민지는 어떤 사람일까?」 — 링크 미리보기 og:title · 카카오 공유 제목(REDESIGN-01 3장: 한마디 「ㅇㅇ」만 제목으로 나가던 것을 바꿨다). */
 export const askTitle = (name: string): string => fillName("{이름:은는} 어떤 사람일까?", name);
-/** MAIN-02: 친구 한 묶음은 주인이 끝낸 성향 수(12~17문항)라 숫자 없이 — 친구 첫 화면(FriendApp FRIEND_SUB)과 같은 말. */
-export const SHARE_DESCRIPTION = "2분이면 끝나요 · 이름은 남지 않아요";
+/** 친구 첫 화면(FriendApp) · 링크 미리보기 · 카카오 설명 기본값(MAIN-03 10 — 짧게: 첫 묶음 20문항 약 2분, 이름이 남지 않는다). */
+export const SHARE_DESCRIPTION = "약 2분 · 익명";
 /** og:description · 카카오 설명: 한마디가 있으면 한마디, 없으면 SHARE_DESCRIPTION. */
 export const shareDescription = (line: string | null): string => normalizeLine(line ?? "") || SHARE_DESCRIPTION;
 
@@ -77,8 +78,19 @@ export type CardText = { handle: string; stage: "self" | "sync" | "compare" | "s
 export const CARD_MARGIN = { side: 72, bottom: 96, top: 88 } as const;
 /** 친구 수 줄(MAIN-02: 하늘 · 은하 말 없이 숫자만). */
 export const friendsLine = (n: number): string => `친구 ${n}명이 답해 줬어요`;
-/** 사진 카드 테이프 라벨(MAIN-01 §12): 「{이름:은는} {애착 이름}일까?」(기록의 가까운 관계 이름 그대로), 결과가 아직 없으면 「나 회피형이야?」. */
+/** 공유 카드 테이프 라벨(MAIN-01 §12 · MAIN-03 7 — 표지 · 사진 카드 둘 다): 「{이름:은는} {애착 이름}일까?」, 결과가 아직 없으면 「나 회피형이야?」. */
 export const tapeLabel = (name: string, attach: string | null): string => (attach && name ? fillName(`{이름:은는} ${attach}일까?`, name) : ANSWER_ME_LABEL);
+/**
+ * 테이프 라벨의 애착 이름 하나(MAIN-03 7): 기록 이름이 「A · B 사이」(한 축이 균형 띠 41~59)면 그 축 값이 기운 쪽 하나로 — 50 이상이면 높은 쪽(B), 아니면 A.
+ * 라벨이 두 줄이 되지 않게. 둘 다 균형이면 「균형」, 그 밖에는 기록 이름 그대로. 값은 반올림해서 넘긴다(report.ts와 같게).
+ */
+export function tapeAttach(check: number, dist: number): string {
+  const r = attachment(check, dist);
+  if (r.type === null) return "균형";
+  if (!r.alt) return ATTACHMENT_LABEL[r.type];
+  const mid = poleOf(check) === "M" ? check : dist;
+  return ATTACHMENT_LABEL[mid >= 50 ? r.alt : r.type];
+}
 
 export function cardText(o: { handle: string; state: CardState; showCount: boolean; line: string | null; host?: string; scene?: { count: string; text: string } | null }): CardText {
   const s = o.state, pct = s.agreement === null ? null : `${s.agreement}%`, line = normalizeLine(o.line ?? "") || DEFAULT_LINE;

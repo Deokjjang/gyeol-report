@@ -9,9 +9,9 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CORE_FACETS, CORE_QUESTIONS, EXTRA_FACETS, EXTRA_QUESTIONS, FACETS, HIDDEN_FACETS, QUESTION_BY_ID, questionsOf, type FacetId, type Question } from "../../data/mirror/questions";
-import { ATTACHMENT_LABEL, attachment, mapTypeLabel, nameOf, selfScores, type Level } from "../../lib/mirror/measure";
+import { nameOf, selfScores, type Level } from "../../lib/mirror/measure";
 import { seededShuffle } from "../../lib/mirror/hash";
-import { tapeLabel, type CardState } from "../../lib/mirror/card";
+import { tapeAttach, tapeLabel, type CardState } from "../../lib/mirror/card";
 import { holdMetaCard } from "../../lib/analytics/metaConsent";
 import { copyText, mirrorApi, toSelfAnswers, useHideSiteFooter, useKeyboardFocus, type GuestView, type Member, type SessionView } from "./client";
 import { FacetPage, GuestStartNote, IntroScreen, LoginAsk, LoginScreen, MindIntro, MoreOffer, MORE_PART, ReturnScreen, SignupScreen, takeRelogin, WordsScreen, type MorePart, type TraitCell } from "./screens";
@@ -130,8 +130,8 @@ export default function MirrorApp({ appPath = "/mind" }: { appPath?: "/mind" }) 
   const hiddenDone = HIDDEN_FACETS.every(f => answeredAll(questionsOf(f), answers));
   const scores = useMemo(() => selfScores(toSelfAnswers(answers)), [answers]);
   const name = useMemo(() => nameOf(scores, seed)?.text ?? "", [scores, seed]);
-  // 사진 카드 테이프 라벨(§12): 기록의 가까운 관계 이름(report.ts와 같은 반올림 · 같은 함수), 아직 없으면 「나 회피형이야?」.
-  const attach = scores.check != null && scores.dist != null ? mapTypeLabel(attachment(Math.round(scores.check), Math.round(scores.dist)), ATTACHMENT_LABEL) : null;
+  // 공유 카드 테이프 라벨(§12 · MAIN-03 7): 기록의 가까운 관계 이름(report.ts와 같은 반올림) — 「사이」면 가까운 쪽 하나, 아직 없으면 「나 회피형이야?」.
+  const attach = scores.check != null && scores.dist != null ? tapeAttach(Math.round(scores.check), Math.round(scores.dist)) : null;
 
   useEffect(() => {
     document.documentElement.style.overflow = "hidden"; document.body.style.overflow = "hidden";

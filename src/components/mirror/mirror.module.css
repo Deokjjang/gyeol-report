@@ -115,8 +115,8 @@
 .trialMore a { color: var(--mist); }
 .clickwrap { margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--faint); text-align: center; }
 .clickwrap a { color: var(--mist); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
-/* 친구 시작 카드 고지(20.3): 같은 꼴, 13px · 버튼과 12px 띄움. */
-.startNote { margin-top: 12px; font-size: 13px; }
+/* 친구 시작 카드 고지(20.3 · MAIN-03 10): 같은 꼴(11px 흐림) · 버튼과 12px 띄움. */
+.startNote { margin-top: 12px; }
 
 /* ---------- 푸터(11.1): 화면 맨 아래에 깔린다 — 11px · 줄간격 1.5 · 흐림색, 위 칸이 짧아도 margin-top:auto로 바닥에 ---------- */
 .footer { display: grid; gap: 0; margin-top: auto; text-align: center; pointer-events: auto; }
@@ -368,7 +368,15 @@ select.input { appearance: none; -webkit-appearance: none; }
 .moreRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); font-size: 15px; text-align: left; cursor: pointer; }
 .moreRow small { color: var(--lime); font-size: 13px; white-space: nowrap; }
 .homeAsk { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 3; }
+/* 친구 첫 화면(MAIN-03 10): 표지 크게 · 한 덩어리를 세로 가운데로. 내용이 화면보다 길면 위에서부터 스크롤(wrap이 내용만큼 늘어난다). */
+.friendLanding .wrap { justify-content: center; padding-bottom: 8px; }
+.coverBig { align-self: center; height: min(50svh, 440px); aspect-ratio: 880 / 1300; margin: 0 0 24px; flex: none; overflow: hidden; border-radius: 6px; background: #0a0a0a; box-shadow: 0 0 0 1px var(--line); }
+.coverBig picture, .coverBig img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.coverBig img { animation: acidIn .7s steps(1) both; }
+.friendLanding .title, .friendLanding .sub { text-align: center; }
+.friendLanding .sub { margin-top: 8px; }
+.friendLanding .cta { margin-top: 24px; }
 @media (prefers-reduced-motion: reduce) {
-  .acid img, .stamp { animation: none; }
+  .acid img, .coverBig img, .stamp { animation: none; }
 }
 

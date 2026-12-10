@@ -48,7 +48,7 @@ const ICON = {
 export type ShareSettings = { line: string | null; showCount: boolean };
 export type ShareSheetProps = {
   handle: string; name: string; state: CardState; share: ShareSettings;
-  /** 사진 카드 테이프 라벨 글(card.ts tapeLabel). */ tag: string;
+  /** 테이프 라벨 글(card.ts tapeLabel — 표지 · 사진 카드 둘 다, MAIN-03 7). */ tag: string;
   onSaved?: (x: ShareSettings) => void; onClose: () => void; say: (m: string) => void;
 };
 /** 표지 카드 배경(정지 그림 880×1300). */
