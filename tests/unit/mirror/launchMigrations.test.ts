@@ -3,11 +3,13 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // R8 23.1: 기록 링크는 새 파일(mirror_core는 바꾸지 않는다) — 같은 CREATE만 규칙. R9 24.3: 로그인 전 답도 새 파일(mirror_profiles에는 빈 칸 하나만 더함).
-const FILES = ["supabase/migrations/20261127120000_mirror_core.sql", "supabase/migrations/20261208120000_mirror_record_links.sql", "supabase/migrations/20261208140000_mirror_guest_drafts.sql"];
+// MAIN-03 9: 너무 빠른 답을 묶음 단위로 — 답 표에 빈 칸 하나 + 새 읽기 함수(옛 mirror_owner_board는 그대로).
+const FILES = ["supabase/migrations/20261127120000_mirror_core.sql", "supabase/migrations/20261208120000_mirror_record_links.sql", "supabase/migrations/20261208140000_mirror_guest_drafts.sql",
+  "supabase/migrations/20261211120000_mirror_round_voids.sql"];
 const strip = (sql: string) => sql.replace(/--.*$/gm, "").replace(/\$\$[\s\S]*?\$\$/g, "$$ body $$");
 
 describe("「남이 본 나」 migration — CREATE만", () => {
-  it("이 기능의 migration은 이 셋뿐이다(v2 한 파일 + 기록 링크 + 로그인 전 답)", () => {
+  it("이 기능의 migration은 이 넷뿐이다(v2 한 파일 + 기록 링크 + 로그인 전 답 + 묶음 무효)", () => {
     expect(readdirSync("supabase/migrations").filter(f => /mirror/.test(f)).sort()).toEqual(FILES.map(f => f.split("/").pop()).sort());
   });
   for (const file of FILES) it(`${file.split("/").pop()}: 새로 만드는 문장(create · RLS · 권한 · 주석)만`, () => {
@@ -27,5 +29,14 @@ describe("「남이 본 나」 migration — CREATE만", () => {
       "public.mirror_profiles add", "public.mirror_guest_drafts enable", "public.mirror_guest_answers enable",
     ]);
     expect(sql).toMatch(/alter table public\.mirror_profiles add column person_seed text check \(person_seed is null or /);
+  });
+  it("묶음 무효(MAIN-03 9): 답 표에 voided 칸(기본 false — 쌓인 답은 그대로 센다) 하나 · 새 함수 v2만 만들고 service_role만 부른다", () => {
+    const raw = readFileSync(FILES[3], "utf8"), sql = strip(raw);
+    expect([...sql.matchAll(/\balter\s+table\s+(\S+)\s+(\w+)/gi)].map(m => `${m[1]} ${m[2]}`)).toEqual(["public.mirror_friend_answers add"]);
+    expect(sql).toMatch(/alter table public\.mirror_friend_answers add column voided boolean not null default false;/);
+    expect([...sql.matchAll(/\bcreate\s+function\s+(\S+)/gi)].map(m => m[1])).toEqual(["public.mirror_owner_board_v2(p_owner"]);
+    expect(raw).toMatch(/where a\.session_id = s\.id and not a\.voided\)/);
+    expect(sql).toMatch(/revoke all on function public\.mirror_owner_board_v2\(uuid\) from public, anon, authenticated;/);
+    expect(sql).toMatch(/grant execute on function public\.mirror_owner_board_v2\(uuid\) to service_role;/);
   });
 });

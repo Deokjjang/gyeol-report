@@ -171,14 +171,9 @@ select.input { appearance: none; -webkit-appearance: none; }
 .qline { flex: 1; height: 2px; background: var(--line); position: relative; overflow: hidden; }
 .qline i { position: absolute; inset: 0; background: var(--pearl); transform-origin: left; transition: transform .6s var(--ease); }
 .qcount { flex: none; font-size: 13px; color: var(--mist); font-variant-numeric: tabular-nums; text-align: right; min-width: 48px; }
-.mile { min-height: 24px; margin: 0; font-size: 13px; color: var(--mist); text-align: center; opacity: 0; transition: opacity .6s; }
-.mileOn { opacity: 1; }
-/* 다음 문항(9.2): 누른 뒤 180ms에 바뀌며 페이드 + 8px 위로. */
-.qin > * { animation: up .25s var(--ease) both; }
 /* 진행 숫자(9.2): 바뀔 때 0.2초 롤링. */
 .roll { display: inline-block; animation: roll .2s var(--ease) both; }
 @keyframes roll { from { opacity: 0; transform: translateY(60%); } to { opacity: 1; transform: none; } }
-.scale { display: grid; gap: 8px; margin-top: 24px; }
 .ends { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: end; }
 .ends p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--pearl); }
 .ends p:last-child { text-align: right; }
@@ -187,7 +182,7 @@ select.input { appearance: none; -webkit-appearance: none; }
 .dot i { display: block; border-radius: 50%; border: 2px solid var(--mist); box-sizing: border-box; transition: background .2s var(--ease), border-color .2s var(--ease), transform .12s var(--ease); }
 .dotBig i { width: 40px; height: 40px; }
 .dotSmall i { width: 24px; height: 24px; }
-.dot:active i, .dotPress i { transform: scale(.92); }
+.dot:active i { transform: scale(.92); }
 /* 누른 동그라미의 빛 고리(9.2, 0.3초 한 번). */
 .ring { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid var(--pearl); box-sizing: border-box; pointer-events: none; animation: ringOut .3s ease-out forwards; }
 .dotSmall .ring { width: 24px; height: 24px; margin: -12px 0 0 -12px; }

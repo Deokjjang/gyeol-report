@@ -377,52 +377,6 @@ export function IntroScreen({ kind, answered, onStart, count = 0, note }: { kind
   </div></section>;
 }
 
-/* ---------- 질문(4단계 점, 5.1) ---------- */
-/**
- * 위 줄: ‹ 뒤로 · 진행 막대 · 「10 / 85」(오른쪽, 13px, 숫자 고정폭). 상황 하나 · 둘 다 괜찮은 행동 두 개는 동그라미 줄 바로 위 왼쪽 · 오른쪽에 나란히(같은 크기, 같은 세로 위치).
- * 동그라미 4개(큰 · 작은 · 작은 · 큰): 왼쪽 행동 확실히 · 조금 · 오른쪽 행동 조금 · 확실히. 가운데 없음. 면 이름은 보이지 않고 두 행동의 좌우는 문항마다 섞는다.
- */
-/** 15문항 끝(9.3): 15번째 빛 고리와 함께. */
-export const HIDDEN_OPENED = "나만 아는 나가 열렸어요";
-export function QuizScreen({ q, seed, done, total, label = "", picked, milestone, busy, onPick, onBack, canBack, canNext, onNext, sentence, head }: {
-  q: Question; seed: string; /** 진행 숫자 = 답한 개수(19.2) — 「답 12 / 85」 · 「3 / 15」 · 「5 / 17」. */ done: number; total: number; /** 숫자 앞 말(주인 85만 「답 」). */ label?: string;
-  picked: Level | undefined; milestone: string | null; busy: boolean; canBack: boolean;
-  /** 뒤로 가 있는 동안(현재 자리 = 아직 답하지 않은 첫 문항보다 앞): 「다음」으로 한 문항씩 앞으로(19.2). */ canNext?: boolean; onNext?: () => void;
-  onPick: (level: Level, el: HTMLElement) => void; onBack: () => void; sentence?: { situation: string; a: string; b: string };
-  /** 친구 화면: 문항 위 한 줄(「민지에 대한 질문」). */ head?: string;
-}) {
-  const [left, right] = optionOrder(seed, q.id), text = sentence ?? q.self;
-  const pick = picked === undefined ? null : pickOf(q, picked);
-  // 누른 동그라미(9.2): 그 프레임에 0.12초 눌림(0.92배) + 빛 고리 한 번(0.3초). 입력은 막지 않는다.
-  const [pressed, setPress] = useState<{ q: string; i: number; k: number; down: boolean } | null>(null), pressTimer = useRef(0);
-  const press = pressed?.q === q.id ? pressed : null; // 문항이 바뀌면 눌림 · 고리는 그 문항에서 끝난다
-  useEffect(() => () => clearTimeout(pressTimer.current), []);
-  const dots: { side: "a" | "b"; strong: boolean }[] = [{ side: left, strong: true }, { side: left, strong: false }, { side: right, strong: false }, { side: right, strong: true }];
-  return <section className={s.scene} data-mirror-screen="quiz"><div className={cx(s.wrap, s.quizWrap)}>
-    <div className={s.qhead}>
-      <button className={cx(s.backIcon, !canBack && s.hide)} type="button" onClick={onBack} disabled={!canBack || busy} aria-label="뒤로" data-quiz-back><BackIcon /></button>
-      <div className={s.qline} aria-hidden="true"><i style={{ transform: `scaleX(${done / total})` }} /></div>
-      <span className={s.qcount} data-quiz-count={done}>{label}<span key={done} className={s.roll}>{done}</span> / {total}</span>
-    </div>
-    <div className={s.space} />
-    <p className={cx(s.mile, milestone && s.mileOn)} aria-live="polite">{milestone ?? ""}</p>
-    <div className={s.qin} key={q.id} data-question={q.id}>
-      {head ? <p className={s.lab} data-quiz-head>{head}</p> : null}
-      <h2 className={s.qtitle}>{text.situation}</h2>
-      <div className={s.scale}>
-        <div className={s.ends}><p>{left === "a" ? text.a : text.b}</p><p>{right === "a" ? text.a : text.b}</p></div>
-        <div className={s.dots} role="radiogroup" aria-label="얼마나 가까운가요">
-          {dots.map((d, i) => <button key={i} type="button" role="radio" disabled={busy} aria-checked={!!pick && pick.side === d.side && pick.strong === d.strong}
-            aria-label={`${d.side === left ? "왼쪽" : "오른쪽"} 행동에 ${d.strong ? "확실히" : "조금"}`} className={cx(s.dot, d.strong ? s.dotBig : s.dotSmall, pick && pick.side === d.side && pick.strong === d.strong && s.dotOn, press?.i === i && press.down && s.dotPress)}
-            data-level={levelOf(q, d.side, d.strong)} onClick={e => { const k = performance.now(); setPress({ q: q.id, i, k, down: true }); clearTimeout(pressTimer.current); pressTimer.current = window.setTimeout(() => setPress(p => p?.k === k ? { ...p, down: false } : p), 120); onPick(levelOf(q, d.side, d.strong), e.currentTarget); }}>
-            <i />{press?.i === i ? <b key={press.k} className={s.ring} aria-hidden="true" /> : null}</button>)}
-        </div>
-      </div>
-    </div>
-    <div className={s.qfoot}>{canNext ? <button className={cx(s.qnext, s.press)} type="button" onClick={onNext} disabled={busy} data-quiz-next>다음</button> : null}</div>
-  </div></section>;
-}
-
 /* ---------- 5문항 화면(MAIN-01 §3): 「성향: 사교」만(양쪽 설명 숨김) · 위에 20칸 성향 바 · 성향 하나를 마치면 짧은 도장 ---------- */
 /** 성향 바 칸 상태: 다 답함(연두) · 지금 · 아직. */
 export type TraitCell = "done" | "now" | "todo";
@@ -431,6 +385,41 @@ export function TraitBar({ cells }: { cells: Readonly<Record<FacetId, TraitCell>
   return <div className={s.traits} role="img" aria-label={`성향 20개 중 ${done}개 끝`} data-trait-bar={done}>
     {FACETS.map(f => <i key={f.id} className={cx(cells[f.id] === "done" && s.traitDone, cells[f.id] === "now" && s.traitNow)} data-cell={f.id} data-state={cells[f.id]} />)}
   </div>;
+}
+/** 문항 한 줄 글(주인 = 내 문장, 친구 = 주인 이름으로 채운 친구 문장). */
+type Sentence = { situation: string; a: string; b: string };
+/**
+ * 5문항 몸통(주인 FacetPage · 친구 FriendPage 같은 꼴): 문항마다 상황 · 둘 다 괜찮은 행동 두 개 · 동그라미 4개(큰 · 작은 · 작은 · 큰 — 가운데 없음).
+ * 두 행동의 좌우는 문항마다 섞는다. 처음 답하면 다음 빈 문항을 화면 가운데로(움직임 줄이기면 바로).
+ */
+function FiveRows({ qs, seed, answers, busy, onPick, text }: {
+  qs: readonly Question[]; seed: string; answers: Readonly<Record<string, Level>>; busy: boolean; onPick: (q: Question, level: Level) => void; text?: (q: Question) => Sentence;
+}) {
+  const rows = useRef<(HTMLDivElement | null)[]>([]);
+  const [pressed, setPress] = useState<{ id: string; i: number; k: number } | null>(null), taps = useRef(0);
+  function choose(q: Question, i: number, level: Level, at: number) {
+    taps.current += 1; setPress({ id: q.id, i, k: taps.current });
+    const first = answers[q.id] === undefined;
+    onPick(q, level);
+    if (!first) return;
+    const next = qs.findIndex((x, j) => j > at && answers[x.id] === undefined);
+    const el = next >= 0 ? rows.current[next] : null;
+    if (el) window.setTimeout(() => el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 120);
+  }
+  return <>{qs.map((q, at) => {
+    const [left, right] = optionOrder(seed, q.id), picked = answers[q.id], pick = picked === undefined ? null : pickOf(q, picked), t = text?.(q) ?? q.self;
+    const dots: { side: "a" | "b"; strong: boolean }[] = [{ side: left, strong: true }, { side: left, strong: false }, { side: right, strong: false }, { side: right, strong: true }];
+    return <div key={q.id} ref={el => { rows.current[at] = el; }} className={cx(s.fq, pick && s.fqDone)} data-question={q.id} data-answered={pick ? "1" : "0"}>
+      <p className={s.fqTitle}>{t.situation}</p>
+      <div className={s.ends}><p>{left === "a" ? t.a : t.b}</p><p>{right === "a" ? t.a : t.b}</p></div>
+      <div className={cx(s.dots, s.fdots)} role="radiogroup" aria-label={t.situation}>
+        {dots.map((d, i) => { const on = !!pick && pick.side === d.side && pick.strong === d.strong, level = levelOf(q, d.side, d.strong);
+          return <button key={i} type="button" role="radio" disabled={busy} aria-checked={on} aria-label={`${d.side === left ? "왼쪽" : "오른쪽"} 행동에 ${d.strong ? "확실히" : "조금"}`}
+            className={cx(s.dot, d.strong ? s.dotBig : s.dotSmall, on && s.dotOn)} data-level={level} onClick={() => choose(q, i, level, at)}>
+            <i />{pressed?.id === q.id && pressed.i === i ? <b key={pressed.k} className={s.ring} aria-hidden="true" /> : null}</button>; })}
+      </div>
+    </div>;
+  })}</>;
 }
 /**
  * 한 화면 = 성향 하나의 5문항(문항마다 상황 · 두 행동 · 동그라미 4개 — 둘 다 좋은 답, 끌리는 쪽으로 끌리는 만큼). 위 줄: ‹ 앞 성향 · 성향 바 · 「12 / 60」.
@@ -441,18 +430,7 @@ export function FacetPage({ facet, qs, seed, answers, done, total, cells, stamp,
   /** 도장 중인 성향(이 화면을 방금 끝냄). */ stamp: boolean; busy: boolean; canBack: boolean; canNext: boolean;
   onPick: (q: Question, level: Level) => void; onBack: () => void; onNext: () => void;
 }) {
-  const name = FACET_BY_ID.get(facet)!.name, rows = useRef<(HTMLDivElement | null)[]>([]);
-  const [pressed, setPress] = useState<{ id: string; i: number; k: number } | null>(null), taps = useRef(0);
-  function choose(q: Question, i: number, level: Level, at: number) {
-    taps.current += 1; setPress({ id: q.id, i, k: taps.current });
-    const first = answers[q.id] === undefined;
-    onPick(q, level);
-    // 다음 빈 문항을 화면 가운데로(움직임 줄이기면 바로).
-    if (!first) return;
-    const next = qs.findIndex((x, j) => j > at && answers[x.id] === undefined);
-    const el = next >= 0 ? rows.current[next] : null;
-    if (el) window.setTimeout(() => el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 120);
-  }
+  const name = FACET_BY_ID.get(facet)!.name;
   return <section className={cx(s.scene, s.scroll, s.facetScene)} data-mirror-screen="quiz" data-facet={facet}><div className={cx(s.wrap, s.facetWrap)}>
     <div className={s.facetHead}>
       <div className={s.qhead}>
@@ -462,22 +440,30 @@ export function FacetPage({ facet, qs, seed, answers, done, total, cells, stamp,
       </div>
       <p className={s.facetLab} data-facet-label={facet}>성향: <b>{name}</b></p>
     </div>
-    {qs.map((q, at) => {
-      const [left, right] = optionOrder(seed, q.id), picked = answers[q.id], pick = picked === undefined ? null : pickOf(q, picked);
-      const dots: { side: "a" | "b"; strong: boolean }[] = [{ side: left, strong: true }, { side: left, strong: false }, { side: right, strong: false }, { side: right, strong: true }];
-      return <div key={q.id} ref={el => { rows.current[at] = el; }} className={cx(s.fq, pick && s.fqDone)} data-question={q.id} data-answered={pick ? "1" : "0"}>
-        <p className={s.fqTitle}>{q.self.situation}</p>
-        <div className={s.ends}><p>{left === "a" ? q.self.a : q.self.b}</p><p>{right === "a" ? q.self.a : q.self.b}</p></div>
-        <div className={cx(s.dots, s.fdots)} role="radiogroup" aria-label={q.self.situation}>
-          {dots.map((d, i) => { const on = !!pick && pick.side === d.side && pick.strong === d.strong, level = levelOf(q, d.side, d.strong);
-            return <button key={i} type="button" role="radio" disabled={busy} aria-checked={on} aria-label={`${d.side === left ? "왼쪽" : "오른쪽"} 행동에 ${d.strong ? "확실히" : "조금"}`}
-              className={cx(s.dot, d.strong ? s.dotBig : s.dotSmall, on && s.dotOn)} data-level={level} onClick={() => choose(q, i, level, at)}>
-              <i />{pressed?.id === q.id && pressed.i === i ? <b key={pressed.k} className={s.ring} aria-hidden="true" /> : null}</button>; })}
-        </div>
-      </div>;
-    })}
+    <FiveRows qs={qs} seed={seed} answers={answers} busy={busy} onPick={onPick} />
     <div className={s.qfoot}>{canNext ? <button className={cx(s.qnext, s.press)} type="button" onClick={onNext} disabled={busy} data-quiz-next>다음</button> : null}</div>
     {stamp ? <div className={s.stamp} role="status" data-stamp={facet}><b>{name}</b><small>끝</small></div> : null}
+  </div></section>;
+}
+/**
+ * 친구 한 화면 5문항(MAIN-03 8 — 주인 화면과 같은 꼴): 위 줄 ‹ 앞 화면 · 진행 막대 · 「5 / 20」(이번 묶음에서 답한 개수), 그 아래 「민지에 대한 질문」.
+ * 한 묶음 안에서는 앞 화면으로 돌아가 고칠 수 있고, 다 답한 화면은 「다음」으로 넘어간다. 성향 이름은 보이지 않는다(친구 문장만).
+ */
+export function FriendPage({ qs, sentences, seed, answers, done, total, head, busy, canBack, canNext, onPick, onBack, onNext }: {
+  qs: readonly Question[]; sentences: ReadonlyMap<string, Sentence>; seed: string; answers: Readonly<Record<string, Level>>; done: number; total: number; head: string;
+  busy: boolean; canBack: boolean; canNext: boolean; onPick: (q: Question, level: Level) => void; onBack: () => void; onNext: () => void;
+}) {
+  return <section className={cx(s.scene, s.scroll, s.facetScene)} data-mirror-screen="quiz" data-friend-page><div className={cx(s.wrap, s.facetWrap)}>
+    <div className={s.facetHead}>
+      <div className={s.qhead}>
+        <button className={cx(s.backIcon, !canBack && s.hide)} type="button" onClick={onBack} disabled={!canBack || busy} aria-label="앞 화면" data-quiz-back><BackIcon /></button>
+        <div className={s.qline} aria-hidden="true"><i style={{ transform: `scaleX(${total ? done / total : 0})` }} /></div>
+        <span className={s.qcount} data-quiz-count={done}><span key={done} className={s.roll}>{done}</span> / {total}</span>
+      </div>
+      <p className={s.facetLab} data-quiz-head>{head}</p>
+    </div>
+    <FiveRows qs={qs} seed={seed} answers={answers} busy={busy} onPick={onPick} text={q => sentences.get(q.id) ?? q.self} />
+    <div className={s.qfoot}>{canNext ? <button className={cx(s.qnext, s.press)} type="button" onClick={onNext} disabled={busy} data-quiz-next>다음</button> : null}</div>
   </div></section>;
 }
 

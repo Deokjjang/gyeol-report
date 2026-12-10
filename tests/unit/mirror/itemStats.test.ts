@@ -83,7 +83,7 @@ describe("문항 통계 계산", () => {
     const s = computeItemStats(input([{ userId: "u", attemptNo: 1, questionId: q.id, version: q.version + 1, level: 3 }]));
     expect(s.items[0].self.n).toBe(0);
   });
-  it("친구 답: 주인 기기 · 무효(표시 · 17개가 8초 안) 세션을 빼고, ③ 잘 모르겠어요 30% 초과를 잡는다", () => {
+  it("친구 답: 주인 기기 · 무효 표시 세션을 빼고 · 너무 빠른 묶음의 답(voided)은 답 단위로 빼고, ③ 잘 모르겠어요 30% 초과를 잡는다", () => {
     const q = questionsOf("soc")[0], other = questionsOf("emp")[0];
     const sessions: ItemStatsInput["sessions"] = [], answers: ItemStatsInput["answers"][number][] = [];
     for (let i = 0; i < 40; i++) {
@@ -94,26 +94,31 @@ describe("문항 통계 계산", () => {
     sessions.push({ id: "own", ownerId: "o", deviceHash: "od", linkedUserId: null, ended: true }, { id: "linked", ownerId: "o", deviceHash: "x", linkedUserId: "o", ended: true });
     sessions.push({ id: "marked", ownerId: "o", deviceHash: "m", linkedUserId: null, ended: true }, { id: "fast", ownerId: "o", deviceHash: "f", linkedUserId: null, ended: true });
     for (const id of ["own", "linked", "marked"]) answers.push({ sessionId: id, questionId: q.id, version: q.version, level: 3, at: 0 });
-    MAIN17.forEach((m, k) => answers.push({ sessionId: "fast", questionId: m.id, version: m.version, level: 3, at: k * 300 }));
+    // 너무 빠른 묶음(MAIN-03 9): 그 묶음의 답만 voided — 세션은 셈에 남고 다른 묶음 답은 센다.
+    MAIN20.forEach((m, k) => answers.push({ sessionId: "fast", questionId: m.id, version: m.version, level: 3, at: k * 300, voided: true }));
+    const late = QUESTIONS.filter(x => x.friend).at(-1)!;
+    answers.push({ sessionId: "fast", questionId: late.id, version: late.version, level: 1, at: 60_000 });
     const s = computeItemStats(input([], { sessions, answers, devices: [{ deviceHash: "od", userId: "o" }], voids: ["marked"] }));
     const row = s.items.find(x => x.id === q.id)!;
     expect(row.friend).toMatchObject({ n: 24, skips: 16, total: 40, skipFlag: "flag", flag: "thin" });
     expect(row.friend.skipShare).toBeCloseTo(0.4);
-    expect(s.items.find(x => x.id === other.id)!.friend.skipFlag).toBe("ok");
-    expect(s.funnel.friend).toMatchObject({ sessions: 40, ownerDevice: 2, voided: 2, ended: 10, round1: 0 });
+    expect(s.items.find(x => x.id === other.id)!.friend).toMatchObject({ skipFlag: "ok", n: 40 });
+    expect(s.items.find(x => x.id === late.id)!.friend.n).toBe(1);
+    expect(MAIN20.some(x => x.id === late.id)).toBe(false);
+    expect(s.funnel.friend).toMatchObject({ sessions: 41, ownerDevice: 2, voided: 1, voidedAnswers: 20, ended: 11, round1: 0 });
     // 나만 아는 문항은 친구 건너뜀 점검 대상이 아니다.
     expect(s.items.filter(x => !x.friendAsked).every(x => x.friend.skipFlag === "ok")).toBe(true);
   });
-  it("⑦ 85문항 완주율(첫 시도) · 그만둔 자리 · 나만 아는 15", () => {
+  it("⑦ 필수 60 완주율(첫 시도) · 그만둔 자리(20개씩) · 나만 아는 15", () => {
     const main = QUESTIONS.filter(q => q.friend);
     const answered = (u: string, n: number): Self[] => main.slice(0, n).map(q => ({ userId: u, attemptNo: 1, questionId: q.id, version: q.version, level: 2 }));
     const hidden = QUESTIONS.filter(q => !q.friend).map(q => ({ userId: "a", attemptNo: 1, questionId: q.id, version: q.version, level: 1 }));
-    const self = [...answered("a", 85), ...hidden, ...answered("b", 85), ...answered("c", 85), ...answered("d", 5), ...answered("e", 40), ...answered("f", 85)];
+    const self = [...answered("a", 85), ...hidden, ...answered("b", 85), ...answered("c", 60), ...answered("d", 5), ...answered("e", 40), ...answered("f", 60)];
     const attempts = [["a", true], ["b", true], ["c", true], ["d", false], ["e", false], ["f", false]].map(([u, c]) => ({ userId: u as string, attemptNo: 1, completed: c as boolean }));
     const f = computeItemStats(input(self, { attempts, profiles: 8 })).funnel;
     expect(f).toMatchObject({ profiles: 8, started: 6, completed: 3, hiddenDone: 1 });
     expect(f.rate).toBeCloseTo(0.5);
-    expect(Object.fromEntries(f.dropped.map(d => [d.label, d.people]))).toEqual({ "1~16": 1, "17~33": 0, "34~50": 1, "51~67": 0, "68~84": 0, "85 · 끝내기 전": 1 });
+    expect(Object.fromEntries(f.dropped.map(d => [d.label, d.people]))).toEqual({ "1~19": 1, "20~39": 0, "40~59": 1, "60 · 끝내기 전": 1 });
   });
 });
-const MAIN17 = QUESTIONS.filter(q => q.friend).slice(0, 17);
+const MAIN20 = QUESTIONS.filter(q => q.friend).slice(0, 20);

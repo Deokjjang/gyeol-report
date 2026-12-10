@@ -19,17 +19,18 @@ export function ItemStatsView({ input, capped }: { input: ItemStatsInput; capped
   const weak = s.facets.filter(f => f.flag === "flag");
   const humor = s.items.filter(x => x.facet === "tease" || x.facet === "selfdp");
   const byNo = new Map(s.items.map(x => [x.no, x]));
-  const counts = [["프로필", fu.profiles], ["85 시작(첫 시도)", fu.started], ["85 끝냄(첫 시도)", fu.completed], ["나만 아는 15 끝냄", fu.hiddenDone], ["다시 하기 한 사람", fu.retakes],
-    ["셈에 넣은 친구 세션", fu.friend.sessions], ["친구 답(건너뜀 포함)", s.friendAnswers], ["뺀 세션 · 주인 기기", fu.friend.ownerDevice], ["뺀 세션 · 무효", fu.friend.voided]] as const;
+  const counts = [["프로필", fu.profiles], ["질문 시작(첫 시도)", fu.started], ["필수 60 끝냄(첫 시도)", fu.completed], ["나만 아는 15 끝냄", fu.hiddenDone], ["다시 하기 한 사람", fu.retakes],
+    ["셈에 넣은 친구 세션", fu.friend.sessions], ["친구 답(건너뜀 포함)", s.friendAnswers], ["뺀 세션 · 주인 기기", fu.friend.ownerDevice], ["뺀 세션 · 무효", fu.friend.voided],
+    ["뺀 답 · 너무 빠른 묶음", fu.friend.voidedAnswers]] as const;
   return (
     <>
-      <p className={styles.note}>지금 문항 버전 답만. 내 답은 사람마다 85를 끝낸 마지막 시도(없으면 마지막 시도), 나만 아는 15는 가장 최근 답. 친구 답은 주인 기기 · 무효 세션을 뺀 값(보고서 · 하늘과 같은 기준). 레벨 0~3 = 그 면 100% 쪽으로 기운 정도. 점검 표시는 표본 {R.minN} 이상일 때만, 그보다 적으면 「표본 부족」.{capped ? " 표가 커서 앞부분(표마다 20만 행)만 읽었어요." : ""}</p>
+      <p className={styles.note}>지금 문항 버전 답만. 내 답은 사람마다 끝낸(필수 60) 마지막 시도(없으면 마지막 시도), 나만 아는 15는 가장 최근 답. 친구 답은 주인 기기 · 무효 세션 · 너무 빠른 묶음의 답을 뺀 값(보고서 · 하늘과 같은 기준). 레벨 0~3 = 그 면 100% 쪽으로 기운 정도. 점검 표시는 표본 {R.minN} 이상일 때만, 그보다 적으면 「표본 부족」.{capped ? " 표가 커서 앞부분(표마다 20만 행)만 읽었어요." : ""}</p>
       <div className={styles.counts}>{counts.map(([k, n]) => <div key={k} className={styles.count}><strong>{n.toLocaleString("ko-KR")}</strong><span>{k}</span></div>)}</div>
 
       <section className={styles.section} data-check="funnel">
-        <h2>⑦ 85문항 완주율(첫 시도) {pct(fu.rate)} · {fu.completed}/{fu.started}명</h2>
-        <p className={styles.note}>그만둔 자리(85를 끝내지 않은 사람의 첫 시도 답 수): {fu.dropped.map(d => `${d.label} ${d.people}명`).join(" · ")}</p>
-        <p className={styles.note}>친구: 17문항 한 번을 다 답한 세션 {fu.friend.round1}/{fu.friend.sessions} · 끝내기까지 {fu.friend.ended}/{fu.friend.sessions} · 세션당 평균 답 {fu.friend.meanAnswers === null ? "-" : fu.friend.meanAnswers.toFixed(1)}개</p>
+        <h2>⑦ 필수 60 완주율(첫 시도) {pct(fu.rate)} · {fu.completed}/{fu.started}명</h2>
+        <p className={styles.note}>그만둔 자리(필수 60을 끝내지 않은 사람의 첫 시도 답 수): {fu.dropped.map(d => `${d.label} ${d.people}명`).join(" · ")}</p>
+        <p className={styles.note}>친구: 첫 묶음 20문항을 다 답한 세션 {fu.friend.round1}/{fu.friend.sessions} · 끝내기까지 {fu.friend.ended}/{fu.friend.sessions} · 세션당 평균 답 {fu.friend.meanAnswers === null ? "-" : fu.friend.meanAnswers.toFixed(1)}개</p>
       </section>
 
       <section className={styles.section} data-check="lopsided">

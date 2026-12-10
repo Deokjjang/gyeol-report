@@ -1,6 +1,6 @@
 "use client";
 /**
- * 기록 = 결 리포트 결과지(REDESIGN-03): A 머리 · (혼자면 G) · B 요약 · C 20개 지표(근거 보기 접힘) · D MBTI 표 · E 지도 · 유머 · F 조하리 · (17부터 G) · 2027 신년운 카드(MAIN-02).
+ * 기록 = 결 리포트 결과지(REDESIGN-03): A 머리 · (혼자면 G) · B 요약 · C 20개 지표(근거 보기 접힘) · D MBTI 표 · E 지도 · 유머 · F 조하리 · (20부터 G) · 2027 신년운 카드(MAIN-02).
  * MAIN-02: 구조는 그대로, 느낌만 표지와 맞춘다 — 집 스타일(검정 · 표면 · 선 · 알약 단추) + 연두 포인트, 애시드는 머리 제목에서만 짧게. 아직 답하지 않은 성향은 「아직」.
  * 모델은 서버가 만든 ResultSheet 하나(src/lib/mirror/report.ts) — 글 출력(sheetToText)과 같은 값을 그린다. 화면은 보이는 모양만 정한다.
  * 글자 단계 28 / 17 / 15 / 13 · 줄간격 1.6 · 색 · 둥근 값은 mirror.module.css .root 토큰 변수만. 지난 호 목록 · 선반 · 「더 깊은 리포트」는 없앴다(R4 답: 셋 다 빼기).
@@ -16,6 +16,7 @@ import {
   CELL_LABELS, chipText, COMING_SOON, evidenceRows, FRIENDS_HIDDEN_LINE, headLine, heldText, HIDDEN_LOCKED, mbtiCellText, NEXT_TITLE, nextLeftText, PENDING_LINE,
   type Chip, type Indicator, type MapView, type Pair, type ResultSheet,
 } from "../../../lib/mirror/report";
+import { OPEN_STEPS } from "../../../lib/mirror/measure";
 import type { RecordView as RecordViewData } from "../../../lib/mirror/api";
 import { mirrorApi, useHideSiteFooter } from "../client";
 import { LOGIN_ASK, LOGIN_ASK_SUB, StateView } from "../screens";
@@ -64,7 +65,7 @@ export function RecordSheet({ sheet: s, onShare, friendsHidden = false }: { shee
     <header className={r.head} data-sheet-head>
       <h2 className={r.title} data-record-title>{h.name}의 결 리포트</h2>
       {friendsHidden ? hiddenLine("head") : <div className={r.nums}>
-        <div className={r.num} data-num="agreement">{h.agreement !== null ? <b>{h.agreement}%</b> : <span className={r.numWait}>친구 답 17개면 열려요</span>}<small>싱크로율</small></div>
+        <div className={r.num} data-num="agreement">{h.agreement !== null ? <b>{h.agreement}%</b> : <span className={r.numWait}>친구 답 {OPEN_STEPS.words}개면 열려요</span>}<small>싱크로율</small></div>
         <div className={r.num} data-num="friends"><b>{h.friends}명</b><small>친구</small></div>
         <div className={r.num} data-num="answers"><b>{h.answers}개</b><small>친구 답</small></div>
       </div>}

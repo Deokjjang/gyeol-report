@@ -139,14 +139,15 @@ describe("privacy policy (v5 최종3)", () => {
     expect(all).toContain("질문 답(네 칸 중 하나)과 답한 시각");
     const rows = Object.fromEntries(privacyPolicyRetentionRows.map(([k, v]) => [k, v]));
     expect(rows["「남이 본 나」 친구로 남긴 답(친밀도·단어·브라우저 식별값 포함)"]).toContain("회원의 결과 기록에 함께 남은 사본은 답을 받은 회원이 탈퇴할 때 지움");
-    expect(privacyPolicyCookieRows.find(([kind]) => kind === "브라우저 저장소(로컬)")?.[1]).toContain("(한 번의 질문을 다 답해 보내거나 「다시 하기」를 누르면 지움), 처음 공유했을 때의 친구 수 기억");
+    expect(privacyPolicyCookieRows.find(([kind]) => kind === "브라우저 저장소(로컬)")?.[1]).toContain("(한 묶음을 다 답해 보내거나 「다시 하기」를 누르면 지움), 처음 공유했을 때의 친구 수 기억");
     const s16Text = policyText([privacyPolicySections.find(s => s.titleKo.startsWith("16. "))!]).join("\n");
     for (const marker of [
-      "(답 17개가 8초 안에 들어온 경우)",
+      "(한 묶음의 답이 문항당 평균 0.5초보다 빨리 들어온 경우 — 20개 묶음은 10초, 25개 묶음은 12.5초 안)", // MAIN-03 9
       "「남이 본 나」에서는 「광고 설정」이 설정 화면 맨 아래에만 있으니", // R7 22.8-5: 설정 푸터에만 둔다.
       "같은 브라우저에서 답하다가 중간에 나간 뒤 다시 열면 「다시 하기」가 보입니다.",
-      "한 번의 질문을 다 보낸 뒤 다시 열었을 때는 화면에 「다시 하기」가 없습니다.",
-      "친구 답은 한 번의 질문을 끝까지 답한 단위로 셉니다.",
+      "한 묶음을 다 보낸 뒤 다시 열었을 때는 화면에 「다시 하기」가 없습니다.",
+      "친구 답은 한 묶음을 끝까지 답한 단위로 셉니다.",
+      "한 묶음(질문 20개, 회원이 유머·맞춤 질문까지 마쳤다면 마지막 묶음은 25개)을 다 답하기 전의 답은 그 브라우저 안에만 임시로 두고",
     ]) expect(s16Text).toContain(marker);
     expect(s16Text).not.toContain("쿠키를 지우기 전에 「다시 하기」로 지워 주세요");
   });
@@ -179,7 +180,7 @@ describe("privacy policy (v5 최종3)", () => {
     expect(privacyPolicyCookieRows.find(([kind]) => kind === "브라우저 저장소(로컬)")?.[1]).toContain("「로그인하기」를 누른 시각(로그인 뒤 로그인 전 답을 이 계정에 붙일지 확인하는 데 1시간 안에만 쓰고, 붙이면 지움)");
     // MAIN-02: 은하 · 하늘 화면을 뺐다 — 하늘 그림 새로 고침 표시 · 은하 모양 값 · 친구 은하 누르기는 방침에서도 빠진다(저장 칸은 표시용 · 순서 값으로 그대로).
     const legacy = [privacyPolicyPurposeItems.join("\n"), ...privacyPolicyCollectionRows.flat(), ...privacyPolicyCookieRows.flat(), ...policyText(privacyPolicySections)].join("\n");
-    for (const gone of ["은하", "하늘 그림", "하늘 화면", "질문 85개", "질문 17개"]) expect(legacy).not.toContain(gone);
+    for (const gone of ["은하", "하늘 그림", "하늘 화면", "질문 85개", "질문 17개", "답 17개", "8초", "성향마다 1개", "한 번의 질문"]) expect(legacy).not.toContain(gone); // MAIN-03 8 · 9: 묶음 · 묶음별 무효
     const s16 = privacyPolicySections.find(s => s.titleKo.startsWith("16. "))!;
     const s16Text = policyText([s16]).join("\n");
     for (const marker of [

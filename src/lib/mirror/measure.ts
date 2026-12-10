@@ -15,10 +15,19 @@ export type Closeness = 1 | 2 | 3;
 export const CLOSENESS_LABEL: Readonly<Record<Closeness, string>> = { 1: "아는 사이", 2: "친구", 3: "가까운 사이" };
 
 export const PER_FACET = 5;
-export const ROUND_SIZE = MAIN_FACETS.length; // 17
-export const MAX_ROUNDS = PER_FACET; // 한 친구 최대 85
+/**
+ * 친구 묶음(MAIN-03 8 · 덕짱 승인): 필수 60을 20 · 20 · 20, 주인이 유머 · 맞춤 25를 다 했을 때만 마지막 25. 한 친구 최대 85(25를 안 했으면 60).
+ * FRIEND_ROUND_ENDS = 묶음마다 끝나는 누적 개수.
+ */
+export const FRIEND_ROUNDS = [20, 20, 20, 25] as const;
+export const FRIEND_ROUND_ENDS = [20, 40, 60, 85] as const;
+export const MAX_ROUNDS = FRIEND_ROUNDS.length; // 4
+export const CORE_COUNT = CORE_FACETS.length * PER_FACET; // 60
 export const SELF_MAIN_COUNT = MAIN_FACETS.length * PER_FACET; // 85
-export const OPEN_STEPS = { words: 17, domains: 51, full: 85 } as const;
+/** 열림(MAIN-03 9): 친구 답 20 → 싱크로율 · 친구 단어, 60 → 영역별 비교. 전체(남이 본 나 이름 · 전체 비교)는 그 주인에게 열린 면이 모두 5개씩(85 — 25를 안 했으면 60). */
+export const OPEN_STEPS = { words: 20, domains: 60 } as const;
+/** 너무 빠른 답(MAIN-03 9): 묶음마다 문항당 평균 0.5초 미만이면 그 묶음 무효(20개 10초 · 25개 12.5초). */
+export const TOO_FAST_PER_ANSWER_MS = 500;
 export const DIFF_POINTS = 20;
 export const SPLIT_POINTS = 25;
 export const GROUP_MIN_PEOPLE = 3;
@@ -136,10 +145,18 @@ export function facetAnswerCounts(sessions: readonly FriendSession[]): Record<Fa
   return out;
 }
 export const friendAnswerTotal = (sessions: readonly FriendSession[]): number => [...answerCounts(sessions).values()].reduce((s, n) => s + n, 0);
-/** 비교 분석까지 남은 개수: 17면 각각 5개까지 모자란 답의 합. 0이면 열림. */
-export function remainingToFull(sessions: readonly FriendSession[]): number {
+/**
+ * 친구에게 열린 면(MAIN-03 8 · 9): 필수 12면 + 주인이 유머 · 맞춤 25(5면)를 다 했으면 그 5면. 묶음 · 「다 열림」 · 남은 개수가 같이 쓴다.
+ * 25는 한 면씩이 아니라 한 부분 단위다(일부만 답한 면은 열지 않는다). 주인이 지금 판으로 다 답하지 않은 면(문장이 바뀐 면 등 — selfScores null)은 뺀다.
+ */
+export function friendFacets(self: SelfAnswers): readonly FacetId[] {
+  const s = selfScores(self);
+  return [...CORE_FACETS, ...(selfExtraDone(self) ? EXTRA_FACETS : [])].filter(f => s[f] !== null);
+}
+/** 전체 비교까지 남은 개수: 열린 면(기본 17면, 주인이 25를 안 했으면 12면) 각각 5개까지 모자란 답의 합. 0이면 열림. */
+export function remainingToFull(sessions: readonly FriendSession[], facets: readonly FacetId[] = MAIN_FACETS): number {
   const c = facetAnswerCounts(sessions);
-  return MAIN_FACETS.reduce((s, f) => s + Math.max(0, PER_FACET - c[f]), 0);
+  return facets.reduce((s, f) => s + Math.max(0, PER_FACET - c[f]), 0);
 }
 /** 답한 사람(1개 이상) 수, 친밀도별 사람 수. */
 export function people(sessions: readonly FriendSession[]): { total: number; byCloseness: Record<Closeness, number> } {
@@ -151,22 +168,24 @@ export function people(sessions: readonly FriendSession[]): { total: number; byC
 
 export type OpenState = {
   answers: number; remaining: number;
-  words: boolean; // 17: 친구별 일치율 · 친구 단어
-  domains: string[]; // 51: 「남이 본 나」가 열린 영역(면 2개 합쳐 답 6개 이상)
-  full: boolean; // 85(17면 각각 5개): 면별 전체 비교 · 남이 본 나 이름 · 유머 · 맞춤 · 조하리 · 가까운 관계
+  words: boolean; // 20: 친구별 일치율 · 친구 단어
+  domains: string[]; // 60: 「남이 본 나」가 열린 영역(면 2개 합쳐 답 6개 이상)
+  full: boolean; // 85(열린 면 각각 5개 — 주인이 25를 안 했으면 60): 면별 전체 비교 · 남이 본 나 이름 · 유머 · 맞춤 · 조하리 · 가까운 관계
+  fullAt: number; // 전체가 열리는 개수(85 또는 60)
   closenessGroups: Closeness[]; // 3명 이상인 친밀도 묶음
   closer: boolean; // 「가까울수록 보이는 나」: 아는 사이 · 가까운 사이 둘 다 3명 이상
 };
-export function openState(sessions: readonly FriendSession[]): OpenState {
-  const answers = friendAnswerTotal(sessions), remaining = remainingToFull(sessions), fc = facetAnswerCounts(sessions);
-  // 51 영역은 기본 5영역(에너지 · 관계 · 일 · 생각 · 마음)만. 가까운 관계는 85와 함께 열린다(감사 R9).
+/** facets = 그 주인에게 열린 면(friendFacets — 기본 17면). */
+export function openState(sessions: readonly FriendSession[], facets: readonly FacetId[] = MAIN_FACETS): OpenState {
+  const answers = friendAnswerTotal(sessions), remaining = remainingToFull(sessions, facets), fc = facetAnswerCounts(sessions);
+  // 60 영역은 기본 5영역(에너지 · 관계 · 일 · 생각 · 마음)만. 가까운 관계는 전체와 함께 열린다(감사 R9).
   const groups = [...new Set(BASE_FACETS.map(f => FACET_BY_ID.get(f)!.group))];
   const domains = answers >= OPEN_STEPS.domains
     ? groups.filter(g => { const fs = FACETS.filter(f => f.group === g); return fs.reduce((s, f) => s + fc[f.id], 0) >= DOMAIN_MIN_ANSWERS; })
     : [];
   const by = people(sessions).byCloseness;
   const closenessGroups = ([1, 2, 3] as const).filter(c => by[c] >= GROUP_MIN_PEOPLE);
-  return { answers, remaining, words: answers >= OPEN_STEPS.words, domains, full: remaining === 0, closenessGroups, closer: by[1] >= GROUP_MIN_PEOPLE && by[3] >= GROUP_MIN_PEOPLE };
+  return { answers, remaining, words: answers >= OPEN_STEPS.words, domains, full: remaining === 0, fullAt: facets.length * PER_FACET, closenessGroups, closer: by[1] >= GROUP_MIN_PEOPLE && by[3] >= GROUP_MIN_PEOPLE };
 }
 
 // ── 문항 배정 · 순서 ─────────────────────────────────────
@@ -208,27 +227,54 @@ export function hiddenOrder(seed: string): Question[] {
 export const optionOrder = (seed: string, questionId: string): readonly ["a", "b"] | readonly ["b", "a"] => (hash32(`${seed}:opt:${questionId}`) & 1 ? ["b", "a"] : ["a", "b"]);
 
 /**
- * 친구 한 번(17문항): 면마다 1문항, 그 면에서 주인에게 답이 가장 적게 모인 문항부터(같으면 시드 순).
- * asked = 이 친구가 지금 세션에서 이미 받은 문항(답 · 잘 모르겠어요 모두). 그 면을 다 받았으면 빠진다. 같은 영역이 연달아 나오지 않게 섞는다.
+ * 친구 한 묶음(MAIN-03 8): 필수 면(12면)에 남은 문항이 있으면 거기서 20개, 다 받았으면 열린 유머 · 맞춤 면에서 남은 것 전부(25).
+ * 고르게: 남은 문항이 가장 많은 면부터 하나씩(같으면 주인에게 답이 덜 모인 면, 그것도 같으면 시드 순) — 첫 묶음 20에 12면이 모두 한 번 이상(8면은 두 번) 들어가고,
+ * 여러 친구가 첫 묶음만 해도 면마다 · 문항마다 답 수가 1 넘게 벌어지지 않는다.
+ * 면 안에서는 주인에게 답이 가장 적게 모인 문항부터(같으면 시드 순). asked = 이 친구가 이미 받은 문항. 같은 영역이 연달아 나오지 않게 섞는다.
  */
-export function pickRound(opts: { asked: ReadonlySet<string>; counts: ReadonlyMap<string, number>; seed: string }): Question[] {
-  const picked = MAIN_FACETS.flatMap(f => {
-    const left = questionsOf(f).filter(q => !opts.asked.has(q.id));
-    if (!left.length) return [];
-    const key = (q: Question) => [opts.counts.get(q.id) ?? 0, hash32(`${opts.seed}:pick:${q.id}`)] as const;
-    return [left.reduce((best, q) => { const a = key(q), b = key(best); return a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]) ? q : best; })];
-  });
+export function pickRound(opts: { asked: ReadonlySet<string>; counts: ReadonlyMap<string, number>; seed: string; facets?: readonly FacetId[] }): Question[] {
+  const open = opts.facets ?? MAIN_FACETS;
+  const key = (q: Question) => [opts.counts.get(q.id) ?? 0, hash32(`${opts.seed}:pick:${q.id}`)] as const;
+  const leftOf = (f: FacetId) => questionsOf(f).filter(q => !opts.asked.has(q.id)).sort((x, y) => { const a = key(x), b = key(y); return a[0] - b[0] || a[1] - b[1]; });
+  const core = open.filter(f => CORE_FACETS.includes(f)), extra = open.filter(f => !CORE_FACETS.includes(f));
+  const coreLeft = core.some(f => leftOf(f).length);
+  const pool = coreLeft ? core : extra, size = coreLeft ? FRIEND_ROUNDS[0] : FRIEND_ROUNDS[FRIEND_ROUNDS.length - 1];
+  const left = new Map(pool.map(f => [f, leftOf(f)] as const)), tie = (f: FacetId) => hash32(`${opts.seed}:facet:${opts.asked.size}:${f}`);
+  const total = new Map(pool.map(f => [f, questionsOf(f).reduce((s, q) => s + (opts.counts.get(q.id) ?? 0), 0)] as const));
+  const before = (f: FacetId, b: FacetId) => {
+    const n = left.get(f)!.length, m = left.get(b)!.length;
+    return n !== m ? n > m : total.get(f) !== total.get(b) ? total.get(f)! < total.get(b)! : tie(f) < tie(b);
+  };
+  const picked: Question[] = [];
+  while (picked.length < size) {
+    let best: FacetId | null = null;
+    for (const f of pool) if (left.get(f)!.length && (best === null || before(f, best))) best = f;
+    if (best === null) break;
+    picked.push(left.get(best)!.shift()!);
+  }
   return spread(picked, `${opts.seed}:round:${opts.asked.size}`);
 }
-/** 친구에게 더 낼 문항이 남았나(최대 85). */
-export const canAskMore = (asked: ReadonlySet<string>): boolean => asked.size < SELF_MAIN_COUNT;
+/** 다음 묶음 크기(pickRound와 같은 규칙 — 필수가 남았으면 최대 20, 아니면 열린 유머 · 맞춤의 남은 것). 0이면 더 낼 문항 없음. 「20개 더 답하기」 글에 쓴다. */
+export function nextRoundSize(asked: ReadonlySet<string>, facets: readonly FacetId[] = MAIN_FACETS): number {
+  const left = (fs: readonly FacetId[]) => fs.reduce((n, f) => n + questionsOf(f).filter(q => !asked.has(q.id)).length, 0);
+  const core = left(facets.filter(f => CORE_FACETS.includes(f)));
+  return core ? Math.min(FRIEND_ROUNDS[0], core) : Math.min(FRIEND_ROUNDS[FRIEND_ROUNDS.length - 1], left(facets.filter(f => !CORE_FACETS.includes(f))));
+}
+/** 친구에게 더 낼 문항이 남았나(열린 면 — 기본 17면). */
+export const canAskMore = (asked: ReadonlySet<string>, facets: readonly FacetId[] = MAIN_FACETS): boolean => facets.some(f => questionsOf(f).some(q => !asked.has(q.id)));
+/** 받은 답 수 → 묶음 수(끝난 묶음 · 덜 끝난 묶음도 하나로 — 저장 칸 rounds). */
+export const roundsFor = (n: number): number => (n <= 0 ? 0 : (FRIEND_ROUND_ENDS.findIndex(e => n <= e) + 1) || MAX_ROUNDS);
+/** 앞 r 묶음의 답 수(r = 0 → 0, 4 넘으면 85). */
+export const roundEnd = (r: number): number => (r <= 0 ? 0 : FRIEND_ROUND_ENDS[Math.min(r, MAX_ROUNDS) - 1]);
+/** 너무 빠른 묶음(MAIN-03 9): 묶음을 낸 때(from)부터 마지막 답까지가 문항 수 × 0.5초보다 짧다(문항당 평균 0.5초 미만). */
+export function roundTooFast(times: readonly number[], from: number): boolean {
+  return times.length > 0 && Math.max(...times) - from < times.length * TOO_FAST_PER_ANSWER_MS;
+}
 
 // ── 단계(숫자만 — 은하 단계 이름은 MAIN-02에서 뺐다) ─────────────────────
 
-/** 내 측정 중 17문항마다 단계 번호(0~5). */
-export const selfStage = (answered: number): number => Math.min(5, Math.floor(answered / ROUND_SIZE));
-/** 친구 몫 단계 번호(0~5, 17문항마다) — 친구 세션 응답의 stage. */
-export const friendStage = (asked: number): number => Math.min(5, Math.floor(asked / ROUND_SIZE));
+/** 친구 몫 단계 번호(0~4 — 끝낸 묶음 수, MAIN-03 8) — 친구 세션 응답의 stage. */
+export const friendStage = (asked: number): number => FRIEND_ROUND_ENDS.filter(e => asked >= e).length;
 
 // ── 해석 ────────────────────────────────────────────────
 

@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { MAIN_QUESTIONS } from "../../../src/data/mirror/questions";
 import { seededRandom } from "../../../src/lib/mirror/hash";
 import type { Level } from "../../../src/lib/mirror/measure";
-import { tooFast } from "../../../src/lib/mirror/friend";
+import { roundTooFast } from "../../../src/lib/mirror/measure";
 import { FAKE_PREFIX, fakeFriends, TRIAL_DIAG_PATH, TRIAL_PRESETS, TRIAL_TOOL_PATH } from "../../../scripts/dev/mirror-trial-tools";
 import { appendDiag, diagScript, injectDiag } from "../../../scripts/dev/mirror-trial-diag";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -168,25 +168,25 @@ describe("기기 진단 기록(21.1) — 시험 서버 프록시 · 앱 밖(scri
 });
 
 describe("단계 건너뛰기 도구(16.4) — 앱 밖(scripts/dev)에만", () => {
-  it("버튼 = 혼자 · 17 · 34 · 51 · 85 · 친구 3명 · 친구 9명(숫자 = 친구 1명의 답 수)", () => {
-    expect(TRIAL_PRESETS.map(p => p.label)).toEqual(["혼자", "17", "34", "51", "85", "친구 3명", "친구 9명"]);
+  it("버튼 = 혼자 · 20 · 40 · 60 · 85 · 친구 3명 · 친구 9명(숫자 = 친구 1명의 답 수 — 묶음 끝, MAIN-03 8)", () => {
+    expect(TRIAL_PRESETS.map(p => p.label)).toEqual(["혼자", "20", "40", "60", "85", "친구 3명", "친구 9명"]);
     expect(TRIAL_PRESETS.map(p => p.counts.length)).toEqual([0, 1, 1, 1, 1, 3, 9]);
   });
   it("가짜 친구: 표지 기기 해시 · 답 수 그대로 · 주인 답 근처 · 6초 간격(너무 빠른 세션 규칙 밖) · 시드는 서로 다르다", () => {
     const self = new Map<string, Level>(MAIN_QUESTIONS.map((q, i) => [q.id, (i % 4) as Level]));
-    const list = fakeFriends({ ownerId: "00000000-0000-4000-8000-000000000001", ownerSeed: 12345, self, seeds: [777], counts: [17, 34, 51, 68, 85], now: Date.parse("2026-12-03T00:00:00Z"), rand: seededRandom(7) });
-    expect(list.map(s => s.answers.length)).toEqual([17, 34, 51, 68, 85]);
-    expect(list.map(s => s.rounds)).toEqual([1, 2, 3, 4, 5]);
+    const list = fakeFriends({ ownerId: "00000000-0000-4000-8000-000000000001", ownerSeed: 12345, self, seeds: [777], counts: [20, 40, 60, 85], now: Date.parse("2026-12-03T00:00:00Z"), rand: seededRandom(7) });
+    expect(list.map(s => s.answers.length)).toEqual([20, 40, 60, 85]);
+    expect(list.map(s => s.rounds)).toEqual([1, 2, 3, 4]);
     for (const s of list) {
       expect(s.device).toMatch(new RegExp(`^${FAKE_PREFIX}[0-9a-f]{58}$`));
       expect(new Set(s.answers.map(a => a.questionId)).size).toBe(s.answers.length);
       expect(s.answers.every((a, i) => i === 0 || a.at - s.answers[i - 1].at === 6000)).toBe(true);
-      expect(tooFast(s.answers.map(a => a.at))).toBe(false);
+      expect(roundTooFast(s.answers.map(a => a.at), s.start)).toBe(false);
       expect(s.words).toHaveLength(3); expect(s.end).toBeLessThan(Date.parse("2026-12-03T00:00:00Z"));
     }
     const near = list.flatMap(s => s.answers).filter(a => a.level !== null && Math.abs(a.level - self.get(a.questionId)!) <= 1).length / list.flatMap(s => s.answers).filter(a => a.level !== null).length;
     expect(near).toBeGreaterThan(0.6);
-    expect(new Set([12345, 777, ...list.map(s => s.seed)]).size).toBe(7);
+    expect(new Set([12345, 777, ...list.map(s => s.seed)]).size).toBe(6);
   });
   it("배포 빌드에 들어가는 코드(src)에는 도구가 없다", () => {
     const files = (dir: string): string[] => readdirSync(dir).flatMap(n => { const p = join(dir, n); return statSync(p).isDirectory() ? files(p) : [p]; });

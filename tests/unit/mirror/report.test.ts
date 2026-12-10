@@ -6,7 +6,7 @@ import { BANNED, NAME_ADDON, NAME_LINE, NAME_LINE_AVOID } from "../../../src/dat
 import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
 import BANK_C from "../../../src/data/mirror/reportBankC.json";
 import {
-  answerCounts, ATTACHMENT_LABEL, attachment, FOCUS_LABEL, focusType, humorLabel, mapTypeLabel, mbtiFromFacets, nameOf, pickRound, ROUND_SIZE, selfScores,
+  answerCounts, ATTACHMENT_LABEL, attachment, FOCUS_LABEL, focusType, humorLabel, mapTypeLabel, mbtiFromFacets, nameOf, pickRound, roundEnd, selfScores,
   type Answer, type Closeness, type FriendSession, type Level,
 } from "../../../src/lib/mirror/measure";
 import { cardFace, sceneText, type CardState } from "../../../src/lib/mirror/card";
@@ -215,7 +215,8 @@ describe("R7 22.2b 이름 아래 한 줄: 명사 첫 문장 + 구절 쪽 덧붙�
 
 describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
   const cases: [string, (FriendSession & { words: number[] })[], ResultSheet["stage"]][] = [
-    ["혼자", [], "solo"], ["17", friends(1, 1, seen, "s17"), "words"], ["51", friends(3, 1, seen, "s51"), "domains"], ["85", friends(5, 2, seen, "s85"), "full"], ["40명", friends(40, 1, seen, "s40"), "full"],
+    // MAIN-03 9: 20 단어 · 60 영역 · 85 전체(주인이 25를 했으면 친구도 네 번째 묶음 25까지).
+    ["혼자", [], "solo"], ["20", friends(1, 1, seen, "s17"), "words"], ["60", friends(3, 1, seen, "s51"), "domains"], ["85", friends(5, 4, seen, "s85"), "full"], ["40명", friends(40, 4, seen, "s40"), "full"],
   ];
   it.each(cases)("%s: 단계 · 노출이 4장 표와 같고 점검 0건", (_, sessions, stage) => {
     const s = make(sessions);
@@ -223,9 +224,11 @@ describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
     expect(stageProblems(s)).toEqual([]);
     expect(sheetProblems(s)).toEqual([]);
   });
-  it("혼자: 싱크로율 자리는 안내 · 다음에 열리는 것이 맨 위(13.4) · 친구 말 · 조하리 없음 / 17부터 맨 아래", () => {
+  it("혼자: 싱크로율 자리는 안내 · 다음에 열리는 것이 맨 위(13.4) · 친구 말 · 조하리 없음 / 20부터 맨 아래", () => {
     const solo = make([]), w = make(friends(1, 1, seen, "a"));
-    expect(solo.head.agreement).toBeNull(); expect(solo.next).toMatchObject({ top: true, left: 17 }); expect(solo.summary.words).toBeNull(); expect(solo.johari).toBeUndefined();
+    expect(solo.head.agreement).toBeNull(); expect(solo.next).toMatchObject({ top: true, left: 20 });
+    expect(solo.next!.steps.map(x => x.at)).toEqual([20, 60, 85]);
+    expect(w.next).toMatchObject({ top: false, left: 40 }); expect(solo.summary.words).toBeNull(); expect(solo.johari).toBeUndefined();
     expect(w.head.agreement).not.toBeNull(); expect(w.next?.top).toBe(false); expect(w.summary.words?.length).toBeGreaterThan(0); expect(w.johari).toBeDefined();
   });
   it("단어 칸(21.6): 같이 고른 단어 · 친구들만 고른 단어 · 나만 고른 단어 셋 — 아무도 안 고른 단어(아직 모르는 나) 칸 없음", () => {
@@ -242,7 +245,7 @@ describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
     expect(ISSUE_MARK.test("결 보고서 3호 · No. 7KQ4P · 2026.12.07")).toBe(true);
   });
   it("문항별 친구 분포는 그 문항에 3명 이상 답했을 때만(1명짜리 칸이 있어도 보임) · 칸 합 = 답한 수", () => {
-    const s = make(friends(6, 2, seen, "d"));
+    const s = make(friends(4, 2, seen, "d"));
     const items = s.indicators.flatMap(x => x.friends ?? []);
     expect(items.some(i => i.dist)).toBe(true);
     expect(items.some(i => !i.dist && i.answered > 0)).toBe(true);
@@ -261,7 +264,7 @@ describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
       expect(rows.map(e => e.id)).toEqual(x.mine.map(m => m.id));
       for (const e of rows) { expect(e.friends).toBeNull(); expect(heldText(e)).toBeNull(); expect(e.mine).toBe(cellOf(e.id)); }
     }
-    const full = make(friends(6, 2, seen, "d"));
+    const full = make(friends(4, 2, seen, "d"));
     const open = full.indicators.filter(x => x.friends), shut = full.indicators.filter(x => !x.friends);
     expect(open.length).toBeGreaterThan(0); expect(shut.length).toBeGreaterThan(0); // 나만 아는 면은 친구 줄 없음
     for (const x of shut) for (const e of evidenceRows(x)) expect(e.friends).toBeNull();
@@ -279,7 +282,7 @@ describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
     expect(text).toContain("근거 보기 ([ ] = 내 답)");
     expect(text).not.toMatch(/내 답: "|친구 답: "/);
   });
-  it("51 단계: 친구 값이 아직 안 열린 면은 내 칸만(친구 줄 · 숫자 없음 — 지금 안 보이는 것은 그대로)", () => {
+  it("60 단계: 친구 값이 아직 안 열린 면은 내 칸만(친구 줄 · 숫자 없음 — 지금 안 보이는 것은 그대로)", () => {
     const s = make(friends(3, 1, seen, "s51"));
     expect(s.stage).toBe("domains");
     const shut = s.indicators.filter(x => !s.open.includes(x.facet) && x.mine.length);
@@ -315,7 +318,7 @@ describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
       expect(x.lines.length).toBeLessThanOrEqual(2);
     }
   });
-  it("MBTI: 주석 한 줄은 늘 · 입력 없으면 「—」 · 친구 열은 51 단계부터", () => {
+  it("MBTI: 주석 한 줄은 늘 · 입력 없으면 「—」 · 친구 열은 60 단계부터", () => {
     const a = make([]), b = make([], { mbti: null }), c = make(friends(5, 2, seen, "m"));
     for (const s of [a, b, c]) { expect(s.mbti.note).toBe(MBTI_NOTE); expect(sheetToText(s)).toContain(MBTI_NOTE); }
     expect(a.mbti.input).toBe("INFP"); expect(b.mbti.input).toBeNull(); expect(sheetToText(b)).toContain("—");
@@ -329,7 +332,7 @@ describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
 });
 
 describe("반영 규칙(5장 v3 — 실시간이 익명을 깨지 않게)", () => {
-  const fr = (id: string, rounds = 1, w: number[] = [1, 2, 3]): ReflectedFriend => ({ id, closeness: 2, words: w, a: Array.from({ length: rounds * ROUND_SIZE }, (_, i) => [`q${i}`, 1, (i % 4) as Level]) });
+  const fr = (id: string, rounds = 1, w: number[] = [1, 2, 3]): ReflectedFriend => ({ id, closeness: 2, words: w, a: Array.from({ length: roundEnd(rounds) }, (_, i) => [`q${i}`, 1, (i % 4) as Level]) });
   it("친구 1명 → 바로 · 2번째 친구 → 그대로(대기 1) · 3번째 → 함께 반영 · 친구가 2명 이상일 때 한 명의 새 회차 → 대기", () => {
     const A = fr("A"), B = fr("B"), C = fr("C");
     const r1 = reflectFriends([], [A]); expect(r1).toMatchObject({ reflected: true, pending: 0 }); expect(r1.friends.map(f => f.id)).toEqual(["A"]);
@@ -346,22 +349,23 @@ describe("반영 규칙(5장 v3 — 실시간이 익명을 깨지 않게)", () =
     expect(reflectFriends([A, B], [B])).toMatchObject({ reflected: false, pending: 1 });
     expect(reflectFriends(null, [A, B])).toMatchObject({ reflected: true }); expect(reflectFriends(null, [A])).toMatchObject({ reflected: true });
   });
-  it("반영 후보는 끝낸 회차만(19.5): 17개를 마친 회차는 단어가 없어도 센다 · 끝낸 회차가 없는 세션 · 주인 기기는 빼고, 진행 중 회차 답은 자른다", () => {
+  it("반영 후보는 끝낸 묶음만(19.5 · MAIN-03 8): 마친 묶음(20 · 40 · 60 · 85까지)은 단어가 없어도 센다 · 끝낸 묶음이 없는 세션 · 주인 기기는 빼고, 진행 중 묶음 답은 자른다", () => {
     const ans = (n: number) => Array.from({ length: n }, (_, i) => ({ questionId: `q${i}`, version: 1, level: 1 as Level }));
     const got = finishedFriends([
       { id: "a", closeness: 2, words: [1, 2, 3], rounds: 1, answers: ans(22) }, { id: "b", closeness: 2, words: null, rounds: 0, answers: ans(9) },
-      { id: "c", closeness: 2, words: [1, 2, 3], rounds: 2, answers: ans(34), ownerDevice: true },
-      { id: "d", closeness: 2, words: null, rounds: 1, answers: ans(20) }, { id: "e", closeness: 2, words: [], rounds: 2, answers: ans(34) },
+      { id: "c", closeness: 2, words: [1, 2, 3], rounds: 2, answers: ans(40), ownerDevice: true },
+      { id: "d", closeness: 2, words: null, rounds: 1, answers: ans(20) }, { id: "e", closeness: 2, words: [], rounds: 2, answers: ans(45) },
+      { id: "f", closeness: 2, words: null, rounds: 4, answers: ans(85) },
     ]);
-    expect(got.map(f => [f.id, f.a.length, f.words])).toEqual([["a", 17, [1, 2, 3]], ["d", 17, null], ["e", 34, null]]);
-    expect(reflectedSessions(got)[0].answers[16]).toEqual({ questionId: "q16", version: 1, level: 1 });
+    expect(got.map(f => [f.id, f.a.length, f.words])).toEqual([["a", 20, [1, 2, 3]], ["d", 20, null], ["e", 40, null], ["f", 85, null]]);
+    expect(reflectedSessions(got)[0].answers[19]).toEqual({ questionId: "q19", version: 1, level: 1 });
     // 단어 없이 센 친구도 결과지 숫자 칸 · 단계에 들어간다(친구 말은 단어를 준 친구만 — 여기서는 0개).
     const noWords = friends(1, 1, seen, "nw").map(x => ({ ...x, words: null, rounds: 1 })), s = make(reflectedSessions(finishedFriends(noWords)));
-    expect(s.head).toMatchObject({ friends: 1, answers: 17 }); expect(s.stage).toBe("words"); expect(s.summary.words).toEqual([]);
+    expect(s.head).toMatchObject({ friends: 1, answers: 20 }); expect(s.stage).toBe("words"); expect(s.summary.words).toEqual([]);
   });
   it("대기 줄은 숫자 칸 아래(글 출력도) · 숫자 칸 · 단계는 반영된 답으로 센다", () => {
     const sessions = friends(1, 1, seen, "p"), s = make(sessions, { pending: 1 });
-    expect(s.head).toMatchObject({ friends: 1, answers: 17, pending: 1 });
+    expect(s.head).toMatchObject({ friends: 1, answers: 20, pending: 1 });
     expect(sheetToText(s)).toContain(PENDING_LINE);
     expect(sheetToText(make(sessions))).not.toContain(PENDING_LINE);
   });
@@ -418,5 +422,22 @@ describe("MAIN-02: 필수 60으로 끝낸 기록", () => {
     expect(s.humor.style).toBeNull();
     expect(s.maps.attach?.selfType).toBeTruthy();
     expect(sheetProblems(s).filter(x => x.startsWith("반복"))).toEqual([]);
+  });
+  it("MAIN-03 9: 25를 안 한 주인은 친구 60(필수 12면 각 5개)이면 전체 열림 — 남이 본 나 이름 · 다음에 열리는 것 없음 · 점검 0건(유머 · 맞춤 친구 값이 없어도)", () => {
+    const core = new Set(CORE_QUESTIONS.map(q => q.id));
+    const self = new Map([...selfOf(base, "s")].filter(([id]) => core.has(id)));
+    const sheet = (sessions: (FriendSession & { words: number[] })[]) => buildResultSheet({ seed: "u", name: "민지", date: D, mbti: "INFP", self, selfWords: [0, 4, 26], sessions });
+    const s = sheet(friends(3, 1, seen, "c60"));
+    expect(s.stage).toBe("full");
+    expect(s.next).toBeUndefined();
+    expect(s.summary.names.others).not.toBeNull();
+    for (const f of EXTRA_FACETS) expect(s.indicators.find(i => i.facet === f)!.others, f).toBeNull();
+    expect(stageProblems(s)).toEqual([]);
+    expect(cardState(self, friends(3, 1, seen, "c60"), "u").othersName).toBe(s.summary.names.others);
+    // 그 전(친구 40)에는 다음 칸이 60 하나(영역별 · 전체가 함께 — 85가 아니고, 같은 개수 칸이 두 번 나오지 않는다).
+    const before = sheet(friends(2, 1, seen, "c40"));
+    expect(before.stage).toBe("words");
+    expect(before.next!.steps.map(x => [x.at, x.label])).toEqual([[20, "싱크로율"], [60, "영역별 비교 · 남이 본 나 이름과 전체 비교"]]);
+    expect(before.next!.left).toBe(20);
   });
 });

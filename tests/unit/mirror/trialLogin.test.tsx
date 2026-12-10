@@ -2,8 +2,9 @@
 // + 주인 화면 인앱 관문(REDESIGN-01 21.4): 인앱이면 기본 브라우저로 넘기는 화면(카톡 자동 · 안드로이드 크롬 · 아이폰 메뉴 그림), ?h=면 넘김 주소로.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { GUEST_KEEP_LINE, GuestStartNote, LOGIN_ASK, LoginAsk, LoginScreen, MIND_INTRO, MindIntro, MoreOffer, moreTitle, FacetPage, type TraitCell } from "../../../src/components/mirror/screens";
-import { FACETS, questionsOf, type FacetId } from "../../../src/data/mirror/questions";
+import { GUEST_KEEP_LINE, GuestStartNote, LOGIN_ASK, LoginAsk, LoginScreen, MIND_INTRO, MindIntro, MoreOffer, moreTitle, FacetPage, FriendPage, type TraitCell } from "../../../src/components/mirror/screens";
+import { friendSentence } from "../../../src/lib/mirror/text";
+import { CORE_QUESTIONS, FACETS, questionsOf, type FacetId } from "../../../src/data/mirror/questions";
 import OwnerGate, { BrowserGate, handoffNext, withUtm } from "../../../src/components/mirror/BrowserGate";
 import { GuestLoginCard } from "../../../src/components/mirror/record/Record";
 import { existsSync, readFileSync } from "node:fs";
@@ -190,6 +191,28 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(app).toContain('useEffect(() => (phase === "quiz" ? holdMetaCard() : undefined), [phase]);');
     expect(app).toMatch(/\[\[1, "m_q_first"\], \[30, "m_q_half"\]\]/);
     expect(app).toContain('if (guest) funnel("m_q_core");'); expect(app).toContain('if (part === "extra" && guest) funnel("m_q_all");');
+  });
+  it("친구 한 화면 5문항(MAIN-03 8 — 주인 화면과 같은 꼴): 친구 문장(주인 이름) · 「5 / 20」 진행 막대 · 성향 이름 · 성향 바 없음 · 첫 묶음 뒤 단어 한 번 · 「20개 더 답하기」", () => {
+    const qs = [0, 5, 10, 15, 20].map(i => CORE_QUESTIONS[i]);
+    const sentences = new Map(qs.map(q => [q.id, friendSentence(q, "민지")!]));
+    const html = renderToStaticMarkup(<FriendPage qs={qs} sentences={sentences} seed="friend:minji:1" answers={{ [qs[0].id]: 2 }} done={5} total={20} head="민지에 대한 질문" busy={false} canBack canNext={false} onPick={() => undefined} onBack={() => undefined} onNext={() => undefined} />);
+    const text = html.replace(/<[^>]+>/g, "");
+    expect(html.match(/data-question="/g)).toHaveLength(5);
+    expect(html.match(/role="radio"/g)).toHaveLength(20);
+    expect(text).toContain("5 / 20"); expect(text).toContain("민지에 대한 질문");
+    for (const q of qs) expect(text).toContain(sentences.get(q.id)!.situation);
+    expect(text).toContain("민지");
+    expect(html).not.toContain("data-cell="); expect(text).not.toContain("성향:"); expect(html).not.toContain("data-stamp");
+    expect(html).toContain('data-answered="1"'); expect(html).toContain('aria-label="앞 화면"');
+    const app = read("src/components/mirror/friend/FriendApp.tsx");
+    expect(app).toContain("const PER_PAGE = 5");
+    expect(app).toMatch(/<FriendPage key=\{`page:\$\{pi\}`\}/);
+    expect(app).not.toMatch(/QuizScreen|\/ 17\b/);
+    // 단어 3개는 첫 묶음 끝에 한 번(이미 골랐으면 건너뜀) — 묶음을 보낸 뒤 단어가 없으면 단어 화면.
+    expect(app).toContain('if (!session?.words) setPhase("words"); else if (session.canMore && !stopping.current) setPhase("result"); else land();');
+    expect(app).toContain("const more = mine?.next ? `${mine.next}개 더 답하기` : \"더 답하기\";");
+    expect(app).toContain('webEvent("mirror_friend_round", { round: String(r.data.session?.stage ?? 0) })');
+    expect(read("src/components/mirror/screens.tsx")).not.toMatch(/export function QuizScreen/);
   });
   it("공유 카드(MAIN-02): [표지 | 내 사진] — 표지 = ANSWER ME 정지 그림, 사진 = 「ANSWER ME!」 · 테이프 라벨 스티커, 하늘 · 은하 렌더 없음 · 첫 공유는 한 번만 센다", () => {
     const sheet = read("src/components/mirror/share/ShareSheet.tsx"), draw = read("src/components/mirror/share/drawCard.ts");

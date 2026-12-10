@@ -2,7 +2,7 @@ import "server-only";
 import { createSupabaseServerClient } from "../db/supabaseServer";
 import { friendCurrent, HIDDEN_FACETS, QUESTION_BY_ID } from "../../data/mirror/questions";
 import type { Answer, Closeness, Level, MeasureSnapshot } from "./measure";
-import { TOO_FAST_ROUND_MS, type BoardSession, type FriendRow } from "./friend";
+import type { BoardSession, FriendRow } from "./friend";
 import type { ReflectedFriend, Stage } from "./report";
 import { GUEST_TTL_SECONDS, type GuestDraft, type MirrorProfile, type MirrorStore, type SaveProfileResult, type SelfState, type StoredIssue } from "./api";
 import type { ProfileDeps } from "../account/profile";
@@ -268,10 +268,13 @@ export function createMirrorStore(): MirrorStore | null {
       const { error } = await db.from("mirror_friend_sessions").update({ round_ids: questionIds, updated_at: new Date().toISOString() }).eq("id", sessionId);
       return !error;
     },
-    async saveFriendRound(sessionId, answers) {
-      // 끝낸 한 번을 한꺼번에(R4 답 3). 세션 updated_at은 끝내기(finishFriendSession)가 바꾼다.
+    async saveFriendRound(sessionId, answers, voided) {
+      // 끝낸 한 묶음을 한꺼번에(R4 답 3). 세션 updated_at은 끝내기(finishFriendSession)가 바꾼다.
+      // 무효 묶음만 voided 칸을 쓴다(MAIN-03 9 — 20261211120000 전에도 정상 묶음은 그대로 저장된다).
       if (!answers.length) return true;
-      const rows = answers.map(a => ({ session_id: sessionId, question_id: a.questionId, question_version: a.version, level: a.level, answered_at: new Date(a.at).toISOString() }));
+      const rows = answers.map(a => ({
+        session_id: sessionId, question_id: a.questionId, question_version: a.version, level: a.level, answered_at: new Date(a.at).toISOString(), ...(voided ? { voided: true } : null),
+      }));
       const { error } = await db.from("mirror_friend_answers").upsert(rows, { onConflict: "session_id,question_id" });
       return !error;
     },
@@ -287,11 +290,12 @@ export function createMirrorStore(): MirrorStore | null {
       const { error } = await db.from("mirror_friend_sessions").update({ closeness, words: null, rounds: 0, ended_at: null, round_ids: null, updated_at: new Date().toISOString() }).eq("id", sessionId);
       return !error;
     },
-    async voidSession(sessionId) {
-      await db.from("mirror_session_voids").upsert({ session_id: sessionId, reason: "too_fast" }, { onConflict: "session_id" });
-    },
     async board(ownerId): Promise<BoardSession[]> {
-      const { data, error } = await db.rpc("mirror_owner_board", { p_owner: ownerId, p_fast_ms: TOO_FAST_ROUND_MS });
+      // 너무 빠른 답은 묶음 단위로 저장할 때 판정한다(MAIN-03 9) — v2가 무효 묶음의 답을 뺀다(20261211120000).
+      // v2가 없는 DB(그 migration 전)는 옛 함수를 17개 창 없이(p_fast_ms 0) — 그때는 무효 묶음 저장이 실패하므로 뺄 답도 없다.
+      let res = await db.rpc("mirror_owner_board_v2", { p_owner: ownerId });
+      if (res.error && (res.error.code === "PGRST202" || /could not find the function|does not exist/i.test(res.error.message ?? ""))) res = await db.rpc("mirror_owner_board", { p_owner: ownerId, p_fast_ms: 0 });
+      const { data, error } = res;
       if (error || !Array.isArray(data)) throw new Error("MIRROR_BOARD_READ");
       type Raw = { id: string; closeness: Closeness; galaxySeed: number; rounds: number | null; words: number[] | null; endedAt: string | null; ownerDevice: boolean; void: boolean; answers: [string, number, number | null][] };
       return (data as Raw[]).filter(s => !s.void).map(s => ({

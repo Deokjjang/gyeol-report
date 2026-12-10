@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { NAME_AVOID, NAME_DICT, WORDS } from "../../../src/data/mirror/names";
-import { BASE_FACETS, FACETS, HIDDEN_QUESTIONS, MAIN_FACETS, QUESTIONS, QUESTION_BY_ID, friendCurrent, questionsOf, selfCurrent, type FacetId } from "../../../src/data/mirror/questions";
+import { BASE_FACETS, CORE_FACETS, CORE_QUESTIONS, EXTRA_FACETS, FACETS, HIDDEN_QUESTIONS, MAIN_FACETS, QUESTIONS, QUESTION_BY_ID, friendCurrent, questionsOf, selfCurrent, type FacetId } from "../../../src/data/mirror/questions";
 import { seededRandom, hash32 } from "../../../src/lib/mirror/hash";
 import {
   attachment, buildSnapshot, canAskMore, friendsSplitAmong, readSnapshot, focusType, friendStage, humorStyle, itemAgreement, levelOf, mbtiFromFacets, nameOf, openState, optionOrder,
-  othersScores, overallAgreement, personAgreement, pickOf, pickRound, remainingToFull, selfOrder, hiddenOrder, selfScores, selfStage, answerCounts, selfMainDone,
+  othersScores, overallAgreement, personAgreement, pickOf, pickRound, remainingToFull, selfOrder, hiddenOrder, selfScores, answerCounts, selfMainDone,
+  friendFacets, nextRoundSize, roundEnd, roundsFor, roundTooFast, FRIEND_ROUNDS,
   validWords, wordFrequency, wordOrder, band, leanOf, poleOf,
   type Answer, type Closeness, type FriendSession, type Level, type SelfAnswers,
 } from "../../../src/lib/mirror/measure";
@@ -106,22 +107,65 @@ describe("일치 · 사람 단위 합산", () => {
   });
 });
 
-describe("17문항 배정 · 남은 개수 · 열림 단계", () => {
-  it("한 번 = 17면 1문항씩, 덜 답한 문항부터, 같은 영역이 연달아 안 나온다", () => {
+describe("친구 묶음(MAIN-03 8) · 남은 개수 · 열림 단계", () => {
+  const perFacet = (qs: readonly { facet: FacetId }[]) => { const m = new Map<FacetId, number>(); for (const q of qs) m.set(q.facet, (m.get(q.facet) ?? 0) + 1); return m; };
+  it("첫 묶음 = 20문항, 필수 12면이 모두 한 번 이상(고르게 — 8면 두 번 · 4면 한 번), 면 안에서는 덜 답한 문항부터, 같은 영역이 연달아 안 나온다", () => {
     const counts = new Map([["soc-1", 3], ["soc-2", 0], ["soc-3", 1], ["soc-4", 0], ["soc-5", 2]]);
-    const r = pickRound({ asked: new Set(), counts, seed: "s" });
-    expect(r).toHaveLength(17);
-    expect(new Set(r.map(q => q.facet)).size).toBe(17);
-    expect(["soc-2", "soc-4"]).toContain(r.find(q => q.facet === "soc")!.id);
-    const g = (id: string) => FACETS.find(f => f.id === QUESTION_BY_ID.get(id)!.facet)!.group;
-    for (let i = 1; i < r.length; i++) expect(g(r[i].id)).not.toBe(g(r[i - 1].id));
+    for (const seed of ["s", "t", "u", "v", "w"]) {
+      const r = pickRound({ asked: new Set(), counts, seed });
+      expect(r).toHaveLength(FRIEND_ROUNDS[0]);
+      const m = perFacet(r);
+      expect([...m.keys()].sort()).toEqual([...CORE_FACETS].sort());
+      expect([...m.values()].sort()).toEqual([1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2]);
+      const soc = r.filter(q => q.facet === "soc").map(q => q.id);
+      for (const id of soc) expect(["soc-2", "soc-4"]).toContain(id);
+      const g = (id: string) => FACETS.find(f => f.id === QUESTION_BY_ID.get(id)!.facet)!.group;
+      for (let i = 1; i < r.length; i++) expect(g(r[i].id)).not.toBe(g(r[i - 1].id));
+    }
   });
-  it("다섯 번이면 85개를 다 받고 더 낼 게 없다", () => {
-    const asked = new Set<string>();
-    for (let i = 0; i < 5; i++) for (const q of pickRound({ asked, counts: new Map(), seed: "s" })) asked.add(q.id);
+  it("묶음 20 · 20 · 20(필수 60 — 면마다 5개) 다음 열린 유머 · 맞춤 25 한 묶음 → 85, 더 낼 게 없다", () => {
+    const asked = new Set<string>(), sizes: number[] = [], next: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      next.push(nextRoundSize(asked));
+      const r = pickRound({ asked, counts: new Map(), seed: "s" });
+      sizes.push(r.length);
+      for (const q of r) asked.add(q.id);
+      // 필수 면마다 받은 수가 고르다(20k/12의 내림 ~ 올림).
+      if (i < 3) for (const n of perFacet(CORE_QUESTIONS.filter(q => asked.has(q.id))).values()) { expect(n).toBeGreaterThanOrEqual(Math.floor((20 * (i + 1)) / 12)); expect(n).toBeLessThanOrEqual(Math.ceil((20 * (i + 1)) / 12)); }
+      if (i === 2) expect(CORE_QUESTIONS.every(q => asked.has(q.id))).toBe(true);
+    }
+    expect(sizes).toEqual([20, 20, 20, 25]);
+    expect(next).toEqual([20, 20, 20, 25]);
     expect(asked.size).toBe(85);
     expect(canAskMore(asked)).toBe(false);
+    expect(nextRoundSize(asked)).toBe(0);
     expect(pickRound({ asked, counts: new Map(), seed: "s" })).toEqual([]);
+  });
+  it("주인이 25를 안 했으면 필수 60(세 묶음)에서 끝 · 25는 다 했을 때만 열린다(일부만 답한 면은 닫힘)", () => {
+    const asked = new Set<string>();
+    for (let i = 0; i < 3; i++) for (const q of pickRound({ asked, counts: new Map(), seed: "c", facets: CORE_FACETS })) asked.add(q.id);
+    expect(asked.size).toBe(60);
+    expect(canAskMore(asked, CORE_FACETS)).toBe(false);
+    expect(nextRoundSize(asked, CORE_FACETS)).toBe(0);
+    expect(pickRound({ asked, counts: new Map(), seed: "c", facets: CORE_FACETS })).toEqual([]);
+    const core = selfAll(() => 2), coreOnly = new Map([...core].filter(([id]) => CORE_FACETS.includes(QUESTION_BY_ID.get(id)!.facet)));
+    expect(friendFacets(core)).toEqual([...CORE_FACETS, ...EXTRA_FACETS]);
+    expect(friendFacets(coreOnly)).toEqual(CORE_FACETS);
+    const partial = new Map([...coreOnly, ...questionsOf("tease").map(q => [q.id, ans(q.id, 2)] as const)]);
+    expect(friendFacets(partial)).toEqual(CORE_FACETS);
+  });
+  it("묶음 번호 · 끝 개수 · 너무 빠른 묶음(문항당 평균 0.5초 미만 — 20개 10초 · 25개 12.5초)", () => {
+    expect([0, 1, 20, 21, 40, 41, 60, 61, 85, 90].map(roundsFor)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4, 4]);
+    expect([0, 1, 2, 3, 4, 5].map(roundEnd)).toEqual([0, 20, 40, 60, 85, 85]);
+    const at = (n: number, last: number) => Array.from({ length: n }, (_, i) => Math.round(((i + 1) / n) * last));
+    expect(roundTooFast(at(20, 9_999), 0)).toBe(true);
+    expect(roundTooFast(at(20, 10_000), 0)).toBe(false);
+    expect(roundTooFast(at(25, 12_499), 0)).toBe(true);
+    expect(roundTooFast(at(25, 12_500), 0)).toBe(false);
+    // 묶음을 낸 때(from)부터 센다: 앞에서 오래 머물다 마지막에 몰아서 눌러도 평균이 0.5초 넘으면 무효가 아니다.
+    expect(roundTooFast([...Array(19).fill(30_000), 30_100], 0)).toBe(false);
+    expect(roundTooFast(at(20, 9_000).map(t => t + 50_000), 50_000)).toBe(true);
+    expect(roundTooFast([], 0)).toBe(false);
   });
   it("내 85문항 순서: 다섯 바퀴 · 영역 연속 없음 · 같은 시드 같은 순서", () => {
     const o = selfOrder("u1");
@@ -133,16 +177,22 @@ describe("17문항 배정 · 남은 개수 · 열림 단계", () => {
     expect(hiddenOrder("u1")).toHaveLength(15);
     expect(new Set(QUESTIONS.slice(0, 20).map(q => optionOrder("u1", q.id)[0])).size).toBe(2);
   });
-  it("열림: 17 단어 · 51 영역(면 2개 합 6개) · 85(17면 각 5개) · 친밀도 묶음 3명", () => {
+  it("열림(MAIN-03 9): 20 단어 · 60 영역(면 2개 합 6개) · 전체(열린 면 각 5개 — 85, 25를 안 한 주인은 60) · 친밀도 묶음 3명", () => {
     const one = (id: string, n: number, c: Closeness = 2) => Array.from({ length: n }, (_, i) => session(`${id}${i}`, [ans(id, 2)], c));
-    expect(openState(one("soc-1", 16)).words).toBe(false);
-    expect(openState(one("soc-1", 17)).words).toBe(true);
-    const s51 = [...one("soc-1", 3), ...one("lead-1", 3), ...one("emp-1", 45)];
-    expect(openState(s51).domains).toEqual(["에너지", "관계"]);
-    expect(openState(s51).full).toBe(false);
-    // 가까운 관계는 51에서 열리지 않는다(85와 함께, 감사 R9).
-    const attach = [...one("check-1", 3), ...one("dist-1", 3), ...one("emp-1", 45)];
+    expect(openState(one("soc-1", 19)).words).toBe(false);
+    expect(openState(one("soc-1", 20)).words).toBe(true);
+    const s59 = [...one("soc-1", 3), ...one("lead-1", 3), ...one("emp-1", 53)], s60 = [...s59, ...one("emp-2", 1)];
+    expect(openState(s59).domains).toEqual([]);
+    expect(openState(s60).domains).toEqual(["에너지", "관계"]);
+    expect(openState(s60).full).toBe(false);
+    // 가까운 관계는 60에서 열리지 않는다(전체와 함께, 감사 R9).
+    const attach = [...one("check-1", 3), ...one("dist-1", 3), ...one("emp-1", 54)];
     expect(openState(attach).domains).toEqual(["관계"]);
+    expect(openState([]).fullAt).toBe(85);
+    expect(openState([], CORE_FACETS).fullAt).toBe(60);
+    const core60 = [session("all", CORE_QUESTIONS.map(q => ans(q.id, 2)))];
+    expect(openState(core60, CORE_FACETS)).toMatchObject({ answers: 60, remaining: 0, full: true });
+    expect(openState(core60)).toMatchObject({ remaining: 25, full: false });
     expect(openState(one("soc-1", 2, 1)).closenessGroups).toEqual([]);
     expect(openState(one("soc-1", 3, 1)).closenessGroups).toEqual([1]);
   });
@@ -150,8 +200,7 @@ describe("17문항 배정 · 남은 개수 · 열림 단계", () => {
 
 describe("단계 · 지도 · 이름 · MBTI · 단어", () => {
   it("단계 이름 번호", () => {
-    expect([0, 16, 17, 34, 51, 68, 85].map(selfStage)).toEqual([0, 0, 1, 2, 3, 4, 5]);
-    expect([17, 34, 85].map(friendStage)).toEqual([1, 2, 5]);
+    expect([0, 19, 20, 39, 40, 59, 60, 84, 85].map(friendStage)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4]);
     expect([0, 19, 20, 21, 40, 41, 59, 60, 79, 80, 100].map(band)).toEqual([0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
   });
   it("구간 함수 하나(REDESIGN-03 v4 1장): 기운 쪽 % 50~59 균형 · 60~79 조금 · 80~100 뚜렷, 0~100 거울", () => {
@@ -314,8 +363,8 @@ const selfFrom = (p: Persona, seed: string) => { const r = seededRandom(hash32(s
 
 describe("시뮬레이션 5종", () => {
   const self = selfFrom(truth, "self");
-  it("① 1명이 85개: 비교 분석이 열리고, 남이 본 점수가 참값 쪽 5구간 ±1 안", () => {
-    const s = friendRuns(1, 5, truth, "one");
+  it("① 1명이 85개(네 묶음): 비교 분석이 열리고, 남이 본 점수가 참값 쪽 5구간 ±1 안", () => {
+    const s = friendRuns(1, 4, truth, "one");
     expect(s[0].answers).toHaveLength(85);
     const st = openState(s);
     expect(st).toMatchObject({ answers: 85, remaining: 0, full: true, words: true });
@@ -323,13 +372,14 @@ describe("시뮬레이션 5종", () => {
     for (const f of MAIN_FACETS) expect(Math.abs(band(o[f]!.score) - band(truth[f]!))).toBeLessThanOrEqual(1);
     expect(overallAgreement(self, s)!).toBeGreaterThan(60);
   });
-  it("② 9명이 나눠서(한 번씩 153개): 덜 답한 문항부터 배정돼 85문항이 고르게 채워진다", () => {
+  it("② 9명이 첫 묶음씩(180개): 덜 답한 문항부터 배정돼 필수 60문항이 고르게 채워진다(25를 안 한 주인이면 전체 열림)", () => {
     const s = friendRuns(9, 1, truth, "nine");
     const st = openState(s);
-    expect(st.answers).toBe(153);
-    expect(st.full).toBe(true);
+    expect(st.answers).toBe(180);
+    expect(st.full).toBe(false);
+    expect(openState(s, CORE_FACETS).full).toBe(true);
     const counts = [...answerCounts(s).values()];
-    expect(counts.length).toBe(85);
+    expect(counts.length).toBe(60);
     expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
     expect(othersScores(s).soc!.people).toBe(9);
   });
@@ -338,19 +388,19 @@ describe("시뮬레이션 5종", () => {
     const st = openState(s);
     expect(st.closenessGroups).toEqual([1]);
     expect(st.closer).toBe(false);
-    expect(st.answers).toBe(51);
+    expect(st.answers).toBe(60);
     expect(st.domains.length).toBeGreaterThan(0);
   });
   it("④ 잘 모르겠어요 많음(40%): 점수에 안 들어가고, 넘긴 문항은 0개로 남아 다음 친구에게 다시 간다", () => {
     const first = friendRuns(1, 1, truth, "skip", 2, 0.4);
     const skipped = first[0].answers.filter(a => a.level === null).map(a => a.questionId);
     expect(skipped.length).toBeGreaterThan(0);
-    expect(openState(first).answers).toBe(17 - skipped.length);
+    expect(openState(first).answers).toBe(20 - skipped.length);
     const next = pickRound({ asked: new Set(), counts: answerCounts(first), seed: "next" });
     const answered = first[0].answers.filter(a => a.level !== null).map(a => a.questionId);
     for (const id of skipped) expect(answerCounts(first).get(id)).toBeUndefined();
     for (const id of answered) expect(next.map(q => q.id)).not.toContain(id);
-    expect(remainingToFull(first)).toBe(85 - (17 - skipped.length));
+    expect(remainingToFull(first)).toBe(85 - (20 - skipped.length));
   });
   it("⑤ 다시 하기 뒤 재계산: 내 답만 바꾸면 일치율 · 이름이 바로 바뀌고 친구 점수는 그대로", () => {
     const s = friendRuns(3, 2, truth, "redo");

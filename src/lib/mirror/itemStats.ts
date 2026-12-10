@@ -7,15 +7,15 @@
  *  ④ 면끼리 상관 .7 초과(면 점수 = 5문항 레벨 평균, 두 면을 다 답한 사람) → 문항을 바꾼다.
  *  ⑤ 면별 신뢰도(크론바흐 α, 5문항을 다 답한 사람). 설계 추정 .65~.80, .60 미만이면 점검.
  *  ⑥ 먼저 점검할 겹침(SPEC): 그 문항 ↔ 겹칠 수 있는 면 점수의 |r|이 자기 면 나머지와의 r보다 크면 섞임 의심. 시험 서버로 먼저 볼 문항(PROGRESS) 2개는 표시만.
- *  ⑦ 85문항 완주율(첫 시도) · 그만둔 자리 · 나만 아는 15 · 친구 17문항 완주.
+ *  ⑦ 필수 60 완주율(첫 시도) · 그만둔 자리(20개씩) · 나만 아는 15 · 친구 첫 묶음(20) 완주(MAIN-03 9).
  * 표본이 30 미만이면 숫자만 보이고 「표본 부족」. 지금 문항 버전 답만 센다.
- * 내 답: 사람마다 85를 끝낸 마지막 시도(없으면 마지막 시도)의 답, 나만 아는 15는 가장 최근 답.
- * 친구 답: 보고서 · 하늘과 같은 기준(mirror_owner_board)으로 뺀다 — 주인 기기(주인 계정에 이은 세션 · 주인이 로그인한 기기) · 무효(표시 또는 실제 답 17개가 8초 안).
+ * 내 답: 사람마다 끝낸(필수 60) 마지막 시도(없으면 마지막 시도)의 답, 나만 아는 15는 가장 최근 답.
+ * 친구 답: 보고서 · 하늘과 같은 기준(mirror_owner_board)으로 뺀다 — 주인 기기(주인 계정에 이은 세션 · 주인이 로그인한 기기) · 무효 세션(표시) · 너무 빠른 묶음의 답(voided, MAIN-03 9).
  */
 import { FACET_BY_ID, FACETS, friendCurrent, QUESTION_BY_ID, QUESTIONS, questionsOf, selfCurrent, type FacetId, type Question } from "../../data/mirror/questions";
-import { ROUND_SIZE, SELF_MAIN_COUNT } from "./measure";
+import { CORE_COUNT, FRIEND_ROUNDS } from "./measure";
 
-export const ITEM_STAT_RULES = { lopsided: 0.85, lowCorrelation: 0.2, skipShare: 0.3, facetCorrelation: 0.7, lowAlpha: 0.6, minN: 30, fastMs: 8_000 } as const;
+export const ITEM_STAT_RULES = { lopsided: 0.85, lowCorrelation: 0.2, skipShare: 0.3, facetCorrelation: 0.7, lowAlpha: 0.6, minN: 30 } as const;
 /** SPEC 「먼저 점검할 겹침」: 문항 번호 → 섞일 수 있는 면. */
 export const OVERLAP_CHECKS: readonly { no: number; against: readonly FacetId[] }[] = [
   { no: 63, against: ["soc"] }, { no: 65, against: ["soc"] }, { no: 96, against: ["soc"] }, { no: 70, against: ["emo"] }, { no: 83, against: ["lead"] },
@@ -32,7 +32,8 @@ export type ItemStatsInput = {
   attempts: readonly { userId: string; attemptNo: number; completed: boolean }[];
   self: readonly { userId: string; attemptNo: number; questionId: string; version: number; level: number }[];
   sessions: readonly { id: string; ownerId: string; deviceHash: string; linkedUserId: string | null; ended: boolean }[];
-  answers: readonly { sessionId: string; questionId: string; version: number; level: number | null; at: number }[];
+  /** voided = 너무 빠른 묶음의 답(MAIN-03 9 — 칸이 없던 때의 행은 false). */
+  answers: readonly { sessionId: string; questionId: string; version: number; level: number | null; at: number; voided?: boolean }[];
   devices: readonly { deviceHash: string; userId: string }[];
   voids: readonly string[];
 };
@@ -49,10 +50,11 @@ export type PairRow = { a: FacetId; b: FacetId; n: number; r: number | null; fla
 export type OverlapRow = { no: number; item: ItemRow; against: { facet: FacetId; name: string; n: number; r: number | null }[]; flag: Flag };
 export type Funnel = {
   profiles: number; started: number; completed: number; rate: number | null;
-  /** 첫 시도에서 그만둔 자리: 답한 개수 구간(17개씩 = 단계) → 사람 수. 「85 · 끝내기 전」은 85를 다 답했지만 끝내기를 안 누른 사람. */
+  /** 첫 시도에서 그만둔 자리: 답한 개수 구간(20개씩 — 필수 60) → 사람 수. 「60 · 끝내기 전」은 60을 다 답했지만 끝내기를 안 누른 사람. */
   dropped: { label: string; people: number }[];
   hiddenDone: number; retakes: number;
-  friend: { sessions: number; round1: number; ended: number; ownerDevice: number; voided: number; meanAnswers: number | null };
+  /** round1 = 첫 묶음(20)을 다 답한 세션, voided = 뺀 세션(무효 표시), voidedAnswers = 너무 빠른 묶음이라 뺀 답 수(셈에 넣는 세션 안). */
+  friend: { sessions: number; round1: number; ended: number; ownerDevice: number; voided: number; voidedAnswers: number; meanAnswers: number | null };
 };
 export type ItemStatsResult = { items: ItemRow[]; facets: FacetRow[]; pairs: PairRow[]; overlaps: OverlapRow[]; funnel: Funnel; selfPeople: number; friendAnswers: number };
 
@@ -87,24 +89,21 @@ function lean(q: Question, levels: readonly number[]): Lean {
 }
 const corrFlag = (n: number, r: number | null): Flag => (n < R.minN ? "thin" : r === null ? "flat" : r < R.lowCorrelation ? "flag" : "ok");
 
-/** 셈에 넣을 친구 세션(보고서 · 하늘과 같은 기준): 주인 기기 · 무효(표시 · 실제 답 17개가 8초 안)를 뺀다. */
-export function countedSessions(input: Pick<ItemStatsInput, "sessions" | "answers" | "devices" | "voids">): { ids: Set<string>; ownerDevice: number; voided: number } {
+/** 셈에 넣을 친구 세션(보고서 · 하늘과 같은 기준): 주인 기기 · 무효 표시 세션을 뺀다. 너무 빠른 묶음은 답 단위로 뺀다(computeItemStats). */
+export function countedSessions(input: Pick<ItemStatsInput, "sessions" | "devices" | "voids">): { ids: Set<string>; ownerDevice: number; voided: number } {
   const owned = new Set(input.devices.map(d => `${d.deviceHash}|${d.userId}`)), voids = new Set(input.voids);
-  const times = new Map<string, number[]>();
-  for (const a of input.answers) if (a.level !== null) times.set(a.sessionId, [...(times.get(a.sessionId) ?? []), a.at]);
-  const fast = (id: string) => { const t = [...(times.get(id) ?? [])].sort((x, y) => x - y); for (let i = 0; i + ROUND_SIZE - 1 < t.length; i++) if (t[i + ROUND_SIZE - 1] - t[i] < R.fastMs) return true; return false; };
   const ids = new Set<string>();
   let ownerDevice = 0, voided = 0;
   for (const s of input.sessions) {
     if (s.linkedUserId === s.ownerId || owned.has(`${s.deviceHash}|${s.ownerId}`)) { ownerDevice++; continue; }
-    if (voids.has(s.id) || fast(s.id)) { voided++; continue; }
+    if (voids.has(s.id)) { voided++; continue; }
     ids.add(s.id);
   }
   return { ids, ownerDevice, voided };
 }
 
 export function computeItemStats(input: ItemStatsInput): ItemStatsResult {
-  // 내 답: 사람 → 문항 → 레벨. 85 문항은 85를 끝낸 마지막 시도(없으면 마지막 시도), 나만 아는 15는 가장 최근 답.
+  // 내 답: 사람 → 문항 → 레벨. 85 문항은 끝낸(필수 60) 마지막 시도(없으면 마지막 시도), 나만 아는 15는 가장 최근 답.
   const attempts = new Map<string, { attemptNo: number; completed: boolean }[]>();
   for (const a of input.attempts) attempts.set(a.userId, [...(attempts.get(a.userId) ?? []), a]);
   const useAttempt = new Map<string, number>();
@@ -123,10 +122,12 @@ export function computeItemStats(input: ItemStatsInput): ItemStatsResult {
   // 친구 답: 셈에 넣는 세션만.
   const counted = countedSessions(input);
   const friend = new Map<string, { levels: number[]; skips: number }>();
-  let friendAnswers = 0;
+  let friendAnswers = 0, voidedAnswers = 0;
   const perSession = new Map<string, number>();
   for (const a of input.answers) {
-    if (!counted.ids.has(a.sessionId) || !friendCurrent(a.questionId, a.version) || (a.level !== null && !isLevel(a.level))) continue;
+    if (!counted.ids.has(a.sessionId)) continue;
+    if (a.voided) { voidedAnswers++; continue; }
+    if (!friendCurrent(a.questionId, a.version) || (a.level !== null && !isLevel(a.level))) continue;
     const t = friend.get(a.questionId) ?? { levels: [], skips: 0 };
     if (a.level === null) t.skips++; else t.levels.push(a.level);
     friend.set(a.questionId, t); friendAnswers++;
@@ -183,9 +184,10 @@ export function computeItemStats(input: ItemStatsInput): ItemStatsResult {
   const first = new Map<string, number>(), firstDone = new Set<string>();
   for (const a of input.attempts) if (a.attemptNo === 1 && a.completed) firstDone.add(a.userId);
   for (const r of input.self) { const q = QUESTION_BY_ID.get(r.questionId); if (r.attemptNo === 1 && q?.friend) first.set(r.userId, (first.get(r.userId) ?? 0) + 1); }
-  const BUCKETS = ["1~16", "17~33", "34~50", "51~67", "68~84", "85 · 끝내기 전"];
+  // 필수 60을 20개씩(친구 묶음과 같은 크기 — MAIN-03 9). 끝내기는 필수 60에서(MAIN-02).
+  const STEP = FRIEND_ROUNDS[0], BUCKETS = ["1~19", "20~39", "40~59", "60 · 끝내기 전"];
   const dropped = BUCKETS.map(label => ({ label, people: 0 }));
-  for (const [u, n] of first) if (!firstDone.has(u)) dropped[n >= SELF_MAIN_COUNT ? 5 : Math.min(4, Math.floor(n / ROUND_SIZE))].people++;
+  for (const [u, n] of first) if (!firstDone.has(u)) dropped[n >= CORE_COUNT ? 3 : Math.min(2, Math.floor(n / STEP))].people++;
   const started = new Set([...first.keys(), ...firstDone]).size;
   const hiddenIds = QUESTIONS.filter(q => !q.friend).map(q => q.id);
   const sessions = input.sessions.filter(s => counted.ids.has(s.id)), counts = sessions.map(s => perSession.get(s.id) ?? 0);
@@ -195,7 +197,10 @@ export function computeItemStats(input: ItemStatsInput): ItemStatsResult {
       profiles: input.profiles, started, completed: firstDone.size, rate: started ? firstDone.size / started : null, dropped,
       hiddenDone: P.filter(m => hiddenIds.every(id => m.has(id))).length,
       retakes: [...attempts.values()].filter(l => l.length > 1).length,
-      friend: { sessions: sessions.length, round1: counts.filter(n => n >= ROUND_SIZE).length, ended: sessions.filter(s => s.ended).length, ownerDevice: counted.ownerDevice, voided: counted.voided, meanAnswers: counts.length ? mean(counts) : null },
+      friend: {
+        sessions: sessions.length, round1: counts.filter(n => n >= FRIEND_ROUNDS[0]).length, ended: sessions.filter(s => s.ended).length,
+        ownerDevice: counted.ownerDevice, voided: counted.voided, voidedAnswers, meanAnswers: counts.length ? mean(counts) : null,
+      },
     },
   };
 }

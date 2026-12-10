@@ -280,7 +280,7 @@ describe("내 측정", () => {
     expect(f.issues[0]).toMatchObject({ issueNo: 1, stage: "solo", report: { kind: "sheet", reflection: { v: 1, friends: [] } } });
     const rec = await (await run(f, "record")).json();
     expect(rec.sheet.summary.names.self).toBeTruthy();
-    expect(rec.sheet.next).toMatchObject({ top: true, left: 17 });
+    expect(rec.sheet.next).toMatchObject({ top: true, left: 20 });
     expect(rec.sheet.head).toMatchObject({ friends: 0, answers: 0, pending: 0 });
     expect(JSON.stringify(rec)).not.toMatch(/reflection|issueNo|issuedAt/);
     expect(f.issues).toHaveLength(1);
@@ -296,8 +296,8 @@ describe("내 측정", () => {
     expect(f.attempts[0].answers.size).toBe(100);
   });
   it("다시 하기 중에도 비교는 마지막으로 끝낸 시도로(감사 F2): 카드 일치 · 기록 수치가 그대로, 새 시도를 끝내면 바뀐다", async () => {
-    const friend = MAIN_QUESTIONS.slice(0, 17).map(q => ({ questionId: q.id, version: q.version, level: 2 as const }));
-    const f = fakes({ snapshot: consented, board: [{ id: "s1", closeness: 2, ownerDevice: false, galaxySeed: 9, words: [1, 2, 3], endedAt: null, asked: 17, answers: friend }] });
+    const friend = MAIN_QUESTIONS.slice(0, 20).map(q => ({ questionId: q.id, version: q.version, level: 2 as const }));
+    const f = fakes({ snapshot: consented, board: [{ id: "s1", closeness: 2, ownerDevice: false, galaxySeed: 9, words: [1, 2, 3], endedAt: null, asked: 20, answers: friend }] });
     await post(f, "profile", profileBody());
     await answerAll(f, MAIN_QUESTIONS, 2); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
     const before = await (await run(f, "session")).json();
@@ -317,23 +317,23 @@ describe("내 측정", () => {
     await post(f, "profile", profileBody());
     await answerAll(f, MAIN_QUESTIONS, 2); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
     const one = (id: string, qs: typeof MAIN_QUESTIONS, words: number[] | null = [1, 2, 3]): BoardSession => ({
-      id, closeness: 2, ownerDevice: false, galaxySeed: 9, words, endedAt: words ? "2026-12-01T00:00:00Z" : null, asked: qs.length, rounds: words ? Math.ceil(qs.length / 17) : 0,
+      id, closeness: 2, ownerDevice: false, galaxySeed: 9, words, endedAt: words ? "2026-12-01T00:00:00Z" : null, asked: qs.length, rounds: words ? Math.ceil(qs.length / 20) : 0,
       answers: qs.map(q => ({ questionId: q.id, version: q.version, level: 2 as const })),
     });
     const view = async () => { const r = await (await run(f, "record")).json(); expect(JSON.stringify(r)).not.toContain("reflection"); return r.sheet; };
-    board.push(one("A", MAIN_QUESTIONS.slice(0, 17)));
-    expect((await view()).head).toMatchObject({ friends: 1, answers: 17, pending: 0 });
-    board.push(one("B", MAIN_QUESTIONS.slice(17, 34)));
+    board.push(one("A", MAIN_QUESTIONS.slice(0, 20)));
+    expect((await view()).head).toMatchObject({ friends: 1, answers: 20, pending: 0 });
+    board.push(one("B", MAIN_QUESTIONS.slice(20, 40)));
     let s = await view();
-    expect(s.head).toMatchObject({ friends: 1, answers: 17, pending: 1 }); expect(s.stage).toBe("words");
+    expect(s.head).toMatchObject({ friends: 1, answers: 20, pending: 1 }); expect(s.stage).toBe("words");
     // 아직 끝내지 않은(단어 없는) 친구는 반영 후보가 아니다 · 내 15문항은 대기 중에도 바로.
     board.push(one("X", MAIN_QUESTIONS.slice(0, 5), null));
     await answerAll(f, HIDDEN_QUESTIONS);
     s = await view();
-    expect(s.head).toMatchObject({ friends: 1, answers: 17, pending: 1, selfAnswers: 100 });
-    board.push(one("C", MAIN_QUESTIONS.slice(34, 51)));
+    expect(s.head).toMatchObject({ friends: 1, answers: 20, pending: 1, selfAnswers: 100 });
+    board.push(one("C", MAIN_QUESTIONS.slice(40, 60)));
     s = await view();
-    expect(s.head).toMatchObject({ friends: 3, answers: 51, pending: 0 });
+    expect(s.head).toMatchObject({ friends: 3, answers: 60, pending: 0 });
     expect((await view()).head.pending).toBe(0);
     // 기록: 85 + 단어(혼자) · A 반영 · 15문항 · A+B+C 반영 — 대기 · 같은 값 다시 열기는 기록을 남기지 않는다.
     expect(f.issues.map(i => i.issueNo)).toEqual([1, 2, 3, 4]);
@@ -346,15 +346,15 @@ describe("내 측정", () => {
     await post(f, "profile", profileBody());
     await answerAll(f, MAIN_QUESTIONS, 2); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
     const one = (id: string, qs: typeof MAIN_QUESTIONS, level: 0 | 2): BoardSession => ({
-      id, closeness: 2, ownerDevice: false, galaxySeed: 9, words: [1, 2, 3], endedAt: "2026-12-01T00:00:00Z", asked: qs.length, rounds: Math.ceil(qs.length / 17),
+      id, closeness: 2, ownerDevice: false, galaxySeed: 9, words: [1, 2, 3], endedAt: "2026-12-01T00:00:00Z", asked: qs.length, rounds: Math.ceil(qs.length / 20),
       answers: qs.map(q => ({ questionId: q.id, version: q.version, level })),
     });
     const session = async () => (await run(f, "session")).json();
-    board.push(one("A", MAIN_QUESTIONS.slice(0, 17), 2));
+    board.push(one("A", MAIN_QUESTIONS.slice(0, 20), 2));
     let v = await session();
     expect(v.card).toMatchObject({ agreement: 100, friends: 1 });
     // B(반대로 답함)는 대기: 친구 수는 2명이지만 싱크로율은 아직 그대로.
-    board.push(one("B", MAIN_QUESTIONS.slice(17, 34), 0));
+    board.push(one("B", MAIN_QUESTIONS.slice(20, 40), 0));
     v = await session();
     expect(v.card).toMatchObject({ agreement: 100, friends: 2 });
     expect((await (await run(f, "record")).json()).sheet.head).toMatchObject({ agreement: 100, friends: 1, pending: 1 });
@@ -419,9 +419,9 @@ describe("공유(D6)", () => {
     // 흔한 말은 막지 않는다.
     expect((await post(f, "share", { line: "미친 듯이 웃긴 나", showCount: false })).status).toBe(200);
   });
-  it("세션 카드 값: 85 + 단어 전에는 없음 · 뒤에는 보고서 머리와 같은 이름 · 일치(친구 답 17개부터) · 친구 수", async () => {
-    const friend = MAIN_QUESTIONS.slice(0, 17).map(q => ({ questionId: q.id, version: q.version, level: 2 as const }));
-    const f = fakes({ snapshot: consented, board: [{ id: "s1", closeness: 2, ownerDevice: false, galaxySeed: 9, words: [1, 2, 3], endedAt: null, asked: 17, answers: friend }] });
+  it("세션 카드 값: 85 + 단어 전에는 없음 · 뒤에는 보고서 머리와 같은 이름 · 일치(친구 답 20개부터) · 친구 수", async () => {
+    const friend = MAIN_QUESTIONS.slice(0, 20).map(q => ({ questionId: q.id, version: q.version, level: 2 as const }));
+    const f = fakes({ snapshot: consented, board: [{ id: "s1", closeness: 2, ownerDevice: false, galaxySeed: 9, words: [1, 2, 3], endedAt: null, asked: 20, answers: friend }] });
     await post(f, "profile", profileBody());
     expect((await (await run(f, "session")).json()).card).toBeNull();
     await answerAll(f, MAIN_QUESTIONS, 2); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
@@ -756,8 +756,8 @@ describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)
     return f;
   };
   const one = (id: string, from: number): BoardSession => ({
-    id, closeness: 2, ownerDevice: false, galaxySeed: 9, words: [4, 5, 6], endedAt: "2026-12-01T00:00:00Z", asked: 17, rounds: 1,
-    answers: MAIN_QUESTIONS.slice(from, from + 17).map(q => ({ questionId: q.id, version: q.version, level: 2 as const })),
+    id, closeness: 2, ownerDevice: false, galaxySeed: 9, words: [4, 5, 6], endedAt: "2026-12-01T00:00:00Z", asked: 20, rounds: 1,
+    answers: MAIN_QUESTIONS.slice(from, from + 20).map(q => ({ questionId: q.id, version: q.version, level: 2 as const })),
   });
   // 로그인 없이(손님 계정 포트) 같은 저장소로 연다 — 기록 링크는 로그인을 보지 않는다.
   const open = (f: ReturnType<typeof fakes>, query: string, ip: string | null = null) =>
@@ -809,14 +809,14 @@ describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)
     noFriends(v.sheet);
     board.push(one("A", 0));
     expect((await (await run(f, "record")).json()).sheet.head).toMatchObject({ friends: 1, pending: 0 });
-    board.push(one("B", 17));
+    board.push(one("B", 20));
     v = await view();
     expect(v.friendsHidden).toBe(true);
     noFriends(v.sheet);
     // 같은 때 주인 기록: 1명 반영 · 1명 대기(링크에는 둘 다 보이지 않는다).
     expect((await (await run(f, "record")).json()).sheet.head).toMatchObject({ friends: 1, pending: 1 });
     // 둘이 한꺼번에 반영된 2명도 3명 전이라 숨긴다.
-    const two = await done([one("A", 0), one("B", 17)]), t2 = await tokenOf(two);
+    const two = await done([one("A", 0), one("B", 20)]), t2 = await tokenOf(two);
     expect((await (await run(two, "record")).json()).sheet.head).toMatchObject({ friends: 2, pending: 0 });
     const v2 = await (await open(two, `?t=${t2}`)).json();
     expect(v2.friendsHidden).toBe(true); noFriends(v2.sheet);
@@ -835,7 +835,7 @@ describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)
     const board: BoardSession[] = [one("A", 0)];
     const f = await done(board), t = await tokenOf(f);
     await open(f, `?t=${t}`);
-    board.push(one("B", 17));
+    board.push(one("B", 20));
     const hidden = (await (await open(f, `?t=${t}`)).json()) as { friendsHidden: boolean; sheet: ResultSheet };
     const own = (await (await run(f, "record")).json()).sheet as ResultSheet;
     const ownerHtml = renderToStaticMarkup(createElement(RecordSheet, { sheet: own, onShare: () => undefined }));
