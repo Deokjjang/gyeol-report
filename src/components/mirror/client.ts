@@ -4,7 +4,6 @@ import { QUESTION_BY_ID } from "../../data/mirror/questions";
 import type { Answer, Level, Mbti, SelfAnswers } from "../../lib/mirror/measure";
 import { onTrialHost } from "../../lib/mirror/trial";
 import type { CardState } from "../../lib/mirror/card";
-import type { SkyView } from "../../lib/mirror/friend";
 
 export type ProfileView = {
   name: string; handle: string; mbti: Mbti | null; receiving: boolean; reportCode: string; galaxySeed: number;
@@ -15,7 +14,7 @@ export type SelfView = { attempt: number; mainCompletedAt: string | null; everCo
 export type GuestView = { seed: string; galaxySeed: number; mainCompletedAt: string | null; words: number[] | null; answers: Record<string, Level> };
 export type SessionView =
   | { account: "guest"; guest?: GuestView | null }
-  | { account: "needs_consent" | "member"; provider: "kakao" | "google"; policy: { terms: string; privacy: string }; /** 가입 정보까지 있는 기존 결리포트 회원(v5 회원, R4 답 2). */ returning?: boolean; prefillName?: string; profile: ProfileView | null; self: SelfView; sky: SkyView | null; card: CardState | null; who: { name: string; email: string | null } };
+  | { account: "needs_consent" | "member"; provider: "kakao" | "google"; policy: { terms: string; privacy: string }; /** 가입 정보까지 있는 기존 결리포트 회원(v5 회원, R4 답 2). */ returning?: boolean; prefillName?: string; profile: ProfileView | null; self: SelfView; card: CardState | null; who: { name: string; email: string | null } };
 export type Member = Extract<SessionView, { account: "needs_consent" | "member" }>;
 /** 화면의 답(문항 id → 레벨) → 계산용 답 지도(지금 버전). */
 export const toSelfAnswers = (answers: Readonly<Record<string, Level>>): SelfAnswers =>

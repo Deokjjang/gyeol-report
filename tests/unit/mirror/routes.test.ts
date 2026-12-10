@@ -49,7 +49,9 @@ describe("공개 관문 두 개(routes · root)", () => {
     const home = read("src/app/page.tsx");
     expect(home.indexOf("mirrorRootEnabled()")).toBeGreaterThan(-1);
     expect(home.indexOf("mirrorRootEnabled()")).toBeLessThan(home.indexOf("bookExperiencePublicEnabled()"));
-    expect(home).toMatch(/const to = mindForward\(\(await searchParams\) \?\? \{\}, safeReturnPath\);\s+if \(to\) redirect\(to\);\s+return <MainHub \/>;/);
+    // MAIN-02: "/"는 검색 값을 읽지 않는다(정적 새 메인) — 예전 표시는 proxy가 넘긴다(아래 「proxy matcher」).
+    expect(home).toMatch(/if \(mirrorRootEnabled\(\)\) return <MainHub \/>;/);
+    expect(home).not.toMatch(/searchParams|redirect\(/);
     expect(read("src/app/account/page.tsx")).toMatch(/if \(accountMovedToMe\(\)\) redirect\("\/me#library"\)/);
   });
   it("친구 링크 탭 제목(R6 20.9): 뿌리 꼴(「%s | 결리포트」)을 건너뛰는 title.absolute — 「… · 결리포트 | 결리포트」 겹침 없음", () => {
@@ -74,6 +76,19 @@ describe("공개 관문 두 개(routes · root)", () => {
     expect(fw({ next: "/reports/r1" })).toBe("/mind?next=%2Freports%2Fr1");
     expect(fw({ next: "//evil.example" })).toBeNull();
     expect(fw({ ask: ["1", "2"] })).toBeNull();
+    // 넘길 때만 처음 유입(utm_*)도 같이 — 그 밖의 값(fbclid 등)은 싣지 않는다.
+    expect(fw({ ask: "1", utm_source: "insta", utm_campaign: "w1", utm_content: "v2", fbclid: "y" })).toBe("/mind?ask=1&utm_source=insta&utm_campaign=w1&utm_content=v2");
+  });
+  it("MAIN-02 첫 화면 속도: 표지 움직임 그림(텍스처)은 그 표지 정지 그림을 받은 뒤 · 두 번째 표지는 화면에 들어올 때 · 정지 그림 우선순위(첫 표지 high · 둘째 low + lazy)", () => {
+    const src = readFileSync("src/components/main/LivingCover.tsx", "utf8");
+    expect(src).toMatch(/stillReady\(\)\.then\(\(\) => dead \? \[\] : Promise\.all\(spec\.files\.map/);
+    expect(src).not.toContain('rootMargin: "100% 0px"');
+    // WebGL이 없으면 텍스처를 받지 않는다(정지 그림 그대로).
+    expect(src).toMatch(/const begin = \(\) => \{[^]*?if \(!canvas\.getContext\("webgl", \{ antialias: false, premultipliedAlpha: false \}\)\) return;\s+stillReady\(\)/);
+    expect(src).toContain('fetchPriority={start === "eager" ? "high" : "low"} loading={start === "eager" ? "eager" : "lazy"}');
+    const hub = readFileSync("src/components/main/MainHub.tsx", "utf8");
+    expect(hub).toMatch(/<LivingCover kind="answerme" start="eager"/);
+    expect(hub).toMatch(/<LivingCover kind="y2027" start="near"/);
   });
   it("가린 이메일: 앞 세 글자(짧으면 한 글자)만", () => {
     expect([maskEmail("minji99@kakao.com"), maskEmail("ab@x.com"), maskEmail(null), maskEmail("not-an-email")]).toEqual(["min***@kakao.com", "a***@x.com", null, null]);
@@ -101,10 +116,30 @@ describe("proxy matcher", () => {
   it("모든 matcher가 Next의 path-to-regexp로 컴파일된다(하나라도 실패하면 proxy 전체가 빠진다) · /@아이디만 잡는다", async () => {
     // @ts-expect-error -- Next가 안에 넣은 path-to-regexp는 타입 선언이 없다(typecheck:all만 tests를 본다).
     const { pathToRegexp } = await import("next/dist/compiled/path-to-regexp") as { pathToRegexp: (p: string, k: unknown[], o: object) => RegExp };
-    const res = config.matcher.map(m => pathToRegexp(m, [], {}));
+    const paths = config.matcher.filter((m): m is string => typeof m === "string");
+    const res = paths.map(m => pathToRegexp(m, [], {}));
     const hits = (path: string) => res.some(r => r.test(path));
     expect(["/@minji.k", "/@seo_a.lee", "/@abc", "/dev/v5-login", "/dev"].every(hits)).toBe(true);
     expect(["/@ab", "/@minji/x", "/minji.k", "/", "/reports/x", "/api/mirror/session", "/u/minji.k"].some(hits)).toBe(false);
+    // MAIN-02: "/"는 넘길 표시가 쿼리에 있을 때만(has) — 키는 mindForward가 넘기는 것과 같다. 쿼리 없는 "/"는 proxy가 돌지 않는다(정적 새 메인).
+    const roots = config.matcher.filter(m => typeof m !== "string");
+    expect(roots.every(m => m.source === "/" && m.has.length === 1 && m.has[0].type === "query" && pathToRegexp(m.source, [], {}).test("/"))).toBe(true);
+    expect(roots.map(m => m.has[0].key)).toEqual(["ask", "h", "handoff", "login", "next"]);
+    for (const k of ["ask", "h", "handoff", "login"]) expect(mindForward({ [k]: "1" }, safeReturnPath), k).not.toBeNull();
+    expect(mindForward({ next: "/x" }, safeReturnPath)).not.toBeNull();
+  });
+  it("MAIN-02: proxy — 정식 공개 \"/\"의 예전 표시는 /mind로 307(같은 표시 · 유입만) · 넘길 것이 없으면 그대로 · 공개 전에는 넘기지 않는다", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const go = (q: string) => proxy(new NextRequest(`http://localhost:3100/${q}`));
+    const r = go("?ask=1&utm_source=insta&fbclid=y");
+    expect(r.status).toBe(307);
+    expect(r.headers.get("location")).toBe("http://localhost:3100/mind?ask=1&utm_source=insta");
+    expect(go("?h=minji.k").headers.get("location")).toBe("http://localhost:3100/mind?h=minji.k");
+    expect(go("?next=%2Freports%2Fr1").headers.get("location")).toBe("http://localhost:3100/mind?next=%2Freports%2Fr1");
+    expect(go("?next=%2F%2Fevil.example").headers.get("x-middleware-next")).toBe("1");
+    expect(go("?ask=1&ask=2").headers.get("x-middleware-next")).toBe("1");
+    vi.stubEnv("NODE_ENV", "production");
+    expect(go("?ask=1").headers.get("x-middleware-next")).toBe("1");
   });
 });
 

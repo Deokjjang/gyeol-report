@@ -7,7 +7,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { HIDDEN_QUESTIONS, MAIN_QUESTIONS, type FacetId } from "../../src/data/mirror/questions";
-import { pickDiverseSeed } from "../../src/lib/mirror/galaxy";
+import { sessionSeed } from "../../src/lib/mirror/friend";
 import { hash32, seededRandom } from "../../src/lib/mirror/hash";
 import { answerCounts, pickRound, type Answer, type Closeness, type FriendSession, type Level } from "../../src/lib/mirror/measure";
 import { assertEnvFileLocal, assertLocal, localSupabase, psql } from "./local";
@@ -52,8 +52,6 @@ function main() {
   const self = new Map(psql(`select question_id||':'||level from public.mirror_self_answers where user_id=${q(owner)} and attempt_no=(select max(attempt_no) from public.mirror_attempts where user_id=${q(owner)});`)
     .split("\n").filter(Boolean).map(r => { const [id, l] = r.split(":"); return [id, Number(l) as Level]; }));
   if (self.size < 85) throw new Error("주인이 85문항을 아직 다 답하지 않았어요(--owner-ready <아이디>).");
-  const mySeed = Number(psql(`select galaxy_seed from public.mirror_profiles where user_id=${q(owner)};`));
-  const seeds = psql(`select galaxy_seed from public.mirror_friend_sessions where owner_id=${q(owner)} order by started_at;`).split("\n").filter(Boolean).map(Number);
   const existing: FriendSession[] = [];
   const closenessOpt = opt("closeness") ?? "mix", roundsOpt = opt("rounds") ?? "mix", skip = Number(opt("skip") ?? 0) /* R6: 기본 0(빈 답 없음) — --skip은 옛 데이터 재현용 */, arrive = Number(opt("arrive") ?? 0);
   const rows: string[] = [], answerRows: string[] = [];
@@ -70,8 +68,7 @@ function main() {
       answers.push({ questionId: x.id, version: x.version, level });
     }
     existing.push({ id, closeness, answers });
-    const seed = pickDiverseSeed(`${owner}:${device}`, [mySeed, ...seeds], [mySeed, ...seeds.slice(-2)]);
-    seeds.push(seed);
+    const seed = sessionSeed(owner, device);
     const end = k >= friends - arrive ? seenAt + 60_000 * (k + 1) : seenAt - 3_600_000 * (friends - k) * (1 + rand());
     const start = new Date(end - answers.length * 6000).toISOString(), words = (() => { const w = new Set<number>(); while (w.size < 3) w.add(Math.floor(rand() * 40)); return `{${[...w].join(",")}}`; })();
     rows.push(`(${q(id)},${q(owner)},${closeness},${q(device)},${seed},${Math.ceil(answers.length / 17)},${q(words)},${q(start)},${q(new Date(end).toISOString())})`);

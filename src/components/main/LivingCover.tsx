@@ -4,7 +4,8 @@
  * 화면 밖이면 멈춤 · 움직임 줄이기를 그대로 옮긴다.
  *  - 처음에는 정지 그림(static.webp — 애시드 처리된 그림, 생 사진은 보이지 않는다)을 보이고, WebGL이 첫 장면을 그리면 바꾼다.
  *    WebGL이 없거나 실패하거나 움직임 줄이기면 정지 그림 그대로(누르면 이동만).
- *  - 기기 픽셀 비율 최대 2 · 캔버스 폭 최대 1000(시안과 같음). start="near"는 화면에 가까워질 때 그림을 받고 시작한다(두 번째 표지).
+ *  - 기기 픽셀 비율 최대 2 · 캔버스 폭 최대 1000(시안과 같음). start="near"는 화면에 들어오기 시작할 때 그림을 받고 시작한다(두 번째 표지 — 첫 화면 바로 아래라 여유를 두면 처음부터 받는다).
+ *  - 움직임 그림(텍스처)은 그 표지의 정지 그림을 다 받은 뒤에 받는다 — 첫 화면의 가장 큰 그림(LCP = 첫 표지 정지 그림)과 전송을 다투지 않게.
  *  - 라벨(「나 회피형이야?」)과 「2027」 글자는 HTML이다. 표지 안에 결리포트 로고는 넣지 않는다.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -48,7 +49,7 @@ type Props = {
 
 export function LivingCover({ kind, start = "eager", label, onPress, children, alt }: Props) {
   const spec = SPEC[kind];
-  const cov = useRef<HTMLDivElement>(null), glc = useRef<HTMLCanvasElement>(null);
+  const cov = useRef<HTMLDivElement>(null), glc = useRef<HTMLCanvasElement>(null), still = useRef<HTMLImageElement>(null);
   /** live = WebGL이 첫 장면을 그림(정지 그림을 감춘다). */
   const [live, setLive] = useState(false), [dropping, setDropping] = useState(false);
   const hitRef = useRef<() => void>(() => undefined);
@@ -134,8 +135,17 @@ export function LivingCover({ kind, start = "eager", label, onPress, children, a
       }
       run();
     };
+    // 정지 그림을 받은 뒤(실패해도) 텍스처를 받는다.
+    const stillReady = () => new Promise<void>(res => {
+      const im = still.current;
+      if (!im || im.complete) { res(); return; }
+      im.addEventListener("load", () => res(), { once: true }); im.addEventListener("error", () => res(), { once: true });
+    });
     const begin = () => {
-      Promise.all(spec.files.map(f => load(`${BASE}/${kind}/${f}`))).then(imgs => {
+      // WebGL이 없으면 움직임 그림을 받지 않는다(정지 그림 그대로 — 쓸모없는 전송 없음). 같은 속성으로 다시 부르면 같은 맥락이 돌아온다(init).
+      if (!canvas.getContext("webgl", { antialias: false, premultipliedAlpha: false })) return;
+      stillReady().then(() => dead ? [] : Promise.all(spec.files.map(f => load(`${BASE}/${kind}/${f}`)))).then(imgs => {
+        if (!imgs.length) return;
         if (dead) return;
         try { init(imgs); } catch { gl = null; }
       }).catch(() => undefined);
@@ -148,13 +158,13 @@ export function LivingCover({ kind, start = "eager", label, onPress, children, a
     canvas.addEventListener("webglcontextlost", onLost);
     document.addEventListener("visibilitychange", onVis);
     const ro = new ResizeObserver(sizeGL); ro.observe(el);
-    // 화면 밖이면 멈춘다(시안 IntersectionObserver). 두 번째 표지는 화면 높이 하나만큼 가까워지면 그림을 받는다.
+    // 화면 밖이면 멈춘다(시안 IntersectionObserver). 두 번째 표지는 화면에 들어오기 시작하면 그림을 받는다.
     let begun = false;
     if (start === "eager") { begun = true; begin(); }
     const io = new IntersectionObserver(es => {
       const near = es.some(e => e.isIntersecting);
       if (near && !begun) { begun = true; begin(); }
-    }, { rootMargin: "100% 0px" });
+    });
     const seen = new IntersectionObserver(es => { visible = es.some(e => e.isIntersecting); if (visible) run(); else stop(); });
     io.observe(el); seen.observe(el);
     hitRef.current = () => { drop = 1; glitch = 1; vibrate(spec.vib); };
@@ -178,8 +188,8 @@ export function LivingCover({ kind, start = "eager", label, onPress, children, a
     onClick={press} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); press(); } }}>
     <picture>
       <source srcSet={`${BASE}/${kind}/static.webp`} type="image/webp" />
-      <img className={s.still} src={`${BASE}/${kind}/static.jpg`} alt={alt} width={880} height={kind === "answerme" ? 1300 : 1165}
-        fetchPriority={start === "eager" ? "high" : "auto"} loading={start === "eager" ? "eager" : "lazy"} decoding="async" hidden={live} />
+      <img ref={still} className={s.still} src={`${BASE}/${kind}/static.jpg`} alt={alt} width={880} height={kind === "answerme" ? 1300 : 1165}
+        fetchPriority={start === "eager" ? "high" : "low"} loading={start === "eager" ? "eager" : "lazy"} decoding="async" hidden={live} />
     </picture>
     <canvas ref={glc} className={s.gl} hidden={!live} aria-hidden="true" />
     {kind === "y2027" ? <div className={s.ttl} aria-hidden="true"><b className={anton.className}>{[..."2027"].map((ch, i) => <span key={i} style={{ ["--i" as string]: i }}>{ch}</span>)}</b></div> : null}

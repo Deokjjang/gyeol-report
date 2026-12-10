@@ -9,10 +9,7 @@ import {
   answerCounts, ATTACHMENT_LABEL, attachment, FOCUS_LABEL, focusType, humorLabel, mapTypeLabel, mbtiFromFacets, nameOf, pickRound, ROUND_SIZE, selfScores,
   type Answer, type Closeness, type FriendSession, type Level,
 } from "../../../src/lib/mirror/measure";
-import { cardFace, previewPath, previewVersion, sceneText, type CardState } from "../../../src/lib/mirror/card";
-import { galaxySvg } from "../../../src/lib/mirror/galaxy";
-import { skySvg } from "../../../src/lib/mirror/ogSky";
-import { skyLayout } from "../../../src/lib/mirror/render/layout";
+import { cardFace, sceneText, type CardState } from "../../../src/lib/mirror/card";
 import {
   buildResultSheet, cardState, COMING_SOON, evidenceRows, finishedFriends, headLine, heldText, ISSUE_MARK, ITEM_MIN_PEOPLE, leanLabel, MBTI_NOTE, nameLine, NOT_YET_LINE, PENDING_LINE, rawPercent, recordDue, reflectedSessions, reflectFriends,
   sheetProblems, sheetToText, stageProblems, typeChip, type ReflectedFriend, type ResultSheet, type StoredSheet,
@@ -405,59 +402,6 @@ describe("공유 카드(D6)", () => {
     expect(sceneText({ q: "soc-2", side: "b", n: 1, k: 1 }, "민지")).toBeNull();
     expect(sceneText({ q: "gain-1", side: "a", n: 3, k: 2 }, "민지")).toBeNull();
     expect(sceneText({ q: "soc-2", side: "a", n: 3, k: 2 }, "민지")).toEqual({ count: "친구 3명 중 2명", text: "민지는 모임이 끝날 때쯤 \"벌써 가? 더 놀자\" 한다" }); // R7 22.8-1 친구 문장
-  });
-  it("미리보기 주소 꼬리(덕짱 3 답): 이름 · % · 한마디 · 친구 수 스위치가 바뀌면 바뀌고, 답 받기를 끄면 값과 상관없이 하나", () => {
-    const st: CardState = { selfName: "A", othersName: null, agreement: 70, friends: 3 }, base = { state: st, line: null, showCount: false, receiving: true };
-    const v = previewVersion(base);
-    expect(previewVersion({ ...base })).toBe(v);
-    for (const x of [{ state: { ...st, agreement: 71 } }, { state: { ...st, selfName: "B" } }, { state: { ...st, othersName: "C" } }, { line: "나 어때?" }, { showCount: true }, { receiving: false }]) expect(previewVersion({ ...base, ...x }), JSON.stringify(x)).not.toBe(v);
-    // 미리보기 그림(4판)은 친구 은하를 모두 그리므로 친구 수가 바뀌면 스위치와 상관없이 주소도 바뀐다 · 한마디는 정리한 값으로.
-    expect(previewVersion({ ...base, state: { ...st, friends: 9 } })).not.toBe(v);
-    expect(previewVersion({ ...base, line: "  나 어때? " })).toBe(previewVersion({ ...base, line: "나 어때?" }));
-    expect(previewVersion({ ...base, receiving: false })).toBe(previewVersion({ ...base, state: { ...st, agreement: 10 }, line: "x", receiving: false }));
-    expect(previewPath("minji.k", v)).toBe(`/api/mirror/og/minji.k?v=${v}`);
-  });
-  it("링크 미리보기 은하: 같은 시드면 같은 그림 · 별 수만큼 원(네모 없음)", () => {
-    const a = galaxySvg(123, 560, { count: 400 }), b = galaxySvg(123, 560, { count: 400 });
-    expect(a).toBe(b);
-    expect(a).not.toBe(galaxySvg(124, 560, { count: 400 }));
-    expect(a.match(/<circle /g)!.length).toBeGreaterThanOrEqual(400);
-    expect(a).not.toContain("<rect ");
-  });
-});
-
-describe("링크 미리보기 「내 하늘」 그림(REDESIGN-01 3장)", () => {
-  const sky = (n: number) => Array.from({ length: n }, (_, i) => ({ key: `f${i}`, seed: 1000 + i * 7919, stage: 1 + (i % 5), group: i % 3, agree: i % 4 ? 40 + (i * 7) % 55 : null, answered: 17 * (1 + (i % 3)) }));
-  it("요소 6,000개 이하 · 별은 원(네모는 바탕 하나뿐) · 그라데이션은 색마다 하나 · 같은 값이면 같은 그림", () => {
-    for (const n of [0, 5, 40, 120]) {
-      const { svg, elements } = skySvg({ galaxySeed: 4242, friends: sky(n) });
-      expect(elements).toBeLessThanOrEqual(6000);
-      expect((svg.match(/<(circle|ellipse|rect) /g) ?? []).length).toBeLessThanOrEqual(6001);
-      expect(svg.match(/<rect /g)).toHaveLength(1);
-      expect(svg.match(/<circle /g)!.length).toBeGreaterThan(900);
-      const grads = svg.match(/<radialGradient id="c\d+"/g)!.length;
-      expect(grads).toBe(new Set(svg.match(/url\(#c\d+\)/g)).size);
-      expect(svg).toContain('width="1200" height="630"');
-      expect(skySvg({ galaxySeed: 4242, friends: sky(n) }).svg).toBe(svg);
-    }
-  });
-  it("친구 은하는 하늘과 같은 배치(skyLayout) — 앞 친구 값이 바뀌어도 다른 친구 자리는 그대로(그림은 같은 배치를 배율 · 이동만 맞춤)", () => {
-    // 11.0 겹침 규칙으로 이웃끼리 크기가 서로 묶여(커진 은하 옆은 덜 커짐) 그림 상자 맞춤 배율이 1px 안팎 달라질 수 있다 — 세계 자리(x · y)는 그대로여야 하고,
-    // 그림 속 자리는 그 세계 자리를 한 배율 · 한 이동으로 옮긴 것이어야 한다(다른 친구가 움직이지 않음).
-    const base = sky(12), next = base.map((f, i) => (i === 0 ? { ...f, answered: 85, agree: 99 } : f));
-    const la = skyLayout(9, base), lb = skyLayout(9, next);
-    expect(lb.friends.map(f => [f.x, f.y])).toEqual(la.friends.map(f => [f.x, f.y]));
-    const pos = (svg: string) => [...svg.matchAll(/<ellipse cx="([\d.]+)" cy="([\d.]+)" rx="[\d.]+" ry="[\d.]+" fill="url\(#c\d+\)" opacity="0\.(?:72|82)"/g)].map(m => [+m[1], +m[2]]).sort((p, q) => p[0] - q[0]);
-    for (const [friends, L] of [[base, la], [next, lb]] as const) {
-      const pic = pos(skySvg({ galaxySeed: 9, friends }).svg), world = L.friends.filter((_, i) => friends[i].stage >= 4).map(f => [f.x, f.y]).sort((p, q) => p[0] - q[0]);
-      expect(pic.length).toBe(world.length);
-      expect(pic.length).toBeGreaterThan(2);
-      const [p0, p1] = [pic[0], pic[pic.length - 1]], [w0, w1] = [world[0], world[world.length - 1]], s = (p1[0] - p0[0]) / (w1[0] - w0[0]);
-      for (let i = 0; i < pic.length; i++) {
-        expect(Math.abs(pic[i][0] - (p0[0] + (world[i][0] - w0[0]) * s))).toBeLessThan(0.3);
-        expect(Math.abs(pic[i][1] - (p0[1] - (world[i][1] - w0[1]) * s))).toBeLessThan(0.3);
-      }
-    }
   });
 });
 

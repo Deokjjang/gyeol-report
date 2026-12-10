@@ -6,11 +6,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { QUESTION_BY_ID, selfCurrent } from "../../data/mirror/questions";
-import type { FunnelStep } from "../analytics/funnelModel";
+import { funnelTag, type FunnelStep } from "../analytics/funnelModel";
 import type { AccountPort } from "../account/handler";
 import { publicRequestOrigin } from "../account/origin";
 import { ACCOUNT_POLICY_VERSIONS, accountSession, validConsentSubmission } from "../account/policy";
-import { FRIEND_ROUTES, handleFriend, keyedHex, LIMITED_MESSAGE, RATE, rateKey, skyView, type BoardSession, type FriendStore } from "./friend";
+import { FRIEND_ROUTES, handleFriend, keyedHex, LIMITED_MESSAGE, RATE, rateKey, type BoardSession, type FriendStore } from "./friend";
 import type { CardState } from "./card";
 import { buildResultSheet, cardState, finishedFriends, isSheet, recordDue, reflectedSessions, reflectFriends, type ResultSheet, type Stage, type StoredSheet } from "./report";
 import { hash32 } from "./hash";
@@ -145,6 +145,14 @@ export function safeMirrorNext(value: unknown): string {
   return out.length <= 200 ? out : MIND;
 }
 const MIND = "/mind";
+/** 넘김에 실린 처음 유입(MAIN-02 — 유입 표시 쿠키 값: utm_source · utm_campaign · utm_content, 식별자 아님): 돌아갈 주소에 붙여
+ *  기본 브라우저의 captureUtm이 같은 값으로 받게 한다. DB에는 두지 않는다(주소로만). 직접 유입 · 이상한 값이면 붙이지 않는다. */
+export function carryUtm(from: URLSearchParams, to: URL): void {
+  const source = funnelTag(from.get("utm_source"));
+  if (source === "-" || source === "direct") return;
+  to.searchParams.set("utm_source", source);
+  for (const k of ["utm_campaign", "utm_content"] as const) { const v = funnelTag(from.get(k), 64); if (v !== "-") to.searchParams.set(k, v); }
+}
 /** 넘김이 같은 IP 조건에 걸렸을 때 돌아간 주소에 붙는 표시(?handoff=login): 로그인 화면이 「로그인해서 이어 하기」를 띄운다(조용히 실패하지 않는다). */
 export const HANDOFF_RELOGIN = ["handoff", "login"] as const;
 const isMbti = (v: unknown): v is Mbti => typeof v === "string" && (MBTI_TYPES as readonly string[]).includes(v);
@@ -336,6 +344,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       // 쓴 · 지난 · 이상한 토큰은 테스트 첫 화면(/mind) — 숨은 공개에서 "/"는 책 홈이라 넘김에서 빠진 사람이 엉뚱한 곳에 닿지 않게(MAIN-02).
       const target = new URL(real ? safeMirrorNext(done!.next) : MIND, request.url);
       if (real && !ok && !moved) target.searchParams.set(...HANDOFF_RELOGIN);
+      carryUtm(request.nextUrl.searchParams, target);
       if (dev && request.headers.get("host")) target.host = request.headers.get("host")!;
       const response = finish(NextResponse.redirect(target, 303));
       if (ok) response.cookies.set(HANDOFF_FROM_COOKIE, done!.deviceHash, { ...cookieOptions, maxAge: 30 * 60 });
@@ -394,11 +403,10 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     const sessionView = async () => {
       const [profile, self] = await Promise.all([store.profile(user.id), store.selfState(user.id)]);
       const prefill = profile ? null : (await store.contactName(user.id)) ?? snapshot.profile?.displayName ?? user.displayName;
-      // 하늘: 85를 한 번이라도 끝낸 뒤에만(친구 은하 · 일치 · 안내 한 줄). 친구 답 원본 · 세션 id · 시각은 보내지 않는다.
+      // 친구 답(공유 카드 숫자): 인터뷰를 한 번이라도 끝낸 뒤에만. 친구 답 원본 · 세션 id · 시각은 보내지 않는다. 하늘 · 은하 값(sky)은 MAIN-02에서 뺐다.
       const board = profile && self.everCompleted ? await store.board(user.id) : null;
-      // 싱크로율 · 열림 단계 · 남이 본 나 이름은 결과지와 같은 반영본(R4 답 4). 은하 수 · 친구 수는 지금 값.
+      // 싱크로율 · 열림 단계 · 남이 본 나 이름은 결과지와 같은 반영본(R4 답 4). 친구 수는 지금 값.
       const rv = profile && board && self.done ? await reflectNow(store, user.id, profile, self, board, now) : null;
-      const sky = profile && board ? skyView(compareSelf(self), board, profile.skySeenAt, profile.receiving, profile.galaxySeed, rv?.sessions) : null;
       // 공유 카드 숫자 · 이름: 보고서와 같은 계산(비교용 시도 기준). 링크 미리보기도 같은 함수(landing.ts).
       const card: CardState | null = board && rv ? cardState(compareSelf(self), rv.sessions, seedOf(user.id, profile), board) : null;
       return {
@@ -414,7 +422,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
           attempt: self.attempt, mainCompletedAt: self.mainCompletedAt, everCompleted: self.everCompleted, words: self.words, seed: seedOf(user.id, profile),
           answers: Object.fromEntries(self.answers.filter(a => selfCurrent(a.questionId, a.version)).map(a => [a.questionId, a.level])),
         },
-        sky, card,
+        card,
         who: { name: snapshot.contact?.name ?? snapshot.profile?.displayName ?? user.displayName, email: maskEmail(snapshot.contact?.email ?? user.email ?? null) },
       };
     };

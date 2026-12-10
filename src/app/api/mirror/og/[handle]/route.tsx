@@ -1,14 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { mirrorRoutesEnabled } from "../../../../../lib/mirror/gate";
-import { handleProblem, normalizeHandle } from "../../../../../lib/mirror/profileRules";
+import { ANSWER_ME_OG } from "../../../../../lib/mirror/meta";
 
-// 「남이 본 나」 링크 미리보기 이미지(/@아이디의 og:image · 카카오 공유 카드 이미지). 공개 관문 뒤 — 닫혀 있으면 404.
-// 사진은 쓰지 않는다. 답 받기를 껐거나 예전 · 탈퇴 · 없는 아이디면 이름 · %가 없는 기본 그림(메신저가 예전 주소를 다시 받아도 지운 값이 안 보이게).
-// 주소 꼬리 ?v=는 내용 해시(랜딩 메타가 붙인다) — 서버는 읽지 않고 늘 지금 값을 그린다.
-export async function GET(_request: NextRequest, context: { params: Promise<{ handle: string }> }) {
+// 예전 링크 미리보기 그림 주소(/api/mirror/og/아이디?v=… — 이미 보낸 카카오 공유 · 메신저가 기억한 og:image). MAIN-02부터 미리보기는 ANSWER ME 그림 하나라
+// 아이디 · 꼬리와 상관없이 그 그림으로 보낸다(결과 · 이름 · 사진 없음). 공개 관문 뒤 — 닫혀 있으면 404.
+export function GET(request: NextRequest) {
   if (!mirrorRoutesEnabled()) return new NextResponse(null, { status: 404 });
-  const handle = normalizeHandle(decodeURIComponent((await context.params).handle).replace(/\.png$/, ""));
-  if (handleProblem(handle) && handleProblem(handle) !== "reserved") return new NextResponse(null, { status: 404 });
-  const [{ previewData }, { renderMirrorOg }] = await Promise.all([import("../../../../../lib/mirror/landing"), import("../../../../../lib/mirror/og")]);
-  return renderMirrorOg(await previewData(handle).catch(() => null));
+  return NextResponse.redirect(new URL(ANSWER_ME_OG.url, request.url), { status: 308, headers: { "Cache-Control": "public, max-age=86400", "X-Robots-Tag": "noindex, nofollow, noarchive" } });
 }

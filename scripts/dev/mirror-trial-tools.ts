@@ -9,7 +9,7 @@
 import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { pathToFileURL } from "node:url";
-import { pickDiverseSeed } from "../../src/lib/mirror/galaxy";
+import { sessionSeed } from "../../src/lib/mirror/friend";
 import { hash32, seededRandom } from "../../src/lib/mirror/hash";
 import { answerCounts, pickRound, type Answer, type Closeness, type FriendSession, type Level } from "../../src/lib/mirror/measure";
 import { psql } from "./local";
@@ -45,7 +45,7 @@ export function fakeFriends(o: { ownerId: string; ownerSeed: number; self: Reado
       }
     }
     made.push({ id, closeness, answers: list });
-    const seed = pickDiverseSeed(`${o.ownerId}:${device}`, [o.ownerSeed, ...seeds], [o.ownerSeed, ...seeds.slice(-2)]);
+    const seed = sessionSeed(o.ownerId, device);
     seeds.push(seed);
     // 10분 간격 > 가장 긴 세션(85 × 6초) → 시작 순서 = 버튼 순서
     const end = o.now - (o.counts.length - k) * 600_000, start = end - list.length * 6000, words = new Set<number>();

@@ -39,7 +39,10 @@ export function mindForward(params: Record<string, string | string[] | undefined
     if ((k === "ask" || k === "h" || k === "handoff" || k === "login") && typeof v === "string") q.set(k, v);
     if (k === "next") { const back = safeNext(v); if (back) q.set(k, back); }
   }
-  return q.size ? `${MIRROR_APP_PATH}?${q}` : null;
+  if (!q.size) return null;
+  // 넘길 때만 처음 유입(utm_* — 식별자 아님)도 같이 싣는다(서버 넘김이라 이 주소의 captureUtm이 돌지 않는다). utm만으로는 넘기지 않는다.
+  for (const k of ["utm_source", "utm_campaign", "utm_content"]) { const v = params[k]; if (typeof v === "string" && v) q.set(k, v); }
+  return `${MIRROR_APP_PATH}?${q}`;
 }
 /**
  * 기존 서재(/account) → 새 내 계정(/me)(명령 3 추가 지시 3). 서재 기능 대조(기능 / 기존 위치 / 새 위치 / 확인 방법)에서 빠진 것 0을 확인하고(2026-11-28, scripts/dev/mirror-launch-check.ts me · existing) true로 뒀다.

@@ -1,11 +1,9 @@
 import { bookExperiencePublicEnabled } from "../lib/book/publicGate";
-import { mindForward, mirrorRootEnabled } from "../lib/mirror/gate";
+import { mirrorRootEnabled } from "../lib/mirror/gate";
 import { MainHub } from "../components/main/MainHub";
 import { DEFAULT_VIEWPORT, MIRROR_VIEWPORT } from "../lib/mirror/viewport";
 import { MAIN_METADATA } from "../lib/mirror/meta";
-import { safeReturnPath } from "../lib/mirror/returnPath";
 import type { Metadata, Viewport } from "next";
-import { redirect } from "next/navigation";
 import { BookHomeRoute } from "../components/book/BookRoutes";
 import Link from "next/link";
 import { REPORT_PRICE_LABEL_KO } from "../lib/payment/reportProductCatalog";
@@ -22,19 +20,11 @@ export const revalidate = 60;
 export function generateViewport(): Viewport { return mirrorRootEnabled() ? MIRROR_VIEWPORT : DEFAULT_VIEWPORT; }
 /** 정식 공개 뒤 "/" 미리보기 그림 = 애시드 그림 하나(MAIN-01 §12). 그 전에는 사이트 기본(layout) 그대로. */
 export function generateMetadata(): Metadata { return mirrorRootEnabled() ? MAIN_METADATA : {}; }
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-/** 정식 공개 "/" = 새 메인. 예전 "/"로 오던 테스트 표시는 /mind로 그대로 넘긴다(인앱 넘김 · 로그인 복귀 · 공유 링크). */
-async function RootMain({ searchParams }: { searchParams?: SearchParams }) {
-  const to = mindForward((await searchParams) ?? {}, safeReturnPath);
-  if (to) redirect(to);
-  return <MainHub />;
-}
-
-export default function Home({ searchParams }: { searchParams?: SearchParams } = {}) {
+export default function Home() {
   // 새 메인(MAIN-01 §1 · §12): root 관문(정식 공개)이 열려 있으면 "/"는 표지 허브. 기존 책 홈은 /products(같은 BookHomeRoute · 이벤트 팝업 · 판매 시각 관문)로 간다.
-  // 숨은 공개(routes만)에서는 "/"는 지금 홈 그대로이고, 새 메인은 /start · 테스트는 /mind에서 열린다. 검색 값은 root 관문이 열렸을 때만 읽는다(지금 홈은 정적 그대로).
-  if (mirrorRootEnabled()) return <RootMain searchParams={searchParams} />;
+  // 숨은 공개(routes만)에서는 "/"는 지금 홈 그대로이고, 새 메인은 /start · 테스트는 /mind에서 열린다.
+  // "/"는 검색 값을 읽지 않아 정적 그대로다(첫 화면이 빨리 뜨게). 예전 "/"로 오던 테스트 표시(?ask · ?h · ?handoff · ?login · ?next)는 proxy가 /mind로 넘긴다(src/proxy.ts).
+  if (mirrorRootEnabled()) return <MainHub />;
   if (bookExperiencePublicEnabled()) return <BookHomeRoute />;
   return (
     <main className={styles.home}>

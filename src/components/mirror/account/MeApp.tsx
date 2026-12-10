@@ -24,8 +24,6 @@ import { Footer } from "../Footer";
 import { displayLink, mirrorApi, useHideSiteFooter, useKeyboardFocus, type SessionView } from "../client";
 import { ComingSoonBanner } from "../record/Record";
 import { BackIcon, CheckField, LoginScreen, MBTI_ERROR, mbtiInput } from "../screens";
-import { SkyCanvas } from "../sky/SkyCanvas";
-import type { SkyGalaxy } from "../../../lib/mirror/render/scene";
 import s from "../mirror.module.css";
 import m from "./me.module.css";
 
@@ -109,10 +107,8 @@ export default function MeApp({ appPath, ticketShop }: { appPath: "/mind"; ticke
     </Page>;
   }
 
-  // 9.1: 설정 · 프로필 편집 · 서재 뒤에 내 하늘을 밝기 0.3으로(화면 판이 검정 .7로 덮는다) — 0.6초 뒤 그리기를 멈추고 마지막 프레임을 둔다(배터리).
-  const sky = mirror?.profile ? { seed: mirror.profile.galaxySeed, halo: HIDDEN_QUESTIONS.every(q => mirror.self.answers[q.id] !== undefined), friends: (mirror.sky?.friends ?? []).map((f): SkyGalaxy => ({ key: f.key, seed: f.seed, stage: f.stage, group: f.group, agree: f.agree, answered: f.answered })) } : null;
+  // MAIN-02: 뒤 하늘 그림은 뺐다(검정 바탕 집 스타일).
   return <div className={cx(s.root, m.root)} data-me={view}>
-    {sky ? <SkyCanvas mode="sky" phase="home" center={{ seed: sky.seed, halo: sky.halo }} answered={85} friends={sky.friends} freeze /> : null}
     {body}
     {acct.status === "member" ? <KakaoChannelPrompt session={acct} enabled={loaded && !verifying && !error} /> : null}
     <div className={`${s.toast} ${toast ? s.toastOn : ""}`} role="status" aria-live="polite">{toast}</div>

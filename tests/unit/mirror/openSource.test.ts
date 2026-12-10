@@ -31,7 +31,7 @@ describe("오픈소스 고지(R8 23.7 → R9 24.6)", () => {
       }
       expect(p.text.length, p.name).toBeGreaterThan(200);
     }
-    expect(packages.find(p => p.name === "three")?.text).toContain("three.js authors");
+    expect(packages.find(p => p.name === "three")).toBeUndefined(); // MAIN-02: 은하(three.js)를 뺐다
     expect(packages.find(p => p.name === "@supabase/supabase-js")?.text).toMatch(/^MIT License\s+Copyright \(c\) 2020 Supabase/);
   });
   it("이용약관 마지막 장 「오픈소스 고지」: 패키지마다 이름 · 판 · 라이선스 줄과 원문(줄바꿈만 한 칸으로) · 문단 글이 겹치지 않음", () => {

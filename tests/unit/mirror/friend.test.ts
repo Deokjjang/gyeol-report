@@ -1,11 +1,11 @@
 // 친구 흐름 서버(handleFriend): 랜딩 · 주인 기기 · 답 받기 꺼짐 · 시작(다양한 은하) · 한 번 17 · 잘 모르겠어요 · 85 상한 · 끝내기(일치) · 무효 · 다시 하기 · 익명.
-// 감사 01 반영: 낸 문항만 받기 · 일치율 12개부터 5단위 · 다시 하기 하루 3번 · 끝낼 때 무효 · 새 세션 상한 · 하늘 한 줄 3문항부터 방향만 · 랜딩 제한 · 빈 세션 하늘 제외.
+// 감사 01 반영: 낸 문항만 받기 · 일치율 12개부터 5단위 · 다시 하기 하루 3번 · 끝낼 때 무효 · 새 세션 상한 · 랜딩 제한(MAIN-02: 하늘 화면은 뺐다).
 // R4 답 3: 답은 한 번(17문항)을 끝낼 때 friend-finish로 한꺼번에(끝내지 않은 답은 기기에만) · 답 시각은 서버가 회차를 낸 시각부터 받은 시각 사이로.
 import { NextResponse } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 import { CORE_FACETS, EXTRA_QUESTIONS, MAIN_QUESTIONS, QUESTION_BY_ID, QUESTIONS } from "../../../src/data/mirror/questions";
 import {
-  diffLine, friendAgreement, handleFriend, keyedHex, LIMITED_MESSAGE, NEW_SESSION_LIMIT, RATE, rateKey, RESET_PER_DAY, roundAnswers, skyView, skyGuide, stampRound, tooFast,
+  friendAgreement, handleFriend, keyedHex, LIMITED_MESSAGE, NEW_SESSION_LIMIT, RATE, rateKey, RESET_PER_DAY, roundAnswers, stampRound, tooFast,
   type BoardSession, type FriendRow, type FriendStore, type OwnerRow,
 } from "../../../src/lib/mirror/friend";
 import type { Answer, Closeness, Level } from "../../../src/lib/mirror/measure";
@@ -61,7 +61,8 @@ describe("친구 흐름", () => {
   it("랜딩: 이름 · 남은 개수 · 주인 은하만(주인이 고른 답 · 계정 id · 시각 없음)", async () => {
     const f = fakeStore();
     const r = await call(f, "friend");
-    expect(r.body).toMatchObject({ name: "민지", ownerDevice: false, receiving: true, remaining: 85, full: false, session: null, sky: { owner: 777, others: [] } });
+    expect(r.body).toMatchObject({ name: "민지", ownerDevice: false, receiving: true, remaining: 85, full: false, session: null });
+    expect(r.body).not.toHaveProperty("sky");
     expect(JSON.stringify(r.body)).not.toMatch(/owner-1|answeredAt|startedAt|endedAt/);
     expect((await call(f, "friend", { handle: "nobody" })).status).toBe(404);
   });
@@ -204,7 +205,7 @@ describe("친구 흐름", () => {
     expect(f.sessions[0].answers).toHaveLength(85);
     expect((await call(f, "friend")).body).toMatchObject({ remaining: 0, full: true, session: { asked: 85, stage: 5, canMore: false } });
   });
-  it("끝내기: 단어 3개 · 일치율 하나만(5단위, 주인 답 없음) · 하늘은 주인 하늘과 같은 목록 · 순서 · 무리 · 순위 · 답 색(19.6) — 싱크로율 · 한 줄 · 답 수는 없음", async () => {
+  it("끝내기: 단어 3개 · 일치율 하나만(5단위, 주인 답 없음) — 싱크로율 · 한 줄 · 답 수 · 하늘은 없음(MAIN-02: 하늘 화면을 뺐다)", async () => {
     const f = fakeStore();
     const other = (await call(f, "friend-start", { closeness: 2 }, { device: dev("x") })).body;
     await finishRound(f, other.round, () => 3, dev("x"));
@@ -214,10 +215,7 @@ describe("친구 흐름", () => {
     expect(done.agreement % 5).toBe(0);
     expect(done.agreement).toBeGreaterThan(80);
     expect(done.agreement).toBeLessThan(100);
-    // 도착 순서 그대로(앞 친구 → 내 몫), 내 몫은 mine으로 표시. 주인 하늘(skyView)과 같은 키 · 무리 · 순위.
-    expect(done.sky.others.map((o: { seed: number; stage: number; mine?: boolean }) => [o.seed, o.stage, !!o.mine])).toEqual([[f.sessions[0].galaxySeed, 1, false], [f.sessions[1].galaxySeed, 1, true]]);
-    for (const o of done.sky.others) { expect(Object.keys(o).sort()).toEqual(expect.arrayContaining(["group", "key", "palette", "rank", "seed", "stage"])); expect(o).not.toHaveProperty("agree"); expect(o).not.toHaveProperty("line"); expect(o).not.toHaveProperty("answered"); }
-    expect(done.sky.others.map((o: { rank: number }) => o.rank).sort()).toEqual([0, 1]);
+    expect(done).not.toHaveProperty("sky");
     expect(JSON.stringify(done)).not.toMatch(/"level"|questionId|x{64}/);
   });
   it("일치율로 주인 답을 알아낼 수 없다(감사 B1): 실제 답 12개 미만(옛 빈 답 데이터)이면 일치율 없음 · 다시 하기는 하루 3번", async () => {
@@ -243,7 +241,7 @@ describe("친구 흐름", () => {
     f.speed(100);
     await finishRound(f, body.round);
     expect(f.sessions[0].void).toBe(true);
-    expect((await call(f, "friend", {}, { device: dev("z") })).body).toMatchObject({ remaining: 85, sky: { others: [] } });
+    expect((await call(f, "friend", {}, { device: dev("z") })).body).toMatchObject({ remaining: 85 });
     const again = await call(f, "friend-reset", { closeness: 2 });
     f.speed(2000);
     await finishRound(f, again.body.round);
@@ -301,42 +299,6 @@ describe("친구 흐름", () => {
     expect(k).toMatch(/^start:ip:[0-9a-f]{32}$/);
     expect(k).not.toContain("1.2.3.4");
     expect(keyedHex("rate", "1.2.3.4", { REPORT_ADMIN_SECRET: "a" })).not.toBe(keyedHex("rate", "1.2.3.4", { REPORT_ADMIN_SECRET: "b" }));
-  });
-  it("하늘 안내 한 줄(설계본 표)", () => {
-    // REDESIGN-01 5.4: 「많이 받을수록 더 정확해져요」는 친구 답 17개 전까지만.
-    expect(skyGuide(true, 0)).toBe("많이 받을수록 더 정확해져요");
-    expect(skyGuide(true, 16)).toBe("많이 받을수록 더 정확해져요");
-    expect(skyGuide(true, 17)).toBeNull();
-    expect(skyGuide(true, 90)).toBeNull();
-    expect(skyGuide(false, 90)).toBe("지금은 답을 받지 않고 있어요.");
-    expect(MAIN_QUESTIONS).toHaveLength(85);
-  });
-
-  it("하늘: 친구 은하(단계 이름 · 일치는 실제 답 12개부터 · 3문항 넘게 답한 면의 방향) · 전체 일치는 친구 답 17개부터 · 마지막 방문 뒤 온 은하 · 익명 키 · 주인 기기 · 빈 세션 제외", () => {
-    const self = new Map(QUESTIONS.map(q => [q.id, { questionId: q.id, version: q.version, level: (q.facet === "soc" ? 0 : 3) as Level }]));
-    const of = (facet: string, level: Level | null, n = 5) => MAIN_QUESTIONS.filter(q => q.facet === facet).slice(0, n).map(q => ({ questionId: q.id, version: q.version, level }));
-    const board: BoardSession[] = [
-      { id: "secret-a", closeness: 3, ownerDevice: false, galaxySeed: 5, words: [1, 2, 3], endedAt: "2026-11-29T00:00:00Z", asked: 17, answers: [...of("soc", 3), ...of("emp", 3)] },
-      { id: "secret-b", closeness: 1, ownerDevice: false, galaxySeed: 6, words: null, endedAt: "2026-12-01T00:00:00Z", asked: 34, answers: of("emp", 3) },
-      { id: "me-dev", closeness: 2, ownerDevice: true, galaxySeed: 7, words: null, endedAt: null, asked: 5, answers: of("emp", 3) },
-      { id: "only-skip", closeness: 2, ownerDevice: false, galaxySeed: 8, words: null, endedAt: null, asked: 17, answers: of("lead", null) },
-    ];
-    const v = skyView(self, board, "2026-11-30T00:00:00Z", true);
-    expect(v.friends).toHaveLength(2);
-    // 실제 답 10개 · 5개 → 친구별 일치 없음, 합 15개 → 전체 일치 없음(덕짱 3 답: 모든 화면이 같은 시점에 연다).
-    expect(v.friends[0]).toMatchObject({ seed: 5, stage: 1, stageName: "성운", agree: null, line: "사교를 나보다 높게 봤어요", arrived: false });
-    expect(v.friends[1]).toMatchObject({ stageName: "별", agree: null, line: null, arrived: true });
-    expect(v.agreement).toBeNull();
-    expect(JSON.stringify(v)).not.toMatch(/secret|closeness|2026-|\d+점/);
-    expect(v.guide).toBe("많이 받을수록 더 정확해져요"); // 친구 답 10개(17개 전)
-    const more = [...board, { id: "secret-c", closeness: 2 as const, ownerDevice: false, galaxySeed: 9, words: null, endedAt: null, asked: 17, answers: [...of("emp", 3), ...of("trust", 3), ...of("plan", 3, 2)] }];
-    const w = skyView(self, more, "2026-11-30T00:00:00Z", true);
-    expect(w.friends.map(f => f.agree)).toEqual([null, null, 100]);
-    expect(w.agreement).toBeGreaterThan(0);
-    expect(diffLine(self, { id: "x", closeness: 2, answers: of("emp", 3) })).toBeNull();
-    // 그 면 답이 2개뿐이면 한 줄 없음(한 문항 답이 드러나지 않게, 감사 F1).
-    expect(diffLine(self, { id: "y", closeness: 2, answers: of("soc", 3, 2) })).toBeNull();
-    expect(diffLine(self, { id: "z", closeness: 2, answers: of("soc", 3, 3) })).toBe("사교를 나보다 높게 봤어요");
   });
 });
 

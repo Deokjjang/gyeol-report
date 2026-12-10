@@ -14,7 +14,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type WheelEvent as RWheelEvent } from "react";
 import Script from "next/script";
-import { cardFace, cardText, kakaoFeed, previewPath, previewVersion, type CardState } from "../../../lib/mirror/card";
+import { cardFace, cardText, kakaoFeed, type CardState } from "../../../lib/mirror/card";
+import { ANSWER_ME_OG } from "../../../lib/mirror/meta";
 import { charCount, LINE_MAX, lineProblem, normalizeLine } from "../../../lib/mirror/profileRules";
 import { onTrialHost } from "../../../lib/mirror/trial";
 import { copyText, linkHost, mirrorApi, myLink } from "../client";
@@ -140,7 +141,8 @@ export function ShareSheet(p: ShareSheetProps) {
     initKakao();
     if (!window.Kakao?.isInitialized()) { void copyLink(); return; }
     remember(); webEvent("mirror_share", { channel: "kakao" }); void persist();
-    const line = lineErr ? null : normalized || null, image = new URL(previewPath(p.handle, previewVersion({ state: p.state, line, showCount, receiving: true })), url).toString();
+    // 그림 = 링크 미리보기와 같은 ANSWER ME 그림(MAIN-02 — 고정 그림, ?v= 꼬리 없음).
+    const line = lineErr ? null : normalized || null, image = new URL(ANSWER_ME_OG.url, url).toString();
     try { window.Kakao.Share.sendDefault(kakaoFeed({ name: p.name, line, url, image })); } catch { void copyLink(); }
   }
 

@@ -1,21 +1,17 @@
 /**
  * 「남이 본 나」 v2 친구 흐름 서버(SPEC 「친구 흐름」): 로그인 없이 링크 하나로 17문항씩. 브라우저는 기기 쿠키로 기억하고, 로그인한 친구는 기기를 바꿔도 이어진다.
- * 친구에게 보내는 것: 주인 이름 · 문항 문장 · 내 은하 · 일치율 하나(5단위) · 남은 개수 · 주인 하늘의 다른 은하 모양(익명 · 시각 없음). 주인이 무엇을 골랐는지는 보내지 않는다.
+ * 친구에게 보내는 것: 주인 이름 · 문항 문장 · 일치율 하나(5단위) · 남은 개수. 주인이 무엇을 골랐는지는 보내지 않는다. 하늘 · 은하 그림 값은 MAIN-02에서 뺐다(그리는 화면이 없다).
  * 남용 방지는 남에게 피해 가는 것만: 폭주(기기 · IP · 주인별 횟수)와 사람이 불가능한 속도(무효 세션). 부풀리기는 막지 않는다.
  * 감사 01(2026-11-30) 반영: 서버가 낸 문항만 받기 · 일치율은 실제 답 12개부터 · 다시 하기 하루 3번 · 무효는 답 저장 때 · 하늘 한 줄은 3문항부터 방향만.
  */
 import { createHmac } from "node:crypto";
 import type { NextResponse } from "next/server";
 import type { FunnelStep } from "../analytics/funnelModel";
-import { FACET_BY_ID, MAIN_FACETS, MAIN_QUESTIONS, QUESTION_BY_ID, type FacetId } from "../../data/mirror/questions";
-import { josa } from "../brief/labels";
-import { hash32, seededShuffle } from "./hash";
-import { pickDiverseSeed } from "./galaxy";
-import { answerPalette, toneWeights, type Palette } from "./growth";
-import { friendRanks, mergeGroups } from "./render/layout";
-import { finishedFriends, reflectedSessions, reflectFriends, type ReflectedFriend } from "./report";
+import { MAIN_QUESTIONS, QUESTION_BY_ID } from "../../data/mirror/questions";
+import { hash32 } from "./hash";
+import { finishedFriends, type ReflectedFriend } from "./report";
 import {
-  answerCounts, canAskMore, FRIEND_STAGES, personFacets, selfScores, friendStage, openState, overallAgreement, personAgreement, pickRound, remainingToFull, ROUND_SIZE, validWords,
+  answerCounts, canAskMore, selfScores, friendStage, openState, overallAgreement, personAgreement, pickRound, remainingToFull, ROUND_SIZE, validWords,
   type Answer, type Closeness, type FriendSession, type Level, type SelfAnswers,
 } from "./measure";
 import { friendSentence } from "./text";
@@ -75,8 +71,6 @@ export const RESET_PER_DAY = 3;
 export const AGREEMENT_MIN_ANSWERS = 12;
 /** 친구 화면의 일치율은 5단위(68 → 70). 주인 화면(하늘 · 기록 · 보고서)은 정확한 값. */
 export const FRIEND_AGREEMENT_STEP = 5;
-/** 하늘 친구 은하 한 줄: 그 친구가 그 면에 이만큼 답했을 때만, 점수 없이 방향만(감사 F1 · 3명 원칙). */
-export const LINE_MIN_ANSWERS = 3;
 /** 사람이 불가능한 속도: 실제 답 17개가 이 시간 안에 몰리면 무효(계산 · 하늘에서 뺀다). */
 export const TOO_FAST_ROUND_MS = 8_000;
 export const LIMITED_MESSAGE = "잠시 뒤에 다시 해 주세요.";
@@ -120,7 +114,6 @@ export function tooFast(times: readonly number[]): boolean {
   for (let i = 0; i + ROUND_SIZE - 1 < t.length; i++) if (t[i + ROUND_SIZE - 1] - t[i] < TOO_FAST_ROUND_MS) return true;
   return false;
 }
-const hasReal = (s: FriendSession) => s.answers.some(a => a.level !== null);
 
 async function limited(ctx: FriendCtx, kind: keyof typeof RATE): Promise<boolean> {
   if (await ctx.store.rateHit(rateKey(kind, "dev", ctx.deviceHash), 3600) > RATE[kind].dev) return true;
@@ -148,24 +141,8 @@ async function issueRound(ctx: FriendCtx, owner: OwnerRow, sessionId: string, as
   const ids = pickRound({ asked, counts: answerCounts(sessions), seed: sessionId }).map(q => q.id);
   return (await ctx.store.setRound(sessionId, ids)) ? ids.map(id => questionView(owner, id)) : null;
 }
-/** 주인 하늘의 다른 은하(익명 · 시각 없음): 도착 순 시드와 단계만. 실제 답이 하나도 없는 세션은 뺀다(감사 R8). */
-/** 답 색(19.3): 실제 답의 면 색 × 세기 · 쪽. 답이 없으면 null(시드 색). */
-export const paletteOf = (answers: readonly Answer[]): Palette | null => answerPalette(toneWeights(answers.flatMap(a => a.level === null ? [] : [[a.questionId, a.level] as const])));
-/** 주인 은하 색(19.3): 85문항(친구도 답하는 면)만 — 나만 아는 나 15문항은 뺀다(주인 화면 MirrorApp과 같다). */
-export const ownerPaletteOf = (self: SelfAnswers): Palette | null => paletteOf([...self.values()].filter(a => QUESTION_BY_ID.get(a.questionId)?.friend));
-/**
- * 친구 화면 하늘(19.6 「같은 데이터 · 같은 배치 · 같은 구도」): 주인 하늘(skyView)과 같은 목록 · 같은 무리 번호 · 같은 크기 순위 · 같은 답 색(반영본).
- * 싱크로율 · 한 줄 · 답 수는 보내지 않는다 — 크기 등급은 순위(rank)로만. mine = 이 기기의 내 몫(주인 하늘 속 그 자리). 반영본은 주인 하늘과 같은 계산(쓰지 않고 읽기만).
- */
-async function ownerSky(store: FriendStore, owner: OwnerRow, board: readonly BoardSession[], self: SelfAnswers, mineId: string | null) {
-  const prev = self.size && store.ownerReflection ? await store.ownerReflection(owner.userId) : null;
-  const reflected = self.size ? reflectedSessions(reflectFriends(prev, finishedFriends(board)).friends) : undefined;
-  const v = skyView(self, board, null, true, owner.galaxySeed, reflected), ranks = friendRanks(v.friends), mineKey = mineId ? hash32(`sky:${mineId}`).toString(36) : null;
-  return {
-    owner: owner.galaxySeed, palette: ownerPaletteOf(self),
-    others: v.friends.map((f, i) => ({ key: f.key, seed: f.seed, stage: f.stage, group: f.group, rank: ranks[i], palette: f.palette, ...(f.key === mineKey ? { mine: true } : null) })),
-  };
-}
+/** 친구 세션 시드(저장 칸 galaxy_seed): 주인 · 기기마다 고정된 32비트 값 — 예전 은하 시드와 같은 범위(hash32). */
+export const sessionSeed = (ownerId: string, deviceHash: string): number => hash32(`${ownerId}:${deviceHash}:0`);
 /** 친구 화면의 일치율: 실제 답 12개 이상일 때만, 5단위. */
 export function friendAgreement(self: SelfAnswers, session: FriendSession): number | null {
   const a = personAgreement(self, session);
@@ -188,14 +165,12 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
   const mine = (r: FriendRow | null) => r ? {
     closeness: r.closeness, galaxySeed: r.galaxySeed, asked: r.answers.length, stage: friendStage(r.answers.length), words: r.words, ended: !!r.endedAt,
     canMore: canAskMore(plus(new Set(r.answers.map(a => a.questionId)), closed)),
-    // 이 기기의 내 몫 색(19.3): 보낸 답의 면 색 무게(내가 한 답 — 이 기기에만).
-    tones: toneWeights(r.answers.flatMap(a => a.level === null ? [] : [[a.questionId, a.level] as const])),
   } : null;
 
   if (action === "friend") {
     // 회차를 마치고 나갔다가 다시 온 친구(19.5): 선택 화면부터 — 그 화면의 싱크로율을 함께 준다(이 기기의 내 몫만).
     const agreement = row && row.answers.length ? friendAgreement(self, { id: row.id, closeness: row.closeness, answers: row.answers }) : null;
-    return ctx.withDevice(json({ ...base, session: mine(row), agreement, sky: await ownerSky(store, owner, board, self, row?.id ?? null) }));
+    return ctx.withDevice(json({ ...base, session: mine(row), agreement }));
   }
   // 주인 기기 · 답 받기 꺼짐: 답을 받지 않는다(화면은 「내 페이지예요」 · 「지금은 답을 받지 않고 있어요」).
   if (ownerDevice) return json({ code: "OWNER_DEVICE", ...base }, 409);
@@ -213,8 +188,8 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
       return round ? json({ ...base, session: mine(fresh), round }) : json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
     }
     if (await limited(ctx, "start") || await newSessionCapped(ctx, owner.userId)) return busy();
-    // 은하 모양은 이 하늘에 이미 있는 은하들과 가장 다른 쪽으로 뽑아 저장한다(다시 그려도 같다).
-    const seed = pickDiverseSeed(`${owner.userId}:${ctx.deviceHash}`, [owner.galaxySeed, ...board.map(s => s.galaxySeed)], [owner.galaxySeed, ...board.slice(-2).map(s => s.galaxySeed)]);
+    // 세션 시드(저장 칸 galaxy_seed 그대로 — 문항 · 단어 순서를 섞는 데 쓴다): 주인 · 기기마다 고정. 은하 모양 고르기는 MAIN-02에서 뺐다.
+    const seed = sessionSeed(owner.userId, ctx.deviceHash);
     const id = await store.createFriendSession(owner.userId, ctx.body.closeness, ctx.deviceHash, ctx.userId, seed);
     const round = id ? await issueRound(ctx, owner, id, closed, counted) : null;
     if (!id || !round) return json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
@@ -259,12 +234,9 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
     if (firstFriend && answers.length) ctx.funnel?.(["m_friend_first"], owner.userId, { direct: true });
     const session: FriendSession = { id: row.id, closeness: row.closeness, answers };
     const after = [...counted.filter(s => s.id !== row.id), session];
-    // 하늘(19.6): 방금 끝낸 내 몫을 넣은 주인 하늘(도착 자리 그대로 — 처음이면 맨 뒤).
-    const mineBoard: BoardSession = { ...session, galaxySeed: row.galaxySeed, words: finalWords, endedAt: new Date((ctx.now ?? Date.now)()).toISOString(), asked: answers.length, rounds: Math.ceil(answers.length / ROUND_SIZE) };
-    const board2 = board.some(s => s.id === row.id) ? board.map(s => (s.id === row.id ? { ...s, ...mineBoard } : s)) : [...board, mineBoard];
     return json({
       ...base, remaining: remainingToFull(after), full: openState(after).full, session: { ...mine({ ...row, answers })!, words: finalWords, ended: true },
-      agreement: friendAgreement(self, session), sky: await ownerSky(store, owner, board2, self, row.id),
+      agreement: friendAgreement(self, session),
     });
   }
   // friend-reset: 다시 하기 — 이 브라우저의 이전 답 · 단어를 지우고 같은 은하(시드)로 처음부터. 친밀도도 다시 고른다. 시작 폭주 제한 + 세션당 하루 3번.
@@ -278,58 +250,3 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
 
 /** 주인 쪽 전체 일치율(하늘 · 기록 · 카드에서 쓴다): 주인 기기 · 무효 제외. */
 export const ownerAgreement = (self: SelfAnswers, board: readonly BoardSession[]): number | null => overallAgreement(self, board);
-/** 하늘 아래 안내 한 줄(REDESIGN-01 5.4): 「많이 받을수록 더 정확해져요」는 친구 답 17개 전까지만(그 뒤에는 없음). 답 받기를 껐으면 그 상태 한 줄. */
-export function skyGuide(receiving: boolean, answers: number): string | null {
-  if (!receiving) return "지금은 답을 받지 않고 있어요.";
-  return answers < ROUND_SIZE ? "많이 받을수록 더 정확해져요" : null;
-}
-
-/**
- * 친구 은하를 눌렀을 때 한 줄: 그 친구가 3문항 이상 답한 면 중 가장 다르게 본 면(20점 미만이면 없음), 점수 없이 방향만.
- * 「사교를 나보다 높게 봤어요」(감사 F1 — 한 문항 답이 그대로 드러나지 않게).
- */
-export function diffLine(self: SelfAnswers, session: FriendSession): string | null {
-  const mine = selfScores(self), theirs = personFacets(session);
-  let best: { facet: FacetId; delta: number } | null = null;
-  for (const f of MAIN_FACETS) {
-    const m = mine[f], o = theirs.get(f);
-    if (m == null || !o || o.n < LINE_MIN_ANSWERS) continue;
-    const delta = Math.round(o.score - m);
-    if (!best || Math.abs(delta) > Math.abs(best.delta)) best = { facet: f, delta };
-  }
-  if (!best || Math.abs(best.delta) < 20) return null;
-  return `${josa(FACET_BY_ID.get(best.facet)!.name, "을를")} 나보다 ${best.delta > 0 ? "높게" : "낮게"} 봤어요`;
-}
-
-export type SkyFriend = {
-  key: string; seed: number; stage: number; stageName: string; agree: number | null; line: string | null; arrived: boolean; /** 무리(0~2, 하늘 배치용 — 3명 미만 친밀도 묶음은 합친 값). */ group: number;
-  /** 답한 개수(하늘 크기 등급의 순위 — REDESIGN-01 7.1). 단계(17개마다)보다 조금 더 자세할 뿐 이름 · 시각은 없다. */ answered: number;
-  /** 답 색(19.3) — 결과지에 반영된 친구만(반영 전은 null = 시드 색, 싱크로율 · 한 줄과 같은 규칙). */ palette: Palette | null;
-};
-/**
- * 주인의 하늘(SPEC 「하늘」 · REDESIGN-01 1.7): 친구 은하는 도착 순서대로, 무리(group)로 모여 놓인다(render/layout.ts). 이름 · 시각은 보내지 않는다.
- * group은 친밀도 묶음 번호지만 3명 미만인 묶음은 가장 가까운 무리에 합친 값이라(mergeGroups), 한 사람의 친밀도가 드러나지 않는다(3명 원칙).
- * arrived = 마지막으로 하늘을 본 뒤에 끝낸 은하(다음에 열 때 날아와 앉는다). key는 세션 id를 그대로 보내지 않는 해시. 실제 답이 없는 세션은 뺀다.
- */
-export function skyView(self: SelfAnswers, board: readonly BoardSession[], seenAt: string | null, receiving: boolean, salt = 0, reflected?: readonly FriendSession[]) {
-  const counted = board.filter(s => !s.ownerDevice);
-  // R4 답 4: 은하 수 · 친구 수(누가 왔나)는 지금 값, 친구 답에서 나온 값(싱크로율 · 한 줄 · 열림 단계 · 안내)은 결과지와 같은 반영본(reflected — 없으면 지금 값).
-  //  아직 반영되지 않은 친구 은하는 싱크로율 · 한 줄이 없다(그 친구 한 명의 답이 따로 드러나지 않게, REDESIGN-03 5장).
-  const basis: readonly FriendSession[] = reflected ?? counted, byId = new Map(basis.map(s => [s.id, s]));
-  // 무리 번호는 주인마다 섞어 보낸다(번호만 보고 어느 친밀도인지 알 수 없게).
-  const real = counted.filter(hasReal), perm = seededShuffle([0, 1, 2], `sky-group:${salt}`), groups = mergeGroups(real.map(s => s.closeness)).map(g => perm[g]);
-  const friends: SkyFriend[] = real.map((s, i) => {
-    // 친구 은하별 일치: 그 친구의 실제 답이 12개 이상일 때만(친구 화면 규칙과 같은 시점, 주인 화면은 정확한 값 — 덕짱 3 답).
-    const r = byId.get(s.id), a = r ? personAgreement(self, r) : null, stage = Math.max(1, friendStage(s.asked));
-    return {
-      key: hash32(`sky:${s.id}`).toString(36), seed: s.galaxySeed, stage, stageName: FRIEND_STAGES[stage], agree: a && a.n >= AGREEMENT_MIN_ANSWERS ? Math.round(a.rate) : null,
-      line: r ? diffLine(self, r) : null, arrived: !!seenAt && !!s.endedAt && Date.parse(s.endedAt) > Date.parse(seenAt), group: groups[i], answered: s.asked,
-      palette: r ? paletteOf(r.answers) : null,
-    };
-  });
-  const st = openState(basis);
-  // 전체 일치: 친구 답 17개부터(공유 카드 · 보고서와 같은 시점 · 같은 반영본).
-  const agreement = st.words ? overallAgreement(self, basis) : null;
-  return { friends, answers: st.answers, remaining: st.remaining, full: st.full, agreement: agreement === null ? null : Math.round(agreement), guide: skyGuide(receiving, st.answers) };
-}
-export type SkyView = ReturnType<typeof skyView>;

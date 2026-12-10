@@ -7,12 +7,14 @@
  *  - 아이폰의 다른 앱: 메뉴 그림 안내 + 링크 복사. 메뉴의 「외부 브라우저로 열기」는 지금 주소를 그대로 여니 주소에 ?h=토큰을 실어 둔다.
  * 기본 브라우저에서 ?h=로 들어오면 넘김 주소로 바로 보낸다(MirrorApp · MeApp 공통 — 이 관문이 맡는다).
  * 시작 주소의 ?next=(측정 하고 돌아오기 21.14 — 사이트 안 경로만)는 넘김 주소에 실어 기본 브라우저에서도 이어진다(handoffNext).
- * 화면 본체(MirrorApp · MeApp — three · 하늘)는 관문을 지난 뒤에만 받아 온다(인앱에서 무거운 묶음을 받지 않게).
+ * 화면 본체(MirrorApp · MeApp)는 관문을 지난 뒤에만 받아 온다(인앱에서 무거운 묶음을 받지 않게).
+ * MAIN-02: 처음 유입(유입 표시 쿠키 — utm_*, 식별자 아님)도 넘김 주소에 실어 기본 브라우저에서 같은 유입으로 센다(서버 carryUtm이 돌아갈 주소에 붙인다).
  * R9 24.1(질문 먼저 · 로그인은 공유할 때): 시작 주소(/ · /start — guestFirst)는 인앱에서도 화면 본체를 그대로 연다 — 예시 기록 · 질문 · 로그인 전 기록은 인앱에서,
  *  로그인(로그인 안내의 「로그인하기」) · 로그인한 사람의 화면만 MirrorApp이 이 BrowserGate를 띄운다(넘김 주소 ?login=1 — 기본 브라우저에서 로그인 화면부터). /me는 지금처럼 들어오자마자.
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { externalBrowserUrl, IN_APP_MENU, IN_APP_MENU_HINT, inAppBrowser, inAppPlan, type InAppKind, type InAppPlan } from "../../lib/account/inAppBrowser";
+import { utmQuery } from "../../lib/analytics/funnel";
 import { safeReturnPath } from "../../lib/mirror/returnPath";
 import { copyText, mirrorApi } from "./client";
 import s from "./mirror.module.css";
@@ -24,12 +26,19 @@ export const handoffNext = (next: "/mind" | "/me", search: string): string => {
   const back = next === "/me" ? null : safeReturnPath(new URLSearchParams(search).get("next"));
   return back ? `${next}?next=${encodeURIComponent(back)}` : next;
 };
+const UTM_KEYS = ["utm_source", "utm_campaign", "utm_content"] as const;
+/** 주소에 처음 유입(utm_*)을 붙인다 — 값은 넘길 때 기억한 유입(query, utmQuery 꼴) 또는 지금 주소의 utm_*. 서버가 한 번 더 거른다. */
+export const withUtm = (url: URL, query: string): URL => {
+  const from = new URLSearchParams(query);
+  for (const k of UTM_KEYS) { const v = from.get(k); if (v) url.searchParams.set(k, v); }
+  return url;
+};
 
 export default function OwnerGate({ next, guestFirst = false, children }: { next: "/mind" | "/me"; guestFirst?: boolean; children: ReactNode }) {
   const [gate] = useState<Gate>(() => {
     const ua = navigator.userAgent, kind = inAppBrowser(ua), h = new URLSearchParams(location.search).get("h");
     if (kind) return guestFirst ? null : { kind, ua, plan: inAppPlan(kind, ua) };
-    return h && TOKEN.test(h) ? { go: `/api/mirror/handoff?t=${h}` } : null;
+    return h && TOKEN.test(h) ? { go: withUtm(new URL(`/api/mirror/handoff?t=${h}`, location.origin), location.search).toString() } : null;
   });
   useEffect(() => { if (gate && "go" in gate) location.replace(gate.go); }, [gate]);
   if (!gate) return children;
@@ -51,9 +60,9 @@ export function BrowserGate({ kind, ua, plan, next, onBack }: { kind: InAppKind;
     let live = true;
     void mirrorApi<{ path: string }>("handoff", { method: "POST", body: { next } }).then(r => {
       if (!live) return;
-      const target = new URL(r.ok ? r.data.path : next, location.origin).toString(), t = r.ok ? new URL(target).searchParams.get("t") : null;
+      const utm = utmQuery(), target = withUtm(new URL(r.ok ? r.data.path : next, location.origin), utm).toString(), t = r.ok ? new URL(target).searchParams.get("t") : null;
       setUrl(target);
-      if (plan === "menu" && t) { const u = new URL(location.href); u.searchParams.set("h", t); history.replaceState(null, "", u); }
+      if (plan === "menu" && t) { const u = withUtm(new URL(location.href), utm); u.searchParams.set("h", t); history.replaceState(null, "", u); }
       if (plan === "auto") { const ext = externalBrowserUrl(kind, ua, target); if (ext) location.href = ext; }
     });
     return () => { live = false; };

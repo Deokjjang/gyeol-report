@@ -64,7 +64,12 @@ describe("퍼널 API(/api/funnel)", () => {
     const names = (t: string) => t.match(/'([a-z_]+)'/g)!.map(s => s.slice(1, -1));
     expect(listed.slice(-names(oldTail).length)).toEqual(names(oldTail));
     expect(names(newTail).slice(0, names(oldTail).length)).toEqual(names(oldTail));
-    expect([...listed, ...names(newTail).slice(names(oldTail).length)]).toEqual([...FUNNEL_STEPS]);
+    // MAIN-02: 20261210120000이 무료 단계 꼬리를 필수 60 기준으로 다시 맞춘다(그 앞 목록 꼬리 → 새 꼬리, 파일만 — 적용은 배포 때).
+    const afterFree = [...listed, ...names(newTail).slice(names(oldTail).length)];
+    const mind = readFileSync("supabase/migrations/20261210120000_v5_funnel_mind_steps.sql", "utf8");
+    const [, mindOld, mindNew] = /select pg_temp\.mmind_patch\([\s\S]*?::regprocedure,\s*\$p\$([\s\S]*?)\$p\$,\s*\$p\$([\s\S]*?)\$p\$\);/.exec(mind)!;
+    expect(afterFree.slice(-names(mindOld).length)).toEqual(names(mindOld));
+    expect([...afterFree.slice(0, -names(mindOld).length), ...names(mindNew)]).toEqual([...FUNNEL_STEPS]);
     for (const step of FUNNEL_STEPS) expect(step).toMatch(/^[a-z_]{2,24}$/); // funnel_daily.step 규칙(숫자 없음)
   });
 });

@@ -27,11 +27,6 @@
 /* 초점 테두리는 키보드 초점일 때만(21.11): <html data-kbd>(client.ts useKeyboardFocus — 마지막 입력이 Tab · 방향 키). 누른 뒤 스크립트가 옮긴 초점에는 그리지 않는다(사파리). */
 :global(html[data-kbd]) .root button:focus-visible, :global(html[data-kbd]) .root input:focus-visible, :global(html[data-kbd]) .root a:focus-visible, :global(html[data-kbd]) .root select:focus-visible { outline: 2px solid var(--pearl); outline-offset: 2px; }
 :global(html:not([data-kbd])) .root :focus { outline: none; }
-.gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-/* 실기기 측정(?fps=1, REDESIGN-01 7.8): 오른쪽 위 작은 글자. 측정 도구라 토큰 검사에서 뺀다(data-token-skip). */
-.fpsMeter { position: fixed; top: calc(4px + env(safe-area-inset-top)); right: 8px; z-index: 1000; pointer-events: none; font: 500 13px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--mist); background: var(--ink); padding: 0 4px; }
-.fieldIn { position: fixed; inset: 0; animation: fadeIn .8s var(--ease) both; }
-.fieldIn canvas { pointer-events: auto; }
 
 /* ---------- 화면 틀 ---------- */
 .scene { position: fixed; inset: 0; display: flex; flex-direction: column; box-sizing: border-box; padding: calc(16px + env(safe-area-inset-top, 0px)) max(var(--side), env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(var(--side), env(safe-area-inset-left, 0px)); pointer-events: none; z-index: 2; animation: fadeIn .9s var(--ease) both; }
@@ -219,30 +214,14 @@ select.input { appearance: none; -webkit-appearance: none; }
 @keyframes wordGlow { from { box-shadow: 0 0 0 0 var(--glow); } 50% { box-shadow: 0 0 16px 2px var(--glow); } to { box-shadow: 0 0 0 0 transparent; } }
 .sticky { position: sticky; bottom: 0; margin-top: 24px; flex: none; }
 
-/* ---------- 첫 빛 · 탄생 · 제안 ---------- */
-.engrave { margin: 0; font-size: 15px; letter-spacing: .04em; color: var(--mist); font-variant-numeric: tabular-nums; position: relative; top: 18vh; }
-.engrave span { display: inline-block; animation: up .5s var(--ease) both; }
+/* ---------- 첫 화면 ---------- */
 .intro { justify-content: flex-end; gap: 16px; }
-/* 첫 화면 · 상태 화면의 글자 묶음(13.5): 은하가 가운데 배경일 때 표면색 바탕 한 판(.backed)으로 묶는다. */
+/* 첫 화면 · 상태 화면의 글자 묶음(13.5). */
 .textBlock { display: flex; flex-direction: column; gap: 16px; }
-.birth { justify-content: flex-end; align-items: center; text-align: center; gap: 8px; padding-bottom: 96px; }
-.gname { margin: 0; font-size: 28px; font-weight: 500; letter-spacing: -.02em; line-height: 1.4; text-wrap: balance; }
-.gname span { display: inline-block; white-space: pre; animation: up .6s var(--ease) both; }
-.skipArea { position: fixed; inset: 0; z-index: 3; }
 
-/* ---------- 하늘 ---------- */
-.hbar { display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
+/* ---------- 머리 아이콘(계정) ---------- */
 .icon { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--ink); display: grid; place-items: center; cursor: pointer; font-size: 15px; }
-.skyMid { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 112px; }
-/* 하늘 「한 줄 요약」(19.7): 검은 타원 대신 반투명(검정 35% + 흐림 12px). */
-.myName { background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 0; border-radius: 999px; min-height: 48px; padding: 0 16px; cursor: pointer; font-size: 17px; letter-spacing: -.02em; color: var(--pearl); }
-.guide { margin: 0 0 16px; font-size: 13px; line-height: 1.6; color: var(--mist); text-align: center; }
-/* 은하 탭 카드(1.8 · 7.6): 카메라가 그 은하로, 카드가 아래에서 올라온다. */
-.friendCard { position: fixed; left: 0; right: 0; margin: 0 auto; bottom: calc(112px + env(safe-area-inset-bottom, 0px)); z-index: 6; width: min(calc(100% - 48px), 392px); box-sizing: border-box; padding: 16px 24px; border-radius: var(--r-card); border: 1px solid var(--line); background: var(--surface); display: grid; gap: 0; text-align: center; animation: cardUp .45s var(--ease) both; }
 @keyframes cardUp { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
-.friendCard b { font-weight: 500; font-size: 22px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.friendCard p { margin: 0; font-size: 15px; color: var(--mist); line-height: 1.6; }
-.cardX { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; color: var(--mist); font-size: 16px; cursor: pointer; border-radius: 999px; }
 
 /* ---------- 층(기록 · 계정) ---------- */
 .page { position: fixed; inset: 0; z-index: 7; overflow-y: auto; background: var(--ink); box-sizing: border-box; padding: calc(16px + env(safe-area-inset-top, 0px)) max(var(--side), env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(var(--side), env(safe-area-inset-left, 0px)); animation: up .45s var(--ease) both; }
@@ -261,29 +240,14 @@ select.input { appearance: none; -webkit-appearance: none; }
 .friendRoot .cta { height: 48px; }
 .friendRoot .btn2 { height: 44px; }
 .friendRoot .qtitle { font-size: 20px; }
-/*
- * 13.5 글자 층 바탕(관계 · 17문항 · 단어 · 첫 화면 · 결과): 별은 화면 가운데 배경(scene.ts BAND.back). 글자 묶음 뒤에 반투명 판(19.7 — 검정 35% + 흐림 12px)을 화면 끝까지 깔아
- * 별 · 배경 별빛과 떨어뜨린다(검은 판이 버튼보다 먼저 보이지 않게).
- * 판의 위아래 24px는 흐리게 사라진다(별빛이 판 끝에서 딱 끊기지 않게). 칩 · 관계 줄은 원래 표면색 바탕이다.
- * 문항 머리(.qhead)는 문항 화면에서만 — 가입 단계 점(같은 머리)은 은하가 없는 R3a 그대로(18.4).
- */
-.backed [data-mirror-screen=quiz] .qhead, .backed .qin, .backed .wordHead, .backed [data-friend-screen=closeness] .title, .backed .resultBlock, .backed .textBlock { position: relative; isolation: isolate; }
-.backed [data-mirror-screen=quiz] .qhead::before, .backed .qin::before, .backed .wordHead::before, .backed [data-friend-screen=closeness] .title::before, .backed .resultBlock::before, .backed .textBlock::before {
-  content: ""; position: absolute; z-index: -1; inset: -24px calc(-1 * var(--side)); background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent);
-}
-/*
- * R8 23.8 문항 글자 칸: 점구름이 글자 사이로 지나가도 글이 먼저 읽히게, 글자 둘레만 검게 번지게 해 그 자리 점을 흐리게 한다.
- * 판(.qin::before)을 더 진하게 하지 않는다(13.5 — 검은 판이 먼저 보이지 않게). 흐림(backdrop-filter)이 캔버스에 안 걸리는 브라우저에서도 같다.
- */
-.backed .qin .lab, .backed .qin .qtitle, .backed .qin .ends p { text-shadow: 0 0 3px rgba(0, 0, 0, .95), 0 0 10px rgba(0, 0, 0, .85), 0 0 22px rgba(0, 0, 0, .7); }
-/* 이정표(15.3): 은하 앞이라 표면색 알약 바탕. */
-.backed .mileOn { width: fit-content; margin-inline: auto; padding: 2px 12px; border-radius: 999px; background: var(--chip); }
+/* MAIN-02: 하늘 배경이 없어 관계 · 결과 · 상태 화면의 글자 묶음은 화면 가운데에. */
+.friendRoot .intro, .friendRoot .resultScene { justify-content: center; }
+.friendRoot .resultBlock { max-height: none; }
 .closeList { display: grid; gap: 8px; margin-top: 24px; }
 .closeOpt { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 44px; box-sizing: border-box; padding: 10px 24px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--surface); font-size: 15px; text-align: left; cursor: pointer; }
 /* 관계 고르기 예시(19.8): 각 칸 아래 작고 흐리게. */
 .closeEx { font-size: 13px; color: var(--faint); }
-/* 결과(15.2): 주인 하늘은 화면 가운데(scene.ts BAND.result), 글자 블록은 아래에 표면색 바탕(.backed)으로 겹친다. */
+/* 결과(15.2). */
 .resultScene { justify-content: flex-end; }
 .resultBlock { display: grid; gap: 24px; max-height: 55dvh; box-sizing: border-box; padding-top: 16px; }
 .result { display: grid; justify-items: center; text-align: center; gap: 0; }

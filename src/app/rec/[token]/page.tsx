@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { mirrorAppPath, mirrorRoutesEnabled } from "../../../lib/mirror/gate";
-import { previewPath, previewVersion } from "../../../lib/mirror/card";
+import { ANSWER_ME_OG } from "../../../lib/mirror/meta";
 import { mirrorRequestOrigin } from "../../../lib/mirror/trial";
 import { RECORD_TOKEN_RE } from "../../../lib/mirror/api";
 import { MIRROR_VIEWPORT } from "../../../lib/mirror/viewport";
@@ -26,13 +26,10 @@ async function lookup(params: Params["params"]) {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!mirrorRoutesEnabled()) return { robots: { index: false, follow: false } };
   const d = await lookup(params);
-  // 미리보기: 제목 「OO의 결 리포트」 · 그림은 「내 하늘」 카드(친구 링크와 같은 그림 주소 — 값이 바뀌면 꼬리가 바뀐다). 결과지 내용은 미리보기에 넣지 않는다.
-  const { previewData } = await import("../../../lib/mirror/landing");
-  const pv = await previewData(d.handle).catch(() => null);
-  const v = pv ? previewVersion({ state: pv.state, line: pv.line, showCount: pv.showCount, receiving: pv.receiving }) : previewVersion({ state: { selfName: null, othersName: null, agreement: null, friends: 0 }, line: null, showCount: false, receiving: false });
+  // 미리보기: 제목 「OO의 결 리포트」 · 그림은 친구 링크와 같은 ANSWER ME 그림 하나(MAIN-02 — 고정 그림이라 ?v= 꼬리 없음). 결과지 내용은 미리보기에 넣지 않는다.
   const h = await headers(), origin = mirrorRequestOrigin(h.get("x-forwarded-host") ?? h.get("host"), h.get("x-forwarded-proto"));
   const title = `${d.name}의 결 리포트`, description = "나의 모든 결";
-  const images = [{ url: new URL(previewPath(d.handle, v), origin).toString(), width: 1200, height: 630, alt: title }];
+  const images = [{ url: new URL(ANSWER_ME_OG.url, origin).toString(), width: ANSWER_ME_OG.width, height: ANSWER_ME_OG.height, alt: title }];
   return {
     title: { absolute: `${title} · 결리포트` }, description, robots: { index: false, follow: false },
     openGraph: { title, description, type: "website", siteName: "결리포트", images },

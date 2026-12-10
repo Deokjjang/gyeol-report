@@ -3,10 +3,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { GUEST_KEEP_LINE, GuestStartNote, LOGIN_ASK, LoginAsk, LoginScreen, MIND_INTRO, MindIntro, MoreOffer, moreTitle, FacetPage, type TraitCell } from "../../../src/components/mirror/screens";
-import { FACETS, questionsOf } from "../../../src/data/mirror/questions";
-import OwnerGate, { BrowserGate, handoffNext } from "../../../src/components/mirror/BrowserGate";
+import { FACETS, questionsOf, type FacetId } from "../../../src/data/mirror/questions";
+import OwnerGate, { BrowserGate, handoffNext, withUtm } from "../../../src/components/mirror/BrowserGate";
 import { GuestLoginCard } from "../../../src/components/mirror/record/Record";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { inAppBrowser, inAppPlan } from "../../../src/lib/account/inAppBrowser";
 import { contactFormOn, viewOf } from "../../../src/components/mirror/account/MeApp";
 
@@ -52,7 +52,7 @@ describe("주인 화면 인앱 관문(REDESIGN-01 21.4)", () => {
     const replace = vi.fn();
     vi.stubGlobal("location", { hostname: "gyeolreport.com", href: `https://gyeolreport.com/${search}`, search, pathname: "/", origin: "https://gyeolreport.com", replace });
     vi.stubGlobal("navigator", { userAgent: ua });
-    return renderToStaticMarkup(<OwnerGate next="/"><main data-owner-app /></OwnerGate>);
+    return renderToStaticMarkup(<OwnerGate next="/mind"><main data-owner-app /></OwnerGate>);
   };
   it("넘기는 길: 카카오톡 = 자동(스킴) · 안드로이드의 다른 앱 = 크롬 intent · 아이폰의 다른 앱 = 메뉴 그림", () => {
     const plan = (ua: string) => inAppPlan(inAppBrowser(ua)!, ua);
@@ -60,7 +60,7 @@ describe("주인 화면 인앱 관문(REDESIGN-01 21.4)", () => {
     expect(plan(`${ANDROID} Instagram 300.0`)).toBe("intent"); expect(plan(`${ANDROID} [FB_IAB/FB4A;FBAV/400.0;]`)).toBe("intent");
     expect(plan(`${IPHONE} Instagram 300.0`)).toBe("menu"); expect(plan(`${IPHONE} [FBAN/FBIOS;FBAV/400.0]`)).toBe("menu");
   });
-  it("기본 브라우저는 화면 본체 그대로 · 인앱은 본체 대신 관문(본체 — three · 하늘 — 를 받지 않는다)", () => {
+  it("기본 브라우저는 화면 본체 그대로 · 인앱은 본체 대신 관문(본체를 받지 않는다)", () => {
     expect(gate(IPHONE)).toContain("data-owner-app"); expect(gate(ANDROID)).toContain("data-owner-app");
     for (const ua of [`${IPHONE} KAKAOTALK 10.0.0`, `${IPHONE} Instagram 300.0`, `${ANDROID} Instagram 300.0`]) {
       const html = gate(ua);
@@ -77,11 +77,21 @@ describe("주인 화면 인앱 관문(REDESIGN-01 21.4)", () => {
     expect(insta).not.toContain("data-gate-open");
   });
   it("측정 하고 돌아오기(R6 21.14): 시작 주소의 ?next=(사이트 안 경로만)를 넘김 주소에 싣는다 — /me · 바깥 주소는 싣지 않는다", () => {
-    expect(handoffNext("/start", "?next=%2Freports%2Fr1")).toBe("/start?next=%2Freports%2Fr1");
-    expect(handoffNext("/", "?next=/products")).toBe("/?next=%2Fproducts");
-    expect(handoffNext("/start", "")).toBe("/start");
+    expect(handoffNext("/mind", "?next=%2Freports%2Fr1")).toBe("/mind?next=%2Freports%2Fr1");
+    expect(handoffNext("/mind", "?next=/products")).toBe("/mind?next=%2Fproducts");
+    expect(handoffNext("/mind", "")).toBe("/mind");
     expect(handoffNext("/me", "?next=%2Freports%2Fr1")).toBe("/me");
-    for (const q of ["?next=%2F%2Fevil.example", "?next=https://evil.example", "?next=%2F%5Cevil.example", "?next=/api/mirror/handoff"]) expect(handoffNext("/start", q)).toBe("/start");
+    for (const q of ["?next=%2F%2Fevil.example", "?next=https://evil.example", "?next=%2F%5Cevil.example", "?next=/api/mirror/handoff"]) expect(handoffNext("/mind", q)).toBe("/mind");
+  });
+  it("MAIN-02: 넘김 주소 · 아이폰 메뉴용 지금 주소에 처음 유입(utm_*)만 붙인다 — 다른 쿼리는 옮기지 않는다", () => {
+    const at = (q: string) => withUtm(new URL("https://gyeolreport.com/api/mirror/handoff?t=x"), q).toString();
+    expect(at("utm_source=insta&utm_campaign=w1&utm_content=v2")).toBe("https://gyeolreport.com/api/mirror/handoff?t=x&utm_source=insta&utm_campaign=w1&utm_content=v2");
+    expect(at("?h=abc&utm_source=kakao&next=%2Fx")).toBe("https://gyeolreport.com/api/mirror/handoff?t=x&utm_source=kakao");
+    expect(at("")).toBe("https://gyeolreport.com/api/mirror/handoff?t=x");
+    const gate = readFileSync("src/components/mirror/BrowserGate.tsx", "utf8");
+    expect(gate).toContain("withUtm(new URL(`/api/mirror/handoff?t=${h}`, location.origin), location.search)");
+    expect(gate).toMatch(/const utm = utmQuery\(\), target = withUtm\(/);
+    expect(gate).toContain('const u = withUtm(new URL(location.href), utm); u.searchParams.set("h", t);');
   });
   it("기본 브라우저로 ?h=토큰(43자)을 들고 오면 본체를 그리지 않는다(넘김 주소로 보낸다) — 이상한 토큰은 무시", () => {
     expect(gate(IPHONE, `?h=${"a".repeat(43)}`)).not.toContain("data-owner-app");
@@ -102,7 +112,7 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
   const owner = (ua: string, guestFirst: boolean) => {
     vi.stubGlobal("location", { hostname: "gyeolreport.com", href: "https://gyeolreport.com/", search: "", pathname: "/", origin: "https://gyeolreport.com", replace: vi.fn() });
     vi.stubGlobal("navigator", { userAgent: ua });
-    return renderToStaticMarkup(<OwnerGate next="/" guestFirst={guestFirst}><main data-owner-app /></OwnerGate>);
+    return renderToStaticMarkup(<OwnerGate next="/mind" guestFirst={guestFirst}><main data-owner-app /></OwnerGate>);
   };
   const read = (f: string) => readFileSync(f, "utf8");
   it("인앱(카톡 · 인스타)에서도 「/」 · 「/start」는 본체 그대로(예시 · 질문은 관문 없이) — 「/me」는 예전처럼 관문", () => {
@@ -157,7 +167,7 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(read("src/lib/mirror/api.ts")).not.toMatch(/action === "example"/);
   });
   it("5문항 화면(MAIN-01 §3): 「성향: 사교」만(양쪽 설명 숨김) · 20칸 성향 바 · 문항 5개 · 도장 · 「진행할까요?」", () => {
-    const cells = Object.fromEntries(FACETS.map((f, i) => [f.id, i < 3 ? "done" : i === 3 ? "now" : "todo"])) as Record<string, TraitCell>;
+    const cells = Object.fromEntries(FACETS.map((f, i) => [f.id, i < 3 ? "done" : i === 3 ? "now" : "todo"])) as Record<FacetId, TraitCell>;
     const qs = questionsOf("trust");
     const html = renderToStaticMarkup(<FacetPage facet="trust" qs={qs} seed="s1" answers={{ [qs[0].id]: 3 }} done={16} total={60} cells={cells} stamp busy={false} canBack canNext={false} onPick={() => undefined} onBack={() => undefined} onNext={() => undefined} />);
     const text = html.replace(/<[^>]+>/g, "");
@@ -188,12 +198,8 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(sheet).toMatch(/const SHARE_FIRST_KEY = "gyeol-mirror-share-first-v1"/);
     expect(sheet).toMatch(/export function countFirstShare\(\)/);
   });
-  it("three 조각(24.7): 받기에 실패하면 페이지를 한 번 새로 고쳐 다시 받고(이 탭 연속 한 번 · 연 지 10초 안 · 입력 중 아님), 또 실패하면 2D · 기록을 열 때 기록 링크를 미리 받는다", () => {
-    const sky = read("src/components/mirror/sky/SkyCanvas.tsx");
-    // 번들러가 실패한 조각을 같은 페이지에서 다시 받지 않아(증거 24.7/three.json) 「다시 받기」는 새로 고침이다.
-    expect(sky).toMatch(/catch \(err\) \{\n\s+if \(cancelled\) return;\n\s+if \(threeReload\(\)\) \{[^\n]*location\.reload\(\); return; \}\n\s+throw err;/);
-    expect(sky).toMatch(/performance\.now\(\) > 10_000 \|\| typing \|\| sessionStorage\.getItem\(THREE_RELOAD_KEY\) === "1"/);
-    expect(sky).toContain("sessionStorage.removeItem(THREE_RELOAD_KEY)");
+  it("기록을 열 때 기록 링크를 미리 받는다 · 은하(three · 하늘) 코드는 없다(MAIN-02)", () => {
+    for (const gone of ["src/components/mirror/sky", "src/lib/mirror/render", "src/lib/mirror/galaxy.ts", "src/lib/mirror/ogSky.ts"]) expect(existsSync(gone), gone).toBe(false);
     expect(read("src/components/mirror/MirrorApp.tsx")).toMatch(/isHomeMember \|\| recordLink\.current/);
   });
 });

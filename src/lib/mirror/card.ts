@@ -7,7 +7,6 @@
  * 화면 글자 「일치」는 「싱크로율」로(REDESIGN-01 5.6). 없앤 것: 「?%」 · 「남이 본 나 × 내가 아는 나」 · 「내 별자리에 별 하나 달아 줘」 · 단계 표시.
  */
 import { QUESTION_BY_ID } from "../../data/mirror/questions";
-import { hash32 } from "./hash";
 import { DEFAULT_LINE, normalizeLine } from "./profileRules";
 import { fillName } from "./text";
 import { ANSWER_ME_LABEL } from "./mainLinks";
@@ -47,24 +46,12 @@ export function sceneText(share: SceneShare, name: string): { count: string; tex
 
 /** 「민지는 어떤 사람일까?」 — 링크 미리보기 og:title · 카카오 공유 제목(REDESIGN-01 3장: 한마디 「ㅇㅇ」만 제목으로 나가던 것을 바꿨다). */
 export const askTitle = (name: string): string => fillName("{이름:은는} 어떤 사람일까?", name);
-export const SHARE_DESCRIPTION = "질문 17개 · 2분 · 이름은 남지 않아요";
+/** MAIN-02: 친구 한 묶음은 주인이 끝낸 성향 수(12~17문항)라 숫자 없이 — 친구 첫 화면(FriendApp FRIEND_SUB)과 같은 말. */
+export const SHARE_DESCRIPTION = "2분이면 끝나요 · 이름은 남지 않아요";
 /** og:description · 카카오 설명: 한마디가 있으면 한마디, 없으면 SHARE_DESCRIPTION. */
 export const shareDescription = (line: string | null): string => normalizeLine(line ?? "") || SHARE_DESCRIPTION;
 
-/** 미리보기 그림을 바꾸면 올린다(같은 주소를 메신저가 다시 받게). */
-export const PREVIEW_DRAW_VERSION = 4;
-/**
- * og:image 주소 꼬리(?v=…): 미리보기에 보이는 값(이름 · % · 친구 수 · 한마디 · 친구 수 스위치 · 답 받기)의 해시. 값이 바뀌면 주소가 바뀌어
- * 카카오 · 인스타 · 문자 앱이 새로 받는다(덕짱 3 답). 서버(랜딩 메타)와 화면(카카오 공유)이 같은 함수로 만든다.
- */
-export function previewVersion(o: { state: CardState; line: string | null; showCount: boolean; receiving: boolean }): string {
-  const s = o.state, line = normalizeLine(o.line ?? "") || null;
-  // 그림(4판, REDESIGN-01 3장)은 친구 은하를 모두 그리므로 친구 수는 스위치와 상관없이 넣는다.
-  const key = o.receiving ? [PREVIEW_DRAW_VERSION, s.selfName, s.othersName, s.agreement, s.friends, line, o.showCount] : [PREVIEW_DRAW_VERSION, "off"];
-  return hash32(JSON.stringify(key)).toString(36);
-}
-export const previewPath = (handle: string, version: string): string => `/api/mirror/og/${handle}?v=${version}`;
-/** 카카오톡 공유 피드(21.5): 링크 미리보기(og)와 같은 제목 · 설명 · 그림(1200×630) + 「답하러 가기」 단추 — 둘 다 내 링크로. */
+/** 카카오톡 공유 피드(21.5): 링크 미리보기(og)와 같은 제목 · 설명 · 그림(1200×630 — ANSWER ME 그림) + 「답하러 가기」 단추 — 둘 다 내 링크로. */
 export function kakaoFeed(o: { name: string; line: string | null; url: string; image: string }) {
   const link = { mobileWebUrl: o.url, webUrl: o.url };
   return { objectType: "feed" as const, content: { title: askTitle(o.name), description: shareDescription(o.line), imageUrl: o.image, imageWidth: 1200, imageHeight: 630, link }, buttons: [{ title: "답하러 가기", link }] };

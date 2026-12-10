@@ -295,21 +295,20 @@ describe("내 측정", () => {
     expect((await (await post(f, "retake")).json()).self.attempt).toBe(2);
     expect(f.attempts[0].answers.size).toBe(100);
   });
-  it("다시 하기 중에도 비교는 마지막으로 끝낸 시도로(감사 F2): 하늘 일치 · 기록 수치가 그대로, 새 시도를 끝내면 바뀐다", async () => {
+  it("다시 하기 중에도 비교는 마지막으로 끝낸 시도로(감사 F2): 카드 일치 · 기록 수치가 그대로, 새 시도를 끝내면 바뀐다", async () => {
     const friend = MAIN_QUESTIONS.slice(0, 17).map(q => ({ questionId: q.id, version: q.version, level: 2 as const }));
     const f = fakes({ snapshot: consented, board: [{ id: "s1", closeness: 2, ownerDevice: false, galaxySeed: 9, words: [1, 2, 3], endedAt: null, asked: 17, answers: friend }] });
     await post(f, "profile", profileBody());
     await answerAll(f, MAIN_QUESTIONS, 2); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
     const before = await (await run(f, "session")).json();
-    expect(before.sky.agreement).toBe(100);
+    expect(before.card.agreement).toBe(100);
     const during = await (await post(f, "retake")).json();
     expect(during.self).toMatchObject({ attempt: 2, mainCompletedAt: null });
-    expect(during.sky.agreement).toBe(100);
-    expect(during.sky.friends[0].agree).toBe(100);
+    expect(during.card.agreement).toBe(100);
     expect((await (await run(f, "record")).json()).sheet.head.agreement).toBe(100);
     await answerAll(f, MAIN_QUESTIONS, 0); await post(f, "complete"); await post(f, "words", { words: [4, 5, 6] });
     const after = await (await run(f, "session")).json();
-    expect(after.sky.agreement).toBe(33);
+    expect(after.card.agreement).toBe(33);
     expect(f.issues.map(i => i.issueNo)).toEqual([1, 2]);
   });
   it("결과지 반영(v3 4.1 · 5장): 친구 1명은 바로 · 2번째는 대기 줄 · 3번째에 함께 · 내 답은 바로 · 반영할 때마다 내부 기록 + 스냅샷 · 응답에 반영본 없음", async () => {
@@ -341,7 +340,7 @@ describe("내 측정", () => {
     expect(f.snapshots.map(x => x.people)).toEqual([0, 1, 1, 3]);
     expect((f.issues.at(-1)!.report as { reflection: { friends: { id: string }[] } }).reflection.friends.map(x => x.id)).toEqual(["A", "B", "C"]);
   });
-  it("하늘 · 공유 카드도 결과지와 같은 반영본(R4 답 4): 싱크로율 · 친구 은하 한 줄은 반영된 답으로, 은하 수 · 친구 수는 지금 값", async () => {
+  it("공유 카드도 결과지와 같은 반영본(R4 답 4): 싱크로율은 반영된 답으로, 친구 수는 지금 값(MAIN-02: 하늘 화면은 뺐다)", async () => {
     const board: BoardSession[] = [];
     const f = fakes({ snapshot: consented, board });
     await post(f, "profile", profileBody());
@@ -353,25 +352,19 @@ describe("내 측정", () => {
     const session = async () => (await run(f, "session")).json();
     board.push(one("A", MAIN_QUESTIONS.slice(0, 17), 2));
     let v = await session();
-    expect(v.sky.agreement).toBe(100);
     expect(v.card).toMatchObject({ agreement: 100, friends: 1 });
-    // B(반대로 답함)는 대기: 은하는 하늘에 바로 보이고 친구 수도 2명이지만, 싱크로율 · B 은하의 싱크로율 · 한 줄은 아직 없다.
+    // B(반대로 답함)는 대기: 친구 수는 2명이지만 싱크로율은 아직 그대로.
     board.push(one("B", MAIN_QUESTIONS.slice(17, 34), 0));
     v = await session();
-    expect(v.sky.friends).toHaveLength(2);
-    expect(v.sky.agreement).toBe(100);
-    expect(v.sky.friends[1]).toMatchObject({ agree: null, line: null });
     expect(v.card).toMatchObject({ agreement: 100, friends: 2 });
     expect((await (await run(f, "record")).json()).sheet.head).toMatchObject({ agreement: 100, friends: 1, pending: 1 });
     // C가 오면 B · C가 함께 반영된다 — 어느 화면이 먼저 열려도 같은 값.
     board.push(one("C", MAIN_QUESTIONS.slice(34, 51), 2));
     v = await session();
     const rec = (await (await run(f, "record")).json()).sheet.head;
-    expect(v.sky.agreement).toBe(rec.agreement);
     expect(v.card).toMatchObject({ agreement: rec.agreement, friends: 3 });
     expect(rec).toMatchObject({ friends: 3, pending: 0 });
-    expect(v.sky.agreement).toBeLessThan(100);
-    expect(v.sky.friends[1].agree).toBeLessThan(50);
+    expect(v.card.agreement).toBeLessThan(100);
     expect(JSON.stringify(v)).not.toMatch(/reflection/);
   });
   it("문항 버전이 바뀌면 85를 끝낸 뒤에도 그 문항만 다시 받는다(감사 F3)", async () => {
@@ -439,14 +432,14 @@ describe("공유(D6)", () => {
 });
 
 describe("계정(D7)", () => {
-  it("답 받기 스위치(감사 R3): 끄고 켜면 세션 · 하늘 안내가 바로 바뀐다 · 형식이 틀리면 400 · 프로필 없으면 409", async () => {
+  it("답 받기 스위치(감사 R3): 끄고 켜면 세션이 바로 바뀐다 · 형식이 틀리면 400 · 프로필 없으면 409", async () => {
     const f = fakes({ snapshot: consented });
     expect((await post(f, "receiving", { on: false })).status).toBe(409);
     await post(f, "profile", profileBody());
     await answerAll(f); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
     const off = await (await post(f, "receiving", { on: false })).json();
     expect(off.profile.receiving).toBe(false);
-    expect(off.sky.guide).toBe("지금은 답을 받지 않고 있어요.");
+    expect(off).not.toHaveProperty("sky"); // MAIN-02: 하늘 화면을 뺐다 — 세션 응답에 sky 없음
     for (const bad of [{ on: "no" }, {}, { on: 1 }]) expect((await post(f, "receiving", bad)).status).toBe(400);
     expect((await (await post(f, "receiving", { on: true })).json()).profile.receiving).toBe(true);
   });
@@ -523,6 +516,22 @@ describe("다른 브라우저로 넘어가기 · 미리 채움 · 계정 정보"
     expect(await go("/mind?next=%2Freports%2Fr1")).toBe(`${ORIGIN}/mind?next=%2Freports%2Fr1`);
     expect(await go("/mind?next=%2F%2Fevil.example")).toBe(`${ORIGIN}/mind`);
     expect(await go("https://evil.example/mind")).toBe(`${ORIGIN}/mind`);
+  });
+  it("MAIN-02: 넘김 주소에 실린 처음 유입(utm_* — 식별자 아님)은 돌아갈 주소에 그대로(거른 값) · 직접 · 이상한 값 · 다른 쿼리는 싣지 않는다 · DB에 두지 않는다", async () => {
+    const f = fakes({ user: null }), device = "H".repeat(43);
+    const go = async (next: string, utm: string, ip = "1.1.1.1") => {
+      const m = await (await run(f, "handoff", { method: "POST", body: { next }, cookie: `${DEVICE_COOKIE}=${device}`, ip: "1.1.1.1" })).json();
+      return (await run(f, "handoff", { query: `${(m.path as string).slice(m.path.indexOf("?"))}${utm}`, ip })).headers.get("location");
+    };
+    expect(await go("/mind?login=1", "&utm_source=Insta&utm_campaign=w1_a&utm_content=v2")).toBe(`${ORIGIN}/mind?login=1&utm_source=insta&utm_campaign=w1_a&utm_content=v2`);
+    expect(JSON.stringify([...f.handoffs])).not.toContain("insta");
+    expect(await go("/mind", "&utm_source=kakao&utm_campaign=bad%20value")).toBe(`${ORIGIN}/mind?utm_source=kakao`);
+    expect(await go("/mind", "&utm_source=direct&utm_campaign=x")).toBe(`${ORIGIN}/mind`);
+    expect(await go("/mind", "&utm_source=%3Cx%3E&next=%2F%2Fevil.example")).toBe(`${ORIGIN}/mind`);
+    // 다른 IP(「로그인해서 이어 하기」)여도 유입은 실린다.
+    expect(await go("/mind", "&utm_source=insta", "2.2.2.2")).toBe(`${ORIGIN}/mind?handoff=login&utm_source=insta`);
+    // 지난 · 이상한 토큰도 첫 화면에 유입을 싣는다.
+    expect((await run(f, "handoff", { query: "?t=bad&utm_source=insta" })).headers.get("location")).toBe(`${ORIGIN}/mind?utm_source=insta`);
   });
   it("prefill: 출생 칸은 무료 가입에서 비어 있다 · 로그인 전 401", async () => {
     const f = fakes({ snapshot: consented });
