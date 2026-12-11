@@ -83,8 +83,12 @@ export function briefMarkdown(br: AnnualBrief): string {
     `- 지금 10년(${mr.decade.state}): ${mr.decade.lines.join(" / ")}${mr.decade.notice ? ` · 엔진 안내: ${mr.decade.notice}` : ""}`, `- 올해 기운: 천간 ${mr.year.stemGod} · 지지 본기 ${mr.year.branchGod}`,
     `- 닿는 자리: ${mr.touches.join(" / ") || "없음"} · 세운 × 대운: ${mr.yearDayun.join(" · ") || "없음"}`,
     `- 채움 판정(엔진 값만 · 억부 안 씀): ${mr.fill.map(f => `${f.kind} ${f.element}(${f.by} ${f.char}) — ${f.basis}`).join(" / ") || "채움 · 넘침 없음"}`,
-    `- 고리(판 2.3 — 같은 글자 = 한 고리 · 본문 좋은 쪽 2 + 넘침 1): ${mr.quiet ? `고리 없음 — 「${MR_QUIET}」` : mr.rings.map(r => `${r.source} ${r.char}[${r.kinds.join("·")}]${r.body ? ` 본문 ${r.body}` : " 근거에만"}`).join(" / ")}`,
+    `- 고리(판 2.3 — 같은 글자 = 한 고리 · 본문 좋은 쪽 2 + 넘침 1 · 판 3 같은 길은 한마디): ${mr.quiet ? `고리 없음 — 「${MR_QUIET}」` : mr.rings.map(r => `${r.source} ${r.char}[${r.kinds.join("·")}]${r.body === "echo" ? " 같은 길(한마디)" : r.body ? ` 본문 ${r.body}` : " 근거에만"}`).join(" / ")}`,
     ...(mr.countDiffs.length ? [`- 개수 규칙과 다른 곳(보고용 — 책은 엔진을 따름): ${mr.countDiffs.join(" / ")}`] : []), "");
+  const cr = c.cross;
+  L.push("## 명리 × 자미 결합(INT-4 — cross.ts 판정)", "", ...(!cr.hasChart ? ["- 출생 시간 없음 — 결합 없음(궁을 모름): 1장 한 줄 · 5장 결합 문장 칸 없음"]
+    : [`- 1장 「두 풀이가 함께 가리키는 곳」: ${cr.glance ? cr.pairs.find(p => p.area === cr.glance)!.name : "없음(겹침 영역 없음 — 칸을 그리지 않음)"}`,
+      ...(cr.pairs.length ? cr.pairs.map(p => `- ${p.name}: ${p.relation}(「${p.phrase}」) — 명리 ${p.myeongri.level}${p.myeongri.lucks.length ? `(${p.myeongri.lucks.join(" · ")})` : ""}${p.myeongri.bestMonths.length ? ` · ${p.myeongri.bestLabel} ${p.myeongri.bestMonths.join(" · ")}` : ""} × 자미 ${p.ziwei.map(z => `${z.mutagenKo} ${z.starKo}(${z.palaceKo})`).join(" · ")}${p.others.length ? ` · 쓰지 않을 사화 ${p.others.join(" · ")}` : ""}${p.mixed ? " · 엇갈림 감도 있음(겹침으로 봄)" : ""}`) : ["- 결합 있는 영역 없음"])]), "");
   const ln = c.line;
   L.push("## 7장 나의 한 줄 — 계산 값", "", `- 한 줄(${ln.kind} · 고객 글 — 자기 칸에 글자 그대로, 생성 문장 안에 넣지 않음): 「${ln.text}」${ln.masked.length ? ` · 가림 ${ln.masked.join(" · ")}` : ""}`,
     `- 영역 ${ln.areaName}(${ln.areaFrom}) · ${ln.level} ${ln.n}점${ln.quiet ? " · 조용 — 「크게 움직이는 해는 아니에요」" : ""} · ${ln.bestLabel} ${ln.bestMonths.join(" · ") || "없음"} · 쉬어 갈 달 ${ln.restMonths.join(" · ") || "없음"}`,

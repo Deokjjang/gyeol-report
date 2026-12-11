@@ -28,6 +28,7 @@ import { mat31Book } from "../../../../tools/paid/v2-mat31-check";
 import { engineChartOf, fixAnnualZiwei } from "../../../../tools/paid/v2-ziwei-fix";
 import { sentencesOf } from "../../../../src/lib/paid/v2/principle";
 import { randomInputs } from "../../ziwei/helpers";
+import { isCrossPath } from "../../../../src/lib/paid/v2/cross";
 
 const AS_OF = "2026-12-09";
 const NOW = () => new Date("2026-12-09T00:00:00Z");
@@ -291,10 +292,11 @@ describe.each(PEOPLE.filter(have))("3장 브리프 재료(%s — 로컬 .cache)"
     expect(new Set(ids).size).toBe(ids.length);
     expect(briefProblems(br).filter(x => x.kind === "3장 칸")).toEqual([]);
   });
-  it("마무리 재료(시키는 문장)는 고르지 않는다 · 자미 재료는 3장 밖에 없다(1장 · 5장 결합은 INT-4)", () => {
+  it("마무리 재료(시키는 문장)는 고르지 않는다 · 자미 재료는 3장과 결합 칸(INT-4 — 1장 · 5장) 밖에 없다", () => {
     const d = ziweiDict(), closing = new Set([...d.mutagens.values(), ...d.stars.values(), ...d.palaces.values()].flatMap(e => e.closing.map(l => l.src)));
-    for (const s of zw) for (const u of s.units) { expect(closing.has(u.id), u.id).toBe(false); expect(isDirective(u.text), u.id).toBe(false); }
-    for (const s of br.slots.filter(x => !x.path.startsWith("ziwei."))) for (const u of s.units) expect(u.row, `${s.path} ${u.id}`).not.toBe("ZW");
+    const cross = br.slots.filter(x => isCrossPath(x.path));
+    for (const s of [...zw, ...cross]) for (const u of s.units) { expect(closing.has(u.id), u.id).toBe(false); expect(isDirective(u.text), u.id).toBe(false); }
+    for (const s of br.slots.filter(x => !x.path.startsWith("ziwei.") && !isCrossPath(x.path))) for (const u of s.units) expect(u.row, `${s.path} ${u.id}`).not.toBe("ZW");
   });
   it(z.hasChart ? "시간 있음: 사화마다 「당신에게는」 틀(그 사람 궁 이름)" : "시간 없음: 궁 · 명반 · 칸 낱말 재료 0 · 틀 0", () => {
     for (const s of zw.filter(x => x.path !== "ziwei.lead")) {

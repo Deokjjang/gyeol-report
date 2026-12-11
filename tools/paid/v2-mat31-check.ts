@@ -17,6 +17,7 @@ import { computeFortune, fortuneInputOf } from "@/lib/paid/v2/fortune";
 import { buildAnnualView, natalOf, type AnnualBookLike } from "@/lib/paid/v2/annualView";
 import { annualFixedTexts } from "@/lib/paid/v2/interpRules";
 import { annualOrderOf } from "@/lib/paid/v2/sections";
+import { isCrossPath } from "@/lib/paid/v2/cross";
 import type { TarotDraw } from "@/lib/paid/v2/tarot";
 import { briefOfFixture, MAT31_BOOKS, readAnnualInput, readMyeongri, readSafetyNetInput, readZiwei } from "./v2-brief";
 
@@ -42,10 +43,11 @@ export function mat31Book(person: keyof typeof MAT31_BOOKS) {
   const brief = briefProblems(br);
   // INT-2: 6,000자 상한은 그 상한을 정할 때 있던 장(판 2.1 — 3장 자미 빼고)에만 그대로 건다. 3장 글자 수는 따로 낸다(판 2.2 전체 분량은 INTERP-01 §3 — R-3에서 경고로 정함).
   // INT-3: 같은 방식으로 2장 해석 사슬 칸(flow.steps.* · flow.bridge — 판 2.1의 flow 신호 문단을 바꾼 새 칸)도 상한 밖에 두고 따로 낸다(상한은 그대로 — 글을 자르는 장치가 아님).
-  const charsOf = (pre: RegExp) => [...r.texts.filter(t => pre.test(t.path)).map(t => t.text.replace(/\*\*|__/g, "")).join("")].length;
-  const zwChars = charsOf(/^ziwei\./), chainChars = charsOf(CHAIN_PATH), charsV21 = r.chars - zwChars - chainChars;
-  const over = charsV21 > MAT31_MAX_CHARS ? [{ group: "칸 검사", path: "(책)", why: `분량(2장 사슬 · 3장 빼고) ${charsV21}자 > ${MAT31_MAX_CHARS}자` } as AnnualCheckProblem] : [];
-  return { ...r, charsV21, zwChars, chainChars, problems: [...r.problems, ...over], brief, slots, input, view };
+  // INT-4: 1장 · 5장 결합 칸(glance.cross · areas.<id>.cross — cross.ts 판정이 있을 때만 서는 새 칸)도 같은 까닭으로 상한 밖에 두고 따로 낸다(상한은 그대로).
+  const charsOf = (pre: RegExp | ((p: string) => boolean)) => [...r.texts.filter(t => typeof pre === "function" ? pre(t.path) : pre.test(t.path)).map(t => t.text.replace(/\*\*|__/g, "")).join("")].length;
+  const zwChars = charsOf(/^ziwei\./), chainChars = charsOf(CHAIN_PATH), crossChars = charsOf(isCrossPath), charsV21 = r.chars - zwChars - chainChars - crossChars;
+  const over = charsV21 > MAT31_MAX_CHARS ? [{ group: "칸 검사", path: "(책)", why: `분량(2장 사슬 · 3장 · 결합 칸 빼고) ${charsV21}자 > ${MAT31_MAX_CHARS}자` } as AnnualCheckProblem] : [];
+  return { ...r, charsV21, zwChars, chainChars, crossChars, problems: [...r.problems, ...over], brief, slots, input, view };
 }
 
 /** 7장 표본: 표본 칸 파일의 line만 그 사람 책 칸에 넣고, 7장 칸 경로(line.*)의 문제만 본다. */
@@ -67,7 +69,7 @@ function main() {
   const books: Partial<Record<keyof typeof MAT31_BOOKS, ReturnType<typeof mat31Book>>> = { ...r, ...(existsSync(MAT31_BOOKS.P1t0.slots) ? { P1t0: mat31Book("P1t0") } : {}) };
   for (const p of Object.keys(books) as (keyof typeof MAT31_BOOKS)[]) {
     const x = books[p]!, by = (g: string) => x.problems.filter(q => q.group === g).length;
-    L.push(`## ${p} — 글자 ${x.chars}(2장 사슬 · 3장 빼고 ${x.charsV21} · 2장 사슬 ${x.chainChars} · 3장 ${x.zwChars}) · 칸 검사 ${by("칸 검사")} · 사실 대조 ${by("사실 대조")} · 4층 ${by("4층")} · 책 안 규칙 ${by("책 안 규칙")} · 고객 글 분리 ${by("고객 글 분리")} · 브리프 검사 ${x.brief.length}`, "");
+    L.push(`## ${p} — 글자 ${x.chars}(2장 사슬 · 3장 · 결합 칸 빼고 ${x.charsV21} · 2장 사슬 ${x.chainChars} · 3장 ${x.zwChars} · 결합 칸 ${x.crossChars}) · 칸 검사 ${by("칸 검사")} · 사실 대조 ${by("사실 대조")} · 4층 ${by("4층")} · 책 안 규칙 ${by("책 안 규칙")} · 고객 글 분리 ${by("고객 글 분리")} · 브리프 검사 ${x.brief.length}`, "");
     for (const q of x.problems) L.push(`- ${q.group} · ${q.path} · ${q.why}${q.sentence ? ` | ${q.sentence}` : ""}`);
     for (const q of x.brief) L.push(`- 브리프 · ${q.kind} · ${q.path} · ${q.detail}`);
     const ip = x.interp.problems, g = (k: string) => ip.filter(q => q.grade === k).length;

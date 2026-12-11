@@ -27,14 +27,19 @@ export type AnnualSlots = {
   /** 0 표지: 올해 한 문장(굵게는 **…**). */
   readonly cover: { readonly source: AnnualSource; readonly title: string; readonly name: string; readonly line: string; readonly cue: string };
   /** 1 한눈에: 결론 · 운마다 한 줄(TOP 3에 든 운만 보인다) · 위로 한 줄 · 좋은 달 / 쉬어 갈 달 결론 · 해설. */
-  readonly glance: { readonly lead: AText; readonly lucks: Readonly<Partial<Record<LuckId, AText>>>; readonly comfort: AText; readonly monthLead: AText; readonly monthBody: AText };
+  readonly glance: {
+    readonly lead: AText; readonly lucks: Readonly<Partial<Record<LuckId, AText>>>; readonly comfort: AText; readonly monthLead: AText; readonly monthBody: AText;
+    /** INT-4 「두 풀이가 함께 가리키는 곳」 한 줄(cross.ts 판정에 겹침 영역이 있을 때만 — 없으면 칸이 없다). 빈 칸이 정상인 칸: 「있어야 하는데 빔」만 오류(annualCheck). */
+    readonly cross?: AText;
+  };
   /** 2 해석 사슬(INT-3): 단계 다섯(타고난 판 · 지금 10년 · 올해 기운 · 닿는 자리 · 채움)마다 원리 한 줄 · 결론 · 해설, 들어오는 운 다리 한 줄, 해 볼 것(10장). */
   readonly flow: { readonly steps: Readonly<Record<AnnualStepId, AStep>>; readonly bridge: AText; readonly tip: AText };
   /** 3 올해 네 별(INT-2 · INTERP-01 판 2.2 §7): 장 머리 한 줄 + 사화 넷(rok 화록 · gwon 화권 · gwa 화과 · gi 화기)마다 결론 한 줄 · 해설.
    *  출생 시간 없음 책도 같은 칸(궁 · 명반 낱말 없이 「올해 네 별이 하는 일」 — 사실 대조 claimsCheck 자미가 막는다). 칸 검사는 빈 칸만(문장 수 관문 없음 — 판 2.2 §3 · §17). */
   readonly ziwei: { readonly lead: AText; readonly stars: Readonly<Record<MutagenId, AStep>> };
-  /** 4 영역 카드 여섯: 결론 한 줄 · 해설 2~3문장 · 해 볼 것 1문장. */
-  readonly areas: Readonly<Record<AreaId, { readonly source: AnnualSource; readonly lead: string; readonly body: string; readonly tip: string }>>;
+  /** 4 영역 카드 여섯: 결론 한 줄 · 해설 2~3문장 · 해 볼 것 1문장.
+   *  cross(INT-4) = 5장 결합 문장 — 결합 있는 영역만(cross.ts). 관계(겹침 · 엇갈림)와 그 영역에서 보이는 모습만(사화 뜻 · 궁 설명은 3장 몫). 문장 수 관문 없음(3장처럼 분량 범위 밖으로 따로 센다). */
+  readonly areas: Readonly<Record<AreaId, { readonly source: AnnualSource; readonly lead: string; readonly body: string; readonly tip: string; readonly cross?: string }>>;
   /** 5 열두 달: 히트맵 뒤 결론 · 해설, 달 카드(m0 … m12 — fortune.ts 달 key): 한 줄 · 해설 2문장 · 해 볼 것. */
   readonly months: { readonly lead: AText; readonly body: AText; readonly cards: Readonly<Record<string, { readonly source: AnnualSource; readonly line: string; readonly body: string; readonly tip: string }>> };
   /** 6 내 결로 쓰는 법: 성향 셋(측정 면 id)마다 결론 · 해설, 해 볼 것. */
@@ -78,7 +83,9 @@ export function checkAnnualLengths(s: AnnualSlots): SlotProblem[] {
     filled("ziwei", "lead", s.ziwei.lead?.text);
     for (const m of MUTAGENS) { const x = s.ziwei.stars?.[m]; if (!x) out.push({ card: `ziwei.${m}`, field: "stars", why: "비어 있음" }); else { filled(`ziwei.${m}`, "lead", x.lead); filled(`ziwei.${m}`, "body", x.body); if (x.why) filled(`ziwei.${m}`, "why", x.why.text); } }
   }
-  for (const [k, a] of Object.entries(s.areas)) { chk(`area.${k}`, "lead", a.lead, N.one); chk(`area.${k}`, "body", a.body, N.area); chk(`area.${k}`, "tip", a.tip, N.one); }
+  for (const [k, a] of Object.entries(s.areas)) { chk(`area.${k}`, "lead", a.lead, N.one); chk(`area.${k}`, "body", a.body, N.area); chk(`area.${k}`, "tip", a.tip, N.one); if (a.cross !== undefined) filled(`area.${k}`, "cross", a.cross); }
+  // INT-4 결합 칸: 있으면 비지 않아야 한다(있어야 하는지는 판정을 아는 annualCheck가 본다).
+  if (s.glance.cross !== undefined) filled("glance", "cross", s.glance.cross?.text);
   chk("months", "lead", s.months.lead.text, N.one); chk("months", "body", s.months.body.text, [2, 3]);
   for (const [k, m] of Object.entries(s.months.cards)) { chk(`month.${k}`, "line", m.line, N.one); chk(`month.${k}`, "body", m.body, N.month); chk(`month.${k}`, "tip", m.tip, N.one); }
   for (const [k, t] of Object.entries(s.traits.items)) { chk(`trait.${k}`, "lead", t.lead, N.one); chk(`trait.${k}`, "body", t.body, N.trait); }

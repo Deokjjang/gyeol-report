@@ -21,6 +21,10 @@ import "server-only";
  *     판정 낱말이 있는 마디의 기운(「목(나무)」 · 「나무 기운」 · 「불로」) · 출처(올해 · 세운 · 정미 · 그해 글자 / 대운 · 지금 10년 · 대운 글자)가 그 판정의 줄과 하나도 맞지 않으면 오류.
  *     부정(판정 낱말 바로 뒤 「~지 않 · ~기보다」)인데 값에 그 줄이 있으면 오류. 채움 단계(flow.steps.fill.*)에서 「판의 결이 크게 바뀌지 않는 · 아무 일 없음」 꼴인데 값에 고리가 있으면 오류.
  *     채움 단계 밖 단계는 기운 낱말이 같은 마디에 있을 때만 본다(「바탕에 더해져」 같은 맨 동사는 판정이 아니다). 원리 한 줄 칸(*.why.text) · 니다체 문장(규칙 설명)은 보지 않는다.
+ *  9 결합(INT-4 · INTERP-01 §18 · §23) — 결합 칸(glance.cross · areas.<영역>.cross)을 결합 판정(cross.ts — 책 값 fortune × 고정 자미)과 대조한다:
+ *     판정이 없는 책 · 영역(출생 시간 없음 포함)에 결합 문장 · 1장 한 줄인데 겹침 아님 → 오류. 관계 낱말(겹침: 겹치 · 함께 가리키 / 엇갈림: 엇갈 · 어긋)이 판정과 다르거나 없으면 오류.
+ *     사화 · 별 · 궁 이름은 그 결합을 만든 값만 · 영역 이름은 그 영역만(1장 한 줄은 영역 이름이 있어야) · 세기 낱말은 그 영역 세기 · 운 이름은 그 영역 운.
+ *     근거 둘의 낱말(자미: 사화 · 별 / 명리: 세기 · 운 이름 · 명리 · 신호)이 모두 있어야 한다.
  * 일부러 보지 않는 것(MAT-3 보고 §4): 운을 다 말하지 않은 문장(빠진 운) · 맨 「합 · 충 · 형」 낱말과 그 횟수(엔진 관계 수는 factsCheck가 본다) · 측정 % 값.
  */
 import { AREAS, LUCKS, TEN_GOD_LUCK, areaLevelOf, type AreaId, type Fortune, type FortuneUnit, type LuckId } from "./fortune";
@@ -30,10 +34,11 @@ import { fillSourceOf, type AnnualMyeongri, type FillKind, type FillSource } fro
 import type { FiveElement } from "../../saju/types";
 import { MAJOR_STARS, MUTAGEN_NAMES, MUTAGENS, PALACE_NAMES, PALACES, STAR_NAMES, type MajorStarId, type MutagenId, type PalaceId } from "../../ziwei/ids";
 import { checkProphecy } from "./annualSlots";
+import { annualCrossOf, isCrossPath, type AnnualCross, type CrossRelation } from "./cross";
 import type { SlotProblem } from "./slots";
 import type { TenGod } from "../../saju/types";
 
-export type ClaimRule = "1 순위" | "2 세기" | "3 달 목록" | "4 운 있음" | "5 운명 카드" | "6 자미" | "7 자녀" | "8 채움" | "낱말";
+export type ClaimRule = "1 순위" | "2 세기" | "3 달 목록" | "4 운 있음" | "5 운명 카드" | "6 자미" | "7 자녀" | "8 채움" | "9 결합" | "낱말";
 /**
  * 7 자녀(INT-3 · INTERP-01 §20 G2): 신년 책에는 자녀 정보가 없다(주문서는 일 · 연애 상태만) — 자녀가 있다고 읽히는 문장은 오류.
  *  낱말 앞이 한글이 아닐 때(「받아들이」는 아님) 자녀 · 자식 · 아들 · 딸 + 토씨, 「내 · 우리 · 제 아이」, 육아 · 양육 · 출산 · 임신, 「아이를 · 자녀를 키우 · 낳」. 「자녀궁」(궁 이름) · 「딸기」 · 「아이디어 · 아이돌 · 아이콘」은 아니다.
@@ -249,6 +254,7 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
   }
   if (input.ziwei) out.push(...checkZiweiClaims(texts, input.ziwei));
   if (input.myeongri) out.push(...checkFillClaims(texts, input.myeongri));
+  if (input.ziwei) out.push(...checkCrossClaims(texts, annualCrossOf(F, input.ziwei)));
   return out;
 }
 
@@ -384,4 +390,52 @@ export function maskTarotNames(path: string, text: string): string {
 }
 export function checkProphecyExceptTarot(texts: readonly { readonly path: string; readonly text: string }[], callName: string): SlotProblem[] {
   return checkProphecy(texts.map(t => ({ path: t.path, text: maskTarotNames(t.path, t.text) })), callName);
+}
+
+// ---------- 9 결합 ----------
+const CROSS_WORD: Readonly<Record<CrossRelation, RegExp>> = { 겹침: /겹치|겹쳐|겹친|겹침|함께 가리키|같은 쪽을 가리키|같은 곳을 가리키/, 엇갈림: /엇갈|어긋/ };
+const M_ALL = new RegExp(M_, "g"), S_ALL = new RegExp(S_, "g"), P_ALL = new RegExp(P_, "g");
+const LEVEL_ALL = /(?<![가-힣])(조용|은은|보통|뚜렷)/g;
+
+/** 결합 사실 대조(규칙 9). texts = 생성 글(결합 칸만 본다). */
+export function checkCrossClaims(texts: readonly { readonly path: string; readonly text: string }[], c: AnnualCross): ClaimProblem[] {
+  const out: ClaimProblem[] = [];
+  const nameOf = (id: AreaId) => AREAS.find(a => a.id === id)!.name;
+  for (const { path, text } of texts) {
+    if (!isCrossPath(path)) continue;
+    const t = normalizeClaimText(text).trim();
+    if (!t) continue;
+    const glance = path.startsWith("glance."), area = glance ? c.glance : (/^areas\.([a-z]+)\.cross/.exec(path)?.[1] as AreaId | undefined) ?? null;
+    const j = area ? c.areas.find(x => x.area === area) ?? null : null;
+    const bad = (why: string, sentence = t) => out.push({ rule: "9 결합", path, sentence, why });
+    if (!j || (glance && j.kind !== "overlap")) {
+      bad(!c.hasChart ? "출생 시간 없는 책인데 결합 문장 — 궁을 몰라 결합이 없다" : glance ? "1장 한 줄인데 겹침 영역이 없다(억지 공통점 금지)" : `${nameOf(area!)}에 결합이 없는데 결합 문장`);
+      continue;
+    }
+    // 관계 낱말: 판정 관계 낱말(또는 관계 꼴)이 있어야 하고, 다른 관계 낱말은 부정이 아니면 오류.
+    const other = CROSS_WORD[j.relation === "겹침" ? "엇갈림" : "겹침"];
+    if (!CROSS_WORD[j.relation].test(t) && !t.includes(j.phrase)) bad(`관계 낱말 없음 — 판정은 ${j.relation}(「${j.phrase}」)`);
+    for (const S of sentencesOf(t)) for (const cl of clausesOf(S)) {
+      const m = other.exec(cl.text);
+      if (m && !NEGATED.test(cl.text.slice(m.index, m.index + m[0].length + 10))) bad(`「${m[0]}」 — 판정은 ${j.relation}(${j.phrase})`, S);
+    }
+    // 사화 · 별 · 궁: 그 결합을 만든 값만(관계를 만들지 않은 사화 · 다른 궁은 3장 몫).
+    const ms = new Set(j.stars.map(x => x.mutagenKo)), ss = new Set(j.stars.map(x => x.starKo));
+    const mHit = [...t.matchAll(M_ALL)].map(m => m[1]), sHit = [...t.matchAll(S_ALL)].map(m => m[1]);
+    for (const m of new Set(mHit)) if (!ms.has(m)) bad(`사화 「${m}」 — 이 결합의 사화는 ${[...ms].join(" · ")}`);
+    for (const x of new Set(sHit)) if (!ss.has(x)) bad(`별 「${x}」 — 이 결합의 별은 ${[...ss].join(" · ")}`);
+    for (const m of new Set([...t.matchAll(P_ALL)].map(x => x[1]))) { const id = P_KO.get(m); if (!id || !j.stars.some(x => x.palace === id)) bad(`궁 「${m}」 — 이 결합의 궁은 ${[...new Set(j.stars.map(x => x.palaceKo))].join(" · ")}`); }
+    // 영역 · 운 · 세기: 그 영역 값.
+    const ents = entitiesOf(t), areasHit = [...new Set(ents.flatMap(e => (e.t === "area" ? [e.id] : [])))];
+    for (const a of areasHit) if (a !== j.area) bad(`영역 「${nameOf(a)}」 — 이 결합의 영역은 ${j.name}`);
+    if (glance && !areasHit.includes(j.area)) bad(`1장 한 줄에 영역 이름(${j.name})이 없다`);
+    const lucks = new Set(j.myeongri.lucks.map(l => normalizeClaimText(l.name)));
+    const luckHit = [...new Set(ents.flatMap(e => (e.t === "luck" ? [LUCKS.find(l => l.id === e.id)!.name] : [])))];
+    for (const l of luckHit) if (!lucks.has(normalizeClaimText(l))) bad(`운 「${l}」 — ${j.name}에 닿은 운은 ${[...lucks].join(" · ") || "없음(조용)"}`);
+    for (const m of new Set([...t.matchAll(LEVEL_ALL)].map(x => x[1]))) if (m !== j.myeongri.levelKo) bad(`세기 「${m}」 — ${j.name} 세기는 ${j.myeongri.levelKo}`);
+    // 근거 둘의 낱말(§18).
+    if (!mHit.length && !sHit.length) bad("자미 근거 낱말(사화 · 별 이름)이 없다 — 결합 문장은 근거 둘의 낱말을 모두 담는다");
+    if (!luckHit.length && !/명리|세기|신호/.test(t) && ![...t.matchAll(LEVEL_ALL)].length) bad("명리 근거 낱말(세기 · 운 이름 · 명리 · 신호)이 없다 — 결합 문장은 근거 둘의 낱말을 모두 담는다");
+  }
+  return out;
 }

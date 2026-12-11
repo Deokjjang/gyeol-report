@@ -59,6 +59,15 @@ export function ziweiMadeText(z: AnnualView["ziwei"]): string {
 /** 13장 명리 기준 줄(INT-3 · INT-3.1 — INTERP-01 §4 채움 판정 판 2.3 · 니다체): 지금 10년은 대운표에서, 올해 기운이 내 판에 하는 일은 조후 · 오행 판정으로만(억부 안 씀) — 판정 여섯 갈래를 적는다. */
 export const MYEONGRI_MADE = "지금 10년(대운)은 태어난 달에서 출발한 대운표에서 그해의 칸을 읽습니다. 올해 기운이 내 판에 하는 일은 조후(태어난 계절에 필요한 기운)와 오행 판정(기운의 많고 적음)으로만 봅니다. 필요한 기운이 오면 채움(이미 있으면 더함), 없던 기운이 오면 빈칸 채움, 적은 기운이 오면 보탬, 가장 많은 기운이 낳는 기운이 오면 흘림, 가장 많은 기운이 또 오면 넘침으로 적고, 올해(세운)와 지금 10년(대운)은 나눠 봅니다. 억부(일간의 세고 약함)는 학파마다 판단이 갈려 쓰지 않습니다.";
 
+/**
+ * 13장 두 풀이 맞춰 보기 줄(INT-4 · INTERP-01 §23 — 니다체): 영역마다 명리 세기 × 그 영역 궁의 올해 사화(cross.ts 판정과 같은 규칙).
+ *  출생 시간 없음: 맞춰 보지 않았다는 말만 — 궁 · 명반 낱말을 쓰지 않는다(사실 대조가 막는다).
+ */
+export function crossMadeText(hasChart: boolean): string {
+  return hasChart
+    ? "명리와 자미는 영역마다 맞춰 봅니다. 그 영역의 명리 세기가 보통 이상이고 그 영역 궁에 올해 화록 · 화권 · 화과가 있으면 두 풀이가 함께 가리키는 곳으로 적습니다. 명리 세기가 뚜렷한데 화기가 있거나, 조용 · 은은한데 화록이 있으면 두 풀이가 엇갈리는 곳으로 적습니다. 그 밖의 영역은 억지로 잇지 않습니다."
+    : "출생 시간이 없어 명리와 자미를 영역마다 맞춰 보지 않았습니다.";
+}
 /** 13장 만든 방법 줄(규칙표 접기 앞 · 뒤) · 뒷장 고지. 계산 기준 줄은 원국 표의 값(라벨 꼴)이라 말투 검사에서 뺀다(role label). */
 export function annualMade(v: Pick<AnnualView, "made" | "year" | "asOf" | "line" | "hasHour" | "ziwei">): { readonly before: readonly MadeRow[]; readonly after: readonly MadeRow[]; readonly back: string } {
   return {
@@ -69,6 +78,7 @@ export function annualMade(v: Pick<AnnualView, "made" | "year" | "asOf" | "line"
       { key: "area", label: "영역 세기", text: "영역마다 신호가 모이는 길의 수가 달라, 같은 영역 안에서 견줘 세기를 정합니다. 영역마다 기준선을 따로 두고, 첫 기준선 아래는 「조용」으로 적습니다. 조용은 나쁘다는 뜻이 아닙니다." },
       { key: "myeongri", label: "명리 기준", text: MYEONGRI_MADE },
       { key: "ziwei", label: "자미 기준", text: ziweiMadeText(v.ziwei) },
+      { key: "cross", label: "두 풀이 맞춰 보기", text: crossMadeText(v.ziwei.hasChart) },
     ],
     after: [
       { key: "figure", label: "그림", text: "숫자 · 점 · 표 · 히트맵은 모두 계산값 그대로입니다. 운의 세기는 좋고 나쁨이 아니라 그 운을 가리키는 신호의 무게(점수)입니다. 영역 세기와 히트맵은 영역마다 정한 기준선으로 나눈 단계입니다." },

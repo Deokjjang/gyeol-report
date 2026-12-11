@@ -31,6 +31,7 @@ import { MUTAGEN_NAMES, PALACE_NAMES, STAR_NAMES } from "../../../lib/ziwei/ids"
 import { READING_GUIDE } from "../../../lib/paid/v2/guide";
 import { CRISIS_TEL } from "../../../lib/paid/v2/lineText";
 import type { AnnualView, MonthView } from "../../../lib/paid/v2/annualView";
+import { CROSS_PHRASE, crossSummary, type CrossArea } from "../../../lib/paid/v2/cross";
 import { ANNUAL_STEP_KO, ANNUAL_STEPS, annualTexts, type AnnualSource, type AStep } from "../../../lib/paid/v2/annualSlots";
 import { annualBoldPlan, emphasisParts, type EmPart } from "../../../lib/paid/v2/emphasis";
 import { annualMade, CODE_LINES, LABELS, NOTICE_LINES, TOUCH_KEYS, USE_LINES } from "../../../lib/paid/v2/annualFixed";
@@ -158,6 +159,10 @@ export function AnnualV2({ v }: { v: AnnualView }) {
   /** 3장(자미): 책 값 · 칸(칸 파일에 없으면 글 없이 표만 — 검사 checkAnnualLengths가 빈칸 오류로 잡는다). */
   const Z = v.ziwei, ZS = S.ziwei as AnnualView["slots"]["ziwei"] | undefined, dec = Z.chart?.decadal ?? null;
   const areaName = (id: string | null) => AREAS.find(a => a.id === id)?.name ?? null;
+  /** 결합(INT-4 — cross.ts 판정): 1장 한 줄은 겹침 영역이 있고 칸이 있을 때만 · 5장은 결합 있는 영역에 칸이 있을 때만. 판정과 칸이 어긋나면 그리지 않는다(검사가 오류로 잡는다). */
+  const crossOf = (id: string) => v.cross.areas.find(c => c.area === id) ?? null;
+  const gCross = v.cross.glance ? crossOf(v.cross.glance) : null, gCrossText = gCross ? S.glance.cross : undefined;
+  const crossWords = (c: CrossArea) => `${c.name} · 명리 ${c.myeongri.levelKo} × ${c.stars.map(x => `${x.mutagenKo} ${x.starKo}`).join(" · ")}`;
   const hasFriend = v.traits.some(t => t.friend !== null);
   const fate = (
     <section className={`${s.fate} ${s.rv}`}>
@@ -242,7 +247,8 @@ export function AnnualV2({ v }: { v: AnnualView }) {
           {lucks1.map(l => <Lead key={l.id} c={B(`glance.lucks.${l.id}.text`, S.glance.lucks[l.id]!.text)} />)}
           <Lead c={B("glance.comfort.text", S.glance.comfort.text)} />
           <Text c={B("glance.monthBody.text", S.glance.monthBody.text)} />
-          <Draft sources={[...lucks1.map(l => S.glance.lucks[l.id]!.source), S.glance.comfort.source, S.glance.monthBody.source]} />
+          {gCross && gCrossText ? <div className={ys.yrItem} data-cross={gCross.area}><Sub title={CROSS_PHRASE.overlap} meta={crossWords(gCross)} /><Lead c={B("glance.cross.text", gCrossText.text)} /></div> : null}
+          <Draft sources={[...lucks1.map(l => S.glance.lucks[l.id]!.source), S.glance.comfort.source, S.glance.monthBody.source, ...(gCross && gCrossText ? [gCrossText.source] : [])]} />
         </Chapter>
 
         {/* 2 올해 기운이 내 판에 닿는 법(INT-3 해석 사슬 — INTERP-01 §4) — 원국 × 2027 표 하나 → 단계 다섯(타고난 판 · 지금 10년 · 올해 기운 · 닿는 자리 · 채움)마다
@@ -361,15 +367,16 @@ export function AnnualV2({ v }: { v: AnnualView }) {
             <p className={s.foot} data-legend="">{dotLegend("영역 세기", [0, 1, 2, 3])}</p>
           </section>
           {v.areas.map(a => {
-            const t = S.areas[a.id];
+            const t = S.areas[a.id], c = crossOf(a.id), ct = c ? t?.cross : undefined;
             return t ? (
               <div key={a.id} className={ys.yrItem} data-area={a.id}>
-                <Sub title={a.name} />
+                <Sub title={a.name} meta={c && ct ? c.phrase : undefined} />
                 <Text c={<>{B(`areas.${a.id}.lead`, t.lead)} {B(`areas.${a.id}.body`, t.body)}</>} />
+                {c && ct ? <Lead c={B(`areas.${a.id}.cross`, ct)} /> : null}
               </div>
             ) : null;
           })}
-          <Why groups={v.areas.map(a => ({ name: a.name, lines: a.lines.length ? a.lines : [CODE_LINES.noSignal], extra: [...a.bests.map(b => `${a.bestLabel} ${b.month.label}(${b.month.term}부터) · ${b.lines.join(" · ")}`), ...(a.bests.length > 1 ? [CODE_LINES.tied] : [])] }))} />
+          <Why groups={v.areas.map(a => { const c = crossOf(a.id); return { name: a.name, lines: a.lines.length ? a.lines : [CODE_LINES.noSignal], extra: [...a.bests.map(b => `${a.bestLabel} ${b.month.label}(${b.month.term}부터) · ${b.lines.join(" · ")}`), ...(a.bests.length > 1 ? [CODE_LINES.tied] : []), ...(c ? [`두 풀이: ${crossSummary(c)}`] : [])] }; })} />
           <Draft sources={v.areas.flatMap(a => (S.areas[a.id] ? [S.areas[a.id].source] : []))} />
         </Chapter>
 

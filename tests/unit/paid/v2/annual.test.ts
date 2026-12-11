@@ -16,6 +16,7 @@ import { parseAnnualInput } from "../../../../src/lib/paid/v2/annualInput";
 import { isAnnualZiwei, type AnnualZiwei } from "../../../../src/lib/paid/v2/ziwei";
 import { isAnnualMyeongri, type AnnualMyeongri } from "../../../../src/lib/paid/v2/myeongri";
 import { isPrincipleSlot } from "../../../../src/lib/paid/v2/interpRules";
+import { isCrossPath } from "../../../../src/lib/paid/v2/cross";
 
 const t = (text: string) => [{ path: "x", text }];
 
@@ -225,8 +226,9 @@ describe.skipIf(![BOOK, SLOTS, INPUT, ZIWEI, MYEONGRI].every(f => existsSync(f))
   it("글 분량(공백 포함) 4,000~6,500자 · 해요체(니다체 문장 0 — 원리 한 줄 칸만 니다체)", () => {
     // INT-2: 상한은 그 상한을 정할 때 있던 장(3장 자미 칸 빼고)에 그대로 — 3장 글자 수는 따로(INTERP-01 §3 분량은 R-3 경고).
     // INT-3: 2장 해석 사슬(flow.steps · flow.bridge — 판 2.2 새 칸)도 같은 까닭으로 상한 밖에 따로 센다. 상한 수(4,000 · 6,500)는 그대로.
+    // INT-4: 1장 · 5장 결합 칸(판정이 있을 때만 서는 새 칸)도 같은 까닭으로 상한 밖에 따로 센다.
     const chain = (p: string) => /^flow\.(steps|bridge)\./.test(p);
-    const all = annualTexts(slots!).filter(x => !x.path.startsWith("ziwei.") && !chain(x.path)).map(x => x.text).join("");
+    const all = annualTexts(slots!).filter(x => !x.path.startsWith("ziwei.") && !chain(x.path) && !isCrossPath(x.path)).map(x => x.text).join("");
     expect([...all].length).toBeGreaterThan(4000);
     expect([...all].length).toBeLessThan(6500);
     expect([...annualTexts(slots!).filter(x => x.path.startsWith("ziwei.")).map(x => x.text).join("")].length).toBeGreaterThan(0);

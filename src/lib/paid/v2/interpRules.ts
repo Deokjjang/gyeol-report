@@ -24,6 +24,7 @@ import { annualMade, CODE_LINES, NOTICE_LINES, USE_LINES } from "./annualFixed";
 import { READING_GUIDES } from "./guide";
 import type { AnnualView } from "./annualView";
 import type { Fortune } from "./fortune";
+import { isCrossPath } from "./cross";
 
 export type Grade = "오류" | "경고";
 type T = { readonly path: string; readonly text: string };
@@ -211,6 +212,8 @@ export type InterpInput = {
   /** INT-3: 사전 원리 문장(명리 · 자미 사전의 왜 — 니다) — 절마다 원리 한 줄 수를 센다. 없으면 원리 칸(why)만 센다. */
   readonly principleLines?: readonly string[];
 };
+/** 결합 칸의 사화 · 궁 정의 꼴(INT-4 — 3장 몫): 「화권은 힘이 붙는 표시예요」 · 「관록궁은 일을 보는 자리예요」. */
+export const CROSS_DEFINITION = /(?<![가-힣])(?:화록|화권|화과|화기|[가-힣]{1,2}궁)(?:은|는|이란|란) [^.]*(?:뜻|표시|자리|칸)(?:이에요|예요|입니다|이다)\.?$/;
 /** 원리 한 줄 비슷함 기준(사전 왜 문장 ↔ 글 니다 문장). */
 export const PRINCIPLE_SIMILAR = 0.6;
 /** 원리 한 줄 수 상한(절마다 — G1). */
@@ -286,6 +289,14 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
       const lines = parts.flatMap(p => p.sents.filter((s0, i) => isPrincipleSlot(p.path) || (p.tones[i] === "니다" && plGrams.some(g => dice(g, bigrams(s0)) >= PRINCIPLE_SIMILAR))));
       if (lines.length > PRINCIPLE_MAX) add("경고", "보조", "원리 한 줄 둘", ch.n, pk, `한 절에 원리 한 줄 ${lines.length}개(${PRINCIPLE_MAX}개 — 원리 칸 + 사전 원리와 비슷한 니다 문장)`, lines[1]);
     }
+  }
+
+  // 결합 되풀이(INT-4 · INTERP-01 §23 — 경고): 결합 칸(1장 한 줄 · 5장 결합 문장)은 관계와 그 영역에서 보이는 모습만. 3장 칸 문장 · 사전 원리 문장과 비슷하거나(0.6 이상)
+  //  사화 · 궁 정의 꼴(「화권은 … 표시예요」 · 「관록궁은 … 자리예요」)이면 사화 뜻 · 궁 설명을 3장에서 되풀이한 것이다.
+  const zwSents = placed.filter(t => t.path.startsWith("ziwei.")).flatMap(t => sentencesOf(t.text)).map(s0 => ({ s: s0, g: bigrams(s0) }));
+  for (const t of placed) if (isCrossPath(t.path)) for (const s0 of sentencesOf(t.text)) {
+    const g = bigrams(s0), z = zwSents.find(q => dice(q.g, g) >= PRINCIPLE_SIMILAR), pl = plGrams.some(q => dice(q, g) >= PRINCIPLE_SIMILAR);
+    if (z || pl || CROSS_DEFINITION.test(s0)) add("경고", "보조", "결합 되풀이", t.ch.n, t.path, z ? `3장 칸 문장과 비슷함(「${z.s.slice(0, 24)}…」 — 사화 뜻 · 궁 설명은 3장 몫)` : pl ? "사전 원리 문장과 비슷함(사화 뜻 · 궁 설명은 3장 몫)" : "사화 · 궁 정의 꼴(3장 몫)", s0);
   }
 
   // 코드 글 말투(역할마다 FIXED_TONE).

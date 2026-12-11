@@ -14,6 +14,7 @@ import "server-only";
 import { annualTexts, checkAnnualDraftWords, checkAnnualLengths, checkMonthRepeat, type AnnualSlots } from "./annualSlots";
 import { checkClaims, checkProphecyExceptTarot, checkZiweiClaims } from "./claimsCheck";
 import type { AnnualZiwei } from "./ziwei";
+import { annualCrossOf, crossSlotGaps } from "./cross";
 import type { AnnualMyeongri } from "./myeongri";
 import { checkBookRules, FIXED_TEXT } from "./bookRules";
 import { layer4Hits } from "./materialsCheck";
@@ -105,6 +106,8 @@ export function checkAnnualBook(x: AnnualCheckInput): { readonly problems: reado
   const crisis = crisisOf(line);
   if (crisis && x.slots.line) add("칸 검사", "line", "위기 한 줄인데 7장 칸에 운세 답이 있다(고정 안내 글만)");
   if (!crisis && !x.slots.line) add("칸 검사", "line", "7장 칸이 비어 있다");
+  // INT-4 결합 칸: 빈 칸이 정상인 칸 — 판정(cross.ts)에 결합이 있는데 칸이 비었을 때만 오류.
+  for (const p of crossSlotGaps(x.slots, annualCrossOf(x.fortune, x.ziwei))) add("칸 검사", p.path, p.why);
   for (const p of checkClaims(texts, { fortune: x.fortune, tarot: x.tarot, lineArea: line.area, ziwei: x.ziwei, myeongri: x.myeongri })) add("사실 대조", p.path, `${p.rule} · ${p.why}`, p.sentence);
   for (const p of checkZiweiClaims(x.fixed ?? [], x.ziwei)) add("사실 대조", p.path, `${p.rule} · ${p.why}`, p.sentence);
   for (const t of texts.filter(t => !FIXED_TEXT.test(t.path))) {

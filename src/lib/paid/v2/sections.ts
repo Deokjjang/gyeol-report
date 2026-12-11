@@ -30,7 +30,7 @@ export const SECTION_TABLE = {
   annual: {
     v2: [
       { n: 0, name: "표지", section: "고정", q: "", drawn: true, slots: ["cover"] },
-      { n: 1, name: "한눈에", section: "풀이", q: "올해 무슨 운이 와?", drawn: true, slots: ["glance.lucks", "glance.comfort", "glance.monthBody"] },
+      { n: 1, name: "한눈에", section: "풀이", q: "올해 무슨 운이 와?", drawn: true, slots: ["glance.lucks", "glance.comfort", "glance.monthBody", "glance.cross"] },
       { n: 2, name: "올해 기운이 내 판에 닿는 법", section: "풀이", q: "왜 그런 운이야?", drawn: true, slots: ["flow.steps.natal", "flow.steps.decade", "flow.steps.year", "flow.steps.touch", "flow.steps.fill", "flow.bridge"] },
       { n: 3, name: "올해 네 별", section: "풀이", q: "올해 네 별은 무엇을 해?", drawn: true, slots: ["ziwei.lead", "ziwei.stars"] },
       { n: 4, name: "올해 나에게 온 카드", section: "풀이", q: "", drawn: false, slots: [] },

@@ -22,6 +22,7 @@ import type { AnnualLine } from "./annualInput";
 import { CRISIS_GUIDE, DECISION_NOTE } from "./lineText";
 import { crisisOf } from "./lineWords";
 import { ziweiViewOf, type AnnualZiwei, type ZiweiView } from "./ziwei";
+import { annualCrossOf, type AnnualCross } from "./cross";
 import { ELEMENT_KO, cycleLine, hanKo, myeongriMismatch, myeongriViewOf, type AnnualMyeongri, type MyeongriView } from "./myeongri";
 import type { AnnualStepId } from "./annualSlots";
 import { ELEMENT_ORDER } from "../../saju/detections/elementBalance";
@@ -145,6 +146,8 @@ export type AnnualView = {
   readonly myeongri: MyeongriView;
   /** 2장 화면 값(INT-3): 단계 소제목 옆 계산 값 · 장 끝 근거 접기(신호 · 지금 10년 · 채움 판정 · 대운표). */
   readonly chain: ChainView;
+  /** 명리 × 자미 결합(INT-4 — cross.ts 판정 한 곳): 1장 「두 풀이가 함께 가리키는 곳」 한 줄 영역 · 5장 결합 문장 자리. 출생 시간 없음 = 결합 없음. */
+  readonly cross: AnnualCross;
 };
 export type ChainView = {
   /** 단계 소제목 옆 작은 글자(낱말 줄 — 문장이 아님). */
@@ -280,5 +283,6 @@ export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot:
     ziwei: ziweiViewOf(ziwei),
     myeongri: mv,
     chain: chainOf(y, mv, dm),
+    cross: annualCrossOf(fortune, ziwei),
   };
 }

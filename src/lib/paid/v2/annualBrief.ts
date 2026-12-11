@@ -32,6 +32,7 @@ import type { AnnualLine, Decision, Masked } from "./annualInput";
 import { crisisOf } from "./lineWords";
 import tgpFile from "../../../data/knowledge-v5/timeline/ten-god-period.json";
 import { ziweiViewOf, type AnnualZiwei } from "./ziwei";
+import { annualCrossOf, crossAreaPath, isCrossPath, CROSS_GLANCE_PATH, CROSS_PHRASE, type AnnualCross, type CrossArea, type CrossRelation } from "./cross";
 import { fillZiweiFrame, ziweiDict, type ZiweiDict } from "./ziweiDict";
 import { isDirective, type PrincipleEntry, type PrincipleFrame, type PrincipleLine } from "./principle";
 import { ELEMENT_EASY, ELEMENT_KO, cycleLine, hanKo, type AnnualMyeongri, type DayunState, type FillBody, type FillKind, type FillRow, type FillSource, type MyeongriCycle } from "./myeongri";
@@ -40,7 +41,7 @@ import { ANNUAL_STEPS, type AnnualStepId } from "./annualSlots";
 import { PALACE_NAMES, STAR_NAMES, type MajorStarId } from "../../ziwei/ids";
 import { SAJU_FOUNDATION_KNOWLEDGE } from "../../report-knowledge/sajuFoundationKnowledge";
 
-export const ANNUAL_BRIEF_VERSION = "annual-brief-4" as const;
+export const ANNUAL_BRIEF_VERSION = "annual-brief-5" as const;
 
 // ---------- 입력 ----------
 export type BriefJob = "employee" | "job_seeker" | "student" | "business" | "freelancer" | "other";
@@ -232,9 +233,21 @@ export type AnnualBrief = {
     readonly ziwei: BriefZiweiCalc;
     /** 2장 명리 계산 값(INT-3 — 단정해서 쓴다): 일간 · 계절 · 오행 판정 · 조후 · 지금 10년 · 닿는 자리 · 채움 판정(엔진 값만 — 개수 규칙과 다른 곳은 보고용). */
     readonly myeongri: BriefMyeongriCalc;
+    /** 명리 × 자미 결합(INT-4 — cross.ts 판정 그대로): 결합 쌍(영역 · 관계 · 명리 근거 · 자미 근거) · 1장 한 줄 영역. 출생 시간 없음 = 결합 없음. */
+    readonly cross: BriefCrossCalc;
   };
   readonly slots: readonly BriefSlot[];
 };
+/** 결합 쌍(INTERP-01 §18): 근거 A(명리 — 운 이름 · 세기 · 좋은 달) · 근거 B(자미 — 사화 · 별 · 궁) · 영역 · 관계. */
+export type BriefCrossPair = {
+  readonly area: AreaId; readonly name: string; readonly relation: CrossRelation; readonly phrase: string;
+  readonly myeongri: { readonly level: string; readonly lucks: readonly string[]; readonly bestLabel: string; readonly bestMonths: readonly string[] };
+  readonly ziwei: readonly { readonly mutagenKo: string; readonly mutagenEasy: string; readonly starKo: string; readonly palaceKo: string }[];
+  /** 그 영역 궁에 있으나 관계를 만들지 않은 사화(글에 쓰지 않음 — 3장 몫). */
+  readonly others: readonly string[];
+  readonly mixed: boolean;
+};
+export type BriefCrossCalc = { readonly hasChart: boolean; readonly glance: AreaId | null; readonly pairs: readonly BriefCrossPair[] };
 export type BriefZiweiCalc = {
   readonly year: number; readonly stem: string; readonly branch: string; readonly hasChart: boolean; readonly basis: string;
   readonly rows: readonly { readonly mutagen: string; readonly mutagenKo: string; readonly mutagenEasy: string; readonly star: string; readonly starKo: string; readonly starEasy: string; readonly palaceKo: string | null; readonly palaceEasy: string | null; readonly areaName: string | null }[];
@@ -437,6 +450,52 @@ function pickZiwei(b: Book, z: AnnualZiwei, d: ZiweiDict, put: (path: string, se
     life: v.life ? { palaceKo: v.life.ko, easy: v.life.easy, branch: v.life.branch } : null,
     decadal: v.chart?.decadal ? { palaceKo: PALACE_NAMES[v.chart.decadal.palace].ko, startYear: v.chart.decadal.startYear, endYear: v.chart.decadal.endYear } : null,
   };
+}
+
+// ---------- 결합(INT-4 · INTERP-01 §7 · §18 · §23) ----------
+/** 결합 칸 꼴(작가에게 — 칸마다 need 끝에 붙는다): 관계와 그 영역에서 보이는 모습만 · 근거 둘의 낱말 · 사화 뜻 · 궁 설명 금지(3장 몫). */
+export const CROSS_RULE = "관계(겹침 · 엇갈림)와 그 영역에서 보이는 모습만 · 근거 둘의 낱말(명리 세기 · 운 이름 / 자미 사화 · 별)을 모두 담고 · 사화 뜻 · 궁 설명은 쓰지 않음(3장 몫) · 관계를 만들지 않은 사화는 쓰지 않음";
+const pairOf = (c: CrossArea): BriefCrossPair => ({
+  area: c.area, name: c.name, relation: c.relation, phrase: c.phrase,
+  myeongri: { level: c.myeongri.levelKo, lucks: c.myeongri.lucks.map(l => l.name), bestLabel: c.myeongri.bestLabel, bestMonths: c.myeongri.bestMonths },
+  ziwei: c.stars.map(x => ({ mutagenKo: x.mutagenKo, mutagenEasy: x.mutagenEasy, starKo: x.starKo, palaceKo: x.palaceKo })),
+  others: c.others.map(x => `${x.mutagenKo} ${x.starKo}(${x.palaceKo})`), mixed: c.mixed,
+});
+const pairText = (p: BriefCrossPair) => `${p.name} · ${p.relation}(「${p.phrase}」) — 명리 ${p.myeongri.level}${p.myeongri.lucks.length ? `(${p.myeongri.lucks.join(" · ")})` : ""}${p.myeongri.bestMonths.length ? ` · ${p.myeongri.bestLabel} ${p.myeongri.bestMonths.join(" · ")}` : ""} × 자미 ${p.ziwei.map(z => `${z.mutagenKo}(${z.mutagenEasy}) ${z.starKo} · ${z.palaceKo}`).join(" / ")}${p.others.length ? ` · 쓰지 않을 사화: ${p.others.join(" · ")}` : ""}`;
+/** 명리 신호 → 명리 사전 항목(십성 · 관계 · 신살 · 12운성 — 2장 단계 칸과 같은 열쇠). 식상생재는 항목이 없다. */
+const mrEntryOfSignal = (d: MyeongriDict, sg: Signal): PrincipleEntry | null =>
+  sg.kind === "stem" || sg.kind === "branch" ? d.get("tenGod", sg.ref.key) : sg.kind === "hap" || sg.kind === "chung" || sg.kind === "hyeong" ? d.get("relation", sg.ref.key)
+    : sg.kind === "shinsal" ? d.get("shinsal", sg.ref.key) : sg.kind === "stage" ? d.get("stage", sg.ref.key) : null;
+/**
+ * 결합 칸(INT-4): 1장 glance.cross = 계산 값만(결합 쌍 — 겹침 영역이 있을 때만) · 5장 areas.<영역>.cross = 결합 쌍 + 그 영역 사전 모습 양쪽에서 하나씩.
+ *  명리 모습 = 그 영역에 가장 세게 닿은 올해 신호의 명리 사전 항목에서 아직 안 쓴 모습 1(조용한 영역은 닿은 신호가 없어 없음 — 계산 값만).
+ *  자미 모습 = 결합을 만든 첫 사화의 별 × 궁 칸 → 그 궁 → 그 별 → 그 사화 차례로 아직 안 쓴 모습 1(3장이 먼저 고른 문장은 쓰지 않음).
+ *  근거가 하나뿐이면(명리 세기 또는 자미 사화가 없음) 칸을 만들지 않는다. 결합이 없는 영역 · 책은 칸이 없다(빈 칸이 정상).
+ */
+function pickCross(b: Book, c: AnnualCross, touchOf: (a: AreaId) => readonly Signal[], md: MyeongriDict, zd: ZiweiDict, put: (path: string, section: string, need: string, units: readonly BriefUnit[]) => void): BriefCrossCalc {
+  const pairs = c.areas.map(pairOf).filter(p => !!p.myeongri.level && p.ziwei.length > 0);
+  const okLine = (l: PrincipleLine) => !b.used.has(l.src) && !b.used.has(baseIdOf(l.src)) && !isDirective(l.text);
+  const first = (ls: readonly PrincipleLine[]) => [...ls].filter(okLine).sort((x, y) => h(b, x.src) - h(b, y.src))[0] ?? null;
+  const g = c.glance ? pairs.find(p => p.area === c.glance) ?? null : null;
+  if (g) put(CROSS_GLANCE_PATH, "glance", `${NEED.calc}(1장 「${CROSS_PHRASE.overlap}」 한 줄 — ${pairText(g)} · 영역 이름 · 명리 세기 · 사화 · 별을 담은 한 문장 · ${CROSS_RULE})`, []);
+  for (const p of pairs) {
+    const a = c.areas.find(x => x.area === p.area)!, sig = `결합 ${p.name} · ${p.relation}`;
+    const us: BriefUnit[] = [];
+    const signals = touchOf(p.area);
+    for (const sg of signals) {
+      // 관계 신호는 닿은 자리 칸(관계 × 자리)의 모습도 본다(2장 닿는 자리 칸과 같은 칸 — 남은 줄만).
+      const cells = sg.kind === "hap" || sg.kind === "chung" || sg.kind === "hyeong" ? (sg.ref.seats as readonly ChartPosition[]).map(x => md.relationCell(sg.ref.key, x)?.looks ?? []) : [];
+      const e = mrEntryOfSignal(md, sg), l = [e?.looks ?? [], ...cells].map(first).find(x => !!x) ?? null;
+      if (l) { us.push(mrUnit(l, "강점", `${sig} — 명리 ${sg.text}`)); break; }
+    }
+    const lead = a.stars[0], zs = [zd.cell(lead.star, lead.palace)?.looks ?? [], zd.palaces.get(lead.palace)?.looks ?? [], zd.stars.get(lead.star as MajorStarId)?.looks ?? [], zd.mutagens.get(lead.mutagen)?.looks ?? []];
+    for (const ls of zs) { const l = first(ls); if (l) { us.push(zwUnit(l, "강점", `${sig} — 자미 ${lead.mutagenKo} ${lead.starKo} · ${lead.palaceKo}`)); break; } }
+    for (const u of us) b.used.add(u.id);
+    const mrNone = us.some(u => u.row === "MR") ? "" : signals.length ? ` · 명리 모습 없음(닿은 신호 ${signals.length}개의 사전 모습이 앞 칸에서 다 쓰임 — 세기 · 운 이름 계산 값만)` : " · 명리 모습 없음(조용 — 그 영역에 닿은 올해 신호 없음: 세기 계산 값만)";
+    const need = `결합 쌍 ${pairText(p)}${mrNone} — 1~2문장 · ${CROSS_RULE}`;
+    put(crossAreaPath(p.area), crossAreaPath(p.area), us.length ? need : `${NEED.calc}(${need} · 사전 모습이 남지 않음)`, us);
+  }
+  return { hasChart: c.hasChart, glance: g ? g.area : null, pairs };
 }
 
 // ---------- 2장 해석 사슬(INT-3 · INTERP-01 §4 해석 사슬) ----------
@@ -673,8 +732,10 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
   for (const [i, s] of ySig.entries()) { tip = take(b, "flow", flowCands(b, s, i, ["쓰는 법"], true), 1); if (tip.length) break; }
   put("flow.tip", "flow", "세운 1위 신호의 쓰는 법 1(없으면 다음 신호)", tip);
 
-  // 3 올해 네 별(INT-2): 자미 사전에서만 — 명리 재료와 섞지 않는다(1장 「함께 가리키는 곳」 · 5장 결합은 INT-4).
+  // 3 올해 네 별(INT-2): 자미 사전에서만 — 명리 재료와 섞지 않는다(1장 「함께 가리키는 곳」 · 5장 결합 문장은 아래 결합 칸).
   const zwCalc = pickZiwei(b, input.ziwei, ziweiDict(), put);
+  // 1장 한 줄 · 5장 결합 문장(INT-4): 결합 판정(cross.ts — 화면 · 검사와 같은 판정)의 결합 쌍. 2장 · 3장이 고른 뒤라 남은 사전 모습만 쓴다.
+  const crossCalc = pickCross(b, annualCrossOf(F, input.ziwei), touchOf, myeongriDict(), ziweiDict(), put);
 
   // 5 달 카드 13: 그 달 1~2위 신호의 장면 1~2(닿은 영역 먼저) + 쓰는 법 1(장면 짝 먼저).
   for (const m of F.months) {
@@ -736,6 +797,7 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
       },
       ziwei: zwCalc,
       myeongri: mrCalc,
+      cross: crossCalc,
     },
     slots: [...filled].sort((x, y) => bookOrder(x.path) - bookOrder(y.path)),
   };
@@ -747,7 +809,7 @@ const bookOrder = (path: string) => (BOOK_ORDER as readonly string[]).indexOf(pa
 // ---------- 브리프 검사(시험 · 측정이 쓴다) ----------
 export type BriefProblemKind =
   | "빈 칸" | "같은 단위" | "조건 어긋남" | "쓰는 법 둘" | "같은 신호 같은 영역 · 종류"
-  | "영역 카드 첫 장면" | "해 볼 것 신호" | "신호 묶음" | "위로 칸" | "7장 칸" | "8장 칸" | "9장 칸" | "3장 칸" | "2장 칸" | "풀이 칸 쓰는 법";
+  | "영역 카드 첫 장면" | "해 볼 것 신호" | "신호 묶음" | "위로 칸" | "7장 칸" | "8장 칸" | "9장 칸" | "3장 칸" | "2장 칸" | "풀이 칸 쓰는 법" | "결합 칸";
 export type BriefProblem = { readonly kind: BriefProblemKind; readonly path: string; readonly detail: string };
 /**
  * 모두 0이어야 한다(SELECT §7 · SELECT-02 §2 · §4 · §5).
@@ -844,11 +906,25 @@ export function briefProblems(br: AnnualBrief): BriefProblem[] {
     }
   }
   if (br.calc.myeongri.decade.state === "uncertain" && !slot(STEP_PATHS.decade)?.need.includes(MR_UNCERTAIN)) out.push({ kind: "2장 칸", path: STEP_PATHS.decade, detail: `대운 미정인데 「${MR_UNCERTAIN}」 없음` });
-  for (const s of br.slots) if (!stepPaths.includes(s.path)) for (const u of s.units) if (u.row === "MR") out.push({ kind: "2장 칸", path: s.path, detail: `${u.id} — 명리 사전 재료가 2장 밖에` });
+  for (const s of br.slots) if (!stepPaths.includes(s.path) && !isCrossPath(s.path)) for (const u of s.units) if (u.row === "MR") out.push({ kind: "2장 칸", path: s.path, detail: `${u.id} — 명리 사전 재료가 2장 · 결합 칸 밖에` });
   for (const old of ["flow.signal", "flow.situation"]) for (const s of br.slots) if (s.path.startsWith(old)) out.push({ kind: "2장 칸", path: s.path, detail: "INT-3에서 뺀 칸(신호 · 상황 문단 → 단계 칸)" });
   // 풀이 칸 쓰는 법(INT-2 결정 ⑩): 쓰는 법은 마무리 칸(해 볼 것 · flow.tip · traits.tip · 달 카드)만 — 성향 칸 · 단계 칸 · 3장 칸에 쓰는 법 0.
   for (const s of br.slots) if (/^(traits\.items\.|flow\.steps\.|ziwei\.)/.test(s.path)) for (const u of s.units) if (u.kind === "쓰는 법") out.push({ kind: "풀이 칸 쓰는 법", path: s.path, detail: u.id });
-  for (const s of br.slots) if (!zwPaths.includes(s.path)) for (const u of s.units) if (u.row === "ZW") out.push({ kind: "3장 칸", path: s.path, detail: `${u.id} — 자미 재료가 3장 밖에(1장 · 5장 결합은 INT-4)` });
+  for (const s of br.slots) if (!zwPaths.includes(s.path) && !isCrossPath(s.path)) for (const u of s.units) if (u.row === "ZW") out.push({ kind: "3장 칸", path: s.path, detail: `${u.id} — 자미 재료가 3장 · 결합 칸 밖에` });
+  // 결합 칸(INT-4): 칸 = 판정(1장 한 줄은 겹침 영역이 있을 때만 · 5장은 결합 쌍마다) · 1장 한 줄은 계산 값만 · 5장은 명리 모습 0~1 + 자미 모습 0~1(다른 재료 · 쓰는 법 · 시키는 문장 0) ·
+  //  근거 하나뿐인 쌍 0 · 출생 시간 없음 = 결합 칸 0.
+  const cc = br.calc.cross, crossWant = new Set([...(cc.glance ? [CROSS_GLANCE_PATH] : []), ...cc.pairs.map(p => crossAreaPath(p.area))]);
+  const have = br.slots.filter(s => isCrossPath(s.path));
+  for (const s of have) if (!crossWant.has(s.path)) out.push({ kind: "결합 칸", path: s.path, detail: cc.hasChart ? "판정에 없는 결합 칸" : "출생 시간 없음 책에 결합 칸" });
+  for (const w of crossWant) if (!have.some(s => s.path === w)) out.push({ kind: "결합 칸", path: w, detail: "판정에 있는데 칸 없음" });
+  if (cc.glance && !cc.pairs.some(p => p.area === cc.glance && p.relation === "겹침")) out.push({ kind: "결합 칸", path: CROSS_GLANCE_PATH, detail: `1장 한 줄 영역 ${cc.glance}가 겹침 쌍이 아님` });
+  for (const p of cc.pairs) if (!p.myeongri.level || !p.ziwei.length) out.push({ kind: "결합 칸", path: crossAreaPath(p.area), detail: "근거 하나뿐인 결합 쌍" });
+  for (const s of have) {
+    if (s.path === CROSS_GLANCE_PATH && (s.units.length || !s.need.startsWith(NEED.calc))) out.push({ kind: "결합 칸", path: s.path, detail: "1장 한 줄은 계산 값만" });
+    const mr = s.units.filter(u => u.row === "MR"), zw = s.units.filter(u => u.row === "ZW"), rest = s.units.filter(u => u.row !== "MR" && u.row !== "ZW");
+    if (mr.length > 1 || zw.length > 1 || rest.length) out.push({ kind: "결합 칸", path: s.path, detail: `재료 명리 ${mr.length} · 자미 ${zw.length} · 그 밖 ${rest.length}(명리 · 자미 모습 하나씩까지)` });
+    for (const u of s.units) if (u.kind === "쓰는 법" || isDirective(u.text) || closing.has(u.id) || mrClosing.has(u.id)) out.push({ kind: "결합 칸", path: s.path, detail: `${u.id} — 쓰는 법 · 마무리 재료(시키는 문장)를 풀이 칸에` });
+  }
   // 위로 칸(SELECT-02 §4).
   const c = slot("glance.comfort"), r = br.calc.restSignal;
   if (!c) out.push({ kind: "위로 칸", path: "glance.comfort", detail: "칸 없음" });

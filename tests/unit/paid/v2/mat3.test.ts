@@ -126,7 +126,7 @@ for (const p of ["P1", "P2"] as const) {
       expect(x!.charsV21).toBeLessThanOrEqual(MAT31_MAX_CHARS);
       expect(x!.zwChars).toBeGreaterThan(0);
       expect(x!.chainChars).toBeGreaterThan(0); // INT-3: 2장 해석 사슬도 상한 밖에 따로(INT-2 3장과 같은 까닭 — 상한 6,000은 그대로)
-      expect(x!.charsV21 + x!.zwChars + x!.chainChars).toBe(x!.chars);
+      expect(x!.charsV21 + x!.zwChars + x!.chainChars + x!.crossChars).toBe(x!.chars); // INT-4: 결합 칸도 상한 밖에 따로(상한 6,000은 그대로)
       expect(x!.texts.filter(t => !isPrincipleSlot(t.path) && /니다[.\s]?$/.test(t.text.trim()))).toEqual([]);
       for (const t of x!.texts.filter(t => isPrincipleSlot(t.path))) expect(t.text.trim(), t.path).toMatch(/니다\.?$/); // 원리 한 줄 칸만 니다체
     });
