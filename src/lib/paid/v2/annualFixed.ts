@@ -51,10 +51,10 @@ export type MadeRow = { readonly key: string; readonly label: string; readonly t
 export function ziweiMadeText(z: AnnualView["ziwei"]): string {
   const table = z.rows.map(r => `${MUTAGEN_NAMES[r.mutagen].ko} ${STAR_NAMES[r.star].ko}`).join(" · ");
   const yr = `${z.year}년(${z.stem}年)`;
-  const same = z.basis.variantYear ? `${yr}의 네 표시는 기준마다 달라, 널리 쓰는 사화표를 따랐습니다.` : `${yr}의 네 표시는 어느 기준으로 봐도 같습니다.`;
+  const same = z.basis.variantYear ? "기준마다 달라, 널리 쓰는 사화표를 따랐습니다." : "어느 기준으로 봐도 같습니다.";
   return z.hasChart
-    ? `명반은 태어난 날과 시각으로 세우고, 별 자리는 널리 쓰는 배치법을 따릅니다. ${same} ${yr} 네 표시는 ${table}입니다.`
-    : `${yr} 네 표시는 ${table}이며, 그해 천간으로 정합니다. ${same} 출생 시간이 없어 네 별이 앉은 자리는 계산하지 않았습니다.`;
+    ? `명반은 태어난 날과 시각으로 세우고, 별 자리는 널리 쓰는 배치법을 따릅니다. ${yr}의 네 표시는 ${same} 그 네 표시는 ${table}입니다.`
+    : `${yr} 네 표시는 ${table}이며, 그해 천간으로 정합니다. 네 표시는 ${same} 출생 시간이 없어 네 별이 앉은 자리는 계산하지 않았습니다.`;
 }
 /** 13장 명리 기준 줄(INT-3 · INTERP-01 §4 채움 판정 — 니다체): 지금 10년은 대운표에서, 올해 기운이 내 판에 하는 일은 조후 · 오행 판정으로만(억부 안 씀). */
 export const MYEONGRI_MADE = "지금 10년(대운)은 태어난 달에서 출발한 대운표에서 그해의 칸을 읽습니다. 올해 기운이 내 판에 하는 일은 조후(태어난 계절에 필요한 기운)와 오행 판정(기운의 많고 적음)으로만 봅니다. 억부(일간의 세고 약함)는 학파마다 판단이 갈려 쓰지 않습니다.";

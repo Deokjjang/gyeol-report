@@ -22,6 +22,7 @@ import { checkInterpAnnual, toneOf, type InterpInput } from "../../../../src/lib
 import { crossBook, principleExempt } from "../../../../src/lib/paid/v2/bookRules";
 import { checkClaims, ZIWEI_CLASS_BAN } from "../../../../src/lib/paid/v2/claimsCheck";
 import { annualMade, MYEONGRI_MADE } from "../../../../src/lib/paid/v2/annualFixed";
+import { mutagenRepeats } from "../../../../src/lib/paid/v2/annualCheck";
 import { READING_GUIDES } from "../../../../src/lib/paid/v2/guide";
 import { ANNUAL_STEPS, checkAnnualLengths, type AnnualSlots, type AStep } from "../../../../src/lib/paid/v2/annualSlots";
 import { ANNUAL_PALACE_EASY } from "../../../../src/lib/paid/v2/ziwei";
@@ -189,6 +190,21 @@ describe("두 책 같은 문장 — 사전 원리 한 줄은 같은 절에 「�
     const ex = { a: principleExempt(slotsOf(a), "유나"), b: principleExempt(slotsOf(b), "민재") };
     expect(ex.b.has("flow.steps.touch.why.text")).toBe(false);
     expect(crossBook(texts(a), texts(b), ex).same.map(s => s.path)).toEqual(["flow.steps.touch.why.text"]);
+  });
+});
+
+describe("3장 사화 뜻은 장 머리에서 한 번(annualCheck mutagenRepeats — G1)", () => {
+  const have = existsSync(MAT31_BOOKS.P1.slots);
+  const withStar = (s: AnnualSlots, m: "rok" | "gi", x: Partial<AStep>) => ({ ...s, ziwei: { ...s.ziwei, stars: { ...s.ziwei.stars, [m]: { ...s.ziwei.stars[m], ...x } } } }) as AnnualSlots;
+  it.skipIf(!have)("시안 칸 0 · 별 절 원리 한 줄이 사화 사전 문장(출처 id)에 기대면 오류 · 사화 사전 왜와 비슷한 문장도 오류 · 장 머리는 보지 않는다", () => {
+    const s = JSON.parse(readFileSync(MAT31_BOOKS.P1.slots, "utf8")) as AnnualSlots;
+    expect(mutagenRepeats(s)).toEqual([]);
+    const bySrc = withStar(s, "rok", { why: { text: "태음은 달의 별입니다.", src: ["int2:zw:star:taeeum#why", "int2:zw:mutagen:rok#why"] } });
+    expect(mutagenRepeats(bySrc).map(p => p.path)).toEqual(["ziwei.stars.rok.why.text"]);
+    const byText = withStar(s, "gi", { body: `${s.ziwei.stars.gi.body} 화기는 붙은 별의 일에 마음이 묶여 쉽게 놓지 못하게 하는 표시입니다.` });
+    expect(mutagenRepeats(byText).map(p => p.path)).toEqual(["ziwei.stars.gi.body"]);
+    const head = { ...s, ziwei: { ...s.ziwei, lead: { source: "draft" as const, text: "화기는 붙은 별의 일에 마음이 묶여 쉽게 놓지 못하게 하는 표시입니다." } } } as AnnualSlots;
+    expect(mutagenRepeats(head)).toEqual([]);
   });
 });
 

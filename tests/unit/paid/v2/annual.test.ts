@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { AnnualV2 } from "../../../../src/components/paid/v2/AnnualV2";
 import { buildAnnualView, GROUP_FACETS, traitsOf, type AnnualBookLike } from "../../../../src/lib/paid/v2/annualView";
 import { TAROT, TAROT_DRAW_VERSION, isTarotDraw, shownTarot, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
-import { annualDraftList, annualTexts, checkAnnualSlots, checkMonthRepeat, checkProphecy, checkRhythm, maskMonth, type AnnualSlots, type BlockKind } from "../../../../src/lib/paid/v2/annualSlots";
+import { ANNUAL_STEPS, annualDraftList, annualTexts, checkAnnualSlots, checkMonthRepeat, checkProphecy, checkRhythm, maskMonth, type AnnualSlots, type BlockKind } from "../../../../src/lib/paid/v2/annualSlots";
 import { DRAFT_WORDS } from "../../../../src/lib/paid/v2/slots";
 import { READING_GUIDE } from "../../../../src/lib/paid/v2/guide";
 import { USE_LINES } from "../../../../src/lib/paid/v2/annualFixed";
@@ -208,6 +208,15 @@ describe.skipIf(![BOOK, SLOTS, INPUT, ZIWEI, MYEONGRI].every(f => existsSync(f))
     const tied = v!.areas.filter(a => a.bests.length > 1).length + (v!.best.length > 1 || v!.rest.length > 1 ? 1 : 0);
     expect(tied).toBeGreaterThan(0);
     expect(count(/점수가 같아 모두 적었습니다/g)).toBe(tied); // INT-1: 코드 값 선언은 니다체(annualFixed CODE_LINES)
+  });
+  it("2장(INT-3): 표 → 단계 다섯(소제목 + 글 — 타고난 판 · 지금 10년 · 올해 기운 · 닿는 자리 · 채움) → 다리 한 줄 → 근거 접기 안 대운표(지금 표시 하나)", () => {
+    const ch = chapterHtml(2);
+    expect([...ch.matchAll(/data-step="(\w+)"/g)].map(m => m[1])).toEqual([...ANNUAL_STEPS]);
+    const fold = /<details[\s\S]*?<\/details>/.exec(ch)?.[0] ?? "";
+    expect(fold).toContain('data-dayun-table=""');
+    expect(ch.indexOf("data-dayun-table")).toBeGreaterThan(ch.lastIndexOf("data-step="));
+    expect(fold.match(/ · 지금</g)?.length).toBe(1);
+    expect(ch.replace(/<[^>]+>/g, "")).toContain(slots!.flow.bridge.text.replace(/\*\*/g, ""));
   });
   it("달 표 대조 0건 · 6장 성향 = 상상 · 분위기 · 얻기", () => {
     expect(v!.factsProblems).toEqual([]);
