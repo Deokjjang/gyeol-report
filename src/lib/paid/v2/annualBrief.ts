@@ -248,7 +248,9 @@ export type BriefCrossPair = {
   readonly ziwei: readonly { readonly mutagenKo: string; readonly mutagenEasy: string; readonly starKo: string; readonly palaceKo: string }[];
   /** 그 영역 궁에 있으나 관계를 만들지 않은 사화(글에 쓰지 않음 — 3장 몫). */
   readonly others: readonly string[];
+  /** 겹침과 화기가 한 영역에 함께(INT-4.1): 1장 한 줄에서 뺌 · 5장은 겹침 그대로 화기도 함께 말함(gi — 「화기 거문(관록궁)」). */
   readonly mixed: boolean;
+  readonly gi: readonly { readonly mutagenKo: string; readonly mutagenEasy: string; readonly starKo: string; readonly palaceKo: string }[];
   /** 결합 칸 사전 모습을 어디서 찾았나(검사 · 조합 감사용 — 글에 쓰지 않음): 명리 = 그 영역에 닿은 신호의 사전 항목(관계는 자리 칸도) · 자미 = 첫 사화의 별 × 궁 칸 → 궁 → 별 → 사화. */
   readonly looks: { readonly mr: CrossLookFrom; readonly zw: CrossLookFrom };
 };
@@ -408,7 +410,7 @@ const zwUnit = (l: PrincipleLine, kind: V2Kind, signal: string, ties = 1): Brief
  * 3장 칸 둘 묶음(장 머리 한 줄 · 사화 넷) — 자미 사전에서만 고른다. 같은 문장(재료 id)은 책에서 한 번.
  * INT-3(INTERP-01 §20 G1 · G2): 정의 되풀이를 없앤다 — 사화 뜻은 장 머리에 한 번(표 「쉬운 뜻」과 같은 자리), 사화마다 절은 원리 한 줄(사화 × 별 — 별 뜻이 재료) → 당신에게는(궁 — 쉬운 뜻은 계산 값) → 모습 → 그늘.
  *  장 머리: 그해 사화 규칙(뜻 · 모습) · 사화 넷의 뜻(신호 묶음 = 사화 하나) + 시간 있음이면 유년 명궁 틀(지금 맥락). 궁 뜻은 사전 정의가 아니라 계산 값(쉬운 뜻 · 예 — 자녀 단정 금지).
- *  사화마다: ① 별 뜻(원리 한 줄 재료) ② 시간 있음 — 그 사람 틀(지금 맥락) · 별 × 궁 칸 모습 ③ 별 모습 1 · 사화 모습 1 ④ 사화 그늘 1. 궁 규칙 · 궁 뜻(정의)은 고르지 않는다(궁 쉬운 뜻은 표 · 계산 값).
+ *  사화마다: ① 별 뜻(원리 한 줄 재료) ② 시간 있음 — 그 사람 틀(지금 맥락) · 별 × 궁 칸 모습 1(INT-4.1 — 남은 칸 모습은 결합 칸 몫) ③ 별 모습 1 · 사화 모습 1 ④ 사화 그늘 1. 궁 규칙 · 궁 뜻(정의)은 고르지 않는다(궁 쉬운 뜻은 표 · 계산 값).
  *  「남두 · 북두」 분류 낱말은 쓰지 않는다(별 뜻 원문에 있으면 칸 need에 적는다 — 낱말 검사가 막는다). 마무리 재료(시키는 문장)는 고르지 않는다(풀이 구간).
  */
 export const ZIWEI_CLASS_WORD = /남두|북두/;
@@ -442,7 +444,8 @@ function pickZiwei(b: Book, z: AnnualZiwei, d: ZiweiDict, put: (path: string, se
       const sigC = `${r.starKo} × ${r.palaceKo}(${r.palaceEasy} — ${r.palaceHint})`;
       us.push(zwUnit(frameLine(se, { 별: r.starKo, 궁: r.palaceKo! }), "지금 맥락", sigC));
       const c = d.cell(r.star, r.palace);
-      if (c) us.push(...c.looks.filter(ok).map(l => zwUnit(l, "강점", sigC)));
+      // INT-4.1: 칸 모습은 3장에서 1줄만 — 남은 줄은 5장 결합 칸의 자미 모습 재료(칸 → 궁 → 별 → 사화 차례).
+      if (c) us.push(...pick(c.looks, 1).map(l => zwUnit(l, "강점", sigC)));
     }
     if (se) us.push(...pick(se.looks, 1).map(l => zwUnit(l, "강점", sigS)));
     us.push(...pick(me.looks, 1).map(l => zwUnit(l, "강점", sigS)), ...pick(me.shade, 1).map(l => zwUnit(l, "조심", sigS)));
@@ -462,20 +465,23 @@ function pickZiwei(b: Book, z: AnnualZiwei, d: ZiweiDict, put: (path: string, se
 // ---------- 결합(INT-4 · INTERP-01 §7 · §18 · §23) ----------
 /** 결합 칸 꼴(작가에게 — 칸마다 need 끝에 붙는다): 관계와 그 영역에서 보이는 모습만 · 근거 둘의 낱말 · 사화 뜻 · 궁 설명 금지(3장 몫). */
 export const CROSS_RULE = "관계(겹침 · 엇갈림)와 그 영역에서 보이는 모습만 · 근거 둘의 낱말(명리 세기 · 운 이름 / 자미 사화 · 별)을 모두 담고 · 사화 뜻 · 궁 설명은 쓰지 않음(3장 몫) · 관계를 만들지 않은 사화는 쓰지 않음";
+/** mixed 결합 칸 꼴(INT-4.1 · INTERP-01 §24 결정 3): 겹침 그대로 · 같은 영역의 화기도 함께(「마음이 오래 머묾」 — 나쁨이 아님). */
+export const CROSS_MIXED_RULE = "같은 영역의 화기도 함께 말함(사화 · 별 이름 · 「마음이 오래 머묾」 — 나쁨 · 경고가 아님 · 겹침 결론은 그대로)";
 type CrossPairBase = Omit<BriefCrossPair, "looks">;
 const pairOf = (c: CrossArea): CrossPairBase => ({
   area: c.area, name: c.name, relation: c.relation, phrase: c.phrase,
   myeongri: { level: c.myeongri.levelKo, lucks: c.myeongri.lucks.map(l => l.name), bestLabel: c.myeongri.bestLabel, bestMonths: c.myeongri.bestMonths },
   ziwei: c.stars.map(x => ({ mutagenKo: x.mutagenKo, mutagenEasy: x.mutagenEasy, starKo: x.starKo, palaceKo: x.palaceKo })),
   others: c.others.map(x => `${x.mutagenKo} ${x.starKo}(${x.palaceKo})`), mixed: c.mixed,
+  gi: c.gi.map(x => ({ mutagenKo: x.mutagenKo, mutagenEasy: x.mutagenEasy, starKo: x.starKo, palaceKo: x.palaceKo })),
 });
-const pairText = (p: CrossPairBase) => `${p.name} · ${p.relation}(「${p.phrase}」) — 명리 ${p.myeongri.level}${p.myeongri.lucks.length ? `(${p.myeongri.lucks.join(" · ")})` : ""}${p.myeongri.bestMonths.length ? ` · ${p.myeongri.bestLabel} ${p.myeongri.bestMonths.join(" · ")}` : ""} × 자미 ${p.ziwei.map(z => `${z.mutagenKo}(${z.mutagenEasy}) ${z.starKo} · ${z.palaceKo}`).join(" / ")}${p.others.length ? ` · 쓰지 않을 사화: ${p.others.join(" · ")}` : ""}`;
+const pairText = (p: CrossPairBase) => `${p.name} · ${p.relation}(「${p.phrase}」) — 명리 ${p.myeongri.level}${p.myeongri.lucks.length ? `(${p.myeongri.lucks.join(" · ")})` : ""}${p.myeongri.bestMonths.length ? ` · ${p.myeongri.bestLabel} ${p.myeongri.bestMonths.join(" · ")}` : ""} × 자미 ${p.ziwei.map(z => `${z.mutagenKo}(${z.mutagenEasy}) ${z.starKo} · ${z.palaceKo}`).join(" / ")}${p.gi.length ? ` · 함께 말할 화기: ${p.gi.map(z => `${z.mutagenKo}(${z.mutagenEasy}) ${z.starKo} · ${z.palaceKo}`).join(" / ")}` : ""}${p.others.length ? ` · 쓰지 않을 사화: ${p.others.join(" · ")}` : ""}`;
 /** 명리 신호 → 명리 사전 항목(십성 · 관계 · 신살 · 12운성 — 2장 단계 칸과 같은 열쇠). 식상생재는 항목이 없다. */
 const mrEntryOfSignal = (d: MyeongriDict, sg: Signal): PrincipleEntry | null =>
   sg.kind === "stem" || sg.kind === "branch" ? d.get("tenGod", sg.ref.key) : sg.kind === "hap" || sg.kind === "chung" || sg.kind === "hyeong" ? d.get("relation", sg.ref.key)
     : sg.kind === "shinsal" ? d.get("shinsal", sg.ref.key) : sg.kind === "stage" ? d.get("stage", sg.ref.key) : null;
 /**
- * 결합 칸(INT-4): 1장 glance.cross = 계산 값만(결합 쌍 — 겹침 영역이 있을 때만) · 5장 areas.<영역>.cross = 결합 쌍 + 그 영역 사전 모습 양쪽에서 하나씩.
+ * 결합 칸(INT-4): 1장 glance.cross = 계산 값만(결합 쌍 — 겹침 영역이 있을 때만 · 화기가 함께인 겹침(mixed)은 뺌 — INT-4.1) · 5장 areas.<영역>.cross = 결합 쌍 + 그 영역 사전 모습 양쪽에서 하나씩.
  *  명리 모습 = 그 영역에 가장 세게 닿은 올해 신호의 명리 사전 항목에서 아직 안 쓴 모습 1(조용한 영역은 닿은 신호가 없어 없음 — 계산 값만).
  *  자미 모습 = 결합을 만든 첫 사화의 별 × 궁 칸 → 그 궁 → 그 별 → 그 사화 차례로 아직 안 쓴 모습 1(3장이 먼저 고른 문장은 쓰지 않음).
  *  근거가 하나뿐이면(명리 세기 또는 자미 사화가 없음) 칸을 만들지 않는다. 결합이 없는 영역 · 책은 칸이 없다(빈 칸이 정상).
@@ -517,7 +523,7 @@ function pickCross(b: Book, c: AnnualCross, touchOf: (a: AreaId) => readonly Sig
       : f.why === "조용" ? ` · ${k} 모습 없음(조용 — 그 영역에 닿은 올해 신호 없음: 세기 계산 값만)`
       : f.why === "빈칸" ? ` · ${k} 모습 없음(찾은 사전 ${n}곳에 모습이 없음 — 사전 빈칸: 계산 값만)`
       : ` · ${k} 모습 없음(찾은 사전 ${n}곳의 모습을 앞 칸에서 다 씀 — 계산 값만)`;
-    const need = `결합 쌍 ${pairText(p)}${none("명리", mr.from, mr.from.tried.length)}${none("자미", zw.from, zw.from.tried.length)} — 1~2문장 · ${CROSS_RULE}`;
+    const need = `결합 쌍 ${pairText(p)}${none("명리", mr.from, mr.from.tried.length)}${none("자미", zw.from, zw.from.tried.length)} — 1~2문장 · ${CROSS_RULE}${p.mixed ? ` · ${CROSS_MIXED_RULE}` : ""}`;
     put(crossAreaPath(p.area), crossAreaPath(p.area), us.length ? need : `${NEED.calc}(${need} · 사전 모습이 남지 않음)`, us);
     out.push({ ...p, looks: { mr: mr.from, zw: zw.from } });
   }

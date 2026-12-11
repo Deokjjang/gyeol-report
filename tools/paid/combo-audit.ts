@@ -5,7 +5,7 @@
  * 잰다: 결합 있는 책 비율(시간 있음) · 영역별 겹침 · 엇갈림 분포(한 영역 쏠림 40% 넘으면 표시) · 1장 한 줄이 있는 책 비율 · 충돌(같은 영역에 1장 · 3장 · 5장 · 7장이 반대 결론) 0 ·
  *  한 영역에 겹침 · 엇갈림 감이 함께인 영역(mixed) · 결합 칸 사전 모습(고름 · 빈칸 · 다 쓰임 — 남은 빈칸 · 모자란 칸을 많이 쓰이는 순으로) · 같은 길 고리(INT-3.1 후속).
  * INT-5: 운 × 성향 · MBTI 갈래는 이 도구에 lens를 더해 이어 쓴다(지금은 명리 × 자미만 — LENSES).
- * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/combo-audit.ts <출력 md> [--n 1000] [--seed 20261211] [--json <출력 json>]
+ * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/combo-audit.ts <출력 md> [--n 1000] [--seed 20261211] [--json <출력 json>] [--places <사전 칸 빈도 json>]
  *       NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/combo-audit.ts books <출력 md>   (시안 세 권 결합 판정 표)
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -101,9 +101,16 @@ export function conflictsOf(r: ComboRow): string[] {
       const z = b.calc.ziwei.rows.find(x => x.mutagen === s.mutagen);
       if (!z || z.areaName !== a.name || PALACE_AREA[s.palace] !== a.area) out.push(`3장 ${s.mutagenKo} ${z?.areaName ?? "영역 없음"} ↔ 5장 ${a.name}`);
     }
-    // 화기 영역을 「함께 가리키는 곳」으로 쓰지 않는다(엇갈림 감은 others — 문장에 안 씀).
+    // 화기를 겹침 근거로 쓰지 않는다(겹침 + 화기 = mixed — 화기는 gi, 5장이 함께 말함).
     if (a.kind === "overlap" && a.stars.some(s => s.mutagen === "gi")) out.push(`${a.name} 겹침 근거에 화기`);
+    // INT-4.1: 겹침 + 화기(mixed) ↔ 그 영역 궁의 화기 · 5장 브리프 칸이 화기를 함께 말하라고 함.
+    const giHere = r.ziwei.mutagens.some(m => m.mutagen === "gi" && m.palace && PALACE_AREA[m.palace] === a.area);
+    if (a.kind === "overlap" && a.mixed !== giHere) out.push(`${a.name} mixed ${a.mixed} ↔ 영역 궁 화기 ${giHere}`);
+    const pr = cc.pairs.find(p => p.area === a.area);
+    if (a.mixed && pr && pr.gi.length !== a.gi.length) out.push(`브리프 ${a.name} 함께 말할 화기 ${pr?.gi.length ?? 0} ↔ 판정 ${a.gi.length}`);
   }
+  // INT-4.1: 1장 한 줄은 mixed 영역이 아니다(겹침 + 화기는 1장 고르기에서 뺌).
+  if (c.glance && c.areas.find(a => a.area === c.glance)?.mixed) out.push(`1장 ${areaName(c.glance)} = 겹침 + 화기(mixed)`);
   // 7장 ↔ 1장: 나의 한 줄 영역이 조용(「크게 움직이는 해는 아니에요」)인데 1장이 그 영역을 「함께 가리키는 곳」이라 하면 반대 결론.
   if (c.glance && b.calc.line.area === c.glance && b.calc.line.quiet) out.push(`7장 ${areaName(c.glance)} 조용 ↔ 1장 겹침`);
   // 브리프 결합 칸 검사(칸 = 판정 · 근거 둘 · 1장 계산 값만).
@@ -158,10 +165,11 @@ export function reportCombo(rows: readonly ComboRow[], n: number, seed: number, 
   L.push("", "## 3. 충돌(같은 영역에 1장 · 3장 · 5장 · 7장이 반대 결론) — 0이어야", "");
   const conf = rows.map(r => ({ r, c: conflictsOf(r) })).filter(x => x.c.length);
   L.push(`- 충돌 있는 책: ${conf.length} / ${rows.length}${conf.length ? "" : " ✓"}`);
-  L.push("- 대조한 것: 1장 한 줄 영역의 5장 관계 = 겹침 · 한 영역 한 결론 · 5장 영역 세기(브리프 계산 값) ↔ 관계 · 결합을 만든 사화의 3장 영역 = 5장 영역 · 겹침 근거에 화기 없음 · 7장 나의 한 줄 조용 영역 ≠ 1장 겹침 영역 · 브리프 결합 칸 검사 · 시간 없음 책 결합 0");
+  L.push("- 대조한 것: 1장 한 줄 영역의 5장 관계 = 겹침 · 한 영역 한 결론 · 5장 영역 세기(브리프 계산 값) ↔ 관계 · 결합을 만든 사화의 3장 영역 = 5장 영역 · 겹침 근거에 화기 없음 · 겹침 + 화기(mixed) = 영역 궁 화기 · 1장 한 줄 ≠ mixed(INT-4.1) · 7장 나의 한 줄 조용 영역 ≠ 1장 겹침 영역 · 브리프 결합 칸 검사 · 시간 없음 책 결합 0");
   for (const x of conf.slice(0, 20)) L.push(`  - C${x.r.i + 1}: ${x.c.join(" · ")}`);
   const mixed = pairs.filter(p => p.mixed), mixedGlance = withGlance.filter(r => r.cross.areas.find(a => a.area === r.cross.glance)!.mixed);
-  L.push("", `- 주의(충돌 아님 — 판정 규칙대로 겹침): 한 영역에 겹침 · 엇갈림 감이 함께(뚜렷 + 화록 · 화권 · 화과 + 화기 — mixed) ${mixed.length}개 · 그중 1장 한 줄 영역 ${mixedGlance.length}권(${pct(mixedGlance.length, withGlance.length)} of 1장) — 3장은 같은 영역에 화기(마음이 오래 머묾)를 적는다`);
+  const mixedOnly = rows.filter(r => r.ziwei.hasChart && !r.cross.glance && r.cross.areas.some(a => a.mixed));
+  L.push("", `- 겹침 + 화기(mixed — INT-4.1: 1장 한 줄에서 뺌 · 5장은 겹침 그대로 화기도 함께): ${mixed.length}개(보통 ${mixed.filter(p => p.myeongri.level === 2).length} · 뚜렷 ${mixed.filter(p => p.myeongri.level === 3).length}) · 1장 한 줄 영역이 mixed ${mixedGlance.length}권${mixedGlance.length ? "" : " ✓"} · mixed 때문에 1장 한 줄이 없는 책 ${mixedOnly.filter(r => r.cross.areas.every(a => a.kind !== "overlap" || a.mixed)).length}권`);
   const gwanOthers = pairs.filter(p => p.others.length);
   L.push(`- 결합 영역 궁에 관계를 만들지 않은 사화가 함께(others — 결합 문장에 안 씀 · 3장 몫): ${gwanOthers.length}개 · 사화 ${(["rok", "gwon", "gwa", "gi"] as const).map(m => `${CROSS_KO[m]} ${gwanOthers.filter(p => p.others.some(o => o.mutagen === m)).length}`).join(" · ")}`);
 
@@ -173,13 +181,7 @@ export function reportCombo(rows: readonly ComboRow[], n: number, seed: number, 
   L.push("", `- 양쪽 모습 다 있음 ${both} (${pct(both, slots.length)}) · 한쪽만 ${slots.length - both - none} · 둘 다 없음(계산 값만) ${none} (${pct(none, slots.length)})`);
   // 찾은 곳 빈도: 빈칸(모습 0) · 모자란 칸(모습은 있으나 그때 남은 것 0) — 많이 쓰이는 순.
   for (const k of ["mr", "zw"] as const) {
-    const tally = new Map<string, { asked: number; empty: number; spent: number; looks: number }>();
-    for (const s of slots) for (const t of s.p.looks[k].tried) {
-      const x = tally.get(t.id) ?? { asked: 0, empty: 0, spent: 0, looks: t.looks };
-      x.asked++; if (t.looks === 0) x.empty++; else if (t.left === 0) x.spent++;
-      tally.set(t.id, x);
-    }
-    const all = [...tally].sort((a, b) => b[1].asked - a[1].asked || a[0].localeCompare(b[0]));
+    const all = placeTally(rows, k).map(x => [x.id, x] as const);
     const empties = all.filter(([, x]) => x.looks === 0), spent = all.filter(([, x]) => x.looks > 0 && x.spent > 0).sort((a, b) => b[1].spent - a[1].spent || a[0].localeCompare(b[0]));
     L.push("", `### ${k === "mr" ? "명리" : "자미"} — 남은 빈칸(모습 0) ${empties.length}곳 · 많이 찾는 순 위 20`, "", "| 사전 칸 | 찾은 결합 칸 수 | 꼴 |", "| --- | --- | --- |");
     for (const [id, x] of empties.slice(0, 20)) L.push(`| ${id} | ${x.asked} | ${gapShape(id)} |`);
@@ -191,6 +193,20 @@ export function reportCombo(rows: readonly ComboRow[], n: number, seed: number, 
   for (const [k, rs] of [["시간 있음", timed], ["시간 모름", untimed], ["전체", rows]] as const) L.push(`| ${k} | ${rs.length} | ${rs.filter(r => r.myeongri.plan.echo.length).length} (${pct(rs.filter(r => r.myeongri.plan.echo.length).length, rs.length)}) | ${sum(rs, r => r.myeongri.plan.echo.length)} |`);
   L.push("", `- 관계 꼴: ${KINDS.map(x => `${KIND_KO[x]} = 「${CROSS_PHRASE[x]}」`).join(" · ")}`, "");
   return L.join("\n");
+}
+/**
+ * 결합 칸이 찾은 사전 칸 빈도(시간 있음 · 많이 찾는 순): asked = 찾은 결합 칸 수 · empty = 모습 0 · spent = 모습은 있으나 그때 남은 것 0 · got = 거기서 고름.
+ *  INT-4.1 명리 모습 보충 차례(사전 칸 사용 빈도 높은 순)가 이 표를 쓴다(--places).
+ */
+export function placeTally(rows: readonly ComboRow[], k: "mr" | "zw"): { readonly id: string; readonly asked: number; readonly empty: number; readonly spent: number; readonly got: number; readonly looks: number }[] {
+  const tally = new Map<string, { id: string; asked: number; empty: number; spent: number; got: number; looks: number }>();
+  for (const r of rows) if (r.time) for (const p of r.brief.calc.cross.pairs) for (const t of p.looks[k].tried) {
+    const x = tally.get(t.id) ?? { id: t.id, asked: 0, empty: 0, spent: 0, got: 0, looks: t.looks };
+    x.asked++; if (t.looks === 0) x.empty++; else if (t.left === 0) x.spent++;
+    tally.set(t.id, x);
+  }
+  for (const r of rows) if (r.time) for (const p of r.brief.calc.cross.pairs) { const g = p.looks[k].got, t = g ? p.looks[k].tried.find(x => x.left > 0) : null; if (t) tally.get(t.id)!.got++; }
+  return [...tally.values()].sort((a, b) => b.asked - a.asked || a.id.localeCompare(b.id));
 }
 const CROSS_KO = { rok: "화록", gwon: "화권", gwa: "화과", gi: "화기" } as const;
 /** 빈칸의 꼴: 사전 꼴이라 비어 있는 곳(관계 항목 · 궁 항목)과 채울 수 있는 빈칸(별 × 궁 칸 · 항목 없음)을 나눠 적는다. */
@@ -219,7 +235,7 @@ export function bookTables(): string {
     for (const a of AREAS) {
       const r = F.areas.find(x => x.id === a.id)!, j = c.areas.find(x => x.area === a.id);
       const here = Z.hasChart ? Z.mutagens.filter(m => m.palace && PALACE_AREA[m.palace] === a.id).map(m => `${CROSS_KO[m.mutagen]} ${STAR_NAMES[m.star].ko}(${PALACE_NAMES[m.palace!].ko})`) : [];
-      L.push(`| ${a.name} | ${LEVEL_KO[r.level]}(${r.n}) | ${r.lucks.map(l => l.name).join(" · ") || "—"} | ${Z.hasChart ? here.join(" · ") || "—" : "궁 모름"} | ${j ? `**${j.relation}**${j.others.length ? ` (쓰지 않는 사화: ${j.others.map(o => `${o.mutagenKo} ${o.starKo}`).join(" · ")})` : ""}${j.mixed ? " · mixed" : ""}` : "없음"} | ${j ? `「${j.phrase}」` : "—"} | ${c.glance === a.id ? "✓" : ""} |`);
+      L.push(`| ${a.name} | ${LEVEL_KO[r.level]}(${r.n}) | ${r.lucks.map(l => l.name).join(" · ") || "—"} | ${Z.hasChart ? here.join(" · ") || "—" : "궁 모름"} | ${j ? `**${j.relation}**${j.others.length ? ` (쓰지 않는 사화: ${j.others.map(o => `${o.mutagenKo} ${o.starKo}`).join(" · ")})` : ""}${j.mixed ? ` · mixed(함께 말할 화기: ${j.gi.map(o => `${o.mutagenKo} ${o.starKo}`).join(" · ")})` : ""}` : "없음"} | ${j ? `「${j.phrase}」` : "—"} | ${c.glance === a.id ? "✓" : ""} |`);
     }
     const texts = annualTexts(slots).filter(t => isCrossPath(t.path));
     L.push("", "- 시안 칸 글(source draft — 재료만으로):", ...(texts.length ? texts.map(t => `  - \`${t.path}\`: 「${t.text}」`) : ["  - 없음(결합 없음 — 칸을 그리지 않음)"]), "");
@@ -237,6 +253,8 @@ function main() {
   writeFileSync(out, reportCombo(rows, n, seed, refused));
   const s = summaryOf(rows), j = opt("--json");
   if (j) writeFileSync(j, JSON.stringify({ n, seed, year: YEAR, refused, ...s, rows: rows.map(r => ({ i: r.i, time: r.time, glance: r.cross.glance, areas: r.cross.areas.map(x => ({ area: x.area, kind: x.kind, level: x.myeongri.level, stars: x.stars.map(y => `${y.mutagen}:${y.star}@${y.palace}`), others: x.others.map(y => y.mutagen), mixed: x.mixed })), looks: r.brief.calc.cross.pairs.map(p => ({ area: p.area, mr: p.looks.mr.why, zw: p.looks.zw.why })), conflicts: conflictsOf(r) })) }, null, 1) + "\n");
+  const pl = opt("--places");
+  if (pl) writeFileSync(pl, JSON.stringify({ n, seed, year: YEAR, mr: placeTally(rows, "mr"), zw: placeTally(rows, "zw") }, null, 1) + "\n");
   console.log(`결합 있는 책 ${s.cross}/${s.timed}(시간 있음) · 1장 한 줄 ${s.glance}/${s.timed} · 결합 ${s.pairs}개 · 충돌 ${s.conflicts} · 원국 미정 ${refused} → ${out}`);
 }
 if (process.argv[1]?.endsWith("combo-audit.ts")) main();

@@ -1,6 +1,6 @@
 {
-  "version": "int4-myeongri-principle-3",
-  "note": "INT-3 명리 원리 사전 보충(INTERP-01 §5.2 · 자미 보충 src/data/paid/v2/ziwei/principle.json과 같은 꼴). knowledge-v5/myeongri · timeline/ten-god-period · SAJU_FOUNDATION_KNOWLEDGE · v2 P2 · P3 · P4는 고치지 않고 읽고(myeongriDict.ts), 거기 없는 칸만 여기 둔다. 문장마다 id, 고쳐 쓴 문장은 from(원문 자리 = 재료 id#필드.자리). 처방 문장 0 · 모습은 해요체 · 왜는 니다체. 억부(신강 · 신약)는 쓰지 않는다. 2027 丁未 신년 시안 세 권(유나 · 민재 · 유나 − 시간)에 필요한 칸부터 — 나머지 빈칸은 감사(INT-3/gap-audit.md)에 남긴다. INT-3.1: 「모습」 빈칸은 새로 쓰지 않고 그 항목 원문의 니다체 모습 문장(strengths · forYou.base · life)을 뜻 · 낱말 그대로 해요체로만 옮긴 줄(int31: id · from = 원문 자리)로 채운다 — 원문에 쓸 만한 문장이 없는 칸은 비워 둔다. 채움 판정 판 2.3(④ 보탬 · ⑤ 흘림 · 고리) 규칙 둘(fill-add · fill-flow)을 더한다. INT-3.1: entries에 조후 38 · 일간 8 · 오행 17 · 신살 · 귀인 34의 「모습」(looks)을 knowledge-v5 니다체 원문(strengths · forYou.base · life)에서 손으로 해요체로 옮겨 넣음(뜻 · 낱말 그대로 · from = 원문 자리). 원문이 「당신에게는」으로 시작하면 entries[id].forYou(그 항목의 「당신에게는」 문장)로 둠. 관계 × 자리 8칸은 쓸 만한 원문이 없어 비움. INT-4: 보탬 · 흘림 규칙 모습을 규칙마다 3줄로(새 글 — 원리 안: 보탬 = 적은 기운에 같은 기운 · 흘림 = 많은 기운이 낳는 기운 쪽으로 빠져나감, 보탬 모습은 「그 기운이 맡은 쪽」이 살아나는 꼴). 사전 권유 꼴을 좁혀(때 꼴 「나서야 · 그제야 · 고서야」는 모습) INT-3.1에서 막혔던 조후 장면 9줄(life.0)을 마지막 어절만 해요체로 옮겨 되살림(int4: id · from = 원문 자리).",
+  "version": "int41-myeongri-principle-4",
+  "note": "INT-3 명리 원리 사전 보충(INTERP-01 §5.2 · 자미 보충 src/data/paid/v2/ziwei/principle.json과 같은 꼴). knowledge-v5/myeongri · timeline/ten-god-period · SAJU_FOUNDATION_KNOWLEDGE · v2 P2 · P3 · P4는 고치지 않고 읽고(myeongriDict.ts), 거기 없는 칸만 여기 둔다. 문장마다 id, 고쳐 쓴 문장은 from(원문 자리 = 재료 id#필드.자리). 처방 문장 0 · 모습은 해요체 · 왜는 니다체. 억부(신강 · 신약)는 쓰지 않는다. 2027 丁未 신년 시안 세 권(유나 · 민재 · 유나 − 시간)에 필요한 칸부터 — 나머지 빈칸은 감사(INT-3/gap-audit.md)에 남긴다. INT-3.1: 「모습」 빈칸은 새로 쓰지 않고 그 항목 원문의 니다체 모습 문장(strengths · forYou.base · life)을 뜻 · 낱말 그대로 해요체로만 옮긴 줄(int31: id · from = 원문 자리)로 채운다 — 원문에 쓸 만한 문장이 없는 칸은 비워 둔다. 채움 판정 판 2.3(④ 보탬 · ⑤ 흘림 · 고리) 규칙 둘(fill-add · fill-flow)을 더한다. INT-3.1: entries에 조후 38 · 일간 8 · 오행 17 · 신살 · 귀인 34의 「모습」(looks)을 knowledge-v5 니다체 원문(strengths · forYou.base · life)에서 손으로 해요체로 옮겨 넣음(뜻 · 낱말 그대로 · from = 원문 자리). 원문이 「당신에게는」으로 시작하면 entries[id].forYou(그 항목의 「당신에게는」 문장)로 둠. 관계 × 자리 8칸은 쓸 만한 원문이 없어 비움. INT-4: 보탬 · 흘림 규칙 모습을 규칙마다 3줄로(새 글 — 원리 안: 보탬 = 적은 기운에 같은 기운 · 흘림 = 많은 기운이 낳는 기운 쪽으로 빠져나감, 보탬 모습은 「그 기운이 맡은 쪽」이 살아나는 꼴). 사전 권유 꼴을 좁혀(때 꼴 「나서야 · 그제야 · 고서야」는 모습) INT-3.1에서 막혔던 조후 장면 9줄(life.0)을 마지막 어절만 해요체로 옮겨 되살림(int4: id · from = 원문 자리). INT-4.1: 결합 칸(5장)이 찾는 사전 항목 20곳(조합 감사 사용 빈도 순 — 관계 6 · 십성 10 · 신살 · 귀인 3 · 12운성 1)에 원문 니다체 모습 줄(strengths · forYou.base · life)을 끝 어절만 해요체로 옮겨 항목마다 모습 4줄까지 채움(int41: id · from = 원문 자리 · 뜻 · 낱말 그대로). 직업 · 관계 · 자녀 · 건강 · 성별 전제 · 「당신에게는」 · 정의 · 내부 용어 · 원국 조건 · 시키는 꼴 · 앞 문장에 기대는 줄은 고르지 않음. 관계 × 자리 칸 24곳은 원문(positionNuance)이 원국 꼴 · 배우자 · 자녀 · 부모 · 직장 전제뿐이라 비움(목록은 보고서).",
   "frames": {
     "tenGod": {
       "id": "int3:mr:frame:tenGod",
@@ -222,21 +222,87 @@
         "id": "int3:mr:relation:CHUNG#why",
         "text": "충은 정반대 자리의 두 지지가 정면으로 부딪쳐, 그 자리를 흔들고 움직이게 하는 관계입니다.",
         "from": "relation:CHUNG#meaning.0-1"
-      }
+      },
+      "looks": [
+        {
+          "id": "int41:mr:relation:CHUNG#looks.0",
+          "text": "부딪침이 곧 성장이에요.",
+          "from": "relation:CHUNG#strengths.2.0"
+        },
+        {
+          "id": "int41:mr:relation:CHUNG#looks.1",
+          "text": "충을 겪은 사람은 안 겪은 사람보다 회복이 빨라요.",
+          "from": "relation:CHUNG#strengths.2.1"
+        },
+        {
+          "id": "int41:mr:relation:CHUNG#looks.2",
+          "text": "고여 있는 상태를 깨고 움직이게 하는 힘이 있어 막힌 관계나 일에 흐름을 만들어요.",
+          "from": "relation:CHUNG#forYou.base.0"
+        },
+        {
+          "id": "int41:mr:relation:CHUNG#looks.3",
+          "text": "마음에 안 들면 가구 배치와 휴대폰 첫 화면을 자주 바꿔요.",
+          "from": "relation:CHUNG#life.0"
+        }
+      ]
     },
     "relation:HYEONG": {
       "why": {
         "id": "int3:mr:relation:HYEONG#why",
         "text": "형은 지지끼리 서로를 깎고 다듬는 마찰로, 그 자리의 일을 바로잡게 하는 관계입니다.",
         "from": "relation:HYEONG#meaning.0"
-      }
+      },
+      "looks": [
+        {
+          "id": "int41:mr:relation:HYEONG#looks.0",
+          "text": "마찰을 겪고 나면 단단해져요.",
+          "from": "relation:HYEONG#strengths.2.0"
+        },
+        {
+          "id": "int41:mr:relation:HYEONG#looks.1",
+          "text": "한 번 아파 본 일은 같은 실수를 되풀이하지 않는 기준으로 남아요.",
+          "from": "relation:HYEONG#strengths.2.1"
+        },
+        {
+          "id": "int41:mr:relation:HYEONG#looks.2",
+          "text": "고장 난 것을 그냥 두지 못하는 손이 있어 꼬인 일을 바로잡는 자리에서 실력이 드러나요.",
+          "from": "relation:HYEONG#forYou.base.0"
+        },
+        {
+          "id": "int41:mr:relation:HYEONG#looks.3",
+          "text": "집 정리를 시작하면 서랍 하나를 정리하다 수납 전체를 다시 짜고 있어요.",
+          "from": "relation:HYEONG#life.0"
+        }
+      ]
     },
     "relation:SAMHAP": {
       "why": {
         "id": "int3:mr:relation:SAMHAP#why",
         "text": "삼합은 세 지지가 한 오행으로 뭉치는 관계로, 두 글자만 만나도 반쪽 삼합으로 그 기운이 모이기 시작합니다.",
         "from": "relation:SAMHAP#meaning.0"
-      }
+      },
+      "looks": [
+        {
+          "id": "int41:mr:relation:SAMHAP#looks.0",
+          "text": "한 분야에 몰아 쓰는 힘이 커요.",
+          "from": "relation:SAMHAP#strengths.2.0"
+        },
+        {
+          "id": "int41:mr:relation:SAMHAP#looks.1",
+          "text": "남들이 세 군데 나눠 쓰는 시간을 한곳에 넣어 빨리 깊어져요.",
+          "from": "relation:SAMHAP#strengths.2.1"
+        },
+        {
+          "id": "int41:mr:relation:SAMHAP#looks.2",
+          "text": "흩어진 사람과 자원을 한 방향으로 모으는 힘이 있어 판이 커질수록 결과도 커져요.",
+          "from": "relation:SAMHAP#forYou.base.0"
+        },
+        {
+          "id": "int41:mr:relation:SAMHAP#looks.3",
+          "text": "같은 취향의 사람들과 단톡방을 만들면 일정과 역할이 빠르게 정리돼요.",
+          "from": "relation:SAMHAP#life.0"
+        }
+      ]
     },
     "relation:YUKHAP": {
       "why": {
@@ -249,6 +315,21 @@
           "id": "int3:mr:relation:YUKHAP#looks.0",
           "text": "서로 모자란 쪽을 채우며 맞물려, 둘이 하는 일이 부드럽게 굴러가요.",
           "from": "relation:YUKHAP#strengths.2.1"
+        },
+        {
+          "id": "int41:mr:relation:YUKHAP#looks.1",
+          "text": "주고받는 균형을 몸으로 알아요.",
+          "from": "relation:YUKHAP#strengths.1.0"
+        },
+        {
+          "id": "int41:mr:relation:YUKHAP#looks.2",
+          "text": "받은 만큼 돌려주는 균형 덕에 오래 가는 관계가 남아요.",
+          "from": "relation:YUKHAP#forYou.base.1"
+        },
+        {
+          "id": "int41:mr:relation:YUKHAP#looks.3",
+          "text": "단골 카페와 늘 같은 메뉴, 오래 만난 친구들과의 정기 약속이 생활의 중심이에요.",
+          "from": "relation:YUKHAP#life.0"
         }
       ]
     },
@@ -257,28 +338,101 @@
         "id": "int3:mr:relation:BANGHAP#why",
         "text": "방합은 한 계절에 속한 세 지지가 모여 그 계절의 기운이 한쪽으로 크게 뭉치는 관계입니다.",
         "from": "relation:BANGHAP#meaning.0"
-      }
+      },
+      "looks": [
+        {
+          "id": "int41:mr:relation:BANGHAP#looks.0",
+          "text": "한 분야에 깊이 뿌리내리는 힘이 돼요.",
+          "from": "relation:BANGHAP#strengths.1.1"
+        },
+        {
+          "id": "int41:mr:relation:BANGHAP#looks.1",
+          "text": "한번 정한 색을 바꾸지 않아요.",
+          "from": "relation:BANGHAP#strengths.2.0"
+        },
+        {
+          "id": "int41:mr:relation:BANGHAP#looks.2",
+          "text": "늘 가던 동네 식당의 같은 메뉴, 같은 모임에서 가장 편안함을 느껴요.",
+          "from": "relation:BANGHAP#life.0"
+        }
+      ]
     },
     "relation:STEM_HAP": {
       "why": {
         "id": "int3:mr:relation:STEM_HAP#why",
         "text": "천간합은 짝이 정해진 두 천간이 서로 끌려 묶이는 관계입니다.",
         "from": "relation:STEM_HAP#meaning.0"
-      }
+      },
+      "looks": [
+        {
+          "id": "int41:mr:relation:STEM_HAP#looks.0",
+          "text": "갈라진 두 의견 사이에서 이어 붙일 지점을 찾아내요.",
+          "from": "relation:STEM_HAP#strengths.1.0"
+        },
+        {
+          "id": "int41:mr:relation:STEM_HAP#looks.1",
+          "text": "한번 손잡은 사람과 오래 가요.",
+          "from": "relation:STEM_HAP#strengths.2.0"
+        },
+        {
+          "id": "int41:mr:relation:STEM_HAP#looks.2",
+          "text": "서로의 빈 곳을 채우는 만남이라 부드러운 균형이 생겨요.",
+          "from": "relation:STEM_HAP#strengths.3.1"
+        },
+        {
+          "id": "int41:mr:relation:STEM_HAP#looks.3",
+          "text": "친구와 메뉴를 고를 때 상대가 좋아하는 쪽에 자연스럽게 맞춰요.",
+          "from": "relation:STEM_HAP#life.0"
+        }
+      ]
     },
     "shinsal:HWAGAE": {
       "why": {
         "id": "int3:mr:shinsal:HWAGAE#why",
         "text": "화개는 삼합 묶음의 마지막 글자(진 · 술 · 축 · 미)에 붙는 기운으로, 홀로 깊어지고 모아 두는 힘을 뜻합니다.",
         "from": "shinsal:HWAGAE#meaning.0-2"
-      }
+      },
+      "looks": [
+        {
+          "id": "int41:mr:shinsal:HWAGAE#looks.0",
+          "text": "생각을 오래 묵혀 정리해요.",
+          "from": "shinsal:HWAGAE#strengths.1.0"
+        },
+        {
+          "id": "int41:mr:shinsal:HWAGAE#looks.1",
+          "text": "유행이 바뀌어도 좋아하는 것을 지켜 결국 그 분야의 사람이 돼요.",
+          "from": "shinsal:HWAGAE#strengths.2.1"
+        },
+        {
+          "id": "int41:mr:shinsal:HWAGAE#looks.2",
+          "text": "주말 약속이 취소되면 속으로 반가워하며, 좋아하는 취미 영상과 책에 하루 종일 빠져 있는 편이에요.",
+          "from": "shinsal:HWAGAE#life.0"
+        }
+      ]
     },
     "gwiin:CHEON_EUL_GWIIN": {
       "why": {
         "id": "int3:mr:gwiin:CHEON_EUL_GWIIN#why",
         "text": "천을귀인은 일간마다 정해진 지지에 붙는 귀인으로, 막힌 일에 길을 터 주는 도움을 뜻합니다.",
         "from": "gwiin:CHEON_EUL_GWIIN#meaning.0-1"
-      }
+      },
+      "looks": [
+        {
+          "id": "int41:mr:gwiin:CHEON_EUL_GWIIN#looks.0",
+          "text": "사람으로 열리는 길이 있어요.",
+          "from": "gwiin:CHEON_EUL_GWIIN#strengths.0.0"
+        },
+        {
+          "id": "int41:mr:gwiin:CHEON_EUL_GWIIN#looks.1",
+          "text": "막힌 일을 혼자 끌어안기 전에 물어볼 사람이 떠올라 일이 풀리는 속도가 빠른 편이에요.",
+          "from": "gwiin:CHEON_EUL_GWIIN#forYou.base.0"
+        },
+        {
+          "id": "int41:mr:gwiin:CHEON_EUL_GWIIN#looks.2",
+          "text": "단톡방에 막힌 일을 올리면 아는 사람을 소개해 주는 답이 먼저 달리는 편이에요.",
+          "from": "gwiin:CHEON_EUL_GWIIN#life.0"
+        }
+      ]
     },
     "stem:丁": {
       "why": {
@@ -407,6 +561,21 @@
           "id": "int3:mr:tenGod:正印#looks.0",
           "text": "배움과 문서, 돌봐 주는 사람 쪽에서 받는 일이 많아지고 마음이 차분히 가라앉아요.",
           "from": "kv5.tgp.正印.year.mean#0-2"
+        },
+        {
+          "id": "int41:mr:tenGod:正印#looks.1",
+          "text": "이해가 깊고 설명이 친절해요.",
+          "from": "tenGod:正印#strengths.2.0"
+        },
+        {
+          "id": "int41:mr:tenGod:正印#looks.2",
+          "text": "지식을 정리해 나누는 자리에서 믿음을 얻어요.",
+          "from": "tenGod:正印#strengths.2.1"
+        },
+        {
+          "id": "int41:mr:tenGod:正印#looks.3",
+          "text": "준비물을 다 갖춘 뒤에야 마음이 놓여 주문 버튼을 누르는 편이에요.",
+          "from": "tenGod:正印#life.1"
         }
       ]
     },
@@ -2300,6 +2469,215 @@
           "id": "int31:mr:shinsal:CHEONRA_JIMANG#forYou.0",
           "text": "당신에게는 엉킨 것을 끊지 않고 푸는 끈기가 있어서, 남들이 포기한 복잡한 일을 끝까지 정리해요.",
           "from": "shinsal:CHEONRA_JIMANG#strengths.0.0"
+        }
+      ]
+    },
+    "tenGod:偏印": {
+      "looks": [
+        {
+          "id": "int41:mr:tenGod:偏印#looks.0",
+          "text": "남들이 못 보는 각도를 봐요.",
+          "from": "tenGod:偏印#strengths.0.0"
+        },
+        {
+          "id": "int41:mr:tenGod:偏印#looks.1",
+          "text": "선생님이 없어도, 교재가 없어도 자기 방식으로 익혀 내요.",
+          "from": "tenGod:偏印#strengths.1.1"
+        },
+        {
+          "id": "int41:mr:tenGod:偏印#looks.2",
+          "text": "관심이 생긴 주제는 밤새 검색하며 파고들다가 새벽에 메모 앱을 가득 채워요.",
+          "from": "tenGod:偏印#life.0"
+        }
+      ]
+    },
+    "tenGod:食神": {
+      "looks": [
+        {
+          "id": "int41:mr:tenGod:食神#looks.0",
+          "text": "말보다 결과물로 믿음을 얻어요.",
+          "from": "tenGod:食神#strengths.1.0"
+        },
+        {
+          "id": "int41:mr:tenGod:食神#looks.1",
+          "text": "먹을 것과 웃음을 나누는 여유가 있어 긴장된 자리를 부드럽게 풀어요.",
+          "from": "tenGod:食神#strengths.2.1"
+        },
+        {
+          "id": "int41:mr:tenGod:食神#looks.2",
+          "text": "주말마다 장을 봐서 직접 요리하고 먹음직스럽게 찍어 두는 일이 낯설지 않아요.",
+          "from": "tenGod:食神#life.0"
+        }
+      ]
+    },
+    "tenGod:劫財": {
+      "looks": [
+        {
+          "id": "int41:mr:tenGod:劫財#looks.0",
+          "text": "밀리는 자리에서 물러서지 않아요.",
+          "from": "tenGod:劫財#strengths.2.0"
+        },
+        {
+          "id": "int41:mr:tenGod:劫財#looks.1",
+          "text": "친구 모임에서 계산서가 나오면 '내가 낼게'가 먼저 나오는 편이에요.",
+          "from": "tenGod:劫財#life.0"
+        },
+        {
+          "id": "int41:mr:tenGod:劫財#looks.2",
+          "text": "중고 거래에서 흥정할 때도 지기 싫어서 끝까지 가격을 두고 팽팽하게 겨뤄요.",
+          "from": "tenGod:劫財#life.1"
+        }
+      ]
+    },
+    "tenGod:比肩": {
+      "looks": [
+        {
+          "id": "int41:mr:tenGod:比肩#looks.0",
+          "text": "누구 앞에서도 기죽지 않고 대등하게 서요.",
+          "from": "tenGod:比肩#strengths.1.0"
+        },
+        {
+          "id": "int41:mr:tenGod:比肩#looks.1",
+          "text": "단톡방에서 의견이 갈리면 눈치를 보기보다 내 안을 먼저 정해 올리는 편이에요.",
+          "from": "tenGod:比肩#life.0"
+        },
+        {
+          "id": "int41:mr:tenGod:比肩#looks.2",
+          "text": "주말 약속도 남이 정해 주길 기다리지 않고 직접 시간과 장소를 잡아요.",
+          "from": "tenGod:比肩#life.1"
+        }
+      ]
+    },
+    "tenGod:偏財": {
+      "looks": [
+        {
+          "id": "int41:mr:tenGod:偏財#looks.0",
+          "text": "넓은 인맥과 시원한 씀씀이로 어느 모임에서든 판을 키우는 역할을 맡아요.",
+          "from": "tenGod:偏財#strengths.2.1"
+        },
+        {
+          "id": "int41:mr:tenGod:偏財#looks.1",
+          "text": "중고 거래 앱에서 싸게 나온 물건을 먼저 알아보고 되팔 궁리를 하는 편이에요.",
+          "from": "tenGod:偏財#life.0"
+        },
+        {
+          "id": "int41:mr:tenGod:偏財#looks.2",
+          "text": "모임에서는 사람들을 서로 소개해 주느라 약속 일정이 늘 빽빽해요.",
+          "from": "tenGod:偏財#life.1"
+        }
+      ]
+    },
+    "tenGod:正財": {
+      "looks": [
+        {
+          "id": "int41:mr:tenGod:正財#looks.0",
+          "text": "돈이 새지 않아요.",
+          "from": "tenGod:正財#strengths.0.0"
+        },
+        {
+          "id": "int41:mr:tenGod:正財#looks.1",
+          "text": "꿈만 꾸는 사람들 사이에서 숫자를 말하는 사람이라 믿음이 가요.",
+          "from": "tenGod:正財#strengths.1.1"
+        },
+        {
+          "id": "int41:mr:tenGod:正財#looks.2",
+          "text": "월말에는 카드 내역을 한 번 훑어보며 새는 곳이 없는지 확인하는 편이에요.",
+          "from": "tenGod:正財#life.1"
+        }
+      ]
+    },
+    "tenGod:正官": {
+      "looks": [
+        {
+          "id": "int41:mr:tenGod:正官#looks.0",
+          "text": "넘치지도 모자라지도 않는 역할 감각이 있어 어디서든 '그 사람 자리'가 생겨요.",
+          "from": "tenGod:正官#strengths.2.1"
+        },
+        {
+          "id": "int41:mr:tenGod:正官#looks.1",
+          "text": "약속 장소에 십 분 일찍 도착해 자리를 잡고, 늦는 사람에게 먼저 연락을 돌려 둬요.",
+          "from": "tenGod:正官#life.0"
+        },
+        {
+          "id": "int41:mr:tenGod:正官#looks.2",
+          "text": "캘린더에 공과금 납부일을 미리 넣어 두고 알림이 울리기 전에 처리해요.",
+          "from": "tenGod:正官#life.1"
+        }
+      ]
+    },
+    "twelveStage:冠帶": {
+      "looks": [
+        {
+          "id": "int41:mr:twelveStage:冠帶#looks.0",
+          "text": "처음 맡는 자리에서도 주눅 들지 않아요.",
+          "from": "twelveStage:冠帶#strengths.0.1"
+        },
+        {
+          "id": "int41:mr:twelveStage:冠帶#looks.1",
+          "text": "자존심이 노력의 연료가 되어 지적을 받은 뒤 실력이 올라요.",
+          "from": "twelveStage:冠帶#forYou.base.1"
+        },
+        {
+          "id": "int41:mr:twelveStage:冠帶#looks.2",
+          "text": "새 모임에서 소개 순서가 다가오면 옷차림과 말투를 미리 가다듬어 둬요.",
+          "from": "twelveStage:冠帶#life.0"
+        }
+      ]
+    },
+    "shinsal:HONGYEOMSAL": {
+      "looks": [
+        {
+          "id": "int41:mr:shinsal:HONGYEOMSAL#looks.0",
+          "text": "첫인상보다 두 번째, 세 번째가 좋은 사람이라 오래 가는 관계에 유리해요.",
+          "from": "shinsal:HONGYEOMSAL#strengths.0.1"
+        },
+        {
+          "id": "int41:mr:shinsal:HONGYEOMSAL#looks.1",
+          "text": "사람이 당신에게 호의를 베풀고 싶어 해요.",
+          "from": "shinsal:HONGYEOMSAL#strengths.1.0"
+        },
+        {
+          "id": "int41:mr:shinsal:HONGYEOMSAL#looks.2",
+          "text": "부탁하지 않아도 도움이 오는 통로가 열려 있어요.",
+          "from": "shinsal:HONGYEOMSAL#strengths.1.1"
+        }
+      ]
+    },
+    "tenGod:偏官": {
+      "looks": [
+        {
+          "id": "int41:mr:tenGod:偏官#looks.0",
+          "text": "높은 기준을 스스로 세우고 버티니 어려운 시험과 큰 목표 앞에서 강해요.",
+          "from": "tenGod:偏官#strengths.2.1"
+        },
+        {
+          "id": "int41:mr:tenGod:偏官#looks.1",
+          "text": "약속에 늦는 사람이 생기면 먼저 상황을 정리해 단톡방에 일정을 다시 공지해요.",
+          "from": "tenGod:偏官#life.0"
+        },
+        {
+          "id": "int41:mr:tenGod:偏官#looks.2",
+          "text": "급한 일이 터지면 오히려 차분해져서 해야 할 순서부터 적어 내려가요.",
+          "from": "tenGod:偏官#life.1"
+        }
+      ]
+    },
+    "tenGod:傷官": {
+      "looks": [
+        {
+          "id": "int41:mr:tenGod:傷官#looks.0",
+          "text": "말과 글이 살아 있어요.",
+          "from": "tenGod:傷官#strengths.1.0"
+        },
+        {
+          "id": "int41:mr:tenGod:傷官#looks.1",
+          "text": "약한 쪽을 대신해 말해 줄 줄 알아 억울한 사람이 당신을 찾아요.",
+          "from": "tenGod:傷官#strengths.2.1"
+        },
+        {
+          "id": "int41:mr:tenGod:傷官#looks.2",
+          "text": "단톡방에 이상한 규칙이 올라오면 참지 않고 '이건 이렇게 바꾸자'고 먼저 제안하는 편이에요.",
+          "from": "tenGod:傷官#life.0"
         }
       ]
     }

@@ -151,20 +151,22 @@ describe.skipIf(!haveAll)("1 결합 판정(cross.ts — 영역 단위)", () => {
     expect(big.glance).toBeNull();
     const q0 = syn({ money: 0 }, [["rok", "jaebaek"]]), q1 = syn({ money: 1 }, [["rok", "jaebaek"]]);
     expect(kinds(q0)).toEqual(["money:quietEase:엇갈림"]);
-    expect(q0.areas[0].phrase).toBe("운 신호는 조용한데 힘을 덜 들여도 풀리는 곳");
-    expect(q1.areas[0].phrase).toBe("운 신호는 은은한데 힘을 덜 들여도 풀리는 곳");
+    expect(q0.areas[0].phrase).toBe("운 신호가 조용한 영역인데 힘을 덜 들여도 풀리는 곳");
+    expect(q1.areas[0].phrase).toBe("운 신호가 은은한 영역인데 힘을 덜 들여도 풀리는 곳");
     expect([q0.glance, q1.glance]).toEqual([null, null]);
   });
   it("그 밖은 결합 없음(억지 공통점 금지): 은은 + 화과 · 보통 + 화기 · 조용 + 화권 · 은은 + 화기 · 보통 · 뚜렷만 있고 사화 없음", () => {
     for (const [lv, m] of [[1, "gwa"], [2, "gi"], [0, "gwon"], [1, "gi"], [0, "gi"], [1, "gwon"], [0, "gwa"]] as const) expect(syn({ love: lv }, [[m, "bucheo"]]).areas, `${lv} ${m}`).toEqual([]);
     expect(syn({ work: 3, money: 3 }, []).areas).toEqual([]);
   });
-  it("한 영역에 겹침 · 엇갈림 감이 함께면 겹침 · mixed · 엇갈림 쪽 사화는 others(문장에 안 씀) · 관계를 만들지 않은 사화도 others", () => {
+  it("한 영역에 겹침과 화기가 함께면 겹침 · mixed · 화기는 gi(5장이 함께 말함 — INT-4.1) · 1장 한 줄에서 뺌 · 관계를 만들지 않은 사화는 others", () => {
     const c = syn({ work: 3 }, [["gwon", "gwanrok"], ["gi", "gwanrok"]]);
     expect(c.areas[0]).toMatchObject({ area: "work", kind: "overlap", relation: "겹침", mixed: true, lead: "gwon" });
     expect(c.areas[0].stars.map(s => s.mutagen)).toEqual(["gwon"]);
-    expect(c.areas[0].others.map(s => s.mutagen)).toEqual(["gi"]);
-    expect(crossSummary(c.areas[0])).toContain("같은 영역에 엇갈림 감도 있음");
+    expect(c.areas[0].gi.map(s => s.mutagen)).toEqual(["gi"]);
+    expect(c.areas[0].others).toEqual([]);
+    expect(c.glance).toBeNull();
+    expect(crossSummary(c.areas[0])).toContain(`같은 영역에 화기 ${c.areas[0].gi[0].starKo}(관록궁)도 — 마음이 오래 머묾`);
     const y = syn({ work: 1 }, [["rok", "gwanrok"], ["gwa", "gwanrok"]]);
     expect(y.areas[0]).toMatchObject({ kind: "quietEase", mixed: false, lead: "rok" });
     expect(y.areas[0].others.map(s => s.mutagen)).toEqual(["gwa"]);
@@ -184,7 +186,7 @@ describe.skipIf(!haveAll)("1 결합 판정(cross.ts — 영역 단위)", () => {
   });
   it("시안 세 권: 유나 일·학업 엇갈림(은은 + 화록 태음 · 화과 천기는 others) · 민재 일·학업 겹침(뚜렷 + 화권 천동 = 1장) · 유나 − 시간 결합 없음", () => {
     const p1 = crossOfBook("P1"), p2 = crossOfBook("P2"), t0 = crossOfBook("P1t0");
-    expect(p1.areas.map(crossSummary)).toEqual(["일·학업 — 명리 은은 × 화록 태음(관록궁) · 엇갈림(운 신호는 은은한데 힘을 덜 들여도 풀리는 곳)"]);
+    expect(p1.areas.map(crossSummary)).toEqual(["일·학업 — 명리 은은 × 화록 태음(관록궁) · 엇갈림(운 신호가 은은한 영역인데 힘을 덜 들여도 풀리는 곳)"]);
     expect(p1.areas[0].others.map(s => `${s.mutagenKo} ${s.starKo}`)).toEqual(["화과 천기"]);
     expect(p1.glance).toBeNull();
     expect(p2.areas.map(crossSummary)).toEqual(["일·학업 — 명리 뚜렷 × 화권 천동(관록궁) · 겹침(두 풀이가 함께 가리키는 곳)"]);
@@ -329,12 +331,12 @@ describe.skipIf(!haveAll)("2 · 5 화면 · 시안: 1장 한 줄 · 5장 결합 
     expect(c5).toContain(plain(d.x.slots.areas.work.cross!));
     expect(c5).toContain(`두 풀이: ${crossSummary(d.v.cross.areas[0])}`);
   });
-  it("유나: 1장 한 줄 없음(겹침 없음) · 5장 일·학업에 엇갈림 문장과 「운 신호는 은은한데 …」 · 유나 − 시간: 결합 칸 · 관계 꼴 0", () => {
+  it("유나: 1장 한 줄 없음(겹침 없음) · 5장 일·학업에 엇갈림 문장과 「운 신호가 은은한 영역인데 …」 · 유나 − 시간: 결합 칸 · 관계 꼴 0", () => {
     const y = draw("P1");
     expect(y.x.slots.glance.cross).toBeUndefined();
     expect(y.ch(1)).not.toContain("data-cross");
     expect(y.ch(5)).toContain(plain(y.x.slots.areas.work.cross!));
-    expect(y.ch(5)).toContain("운 신호는 은은한데 힘을 덜 들여도 풀리는 곳");
+    expect(y.ch(5)).toContain("운 신호가 은은한 영역인데 힘을 덜 들여도 풀리는 곳");
     const t = draw("P1t0");
     expect(Object.values(t.x.slots.areas).filter(a => a.cross !== undefined)).toEqual([]);
     expect(t.html).not.toContain("data-cross");

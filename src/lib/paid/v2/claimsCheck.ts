@@ -25,8 +25,11 @@ import "server-only";
  *     판정이 없는 책 · 영역(출생 시간 없음 포함)에 결합 문장 · 1장 한 줄인데 겹침 아님 → 오류. 관계 낱말(겹침: 겹치 · 함께 가리키 / 엇갈림: 엇갈 · 어긋)이 판정과 다르거나 없으면 오류.
  *     사화 · 별 · 궁 이름은 그 결합을 만든 값만 · 영역 이름은 그 영역만(1장 한 줄은 영역 이름이 있어야) · 세기 낱말은 그 영역 세기 · 운 이름은 그 영역 운.
  *     근거 둘의 낱말(자미: 사화 · 별 / 명리: 세기 · 운 이름 · 명리 · 신호)이 모두 있어야 한다.
- * 10 가정(ORD-1 · INTERP-01 §23 갈래 B · 임의) — 원국을 그날 정오로 정한 책(assumed)만: 시주(時柱)를 있는 것처럼 말함(「시주 없이 · 시주는 없」 꼴은 아님) ·
- *     원국 · 사주 · 대운 · 기둥을 확정처럼 말함(「정확한 원국」 · 「대운이 확실」 꼴) → 오류. 정오는 기둥을 정하는 데만 썼고 대운 · 채움은 그 가정 위의 값이다.
+ *     겹침과 화기가 한 영역에 함께인 결합(mixed — INT-4.1): 5장 문장은 그 화기(사화 · 별 · 궁 이름 허용)도 함께 말해야 한다 — 「화기」 낱말이 없으면 오류. 1장 한 줄은 mixed 영역이 될 수 없다(판정이 뺌).
+ * 10 시주 · 가정(ORD-1 · INTERP-01 §23 갈래 A · B · §25 결정 3):
+ *     - 시주(時柱)를 있는 것처럼 말함(「시주 없이 · 시주는 없 · 시주(時柱)는 없 · 시주와 … 없이」 꼴은 아님) → 오류 — 출생 시간 없는 책 모두(A 시간 모름 · B 임의 기준 정오 —
+ *       myeongri.hasHour = false, 명리 값이 없으면 자미 명반 없음 · assumed로 안다). 시간 없는 책에는 시주가 없다.
+ *     - 원국 · 사주 · 대운 · 기둥을 확정처럼 말함(「정확한 원국」 · 「대운이 확실」 꼴) → 오류 — B(assumed)만. 정오는 기둥을 정하는 데만 썼고 대운 · 채움은 그 가정 위의 값이다.
  * 일부러 보지 않는 것(MAT-3 보고 §4): 운을 다 말하지 않은 문장(빠진 운) · 맨 「합 · 충 · 형」 낱말과 그 횟수(엔진 관계 수는 factsCheck가 본다) · 측정 % 값.
  */
 import { AREAS, LUCKS, TEN_GOD_LUCK, areaLevelOf, type AreaId, type Fortune, type FortuneUnit, type LuckId } from "./fortune";
@@ -41,8 +44,11 @@ import type { SlotProblem } from "./slots";
 import type { TenGod } from "../../saju/types";
 
 export type ClaimRule = "1 순위" | "2 세기" | "3 달 목록" | "4 운 있음" | "5 운명 카드" | "6 자미" | "7 자녀" | "8 채움" | "9 결합" | "10 가정" | "낱말";
-/** 10 가정: 시주를 있는 것처럼 말함(뒤에 「없 · 빼 · 만들지 · 세우지 · 모르」가 오면 아님). */
-export const NOON_HOUR_CLAIM = /(?:시주|時柱)(?![는가이을은도의]?\s*(?:없|빼|만들지|세우지|모르|정하지))/g;
+/**
+ * 10 시주: 시주를 있는 것처럼 말함. 아닌 꼴 — 바로 뒤(「(時柱)」 · 닫는 괄호 · 토씨 하나를 건너) 「없 · 빼 · 만들지 · 세우지 · 모르 · 정하지」,
+ *  또는 「시주와 · 시주나 · 시주과」 뒤 같은 마디(쉼표 · 마침표 전 24자 안)에 「없이 · 없어 · 없고 · 없는 · 빼고 · 모르」(「시주와 자미두수 별 자리 없이」).
+ */
+export const NOON_HOUR_CLAIM = /(?:시주|時柱)(?!(?:\(時柱\))?\)?[는가이을은도의]?\s*(?:없|빼|만들지|세우지|모르|정하지))(?!(?:\(時柱\))?\)?[와과나]\s*[^.,]{0,24}?(?:없이|없어|없고|없는|빼고|모르))/g;
 /** 10 가정: 정오로 정한 원국 · 대운을 확정처럼 말함. */
 export const NOON_SURE_CLAIM = /(?:정확한|확실한|틀림없는|분명한|확정된)\s*(?:원국|사주|대운|기둥|명식)|(?:원국|사주|대운|기둥)[이가은는]?\s*(?:확실|분명|틀림없|정확히 정해)/g;
 /**
@@ -54,7 +60,7 @@ export const CHILD_CLAIM = /(?<![가-힣])(?:자녀(?!궁)|자식|아들|딸(?!�
 export const ZIWEI_CLASS_BAN = /남두|북두/g;
 export type ClaimProblem = { readonly rule: ClaimRule; readonly path: string; readonly sentence: string; readonly why: string };
 /** lineArea: 나의 한 줄의 영역(7장 칸 line.*의 자리). 없으면 line.*은 올해 자리. */
-/** assumed(ORD-1): 임의 기준(정오) 책 — 규칙 10을 켠다. */
+/** assumed(ORD-1): 임의 기준(정오) 책 — 규칙 10(시주 · 확정 말)을 켠다. 시간 모름 책(A)은 myeongri.hasHour(없으면 ziwei.hasChart)로 규칙 10 시주 쪽만 켠다(INT-4.1). */
 export type ClaimsInput = { readonly fortune: Fortune; readonly tarot: TarotDraw; readonly lineArea?: AreaId; readonly ziwei?: AnnualZiwei; readonly myeongri?: AnnualMyeongri; readonly assumed?: boolean };
 
 const LEVEL_WORD: Readonly<Record<string, number>> = { 조용: 0, 은은: 1, 보통: 2, 뚜렷: 3 };
@@ -111,6 +117,8 @@ function entitiesOf(s: string): Ent[] {
 
 export function checkClaims(texts: readonly { readonly path: string; readonly text: string }[], input: ClaimsInput): ClaimProblem[] {
   const F = input.fortune, Y = F.yearUnit, out: ClaimProblem[] = [];
+  /** 출생 시간 없는 책(A · B): assumed(B) · 명리 값 hasHour 없음 · 명리 값이 없으면 자미 명반 없음. */
+  const noHour = input.assumed === true || (input.myeongri ? !input.myeongri.hasHour : input.ziwei ? !input.ziwei.hasChart : false);
   const unit = (k: string): FortuneUnit => F.months.find(m => m.key === k)!;
   const labelOf = (k: string) => unit(k).label;
   const rowSum = (m: FortuneUnit) => AREAS.reduce((n, a) => n + areaLevelOf(a.id, m.areas[a.id]), 0);
@@ -152,11 +160,9 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
       for (const m of S.matchAll(ZIWEI_CLASS_BAN)) bad("낱말", S, `「${m[0]}」 — 자미 분류 낱말은 쓰지 않는다(별 뜻으로 말함 · G1)`);
       // 7 자녀
       for (const m of S.matchAll(CHILD_CLAIM)) bad("7 자녀", S, `「${m[0]}」 — 자녀 정보가 없는 책에서 자녀가 있다고 읽히는 말(궁 뜻은 「내가 키우고 돌보는 것」으로)`);
-      // 10 가정(ORD-1): 임의 기준(정오) 책 — 시주는 없고, 원국 · 대운은 정오로 정한 가정이다.
-      if (input.assumed) {
-        for (const m of S.matchAll(NOON_HOUR_CLAIM)) bad("10 가정", S, `「${m[0]}」 — 임의 기준(정오) 책에는 시주가 없다(정오는 기둥을 정하는 데만 씀)`);
-        for (const m of S.matchAll(NOON_SURE_CLAIM)) bad("10 가정", S, `「${m[0]}」 — 정오로 정한 가정의 원국 · 대운을 확정처럼 말함`);
-      }
+      // 10 시주 · 가정(ORD-1 · INT-4.1): 출생 시간 없는 책(A · B)에는 시주가 없다 · B(임의 기준 정오)는 원국 · 대운이 정오로 정한 가정이다.
+      if (noHour) for (const m of S.matchAll(NOON_HOUR_CLAIM)) bad("10 가정", S, input.assumed ? `「${m[0]}」 — 임의 기준(정오) 책에는 시주가 없다(정오는 기둥을 정하는 데만 씀)` : `「${m[0]}」 — 출생 시간 모름 책에는 시주가 없다(6자로 푼다)`);
+      if (input.assumed) for (const m of S.matchAll(NOON_SURE_CLAIM)) bad("10 가정", S, `「${m[0]}」 — 정오로 정한 가정의 원국 · 대운을 확정처럼 말함`);
 
       // 2 세기
       const marks = [...S.matchAll(/[●○]{3}/g)].map(m => ({ at: m.index!, v: [...m[0]].filter(c => c === "●").length, raw: m[0] }))
@@ -432,11 +438,14 @@ export function checkCrossClaims(texts: readonly { readonly path: string; readon
       if (m && !NEGATED.test(cl.text.slice(m.index, m.index + m[0].length + 10))) bad(`「${m[0]}」 — 판정은 ${j.relation}(${j.phrase})`, S);
     }
     // 사화 · 별 · 궁: 그 결합을 만든 값만(관계를 만들지 않은 사화 · 다른 궁은 3장 몫).
-    const ms = new Set(j.stars.map(x => x.mutagenKo)), ss = new Set(j.stars.map(x => x.starKo));
+    // mixed(INT-4.1): 같은 영역의 화기도 함께 말한다 — 그 화기의 사화 · 별 · 궁 이름도 허용.
+    const said = [...j.stars, ...j.gi];
+    const ms = new Set(said.map(x => x.mutagenKo)), ss = new Set(said.map(x => x.starKo));
     const mHit = [...t.matchAll(M_ALL)].map(m => m[1]), sHit = [...t.matchAll(S_ALL)].map(m => m[1]);
     for (const m of new Set(mHit)) if (!ms.has(m)) bad(`사화 「${m}」 — 이 결합의 사화는 ${[...ms].join(" · ")}`);
     for (const x of new Set(sHit)) if (!ss.has(x)) bad(`별 「${x}」 — 이 결합의 별은 ${[...ss].join(" · ")}`);
-    for (const m of new Set([...t.matchAll(P_ALL)].map(x => x[1]))) { const id = P_KO.get(m); if (!id || !j.stars.some(x => x.palace === id)) bad(`궁 「${m}」 — 이 결합의 궁은 ${[...new Set(j.stars.map(x => x.palaceKo))].join(" · ")}`); }
+    for (const m of new Set([...t.matchAll(P_ALL)].map(x => x[1]))) { const id = P_KO.get(m); if (!id || !said.some(x => x.palace === id)) bad(`궁 「${m}」 — 이 결합의 궁은 ${[...new Set(said.map(x => x.palaceKo))].join(" · ")}`); }
+    if (j.mixed && !mHit.includes(MUTAGEN_NAMES.gi.ko)) bad(`같은 영역의 ${j.gi.map(x => `${x.mutagenKo} ${x.starKo}(${x.palaceKo})`).join(" · ")}를 함께 말하지 않음 — 겹침과 화기가 함께인 영역은 화기도 말한다`);
     // 영역 · 운 · 세기: 그 영역 값.
     const ents = entitiesOf(t), areasHit = [...new Set(ents.flatMap(e => (e.t === "area" ? [e.id] : [])))];
     for (const a of areasHit) if (a !== j.area) bad(`영역 「${nameOf(a)}」 — 이 결합의 영역은 ${j.name}`);
