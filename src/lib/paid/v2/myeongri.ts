@@ -26,8 +26,10 @@ import type { DayunSelection } from "../../saju/customerDayun";
 import type { NatalPillars } from "./fortune";
 
 /** 판 2(INT-3.1): 채움 판정 판 2.3(④ 보탬 · ⑤ 흘림 · 고리). 판 1(INT-3) 값은 꼴이 아니다 — 발행 도구가 채움 밖 칸이 같은지 보고 다시 고정한다(v2-myeongri-fix --upgrade). */
-export const ANNUAL_MYEONGRI_VERSION = "annual-myeongri-2" as const;
+export const ANNUAL_MYEONGRI_VERSION = "annual-myeongri-3" as const;
 export const ANNUAL_MYEONGRI_V1 = "annual-myeongri-1" as const;
+/** 판 2(INT-3.1) — 고리 판 2.3. 판 3(INT-4)은 본문 고리 고르기에 「같은 길」(echo)을 더한다(채움 줄 · 고리 묶음은 그대로). */
+export const ANNUAL_MYEONGRI_V2 = "annual-myeongri-2" as const;
 export const ELEMENT_KO: Readonly<Record<FiveElement, string>> = { WOOD: "목", FIRE: "화", EARTH: "토", METAL: "금", WATER: "수" };
 export const ELEMENT_EASY: Readonly<Record<FiveElement, string>> = { WOOD: "나무", FIRE: "불", EARTH: "흙", METAL: "쇠", WATER: "물" };
 const STEMS = "甲乙丙丁戊己庚辛壬癸", BRANCHES = "子丑寅卯辰巳午未申酉戌亥";
@@ -83,13 +85,17 @@ export type FillRing = {
   readonly source: FillSource; readonly by: FillBy; readonly char: string; readonly layer: "stem" | "branch";
   /** 그 글자에 걸린 판정(좋은 쪽 우선 차례 → 넘침) · 그 줄들(fill 칸 번호). */
   readonly kinds: readonly FillKind[]; readonly rows: readonly number[];
-  /** 본문 자리: good = 좋은 쪽 2개 안 · over = 넘침 1개 · both = 좋은 쪽이면서 그 고리의 넘침이 넘침 자리 · null = 근거에만. */
-  readonly body: "good" | "over" | "both" | null;
+  /** 본문 자리: good = 좋은 쪽 2개 안 · over = 넘침 1개 · both = 좋은 쪽이면서 그 고리의 넘침이 넘침 자리
+   *  · echo = 첫 본문 고리와 같은 판정 · 같은 기운(같은 길 — 본문에 한마디만, INT-4) · null = 근거에만. */
+  readonly body: FillBody;
 };
+export type FillBody = "good" | "over" | "both" | "echo" | null;
 export type FillPlan = {
   readonly rings: readonly FillRing[];
   /** 본문 고리(rings 칸 번호) — 좋은 쪽(우선 차례) → 넘침. */
   readonly body: readonly number[];
+  /** 같은 길 고리(rings 칸 번호 — 첫 본문 고리와 같은 첫 판정 · 같은 기운): 본문 자리를 받지 않고 한마디(「대운 午도 같은 길」 꼴)만. */
+  readonly echo: readonly number[];
   /** 고리가 하나도 없음 → 「판의 결이 크게 바뀌지 않는 해」 꼴. */
   readonly quiet: boolean;
 };
@@ -170,6 +176,7 @@ const kindRank = (k: FillKind): number => (k === "넘침" ? FILL_GOOD_ORDER.leng
 /**
  * 고리 묶기 · 본문 고르기(INTERP-01 §4 판 2.3): 같은 글자(같은 by)에 걸린 줄 = 한 고리. 좋은 쪽 고리는 가장 앞선 판정 차례(채움 → 빈칸 채움 → 흘림 → 보탬 → 더함) → 출처 차례(세운 천간 → … )로 2개,
  *  넘침은 1개까지 — 좋은 쪽으로 뽑힌 고리에 넘침이 있으면 그 고리가 넘침 자리도 맡는다(both). kinds = 허락한 갈래만(판 2.2 대조는 FILL_KINDS_V22).
+ *  판 3(INT-4): 첫 고리와 첫 판정 · 기운이 같은 고리는 같은 길(echo — 한마디만)이고, 둘째 자리는 판정 · 기운이 다른 고리가 받는다(유나: 세운 丁 흘림 화 → 대운 午 흘림 화는 같은 길 · 둘째 자리 = 대운 庚 보탬 금).
  */
 export function fillPlanOf(fill: readonly FillRow[], kinds: readonly FillKind[] = [...FILL_GOOD_ORDER, "넘침"]): FillPlan {
   const groups = new Map<FillBy, number[]>();
@@ -179,11 +186,19 @@ export function fillPlanOf(fill: readonly FillRow[], kinds: readonly FillKind[] 
     return { source: fillSourceOf(by), by, char: fill[rows[0]].char, layer: by.endsWith("천간") ? "stem" as const : "branch" as const, kinds: ks, rows };
   });
   const goodRank = (r: (typeof base)[number]) => Math.min(...r.kinds.filter(k => k !== "넘침").map(kindRank), Infinity);
-  const good = base.map((r, i) => ({ r, i })).filter(x => goodRank(x.r) < Infinity).sort((x, y) => goodRank(x.r) - goodRank(y.r) || x.i - y.i).slice(0, 2).map(x => x.i);
+  const lead = (r: (typeof base)[number]) => r.kinds.find(k => k !== "넘침")!;
+  const cand = base.map((r, i) => ({ r, i })).filter(x => goodRank(x.r) < Infinity).sort((x, y) => goodRank(x.r) - goodRank(y.r) || x.i - y.i).map(x => x.i);
+  // INT-4(INTERP-01 §22 ①): 첫 본문 고리와 첫 판정 · 기운이 같은 고리(같은 길)는 둘째 자리를 받지 않는다 — 둘째 자리는 판정 · 기운이 둘 다 다른 고리 → 하나만 다른 고리 차례.
+  // 기운 = 그 고리 첫 판정 줄의 기운(조후 줄은 필요 기운 · 오행 줄은 그 글자 기운).
+  const first = cand[0], el = (i: number) => fill[base[i].rows.find(j => fill[j].kind === lead(base[i]))!].element;
+  const echo = first === undefined ? [] : cand.slice(1).filter(i => lead(base[i]) === lead(base[first]) && el(i) === el(first));
+  const rest = cand.slice(1).filter(i => !echo.includes(i));
+  const second = first === undefined ? undefined : rest.find(i => lead(base[i]) !== lead(base[first]) && el(i) !== el(first)) ?? rest[0];
+  const good = [...(first === undefined ? [] : [first]), ...(second === undefined ? [] : [second])].sort((a, b) => cand.indexOf(a) - cand.indexOf(b));
   const bothAt = good.find(i => base[i].kinds.includes("넘침"));
-  const overAt = bothAt === undefined ? base.findIndex((r, i) => !good.includes(i) && r.kinds.includes("넘침")) : -1;
-  const rings: FillRing[] = base.map((r, i) => ({ ...r, body: i === bothAt ? "both" : good.includes(i) ? "good" : i === overAt ? "over" : null }));
-  return { rings, body: [...good, ...(overAt >= 0 ? [overAt] : [])], quiet: rings.length === 0 };
+  const overAt = bothAt === undefined ? base.findIndex((r, i) => !good.includes(i) && !echo.includes(i) && r.kinds.includes("넘침")) : -1;
+  const rings: FillRing[] = base.map((r, i) => ({ ...r, body: i === bothAt ? "both" : good.includes(i) ? "good" : echo.includes(i) ? "echo" : i === overAt ? "over" : null }));
+  return { rings, body: [...good, ...(overAt >= 0 ? [overAt] : [])], echo, quiet: rings.length === 0 };
 }
 
 /** 원국(시간 모름이면 hour null — 6자) · 그해 · 엔진 대운 결과 → 책 값. */
@@ -248,19 +263,27 @@ export function isAnnualMyeongri(x: unknown): x is AnnualMyeongri {
   if (!z.natal || !isPillar(z.natal.year) || !isPillar(z.natal.month) || !isPillar(z.natal.day) || (z.natal.hour !== null && !isPillar(z.natal.hour)) || (z.natal.hour !== null) !== z.hasHour) return false;
   const d = z.dayun;
   if (!d || !["known", "transition", "uncertain"].includes(d.state) || (d.state === "uncertain") !== (d.cycle === null) || !Array.isArray(d.table)) return false;
-  return Array.isArray(z.fill) && Array.isArray(z.yearDayun) && !!z.climate && !!z.balance && !!z.countRule && !!z.plan && Array.isArray(z.plan.rings) && Array.isArray(z.plan.body)
+  return Array.isArray(z.fill) && Array.isArray(z.yearDayun) && !!z.climate && !!z.balance && !!z.countRule && !!z.plan && Array.isArray(z.plan.rings) && Array.isArray(z.plan.body) && Array.isArray(z.plan.echo)
     && z.plan.quiet === (z.plan.rings.length === 0) && z.plan.rings.every(r => r.rows.every((i: number) => Number.isInteger(i) && i >= 0 && i < z.fill!.length));
 }
 /**
- * 판 1(INT-3) 값 → 판 2로 다시 고정해도 되는가: 채움 밖 칸(해 · 원국 · 조후 · 오행 판정 · 대운 · 세운 × 대운 · 개수 규칙)이 재계산과 같아야 한다.
- *  같으면 빈 목록 — 판 1의 채움 줄이 판 2 줄의 판 2.2 갈래와 같은지도 본다(규칙만 넓혔지 엔진 값은 같음). 다른 칸 목록을 돌려준다.
+ * 옛 판 값 → 지금 판(판 3)으로 다시 고정해도 되는가: 채움 밖 칸(해 · 원국 · 조후 · 오행 판정 · 대운 · 세운 × 대운 · 개수 규칙)이 재계산과 같아야 한다.
+ *  판 1(INT-3): 판 1의 채움 줄이 지금 줄의 판 2.2 갈래와 같은지도 본다(규칙만 넓혔지 엔진 값은 같음).
+ *  판 2(INT-3.1): 채움 줄 · 고리 묶음(출처 · 글자 · 판정 · 줄)까지 같아야 한다 — 바뀌는 것은 본문 자리(같은 길 echo)뿐.
+ *  같으면 빈 목록 · 다르면 다른 칸 목록.
  */
 export function myeongriUpgradeDiff(old: unknown, fresh: AnnualMyeongri): string[] {
-  const o = old as (Omit<Partial<AnnualMyeongri>, "version"> & { version?: string }) | null;
-  if (!o || o.version !== ANNUAL_MYEONGRI_V1) return [`판 1 값이 아님(${o?.version ?? "꼴 없음"})`];
+  const o = old as (Omit<Partial<AnnualMyeongri>, "version" | "plan"> & { version?: string; plan?: { rings?: readonly (Omit<FillRing, "body"> & { body?: unknown })[] } }) | null;
+  if (!o || (o.version !== ANNUAL_MYEONGRI_V1 && o.version !== ANNUAL_MYEONGRI_V2)) return [`판 1 · 판 2 값이 아님(${o?.version ?? "꼴 없음"})`];
   const out: string[] = (["year", "yearPillar", "hasHour", "natal", "climate", "balance", "dayun", "yearDayun", "countRule"] as const).filter(k => JSON.stringify(o[k]) !== JSON.stringify(fresh[k]));
-  const v22 = fresh.fill.filter(f => FILL_KINDS_V22.includes(f.kind)).map(f => JSON.stringify(f));
-  if (JSON.stringify((o.fill ?? []).map(f => JSON.stringify(f))) !== JSON.stringify(v22)) out.push("fill(판 2.2 갈래)");
+  if (o.version === ANNUAL_MYEONGRI_V1) {
+    const v22 = fresh.fill.filter(f => FILL_KINDS_V22.includes(f.kind)).map(f => JSON.stringify(f));
+    if (JSON.stringify((o.fill ?? []).map(f => JSON.stringify(f))) !== JSON.stringify(v22)) out.push("fill(판 2.2 갈래)");
+    return out;
+  }
+  if (JSON.stringify(o.fill) !== JSON.stringify(fresh.fill)) out.push("fill");
+  const bare = (rs: readonly (Omit<FillRing, "body"> & { body?: unknown })[]) => JSON.stringify(rs.map(r => ({ source: r.source, by: r.by, char: r.char, layer: r.layer, kinds: r.kinds, rows: r.rows })));
+  if (bare(o.plan?.rings ?? []) !== bare(fresh.plan.rings)) out.push("plan.rings(고리 묶음)");
   return out;
 }
 /** 저장된 값이 이 책 것인지(해 · 원국 · 출생 시간 유무). */

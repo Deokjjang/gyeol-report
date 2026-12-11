@@ -51,11 +51,11 @@ describe("판 2.3 ④ 보탬 · ⑤ 흘림(엔진 판정에서만)", () => {
       }
     }
   });
-  it("유나(乙 · 목 많음 · 화 부족) × 정미 세운 + 경오 대운: 丁 · 午 = 흘림 + 보탬(화) · 庚 = 보탬(금) — 같은 글자는 한 고리", () => {
+  it("유나(乙 · 목 많음 · 화 부족) × 정미 세운 + 경오 대운: 丁 · 午 = 흘림 + 보탬(화) · 庚 = 보탬(금) — 같은 글자는 한 고리 · 午는 丁과 같은 길(INT-4)", () => {
     const dy = annualDayunOf("乙", { ok: true, value: { selectedCycle: { ganji: "庚午", startYear: 2026, endYear: 2035 }, transition: null, notice: "" } } as never, [{ ganji: "庚午", span: "2026~2035" }]);
     const m = annualMyeongriOf(YUNA, 2027, dy, "int31.test", NOW);
     expect(m.fill.map(f => `${f.kind} ${f.element} ${f.by}`)).toEqual(expect.arrayContaining(["보탬 FIRE 세운 천간", "흘림 FIRE 세운 천간", "보탬 METAL 대운 천간", "보탬 FIRE 대운 지지", "흘림 FIRE 대운 지지"]));
-    expect(m.plan.rings.map(r => `${r.by} ${r.char} ${r.kinds.join("·")} ${r.body}`)).toEqual(["세운 천간 丁 흘림·보탬 good", "대운 천간 庚 보탬 null", "대운 지지 午 흘림·보탬 good"]);
+    expect(m.plan.rings.map(r => `${r.by} ${r.char} ${r.kinds.join("·")} ${r.body}`)).toEqual(["세운 천간 丁 흘림·보탬 good", "대운 천간 庚 보탬 good", "대운 지지 午 흘림·보탬 echo"]);
     expect(m.plan.rings.map(r => r.source)).toEqual(["세운", "대운", "대운"]);
   });
 });
@@ -114,29 +114,31 @@ describe.skipIf(!have)("시안 세 권 — 값 판 2 · 2장 채움 단계 다�
       expect(myeongriUpgradeDiff(JSON.parse(readFileSync(v1, "utf8")), readMyeongri(MAT31_BOOKS[p].myeongri)), p).toEqual([]);
     }
   });
-  it("본문 고리: 유나 丁 · 午 흘림(庚 보탬은 근거에만) · 민재 丁 더함 · 申 흘림 · 未 넘침 · 시간 모름 유나 丁 · 午 흘림", () => {
+  it("본문 고리(INT-4 같은 길): 유나 丁 흘림 · 庚 보탬(午 흘림은 같은 길 — 한마디) · 민재 丁 더함 · 申 흘림 · 未 넘침 · 시간 모름 유나 丁 흘림 · 庚 보탬", () => {
     const body = (p: (typeof books)[number]) => { const m = readMyeongri(MAT31_BOOKS[p].myeongri); return m.plan.body.map(i => `${m.plan.rings[i].char}:${m.plan.rings[i].body === "over" ? "넘침" : m.plan.rings[i].kinds[0]}`); };
-    expect(body("P1")).toEqual(["丁:흘림", "午:흘림"]);
+    expect(body("P1")).toEqual(["丁:흘림", "庚:보탬"]);
     expect(body("P2")).toEqual(["申:흘림", "丁:더함", "未:넘침"]);
-    expect(body("P1t0")).toEqual(["丁:흘림", "午:흘림"]);
+    expect(body("P1t0")).toEqual(["丁:흘림", "庚:보탬"]);
   });
-  it("2장 채움 칸: 고리 없음 꼴 0 · 본문 고리 출처(올해 / 지금 대운)를 나눠 말함 · 근거에만 고리(庚 보탬)는 쓰지 않음", () => {
+  it("2장 채움 칸: 고리 없음 꼴 0 · 본문 고리 출처(올해 / 지금 대운)를 나눠 말함 · 유나 본문 고리 庚 보탬을 씀 · 같은 길 午는 한마디(INT-4)", () => {
     for (const p of books) {
       const s = JSON.parse(readFileSync(MAT31_BOOKS[p].slots, "utf8")) as { flow: { steps: { fill: { lead: string; body: string } } } };
       const t = `${s.flow.steps.fill.lead} ${s.flow.steps.fill.body}`;
       expect(t, p).not.toMatch(/타고난 결 그대로|채우거나 [^,.]*않|아무 일/);
       expect(t, p).toMatch(/올해/);
       expect(t, p).toMatch(/지금 대운/);
-      if (p !== "P2") expect(t, p).not.toMatch(/경\(庚\)[^.]*보태/);
+      if (p !== "P2") { expect(t, p).toMatch(/경\(庚\)[^.]*보태/); expect(t, p).toMatch(/대운 오\(午\)도 같은 길/); }
       expect(checkFillClaims([{ path: "flow.steps.fill.lead", text: s.flow.steps.fill.lead }, { path: "flow.steps.fill.body", text: s.flow.steps.fill.body }], readMyeongri(MAT31_BOOKS[p].myeongri)), p).toEqual([]);
     }
   });
-  it("브리프 2장 채움 칸: 흘림 고리는 규칙 뜻 · 규칙 모습(한 번) · 틀(출처 나눔) · 많은 기운 모습", () => {
+  it("브리프 2장 채움 칸: 흘림 · 보탬 고리는 규칙 뜻 · 규칙 모습(규칙마다 3줄 중 한 번) · 틀(출처 나눔) · 항목 모습 · 같은 길 고리는 한마디(INT-4)", () => {
     const br = briefOfFixture("P1"), fill = br.slots.find(s => s.path === "flow.steps.fill")!;
     const ids = fill.units.map(u => u.id);
-    expect(ids).toEqual(expect.arrayContaining(["int31:mr:rule:fill-flow#why", "int31:mr:rule:fill-flow#looks.0", "int31:mr:rule:fill-flow#frame@올해·정(丁)·목(나무)·화(불)", "int31:mr:rule:fill-flow#frame@지금 대운의·오(午)·목(나무)·화(불)"]));
-    expect(ids.filter(i => i === "int31:mr:rule:fill-flow#looks.0").length).toBe(1);
-    expect(fill.need).toContain("근거에만");
+    expect(ids).toEqual(expect.arrayContaining(["int31:mr:rule:fill-flow#why", "int31:mr:rule:fill-flow#frame@올해·정(丁)·목(나무)·화(불)", "int31:mr:rule:fill-add#why", "int31:mr:rule:fill-add#frame@지금 대운의·경(庚)·금(쇠)"]));
+    for (const k of ["fill-flow", "fill-add"]) expect(ids.filter(i => new RegExp(`^int31:mr:rule:${k}#looks\\.[0-2]$`).test(i)).length, k).toBe(1);
+    expect(ids).not.toContain("int31:mr:rule:fill-flow#frame@지금 대운의·오(午)·목(나무)·화(불)");
+    expect(fill.need).toContain("「대운 오(午)도 같은 길」");
+    expect(fill.need).not.toContain("근거에만");
   });
 });
 
