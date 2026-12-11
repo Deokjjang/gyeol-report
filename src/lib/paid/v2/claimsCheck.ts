@@ -61,7 +61,12 @@ export const ZIWEI_CLASS_BAN = /남두|북두/g;
 export type ClaimProblem = { readonly rule: ClaimRule; readonly path: string; readonly sentence: string; readonly why: string };
 /** lineArea: 나의 한 줄의 영역(7장 칸 line.*의 자리). 없으면 line.*은 올해 자리. */
 /** assumed(ORD-1): 임의 기준(정오) 책 — 규칙 10(시주 · 확정 말)을 켠다. 시간 모름 책(A)은 myeongri.hasHour(없으면 ziwei.hasChart)로 규칙 10 시주 쪽만 켠다(INT-4.1). */
-export type ClaimsInput = { readonly fortune: Fortune; readonly tarot: TarotDraw; readonly lineArea?: AreaId; readonly ziwei?: AnnualZiwei; readonly myeongri?: AnnualMyeongri; readonly assumed?: boolean };
+export type ClaimsInput = { readonly fortune: Fortune; readonly tarot: TarotDraw; readonly lineArea?: AreaId; readonly ziwei?: AnnualZiwei; readonly myeongri?: AnnualMyeongri; readonly assumed?: boolean;
+  /**
+   * INT-5.1(선택): 「뚜렷하게」를 성향 세기 말(측정 85 이상 — 「뚜렷하게 ○○」)로 쓰는 칸(howCheck.clearBandPaths). 그 칸에서 같은 마디 앞에 운 · 영역 이름이 없는
+   *  「뚜렷하게」는 운 · 영역 세기로 보지 않는다(앞에 운 · 영역 이름이 있으면 그대로 본다 — 「돈 칸이 뚜렷하게 …」).
+   */
+  readonly bandPaths?: readonly string[] };
 
 const LEVEL_WORD: Readonly<Record<string, number>> = { 조용: 0, 은은: 1, 보통: 2, 뚜렷: 3 };
 const LEVEL_NAME = ["조용", "은은", "보통", "뚜렷"] as const;
@@ -168,7 +173,12 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
       // 2 세기
       const marks = [...S.matchAll(/[●○]{3}/g)].map(m => ({ at: m.index!, v: [...m[0]].filter(c => c === "●").length, raw: m[0] }))
         .concat([...S.matchAll(/(조용|은은|보통|뚜렷)(?=\s*\(|이에요|예요|이라|해요|하게|한 |이고|으로|,|\.|$)/g)].filter(m => !/^조용한 (?:영역|칸)/.test(S.slice(m.index!))).map(m => ({ at: m.index!, v: LEVEL_WORD[m[1]], raw: m[1] })));
+      const bandSlot = !!input.bandPaths?.some(p => path === p || path.startsWith(`${p}.`));
       for (const mk of marks.filter((x, i, a) => !a.some((y, j) => j < i && Math.abs(y.at - x.at) <= 3 && y.v === x.v))) {
+        if (bandSlot && S.startsWith("뚜렷하게", mk.at)) {
+          const c0 = clausesOf(S).find(c => mk.at >= c.from && mk.at <= c.from + c.text.length)!;
+          if (!ents.some(e => e.at >= c0.from && e.at < mk.at)) continue;
+        }
         const e = nearest(mk.at, 0, S.length);
         if (!e) continue;
         // 세기가 붙는 달: 같은 마디에서 세기 표시 앞에 나온 달(없으면 같은 문장에서 앞에 나온 달)이 하나면 그 달, 아니면 칸의 달, 없으면 올해.

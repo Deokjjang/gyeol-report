@@ -15,6 +15,7 @@ import { annualZiweiOf } from "../../../../src/lib/paid/v2/ziwei";
 import { annualDayunOf, annualMyeongriOf, type DayunPick } from "../../../../src/lib/paid/v2/myeongri";
 import { ANNUAL_STEPS } from "../../../../src/lib/paid/v2/annualSlots";
 import { MR_UNCERTAIN, STEP_PATHS } from "../../../../src/lib/paid/v2/annualBrief";
+import { isLifeRx } from "../../../../src/lib/paid/v2/useRules";
 
 /** 유나(P1 = 7c 「A」): 己卯 · 丁卯 · 乙丑 · 庚辰. */
 const YUNA: NatalPillars = { year: { stem: "己", branch: "卯" }, month: { stem: "丁", branch: "卯" }, day: { stem: "乙", branch: "丑" }, hour: { stem: "庚", branch: "辰" } };
@@ -419,14 +420,22 @@ describe("MAT-3.1 · 글 규칙(SELECT-02 §5)", () => {
     expect(love.find(u => u.kind === "장면")!.domain).toBe("love");
   });
   it("해 볼 것 = 첫 장면(카드 결론)과 같은 재료 열쇠 · 같은 영역 — 다른 열쇠면 그 열쇠의 그 영역 쓰는 법이 남지 않았을 때만(검사 0)", () => {
-    let same = 0, all = 0;
-    for (const { br } of books()) {
+    // INT-5.1: 그 열쇠의 그 영역 쓰는 법이 모두 근거 없는 생활 · 건강 처방(isLifeRx)이면 고르지 않는다 — 그런 칸은 비율에서 따로 센다.
+    const rxOnly = (a: AreaId, s: BriefSituation, key: string) => {
+      const left = [...src.values()].filter(x => `${x.row}|${x.key}` === key && x.kind === "쓰는 법" && !x.legacy && areaDomains(a, s).includes(domainOf(x)));
+      return left.length > 0 && left.every(x => isLifeRx(x.text));
+    };
+    let same = 0, all = 0, rx = 0;
+    for (const { s, br } of books()) {
       expect(briefProblems(br).filter(p => p.kind === "해 볼 것 신호")).toEqual([]);
       for (const a of br.calc.areas) {
         const us = slot(br, `areas.${a.id}`).units, f0 = us.find(u => u.kind === "장면")!, tip = slot(br, `use.areas.${a.id}`).units.find(u => u.kind === "쓰는 법" && !HOW_ROWS.has(u.row))!;
+        expect(isLifeRx(tip.text), `${a.id} ${tip.id}`).toBe(false);
+        if (tip.why.key !== f0.why.key && rxOnly(a.id, s, f0.why.key)) { rx++; continue; }
         all++; if (tip.why.key === f0.why.key) same++;
       }
     }
+    expect(rx).toBeGreaterThan(0);
     expect(same / all).toBeGreaterThan(0.75);
   });
   it("신호 묶음: 칸 안 단위를 신호별로(처음 나온 차례) — 묶음 id를 이으면 단위 차례 그대로, 한 묶음 = 한 신호", () => {
@@ -460,15 +469,18 @@ describe("MAT-3.1 · 브리프 검사기가 새 규칙을 잡는다", () => {
   });
   it("해 볼 것 신호: 해 볼 것 없음 · 같은 열쇠 쓰는 법이 남았는데 다른 신호 것", () => {
     // INT-5: 영역 쓰는 법은 10장 use.areas.<영역> 칸에(검사는 영역 카드 경로로 알린다).
-    const noTip = swap(B, "use.areas.work", s => { const units = s.units.filter(u => u.kind !== "쓰는 법" || HOW_ROWS.has(u.row)); return { ...s, units, groups: s.groups.map(g => ({ ...g, ids: g.ids.filter(id => units.some(u => u.id === id)) })).filter(g => g.ids.length) }; });
-    expect(kinds(noTip)).toContain("해 볼 것 신호 areas.work");
-    const w = slot(B, "areas.work"), f0 = w.units.find(u => u.kind === "장면")!, tip = slot(B, "use.areas.work").units.find(u => u.kind === "쓰는 법" && !HOW_ROWS.has(u.row))!;
+    // INT-5.1: 유나 일 영역의 첫 열쇠(食神)는 일 쓰는 법이 모두 생활 처방이라 다른 열쇠 — 첫 열쇠 그대로인 첫 영역으로 본다.
+    const A = B.calc.areas.map(a => a.id).find(id => slot(B, `use.areas.${id}`).units.find(u => u.kind === "쓰는 법" && !HOW_ROWS.has(u.row))!.why.key === slot(B, `areas.${id}`).units.find(u => u.kind === "장면")!.why.key)!;
+    expect(A).toBeDefined();
+    const noTip = swap(B, `use.areas.${A}`, s => { const units = s.units.filter(u => u.kind !== "쓰는 법" || HOW_ROWS.has(u.row)); return { ...s, units, groups: s.groups.map(g => ({ ...g, ids: g.ids.filter(id => units.some(u => u.id === id)) })).filter(g => g.ids.length) }; });
+    expect(kinds(noTip)).toContain(`해 볼 것 신호 areas.${A}`);
+    const w = slot(B, `areas.${A}`), f0 = w.units.find(u => u.kind === "장면")!, tip = slot(B, `use.areas.${A}`).units.find(u => u.kind === "쓰는 법" && !HOW_ROWS.has(u.row))!;
     expect(tip.why.key).toBe(f0.why.key);
-    const other = w.units.find(u => u.kind === "장면" && u.why.key !== f0.why.key)!;
-    const alt = [...src.values()].find(x => `${x.row}|${x.key}` === other.why.key && x.kind === "쓰는 법" && areaDomains("work", { job: "employee", love: "single" }).includes(x.domain) && !units(B).some(u => u.id === x.id));
-    if (alt) {
-      const bad = swap(B, "use.areas.work", s => { const units2 = s.units.map(u => (u.id === tip.id ? { ...u, id: alt.id, domain: alt.domain, why: { ...other.why } } : u)); return { ...s, units: units2, groups: s.groups.map(g => ({ ...g, ids: g.ids.map(id => (id === tip.id ? alt.id : id)) })) }; });
-      expect(briefProblems(bad).some(p => p.kind === "해 볼 것 신호" && p.path === "areas.work")).toBe(true);
+    const other = w.units.find(u => u.kind === "장면" && u.why.key !== f0.why.key);
+    const alt = other && [...src.values()].find(x => `${x.row}|${x.key}` === other.why.key && x.kind === "쓰는 법" && areaDomains(A, { job: "employee", love: "single" }).includes(x.domain) && !units(B).some(u => u.id === x.id));
+    if (other && alt) {
+      const bad = swap(B, `use.areas.${A}`, s => { const units2 = s.units.map(u => (u.id === tip.id ? { ...u, id: alt.id, domain: alt.domain, why: { ...other.why } } : u)); return { ...s, units: units2, groups: s.groups.map(g => ({ ...g, ids: g.ids.map(id => (id === tip.id ? alt.id : id)) })) }; });
+      expect(briefProblems(bad).some(p => p.kind === "해 볼 것 신호" && p.path === `areas.${A}`)).toBe(true);
     }
   });
   it("위로 칸 · 7장 칸 · 8장 칸 · 9장 칸 · 신호 묶음", () => {

@@ -37,7 +37,7 @@ describe("1 명리 사전 모습 보충 — 원문 니다체 모습 줄을 끝 �
   const PREMISE = /(?<![가-힣])(?:직업|직장|회사|상사|부하|남편|아내|배우자|애인|연인|결혼|이혼|자녀|자식|아이를|건강|질병|병원|여성|남성|여자|남자)/;
   it("64줄 · id = int41:mr:<항목>#looks.<자리> · from = 같은 항목의 원문 자리", () => {
     expect(ours).toHaveLength(64);
-    expect(supp.version).toBe("int41-myeongri-principle-4");
+    expect(supp.version).toBe("int51-myeongri-principle-5");
     for (const { id, l } of ours) {
       expect(l.id, l.id).toMatch(new RegExp(`^int41:mr:${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}#looks\\.\\d+$`));
       expect(l.from.startsWith(`${id}#`), l.id).toBe(true);
@@ -80,7 +80,7 @@ describe("2 자미 별 × 궁 새 글 — 2027 사화 별 넷 × 영역 궁에�
   const NAMES = new RegExp([...Object.values(STAR_NAMES).map(s => s.ko), ...Object.values(PALACE_NAMES).map(p => p.ko), ...Object.values(MUTAGEN_NAMES).map(m => m.ko), "명반", "궁(?![리금])"].join("|"));
   const NEW = Object.entries(supp.cells).filter(([, c]) => (c.looks ?? []).some(l => l.id.startsWith("int41:")));
   it("14칸 × 2줄 · id = int41:zw:cell:<별>@<궁>#<자리> · from = 별 id + 궁 id", () => {
-    expect(supp.version).toBe("int41-ziwei-principle-3");
+    expect(supp.version).toBe("int51-ziwei-principle-4");
     expect(NEW.map(([k]) => k).sort()).toEqual(["cheondong@jaebaek", "cheondong@jilaek", "cheondong@nobok", "cheongi@hyeongje", "cheongi@jilaek", "cheongi@nobok", "geomun@hyeongje", "geomun@jaebaek", "geomun@jilaek", "geomun@nobok", "taeeum@cheoni", "taeeum@hyeongje", "taeeum@jilaek", "taeeum@nobok"]);
     for (const [k, c] of NEW) {
       const [star, palace] = k.split("@");

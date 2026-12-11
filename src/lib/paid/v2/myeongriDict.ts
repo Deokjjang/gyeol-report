@@ -40,7 +40,8 @@ export type MyeongriSupplement = {
   /** 엔진이 내는데 knowledge-v5에 항목이 없는 것(천간충 STEM_CHUNG). */
   readonly extra: readonly SuppExtra[];
   /** knowledge-v5 항목의 빈칸(왜 · 모습)을 메운 문장 — 원문을 고쳐 쓴 문장은 from에 원문 자리. */
-  readonly entries: Readonly<Record<string, { readonly why?: SuppLine; readonly looks?: readonly SuppLine[]; readonly forYou?: readonly SuppLine[] }>>;
+  /** INT-5.1: closing = 원문에 시키는 문장이 없는 항목의 마무리 문장(오행 금 · 수 많음 · 부족 — 10장 「올해 전체로」 재료 · 원문 자리는 from). */
+  readonly entries: Readonly<Record<string, { readonly why?: SuppLine; readonly looks?: readonly SuppLine[]; readonly forYou?: readonly SuppLine[]; readonly closing?: readonly SuppLine[] }>>;
   /** 관계 × 자리 칸(P2 뜻 자리 단위)의 빈칸: `${관계}@${자리}`. */
   readonly cells: Readonly<Record<string, { readonly looks?: readonly SuppLine[] }>>;
 };
@@ -162,6 +163,7 @@ function entryOf(f: Feature, kind: MyeongriKind, key: string, supp: MyeongriSupp
   (f.overuse ?? []).forEach((t, i) => sortInto(out, `${f.id}#overuse.${i}`, t, "shade"));
   if (f.shadow) sortInto(out, `${f.id}#shadow`, f.shadow, "shade");
   for (const l of supp.entries[f.id]?.looks ?? []) out.looks.push(line(l.text, l.id, l.from));
+  for (const l of supp.entries[f.id]?.closing ?? []) out.closing.push(line(l.text, l.id, l.from));
   const fr = supp.frames[kind];
   return {
     id: f.id, system: "saju", kind, key,

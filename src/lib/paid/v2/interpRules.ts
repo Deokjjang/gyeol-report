@@ -115,6 +115,8 @@ export function prescriptionHits(sentence: string): { readonly id: string; reado
 }
 /** 처방 칸(해 볼 것): *.tip · INT-5 10장 쓰는 법 칸(use.areas.* · use.year · use.self — 옛 areas.*.tip · flow.tip · traits.tip 자리, 칸 자체가 쓰는 법). */
 export const isTipPath = (path: string): boolean => /(^|\.)tip(\.text)?$/.test(path) || /^use\./.test(path);
+/** 「해설 니다 없음」 경고에서 빼는 칸(INT-5.1 덕짱 결정 — 10장 쓰는 법 칸 · 12장 결합 쌍 · 자미 한 문장: 「해 볼 것」과 같은 해요체 칸). 다른 칸의 규칙은 그대로. */
+export const isUseTonePath = (path: string): boolean => /^use\./.test(path) || /^line\.(how|star)$/.test(path);
 
 // ───────── ② 말투 ─────────
 export type Tone = "니다" | "해요" | "그 밖";
@@ -285,7 +287,7 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
     if (nida > NIDA_MAX_PER_PARA) add("오류", "말투", "니다 상한", ch.n, pk, `한 문단에 니다체 ${nida}문장(${NIDA_MAX_PER_PARA}문장까지)`);
     const firstHaeyo = tones.indexOf("해요");
     tones.forEach((tn, i) => { if (tn === "니다" && firstHaeyo >= 0 && i > firstHaeyo) add("오류", "말투", "니다는 앞쪽", ch.n, pk, "해요체 문장 뒤에 니다체(값 · 원리 니다는 문단 앞쪽)", sents[i]); });
-    if (sents.length >= 2 && ch.section !== "고정") { r.paras++; if (nida) r.nidaParas++; else add("경고", "말투", "해설 니다 없음", ch.n, pk, `해설 문단 ${sents.length}문장에 니다체 0(값 · 원리 한 줄은 니다)`); }
+    if (sents.length >= 2 && ch.section !== "고정") { r.paras++; if (nida) r.nidaParas++; else if (!parts.every(p => isUseTonePath(p.path))) add("경고", "말투", "해설 니다 없음", ch.n, pk, `해설 문단 ${sents.length}문장에 니다체 0(값 · 원리 한 줄은 니다)`); }
     if (ch.n === 2 || ch.n === 3) {
       const lines = parts.flatMap(p => p.sents.filter((s0, i) => isPrincipleSlot(p.path) || (p.tones[i] === "니다" && plGrams.some(g => dice(g, bigrams(s0)) >= PRINCIPLE_SIMILAR))));
       if (lines.length > PRINCIPLE_MAX) add("경고", "보조", "원리 한 줄 둘", ch.n, pk, `한 절에 원리 한 줄 ${lines.length}개(${PRINCIPLE_MAX}개 — 원리 칸 + 사전 원리와 비슷한 니다 문장)`, lines[1]);

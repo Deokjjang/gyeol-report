@@ -1,6 +1,6 @@
 {
-  "version": "int41-myeongri-principle-4",
-  "note": "INT-3 명리 원리 사전 보충(INTERP-01 §5.2 · 자미 보충 src/data/paid/v2/ziwei/principle.json과 같은 꼴). knowledge-v5/myeongri · timeline/ten-god-period · SAJU_FOUNDATION_KNOWLEDGE · v2 P2 · P3 · P4는 고치지 않고 읽고(myeongriDict.ts), 거기 없는 칸만 여기 둔다. 문장마다 id, 고쳐 쓴 문장은 from(원문 자리 = 재료 id#필드.자리). 처방 문장 0 · 모습은 해요체 · 왜는 니다체. 억부(신강 · 신약)는 쓰지 않는다. 2027 丁未 신년 시안 세 권(유나 · 민재 · 유나 − 시간)에 필요한 칸부터 — 나머지 빈칸은 감사(INT-3/gap-audit.md)에 남긴다. INT-3.1: 「모습」 빈칸은 새로 쓰지 않고 그 항목 원문의 니다체 모습 문장(strengths · forYou.base · life)을 뜻 · 낱말 그대로 해요체로만 옮긴 줄(int31: id · from = 원문 자리)로 채운다 — 원문에 쓸 만한 문장이 없는 칸은 비워 둔다. 채움 판정 판 2.3(④ 보탬 · ⑤ 흘림 · 고리) 규칙 둘(fill-add · fill-flow)을 더한다. INT-3.1: entries에 조후 38 · 일간 8 · 오행 17 · 신살 · 귀인 34의 「모습」(looks)을 knowledge-v5 니다체 원문(strengths · forYou.base · life)에서 손으로 해요체로 옮겨 넣음(뜻 · 낱말 그대로 · from = 원문 자리). 원문이 「당신에게는」으로 시작하면 entries[id].forYou(그 항목의 「당신에게는」 문장)로 둠. 관계 × 자리 8칸은 쓸 만한 원문이 없어 비움. INT-4: 보탬 · 흘림 규칙 모습을 규칙마다 3줄로(새 글 — 원리 안: 보탬 = 적은 기운에 같은 기운 · 흘림 = 많은 기운이 낳는 기운 쪽으로 빠져나감, 보탬 모습은 「그 기운이 맡은 쪽」이 살아나는 꼴). 사전 권유 꼴을 좁혀(때 꼴 「나서야 · 그제야 · 고서야」는 모습) INT-3.1에서 막혔던 조후 장면 9줄(life.0)을 마지막 어절만 해요체로 옮겨 되살림(int4: id · from = 원문 자리). INT-4.1: 결합 칸(5장)이 찾는 사전 항목 20곳(조합 감사 사용 빈도 순 — 관계 6 · 십성 10 · 신살 · 귀인 3 · 12운성 1)에 원문 니다체 모습 줄(strengths · forYou.base · life)을 끝 어절만 해요체로 옮겨 항목마다 모습 4줄까지 채움(int41: id · from = 원문 자리 · 뜻 · 낱말 그대로). 직업 · 관계 · 자녀 · 건강 · 성별 전제 · 「당신에게는」 · 정의 · 내부 용어 · 원국 조건 · 시키는 꼴 · 앞 문장에 기대는 줄은 고르지 않음. 관계 × 자리 칸 24곳은 원문(positionNuance)이 원국 꼴 · 배우자 · 자녀 · 부모 · 직장 전제뿐이라 비움(목록은 보고서).",
+  "version": "int51-myeongri-principle-5",
+  "note": "INT-3 명리 원리 사전 보충(INTERP-01 §5.2 · 자미 보충 src/data/paid/v2/ziwei/principle.json과 같은 꼴). knowledge-v5/myeongri · timeline/ten-god-period · SAJU_FOUNDATION_KNOWLEDGE · v2 P2 · P3 · P4는 고치지 않고 읽고(myeongriDict.ts), 거기 없는 칸만 여기 둔다. 문장마다 id, 고쳐 쓴 문장은 from(원문 자리 = 재료 id#필드.자리). 처방 문장 0 · 모습은 해요체 · 왜는 니다체. 억부(신강 · 신약)는 쓰지 않는다. 2027 丁未 신년 시안 세 권(유나 · 민재 · 유나 − 시간)에 필요한 칸부터 — 나머지 빈칸은 감사(INT-3/gap-audit.md)에 남긴다. INT-3.1: 「모습」 빈칸은 새로 쓰지 않고 그 항목 원문의 니다체 모습 문장(strengths · forYou.base · life)을 뜻 · 낱말 그대로 해요체로만 옮긴 줄(int31: id · from = 원문 자리)로 채운다 — 원문에 쓸 만한 문장이 없는 칸은 비워 둔다. 채움 판정 판 2.3(④ 보탬 · ⑤ 흘림 · 고리) 규칙 둘(fill-add · fill-flow)을 더한다. INT-3.1: entries에 조후 38 · 일간 8 · 오행 17 · 신살 · 귀인 34의 「모습」(looks)을 knowledge-v5 니다체 원문(strengths · forYou.base · life)에서 손으로 해요체로 옮겨 넣음(뜻 · 낱말 그대로 · from = 원문 자리). 원문이 「당신에게는」으로 시작하면 entries[id].forYou(그 항목의 「당신에게는」 문장)로 둠. 관계 × 자리 8칸은 쓸 만한 원문이 없어 비움. INT-4: 보탬 · 흘림 규칙 모습을 규칙마다 3줄로(새 글 — 원리 안: 보탬 = 적은 기운에 같은 기운 · 흘림 = 많은 기운이 낳는 기운 쪽으로 빠져나감, 보탬 모습은 「그 기운이 맡은 쪽」이 살아나는 꼴). 사전 권유 꼴을 좁혀(때 꼴 「나서야 · 그제야 · 고서야」는 모습) INT-3.1에서 막혔던 조후 장면 9줄(life.0)을 마지막 어절만 해요체로 옮겨 되살림(int4: id · from = 원문 자리). INT-4.1: 결합 칸(5장)이 찾는 사전 항목 20곳(조합 감사 사용 빈도 순 — 관계 6 · 십성 10 · 신살 · 귀인 3 · 12운성 1)에 원문 니다체 모습 줄(strengths · forYou.base · life)을 끝 어절만 해요체로 옮겨 항목마다 모습 4줄까지 채움(int41: id · from = 원문 자리 · 뜻 · 낱말 그대로). 직업 · 관계 · 자녀 · 건강 · 성별 전제 · 「당신에게는」 · 정의 · 내부 용어 · 원국 조건 · 시키는 꼴 · 앞 문장에 기대는 줄은 고르지 않음. 관계 × 자리 칸 24곳은 원문(positionNuance)이 원국 꼴 · 배우자 · 자녀 · 부모 · 직장 전제뿐이라 비움(목록은 보고서). INT-5.1: 오행 금 · 수 많음 · 부족 네 항목(knowledge-v5 원문에 시키는 문장이 없어 마무리 문장 0이던 칸)에 마무리 문장(closing — 10장 「올해 전체로」가 쓰는 시키는 문장) 2줄씩을 새로 씀(int51: id · from = 근거로 읽은 원문 자리). 목 · 화 · 토 항목의 마무리 꼴(그늘을 짚고 「~세요」 한 줄 · 「당신의 ○은 ~ 데 쓰면 됩니다 / ~해도 괜찮습니다」 한 줄 · 니다체 꼬리)과 같게. 예언 · 직업 · 관계 · 건강 단정 0 · 오행 이름 밖 용어 0.",
   "frames": {
     "tenGod": {
       "id": "int3:mr:frame:tenGod",
@@ -1595,6 +1595,18 @@
           "text": "저녁에는 조용한 노래를 틀어 놓고 생각에 잠기는 시간이 길어요.",
           "from": "element:WATER:STRONG#life.1"
         }
+      ],
+      "closing": [
+        {
+          "id": "int51:mr:element:WATER:STRONG#closing.0",
+          "text": "생각이 많아 시작이 늦어지기 쉬우니, 열 가지를 다 따지기 전에 하나를 골라 먼저 움직이세요.",
+          "from": "element:WATER:STRONG#overuse.0.1 · #overuse.1.1"
+        },
+        {
+          "id": "int51:mr:element:WATER:STRONG#closing.1",
+          "text": "당신의 수는 남들이 겉을 볼 때 바닥까지 살피는 데 쓰고, 받은 말은 오래 쥐고 있지 않아도 괜찮습니다.",
+          "from": "element:WATER:STRONG#strengths.0.1 · #overuse.2.1"
+        }
       ]
     },
     "element:WATER:WEAK": {
@@ -1608,6 +1620,18 @@
           "id": "int31:mr:element:WATER:WEAK#looks.1",
           "text": "감정을 저장하지 않아 사람들과 부딪쳐도 금방 회복해요.",
           "from": "element:WATER:WEAK#strengths.1.1"
+        }
+      ],
+      "closing": [
+        {
+          "id": "int51:mr:element:WATER:WEAK#closing.0",
+          "text": "돈도 배운 것도 흘려보내기 쉬우니, 한 가지를 끝낼 때마다 남길 것 하나를 적어 두세요.",
+          "from": "element:WATER:WEAK#overuse.2.1"
+        },
+        {
+          "id": "int51:mr:element:WATER:WEAK#closing.1",
+          "text": "당신의 빠른 판단은 고민이 길어지는 자리에서 먼저 한 걸음을 떼는 데 쓰면 됩니다.",
+          "from": "element:WATER:WEAK#forYou.base.0"
         }
       ]
     },
@@ -1770,6 +1794,18 @@
           "text": "당신에게는 결단하는 힘이 있어서, 다들 머뭇거릴 때 '이걸로 갑니다'를 말하고 그 결과까지 책임져요.",
           "from": "element:METAL:STRONG#strengths.0.0"
         }
+      ],
+      "closing": [
+        {
+          "id": "int51:mr:element:METAL:STRONG#closing.0",
+          "text": "맞는 말이 먼저 나가 차갑게 들리기 쉬우니, 말 앞에 '내 생각엔' 한마디를 붙여 보세요.",
+          "from": "element:METAL:STRONG#overuse.2.1 · #shadow.0"
+        },
+        {
+          "id": "int51:mr:element:METAL:STRONG#closing.1",
+          "text": "당신의 금은 다들 머뭇거릴 때 결론을 내고 벌인 일을 깔끔하게 끝맺는 데 쓰면 됩니다.",
+          "from": "element:METAL:STRONG#strengths.0.0 · #strengths.2.1"
+        }
       ]
     },
     "element:METAL:WEAK": {
@@ -1790,6 +1826,18 @@
           "id": "int31:mr:element:METAL:WEAK#forYou.0",
           "text": "당신에게는 품는 힘이 있어서, 다른 의견과 서툰 사람도 일단 받아 주고 함께 갈 길을 찾아요.",
           "from": "element:METAL:WEAK#strengths.0.0"
+        }
+      ],
+      "closing": [
+        {
+          "id": "int51:mr:element:METAL:WEAK#closing.0",
+          "text": "받은 부탁과 시작한 일이 정리되지 않고 쌓이기 쉬우니, 어려운 부탁에는 '이번엔 어려워' 한마디를 일찍 건네세요.",
+          "from": "element:METAL:WEAK#overuse.0.1 · #overuse.2.1"
+        },
+        {
+          "id": "int51:mr:element:METAL:WEAK#closing.1",
+          "text": "쉽게 잘라 내지 않는 그 품은 남이 버린 생각에서 쓸 조각을 건져 내는 데 쓰면 됩니다.",
+          "from": "element:METAL:WEAK#strengths.2.1"
         }
       ]
     },

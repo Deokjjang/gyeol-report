@@ -87,8 +87,8 @@ const ZW: AnnualZiwei = annualZiweiOf(null, 2027, "test", () => new Date("2026-1
 
 describe("2 「어떻게」 값 차례 · 엇갈림(howProfileOf)", () => {
   const prof = (lens: AnnualLens) => howProfileOf({ lens, dayMaster: "乙", ziwei: ZW }, K);
-  it("차례 = 친구가 본 나 → 내 성향 → MBTI → 명궁 주성(시간 있음) → 일간 · 측정이 있으면 그 값 · 없으면 MBTI · 둘 다 없으면 일간", () => {
-    expect(HOW_SOURCES).toEqual(["friend", "self", "mbti", "star", "dayMaster"]);
+  it("차례(INT-5.1) = 내 성향 → 친구가 본 나 → MBTI → 명궁 주성(시간 있음) → 일간 · 측정이 있으면 그 값 · 없으면 MBTI · 둘 다 없으면 일간", () => {
+    expect(HOW_SOURCES).toEqual(["self", "friend", "mbti", "star", "dayMaster"]);
     const p = prof(lensOfRows([{ facet: "soc", me: 85, friend: null }], "ISTJ"));
     expect([p.dims.socialEnergy!.source, Math.sign(p.dims.socialEnergy!.v)]).toEqual(["self", 1]);
     expect(p.dims.planning!.source).toBe("mbti");
@@ -96,9 +96,10 @@ describe("2 「어떻게」 값 차례 · 엇갈림(howProfileOf)", () => {
     expect(Object.values(none.dims).every(h => !h || h.source === "dayMaster")).toBe(true);
     expect(Object.values(none.dims).some(h => h)).toBe(true);
   });
-  it("친구가 본 나가 내 답보다 앞 · MBTI와 측정이 어긋나면 측정 앞 + 엇갈림 표시(against) · 같은 쪽이면 표시 없음", () => {
+  it("내 답이 친구가 본 나보다 앞(INT-5.1 — 친구 값은 9장 비교 표 몫) · MBTI와 측정이 어긋나면 측정 앞 + 엇갈림 표시(against) · 같은 쪽이면 표시 없음", () => {
     const f = prof(lensOfRows([{ facet: "soc", me: 85, friend: 20 }], null));
-    expect([f.dims.socialEnergy!.source, Math.sign(f.dims.socialEnergy!.v)]).toEqual(["friend", -1]);
+    expect([f.dims.socialEnergy!.source, Math.sign(f.dims.socialEnergy!.v)]).toEqual(["self", 1]);
+    expect(f.dims.socialEnergy!.say).not.toMatch(/\d/);
     const a = prof(lensOfRows([{ facet: "plan", me: 85, friend: null }], "ENFP"));
     expect([a.dims.planning!.source, Math.sign(a.dims.planning!.v), a.dims.planning!.against?.type]).toEqual(["self", 1, "ENFP"]);
     expect(prof(lensOfRows([{ facet: "plan", me: 85, friend: null }], "ISTJ")).dims.planning!.against).toBeNull();
@@ -114,7 +115,7 @@ const MR: AnnualMyeongri = annualMyeongriOf(YUNA, 2027, annualDayunOf("乙", KNO
 const unitBrief = (lens: AnnualLens) => buildAnnualBrief({ key: "annual:T:2027", callName: "유나", fortune: computeFortune(fortuneInputOf(YUNA, 2027)), situation: { job: "employee", love: "single" }, measure: [], lens, tarot: TAROT,
   line: { kind: "소망", text: "올해는 부수입을 만들고 싶어요", area: "money", areaFrom: "낱말 표", suggested: "money", masked: [], crisis: false, decision: null }, ziwei: ZW, myeongri: MR });
 
-describe("3 결합 쌍(how.ts pairs) · 브리프 칸(annual-brief-6)", () => {
+describe("3 결합 쌍(how.ts pairs) · 브리프 칸(annual-brief-7)", () => {
   const LENSES: readonly [string, AnnualLens][] = [
     ["나 + 친구 · ENFP", lensOfRows([{ facet: "soc", me: 85, friend: 80 }, { facet: "plan", me: 20, friend: 30 }, { facet: "emo", me: 75, friend: 70 }], "ENFP")],
     ["나만 · MBTI 없음", lensOfRows([{ facet: "drive", me: 90, friend: null }, { facet: "trust", me: 25, friend: null }], null)],
@@ -158,8 +159,8 @@ describe("3 결합 쌍(how.ts pairs) · 브리프 칸(annual-brief-6)", () => {
 });
 
 describe("3 합성 표본(int5-audit 표본 앞 60명 — 엔진만)", () => {
-  it("「무엇」: 운 이름이 없는 영역(조용 · 운 이름 없는 신호만)은 올해 바탕 운(세운 천간 십성 운) — 영역 이름만으로 쌍이 되지 않음 · 올해 전체로: 사전 빈칸 갈래도 쓰는 법 1(빈 칸 없음)", () => {
-    let gap = 0, noLuck = 0;
+  it("「무엇」: 운 이름이 없는 영역(조용 · 운 이름 없는 신호만)은 올해 바탕 운(세운 천간 십성 운) — 영역 이름만으로 쌍이 되지 않음 · 올해 전체로: 쓰는 법 1(빈 칸 없음) · INT-5.1 금 · 수 마무리 문장을 채워 사전 빈칸(세운 1위 신호 대신 길) 0", () => {
+    let gap = 0, noLuck = 0, mr = 0;
     for (const [i, p] of syntheticPeople(60, 20261212).entries()) {
       let base: ReturnType<typeof baseOf>;
       try { base = baseOf(p, i); } catch (e) { if (e instanceof UncertainBirthTimeError) continue; throw e; }
@@ -176,9 +177,11 @@ describe("3 합성 표본(int5-audit 표본 앞 60명 — 엔진만)", () => {
       const u = br.slots.find(x => x.path === "use.year")!;
       expect(u.units.length, `${i} use.year`).toBe(1);
       if (u.need.includes("사전 빈칸")) { gap++; expect([u.units[0].kind, u.units[0].row === "MR"]).toEqual(["쓰는 법", false]); }
+      else if (u.units[0].row === "MR") mr++;
       expect(briefProblems(br), `${i}`).toEqual([]);
     }
-    expect(gap).toBeGreaterThan(0);
+    expect(gap).toBe(0);
+    expect(mr).toBeGreaterThan(0);
     expect(noLuck).toBeGreaterThan(0);
   }, 120_000);
 });
@@ -261,7 +264,9 @@ for (const p of PEOPLE) {
       } else {
         const f0 = plan.traits.find(x => x.me !== null)!, wrong = f0.me === 99 ? 98 : 99;
         expect(rules({ texts: t("traits.items.x.lead", `${f0.name} ${wrong}%인 편이에요.`) })).toContain("11 성향 traits.items.x.lead");
-        expect(rules({ texts: t("traits.items.x.lead", `${f0.name} ${f0.me}%인 편이에요.`) })).toEqual([]);
+        // 책 값과 같은 %는 규칙 11(사실)은 지나가지만 INT-5.1 본문 숫자(9 · 10 · 12장 본문 % 0)에 걸린다 — 표 밖 글이 아닌 곳(3장 등)에서는 규칙 11만.
+        expect(rules({ texts: t("traits.items.x.lead", `${f0.name} ${f0.me}%인 편이에요.`) })).toEqual(["본문 숫자 traits.items.x.lead"]);
+        expect(rules({ texts: t("ziwei.stars.gwon.mine", `${f0.name} ${f0.me}%인 편이에요.`) }).filter(r => r.startsWith("11 성향"))).toEqual([]);
         expect(run({ texts: t("use.areas.work.text", `${lens.mbti.type}라서 늘 그렇게 합니다.`) }).warnings.map(w => w.path)).toContain("use.areas.work.text");
         expect(run({ texts: t("use.areas.work.text", `${lens.mbti.type} 쪽이라면 그렇게 하기 쉬워요.`) }).warnings).toEqual([]);
       }

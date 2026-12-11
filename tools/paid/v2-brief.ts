@@ -114,7 +114,7 @@ export function briefMarkdown(br: AnnualBrief): string {
         ...(["mr", "zw"] as const).map(k => { const f = p.looks[k]; return `  - ${k === "mr" ? "명리" : "자미"} 모습: ${f.why}${f.got ? ` ${f.got}` : ""} · 찾은 곳 ${f.tried.map(x => `${x.id} ${x.left}/${x.looks}`).join(" · ") || "없음"}`; })]) : ["- 결합 있는 영역 없음"])]), "");
   const hw = c.how, ax = (h: { name: string; pole: string; source: string; basis: string; against: string | null }) => `${h.name} ${h.pole}쪽(${h.source} · ${h.basis}${h.against ? ` · 엇갈림 ${h.against}` : ""})`;
   L.push("## 「어떻게」 — 정답지 값 · 결합 쌍(INT-5 · how.ts)", "", `- MBTI ${hw.mbti ?? "없음"} · 일간 ${hw.dayMaster} · 명궁 주성 ${hw.stars.join(" · ") || "없음(시간 없음)"}`,
-    `- 정답지 값(근거 차례 친구 → 나 → MBTI → 명궁 → 일간): ${hw.values.map(ax).join(" / ") || "없음"}`,
+    `- 정답지 값(근거 차례 나 → 친구 → MBTI → 명궁 → 일간): ${hw.values.map(ax).join(" / ") || "없음"}`,
     ...hw.pairs.map(p => `- 결합 쌍 ${p.area}: 무엇 ${p.what} × 어떻게 ${ax(p.how)} — ${p.because}`),
     ...hw.single.map(x => `- 쌍 아님 ${x.area}: ${x.why}`),
     `- 12장 쌍: ${hw.line ? `${hw.line.area} · ${ax(hw.line.how)} · 별 ${hw.line.stars.join(" · ") || "없음"} — ${hw.line.because}` : "없음"}`,

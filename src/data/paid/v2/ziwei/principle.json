@@ -1,6 +1,6 @@
 {
-  "version": "int41-ziwei-principle-3",
-  "note": "INT-2 자미 원리 사전 보충(INTERP-01 판 2.2 §5.2 · §7). knowledge-v5/ziwei는 고치지 않고 읽고, 거기 없는 칸만 여기 둔다. 문장마다 id, 고쳐 쓴 문장은 from(원문 자리 = 재료 id#필드.자리). 처방 문장 0 · 모습은 해요체 · 왜는 니다체. 2027 丁年 신년 시안(유나 · 민재)에 필요한 칸부터 — 나머지 빈칸은 감사(INT-2/gap-audit.md)에 남긴다. INT-3.1: 주성 「왜」 11줄(knowledge-v5 meaning.0의 「남두 · 북두」 분류 구절만 뺌 — 뜻 그대로 · 니다체)과 화기 쉬운 뜻(「마음이 오래 머묾」 — INT-2 결정 ⑨)을 덮어쓰기 층에 둔다(int31: id · from). INT-4.1: 2027 丁年 사화 별 넷(태음 · 천동 · 천기 · 거문) × 영역 궁 가운데 모습 없는 별 × 궁 칸 14곳에 새로 쓴 모습 2줄씩(int41: id · from = 별 id + 궁 id — 원문 칸(palaceNuance)은 니다체 머리 문장 · 시키는 문장뿐이라 그 뜻을 벗어나지 않게 새로 씀). 해요체 · 처방 · 예언 · 직업 · 관계 · 자녀 · 건강 단정 0 · 별 · 궁 · 사화 이름 · 「남두 · 북두」 0.",
+  "version": "int51-ziwei-principle-4",
+  "note": "INT-2 자미 원리 사전 보충(INTERP-01 판 2.2 §5.2 · §7). knowledge-v5/ziwei는 고치지 않고 읽고, 거기 없는 칸만 여기 둔다. 문장마다 id, 고쳐 쓴 문장은 from(원문 자리 = 재료 id#필드.자리). 처방 문장 0 · 모습은 해요체 · 왜는 니다체. 2027 丁年 신년 시안(유나 · 민재)에 필요한 칸부터 — 나머지 빈칸은 감사(INT-2/gap-audit.md)에 남긴다. INT-3.1: 주성 「왜」 11줄(knowledge-v5 meaning.0의 「남두 · 북두」 분류 구절만 뺌 — 뜻 그대로 · 니다체)과 화기 쉬운 뜻(「마음이 오래 머묾」 — INT-2 결정 ⑨)을 덮어쓰기 층에 둔다(int31: id · from). INT-4.1: 2027 丁年 사화 별 넷(태음 · 천동 · 천기 · 거문) × 영역 궁 가운데 모습 없는 별 × 궁 칸 14곳에 새로 쓴 모습 2줄씩(int41: id · from = 별 id + 궁 id — 원문 칸(palaceNuance)은 니다체 머리 문장 · 시키는 문장뿐이라 그 뜻을 벗어나지 않게 새로 씀). 해요체 · 처방 · 예언 · 직업 · 관계 · 자녀 · 건강 단정 0 · 별 · 궁 · 사화 이름 · 「남두 · 북두」 0. INT-5.1: 검수 창 판독으로 두 줄을 고침(id 그대로 · 판만 올림) — int41:zw:cell:cheondong@jaebaek#0(고객의 돈 사정을 단정하던 「쓸 만큼은 도는 편」 → 돈을 쓰는 결) · int41:zw:cell:taeeum@cheoni#0(「호감을 얻어요」 → 「호감을 사기 쉬워요」 — 경향 꼴).",
   "frames": {
     "mutagen": { "id": "int2:zw:frame:mutagen", "text": "당신에게는 {별:이} {궁}에 있어" },
     "star": { "id": "int2:zw:frame:star", "text": "당신에게는 {별:이} {궁}에 있어" },
@@ -79,11 +79,11 @@
       { "id": "int41:zw:cell:taeeum@jilaek#1", "text": "기운이 한꺼번에 빠지기보다 조금씩 줄어드는 편이라, 지친 줄을 남보다 늦게 알아차려요.", "from": "zw:star:taeeum + zw:palace:jilaek(새 글 — 원문 칸 모습 없음)" }
     ] },
     "taeeum@cheoni": { "looks": [
-      { "id": "int41:zw:cell:taeeum@cheoni#0", "text": "낯선 곳에 가면 먼저 둘러보고 분위기를 읽은 뒤에 움직여, 부드러운 첫인상으로 호감을 얻어요.", "from": "zw:star:taeeum + zw:palace:cheoni(새 글 — 원문 칸 모습 없음)" },
+      { "id": "int41:zw:cell:taeeum@cheoni#0", "text": "낯선 곳에 가면 먼저 둘러보고 분위기를 읽은 뒤에 움직여, 부드러운 첫인상으로 호감을 사기 쉬워요.", "from": "zw:star:taeeum + zw:palace:cheoni(새 글 — 원문 칸 모습 없음)" },
       { "id": "int41:zw:cell:taeeum@cheoni#1", "text": "밖에서는 부드럽게 맞추느라 속을 덜 보이는 편이라, 익숙한 자리에 돌아오면 기운이 다시 차올라요.", "from": "zw:star:taeeum + zw:palace:cheoni(새 글 — 원문 칸 모습 없음)" }
     ] },
     "cheondong@jaebaek": { "looks": [
-      { "id": "int41:zw:cell:cheondong@jaebaek#0", "text": "악착같이 좇지 않아도 쓸 만큼은 도는 편이고, 맛있는 한 끼처럼 작은 누림에 쓰는 돈은 아까워하지 않아요.", "from": "zw:star:cheondong + zw:palace:jaebaek(새 글 — 원문 칸 모습 없음)" },
+      { "id": "int41:zw:cell:cheondong@jaebaek#0", "text": "돈을 악착같이 좇기보다 편안함을 지키는 데 쓰고, 맛있는 한 끼 같은 작은 누림에는 아끼지 않아요.", "from": "zw:star:cheondong + zw:palace:jaebaek(새 글 — 원문 칸 모습 없음)" },
       { "id": "int41:zw:cell:cheondong@jaebaek#1", "text": "돈을 두고 남과 다투기보다 서로 기분 좋게 나누는 쪽을 골라, 셈이 둥글게 끝나요.", "from": "zw:star:cheondong + zw:palace:jaebaek(새 글 — 원문 칸 모습 없음)" }
     ] },
     "cheondong@nobok": { "looks": [

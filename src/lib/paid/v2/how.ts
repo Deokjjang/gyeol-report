@@ -1,13 +1,17 @@
 /**
  * 「어떻게」(INT-5 · INTERP-01 §5.3 판 2.4 · §5.4 · §6 · §18 · §26) — 운은 「무엇 · 언제」, 성향 · MBTI는 「어떤 방식으로」. 둘을 잇는 한 곳. 서버 전용(node:fs · node:crypto).
  *  ① 성격 정답지 20차원(behavior-ontology.persona — 「어떻게」 값의 말): 차원마다 값 하나를 차례대로 찾는다 —
- *     친구가 본 나(측정 · 친구 렌즈) → 내 성향(측정) → MBTI 프로필 dimensionTags(입력한 유형만) → 자미 명궁 주성(출생 시간 있음) → 명리 일간.
+ *     내 성향(측정) → 친구가 본 나(측정 · 친구 렌즈 — 내 답이 없을 때만) → MBTI 프로필 dimensionTags(입력한 유형만) → 자미 명궁 주성(출생 시간 있음) → 명리 일간.
+ *     INT-5.1(INTERP-01 §27 덕짱 결정): 속마음 쪽 차원은 본인이 더 정확하고 친구 수가 적으면 흔들려 내 성향이 앞 — 친구 값은 9장 비교 표 · 10점 이상 차이 한 줄에만.
  *     측정이 가운데(균형)면 값 0 — 「어느 쪽도 아님」이 그 사람 값이라 아래 근거로 내려가지 않는다. 입력 MBTI와 측정이 어긋나는 차원은 측정을 앞에 두고 엇갈림(against)을 적는다.
  *  ② 성향 → 정답지 대응표(FACET_DIM — 근거와 함께): 맞는 차원이 없으면 억지로 대응하지 않고 그 성향 자체로(9장 · 「내 성향으로」에만 — 영역 결합 쌍에는 차원만).
  *  ③ 결합 쌍(§18): {무엇 — 영역별 운(이름 · 세기 · 좋은 달) + 명리 × 자미 결합(있으면)} × {어떻게 — 그 영역 정답지 차원 값 · 근거 재료}. 근거 하나뿐이면 결합 쌍이 아니다(칸은 운의 쓰는 법만).
  *     재료는 새로 쓰지 않는다: deep/annual-mbti(첫 줄 = 모습 · 둘째 줄 「→」 앞 = 그늘 · 뒤 = 쓰는 법) · MBTI 프로필 signals(영역) · shadows · paid/knowledge/mbti-strengths ·
  *     일간 strengths · overuse · scenes · 주성 strengths · overuse. 상황 조건이 붙은 문장(requires)은 쓰지 않는다(영역 카드 몫 — 화면 · 브리프 · 검사가 같은 쌍을 보게).
  *     같은 재료 문장은 책에서 한 번(이 파일이 고른 재료끼리 · 브리프가 이 id를 쓴 단위로 적는다).
+ *     INT-5.1 재료 규칙: 재료의 주 꼬리표(persona-tags 무게가 가장 큰 차원)가 고른 값과 같은 차원 · 같은 쪽이어야 하고(꼬리표 없는 재료 · 곁 꼬리표만 맞는 재료는 쓰지 않음),
+ *     근거 출처와 재료 출처가 같아야 한다(MBTI 값 → mb.* · 일간 값 → dm.* · 명궁 값 → 그 별의 zm.* — 측정 값은 출처 무관, 글의 근거 말은 측정 그대로).
+ *     측정 60~69(조금 더 그 쪽)에는 강한 성향을 그리는 재료(장면 · 강점)를 붙이지 않는다 — 그 축은 쌍이 되지 않고 다음 값으로.
  *  ④ 3장 시간 없음 「네 별 × 내 결」: 사화 별마다 별 dimensionTags × 그 사람 값이 같은 쪽으로 센 차원 하나(없으면 없음).
  * 정답지 dimensionTags는 모두 옛 31축(값 −1 ~ 1)이라 정답지 from(옛 축 × 방향)으로 옮긴다 — 옛 축 값이 둘 이상이면 방향이 같을 때만(가장 센 값), 엇갈리면 그 차원은 값 없음.
  * 화면(annualView) · 브리프(annualBrief) · 검사(annualCheck)가 이 함수 하나(howPlanOf)를 같은 입력으로 부른다 — 같은 쌍 · 같은 「어느 운 · 어떤 성향 때문에」 한 마디.
@@ -27,9 +31,23 @@ import { MUTAGEN_NAMES, PALACE_NAMES, STAR_NAMES, type MajorStarId, type Mutagen
 import type { HeavenlyStem, TenGod } from "../../saju/types";
 import type { V2Kind } from "../../../data/paid/v2/schema";
 
-export const HOW_VERSION = "how-1" as const;
+export const HOW_VERSION = "how-2" as const;
 /** 정답지 · MBTI 값이 「그 쪽」이라고 볼 최소 크기(writer/safety/persona PERSONA_MIN과 같은 0.3). 측정은 기운 쪽 60% 이상(균형 41 ~ 59 밖). */
 export const HOW_MIN = 0.3;
+/**
+ * 측정 세기 말(INT-5.1 · 본문은 % 숫자 대신 세기 말 — 숫자는 표 · 작은 근거 표기에만): 기운 쪽 60~69 「조금 더 ○○ 쪽」 · 70~84 「○○ 쪽」 · 85 이상 「뚜렷하게 ○○」.
+ *  41~59는 균형(값 0 — 쪽 말 없음). 60~69(slight)에는 강한 장면 재료를 붙이지 않는다.
+ */
+export type HowBand = "slight" | "plain" | "clear";
+export const bandOf = (pct: number): HowBand | null => (pct < 60 ? null : pct < 70 ? "slight" : pct < 85 ? "plain" : "clear");
+export const BAND_KO: Readonly<Record<HowBand, string>> = { slight: "조금 더", plain: "", clear: "뚜렷하게" };
+/** 본문 세기 말 한 마디(「조금 더 「일단 믿고 봄」 쪽」 · 「「일단 믿고 봄」 쪽」 · 「뚜렷하게 「일단 믿고 봄」」). */
+export const bandSay = (pct: number, words: string): string => {
+  const b = bandOf(pct);
+  return b === "clear" ? `뚜렷하게 「${words}」` : b === "slight" ? `조금 더 「${words}」 쪽` : `「${words}」 쪽`;
+};
+/** 9장 나와 친구 차이를 본문에 한 줄 쓰는 기준(INT-5.1 — 10점 미만은 풀이하지 않음: 「친구들도 비슷하게 봐요」 또는 말하지 않음). */
+export const HOW_GAP_SAY = 10;
 
 // ---------- 지식 DB 읽기(고치지 않음 · 한 번만) ----------
 type PersonaDimRow = { readonly id: string; readonly name: string; readonly plus: string; readonly minus: string; readonly from: readonly (readonly [string, number])[] };
@@ -151,14 +169,18 @@ export const AREA_SCENE_DOMAINS: Readonly<Record<AreaId, readonly string[]>> = {
 
 // ---------- 「어떻게」 값 ----------
 export type HowSource = "friend" | "self" | "mbti" | "star" | "dayMaster";
-export const HOW_SOURCES: readonly HowSource[] = ["friend", "self", "mbti", "star", "dayMaster"];
+export const HOW_SOURCES: readonly HowSource[] = ["self", "friend", "mbti", "star", "dayMaster"];
 export const HOW_SOURCE_KO: Readonly<Record<HowSource, string>> = { friend: "친구가 본 나", self: "내 성향", mbti: "MBTI", star: "명궁 주성", dayMaster: "일간" };
 export type HowValue = {
   readonly dim: PersonaId;
   /** −1 ~ 1(정답지 + 쪽이 +). 0 = 측정이 가운데(균형 — 어느 쪽도 아님). */
   readonly v: number; readonly source: HowSource;
-  /** 근거 한 마디(책에 그대로 — 「친구가 본 계획 89%(흐름 따라)」 · 「MBTI ENFP」 · 「명궁 천동」 · 「일간 을목(乙)」). */
+  /** 근거 한 마디(작은 근거 표기 — 「계획 89%(흐름 따라)」 · 「MBTI ENFP」 · 「명궁 천동」 · 「일간 을목(乙)」). 측정 %는 이 표기에만. */
   readonly basis: string;
+  /** 본문 근거 말(INT-5.1): 측정 = 성향 양끝 말 + 세기 말(% 없음) · 그 밖 = basis 그대로. */
+  readonly say: string;
+  /** 측정 세기(60~69 slight · 70~84 plain · 85+ clear) — 측정이 아니거나 균형이면 null. */
+  readonly band: HowBand | null;
   /** 측정에서 왔으면 그 성향(값 · 쪽은 결과지 그대로 — 기운 쪽 %). */
   readonly facet: LensFacet | null; readonly pct: number | null;
   /** 측정과 입력 MBTI가 어긋남(측정이 앞) — 9장 반전 자리 · 보고. */
@@ -167,6 +189,11 @@ export type HowValue = {
 export type HowProfile = {
   readonly dims: Readonly<Record<PersonaId, HowValue | null>>;
   readonly mbti: Mbti | null; readonly dayMaster: HeavenlyStem; readonly stars: readonly MajorStarId[];
+  /**
+   * 같은 차원 · 같은 쪽의 뒤 근거 값(INT-5.1 「맞는 재료가 없으면 다른 값으로」): 첫 값이 MBTI · 명궁이면 그 뒤 출처(명궁 · 일간) 가운데 같은 쪽인 값.
+   *  측정 값(균형 포함)은 뒤 근거로 내려가지 않는다(측정 재료는 출처 무관 · 균형은 「어느 쪽도 아님」). 주성 재료는 꼬리표가 없어(persona-tags 0) 명궁 값이 쌍을 못 만들 때 일간 값이 잇는다.
+   */
+  readonly alts: Readonly<Partial<Record<PersonaId, readonly HowValue[]>>>;
   /** 차원 없이 그 성향 자체로 쓰는 측정(9장 · 「내 성향으로」). */
   readonly facets: Readonly<Record<LensFacet, { readonly branch: LensBranch; readonly pct: number | null; readonly side: Side | null; readonly from: "friend" | "self" | null }>>;
 };
@@ -174,15 +201,18 @@ const STEM_KO: Readonly<Record<string, string>> = { 甲: "갑", 乙: "을", 丙:
 const ELEMENT_KO_SHORT: Readonly<Record<string, string>> = { WOOD: "목", FIRE: "화", EARTH: "토", METAL: "금", WATER: "수" };
 export const dayMasterName = (dm: HeavenlyStem): string => `${STEM_KO[dm]}${ELEMENT_KO_SHORT[STEM_ELEMENT[dm]]}(${dm})`;
 const sideWords = (f: LensFacet, side: Side) => (side > 0 ? lensText(f).high : lensText(f).low);
-/** 측정 한 면의 값(친구 렌즈 → 내 값). 기운 쪽 % · 쪽 · 균형. */
+/** 측정 한 면의 값(내 값 → 친구 렌즈 — INT-5.1 차례). 기운 쪽 % · 쪽 · 균형. */
 function measured(lens: AnnualLens, f: LensFacet): { readonly from: "friend" | "self"; readonly raw: number; readonly pct: number; readonly side: Side; readonly balance: boolean } | null {
   const t = lens.traits[f];
-  const raw = t.friend ?? t.me;
+  const raw = t.me ?? t.friend;
   if (raw === null) return null;
-  return { from: t.friend !== null ? "friend" : "self", raw, pct: leanPct(raw), side: Math.round(raw) >= 50 ? 1 : -1, balance: leanBand(raw) === "balance" };
+  return { from: t.me !== null ? "self" : "friend", raw, pct: leanPct(raw), side: Math.round(raw) >= 50 ? 1 : -1, balance: leanBand(raw) === "balance" };
 }
+/** 작은 근거 표기(칸 위 한 마디 · 브리프 — % 숫자는 여기에만). */
 export const measureBasis = (f: LensFacet, m: { readonly from: "friend" | "self"; readonly pct: number; readonly side: Side }): string =>
   `${m.from === "friend" ? "친구가 본 " : ""}${lensText(f).name} ${m.pct}%(${sideWords(f, m.side)})`;
+/** 본문 근거 말(측정 — % 없이 그 성향 양끝 말 + 세기 말: 「신뢰 — 조금 더 「일단 믿고 봄」 쪽」). 정답지 차원 쪽 말로 바꿔 쓰지 않는다. */
+export const measureSay = (f: LensFacet, pct: number, side: Side): string => `${lensText(f).name} — ${bandSay(pct, sideWords(f, side))}`;
 
 export type HowInput = {
   readonly lens: AnnualLens; readonly dayMaster: HeavenlyStem;
@@ -209,23 +239,28 @@ export function howProfileOf(x: Pick<HowInput, "lens" | "dayMaster" | "ziwei">, 
   }
   for (const id of conflict) delete starV[id];
   const dmV = personaOf(k.dayMaster.get(x.dayMaster)?.dimensionTags ?? {}, k);
-  const dims = {} as Record<PersonaId, HowValue | null>;
+  const dims = {} as Record<PersonaId, HowValue | null>, alts: Partial<Record<PersonaId, HowValue[]>> = {};
   for (const id of PERSONA_IDS) {
     const f = DIM_FACET[id], m = f ? measured(L, f) : null;
     const mv = mbtiV[id];
     const against = m && !m.balance && type && typeof mv === "number" && Math.sign(mv) !== m.side ? { type, v: mv } : null;
-    if (f && m) { dims[id] = { dim: id, v: m.balance ? 0 : (m.raw - 50) / 50, source: m.from, basis: measureBasis(f, m), facet: f, pct: m.pct, against }; continue; }
-    if (type && typeof mv === "number") { dims[id] = { dim: id, v: mv, source: "mbti", basis: `MBTI ${type}`, facet: null, pct: null, against: null }; continue; }
-    const sv = starV[id];
-    if (sv) { dims[id] = { dim: id, v: sv.v, source: "star", basis: `명궁 ${STAR_NAMES[sv.star].ko}`, facet: null, pct: null, against: null }; continue; }
-    const dv = dmV[id];
-    dims[id] = typeof dv === "number" ? { dim: id, v: dv, source: "dayMaster", basis: `일간 ${dayMasterName(x.dayMaster)}`, facet: null, pct: null, against: null } : null;
+    if (f && m) { dims[id] = { dim: id, v: m.balance ? 0 : (m.raw - 50) / 50, source: m.from, basis: measureBasis(f, m), say: m.balance ? `${lensText(f).name} — 균형` : measureSay(f, m.pct, m.side), band: m.balance ? null : bandOf(m.pct), facet: f, pct: m.pct, against }; continue; }
+    const other = (source: HowSource, v: number, basis: string): HowValue => ({ dim: id, v, source, basis, say: basis, band: null, facet: null, pct: null, against: null });
+    const sv = starV[id], dv = dmV[id];
+    const chain = [
+      ...(type && typeof mv === "number" ? [other("mbti", mv, `MBTI ${type}`)] : []),
+      ...(sv ? [other("star", sv.v, `명궁 ${STAR_NAMES[sv.star].ko}`)] : []),
+      ...(typeof dv === "number" ? [other("dayMaster", dv, `일간 ${dayMasterName(x.dayMaster)}`)] : []),
+    ];
+    dims[id] = chain[0] ?? null;
+    const later = chain.slice(1).filter(h => Math.sign(h.v) === Math.sign(chain[0]?.v ?? 0) && Math.abs(h.v) >= HOW_MIN);
+    if (chain[0] && later.length) alts[id] = later;
   }
   const facets = Object.fromEntries(LENS_FACETS.map(f => {
     const m = measured(L, f);
     return [f, { branch: L.traits[f].branch, pct: m ? m.pct : null, side: m && !m.balance ? m.side : null, from: m ? m.from : null }];
   })) as HowProfile["facets"];
-  return { dims, mbti: type, dayMaster: x.dayMaster, stars, facets };
+  return { dims, alts, mbti: type, dayMaster: x.dayMaster, stars, facets };
 }
 /** 값이 「그 쪽」인가(측정 = 균형 밖 · 그 밖 = |값| ≥ HOW_MIN). 0은 쪽 없음. */
 /** 근거 낱말(결합 칸 · 성향 문장에 꼭 있어야 하는 말): 측정 = 성향 이름 · MBTI = 유형 · 명궁 = 별 이름 · 일간 = 「을목」 꼴. */
@@ -238,18 +273,25 @@ export type HowMaterialSrc = "mbti-signal" | "mbti-shadow" | "mbti-strength" | "
 export type HowMaterial = {
   /** 재료 id(같은 문장은 책에서 한 번 — 브리프 단위 id). */
   readonly id: string; readonly src: HowMaterialSrc; readonly kind: V2Kind; readonly domain: string; readonly text: string;
-  /** 꼬리표(정답지 차원 · 방향 — persona-tags). 없으면 빈 목록(그 재료의 주인이 근거). */
+  /** 꼬리표(정답지 차원 · 방향 — persona-tags). 없으면 빈 목록. 부딪힘 검사(fitsProfile)는 모든 꼬리표로. */
   readonly dims: readonly (readonly [PersonaId, Side])[];
+  /** 주 꼬리표(INT-5.1 — 그 재료 꼬리표 가운데 무게가 가장 큰 것들). 「그 축을 말하는가」는 주 꼬리표로만(곁 꼬리표로 차원을 잇지 않는다). */
+  readonly main: readonly (readonly [PersonaId, Side])[];
   /** 재료 주인(근거 낱말 — 「ENFP」 · 「을목(乙)」 · 「천동」). */
   readonly owner: string;
 };
 const isAny = (r?: Readonly<Record<string, string>>) => !r || Object.values(r).every(v => v === "any");
-const tagDims = (text: string, k: HowKnowledge): readonly (readonly [PersonaId, Side])[] =>
-  (k.tags.get(tagKey(text))?.d ?? []).flatMap(([d, s]) => ((PERSONA_IDS as readonly string[]).includes(d) ? [[d as PersonaId, (s > 0 ? 1 : -1) as Side] as const] : []));
+const tagRows = (text: string, k: HowKnowledge) => (k.tags.get(tagKey(text))?.d ?? []).filter(([d]) => (PERSONA_IDS as readonly string[]).includes(d));
+const tagDims = (text: string, k: HowKnowledge): readonly (readonly [PersonaId, Side])[] => tagRows(text, k).map(([d, s]) => [d as PersonaId, (s > 0 ? 1 : -1) as Side] as const);
+/** 주 꼬리표: 무게(persona-tags 셋째 값 1~3)가 가장 큰 꼬리표들. */
+const tagMain = (text: string, k: HowKnowledge): readonly (readonly [PersonaId, Side])[] => {
+  const rs = tagRows(text, k), top = Math.max(0, ...rs.map(r => r[2]));
+  return rs.filter(r => r[2] === top).map(([d, s]) => [d as PersonaId, (s > 0 ? 1 : -1) as Side] as const);
+};
 /** 그 사람의 재료 전부(상황 조건 없는 문장만). */
 export function howMaterials(p: HowProfile, k: HowKnowledge = howKnowledge()): HowMaterial[] {
   const out: HowMaterial[] = [];
-  const add = (id: string, src: HowMaterialSrc, kind: V2Kind, domain: string, text: string, owner: string) => { if (text?.trim()) out.push({ id, src, kind, domain, text, dims: tagDims(text, k), owner }); };
+  const add = (id: string, src: HowMaterialSrc, kind: V2Kind, domain: string, text: string, owner: string) => { if (text?.trim()) out.push({ id, src, kind, domain, text, dims: tagDims(text, k), main: tagMain(text, k), owner }); };
   if (p.mbti) {
     const t = p.mbti, pr = k.mbti.get(t);
     if (pr) {
@@ -279,17 +321,19 @@ export function howMaterials(p: HowProfile, k: HowKnowledge = howKnowledge()): H
 }
 /** 재료가 그 사람 값과 부딪히지 않는가(꼬리표 차원 가운데 그 사람 값이 반대 쪽으로 센 것이 없음 — persona_mismatch를 미리 막는다). */
 export const fitsProfile = (m: HowMaterial, p: HowProfile): boolean => m.dims.every(([d, s]) => { const h = p.dims[d]; return !leans(h) || sideOf(h) === s; });
-/** 재료가 그 축(차원 · 쪽)을 말하는가: 꼬리표가 그 차원 · 쪽을 담거나(tagged), 꼬리표 없는 재료는 그 축의 근거 주인 것일 때(MBTI 값 → MBTI 재료 · 명궁 → 주성 재료 — tagged가 아니면만). */
-const tagged = (m: HowMaterial, h: HowValue): boolean => m.dims.some(([d, ss]) => d === h.dim && ss === sideOf(h));
-function speaks(m: HowMaterial, h: HowValue, p: HowProfile, strict: boolean): boolean {
-  if (tagged(m, h)) return true;
-  if (strict || m.dims.length) return false;
+/** 재료가 그 축(차원 · 쪽)을 말하는가(INT-5.1): 주 꼬리표가 그 차원 · 쪽(꼬리표 없는 재료 · 곁 꼬리표만 맞는 재료는 아니다). */
+export const tagged = (m: HowMaterial, h: Pick<HowValue, "dim" | "v">): boolean => m.main.some(([d, ss]) => d === h.dim && ss === sideOf(h as HowValue));
+/** 근거 출처 = 재료 출처(INT-5.1): MBTI 값 → MBTI 재료(그 유형) · 일간 값 → 일간 재료 · 명궁 값 → 그 별 재료 · 측정 값 → 출처 무관(측정과 엇갈린 MBTI 재료는 빼고). */
+export function sourceOk(m: HowMaterial, h: HowValue, p: Pick<HowProfile, "mbti">): boolean {
   if (h.source === "mbti") return m.src.startsWith("mbti-") && m.owner === p.mbti;
+  if (h.source === "dayMaster") return m.src.startsWith("dm-");
   if (h.source === "star") return m.src.startsWith("star-") && h.basis.endsWith(m.owner);
-  return false;
+  return !(m.src.startsWith("mbti-") && h.against);
 }
-/** 측정 축의 재료에서 MBTI 재료는 측정과 MBTI가 같은 쪽일 때만(엇갈리면 MBTI 문장이 반대를 말한다). */
-const sourceOk = (m: HowMaterial, h: HowValue): boolean => !(m.src.startsWith("mbti-") && h.against);
+/** 측정 60~69(조금 더 그 쪽)에 붙이면 안 되는 재료: 강한 성향을 그리는 장면 · 강점. */
+export const tooStrong = (m: Pick<HowMaterial, "kind">, h: Pick<HowValue, "band">): boolean => h.band === "slight" && (m.kind === "장면" || m.kind === "강점");
+/** 그 값에 붙일 수 있는 재료인가(주 꼬리표 · 출처 · 세기 — 화면 · 브리프 · 감사가 같은 판정). */
+export const materialFits = (m: HowMaterial, h: HowValue, p: Pick<HowProfile, "mbti">): boolean => tagged(m, h) && sourceOk(m, h, p) && !tooStrong(m, h);
 
 // ---------- 결합 쌍 ----------
 export type HowWhat = {
@@ -324,6 +368,14 @@ export type HowTrait = {
   readonly basis: string | null; readonly source: HowSource;
   readonly from: string; readonly group: string;
   readonly gap: { readonly points: number; readonly friendHigher: boolean } | null;
+  /** 측정 세기(60~69 · 70~84 · 85+) — 기록 없음이면 null. 본문은 세기 말(BAND_KO)로 · % 숫자는 비교 표에만. */
+  readonly band: HowBand | null;
+  /**
+   * 친구와의 차이(INT-5.1 — 본문 한 줄 기준 HOW_GAP_SAY 10점): similar = 10점 미만(풀이하지 않음 — 「친구들도 비슷하게 봐요」 또는 말하지 않음) ·
+   *  more / less = 10점 이상 친구 눈에 그 쪽이 더 · 덜(「친구들 눈에는 더 ○○하게 비쳐요」 사실 한 줄만 — 운과 잇는 풀이 없음). 친구 답이 없으면 null.
+   */
+  readonly friendSay: "similar" | "more" | "less" | null;
+  readonly friendPoints: number | null;
   /** 기록 없음 갈래: 그 성향 차원 · 쪽을 말하는 모습 재료 하나(MBTI · 명궁 · 일간 — 9장 해설 재료). 측정이면 null. */
   readonly look: HowMaterial | null;
 };
@@ -357,11 +409,11 @@ function whatOf(f: Fortune, id: AreaId): HowWhat {
 }
 const whatBecause = (w: HowWhat) => (w.lucks.length ? `${w.lucks.slice(0, 2).join(" · ")} ${w.level}` : `${w.level === "조용" ? "조용한 영역" : `${w.level}(운 이름 없는 신호만)`} · 올해 바탕 ${w.quietLuck}`);
 const axisOf = (h: HowValue, k: HowKnowledge): HowAxis => ({ ...h, side: sideOf(h), name: personaRow(h.dim, k).name, pole: poleOf(h.dim, sideOf(h), k) });
-const SRC_RANK: Readonly<Record<HowSource, number>> = { friend: 0, self: 1, mbti: 2, star: 3, dayMaster: 4 };
+const SRC_RANK: Readonly<Record<HowSource, number>> = { self: 0, friend: 1, mbti: 2, star: 3, dayMaster: 4 };
 
 /**
  * 계획 한 벌(화면 · 브리프 · 검사가 같은 입력으로 부른다).
- *  결합 쌍: 한 줄 영역 → 영역 차례(AREAS)대로, 그 영역 차원 가운데 「그 쪽」 값이 있는 것 — 책에서 덜 쓴 차원(쏠림 막기) → |값| 큰 것 → 근거 차례(친구 → 나 → MBTI → 명궁 → 일간) → 차원 차례.
+ *  결합 쌍: 한 줄 영역 → 영역 차례(AREAS)대로, 그 영역 차원 가운데 「그 쪽」 값이 있는 것 — 책에서 덜 쓴 차원(쏠림 막기) → |값| 큰 것 → 근거 차례(나 → 친구 → MBTI → 명궁 → 일간 — INT-5.1) → 차원 차례 · 첫 값에 맞는 재료가 없으면 같은 차원 · 같은 쪽 뒤 근거 값(alts).
  *   그 차원 · 쪽을 말하는(꼬리표 · 주인) 아직 안 쓴 재료가 있을 때만 쌍(장면 · 강점 — 그 영역 장면 domain 먼저, 공통 강점 다음). 없으면 다음 차원 · 끝내 없으면 근거 하나(single).
  *  12장: 한 줄 영역의 결합 쌍 축 먼저(그 축에 살리는 재료가 남지 않았으면 그 영역의 다음 축) · 살리고(강점 · 장면) · 조심(조심 · 그늘) — 10장과 다른 재료.
  */
@@ -370,47 +422,49 @@ export function howPlanOf(x: HowInput, k: HowKnowledge = howKnowledge()): HowPla
   const used = new Set<string>(), dimUse: Partial<Record<PersonaId, number>> = {};
   const countDim = (d: PersonaId) => { dimUse[d] = (dimUse[d] ?? 0) + 1; };
   /** groups = annual-mbti 묶음(올해 십성 묶음 — 그 묶음 줄만). 영역 쌍은 묶음 줄을 쓰지 않는다(영역 장면 · 공통 강점만). */
-  /** strict = 꼬리표가 그 차원 · 쪽을 담은 재료만(첫 판). 아니면 주인 재료(꼬리표 없음)도. */
-  const pick = (h: HowValue, kinds: readonly V2Kind[], doms: readonly string[], groups: readonly string[] = [], strict = false): HowMaterial | null => {
-    const c = mats.filter(m => !used.has(m.id) && kinds.includes(m.kind) && speaks(m, h, p, strict) && sourceOk(m, h) && (m.src === "mbti-annual" ? groups.includes(m.domain) : doms.includes(m.domain) || m.domain === "common"));
+  /** 재료 = 주 꼬리표가 그 값의 차원 · 쪽 · 근거 출처와 같은 출처 · 60~69에는 장면 · 강점 아님(materialFits — INT-5.1). */
+  const pick = (h: HowValue, kinds: readonly V2Kind[], doms: readonly string[], groups: readonly string[] = []): HowMaterial | null => {
+    const c = mats.filter(m => !used.has(m.id) && kinds.includes(m.kind) && materialFits(m, h, p) && (m.src === "mbti-annual" ? groups.includes(m.domain) : doms.includes(m.domain) || m.domain === "common"));
     const rank = (m: HowMaterial) => (doms.includes(m.domain) ? doms.indexOf(m.domain) : m.src === "mbti-annual" ? 8 : 9) * 10 + kinds.indexOf(m.kind);
     return c.sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id))[0] ?? null;
   };
-  const candidates = (a: AreaId) => areaDims(a, k).flatMap(d => (leans(p.dims[d]) ? [p.dims[d]!] : []))
-    .sort((a1, b1) => (dimUse[a1.dim] ?? 0) - (dimUse[b1.dim] ?? 0) || Math.abs(b1.v) - Math.abs(a1.v) || SRC_RANK[a1.source] - SRC_RANK[b1.source] || PERSONA_IDS.indexOf(a1.dim) - PERSONA_IDS.indexOf(b1.dim));
+  const byRank = (a1: HowValue, b1: HowValue) => (dimUse[a1.dim] ?? 0) - (dimUse[b1.dim] ?? 0) || Math.abs(b1.v) - Math.abs(a1.v) || SRC_RANK[a1.source] - SRC_RANK[b1.source] || PERSONA_IDS.indexOf(a1.dim) - PERSONA_IDS.indexOf(b1.dim);
+  /** 첫 값들(차례대로) → 그 뒤에 같은 차원 · 같은 쪽 뒤 근거 값(INT-5.1 — 첫 값에 맞는 재료가 없을 때만 쓰인다). */
+  const candidates = (a: AreaId) => {
+    const ds = areaDims(a, k).filter(d => leans(p.dims[d]));
+    return [...ds.map(d => p.dims[d]!).sort(byRank), ...ds.flatMap(d => p.alts[d] ?? []).sort(byRank)];
+  };
   const pairs: Partial<Record<AreaId, HowPair>> = {}, single: { area: AreaId; why: string; because: string }[] = [];
   const order: AreaId[] = [...(x.lineArea ? [x.lineArea] : []), ...AREAS.map(a => a.id).filter(id => id !== x.lineArea)];
   for (const a of order) {
     const what = whatOf(x.fortune, a), cs = candidates(a);
     if (!cs.length) { single.push({ area: a, why: "그 영역 차원에 「그 쪽」 값이 없음", because: whatBecause(what) }); continue; }
     let got: HowPair | null = null;
-    for (const strict of [true, false]) {
-      for (const h of cs) {
-        const m = pick(h, ["장면", "강점"], AREA_SCENE_DOMAINS[a], [], strict);
-        if (!m) continue;
-        used.add(m.id); countDim(h.dim);
-        const ax = axisOf(h, k);
-        got = { area: a, what, how: ax, material: m, because: `${whatBecause(what)} × ${ax.basis} — ${ax.name}` };
-        break;
-      }
-      if (got) break;
+    for (const h of cs) {
+      const m = pick(h, ["장면", "강점"], AREA_SCENE_DOMAINS[a]);
+      if (!m) continue;
+      used.add(m.id); countDim(h.dim);
+      const ax = axisOf(h, k);
+      got = { area: a, what, how: ax, material: m, because: `${whatBecause(what)} × ${ax.basis} — ${ax.name}` };
+      break;
     }
-    if (got) pairs[a] = got; else single.push({ area: a, why: "그 영역 차원 값은 있으나 그 쪽을 말하는 남은 재료가 없음", because: whatBecause(what) });
+    const weak = cs.some(h => h.band === "slight");
+    if (got) pairs[a] = got; else single.push({ area: a, why: `그 영역 차원 값은 있으나 그 값 · 출처에 맞는 남은 재료가 없음${weak ? "(측정 60~69 — 강한 장면 재료를 붙이지 않음)" : ""}`, because: whatBecause(what) });
   }
   // 12장: 한 줄 영역 축 그대로(쌍이 없으면 12장 결합 쌍 없음).
   let line: HowLinePair | null = null;
   const lp = x.lineArea ? pairs[x.lineArea] : undefined;
   if (x.lineArea && lp) {
     const la = x.lineArea, Y0 = x.fortune.yearUnit, groups = [groupOfGod(Y0.stemGod), groupOfGod(Y0.branchGod)];
-    const axes = [lp.how as HowValue, ...candidates(la).filter(h => h.dim !== lp.how.dim)];
-    /** 꼬리표 재료가 있는 축 먼저(모든 축) → 주인 재료. */
-    for (const [h, strict] of [...axes.map(h1 => [h1, true] as const), ...axes.map(h1 => [h1, false] as const)]) {
-      const keep = pick(h, ["강점", "장면"], AREA_SCENE_DOMAINS[la], [], strict);
+    const axes = [lp.how as HowValue, ...candidates(la).filter(h => !(h.dim === lp.how.dim && h.source === lp.how.source))];
+    for (const h of axes) {
+      const keep = pick(h, ["강점", "장면"], AREA_SCENE_DOMAINS[la]);
       if (!keep) continue;
       used.add(keep.id);
       const mind = pick(h, ["조심"], AREA_SCENE_DOMAINS[la], groups);
       if (mind) used.add(mind.id);
       if (h.dim !== lp.how.dim) countDim(h.dim);
+      // 같은 차원의 뒤 근거 값이 쌍이 되었어도 근거 말은 그 값(출처) 그대로 — axisOf(h).
       const ax = axisOf(h, k);
       const stars = x.ziwei.hasChart ? x.ziwei.mutagens.filter(m => m.palace && PALACE_AREA[m.palace] === la).map(m => ({ mutagen: m.mutagen, star: m.star, mutagenKo: MUTAGEN_NAMES[m.mutagen].ko, starKo: STAR_NAMES[m.star].ko, palaceKo: PALACE_NAMES[m.palace!].ko })) : [];
       line = { area: la, what: lp.what, how: ax, keep, mind, stars, because: `${whatBecause(lp.what)} × ${ax.basis} — ${ax.name}` };
@@ -421,7 +475,7 @@ export function howPlanOf(x: HowInput, k: HowKnowledge = howKnowledge()): HowPla
   const Y = x.fortune.yearUnit, traits = howTraitsOf(p, Y.stemGod, Y.branchGod, x.lens, k).map(t => {
     if (t.branch !== "none") return t;
     const d = FACET_DIM[t.facet].dim, h = d ? p.dims[d] : null;
-    const look = h ? pick(h, ["장면", "강점"], ["common"], [t.group], true) ?? pick(h, ["장면", "강점"], ["common"], [t.group]) : null;
+    const look = h ? pick(h, ["장면", "강점"], ["common"], [t.group]) : null;
     if (look) { used.add(look.id); countDim(h!.dim); }
     return { ...t, look };
   });
@@ -460,13 +514,14 @@ export function howTraitsOf(p: HowProfile, stemGod: TenGod, branchGod: TenGod, l
     const fx = p.facets[f], lt = lens.traits[f];
     if (lt.me !== null) {
       if (leanBand(lt.me) === "balance") return null;
-      const side: Side = lt.me >= 50 ? 1 : -1;
-      return { t: { facet: f, name: lensText(f).name, desc: sideWords(f, side), side, branch: lt.branch, me: leanPct(lt.me), friend: lt.friend === null ? null : side > 0 ? lt.friend : 100 - lt.friend, basis: null, source: fx.from ?? "self", from, group: g, gap: lensGap(lt), look: null }, rank: 0, score: leanPct(lt.me) };
+      const side: Side = lt.me >= 50 ? 1 : -1, me = leanPct(lt.me), friend = lt.friend === null ? null : side > 0 ? lt.friend : 100 - lt.friend;
+      const pts = friend === null ? null : Math.abs(friend - me), friendSay = pts === null ? null : pts < HOW_GAP_SAY ? "similar" as const : friend! > me ? "more" as const : "less" as const;
+      return { t: { facet: f, name: lensText(f).name, desc: sideWords(f, side), side, branch: lt.branch, me, friend, basis: null, source: fx.from ?? "self", from, group: g, gap: lensGap(lt), band: bandOf(me), friendSay, friendPoints: pts, look: null }, rank: 0, score: me };
     }
     const d = FACET_DIM[f].dim, h = d ? p.dims[d] : null;
     if (!d || !leans(h) || h.source === "friend" || h.source === "self") return null;
     const side = sideOf(h);
-    return { t: { facet: f, name: lensText(f).name, desc: sideWords(f, side), side, branch: "none", me: null, friend: null, basis: h.basis, source: h.source, from, group: g, gap: null, look: null }, rank: 1, score: Math.abs(h.v) * 100 };
+    return { t: { facet: f, name: lensText(f).name, desc: sideWords(f, side), side, branch: "none", me: null, friend: null, basis: h.basis, source: h.source, from, group: g, gap: null, band: null, friendSay: null, friendPoints: null, look: null }, rank: 1, score: Math.abs(h.v) * 100 };
   };
   const take = (tg: TenGod, n: number) => {
     const g = groupOfGod(tg), from = fromOf(tg);
@@ -493,7 +548,7 @@ export function ownerTagsOf(p: HowProfile, lens: AnnualLens, k: HowKnowledge = h
   for (const id of PERSONA_IDS) { const h = p.dims[id]; if (!leans(h)) continue; for (const [o, w] of personaRow(id, k).from) put(o, h.v * w); }
   for (const a of MEASURE_AXES) {
     if (!a.dim || !a.facet) continue;
-    const t = lens.traits[a.facet as LensFacet], raw = t.friend ?? t.me;
+    const t = lens.traits[a.facet as LensFacet], raw = t.me ?? t.friend;
     if (raw === null || leanBand(raw) === "balance") continue;
     put(a.dim, ((raw - 50) / 50) * (a.dimSign ?? 1));
   }

@@ -6,7 +6,7 @@ import { ANNUAL_MYEONGRI_V2, fillPlanOf, myeongriUpgradeDiff, type FillRow } fro
 import { myeongriDict, myeongriSupplement } from "../../../../src/lib/paid/v2/myeongriDict";
 import { adviceHits, isDirective, sentencesOf } from "../../../../src/lib/paid/v2/principle";
 import { toneOf } from "../../../../src/lib/paid/v2/interpRules";
-import { briefMarkdown, briefOfFixture, MAT31_BOOKS, readAnnualInput, readMyeongri, readZiwei } from "../../../../tools/paid/v2-brief";
+import { briefMarkdown, briefOfFixture, lensOfFixture, MAT31_BOOKS, readAnnualInput, readMyeongri, readZiwei } from "../../../../tools/paid/v2-brief";
 import { v2PathOf } from "../../../../tools/paid/v2-myeongri-fix";
 import { MAT31_MAX_CHARS, mat31Book } from "../../../../tools/paid/v2-mat31-check";
 import { createElement } from "react";
@@ -245,8 +245,8 @@ describe.skipIf(!haveAll)("2 · 3 결합 칸 · 결합 사실 대조", () => {
   it("검사에 이어짐: 칸을 빼면 칸 검사 · 결합 없는 자리에 넣으면 사실 대조(규칙 9)", () => {
     const run = (p: (typeof books)[number], edit: (s: AnnualSlots) => AnnualSlots) => {
       const x = fx(p), input = readAnnualInput(x.f.input), tarot = readJson<TarotDraw>(x.f.tarot), slots = edit(x.slots);
-      const view = buildAnnualView(x.book, slots, tarot, input.line, x.Z, x.M);
-      return checkAnnualBook({ slots, fortune: x.F, tarot, callName: x.book.draft.callName, input, ziwei: x.Z, myeongri: x.M, brief: briefOfFixture(p, input), fixed: annualFixedTexts(view), order: annualOrderOf(view) }).problems;
+      const lens = lensOfFixture(p, x.book), view = buildAnnualView(x.book, slots, tarot, input.line, x.Z, x.M, lens);
+      return checkAnnualBook({ slots, fortune: x.F, tarot, callName: x.book.draft.callName, input, ziwei: x.Z, myeongri: x.M, brief: briefOfFixture(p, input), fixed: annualFixedTexts(view), order: annualOrderOf(view), how: { plan: view.how.plan, lens } }).problems;
     };
     for (const p of books) expect(run(p, s => s), p).toEqual([]);
     const noGlance = run("P2", s => ({ ...s, glance: { ...s.glance, cross: undefined } }));
@@ -273,7 +273,7 @@ describe.skipIf(!haveAll)("4 브리프 결합 칸 · 13장 맞춰 보기 줄", (
   it("칸 = 판정(1장 한 줄은 겹침이 있을 때만 · 5장은 결합 쌍마다) · 1장은 계산 값만 · 5장은 명리 · 자미 모습 하나씩까지 · 검사 0", () => {
     for (const p of books) {
       const br = briefOfFixture(p), c = crossOfBook(p);
-      expect(br.version).toBe("annual-brief-6");
+      expect(br.version).toBe("annual-brief-7");
       const slots = br.slots.filter(s => isCrossPath(s.path));
       expect(slots.map(s => s.path), p).toEqual([...(c.glance ? [CROSS_GLANCE_PATH] : []), ...c.areas.map(a => crossAreaPath(a.area))]);
       expect(br.calc.cross.hasChart).toBe(c.hasChart);
