@@ -2,6 +2,8 @@
 import { PAID_SCREEN_COPY, type PaidCheckout } from "../../lib/paid/order/screen";
 import { PAID_INTRO_TIME_LINE, paidAiLine } from "../../lib/paid/intro";
 import { PaidReceiptToc } from "./PaidIntro";
+import { askedPeople, BIRTH_TIME_CONFIRM_MESSAGE, type BirthConsentClaim, type BirthConsentClaims } from "../../lib/paid/order/birthTimeCopy";
+import { BirthTimeConfirm, type BirthTimeAction } from "./BirthTimeConfirm";
 import { useEffect, useRef, useState } from "react";
 import { getReportProduct } from "../../lib/payment/reportProductCatalog";
 import { CHECKOUT_CONSENT_UI_VERSION, createCheckoutConsentAssertion, getCheckoutAgeGateStatus, MEMBER_SIGNUP_CONSENT_TEXT, type CheckoutConsentUiClaim, type CheckoutLegalConfirmations } from "../../lib/payment/checkoutConsent";
@@ -41,7 +43,8 @@ export type MajorDiscountView = { from: string; amount: number; original: number
  * P-4c(P-4b 답 2장 a · b · 1장 8): 만 19세는 A(결제하는 사람 = 측정한 본인) 기준 · 결제일 — 미만이면 결제 단추 대신 막는 말, 이상이면 「만 19세 이상입니다」 칸 → adult19: true.
  * 법정대리인 칸은 숨긴다. 안내 줄은 소개와 같은 시간 줄(PAID_INTRO_TIME_LINE). 사람 줄은 출생지 · 음력(윤달) · 출생지 기준 시진. v5 상품(paid 없음)은 지금 그대로.
  */
-type CheckoutProps = { payload: ReportInputPayload; now: string; internal: boolean; authEnabled?: boolean; ticketShopEnabled?: boolean; v5Book?: boolean; giftEventProducts?: readonly string[]; onPublishing: () => void; onError: (message: string) => void; discount?: MajorDiscountView; paid?: PaidCheckout };
+/** onBirthTime(ORD-1 2): 출생 시간 확인 창의 답 → 입력 폼(시진 · 시간 모름으로 바꿈 · 첫 쪽 출생 시간 칸 · 판정 다시 받기). paid.birth가 있을 때만 쓴다. */
+type CheckoutProps = { payload: ReportInputPayload; now: string; internal: boolean; authEnabled?: boolean; ticketShopEnabled?: boolean; v5Book?: boolean; giftEventProducts?: readonly string[]; onPublishing: () => void; onError: (message: string) => void; discount?: MajorDiscountView; paid?: PaidCheckout; onBirthTime?: (action: BirthTimeAction) => void };
 type ReceiptConsentId = typeof RECEIPT_CONSENTS[number]["id"];
 /** 최종 A 16: 1+1 영수증 줄. P 추가 A: 결제는 로그인한 회원만 하므로(비회원 결제 없음) 한 줄뿐이다. 2026-11-10 정정: 이용권 기한(받은 날부터 30일)을 함께 적는다. */
 export const GIFT_EVENT_RECEIPT_LINE = `이벤트 · 결제 후 이용권 1장 증정(받은 날부터 ${EVENT_TICKET_DAYS}일)`;
@@ -69,7 +72,7 @@ export function BookCheckout(props: CheckoutProps) {
   // A status change remounts the receipt; prior consent is never silently carried over.
   return <BookCheckoutReceipt key={session.status} {...props} authEnabled={authEnabled} session={session} />;
 }
-function BookCheckoutReceipt({ payload, now, internal, onPublishing, onError, session, authEnabled, ticketShopEnabled = false, v5Book = false, giftEventProducts = [], discount, paid }: CheckoutProps & { session: AccountSession }) {
+function BookCheckoutReceipt({ payload, now, internal, onPublishing, onError, session, authEnabled, ticketShopEnabled = false, v5Book = false, giftEventProducts = [], discount, paid, onBirthTime }: CheckoutProps & { session: AccountSession }) {
   // 최종 A 20: InitiateCheckout은 주문서를 여는 때가 아니라 토스 결제창을 여는 순간에 한 번(아래 onCheckoutWindow).
   // 배포 명령 0-3: 환불 칸은 「주문 내용과 환불정책을 확인하고 동의해요」 하나. 약관·개인정보는 가입 때 동의(P 추가 A: 결제는 회원만 — 비회원은 결제하기에서 로그인으로 간다).
   const member = session.status === "member";
@@ -92,6 +95,10 @@ function BookCheckoutReceipt({ payload, now, internal, onPublishing, onError, se
   const [payPick, setPayPick] = useState(false);
   // P-4c(paid만): 「만 19세 이상입니다」 칸 → json.paid adult19.
   const [adult19, setAdult19] = useState(false);
+  // ORD-1 2(INTERP-01 §23): 결제 전 출생 시간 확인 — 갈래 A · B 사람마다 한 번 묻고, 답(문구 판 · 선택)은 결제 준비 몸통 paid.birthTime으로 보낸다.
+  // 훅 차례: adult19 뒤(앞 칸 번호를 밀지 않는다).
+  const [birthAsk, setBirthAsk] = useState<"A" | "B" | null>(null);
+  const birthConsent = useRef<BirthConsentClaims>({});
 
   const profileRequired = !internal && session.status === "member" && session.profile === "required";
   const publication = useTicketPublication(payload.productKey, !internal && session.status === "member");
@@ -161,6 +168,14 @@ function BookCheckoutReceipt({ payload, now, internal, onPublishing, onError, se
   const ticketSelected = ticketPending || method === "ticket";
   const blocked = busy || publication.submitting || ticketPending || checkingBalance || accountChanged || (!internal && !publication.loaded) || session.status === "needs_consent" || profileRequired;
   const selected = items.find(c => c.id === detail);
+  // ORD-1 2: 아직 답하지 않은 확인 대상(판정 갈래와 답 갈래가 같아야 답한 것) · 결제 준비 몸통 paid(답이 있을 때만 birthTime).
+  const birthPending = () => askedPeople(paid?.birth).find(p => birthConsent.current[p.id]?.branch !== p.branch)?.id ?? null;
+  const paidOpts = (): { paid?: Record<string, unknown> } => {
+    const base = paid ? { paid: { ...paid.claim, adult19 } } : {};
+    return "paid" in base && Object.keys(birthConsent.current).length ? { paid: { ...base.paid, birthTime: birthConsent.current } } : base;
+  };
+  /** 결제 준비가 출생 시간 답을 받지 않음(문구 판이 바뀜 · 입력과 안 맞음) → 답을 지우고 판정을 다시 받는다(다음 결제하기에서 다시 묻는다). */
+  const birthRefused = (message: string) => { if (message !== BIRTH_TIME_CONFIRM_MESSAGE) return false; birthConsent.current = {}; onBirthTime?.({ kind: "recheck" }); return true; };
   const submit = async () => {
     if (!internal && ready) funnel(method === "ticket" ? "ticket_click" : "pay_click"); // F 퍼널: 결제하기·이용권 사용 클릭(세션당 1번)
     if (loginFirst) { loginToCheckout(payload.productKey, internal); return; }
@@ -181,6 +196,9 @@ function BookCheckoutReceipt({ payload, now, internal, onPublishing, onError, se
       finally { lock.current = false; setBusy(false); }
       return;
     }
+    // ORD-1 2: 결제하기 바로 뒤 · 결제수단(결제 화면) 전 — 확인이 필요한 사람(갈래 A · B)이 아직 답하지 않았으면 확인 창부터. 창을 닫으면 결제하지 않는다.
+    const ask = method === "payment" ? birthPending() : null;
+    if (ask) { onError(""); setBirthAsk(ask); return; }
     // 2026-11-10: 운영 결제는 먼저 결제수단 시트(카카오페이·토스페이)를 연다. 결제 준비는 수단을 고른 뒤에(pay).
     if (!internal) { onError(""); setPayPick(true); return; }
     lock.current = true; setBusy(true); onError("");
@@ -238,17 +256,28 @@ function BookCheckoutReceipt({ payload, now, internal, onPublishing, onError, se
         window.location.assign(body.reportUrl);
         return { ok: true, status: "redirect_requested" };
       },
-    }, { productType: payload.productKey, easyPay: "TOSSPAY", consentUi, ...(paid ? { paid: { ...paid.claim, adult19 } } : {}) });
-    if (!result.ok) { onError("입력 또는 모의 발행 결과를 확인해 주세요. 실제 결제는 실행하지 않았습니다."); lock.current = false; setBusy(false); }
+    }, { productType: payload.productKey, easyPay: "TOSSPAY", consentUi, ...paidOpts() });
+    if (!result.ok) { onError(birthRefused(result.messageKo) ? BIRTH_TIME_CONFIRM_MESSAGE : "입력 또는 모의 발행 결과를 확인해 주세요. 실제 결제는 실행하지 않았습니다."); lock.current = false; setBusy(false); }
   };
   const pay = async (easyPay: SupportedEasyPay) => {
     if (internal || lock.current || blocked || !ready || method !== "payment") return;
     // 시트를 먼저 닫는다 — PC 토스 결제창(iframe)이 모달 시트 아래에 깔리지 않게.
     lock.current = true; setBusy(true); setPayPick(false); onError("");
     // Reuse the existing production prepare + validated Toss SDK launcher(회원만 — 구매자 정보는 서버가 가입 정보에서 쓴다).
-    const result = await runDevTossCheckout(snapshot, effective, undefined, { productType: payload.productKey, easyPay, consentUi, ...(discount ? { discountFrom: discount.from } : {}), ...(paid ? { paid: { ...paid.claim, adult19 } } : {}), onCheckoutWindow: () => interaction("checkout_started", payload.productKey) });
-    if (!result.ok) { onError(result.messageKo); lock.current = false; setBusy(false); }
+    const result = await runDevTossCheckout(snapshot, effective, undefined, { productType: payload.productKey, easyPay, consentUi, ...(discount ? { discountFrom: discount.from } : {}), ...paidOpts(), onCheckoutWindow: () => interaction("checkout_started", payload.productKey) });
+    if (!result.ok) { birthRefused(result.messageKo); onError(result.messageKo); lock.current = false; setBusy(false); }
   };
+  /**
+   * 확인 창 답: 다음 사람에게 묻거나, 다 답했으면 결제수단 시트를 연다(운영 결제하기와 같은 다음 칸). 결제 준비(pay)는 시트에서 수단을 누를 때 — 시진 · 시간 모름으로
+   * 바뀐 입력이 그려진 뒤의 값으로 부른다. 내부 모의(internal)는 수단 시트가 없어 창만 닫는다 — 바뀐 사람 줄을 보고 단추를 다시 누른다.
+   */
+  const birthAnswer = (id: "A" | "B", consent: BirthConsentClaim) => {
+    birthConsent.current = { ...birthConsent.current, [id]: consent };
+    const next = birthPending();
+    setBirthAsk(next);
+    if (!next && !internal) setPayPick(true);
+  };
+  const asking = birthAsk ? askedPeople(paid?.birth).find(p => p.id === birthAsk) ?? null : null;
   return <div className={s.receipt} data-book-checkout><p className={s.micro}>GYEOL REPORT</p><h1>발행 주문서</h1><p className={s.micro}>PUBLISHING ORDER</p>
     <dl>{[["TITLE", readerTitle(book, payload.productKey !== "saju_mbti_compatibility" && "selectedYear" in payload.productOptions ? payload.productOptions.selectedYear : "")], ["ISSUED TO", snapshot.displayName ?? ""], ["PRICE", ticketSelected ? "리포트 이용권 1장" : `${(discount?.amount ?? coupon.quote?.finalAmount ?? product.amount).toLocaleString("ko-KR")}원`]].map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
     {giftEventLine && !ticketSelected ? <p className={s.receiptNote} data-gift-event-line>{giftEventLine}</p> : null}
@@ -289,6 +318,7 @@ function BookCheckoutReceipt({ payload, now, internal, onPublishing, onError, se
       <div className={s.payMethods} data-pay-methods>{PAY_METHODS.map(m => <button key={m.easyPay} type="button" data-easy-pay={m.easyPay} disabled={blocked || !ready} onClick={() => void pay(m.easyPay)}>{m.label}</button>)}</div>
       <p className={s.receiptNote}>{(discount?.amount ?? product.amount).toLocaleString("ko-KR")}원 · 고른 수단의 결제 화면으로 바로 이어져요.</p>
     </DetailSheet> : null}
+    {asking ? <BirthTimeConfirm key={asking.id} person={asking} {...(paid && paid.people.length > 1 ? { name: paid.people[asking.id === "A" ? 0 : 1]?.name } : {})} onConsent={c => birthAnswer(asking.id, c)} onAction={a => { if (a.kind === "edit") setBirthAsk(null); onBirthTime?.(a); }} onClose={() => setBirthAsk(null)} /> : null}
     {detail ? <DetailSheet title={selected ? label(selected.id) : "구매 안내"} onClose={() => setDetail(null)}>{selected ? selected.covers.map(id => <p key={id}>{RECEIPT_DETAIL_TEXTS[id] ?? CONSENTS.find(c => c.id === id)!.label}</p>) : null}{selected?.id === "orderAndRefund" && member ? <p>{MEMBER_SIGNUP_CONSENT_TEXT}은 가입할 때 따로 받았어요.</p> : null}<p>{prePaymentRefundNoticeKo}</p><p>{prePaymentPrivacyNoticeKo}</p>{LEGAL_TITLES.map((title, i) => <details key={title} open={detail === `policy-${i}`}><summary>{title} +</summary><LegalDocument index={i} onNavigate={n => setDetail(`policy-${n}`)} /></details>)}</DetailSheet> : null}
   </div>;
 }

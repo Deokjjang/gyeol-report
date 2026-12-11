@@ -63,12 +63,13 @@ export function LegalAccordion({ publicPresentation = false }: { publicPresentat
 
 // Native modal supplies focus containment, Escape and return-to-trigger behavior.
 // Mounted only on request: no expanded policy text underneath the receipt.
-export function DetailSheet({ title, onClose, children, closeLabel = "상세 닫기" }: { title: string; onClose: () => void; children: ReactNode; closeLabel?: string }) {
+/** describedBy(ORD-1 출생 시간 확인): 창을 열 때 화면 읽기가 함께 읽을 본문 id(없으면 제목만). */
+export function DetailSheet({ title, onClose, children, closeLabel = "상세 닫기", describedBy, data }: { title: string; onClose: () => void; children: ReactNode; closeLabel?: string; describedBy?: string; data?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
   // Close natively before unmounting, so focus returns before the close event.
   const close = () => dialog.current?.close();
-  return <dialog ref={dialog} className={s.detailSheet} aria-labelledby="detail-title" onCancel={e => { e.preventDefault(); close(); }} onClose={onClose} onClick={e => { if (e.target === e.currentTarget) close(); }}>
+  return <dialog ref={dialog} className={s.detailSheet} aria-labelledby="detail-title" aria-describedby={describedBy} {...(data ? { [`data-${data}`]: "" } : {})} onCancel={e => { e.preventDefault(); close(); }} onClose={onClose} onClick={e => { if (e.target === e.currentTarget) close(); }}>
     <header><h2 id="detail-title">{title}</h2><button type="button" aria-label={closeLabel} onClick={close}>×</button></header>
     <div className={s.detailBody}>{children}</div>
   </dialog>;

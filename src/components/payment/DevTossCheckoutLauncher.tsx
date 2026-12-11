@@ -85,7 +85,8 @@ type DevTossCheckoutRunOptions = {
   readonly paid?: unknown;
 };
 /** 서버가 고객에게 그대로 보여 줄 수 있는 안내(가입 정보·구매자 입력·판매 종료). */
-const PASS_THROUGH_CODES = ["PROFILE_REQUIRED", "BUYER_INFO_INVALID", "PRODUCT_SALES_CLOSED", "PRODUCT_SALES_PAUSED", "LOGIN_REQUIRED"];
+/** ORD-1: PAID_BIRTH_TIME_CONFIRM_REQUIRED(출생 시간 확인 답이 없음 · 판이 바뀜 — 결제 요청을 만들지 않음)도 서버 말 그대로(화면이 확인 창을 다시 띄운다). */
+const PASS_THROUGH_CODES = ["PROFILE_REQUIRED", "BUYER_INFO_INVALID", "PRODUCT_SALES_CLOSED", "PRODUCT_SALES_PAUSED", "LOGIN_REQUIRED", "PAID_BIRTH_TIME_CONFIRM_REQUIRED"];
 
 export type DevTossCheckoutLegalConfirmations = CheckoutLegalConfirmations;
 export type DevTossCheckoutAgeGateStatus = CheckoutAgeGateStatus;

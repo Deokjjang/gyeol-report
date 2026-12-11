@@ -1,6 +1,6 @@
 /**
  * INT-3 1 · 2 — 신년운 시안 책의 명리 2027 값(지금 10년 대운 · 세운 × 대운 합 · 충 · 형 · 채움 판정)을 한 번 계산해 책 값으로 남긴다(호출 0 · 결정론 · 엔진 읽기만).
- *  1. 대운 출처 대조: 책의 결과지(draft.sheet 「- 대운:」 줄)와 엔진 재계산(결과지와 같은 길 — resolvePaidBirthTime → 서울 시각 입력 → calculateCustomerDayun → 결과지 표기 cycleSpanSheet)이 같은지.
+ *  1. 대운 출처 대조: 책의 결과지(draft.sheet 「- 대운:」 줄)와 엔진 재계산(결과지와 같은 길 — paidBirthTimeOf → dayunCivilOf(서울 시각 입력) → calculateCustomerDayun → 결과지 표기 cycleSpanSheet)이 같은지.
  *     결과지를 만든 함수(sheet.ts dayunOf)의 대운 목록과도 같은지 본다(같은 길인지). 다르면 값을 쓰지 않고 멈춘다(종료 코드 2 · 다른 줄 목록).
  *  2. 같으면 엔진 selectCustomerDayun(그해)로 그해 대운을 고르고(그해 안 전환이면 전환 전 · 뒤 · 엔진이 못 정하면 uncertain), 원국(결과지 만세력 — 시간 모름이면 6자)으로
  *     조후 · 오행 판정 · 채움 판정 · 개수 규칙 대조 → .cache/paid/v2/<책>-myeongri.json(자미 값 · 운명 카드 뽑기와 같은 자리).
@@ -12,8 +12,8 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { calculateCustomerDayun, selectCustomerDayun } from "@/lib/saju/customerDayun";
-import { resolvePaidBirthTime } from "@/lib/paid/time/resolve";
-import { cycleSpanSheet, dayunOf, type DayunCycleLite } from "@/lib/paid/sheet";
+import { paidBirthTimeOf } from "@/lib/paid/noonBasis";
+import { cycleSpanSheet, dayunCivilOf, dayunOf, type DayunCycleLite } from "@/lib/paid/sheet";
 import type { PersonMaterial } from "@/lib/paid/assemble";
 import { natalOf, type AnnualBookLike } from "@/lib/paid/v2/annualView";
 import { annualDayunOf, annualMyeongriDiff, annualMyeongriOf, isAnnualMyeongri, myeongriUpgradeDiff, sheetDayunRows, ANNUAL_MYEONGRI_V1, ANNUAL_MYEONGRI_V2, ELEMENT_KO, type AnnualMyeongri, type DayunPick } from "@/lib/paid/v2/myeongri";
@@ -21,21 +21,15 @@ import { ANNUAL_FIXTURES, personOf, type AnnualFixtureId } from "./v2-annual-fix
 
 export const MYEONGRI_FIX_BY = "tools/paid/v2-myeongri-fix.ts(엔진 calculateCustomerDayun · selectCustomerDayun · analyzeClimate · judgeElementBalance · detectRelations)";
 
-/** 그 순간의 서울 법정 시각(sheet.ts seoulCivil과 같은 꼴 — 결과지 대운과 같은 입력). */
-function seoulCivil(utcMs: number): { date: string; time: string } {
-  const f = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
-  const p = Object.fromEntries(f.formatToParts(new Date(utcMs)).map(x => [x.type, x.value]));
-  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
-}
-
 export type EngineDayun = { readonly cycles: readonly DayunCycleLite[] | null; readonly pick: DayunPick; readonly sheetPath: readonly string[] | null; readonly error: string | null };
 /** 엔진 대운(결과지와 같은 길). cycles = 결과지 표기용 목록 · pick = 그해 선택 · sheetPath = sheet.ts dayunOf가 낸 목록(같은 길 확인). */
 export function engineDayunOf(id: AnnualFixtureId, year: number): EngineDayun {
   const f = ANNUAL_FIXTURES[id], book = JSON.parse(readFileSync(f.book, "utf8")) as AnnualBookLike, person = personOf(id);
   const asOf = book.evidencePacket.fixture?.asOf;
   if (!asOf) throw new Error(`기준일 없음: ${f.book}`);
-  const t = resolvePaidBirthTime(person.birth);
-  const civil = t.clock === null ? { date: t.solarDate, time: null } : t.input.place.kind === "abroad" ? seoulCivil(Date.parse(t.context.range.startKst)) : { date: t.clock.date, time: t.clock.time };
+  // ORD-1: 시간 문맥 · 대운 입력은 발행과 같은 함수(paidBirthTimeOf · dayunCivilOf — 임의 기준(정오) 책도 같은 길).
+  const t = paidBirthTimeOf(person);
+  const civil = dayunCivilOf(t);
   const r = calculateCustomerDayun({ birthDate: civil.date, ...(civil.time ? { birthTime: civil.time } : {}), birthTimeUnknown: civil.time === null, gender: person.gender } as never);
   const viaSheet = dayunOf({ time: t, person } as unknown as PersonMaterial, asOf);
   const sheetPath = viaSheet.ok ? viaSheet.cycles.map(c => `${c.ganji} ${cycleSpanSheet(viaSheet.cycles, c)}`) : null;

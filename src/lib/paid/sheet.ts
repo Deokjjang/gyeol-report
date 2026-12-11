@@ -6,6 +6,7 @@
 import { calculateCustomerDayun } from "@/lib/saju/customerDayun";
 import { FIVE_CLASS_INFO, PALACE_NAMES, STAR_NAMES } from "@/lib/ziwei/ids";
 import type { PersonMaterial } from "./assemble";
+import type { PaidTime } from "./noonBasis";
 import { FACET_IDS, FACET_TEXT, HIDDEN_FACETS, type FacetId } from "./measure/snapshot";
 import { poleOf } from "./measure/read";
 import { bookMbti, COMPUTED_MBTI_NOTE } from "./measure/mbti";
@@ -71,9 +72,19 @@ export function cycleSpanKo(cycles: readonly DayunCycleLite[], c: DayunCycleLite
  * 기준 시각 asOf(KST 날짜 또는 시각)에 가장 최근 시작한 대운이 지금 대운. 범위 안이면 앞 대운을 지금으로 두고 전환은 범위로 적는다.
  * transition: 다음 대운 시작까지 DAYUN_TRANSITION_DAYS 안이면 그 시각(또는 범위). 계산은 엔진 그대로, 고르기만 한다.
  */
+/**
+ * 대운 엔진(calculateCustomerDayun — 서울 시각 입력)에 넣는 날짜 · 시각. 시간 모름 = 날짜만, 해외 = 그 순간의 서울 시각, 그 밖 = 출생지 시계 그대로.
+ * ORD-1 5: 임의 기준(정오) 책은 정오 순간의 서울 시각으로 셈한다(엔진 그대로 — 그 값에 「가정」 표시는 결과지 줄 · 2장 · 13장이 단다). v2 명리 값 도구도 이 함수를 쓴다.
+ */
+export function dayunCivilOf(t: PaidTime): { readonly date: string; readonly time: string | null } {
+  if (t.assumed) return seoulCivil(Date.parse(t.assumed.instantKst));
+  return t.clock === null ? { date: t.solarDate, time: null } : t.input.place.kind === "abroad" ? seoulCivil(Date.parse(t.context.range.startKst)) : { date: t.clock.date, time: t.clock.time };
+}
+/** ORD-1 5: 임의 기준 책의 결과지 대운 줄 바로 아래 한 줄(「- 대운: 」 꼴이 아니라 대운 표 읽기에 걸리지 않는다). */
+export const NOON_DAYUN_LINE = "- 대운은 출생 시간을 그날 정오로 가정해 셈한 값이에요.";
 export function dayunOf(m: PersonMaterial, asOf: string | number) {
   const t = m.time;
-  const civil = t.clock === null ? { date: t.solarDate, time: null } : t.input.place.kind === "abroad" ? seoulCivil(Date.parse(t.context.range.startKst)) : { date: t.clock.date, time: t.clock.time };
+  const civil = dayunCivilOf(t);
   const r = calculateCustomerDayun({ birthDate: civil.date, ...(civil.time ? { birthTime: civil.time } : {}), birthTimeUnknown: civil.time === null, gender: m.person.gender } as never);
   if (!r.ok) return { ok: false as const, error: r.error };
   const cycles: DayunCycleLite[] = r.value.cycles.map(c => ({ ganji: c.ganji, startYear: c.startYear, endYear: c.endYear, startKst: c.startSolarKst ?? null, startRange: c.startSolarKst ? null : { earliestKst: c.startSolarRange.earliestKst, latestKst: c.startSolarRange.latestKst } }));
@@ -112,7 +123,7 @@ export function resultSheet(m: PersonMaterial, asOf: string | number = m.asOf) {
     `- 오행(드러난 글자): ${elements}`, `- 신살: ${[...new Set(s.shinsal.map(x => `${x.labelKo}(${x.positions.map(p => POS_KO[p]).join("·")})`))].join(" · ") || "없음"}`,
     `- 대운: ${dy.ok ? dy.cycles.map(c => `${c.ganji} ${cycleSpanSheet(dy.cycles, c)}${dy.current === c ? "(지금)" : ""}`).join(" · ") : `계산 안 됨(${dy.error})`}`,
     ...(dy.ok && dy.transition ? [`- 대운 전환: ${dy.current?.ganji ?? "첫 대운 전"} → ${dy.transition.next.ganji}, ${dy.transition.at ? `${dy.transition.at.slice(0, 16).replace("T", " ")}(엔진 계산 시각)` : ymRangeKo(dy.transition.range!)}`] : []),
-    ...(dy.ok && dayunMonthLine(dy.cycles) ? [`- ${dayunMonthLine(dy.cycles)}`] : []), "");
+    ...(dy.ok && dayunMonthLine(dy.cycles) ? [`- ${dayunMonthLine(dy.cycles)}`] : []), ...(m.time.assumed ? [NOON_DAYUN_LINE] : []), "");
   for (const line of m.time.chartLines) md.push(`> ${line}`);
   if (m.time.chartLines.length) md.push("");
   if (m.ziwei) {

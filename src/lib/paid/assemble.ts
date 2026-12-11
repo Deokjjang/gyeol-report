@@ -24,7 +24,7 @@ import { FACET_TEXT, type FacetId } from "./measure/snapshot";
 import { inputMbti, type PaidPerson } from "./people";
 import { bookMbti } from "./measure/mbti";
 import { paidSaju } from "./saju";
-import { resolvePaidBirthTime, type PaidBirthTime } from "./time/resolve";
+import { paidBirthTimeOf, type PaidTime } from "./noonBasis";
 import { getTenGod } from "@/lib/saju/tenGods";
 import type { HeavenlyStem } from "@/lib/saju/types";
 import { cycleSpanKo, cycleStartKo, dayunOf, ymRangeKo } from "./sheet";
@@ -129,7 +129,8 @@ export type PersonMaterial = {
   readonly person: PaidPerson;
   /** 기준일(KST 날짜) — 지금 대운 · 대운 전환 · 결과지에 쓴다. */
   readonly asOf: string;
-  readonly time: PaidBirthTime;
+  /** ORD-1: 임의 기준(정오) 책이면 assumed가 붙는다(noonBasis.ts). */
+  readonly time: PaidTime;
   readonly saju: SajuCalcResult;
   readonly ziwei: ZiweiChart | null;
   readonly measure: MeasureReading | null;
@@ -209,7 +210,7 @@ export type AssembleOpts = {
 
 export function assemblePerson(person: PaidPerson, asOf: string, knowledgeVersion: string, opts: AssembleOpts = {}): PersonMaterial {
   const k = loadKnowledge(), pk = loadPaidKnowledge();
-  const time = resolvePaidBirthTime(person.birth);
+  const time = paidBirthTimeOf(person);
   const saju = paidSaju(time, person.gender);
   const rawHits = collectFeatureHits(saju, analyzeChartDetections(saju));
   const { hits, glyphs } = readAsTenGods(rawHits, saju.dayMaster as HeavenlyStem, k);

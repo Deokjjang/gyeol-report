@@ -31,7 +31,7 @@ export function buildBook(a: { bookId: string; round: string; m: PersonMaterial;
     format: PAID_BOOK_FORMAT, bookId: a.bookId, round: a.round, product: a.product ?? "comprehensive", ...(a.title ? { title: a.title } : {}), createdAt: new Date().toISOString(),
     // P2-A 답 4 · 5: mbti = 입력(구매자 → 측정 때), mbtiComputed = 입력이 없어 내 답으로 계산한 유형(MBTI 장 글감에만 씀).
     person: { id: m.person.id, callName: m.person.callName, gender: m.person.gender, birth: m.person.birth, mbti: inputMbti(m.person), ...(bookMbti(m.person).computed ? { mbtiComputed: bookMbti(m.person).type } : {}) },
-    time: { precision: m.time.precision, clock: m.time.clock, ...(m.time.approx ? { approx: m.time.approx } : {}), policy: m.time.policy, pillars: m.time.pillars, methods: m.time.methods ?? null, chartLines: m.time.chartLines, notes: m.time.notes },
+    time: { precision: m.time.precision, clock: m.time.clock, ...(m.time.approx ? { approx: m.time.approx } : {}), policy: m.time.policy, pillars: m.time.pillars, methods: m.time.methods ?? null, chartLines: m.time.chartLines, notes: m.time.notes, ...(m.time.assumed ? { assumed: m.time.assumed } : {}) },
     snapshot: m.person.snapshot ? { id: m.person.snapshot.id, schema: m.person.snapshot.data.schema, data: m.person.snapshot.data } : null,
     engines: { saju: { calendarVersion: m.saju.calculationVersion, pillars: m.saju.pillars }, ziwei: m.ziwei ? { calcVersion: m.ziwei.calcVersion, lifePalace: m.ziwei.lifePalace, fiveClass: m.ziwei.fiveClass } : null },
     versions: { ...m.versions, crosswalk: CROSSWALK_VERSION, prompt: PAID_WRITER_PROMPT_VERSION, code: a.codeSha, useDraft: a.useDraft },

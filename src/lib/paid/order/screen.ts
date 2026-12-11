@@ -17,6 +17,7 @@ import type { PersonInputState } from "@/lib/report-generation/reportInputPresen
 import { PAID_MAX_YEAR, PAID_MIN_YEAR, type BirthPlace } from "../time/policy";
 import { paidSlotOptions } from "../time/slots";
 import { PAID_LUNAR_INVALID_MESSAGE, solarDateOf, type CalendarClaim } from "./calendar";
+import type { BirthTimeView } from "./birthTimeCopy";
 export type { CalendarClaim } from "./calendar";
 
 type KrRow = { readonly code: string; readonly sido: string; readonly name: string; readonly lon: number; readonly lat: number };
@@ -147,6 +148,11 @@ export function paidClaimOf(state: BookFormState, pair: boolean, o: { readonly a
 
 /** v5 사전 확인(dayun-readiness · validate-input)에 함께 보내는 달력(json.paid.calendars와 같은 꼴). */
 export const paidCalendarsOf = (state: BookFormState, pair: boolean): PaidClaim["calendars"] => ({ A: calendarClaimOf(state.person.calendar), ...(pair ? { B: calendarClaimOf(state.personB.calendar) } : {}) });
+/** ORD-1 1: validate-input 몸통 paid — 달력 + 출생지(서버가 출생 시간 갈래를 판정해 답 birthTime으로 돌려준다). 출생지를 못 읽으면 달력만(지금 그대로). */
+export function paidCheckClaimOf(state: BookFormState, pair: boolean): { readonly calendars: PaidClaim["calendars"]; readonly places?: PaidClaim["places"] } {
+  const claim = paidClaimOf(state, pair, { adult19: false });
+  return { calendars: paidCalendarsOf(state, pair), ...(claim ? { places: claim.places } : {}) };
+}
 
 /** 주문서 사람 줄(P-4b 답 1장 8): 날짜(「음력」 · 「음력(윤달)」) · 출생지 이름 · 시각(대략은 출생지 · 그날 시계 시진) · MBTI. */
 export function paidReceiptLine(p: PersonInputState, now: string): string {
@@ -160,7 +166,9 @@ export function paidReceiptLine(p: PersonInputState, now: string): string {
  * 주문서에 넘기는 paid 묶음: claim(json.paid — adult19는 주문서 칸이 채운다) · 사람 줄 · solarA(결제하는 사람 A의 양력 생년월일 — 만 19세 · 동의 기록 나이).
  * 출생지를 못 읽으면 null(입력 검사가 먼저 막는다).
  */
-export type PaidCheckout = { readonly claim: PaidClaim; readonly people: readonly { readonly name: string; readonly line: string }[]; readonly solarA: string | null };
+export type PaidCheckout = { readonly claim: PaidClaim; readonly people: readonly { readonly name: string; readonly line: string }[]; readonly solarA: string | null;
+  /** ORD-1 2: 출생 시간 갈래 판정(validate-input 답) — 갈래 A · B 사람이 있으면 결제하기 뒤 확인 창. 없으면(판정 전 · 다른 상품) 창 없음. */
+  readonly birth?: BirthTimeView | null };
 export function paidCheckoutOf(state: BookFormState, pair: boolean, now: string): PaidCheckout | null {
   const claim = paidClaimOf(state, pair, { adult19: false });
   if (!claim) return null;

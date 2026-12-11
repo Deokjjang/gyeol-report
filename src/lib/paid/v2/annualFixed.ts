@@ -9,6 +9,7 @@
  */
 import type { AnnualView } from "./annualView";
 import { MUTAGEN_NAMES, STAR_NAMES } from "../../ziwei/ids";
+import { NOON_LINES } from "../order/birthTimeCopy";
 
 export const CODE_LINES = {
   /** 2장 원국 × 올해 표 아래 — 원리 한 줄. 뒤의 열쇠(TOUCH_KEYS)는 낱말 표(문장이 아님). */
@@ -68,15 +69,18 @@ export function crossMadeText(hasChart: boolean): string {
     ? "명리와 자미는 영역마다 맞춰 봅니다. 그 영역의 명리 세기가 보통 이상이고 그 영역 궁에 올해 화록 · 화권 · 화과가 있으면 두 풀이가 함께 가리키는 곳으로 적습니다. 명리 세기가 뚜렷한데 화기가 있거나, 조용 · 은은한데 화록이 있으면 두 풀이가 엇갈리는 곳으로 적습니다. 그 밖의 영역은 억지로 잇지 않습니다."
     : "출생 시간이 없어 명리와 자미를 영역마다 맞춰 보지 않았습니다.";
 }
-/** 13장 만든 방법 줄(규칙표 접기 앞 · 뒤) · 뒷장 고지. 계산 기준 줄은 원국 표의 값(라벨 꼴)이라 말투 검사에서 뺀다(role label). */
-export function annualMade(v: Pick<AnnualView, "made" | "year" | "asOf" | "line" | "hasHour" | "ziwei">): { readonly before: readonly MadeRow[]; readonly after: readonly MadeRow[]; readonly back: string } {
+/**
+ * 13장 만든 방법 줄(규칙표 접기 앞 · 뒤) · 뒷장 고지. 계산 기준 줄은 원국 표의 값(라벨 꼴)이라 말투 검사에서 뺀다(role label).
+ * ORD-1 5: 임의 기준(정오) 책(assumed)은 계산 기준 줄 = 정오 기준 문장(니다체 — 덕짱 문구 그대로), 명리 기준 끝에 대운 · 채움이 가정이라는 한 문장.
+ */
+export function annualMade(v: Pick<AnnualView, "made" | "year" | "asOf" | "line" | "hasHour" | "ziwei"> & { readonly assumed?: boolean }): { readonly before: readonly MadeRow[]; readonly after: readonly MadeRow[]; readonly back: string } {
   return {
     before: [
       { key: "input", label: "재료", text: `태어난 날 · ${v.hasHour ? "시각 · " : ""}곳, 내가 답한 성향 ${v.made.facets}가지${v.made.friends ? ` · ${v.made.friends}의 답` : ""}${v.line ? " · 주문서에 적은 나의 한 줄" : ""}입니다.` },
-      { key: "chart", label: "계산 기준", text: v.made.chartLine?.replace(/^계산 기준: /, "") ?? "" },
+      { key: "chart", label: "계산 기준", text: v.assumed ? NOON_LINES.made : v.made.chartLine?.replace(/^계산 기준: /, "") ?? "" },
       { key: "luck", label: "운의 세기", text: `이 책의 운의 세기는 세운 · 월운의 십성, 원국과의 합 · 충 · 형, 신살, 12운성을 정해진 규칙표로 계산한 값입니다. 달은 절기 기준이며 ${v.year}년 입춘부터 셉니다.` },
       { key: "area", label: "영역 세기", text: "영역마다 신호가 모이는 길의 수가 달라, 같은 영역 안에서 견줘 세기를 정합니다. 영역마다 기준선을 따로 두고, 첫 기준선 아래는 「조용」으로 적습니다. 조용은 나쁘다는 뜻이 아닙니다." },
-      { key: "myeongri", label: "명리 기준", text: MYEONGRI_MADE },
+      { key: "myeongri", label: "명리 기준", text: v.assumed ? `${MYEONGRI_MADE} ${NOON_LINES.madeMyeongri}` : MYEONGRI_MADE },
       { key: "ziwei", label: "자미 기준", text: ziweiMadeText(v.ziwei) },
       { key: "cross", label: "두 풀이 맞춰 보기", text: crossMadeText(v.ziwei.hasChart) },
     ],

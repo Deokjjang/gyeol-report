@@ -12,6 +12,7 @@ import { productOnSale, SALES_CLOSED_CODE, SALES_CLOSED_MESSAGE, SALES_PAUSED_CO
 import { salesPauseNotice } from "../../../../lib/ops/salesPause";
 import { isPaidV1Product, PAID_V1_BINDING } from "../../../../lib/paid/flags";
 import { PAID_LUNAR_INVALID_MESSAGE, solarPayloadOf } from "../../../../lib/paid/order/calendar";
+import { BIRTH_TIME_CONFIRM_CODE, BIRTH_TIME_CONFIRM_MESSAGE, birthConfirmProduct } from "../../../../lib/paid/order/birthTimeCopy";
 
 import type { PaymentCheckoutSessionDraft } from "../../../../lib/payment/paymentCheckoutSessionTypes";
 import { preparePaymentCheckoutSession } from "../../../../lib/payment/paymentCheckoutSessionBoundary";
@@ -59,6 +60,7 @@ function createErrorResponse(
   code: CheckoutPrepareRouteErrorCode,
   message: string,
   status: number,
+  extra?: Record<string, unknown>,
 ): NextResponse {
   return NextResponse.json(
     {
@@ -67,6 +69,7 @@ function createErrorResponse(
         code,
         message,
       },
+      ...extra,
     },
     {
       status,
@@ -400,9 +403,22 @@ export async function POST(request: Request): Promise<NextResponse> {
   // P-4c(P-4b 답 1장 4): paid는 json.paid.calendars로 양력으로 바꾼 날짜를 앞쪽 검사(아래 normalizeReportInputPayload · 나이)에 쓴다. 주문에는 입력 그대로(음력 날짜) 저장한다.
   const solarView = paidClaim ? solarPayloadOf(inputSnapshot.reportInputPayload, paidClaim) : null;
   if (solarView && !solarView.ok) return createErrorResponse("PAID_LUNAR_DATE_INVALID" as CheckoutPrepareRouteErrorCode, PAID_LUNAR_INVALID_MESSAGE, 400);
+  // ORD-1 4(INTERP-01 §23): 출생 시간 확인 — paid 신년운은 화면과 같은 판정(order/birthTime.ts)을 다시 하고, 갈래 A · B인데 그 갈래 동의가 없으면
+  // 결제 요청(주문)을 만들지 않는다(409 · 확인 창을 다시 띄울 판정). 지나면 동의 기록은 paidV1.birthTime으로 주문에 남고, 절기 날 사람은 v5 앞쪽 검사를 정오 사본으로 본다.
+  let birthTimeRecord: import("../../../../lib/paid/order/birthTime").PaidBirthTimeRecord | null = null;
+  let checked: unknown = solarView?.ok ? solarView.payload : inputSnapshot.reportInputPayload;
+  if (paidClaim && birthConfirmProduct(String(json.productType ?? defaultProductType))) {
+    const { gateBirthTime, judgeBirthTimes, noonValidationPayload } = await import("../../../../lib/paid/order/birthTime");
+    const judged = await judgeBirthTimes(inputSnapshot.reportInputPayload, paidClaim);
+    if (judged) {
+      const gate = gateBirthTime(judged, paidClaim.birthTime, acceptedAt);
+      if (!gate.ok) return createErrorResponse(BIRTH_TIME_CONFIRM_CODE as CheckoutPrepareRouteErrorCode, BIRTH_TIME_CONFIRM_MESSAGE, 409, { birthTime: gate.view });
+      birthTimeRecord = gate.record; checked = noonValidationPayload(checked, gate.swap);
+    }
+  }
   // Production must reject unfulfillable inputs before any payment is launched.
   {
-    const normalized = normalizeReportInputPayload(solarView?.ok ? solarView.payload : inputSnapshot.reportInputPayload, { now: () => acceptedAt });
+    const normalized = normalizeReportInputPayload(checked, { now: () => acceptedAt });
     if (!normalized.ok || normalized.value.productKey !== (json.productType ?? defaultProductType)) {
       const message = !normalized.ok && normalized.birthTimeContext
         ? birthTimeUncertaintyNotice(normalized.birthTimeContext)?.message ?? "출생시간 범위에 따라 원국이 달라집니다. 시간을 더 구체적으로 확인해 주세요."
@@ -471,7 +487,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   let paidV1Input: import("../../../../lib/paid/order/input").PaidV1Input | null = null;
   if (paidV1Product) {
     const { preparePaidV1 } = await import("../../../../lib/paid/order/prepare");
-    const r = await preparePaidV1({ claim: paidClaim, payload: inputSnapshot.reportInputPayload as import("../../../../lib/report-generation/reportInputTypes").ReportInputPayload, buyerId: buyer.userId, at: acceptedAt, db: ops.db });
+    const r = await preparePaidV1({ claim: paidClaim, payload: inputSnapshot.reportInputPayload as import("../../../../lib/report-generation/reportInputTypes").ReportInputPayload, buyerId: buyer.userId, at: acceptedAt, db: ops.db, birthTime: birthTimeRecord });
     if (!r.ok) return createErrorResponse(r.code as CheckoutPrepareRouteErrorCode, r.message, r.status);
     paidV1Input = r.paidV1;
     orderRecord = { ...orderRecord, inputSnapshot: { ...orderRecord.inputSnapshot, paidV1: r.paidV1, bookGeneration: { version: PAID_V1_BINDING, evaluatedAt: acceptedAt.toISOString() } } };

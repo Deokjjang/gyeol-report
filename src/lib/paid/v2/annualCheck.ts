@@ -96,6 +96,8 @@ export type AnnualCheckInput = {
   readonly brief?: BriefLike; readonly fixed?: readonly FixedText[];
   /** LAY-1(선택): 화면이 그리는 차례(sections annualOrderOf(view)) · 화면이 센 장마다 시각 자료 수. */
   readonly order?: AnnualOrder; readonly visuals?: Readonly<Record<number, number>>;
+  /** ORD-1(선택): 임의 기준(정오) 책(AnnualView.assumed) — 사실 대조 규칙 10(시주 · 확정 말). */
+  readonly assumed?: boolean;
 };
 
 /** 책 한 권 — 문제 목록 · 생성 글 · 글자 수(고정 글과 ** 표시는 뺀다). */
@@ -108,7 +110,7 @@ export function checkAnnualBook(x: AnnualCheckInput): { readonly problems: reado
   if (!crisis && !x.slots.line) add("칸 검사", "line", "7장 칸이 비어 있다");
   // INT-4 결합 칸: 빈 칸이 정상인 칸 — 판정(cross.ts)에 결합이 있는데 칸이 비었을 때만 오류.
   for (const p of crossSlotGaps(x.slots, annualCrossOf(x.fortune, x.ziwei))) add("칸 검사", p.path, p.why);
-  for (const p of checkClaims(texts, { fortune: x.fortune, tarot: x.tarot, lineArea: line.area, ziwei: x.ziwei, myeongri: x.myeongri })) add("사실 대조", p.path, `${p.rule} · ${p.why}`, p.sentence);
+  for (const p of checkClaims(texts, { fortune: x.fortune, tarot: x.tarot, lineArea: line.area, ziwei: x.ziwei, myeongri: x.myeongri, assumed: x.assumed === true })) add("사실 대조", p.path, `${p.rule} · ${p.why}`, p.sentence);
   for (const p of checkZiweiClaims(x.fixed ?? [], x.ziwei)) add("사실 대조", p.path, `${p.rule} · ${p.why}`, p.sentence);
   for (const t of texts.filter(t => !FIXED_TEXT.test(t.path))) {
     for (const h of layer4Hits(t.text, { relationship: x.input.situation.love })) add("4층", t.path, `${h.rule} · ${h.why}`);

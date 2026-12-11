@@ -23,7 +23,9 @@ import { EventPopupHost } from "../event/EventPopup";
 import { webEvent } from "../../lib/analytics/web";
 import { PaidIntro, PaidSubjectHeading } from "./PaidIntro";
 import { PaidMbtiNote, PaidMeasureGate, PaidPersonFields, usePaidMeasure } from "./PaidFields";
-import { calendarClaimOf, paidCalendarsOf, paidCheckoutOf, paidDayunSlotLabels, paidMbtiNote, paidPersonErrors } from "../../lib/paid/order/screen";
+import { calendarClaimOf, paidCalendarsOf, paidCheckClaimOf, paidCheckoutOf, paidDayunSlotLabels, paidMbtiNote, paidPersonErrors } from "../../lib/paid/order/screen";
+import { birthConfirmProduct, isBirthTimeView, type BirthTimeView } from "../../lib/paid/order/birthTimeCopy";
+import type { BirthTimeAction } from "./BirthTimeConfirm";
 
 export function Fields({ person, change, prefix, role, errors, now, requiredGender }: { person: PersonInputState; change: (value: PersonInputState) => void; prefix: string; role: string; errors: Record<string, string>; now: string; requiredGender: boolean }) {
   const error = (key: string) => errors[`${prefix}.${key}`] ? <small id={`${prefix}-${key}-error`} role="alert" className={f.error}>{errors[`${prefix}.${key}`]}</small> : null;
@@ -195,13 +197,44 @@ function BookForm({ book, internal, now, initial, authEnabled, ticketShopEnabled
   }, [book.productKey, authEnabled, ready]);
   // P-4b ①: 측정 확인은 기존 효과들 뒤에 둔다(훅 차례 — 앞의 효과 번호를 밀지 않는다).
   const measure = usePaidMeasure(paidBook && ready, internal), measureGate = paidBook && measure.state === "none";
+  // ORD-1 1 · 2(INTERP-01 §23): 신년운 paid — 마지막 쪽 사전 확인(validate-input) 답의 출생 시간 갈래 판정. 주문서 결제하기 뒤 확인 창이 쓴다.
+  // 입력을 고치면(update) 지우고 다시 받는다. 주문서로 바로 돌아온 경우(로그인 복귀)와 결제 준비가 답을 받지 않은 경우(recheck)는 주문서에서 다시 받는다. 훅 차례: usePaidMeasure 뒤.
+  const birthChecked = paidBook && birthConfirmProduct(book.productKey);
+  const [birthView, setBirthView] = useState<BirthTimeView | null>(null), [birthRecheck, setBirthRecheck] = useState(0);
+  useEffect(() => {
+    if (!birthChecked || !receipt || birthView) return;
+    let live = true;
+    void fetch("/api/reports/validate-input", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...payload, paid: paidCheckClaimOf(state, pair) }) })
+      .then(r => r.json()).then((b: { ok?: boolean; birthTime?: unknown }) => { if (live && b.ok && isBirthTimeView(b.birthTime)) setBirthView(b.birthTime); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [birthChecked, receipt, birthView, birthRecheck]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** 사전 확인 몸통 paid에 출생지를 더한다(신년운 paid만 — 서버가 갈래를 판정). 다른 상품 · v5 몸통은 그대로. */
+  const birthPaid = (body: unknown) => (birthChecked && body && typeof body === "object" && "paid" in body ? { ...body, paid: { ...(body as { paid: object }).paid, ...paidCheckClaimOf(state, pair) } } : body);
+  const onBirthTime = (a: BirthTimeAction) => {
+    if (a.kind === "recheck") { setBirthView(null); setBirthRecheck(n => n + 1); return; }
+    const put = (st: BookFormState, time: Pick<PersonInputState, "paidBirthTimeMode" | "birthTime" | "timeBranch" | "birthTimeUnknown">): BookFormState =>
+      (a.id === "A" ? { ...st, person: { ...st.person, ...time } } : { ...st, personB: { ...st.personB, ...time } });
+    if (a.kind === "edit") {
+      // 첫 쪽 출생 시간 칸(정확)으로 — 입력을 고치면 사전 확인부터 다시 지난다.
+      update(put(state, { paidBirthTimeMode: "exact", birthTime: "", timeBranch: "", birthTimeUnknown: false }));
+      setStep(0); window.history.pushState({ ...window.history.state, bookInputProduct: book.id, bookInputPage: 0 }, "", "#page-1");
+      setTimeout(() => document.getElementById(`${a.id === "A" ? "a" : "b"}-birthTime`)?.focus(), 0);
+      return;
+    }
+    // 시진을 고름(엔진이 그 시진으로 정함 → 갈래 known) · 「모르겠어요」(시간 모름 → 임의 기준 정오). 판정은 결제 준비가 다시 한다.
+    const time = a.kind === "slot" ? { paidBirthTimeMode: "approximate" as const, timeBranch: a.slot as PersonInputState["timeBranch"], birthTime: "", birthTimeUnknown: false }
+      : { paidBirthTimeMode: "unknown" as const, timeBranch: "" as PersonInputState["timeBranch"], birthTime: "", birthTimeUnknown: true };
+    setState(st => put(st, time));
+    setBirthView(v => v && { ...v, people: v.people.map(p => (p.id !== a.id ? p : a.kind === "slot" ? { id: p.id, branch: "known" as const } : p.branch === "B" ? { ...p, inputSlot: null } : p)) });
+  };
+  const birthCheckout = birthChecked && birthView ? paidCheckoutOf(state, pair, now) : null;
   const update = (next: BookFormState) => {
     if (!draftWritable.current) {
       // Only an explicit new edit may replace a draft whose owner was not verified.
       draftWritable.current = true;
       try { sessionStorage.removeItem(bundleReturnKey); sessionStorage.removeItem(checkoutReturnKey(book.productKey)); } catch { /* optional local hint */ }
     }
-    interaction("input_started", book.productKey); validationId.current++; setState(next); setErrors({}); setMessage(""); setAnnualLink(false);
+    interaction("input_started", book.productKey); validationId.current++; setState(next); setErrors({}); setMessage(""); setAnnualLink(false); setBirthView(null);
   };
   const next = async () => {
     if (checking) return;
@@ -229,12 +262,13 @@ function BookForm({ book, internal, now, initial, authEnabled, ticketShopEnabled
       setChecking(true); const attempt = ++validationId.current;
       try {
         const localValidation = internal && !requiredGender;
-        const response = await fetch(localValidation ? "/dev/book-flow/api" : "/api/reports/validate-input", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(localValidation ? { operation: "validate", payload, ...(paidBook ? { paid: { calendars: paidCalendarsOf(state, pair) } } : {}) } : paidBook ? { ...payload, paid: { calendars: paidCalendarsOf(state, pair) } } : payload) });
+        const response = await fetch(localValidation ? "/dev/book-flow/api" : "/api/reports/validate-input", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(birthPaid(localValidation ? { operation: "validate", payload, ...(paidBook ? { paid: { calendars: paidCalendarsOf(state, pair) } } : {}) } : paidBook ? { ...payload, paid: { calendars: paidCalendarsOf(state, pair) } } : payload)) });
         // Public preflight endpoint accepts Dayun products and compatibility;
         // other public products are checked by the unchanged checkout server.
         const result = await response.json();
         if (attempt !== validationId.current) return;
         if (!result.ok) { setMessage(typeof result.message === "string" ? result.message : typeof result.error === "string" ? result.error : "입력 정보를 확인해 주세요."); setAnnualLink(result.code === "DAYUN_UNDETERMINABLE"); return; }
+        if (birthChecked) setBirthView(isBirthTimeView(result.birthTime) ? result.birthTime : null);
       } catch { setMessage("입력을 확인하지 못했습니다. 다시 시도해 주세요."); return; }
       finally { setChecking(false); }
     }
@@ -250,7 +284,7 @@ function BookForm({ book, internal, now, initial, authEnabled, ticketShopEnabled
     <header className={s.header}><a href={home} className={s.wordmark}><b>결리포트</b><span>GYEOL REPORT</span></a><a href={home} className={s.close}>닫기 ×</a></header>
     {internal && publishing ? <div data-observed-status="REQUESTED" data-intermediate-states="decorative"><Publishing book={book} name={state.person.name} state={PUBLISHING_STATES[decoration]} notice="내부 검수 · 실제 결제 없음" /><p className={f.status} role="status">책을 생성하고 있습니다. 종이·제본 움직임은 연출이며 진행률이 아닙니다.</p></div> : null}
     <section className={s.bookShell} hidden={publishing}><div className={s.pageScroll} ref={scroll} tabIndex={-1} role="region" aria-label="책 입력">
-      {!ready ? <p role="status">입력 준비 중</p> : measureGate || (paidBook && measure.state === "loading") ? <><p className={s.eyebrow}>{title} / {String(step + 1).padStart(2, "0")}</p><PaidIntro productKey={book.productKey} title={saleTitle(book)} year={annualProductYear()} gate={measureGate ? <PaidMeasureGate productSlug={book.slug} /> : <p role="status">측정 기록을 확인하고 있어요.</p>} /></> : receipt ? <BookCheckout payload={payload} now={now} internal={internal} {...(discount ? { discount } : {})} {...(paidBook ? { paid: paidCheckoutOf(state, pair, now) ?? undefined } : {})} authEnabled={authEnabled} ticketShopEnabled={ticketShopEnabled} v5Book={v5Book} giftEventProducts={giftEventProducts} onPublishing={() => { if (internal) { setDecoration(0); setPublishing(true); } }} onError={text => { if (text) setPublishing(false); setMessage(text); }} /> : <form noValidate onSubmit={e => { e.preventDefault(); void next(); }}>
+      {!ready ? <p role="status">입력 준비 중</p> : measureGate || (paidBook && measure.state === "loading") ? <><p className={s.eyebrow}>{title} / {String(step + 1).padStart(2, "0")}</p><PaidIntro productKey={book.productKey} title={saleTitle(book)} year={annualProductYear()} gate={measureGate ? <PaidMeasureGate productSlug={book.slug} /> : <p role="status">측정 기록을 확인하고 있어요.</p>} /></> : receipt ? <BookCheckout payload={payload} now={now} internal={internal} {...(discount ? { discount } : {})} {...(paidBook ? { paid: paidCheckoutOf(state, pair, now) ?? undefined } : {})} {...(birthCheckout ? { paid: { ...birthCheckout, birth: birthView }, onBirthTime } : {})} authEnabled={authEnabled} ticketShopEnabled={ticketShopEnabled} v5Book={v5Book} giftEventProducts={giftEventProducts} onPublishing={() => { if (internal) { setDecoration(0); setPublishing(true); } }} onError={text => { if (text) setPublishing(false); setMessage(text); }} /> : <form noValidate onSubmit={e => { e.preventDefault(); void next(); }}>
         <p className={s.eyebrow}>{title} / {String(step + 1).padStart(2, "0")}</p>{paidBook && step === 0 ? <PaidIntro productKey={book.productKey} title={saleTitle(book)} year={annualProductYear()} /> : <h1>{step === 0 ? "이 책의 주인공" : step === 1 ? "지금의 나" : book.id === "annual" ? "읽고 싶은 한 해" : "지금의 관계"}</h1>}
         {step === 0 && !paidBook ? <FortuneIntro book={book} withPrice /> : null}
         {step === 0 ? <>{pair ? <label>관계 유형<select value={state.category} onChange={e => update({ ...state, category: e.target.value as CompatibilityRelationshipType })}>{CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label> : null}{paidBook ? <PaidSubjectHeading /> : null}{paidBook ? <PaidPersonFields person={state.person} change={p => update({ ...state, person: { ...state.person, ...p } })} prefix="a" role="나" self errors={errors} now={now} /> : <Fields person={state.person} change={p => update({ ...state, person: { ...state.person, ...p } })} prefix="a" role={pair ? roles.personA : "주인공"} errors={errors} now={now} requiredGender={requiredGender} />}{pair ? paidBook ? <PaidPersonFields person={state.personB} change={p => update({ ...state, personB: p })} prefix="b" role="상대" errors={errors} now={now} /> : <Fields person={state.personB} change={p => update({ ...state, personB: p })} prefix="b" role={roles.personB} errors={errors} now={now} requiredGender={false} /> : null}</> : null}

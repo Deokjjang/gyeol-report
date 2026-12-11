@@ -1,6 +1,6 @@
 /**
  * INT-2 1 — 신년운 시안 책의 자미 2027 값을 한 번 계산해 책 값으로 남긴다(호출 0 · 결정론 · 엔진 읽기만).
- *  1. 명반 출처 대조: 책의 결과지(draft.sheet 「명반」 표)와 엔진 재계산(assemblePerson과 같은 길 — resolvePaidBirthTime → time.clock → computeZiweiChart(같은 기준일 · 정책))이 같은지.
+ *  1. 명반 출처 대조: 책의 결과지(draft.sheet 「명반」 표)와 엔진 재계산(assemblePerson과 같은 길 — paidBirthTimeOf → time.clock → computeZiweiChart(같은 기준일 · 정책))이 같은지.
  *     다르면 값을 쓰지 않고 멈춘다(종료 코드 2 · 다른 줄 목록).
  *  2. 같으면 엔진 annualFlow(chart, 해)로 사화 4(별 · 궁) · 유년 명궁 · 그해 대한 → .cache/paid/v2/<책>-ziwei.json(운명 카드 뽑기와 같은 자리).
  *     이미 파일이 있으면 다시 쓰지 않는다 — 재계산 값과 같은지만 본다(다르면 종료 코드 3).
@@ -9,7 +9,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { computeZiweiChart } from "@/lib/ziwei/chart";
-import { resolvePaidBirthTime } from "@/lib/paid/time/resolve";
+import { paidBirthTimeOf } from "@/lib/paid/noonBasis";
 import type { ZiweiChart } from "@/lib/ziwei/types";
 import { annualZiweiDiff, annualZiweiOf, isAnnualZiwei, sheetChartProblems, type AnnualZiwei } from "@/lib/paid/v2/ziwei";
 import type { AnnualBookLike } from "@/lib/paid/v2/annualView";
@@ -22,7 +22,7 @@ export function engineChartOf(id: keyof typeof ANNUAL_FIXTURES): ZiweiChart | nu
   const f = ANNUAL_FIXTURES[id], book = JSON.parse(readFileSync(f.book, "utf8")) as AnnualBookLike, person = personOf(id);
   const asOf = book.evidencePacket.fixture?.asOf;
   if (!asOf) throw new Error(`기준일 없음: ${f.book}`);
-  const time = resolvePaidBirthTime(person.birth);
+  const time = paidBirthTimeOf(person); // ORD-1: 임의 기준(정오) 책은 clock = null → 명반 없음(발행과 같은 길)
   return time.clock ? computeZiweiChart({ birthDate: time.clock.date, birthTime: time.clock.time, birthTimeUnknown: false, gender: person.gender }, asOf, time.policy) : null;
 }
 

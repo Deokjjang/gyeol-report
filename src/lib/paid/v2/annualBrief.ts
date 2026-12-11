@@ -17,6 +17,7 @@ import "server-only";
  * 조용한 영역은 세운 십성 × 그 영역 장면(MATERIALS-03 §4). 7장은 영역 카드보다 먼저 고른다(고객이 물은 영역의 가장 센 신호를 7장이 쓴다).
  */
 import { materials } from "./materials";
+import { NOON_LINES } from "../order/birthTimeCopy";
 import { AREAS, LUCK_OF, LEVEL_KO, SHINSAL_KO, STAGE_KO, TEN_GOD_KO, areaLevelOf, type AreaId, type Fortune, type FortuneUnit, type Signal } from "./fortune";
 import { quarterCuts, traitsOf, type MeasureRow, type Trait } from "./annualView";
 import { TAROT, type TarotDraw } from "./tarot";
@@ -73,6 +74,8 @@ export type BriefInput = {
   readonly ziwei: AnnualZiwei;
   /** 2장 명리 값(INT-3 — 발행 때 고정한 AnnualMyeongri: 대운 · 세운 × 대운 · 조후 · 오행 판정 · 채움 판정). */
   readonly myeongri: AnnualMyeongri;
+  /** ORD-1(선택): 임의 기준(정오) 책(결과지 isNoonSheet) — 2장 원국 · 지금 10년 · 채움 칸의 계산 값 끝에 「가정」 꼬리(작가가 확정처럼 쓰지 않게). */
+  readonly assumed?: boolean;
 };
 export const UNKNOWN_SITUATION = "상황 모름 — 신년운 브리프를 만들지 않아요(SELECT-02 §1: 일 상태 · 연애 상태 필수)";
 
@@ -559,7 +562,7 @@ export type BriefMyeongriCalc = {
  *  고르는 차례: 타고난 판 → 올해 기운 → 지금 10년 → 닿는 자리 → 채움(올해 십성이 대운 십성보다 앞 — 같은 십성이면 올해 칸이 뜻을 가진다). 칸 차례는 화면 차례.
  *  대운을 엔진이 정하지 못하면(uncertain) 지금 10년은 계산 값만(「출생 시간을 알면 …」). 닿는 곳 · 채움이 없으면 그 칸은 계산 값 + 규칙 뜻만.
  */
-function pickMyeongri(b: Book, m: AnnualMyeongri, Y: FortuneUnit, d: MyeongriDict, put: (path: string, section: string, need: string, units: readonly BriefUnit[]) => void): BriefMyeongriCalc {
+function pickMyeongri(b: Book, m: AnnualMyeongri, Y: FortuneUnit, d: MyeongriDict, put: (path: string, section: string, need: string, units: readonly BriefUnit[]) => void, assumed = false): BriefMyeongriCalc {
   const dm = m.dayMaster, dmKo = dayMasterKo(dm), season = MR_SEASON_KO[m.climate.season] ?? m.climate.season;
   // 이미지(글자 · 22칸)는 사전 분류(마무리 재료)를 거치지 않으므로 시키는 꼴이면 여기서 뺀다(풀이 칸 — INT-2 규칙).
   const ok = (l: PrincipleLine | null | undefined): l is PrincipleLine => !!l && !b.used.has(l.src) && !b.used.has(baseIdOf(l.src)) && !isDirective(l.text);
@@ -684,7 +687,7 @@ function pickMyeongri(b: Book, m: AnnualMyeongri, Y: FortuneUnit, d: MyeongriDic
   out.set("fill", plan.quiet ? { need: `${NEED.calc}(고리 없음 — 「${MR_QUIET}」 꼴: 같은 장 앞 단계(올해 기운 · 닿는 자리)와 어긋나지 않게, 아무 일도 없다고 쓰지 않음 · 조후 · 오행 판정 규칙 뜻만)`, units: fills }
     : { need: `본문 고리 ${plan.body.map(ringText).join(" / ")} — 고리마다 원리 한 줄 1(그 판정 규칙) · 당신에게는(출처 — 올해 / 지금 대운) · 모습 · 그늘(넘침 자리만) · 세운과 대운은 나눠 말함${plan.echo.length ? ` · 같은 길(첫 고리와 같은 판정 · 같은 기운 — 본문 자리 없이 한마디만): ${plan.echo.map(i => `${ringText(i)} → 「${echoText(i)}」 꼴`).join(" / ")}` : ""}${off.length ? ` · 근거에만(본문에 안 씀): ${off.map(ringText).join(" / ")}` : ""}`, units: fills });
 
-  for (const k of ANNUAL_STEPS) { const x = out.get(k)!; put(STEP_PATHS[k], "flow", x.need, x.units); }
+  for (const k of ANNUAL_STEPS) { const x = out.get(k)!; put(STEP_PATHS[k], "flow", assumed && (k === "natal" || k === "decade" || k === "fill") ? `${x.need} · ${NOON_LINES.brief}` : x.need, x.units); }
   return {
     dayMaster: dmKo, season,
     balance: ELEMENT_ORDER.map(e => `${ELEMENT_KO[e]} ${m.balance.status[e]}`).join(" · "),
@@ -748,7 +751,7 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
   }
 
   // 2 큰 흐름(INT-3 해석 사슬): 단계 칸 다섯 = 명리 사전에서만(원리 한 줄 · 당신에게는 · 모습 · 그늘). 들어오는 운은 한 줄 다리(계산 값 — TOP 운 이름).
-  const mrCalc = pickMyeongri(b, input.myeongri, Y, myeongriDict(), put);
+  const mrCalc = pickMyeongri(b, input.myeongri, Y, myeongriDict(), put, input.assumed === true);
   put("flow.bridge", "flow", `${NEED.calc}(들어오는 운 TOP 3 이름 한 줄 — 사슬과 1장 운을 잇는 다리)`, []);
   // 10장 해 볼 것(flow.tip): 세운 1위 신호의 쓰는 법이 다 쓰였으면(영역 카드가 먼저 고름) 다음 신호의 쓰는 법. 같은 신호 안에서는 닿은 영역 것 먼저.
   let tip: BriefUnit[] = [];

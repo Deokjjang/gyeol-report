@@ -7,6 +7,7 @@
  *  고객의 한 줄 글자는 그대로 넘긴다(화면이 React 글자로 찍는다 — HTML로 해석하지 않음). 위기 한 줄이면 7장은 고정 안내 글(lineText), 8 · 9장은 한 줄과 잇지 않는다.
  */
 import { computeFortune, fortuneInputOf, rulesTable, areaLevelOf, LUCK_OF, AREAS, TEN_GOD_KO, TEN_GOD_LUCK, charKo, type Fortune, type FortuneUnit, type UnitLuck, type NatalPillars, type AreaId, type Level } from "./fortune";
+import { isNoonSheet, NOON_LINES } from "../order/birthTimeCopy";
 import { FACET_IDS, FACET_TEXT, type FacetId } from "../measure/snapshot";
 import { leanBand, leanPct } from "../measure/read";
 import { GROUP_GODS } from "../products/common";
@@ -148,6 +149,11 @@ export type AnnualView = {
   readonly chain: ChainView;
   /** 명리 × 자미 결합(INT-4 — cross.ts 판정 한 곳): 1장 「두 풀이가 함께 가리키는 곳」 한 줄 영역 · 5장 결합 문장 자리. 출생 시간 없음 = 결합 없음. */
   readonly cross: AnnualCross;
+  /**
+   * ORD-1 5(INTERP-01 §23 갈래 B · 임의): 출생 시간 없음 + 절기 날 + 고객이 「이대로 진행」 — 원국을 그날 정오로 정한 책(결과지 줄 NOON_LINES.chart · isNoonSheet).
+   * 화면은 2장 원국 · 지금 10년 · 채움에 「정오 가정」, 13장 만든 방법에 정오 기준 문장을 단다. 사실 대조(claimsCheck 규칙 10)는 시주 · 확정 말을 막는다.
+   */
+  readonly assumed: boolean;
 };
 export type ChainView = {
   /** 단계 소제목 옆 작은 글자(낱말 줄 — 문장이 아님). */
@@ -161,8 +167,8 @@ const SEASON_KO: Readonly<Record<string, string>> = { spring: "봄", summer: "�
 const POS_SHORT: Readonly<Record<ChartPosition, string>> = { year: "연지", month: "월지", day: "일지", hour: "시지" };
 const POS_ORDER: readonly ChartPosition[] = ["year", "month", "day", "hour"];
 const ganjiKo = (g: string) => `${hanKo(g[0])}${hanKo(g[1])}(${g})`;
-/** 2장 화면 값 — 엔진 값(fortune 세운 신호 · 고정한 명리 값)을 낱말 줄로만 옮긴다(새 계산 없음). */
-export function chainOf(y: FortuneUnit, z: MyeongriView, dm: HeavenlyStem): ChainView {
+/** 2장 화면 값 — 엔진 값(fortune 세운 신호 · 고정한 명리 값)을 낱말 줄로만 옮긴다(새 계산 없음). assumed(ORD-1): 임의 기준(정오) 책 — 원국 · 지금 10년 · 채움 낱말 줄 끝과 근거 접기 첫 줄에 「가정」. */
+export function chainOf(y: FortuneUnit, z: MyeongriView, dm: HeavenlyStem, assumed = false): ChainView {
   const b = z.balance, d = z.dayun, c = d.cycle;
   const marks = ELEMENT_ORDER.filter(e => b.status[e] === "많음" || b.status[e] === "없음").map(e => `${ELEMENT_KO[e]} ${b.status[e]}`);
   const touched = [...new Set(y.signals.filter(s => s.kind === "hap" || s.kind === "chung" || s.kind === "hyeong").flatMap(s => s.at))].sort((a, b2) => POS_ORDER.indexOf(a) - POS_ORDER.indexOf(b2)).map(p => POS_SHORT[p]);
@@ -182,6 +188,7 @@ export function chainOf(y: FortuneUnit, z: MyeongriView, dm: HeavenlyStem): Chai
     touch: [...(touched.length ? touched : ["원국에 닿는 곳 없음"]), ...(z.yearDayun.length ? [`대운과 ${z.yearDayun.map(t => t.name).join(" · ")}`] : [])].join(" · "),
     fill: fills.length ? fills.join(" · ") : "판의 결이 크게 바뀌지 않음",
   };
+  if (assumed) for (const k of ["natal", "decade", "fill"] as const) meta[k] = `${meta[k]} · ${NOON_LINES.meta}`;
   const dayunLines = d.state === "uncertain" || !c ? [`엔진이 지금 대운을 하나로 정하지 못함(${d.error ?? "출생 시간 범위"}) — 출생 시간을 알면 정해집니다`]
     : [cycleLine(c, tg => TEN_GOD_KO[tg]), ...(d.state === "transition" && d.before ? [`그해 안에 전환 — 전 ${cycleLine(d.before, tg => TEN_GOD_KO[tg])}`] : []), ...(z.yearDayun.length ? [`세운 ${y.ganjiKo}(${y.ganji}) × 대운: ${z.yearDayun.map(t => `${t.name}(${[...t.chars].map(hanKo).join("")})`).join(" · ")}`] : [`세운 ${y.ganjiKo}(${y.ganji}) × 대운: 합 · 충 · 형 없음`]), ...(d.notice ? [d.notice] : [])];
   const need = z.climate.needs.map(n => `${n.stem}(${n.role === "primary" ? "필요" : n.role === "secondary" ? "보조" : "도움"} · 원국 ${n.natalAt.length ? n.natalAt.map(p => POS_SHORT[p].replace("지", "주")).join(" · ") : "없음"})`).join(" · ");
@@ -190,7 +197,7 @@ export function chainOf(y: FortuneUnit, z: MyeongriView, dm: HeavenlyStem): Chai
   return {
     meta,
     dayunRows: d.table.map(r => ({ ganji: ganjiKo(r.ganji), span: r.span, current: r.current })),
-    why: [{ name: "지금 10년", lines: dayunLines }, { name: "채움 판정", lines: fillLines }],
+    why: [{ name: "지금 10년", lines: assumed ? [NOON_LINES.why, ...dayunLines] : dayunLines }, { name: "채움 판정", lines: assumed ? [NOON_LINES.why, ...fillLines] : fillLines }],
   };
 }
 export type LineView = {
@@ -228,7 +235,7 @@ const kstDate = (iso: string) => `${iso.slice(0, 4)}.${iso.slice(5, 7)}.${iso.sl
 export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot: TarotDraw, line: AnnualLine | null, ziwei: AnnualZiwei, myeongri: AnnualMyeongri): AnnualView {
   const sheet = book.draft.sheet, natal = natalOf(sheet), spec = book.evidencePacket.fixture?.spec ?? "";
   const year = Number(/:(\d{4})$/.exec(spec)?.[1] ?? /(\d{4})/.exec(book.draft.title)?.[1]);
-  const fortune = computeFortune(fortuneInputOf(natal, year)), y = fortune.yearUnit, dm = natal.day.stem, mv = myeongriViewOf(myeongri);
+  const fortune = computeFortune(fortuneInputOf(natal, year)), y = fortune.yearUnit, dm = natal.day.stem, mv = myeongriViewOf(myeongri), assumed = isNoonSheet(sheet);
   const prevYear = getAnnualPillar(year - 1);
 
   const monthView = (u: FortuneUnit): MonthView => ({
@@ -282,7 +289,8 @@ export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot:
     line: lineView,
     ziwei: ziweiViewOf(ziwei),
     myeongri: mv,
-    chain: chainOf(y, mv, dm),
+    chain: chainOf(y, mv, dm, assumed),
     cross: annualCrossOf(fortune, ziwei),
+    assumed,
   };
 }

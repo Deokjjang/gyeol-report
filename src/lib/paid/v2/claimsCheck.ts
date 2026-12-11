@@ -25,6 +25,8 @@ import "server-only";
  *     판정이 없는 책 · 영역(출생 시간 없음 포함)에 결합 문장 · 1장 한 줄인데 겹침 아님 → 오류. 관계 낱말(겹침: 겹치 · 함께 가리키 / 엇갈림: 엇갈 · 어긋)이 판정과 다르거나 없으면 오류.
  *     사화 · 별 · 궁 이름은 그 결합을 만든 값만 · 영역 이름은 그 영역만(1장 한 줄은 영역 이름이 있어야) · 세기 낱말은 그 영역 세기 · 운 이름은 그 영역 운.
  *     근거 둘의 낱말(자미: 사화 · 별 / 명리: 세기 · 운 이름 · 명리 · 신호)이 모두 있어야 한다.
+ * 10 가정(ORD-1 · INTERP-01 §23 갈래 B · 임의) — 원국을 그날 정오로 정한 책(assumed)만: 시주(時柱)를 있는 것처럼 말함(「시주 없이 · 시주는 없」 꼴은 아님) ·
+ *     원국 · 사주 · 대운 · 기둥을 확정처럼 말함(「정확한 원국」 · 「대운이 확실」 꼴) → 오류. 정오는 기둥을 정하는 데만 썼고 대운 · 채움은 그 가정 위의 값이다.
  * 일부러 보지 않는 것(MAT-3 보고 §4): 운을 다 말하지 않은 문장(빠진 운) · 맨 「합 · 충 · 형」 낱말과 그 횟수(엔진 관계 수는 factsCheck가 본다) · 측정 % 값.
  */
 import { AREAS, LUCKS, TEN_GOD_LUCK, areaLevelOf, type AreaId, type Fortune, type FortuneUnit, type LuckId } from "./fortune";
@@ -38,7 +40,11 @@ import { annualCrossOf, isCrossPath, type AnnualCross, type CrossRelation } from
 import type { SlotProblem } from "./slots";
 import type { TenGod } from "../../saju/types";
 
-export type ClaimRule = "1 순위" | "2 세기" | "3 달 목록" | "4 운 있음" | "5 운명 카드" | "6 자미" | "7 자녀" | "8 채움" | "9 결합" | "낱말";
+export type ClaimRule = "1 순위" | "2 세기" | "3 달 목록" | "4 운 있음" | "5 운명 카드" | "6 자미" | "7 자녀" | "8 채움" | "9 결합" | "10 가정" | "낱말";
+/** 10 가정: 시주를 있는 것처럼 말함(뒤에 「없 · 빼 · 만들지 · 세우지 · 모르」가 오면 아님). */
+export const NOON_HOUR_CLAIM = /(?:시주|時柱)(?![는가이을은도의]?\s*(?:없|빼|만들지|세우지|모르|정하지))/g;
+/** 10 가정: 정오로 정한 원국 · 대운을 확정처럼 말함. */
+export const NOON_SURE_CLAIM = /(?:정확한|확실한|틀림없는|분명한|확정된)\s*(?:원국|사주|대운|기둥|명식)|(?:원국|사주|대운|기둥)[이가은는]?\s*(?:확실|분명|틀림없|정확히 정해)/g;
 /**
  * 7 자녀(INT-3 · INTERP-01 §20 G2): 신년 책에는 자녀 정보가 없다(주문서는 일 · 연애 상태만) — 자녀가 있다고 읽히는 문장은 오류.
  *  낱말 앞이 한글이 아닐 때(「받아들이」는 아님) 자녀 · 자식 · 아들 · 딸 + 토씨, 「내 · 우리 · 제 아이」, 육아 · 양육 · 출산 · 임신, 「아이를 · 자녀를 키우 · 낳」. 「자녀궁」(궁 이름) · 「딸기」 · 「아이디어 · 아이돌 · 아이콘」은 아니다.
@@ -48,7 +54,8 @@ export const CHILD_CLAIM = /(?<![가-힣])(?:자녀(?!궁)|자식|아들|딸(?!�
 export const ZIWEI_CLASS_BAN = /남두|북두/g;
 export type ClaimProblem = { readonly rule: ClaimRule; readonly path: string; readonly sentence: string; readonly why: string };
 /** lineArea: 나의 한 줄의 영역(7장 칸 line.*의 자리). 없으면 line.*은 올해 자리. */
-export type ClaimsInput = { readonly fortune: Fortune; readonly tarot: TarotDraw; readonly lineArea?: AreaId; readonly ziwei?: AnnualZiwei; readonly myeongri?: AnnualMyeongri };
+/** assumed(ORD-1): 임의 기준(정오) 책 — 규칙 10을 켠다. */
+export type ClaimsInput = { readonly fortune: Fortune; readonly tarot: TarotDraw; readonly lineArea?: AreaId; readonly ziwei?: AnnualZiwei; readonly myeongri?: AnnualMyeongri; readonly assumed?: boolean };
 
 const LEVEL_WORD: Readonly<Record<string, number>> = { 조용: 0, 은은: 1, 보통: 2, 뚜렷: 3 };
 const LEVEL_NAME = ["조용", "은은", "보통", "뚜렷"] as const;
@@ -145,6 +152,11 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
       for (const m of S.matchAll(ZIWEI_CLASS_BAN)) bad("낱말", S, `「${m[0]}」 — 자미 분류 낱말은 쓰지 않는다(별 뜻으로 말함 · G1)`);
       // 7 자녀
       for (const m of S.matchAll(CHILD_CLAIM)) bad("7 자녀", S, `「${m[0]}」 — 자녀 정보가 없는 책에서 자녀가 있다고 읽히는 말(궁 뜻은 「내가 키우고 돌보는 것」으로)`);
+      // 10 가정(ORD-1): 임의 기준(정오) 책 — 시주는 없고, 원국 · 대운은 정오로 정한 가정이다.
+      if (input.assumed) {
+        for (const m of S.matchAll(NOON_HOUR_CLAIM)) bad("10 가정", S, `「${m[0]}」 — 임의 기준(정오) 책에는 시주가 없다(정오는 기둥을 정하는 데만 씀)`);
+        for (const m of S.matchAll(NOON_SURE_CLAIM)) bad("10 가정", S, `「${m[0]}」 — 정오로 정한 가정의 원국 · 대운을 확정처럼 말함`);
+      }
 
       // 2 세기
       const marks = [...S.matchAll(/[●○]{3}/g)].map(m => ({ at: m.index!, v: [...m[0]].filter(c => c === "●").length, raw: m[0] }))

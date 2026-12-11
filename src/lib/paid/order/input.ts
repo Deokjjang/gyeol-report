@@ -19,6 +19,7 @@ import type { FindPerson, ProductSpec } from "../products/books";
 import { PAID_MAX_YEAR, PAID_MIN_YEAR, type BirthPlace } from "../time/policy";
 import { PAID_LUNAR_INVALID_MESSAGE, solarDateOf } from "./calendar";
 import type { AnnualStoredInput } from "../v2/annualInput";
+import { isPaidBirthTimeRecord, type PaidBirthTimeRecord } from "./birthTime";
 
 export const PAID_V1_INPUT_VERSION = 1 as const;
 export const PAID_ADULT19_VERSION = "paid-adult19-v1";
@@ -40,6 +41,8 @@ export type PaidV1Input = {
   readonly adult19: { readonly version: typeof PAID_ADULT19_VERSION; readonly at: string };
   /** 신년운 상황 · 나의 한 줄(SELECT-03 §2 · annualInput AnnualStoredInput) — 주문서(R-3)가 거르기(lineScreen)를 지난 값만 채운다. 가림 처리 뒤 글자만. */
   readonly annual?: AnnualStoredInput;
+  /** ORD-1 3(INTERP-01 §23): 결제 전 출생 시간 확인 동의(갈래 · 문구 판 · 고른 시진 · 동의 시각). 갈래 A · B 사람이 있을 때만. noon이면 그 사람은 임의 기준(그날 정오)으로 만든다. */
+  readonly birthTime?: PaidBirthTimeRecord;
 };
 export type PaidInputCode = "PAID_LOGIN_REQUIRED" | "PAID_MEASURE_REQUIRED" | "PAID_INPUT_INVALID" | "PAID_PLACE_INVALID" | "PAID_YEAR_OUT_OF_RANGE"
   | "PAID_GENDER_REQUIRED" | "PAID_ADULT_ONLY" | "PAID_ADULT_CONFIRM_REQUIRED" | "PAID_RECEIVER_INVALID" | "PAID_LUNAR_DATE_INVALID";
@@ -59,7 +62,8 @@ export const PAID_INPUT_MESSAGES: Readonly<Record<PaidInputCode, string>> = {
 const fail = (code: PaidInputCode): PaidInputResult => ({ ok: false, code, message: PAID_INPUT_MESSAGES[code] });
 const rec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-async function placeOf(v: unknown): Promise<BirthPlace | null> {
+/** json.paid.places 한 칸 → 출생지(국내 표 · 해외 표 · 모름). 못 읽으면 null. ORD-1 birthTime.ts도 같은 함수로 읽는다. */
+export async function placeOf(v: unknown): Promise<BirthPlace | null> {
   if (!rec(v)) return null;
   if (v.kind === "unknown") return { kind: "unknown" };
   if (v.kind === "kr" && typeof v.code === "string") return krPlaceByCode(v.code);
@@ -78,7 +82,7 @@ const slotOf = (x: ReportPersonInputPayload): ApproximateBirthTimeSlot | null =>
  * measure: 서버가 찾은 구매자의 최근 측정(없으면 null). partner: 결제 준비가 peek로 확인한 허락된 초대(없으면 null).
  */
 export async function normalizePaidV1Input(a: { claim: unknown; payload: ReportInputPayload; buyerId: string | null; measure: { snapshotId: string; schema: number } | null;
-  partner?: { inviteId: string; snapshotId: string; schema: number } | null; at: Date }): Promise<PaidInputResult> {
+  partner?: { inviteId: string; snapshotId: string; schema: number } | null; at: Date; birthTime?: PaidBirthTimeRecord | null }): Promise<PaidInputResult> {
   if (!a.buyerId) return fail("PAID_LOGIN_REQUIRED");
   if (!a.measure) return fail("PAID_MEASURE_REQUIRED");
   const c = a.claim;
@@ -109,6 +113,7 @@ export async function normalizePaidV1Input(a: { claim: unknown; payload: ReportI
     mbtiSource: me.mbtiType ? "input" : "computed",
     ...(compat && a.partner ? { partner: { inviteId: a.partner.inviteId, snapshotId: a.partner.snapshotId, schema: a.partner.schema } } : {}),
     adult19: { version: PAID_ADULT19_VERSION, at: a.at.toISOString() },
+    ...(a.birthTime ? { birthTime: a.birthTime } : {}),
   } };
 }
 
@@ -117,26 +122,30 @@ export function readPaidV1Input(v: unknown): PaidV1Input | null {
   if (!rec(v) || v.v !== PAID_V1_INPUT_VERSION || typeof v.buyerId !== "string" || !rec(v.measure) || typeof v.measure.snapshotId !== "string" || (v.receiver !== "A" && v.receiver !== "B")
     || !rec(v.places) || !rec(v.places.A) || !rec(v.calendars) || !rec(v.calendars.A) || (v.mbtiSource !== "input" && v.mbtiSource !== "computed") || !rec(v.adult19)) return null;
   if (v.partner !== undefined && (!rec(v.partner) || typeof v.partner.snapshotId !== "string" || typeof v.partner.inviteId !== "string")) return null;
+  if (v.birthTime !== undefined && !isPaidBirthTimeRecord(v.birthTime)) return null;
   return v as unknown as PaidV1Input;
 }
 
 const MBTI_RE = /^[EI][NS][TF][JP]$/;
-function personOf(id: "A" | "B", x: ReportPersonInputPayload, place: BirthPlace, cal: CalendarIn, snapshot: SnapshotRecord | null): PaidPerson {
+function personOf(id: "A" | "B", x: ReportPersonInputPayload, place: BirthPlace, cal: CalendarIn, snapshot: SnapshotRecord | null, noon: boolean): PaidPerson {
   const slot = slotOf(x);
   if (approx(x) && !slot) throw new Error("PAID_INPUT_INVALID");
   const typed: Mbti | null = MBTI_RE.test(x.mbtiType) ? x.mbtiType as Mbti : null;
   // 화면에서 MBTI를 비웠으면(「모름」) 측정 때 넣은 값도 쓰지 않는다 — 스스로 한 답으로 계산한 유형(bookMbti)만. 작업 사본에서만 비운다(원본 행은 그대로).
   const snap = snapshot && !typed && snapshot.data.mbti ? { ...snapshot, data: { ...snapshot.data, mbti: null } } : snapshot;
   return { id, callName: x.name.trim(), gender: x.gender as "MALE" | "FEMALE", birth: { date: x.birthDate, calendar: cal.calendar, ...(cal.calendar === "lunar" ? { leapMonth: cal.leapMonth === true } : {}),
-    time: x.birthTimeUnknown || slot || !x.birthTime ? null : x.birthTime, ...(slot ? { slot } : {}), place }, snapshot: snap, ...(typed ? { mbti: typed } : {}), note: `주문 입력 ${id}` };
+    time: x.birthTimeUnknown || slot || !x.birthTime ? null : x.birthTime, ...(slot ? { slot } : {}), place }, snapshot: snap, ...(typed ? { mbti: typed } : {}), note: `주문 입력 ${id}`,
+    // ORD-1 5: 갈래 B 「모르겠어요 → 이대로 진행」(동의 choice noon)이고 입력이 시간 모름일 때만 — 그날 정오로 기둥만 정한다(noonBasis.ts).
+    ...(noon && x.birthTimeUnknown === true ? { birthBasis: "noon" as const } : {}) };
 }
 
 /** 주문 → 사람 · 명세. records.self = 받는 사람 측정(필수), records.partner = 허락된 초대의 상대 측정(없으면 null). */
 export function paidPeopleOf(payload: ReportInputPayload, input: PaidV1Input, records: { self: SnapshotRecord; partner?: SnapshotRecord | null }): { people: PaidPerson[]; spec: ProductSpec; find: FindPerson } {
   const ps = personsOf(payload);
   const snapOf = (id: "A" | "B") => (id === input.receiver ? records.self : records.partner ?? null);
-  const A = personOf("A", ps.A, input.places.A, input.calendars.A, snapOf("A"));
-  const B = ps.B ? personOf("B", ps.B, input.places.B!, input.calendars.B!, snapOf("B")) : null;
+  const noon = (id: "A" | "B") => input.birthTime?.[id]?.choice === "noon";
+  const A = personOf("A", ps.A, input.places.A, input.calendars.A, snapOf("A"), noon("A"));
+  const B = ps.B ? personOf("B", ps.B, input.places.B!, input.calendars.B!, snapOf("B"), noon("B")) : null;
   const people = B ? [A, B] : [A];
   const find: FindPerson = id => people.find(p => p.id === id);
   const p = payload;

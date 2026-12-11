@@ -359,7 +359,7 @@ function evidenceOf(pb: ProductBook, order: PaidOrder): Record<string, unknown> 
   return {
     product: pb.product, title: pb.title, spec: pb.spec, asOf: m.asOf,
     person: { callName: m.person.callName, gender: m.person.gender, birth: m.person.birth, mbti: inputMbti(m.person), ...(bookMbti(m.person).computed ? { mbtiComputed: bookMbti(m.person).type } : {}) },
-    time: { precision: m.time.precision, clock: m.time.clock, ...(m.time.approx ? { approx: m.time.approx } : {}), policy: m.time.policy, pillars: m.time.pillars, methods: m.time.methods ?? null, chartLines: m.time.chartLines, notes: m.time.notes },
+    time: { precision: m.time.precision, clock: m.time.clock, ...(m.time.approx ? { approx: m.time.approx } : {}), policy: m.time.policy, pillars: m.time.pillars, methods: m.time.methods ?? null, chartLines: m.time.chartLines, notes: m.time.notes, ...(m.time.assumed ? { assumed: m.time.assumed } : {}) },
     snapshot: order.self ? { id: order.self.id, schema: order.self.data.schema, data: order.self.data } : null,
     ...(order.partner ? { partnerSnapshot: { id: order.partner.id, schema: order.partner.data.schema, data: order.partner.data } } : {}),
     engines: { saju: { calendarVersion: m.saju.calculationVersion, pillars: m.saju.pillars }, ziwei: m.ziwei ? { calcVersion: m.ziwei.calcVersion, lifePalace: m.ziwei.lifePalace, fiveClass: m.ziwei.fiveClass } : null },

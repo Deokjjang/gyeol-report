@@ -5,6 +5,7 @@
  * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/v2-brief.ts --person P1|P2 [--input <입력 json>] --out <경로(확장자 없이)>
  */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { isNoonSheet } from "@/lib/paid/order/birthTimeCopy";
 import { dirname } from "node:path";
 import { buildAnnualBrief, briefProblems, MR_QUIET, type AnnualBrief } from "@/lib/paid/v2/annualBrief";
 import { maskLine, normalizeLine, parseAnnualInput, type AnnualOrderInput } from "@/lib/paid/v2/annualInput";
@@ -61,7 +62,7 @@ export function briefOfFixture(person: keyof typeof MAT31_BOOKS, input: AnnualOr
   if (!isTarotDraw(tarot)) throw new Error(`운명 카드 꼴이 아님: ${f.tarot}`);
   const spec = book.evidencePacket.fixture?.spec ?? `annual:${person}:2027`, year = Number(/:(\d{4})$/.exec(spec)?.[1]);
   const natal = natalOf(book.draft.sheet);
-  return buildAnnualBrief({ key: spec, callName: book.draft.callName, fortune: computeFortune(fortuneInputOf(natal, year)), situation: input.situation, measure: measureOf(book.draft.sheet), tarot, line: input.line, ziwei: readZiwei(f.ziwei), myeongri: readMyeongri(f.myeongri) });
+  return buildAnnualBrief({ key: spec, callName: book.draft.callName, fortune: computeFortune(fortuneInputOf(natal, year)), situation: input.situation, measure: measureOf(book.draft.sheet), tarot, line: input.line, ziwei: readZiwei(f.ziwei), myeongri: readMyeongri(f.myeongri), assumed: isNoonSheet(book.draft.sheet) });
 }
 
 export function briefMarkdown(br: AnnualBrief): string {

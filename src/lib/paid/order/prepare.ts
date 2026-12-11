@@ -14,6 +14,7 @@ import type { SnapshotRecord } from "../measure/snapshot";
 import { buildProductBook } from "../products/books";
 import { PAID_DEFAULT_GUIDE } from "../prompt";
 import { firmContra, inputChecks, type InputFlag } from "../textChecks";
+import type { PaidBirthTimeRecord } from "./birthTime";
 import { normalizePaidV1Input, paidPeopleOf, PAID_INPUT_MESSAGES, type PaidV1Input } from "./input";
 import { inviteCall } from "./invite";
 
@@ -35,7 +36,8 @@ export function precheckPaidV1(payload: ReportInputPayload, input: PaidV1Input, 
   return inputChecks(pb.input.payload, firmContra(pb.m));
 }
 
-export async function preparePaidV1(a: { claim: unknown; payload: ReportInputPayload; buyerId: string | null; at: Date; db: Db | null; now?: () => number }): Promise<PaidPrepareResult> {
+/** birthTime: 결제 준비 라우트가 출생 시간 확인(order/birthTime.ts gateBirthTime)을 지난 동의 기록(없으면 null) — 주문 paidV1.birthTime에 그대로 남는다. */
+export async function preparePaidV1(a: { claim: unknown; payload: ReportInputPayload; buyerId: string | null; at: Date; db: Db | null; now?: () => number; birthTime?: PaidBirthTimeRecord | null }): Promise<PaidPrepareResult> {
   const now = a.now ?? (() => performance.now()), t0 = now();
   if (!a.buyerId) return { ok: false, code: "PAID_LOGIN_REQUIRED", message: PAID_INPUT_MESSAGES.PAID_LOGIN_REQUIRED, status: 401 };
   if (!a.db) return UNAVAILABLE;
@@ -54,7 +56,7 @@ export async function preparePaidV1(a: { claim: unknown; payload: ReportInputPay
     if (!pr.ok) return pr.code === "MEASURE_UNAVAILABLE" ? UNAVAILABLE : { ok: false, code: `PARTNER_${pr.code}`, message: PAID_INVITE_MESSAGE, status: 409 };
     partner = { inviteId, snapshotId: pr.record.id, schema: pr.record.data.schema }; partnerRecord = pr.record;
   }
-  const r = await normalizePaidV1Input({ claim: a.claim, payload: a.payload, buyerId: a.buyerId, measure, partner, at: a.at });
+  const r = await normalizePaidV1Input({ claim: a.claim, payload: a.payload, buyerId: a.buyerId, measure, partner, at: a.at, birthTime: a.birthTime ?? null });
   if (!r.ok) return { ok: false, code: r.code, message: r.message, status: r.code === "PAID_LOGIN_REQUIRED" ? 401 : 400 };
   const self = await loadMeasureSnapshot(a.db, { snapshotId: r.value.measure.snapshotId, userId: a.buyerId });
   if (!self.ok) return self.code === "MEASURE_UNAVAILABLE" ? UNAVAILABLE : { ok: false, code: "PAID_MEASURE_REQUIRED", message: PAID_INPUT_MESSAGES.PAID_MEASURE_REQUIRED, status: 400 };

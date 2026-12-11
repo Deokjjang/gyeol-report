@@ -19,6 +19,8 @@ export type PaidPerson = {
    * 표준 세트는 스냅샷 값만 있다(회차 비교 — 작가 입력이 바뀌지 않게).
    */
   readonly mbti?: Mbti | null;
+  /** ORD-1 5: 갈래 B · 임의 동의(출생 시간 없음 + 절기 날) — 그날 정오로 기둥만 정한다(noonBasis.ts). 없으면 엔진 그대로. */
+  readonly birthBasis?: "noon";
   readonly note: string;
 };
 /** 입력 MBTI: 구매자 입력 → 측정 스냅샷 입력. 판정 렌즈 · 궁합 점수는 이 값만 쓴다(계산한 유형은 MBTI 장 글감에만 — measure/mbti.ts bookMbti). */
