@@ -1,0 +1,288 @@
+/**
+ * INT-5 조합 감사 12갈래(INTERP-01 §10 — 운 × 성향 · MBTI 몫): 성향 기록 없음 · 나만 · 나 + 친구 × MBTI 있음 · 없음 × 출생 시간 있음 · 없음. 호출 0 · 엔진만.
+ *  표본 = combo-audit · fill-empty-rate와 같은 합성 출생(1960~2005 · 짝수 번째 시간 있음 · 고정 씨앗) → 엔진 calculateSaju 기둥 · computeZiweiChart 명반(시간 있음만) ·
+ *  myeongriOfBirth → computeFortune · annualZiweiOf → 한 사람마다 렌즈 여섯(갈래 셋 × MBTI 있음 · 없음 — MBTI는 16유형을 고르게 돌림) → howPlanOf · buildAnnualBrief(렌즈를 넘김).
+ * 잰다(모두 0이어야 하는 것 · 표시만 하는 것):
+ *  · 빈칸 0: 브리프 「빈 칸」(재료가 필요한 칸에 단위 0) · 재료 표 16유형 × 묶음 5(annual-mbti 모습 · 쓰는 법) · 16유형 × 영역 6(영역 장면 · 공통 강점 — 결합 쌍 후보) · 일간 10 × 영역 6.
+ *  · 같은 결합 문장 되풀이 0: 한 책 안에서 결합 쌍 · 12장 쌍 · 9장 모습 재료가 같은 문장을 두 번(브리프 「같은 단위」 포함).
+ *  · 근거 하나로 무너진 쌍 0: 쌍인데 「무엇」(운 이름 · 바탕 운) 또는 「어떻게」(그 쪽 값 · 그 차원 · 쪽을 말하는 재료 — 꼬리표 또는 근거 주인)가 없음 · 재료가 그 사람 값과 부딪힘.
+ *  · 정답지 차원 쏠림(표시): 갈래마다 결합 쌍 · 12장 · 3장이 쓴 차원 가운데 한 차원이 40%를 넘으면 · 책마다 한 차원이 40%를 넘는 책 비율.
+ *  · persona_mismatch 0: 고른 「어떻게」 재료 문장을 writer/safety/persona.ts(personaHit) 그대로 그 사람 맥락(howPersonaCtx)에 대 본다.
+ *  · 「기록 없음」 빈말 0: 9장 · 10장 · 12장 칸 재료에 howCheck EMPTY_TALK.
+ * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/int5-audit.ts <출력 md> [--n 320] [--seed 20261212] [--json <출력 json>] [--samples <결합 쌍 표본 md>]
+ */
+import { writeFileSync } from "node:fs";
+import { calculateSaju } from "@/lib/saju/calculateSaju";
+import { UncertainBirthTimeError } from "@/lib/saju/birthTimePrecision";
+import { computeZiweiChart } from "@/lib/ziwei/chart";
+import { AREAS, computeFortune, fortuneInputOf, type AreaId } from "@/lib/paid/v2/fortune";
+import { annualZiweiOf } from "@/lib/paid/v2/ziwei";
+import { buildAnnualBrief, briefProblems, HOW_ROWS, type BriefJob, type BriefLove } from "@/lib/paid/v2/annualBrief";
+import { parseAnnualInput } from "@/lib/paid/v2/annualInput";
+import { TAROT_DRAW_VERSION, type TarotDraw } from "@/lib/paid/v2/tarot";
+import { lensOfRows, LENS_BRANCH_KO, type AnnualLens, type LensBranch } from "@/lib/paid/v2/lens";
+import { AREA_SCENE_DOMAINS, fitsProfile, howKnowledge, howMaterials, howPlanOf, howProfileOf, howWord, leans, PERSONA_IDS, personaRow, sideOf, type HowMaterial, type HowPlan, type HowProfile, type HowValue, type PersonaId } from "@/lib/paid/v2/how";
+import { EMPTY_TALK, howPersonaCtx } from "@/lib/paid/v2/howCheck";
+import { personaHit } from "@/lib/writer/safety/persona";
+import { FACET_IDS, HIDDEN_FACETS, MBTI_TYPES, type Mbti } from "@/lib/paid/measure/snapshot";
+import type { HeavenlyStem } from "@/lib/saju/types";
+import { myeongriOfBirth } from "./v2-myeongri-fix";
+import { syntheticPeople, type Person } from "./fill-empty-rate";
+
+const YEAR = 2027;
+/** 계산 시각 · 명반 기준일 고정(결정론 — combo-audit와 같은 날 꼴). */
+const AS_OF = "2026-12-09";
+/** 차원 쏠림 표시 기준(INT-5 지시 — 한 차원 40% 넘음). */
+export const SKEW = 0.4;
+const LENS_BRANCHES: readonly LensBranch[] = ["none", "self", "friends"];
+const STEMS: readonly HeavenlyStem[] = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
+const GROUPS = ["PEER", "OUTPUT", "WEALTH", "OFFICER", "RESOURCE"] as const;
+const GROUP_KO: Readonly<Record<string, string>> = { PEER: "비겁", OUTPUT: "식상", WEALTH: "재성", OFFICER: "관성", RESOURCE: "인성" };
+const JOBS: readonly BriefJob[] = ["employee", "job_seeker", "student", "business", "freelancer", "other"];
+const LOVES: readonly BriefLove[] = ["single", "dating", "married"];
+const RAW_JOB: Readonly<Record<BriefJob, string>> = { employee: "employee", job_seeker: "job_seeker", student: "student", business: "self_employed", freelancer: "freelancer", other: "other" };
+const LINES: Readonly<Record<AreaId, readonly [string, string]>> = {
+  work: ["올해 이직해도 될까요?", "자격증 공부를 끝내고 싶어요"], money: ["월급만으로 생활이 빠듯해요", "올해는 목돈을 모으고 싶어요"],
+  love: ["소개팅이 잘 안 돼요", "좋은 인연을 만나고 싶어요"], people: ["직장 동료와 사이가 불편해요", "친구들과 더 가까워지고 싶어요"],
+  condition: ["번아웃이 온 것 같아요", "운동을 꾸준히 하고 싶어요"], change: ["올해 이사를 가도 될까요?", "해외로 떠나 보고 싶어요"],
+};
+function mulberry32(a: number) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const K = howKnowledge();
+const areaKo = (a: AreaId) => AREAS.find(x => x.id === a)!.name;
+
+/** 갈래 열쇠(12갈래). */
+export type Branch = { readonly lens: LensBranch; readonly mbti: boolean; readonly time: boolean };
+export const branchKey = (b: Branch) => `${LENS_BRANCH_KO[b.lens]} · MBTI ${b.mbti ? "있음" : "없음"} · 시간 ${b.time ? "있음" : "없음"}`;
+export const BRANCHES: readonly Branch[] = LENS_BRANCHES.flatMap(lens => [true, false].flatMap(mbti => [true, false].map(time => ({ lens, mbti, time }))));
+
+/** 합성 렌즈: 기록 없음 = 측정 0 · 나만 = 측정 20면 내 값(5~95) · 나 + 친구 = 내 값 + 친구가 답하는 면은 친구 값(내 값 ± 30 · 다섯에 하나는 친구 답 없음). */
+export function syntheticLens(branch: LensBranch, mbti: Mbti | null, rnd: () => number): AnnualLens {
+  if (branch === "none") return lensOfRows([], mbti, "int5-audit");
+  return lensOfRows(FACET_IDS.map(facet => {
+    const me = 5 + Math.floor(rnd() * 91);
+    const friend = branch === "friends" && !HIDDEN_FACETS.includes(facet) && rnd() >= 0.2 ? Math.max(5, Math.min(95, me + Math.round(rnd() * 60 - 30))) : null;
+    return { facet, me, friend };
+  }), mbti, "int5-audit");
+}
+
+const tagged = (m: HowMaterial, dim: PersonaId, side: number) => m.dims.some(([d, s]) => d === dim && s === side);
+/** 재료가 그 축을 말하는가(how.ts speaks와 같은 뜻 — 꼬리표가 그 차원 · 쪽이거나, 꼬리표 없는 재료가 그 값의 근거 주인 것). */
+function speaksAxis(m: HowMaterial, h: HowValue, p: HowProfile): boolean {
+  if (tagged(m, h.dim, sideOf(h))) return true;
+  if (m.dims.length) return false;
+  if (h.source === "mbti") return m.src.startsWith("mbti-") && m.owner === p.mbti;
+  if (h.source === "star") return m.src.startsWith("star-") && h.basis.endsWith(m.owner);
+  return false;
+}
+/** 무너진 쌍(근거 하나): 까닭 목록(0이어야). */
+export function collapsedOf(plan: HowPlan): string[] {
+  const out: string[] = [], p = plan.profile;
+  const whatOk = (w: { word: string; lucks: readonly string[]; quietLuck: string | null }) => !!w.word && (w.lucks.length > 0 || !!w.quietLuck);
+  for (const [a, pr] of Object.entries(plan.pairs) as [AreaId, NonNullable<HowPlan["pairs"][AreaId]>][]) {
+    if (!whatOk(pr.what)) out.push(`${areaKo(a)} 「무엇」 없음`);
+    if (!leans(pr.how) || !howWord(pr.how)) out.push(`${areaKo(a)} 「어떻게」 값이 그 쪽이 아님`);
+    if (!speaksAxis(pr.material, pr.how, p)) out.push(`${areaKo(a)} 재료가 ${pr.how.name}(${pr.how.pole})를 말하지 않음 — ${pr.material.id}`);
+    if (!fitsProfile(pr.material, p)) out.push(`${areaKo(a)} 재료가 그 사람 값과 부딪힘 — ${pr.material.id}`);
+    if (pr.material.src.startsWith("mbti-") && pr.how.against) out.push(`${areaKo(a)} 측정과 엇갈린 MBTI 재료 — ${pr.material.id}`);
+  }
+  const L = plan.line;
+  if (L) {
+    if (!whatOk(L.what) || !leans(L.how)) out.push("12장 근거 하나");
+    if (!speaksAxis(L.keep, L.how, p) || !fitsProfile(L.keep, p)) out.push(`12장 살리고 재료 — ${L.keep.id}`);
+    if (L.mind && !fitsProfile(L.mind, p)) out.push(`12장 조심 재료 부딪힘 — ${L.mind.id}`);
+  }
+  for (const m of plan.mine) if (!leans(m.how) || Math.sign(m.star) !== m.side || sideOf(m.how) !== m.side) out.push(`3장 ${m.mutagenKo} ${m.starKo} — 별과 값이 같은 쪽이 아님`);
+  for (const t of plan.traits) if (t.look && !fitsProfile(t.look, p)) out.push(`9장 ${t.name} 모습 재료 부딪힘 — ${t.look.id}`);
+  return out;
+}
+
+type BookRow = {
+  readonly key: string; readonly i: number; readonly mbti: Mbti | null; readonly dayMaster: HeavenlyStem; readonly lineArea: AreaId;
+  readonly blank: readonly string[]; readonly briefOther: readonly string[]; readonly pairs: number; readonly single: readonly string[]; readonly collapsed: readonly string[];
+  readonly repeat: readonly string[]; readonly dims: readonly PersonaId[]; readonly persona: readonly string[]; readonly empty: readonly string[];
+  readonly traits: number; readonly noneNoLook: number; readonly self: boolean; readonly line: boolean; readonly mine: number;
+  readonly sample: readonly string[];
+};
+
+function bookOf(p: Person, i: number, b: Branch, seed: number, mbti: Mbti | null, base: ReturnType<typeof baseOf>): BookRow {
+  const rnd = mulberry32(seed + i * 7919 + LENS_BRANCHES.indexOf(b.lens) * 131 + (b.mbti ? 17 : 0));
+  const lens = syntheticLens(b.lens, mbti, rnd);
+  const { fortune, ziwei, myeongri, parsed } = base;
+  const line = parsed.line;
+  const tarot: TarotDraw = { version: TAROT_DRAW_VERSION, n: i % 22, reversed: i % 2 === 1, drawnAt: `${AS_OF}T00:00:00.000Z`, by: "int5-audit" };
+  const br = buildAnnualBrief({ key: `annual:I${i + 1}:${YEAR}`, callName: `I${i + 1}`, fortune, situation: parsed.situation, measure: [], lens, tarot, line, ziwei, myeongri });
+  const plan = howPlanOf({ lens, dayMaster: myeongri.dayMaster, ziwei, fortune, lineArea: line.crisis ? null : line.area }, K);
+  const probs = briefProblems(br);
+  // 같은 재료 되풀이(책 안): 결합 쌍 · 12장 · 9장 모습 재료 + 브리프 「같은 단위」.
+  const mats = [...Object.values(plan.pairs).map(x => x!.material.id), ...(plan.line ? [plan.line.keep.id, ...(plan.line.mind ? [plan.line.mind.id] : [])] : []), ...plan.traits.flatMap(t => (t.look ? [t.look.id] : []))];
+  const seen = new Set<string>(), repeat: string[] = [];
+  for (const m of mats) { if (seen.has(m)) repeat.push(m); seen.add(m); }
+  for (const q of probs.filter(x => x.kind === "같은 단위")) repeat.push(`브리프 ${q.path} ${q.detail}`);
+  // persona_mismatch · 빈말: 「어떻게」 칸 재료 문장(브리프 단위 — 9장 성향 · 10장 · 12장).
+  const ctx = howPersonaCtx(plan, lens, `I${i + 1}`, K), persona: string[] = [], empty: string[] = [];
+  for (const s of br.slots) {
+    if (!/^(traits\.items\.|use\.|line$|line\.how$)/.test(s.path)) continue;
+    for (const u of s.units) {
+      if (s.path === "line" && !HOW_ROWS.has(u.row)) continue;
+      for (const sn of u.text.split(/(?<=[.!?])\s+/).filter(Boolean)) {
+        const hit = personaHit(sn, ctx);
+        if (hit?.rule === "persona_mismatch") persona.push(`${s.path} ${u.id} — ${hit.detail}`);
+      }
+      if (EMPTY_TALK.test(u.text)) empty.push(`${s.path} ${u.id}`);
+    }
+  }
+  const dims = [...Object.values(plan.pairs).map(x => x!.how.dim), ...(plan.line && plan.line.how.dim !== plan.pairs[plan.line.area]?.how.dim ? [plan.line.how.dim] : []), ...plan.mine.map(m => m.dim)];
+  // 브리프 계산 값 ↔ 계획(같은 입력 — 영역 집합이 같아야).
+  const briefOther = probs.filter(x => x.kind !== "빈 칸" && x.kind !== "같은 단위").map(x => `${x.kind} ${x.path}`);
+  const pa = new Set(br.calc.how.pairs.map(x => x.area)), pb = new Set(Object.keys(plan.pairs));
+  if (pa.size !== pb.size || [...pa].some(a => !pb.has(a))) briefOther.push("브리프 결합 쌍 ≠ 계획");
+  const sample = Object.values(plan.pairs).map(x => `${areaKo(x!.area)}: ${x!.what.word}(${x!.what.level}) × ${x!.how.basis} — ${x!.how.name} 「${x!.how.pole}」 · 재료 ${x!.material.id} 「${x!.material.text.slice(0, 60)}${x!.material.text.length > 60 ? "…" : ""}」`);
+  return {
+    key: branchKey(b), i, mbti, dayMaster: myeongri.dayMaster, lineArea: line.area,
+    blank: probs.filter(x => x.kind === "빈 칸").map(x => `${x.path} — ${x.detail.slice(0, 80)}`), briefOther,
+    pairs: Object.keys(plan.pairs).length, single: plan.single.map(s => `${areaKo(s.area)} — ${s.why}`), collapsed: collapsedOf(plan), repeat, dims, persona, empty,
+    traits: plan.traits.length, noneNoLook: plan.traits.filter(t => t.branch === "none" && !t.look).length, self: !!plan.self, line: !!plan.line, mine: plan.mine.length, sample,
+  };
+}
+
+/** 합성 한 사람 → 책 값(엔진) · 주문 입력(상황 · 나의 한 줄 — 고정 차례). 시험도 쓴다. */
+export function baseOf(p: Person, i: number) {
+  const r = calculateSaju({ birthDate: p.date, ...(p.time ? { birthTime: p.time } : {}), birthTimeUnknown: p.time === null, calendarType: "SOLAR", timezone: "Asia/Seoul", gender: p.gender } as never);
+  const natal = { year: r.pillars.year, month: r.pillars.month, day: r.pillars.day, hour: p.time ? r.pillars.hour ?? null : null };
+  const now = () => new Date(`${AS_OF}T00:00:00.000Z`);
+  const myeongri = myeongriOfBirth(p, natal, YEAR, "int5-audit", now);
+  const chart = p.time ? computeZiweiChart({ birthDate: p.date, birthTime: p.time, birthTimeUnknown: false, gender: p.gender }, AS_OF) : null;
+  const ziwei = annualZiweiOf(chart, YEAR, "int5-audit", now);
+  const fortune = computeFortune(fortuneInputOf(natal, YEAR));
+  const job = JOBS[i % JOBS.length], love = LOVES[Math.floor(i / JOBS.length) % LOVES.length], area = AREAS[Math.floor(i / 2) % AREAS.length].id;
+  const parsed = parseAnnualInput({ jobStatus: RAW_JOB[job], relationshipStatus: love, line: { kind: i % 4 < 2 ? "소망" : "고민", text: LINES[area][i % 4 < 2 ? 1 : 0] } });
+  if (!parsed.ok) throw new Error(`합성 입력 오류 ${i}: ${parsed.errors.map(e => e.field).join(",")}`);
+  return { fortune, ziwei, myeongri, parsed: parsed.input };
+}
+
+export function measureInt5(n: number, seed: number): { readonly rows: BookRow[]; readonly refused: number } {
+  const rows: BookRow[] = [];
+  let refused = 0;
+  syntheticPeople(n, seed).forEach((p, i) => {
+    let base: ReturnType<typeof baseOf>;
+    try { base = baseOf(p, i); } catch (e) { if (e instanceof UncertainBirthTimeError) { refused++; return; } throw e; }
+    // MBTI는 시간 있음 · 없음 둘 다에서 16유형을 고르게(짝수 번째 = 시간 있음).
+    const type = MBTI_TYPES[Math.floor(i / 2) % MBTI_TYPES.length];
+    for (const lens of LENS_BRANCHES) for (const mb of [true, false]) rows.push(bookOf(p, i, { lens, mbti: mb, time: p.time !== null }, seed, mb ? type : null, base));
+  });
+  return { rows, refused };
+}
+
+/** 재료 표: 16유형 × 묶음 5(annual-mbti 모습 · 쓰는 법) · 16유형 × 영역 6 · 일간 10 × 영역 6(결합 쌍 후보 — 장면 · 강점, 그 영역 장면 domain 또는 공통 · 꼬리표 있는 것 / 전부). */
+export function materialTables() {
+  const ZW = annualZiweiOf(null, YEAR, "int5-audit", () => new Date(`${AS_OF}T00:00:00.000Z`));
+  const areaCount = (ms: readonly HowMaterial[], a: AreaId) => {
+    const c = ms.filter(m => (m.kind === "장면" || m.kind === "강점") && m.src !== "mbti-annual" && (AREA_SCENE_DOMAINS[a].includes(m.domain) || m.domain === "common"));
+    return { all: c.length, tagged: c.filter(m => m.dims.length).length };
+  };
+  const mbti = MBTI_TYPES.map(t => {
+    const ms = howMaterials(howProfileOf({ lens: lensOfRows([], t), dayMaster: "甲", ziwei: ZW }, K), K).filter(m => m.src.startsWith("mbti-"));
+    const groups = Object.fromEntries(GROUPS.map(g => [g, { look: ms.some(m => m.id === `mb.${t}.annual.${g}.look`), use: ms.some(m => m.id === `mb.${t}.annual.${g}.use`) }]));
+    const areas = Object.fromEntries(AREAS.map(a => [a.id, areaCount(ms, a.id)]));
+    return { type: t, groups, areas };
+  });
+  const dm = STEMS.map(s => {
+    const ms = howMaterials(howProfileOf({ lens: lensOfRows([], null), dayMaster: s, ziwei: ZW }, K), K).filter(m => m.src.startsWith("dm-"));
+    return { stem: s, areas: Object.fromEntries(AREAS.map(a => [a.id, areaCount(ms, a.id)])) };
+  });
+  return { mbti, dm };
+}
+
+const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10}%` : "—");
+export function int5Markdown(n: number, seed: number, rows: readonly BookRow[], refused: number, tables: ReturnType<typeof materialTables>): string {
+  const L: string[] = [];
+  L.push("# INT-5 조합 감사 12갈래 — 운 × 성향 · MBTI(호출 0 · 엔진만)", "");
+  L.push(`표본 합성 출생 ${n}명(씨앗 ${seed}) · 엔진이 원국을 정하지 않은 ${refused}명 뺌 → 사람마다 렌즈 여섯(성향 갈래 셋 × MBTI 있음 · 없음, MBTI는 16유형을 고르게) = 책 ${rows.length}권. 시간 있음 · 없음은 출생(짝수 번째 시간 있음).`, "");
+  L.push("## 1 갈래마다(모두 0이어야: 빈 칸 · 브리프 검사 · 무너진 쌍 · 같은 재료 되풀이 · persona_mismatch · 빈말)", "");
+  L.push("| 갈래 | 책 | 빈 칸 | 브리프 검사 그 밖 | 무너진 쌍 | 같은 재료 되풀이 | persona_mismatch | 빈말 | 결합 쌍(권당) | 근거 하나(영역) | 12장 쌍 | 3장 네 별 × 내 결 | 9장 성향 셋 미만 | 기록 없음 모습 재료 없음 | 내 성향으로 없음 | 가장 많이 쓴 차원 | 한 차원 40% 넘는 책 |");
+  L.push("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+  const summary: Record<string, unknown>[] = [];
+  for (const b of BRANCHES) {
+    const k = branchKey(b), rs = rows.filter(r => r.key === k), N = rs.length;
+    const sum = (f: (r: BookRow) => number) => rs.reduce((s, r) => s + f(r), 0);
+    const dimN = new Map<PersonaId, number>();
+    for (const r of rs) for (const d of r.dims) dimN.set(d, (dimN.get(d) ?? 0) + 1);
+    const dimT = [...dimN.values()].reduce((s, x) => s + x, 0), top = [...dimN.entries()].sort((x, y) => y[1] - x[1])[0];
+    const skewBooks = rs.filter(r => { const c = new Map<string, number>(); for (const d of r.dims) c.set(d, (c.get(d) ?? 0) + 1); return r.dims.length >= 3 && Math.max(...c.values()) / r.dims.length > SKEW; }).length;
+    const topShare = top ? top[1] / dimT : 0;
+    const row = { 갈래: k, 책: N, 빈칸: sum(r => r.blank.length), 브리프그밖: sum(r => r.briefOther.length), 무너진쌍: sum(r => r.collapsed.length), 되풀이: sum(r => r.repeat.length), persona: sum(r => r.persona.length), 빈말: sum(r => r.empty.length),
+      쌍: N ? Math.round((sum(r => r.pairs) / N) * 100) / 100 : 0, 근거하나: sum(r => r.single.length), 십이장: sum(r => (r.line ? 1 : 0)), 네별: sum(r => r.mine), 성향셋미만: sum(r => (r.traits < 3 ? 1 : 0)), 모습없음: sum(r => r.noneNoLook), 내성향없음: sum(r => (r.self ? 0 : 1)),
+      top: top ? `${personaRow(top[0], K).name} ${pct(top[1], dimT)}${topShare > SKEW ? " ⚑" : ""}` : "—", 쏠린책: `${skewBooks}(${pct(skewBooks, N)})` };
+    summary.push(row);
+    L.push(`| ${Object.values(row).join(" | ")} |`);
+  }
+  L.push("", `⚑ = 그 갈래에서 한 차원이 결합 쌍 · 12장 · 3장 차원의 ${SKEW * 100}%를 넘음(표시 — 관문 아님). 「한 차원 40% 넘는 책」은 차원을 셋 이상 쓴 책 가운데.`, "");
+
+  L.push("## 2 차원 분포(갈래마다 — 결합 쌍 · 12장 · 3장이 쓴 정답지 차원)", "");
+  for (const b of BRANCHES) {
+    const k = branchKey(b), rs = rows.filter(r => r.key === k), c = new Map<PersonaId, number>();
+    for (const r of rs) for (const d of r.dims) c.set(d, (c.get(d) ?? 0) + 1);
+    const T = [...c.values()].reduce((s, x) => s + x, 0);
+    L.push(`- ${k}: ${[...c.entries()].sort((x, y) => y[1] - x[1]).map(([d, x]) => `${personaRow(d, K).name} ${pct(x, T)}`).join(" · ") || "—"} (차원 ${c.size}/${PERSONA_IDS.length})`);
+  }
+  L.push("");
+
+  L.push("## 3 근거 하나(쌍 아닌 영역)의 까닭 · 영역", "");
+  const singles = new Map<string, number>();
+  for (const r of rows) for (const s of r.single) singles.set(`${r.key.includes("기록 없음") ? "기록 없음" : "측정"} · MBTI ${r.mbti ? "있음" : "없음"} | ${s}`, (singles.get(`${r.key.includes("기록 없음") ? "기록 없음" : "측정"} · MBTI ${r.mbti ? "있음" : "없음"} | ${s}`) ?? 0) + 1);
+  L.push("| 갈래 | 영역 — 까닭 | 책 수 |", "|---|---|---|");
+  for (const [k, x] of [...singles.entries()].sort((a, b) => b[1] - a[1])) { const [g, s] = k.split(" | "); L.push(`| ${g} | ${s} | ${x} |`); }
+  L.push("");
+
+  L.push("## 4 재료 표 — 16유형 × 묶음 5(annual-mbti 모습 · 쓰는 법: 9장 기록 없음 모습 · 「내 성향으로」 MBTI 갈래)", "");
+  L.push(`| 유형 | ${GROUPS.map(g => GROUP_KO[g]).join(" | ")} |`, `|---|${GROUPS.map(() => "---").join("|")}|`);
+  let gBlank = 0;
+  for (const t of tables.mbti) L.push(`| ${t.type} | ${GROUPS.map(g => { const x = t.groups[g]; if (!x.look || !x.use) gBlank++; return `${x.look ? "모습" : "✗"} · ${x.use ? "쓰는 법" : "✗"}`; }).join(" | ")} |`);
+  L.push("", `빈칸 ${gBlank} / ${tables.mbti.length * GROUPS.length}.`, "");
+  L.push("## 5 재료 표 — 16유형 × 영역 6(결합 쌍 후보: 그 영역 장면 · 공통 강점 — 꼬리표 있는 것 / 전부)", "");
+  L.push(`| 유형 | ${AREAS.map(a => a.name).join(" | ")} |`, `|---|${AREAS.map(() => "---").join("|")}|`);
+  let aBlank = 0;
+  for (const t of tables.mbti) L.push(`| ${t.type} | ${AREAS.map(a => { const x = t.areas[a.id]; if (!x.all) aBlank++; return `${x.tagged} / ${x.all}`; }).join(" | ")} |`);
+  L.push("", `빈칸(후보 0) ${aBlank} / ${tables.mbti.length * AREAS.length}.`, "");
+  L.push("## 6 재료 표 — 일간 10 × 영역 6(MBTI 없음 · 기록 없음 갈래의 「어떻게」 재료 — 꼬리표 있는 것 / 전부)", "");
+  L.push(`| 일간 | ${AREAS.map(a => a.name).join(" | ")} |`, `|---|${AREAS.map(() => "---").join("|")}|`);
+  let dBlank = 0;
+  for (const d of tables.dm) L.push(`| ${d.stem} | ${AREAS.map(a => { const x = d.areas[a.id]; if (!x.all) dBlank++; return `${x.tagged} / ${x.all}`; }).join(" | ")} |`);
+  L.push("", `빈칸(후보 0) ${dBlank} / ${tables.dm.length * AREAS.length}.`, "");
+
+  const bad = (f: (r: BookRow) => readonly string[], title: string) => {
+    const xs = rows.flatMap(r => f(r).map(x => `${r.key} · I${r.i + 1}: ${x}`));
+    L.push(`## ${title} — ${xs.length}`, "", ...(xs.length ? xs.slice(0, 30).map(x => `- ${x}`) : ["(없음)"]), ...(xs.length > 30 ? [`- … 외 ${xs.length - 30}`] : []), "");
+  };
+  bad(r => r.blank, "7 빈 칸(브리프)");
+  bad(r => r.briefOther, "8 브리프 검사 그 밖");
+  bad(r => r.collapsed, "9 무너진 쌍");
+  bad(r => r.repeat, "10 같은 재료 되풀이(책 안)");
+  bad(r => r.persona, "11 persona_mismatch(재료 문장)");
+  bad(r => r.empty, "12 「기록 없음」 빈말(재료 문장)");
+  return L.join("\n");
+}
+export function samplesMarkdown(rows: readonly BookRow[]): string {
+  const L = ["# INT-5 결합 쌍 표본 — 갈래마다 두 권(int5-audit 합성 표본 · 호출 0)", "", "꼴: 영역: 「무엇」 운 낱말(세기) × 「어떻게」 근거 — 정답지 차원 「쪽」 · 재료 id 「재료 앞 60자」", ""];
+  for (const b of BRANCHES) {
+    const k = branchKey(b);
+    L.push(`## ${k}`, "");
+    for (const r of rows.filter(x => x.key === k).slice(0, 2)) L.push(`### I${r.i + 1} — 일간 ${r.dayMaster} · MBTI ${r.mbti ?? "없음"} · 한 줄 영역 ${areaKo(r.lineArea)} · 결합 쌍 ${r.pairs} · 근거 하나 ${r.single.length}`, "", ...r.sample.map(s => `- ${s}`), ...r.single.map(s => `- (근거 하나) ${s}`), "");
+  }
+  return L.join("\n");
+}
+
+function main() {
+  const a = process.argv.slice(2), arg = (f: string) => (a.includes(f) ? a[a.indexOf(f) + 1] : null);
+  const out = a[0], n = Number(arg("--n") ?? 320), seed = Number(arg("--seed") ?? 20261212);
+  if (!out || out.startsWith("--")) throw new Error("출력 md 경로가 필요합니다");
+  const { rows, refused } = measureInt5(n, seed), tables = materialTables();
+  writeFileSync(out, int5Markdown(n, seed, rows, refused, tables) + "\n");
+  const j = arg("--json"); if (j) writeFileSync(j, JSON.stringify({ n, seed, refused, books: rows.length, tables, rows: rows.map(({ sample, ...r }) => (void sample, r)) }, null, 1) + "\n");
+  const s = arg("--samples"); if (s) writeFileSync(s, samplesMarkdown(rows) + "\n");
+  const must = (f: (r: BookRow) => number) => rows.reduce((x, r) => x + f(r), 0);
+  const fails = { 빈칸: must(r => r.blank.length), 브리프: must(r => r.briefOther.length), 무너진쌍: must(r => r.collapsed.length), 되풀이: must(r => r.repeat.length), persona: must(r => r.persona.length), 빈말: must(r => r.empty.length) };
+  console.log(`int5-audit: 책 ${rows.length} · ${Object.entries(fails).map(([k, v]) => `${k} ${v}`).join(" · ")} → ${out}`);
+  if (Object.values(fails).some(v => v > 0)) process.exitCode = 1;
+}
+if (process.argv[1]?.endsWith("int5-audit.ts")) main();

@@ -294,7 +294,7 @@ const sourceOk = (m: HowMaterial, h: HowValue): boolean => !(m.src.startsWith("m
 // ---------- 결합 쌍 ----------
 export type HowWhat = {
   readonly area: AreaId; readonly name: string; readonly level: string; readonly lucks: readonly string[]; readonly bestLabel: string; readonly bestMonths: readonly string[];
-  /** 조용한 영역(그 영역에 닿은 신호 0)이면 올해 바탕 운(세운 천간 운) — 브리프 영역 카드와 같은 「세운 십성 × 영역」. */
+  /** 운 이름이 없는 영역(조용 — 닿은 신호 0, 또는 운 이름 없는 신호만 닿음)이면 올해 바탕 운(세운 천간 십성 운) — 영역 이름만으로는 「무엇」 근거가 아니다. */
   readonly quietLuck: string | null;
   /** 이 쌍의 「무엇」 낱말(검사가 결합 칸에서 찾는다 — 운 이름 또는 조용이면 바탕 운). */
   readonly word: string;
@@ -336,7 +336,7 @@ export type HowPlan = {
   readonly line: HowLinePair | null;
   /** 9장 성향(갈래마다). */
   readonly traits: readonly HowTrait[];
-  /** 「내 성향으로」: 9장 첫 성향 × 올해 운(쓰는 법 재료는 브리프가 M6 · annual-mbti에서). 성향이 없으면 null. */
+  /** 「내 성향으로」: 쓰는 법 재료가 있는 9장 첫 성향(측정 20면 먼저 — 새 성향 셋은 MBTI가 있을 때만) × 올해 운(쓰는 법 재료는 브리프가 M6 · annual-mbti에서). 성향이 없으면 null. */
   readonly self: { readonly trait: HowTrait; readonly group: string; readonly because: string } | null;
   /** 3장 시간 없음 「네 별 × 내 결」(사화마다 — 같은 쪽으로 센 차원이 없으면 그 사화 없음). 시간 있음이면 빈 목록. */
   readonly mine: readonly HowMine[];
@@ -351,11 +351,11 @@ export const HOW_GROUP_FACETS: Readonly<Record<string, readonly FacetId[]>> = { 
 
 function whatOf(f: Fortune, id: AreaId): HowWhat {
   const a = f.areas.find(x => x.id === id)!, Y = f.yearUnit;
-  const lucks = a.lucks.map(l => l.name), quietLuck = a.n === 0 && Y.signals[0]?.luck ? LUCK_OF[Y.signals[0].luck].name : null;
+  const lucks = a.lucks.map(l => l.name), quietLuck = lucks.length ? null : LUCK_OF[TEN_GOD_LUCK[Y.stemGod]].name;
   const label = (k: string) => f.months.find(m => m.key === k)?.label ?? k;
-  return { area: id, name: a.name, level: LEVEL_KO[a.level], lucks, bestLabel: a.bestLabel, bestMonths: a.bestMonths.map(label), quietLuck, word: lucks[0] ?? quietLuck ?? a.name };
+  return { area: id, name: a.name, level: LEVEL_KO[a.level], lucks, bestLabel: a.bestLabel, bestMonths: a.bestMonths.map(label), quietLuck, word: lucks[0] ?? quietLuck! };
 }
-const whatBecause = (w: HowWhat) => (w.lucks.length ? `${w.lucks.slice(0, 2).join(" · ")} ${w.level}` : `조용한 자리 · 올해 바탕 ${w.quietLuck}`);
+const whatBecause = (w: HowWhat) => (w.lucks.length ? `${w.lucks.slice(0, 2).join(" · ")} ${w.level}` : `${w.level === "조용" ? "조용한 영역" : `${w.level}(운 이름 없는 신호만)`} · 올해 바탕 ${w.quietLuck}`);
 const axisOf = (h: HowValue, k: HowKnowledge): HowAxis => ({ ...h, side: sideOf(h), name: personaRow(h.dim, k).name, pole: poleOf(h.dim, sideOf(h), k) });
 const SRC_RANK: Readonly<Record<HowSource, number>> = { friend: 0, self: 1, mbti: 2, star: 3, dayMaster: 4 };
 
@@ -425,7 +425,9 @@ export function howPlanOf(x: HowInput, k: HowKnowledge = howKnowledge()): HowPla
     if (look) { used.add(look.id); countDim(h!.dim); }
     return { ...t, look };
   });
-  const t0 = traits[0] ?? null;
+  // 「내 성향으로」: 쓰는 법 재료가 있는 9장 첫 성향 — M6(측정 20면 × 쪽 × 십성 묶음, 200칸 모두 있음)이 있는 면 먼저.
+  //  새 성향 셋(갈등 · 시선 · 기준)은 M6이 없어 입력 MBTI가 있을 때만(그 묶음 쓰는 법). 둘 다 없으면 칸 없음(지어내지 않음).
+  const t0 = traits.find(t => t.facet in FACET_TEXT) ?? (p.mbti ? traits[0] : undefined) ?? null;
   const self = t0 ? { trait: t0, group: t0.group, because: `${t0.me !== null ? `${t0.name} ${t0.me}%(${t0.desc})` : `${t0.name} — ${t0.desc}(${t0.basis})`} × ${t0.from}` } : null;
   // 3장 시간 없음: 네 별 × 내 결(명궁 주성은 시간이 있어야 — 차례에서 뺀 값).
   const mine: HowMine[] = [];

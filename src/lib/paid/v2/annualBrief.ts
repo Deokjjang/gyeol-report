@@ -741,14 +741,14 @@ const howUnit = (b: Book, m: HowMaterial, signal: string, key: string): BriefUni
   b.used.add(m.id);
   return { id: m.id, row: HOW_ROW_OF[m.src.split("-")[0]], kind: m.kind, domain: m.domain, text: m.text, legacy: false, why: { signal, rank: 0, cond: COND_KO[1], ties: 1, key } };
 };
-const whatText = (w: HowWhat): string => `${w.name} ${w.lucks.length ? `${w.lucks.join(" · ")} · ${w.level}` : `조용 · 올해 바탕 ${w.quietLuck}`}${w.bestMonths.length ? ` · ${w.bestLabel} ${w.bestMonths.join(" · ")}` : ""}`;
+const whatText = (w: HowWhat): string => `${w.name} ${w.lucks.length ? `${w.lucks.join(" · ")} · ${w.level}` : `${w.level === "조용" ? "조용" : `${w.level} · 운 이름 없는 신호만`} · 올해 바탕 ${w.quietLuck}`}${w.bestMonths.length ? ` · ${w.bestLabel} ${w.bestMonths.join(" · ")}` : ""}`;
 const axisCalc = (h: HowValue): BriefHowAxis => {
   const side = h.v > 0 ? 1 : -1;
   return { dim: h.dim, name: personaRow(h.dim).name, side: h.v === 0 ? "가운데" : side > 0 ? "+" : "−", pole: h.v === 0 ? "어느 쪽도 아님(균형)" : poleOf(h.dim, side), source: HOW_SOURCE_KO[h.source], basis: h.basis, word: howWord(h),
     against: h.against ? `입력 MBTI ${h.against.type}는 반대 쪽(${poleOf(h.dim, h.against.v > 0 ? 1 : -1)}) — 측정을 앞에` : null };
 };
 /** 「올해 전체로」(INT-5 · INTERP-01 §5.4 채움 고리): 본문 첫 고리의 판정 — 넘침이면 그 기운을 흘리는 법 · 채움 · 빈칸 채움이면 채우는 법 · 보탬 · 흘림이면 그 길을 쓰는 법(명리 사전 마무리 문장 — 2장이 쓰지 않는 자리). 고리 없음이면 null. */
-function pickUseYear(b: Book, m: AnnualMyeongri, d: MyeongriDict): { readonly need: string; readonly units: readonly BriefUnit[] } | null {
+function pickUseYear(b: Book, m: AnnualMyeongri, d: MyeongriDict): { readonly sig: string; readonly need: string; readonly units: readonly BriefUnit[] } | null {
   const plan = m.plan, i = plan.body[0];
   if (i === undefined) return null;
   const r = plan.rings[i], main = r.body === "over" ? "넘침" : r.kinds[0], f = r.rows.map(j => m.fill[j]).find(x => x.kind === main)!;
@@ -758,7 +758,7 @@ function pickUseYear(b: Book, m: AnnualMyeongri, d: MyeongriDict): { readonly ne
   const how = main === "넘침" ? "넘친 기운을 흘리는 법" : main === "채움" || main === "빈칸 채움" || main === "더함" ? "올해 들어온 기운으로 채우는 법" : main === "보탬" ? "적던 기운에 보태는 법" : "많은 기운을 흘려 쓰는 길";
   const units = l ? [mrUnit(l, "쓰는 법", sig)] : [];
   for (const u of units) b.used.add(u.id);
-  return { need: `${sig} — ${how} 1(명리 사전 마무리 문장 · ${f.basis})`, units };
+  return { sig, need: `${sig} — ${how} 1(명리 사전 마무리 문장 · ${f.basis})`, units };
 }
 
 export function buildAnnualBrief(input: BriefInput): AnnualBrief {
@@ -830,12 +830,13 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
   const mrCalc = pickMyeongri(b, input.myeongri, Y, myeongriDict(), put, input.assumed === true);
   put("flow.bridge", "flow", `${NEED.calc}(들어오는 운 TOP 3 이름 한 줄 — 사슬과 1장 운을 잇는 다리)`, []);
   // 10장 「올해 전체로」(INT-5 use.year — flow.tip 자리): 채움 고리 판정의 마무리 문장(넘침 → 흘리는 법 · 빈칸 → 채우는 법). 고리 없음이면 세운 1위 신호의 쓰는 법(없으면 다음 신호 — 닿은 영역 것 먼저).
+  //  고리는 있는데 명리 사전 그 항목에 마무리 문장이 없으면(사전 빈칸 — 금 · 수 많음 · 부족) 고리 없음과 같은 길(재료를 새로 쓰지 않음 — 빈 칸 없음).
   const yr = pickUseYear(b, input.myeongri, myeongriDict());
-  if (yr) put("use.year", "use.year", yr.need, yr.units);
+  if (yr && yr.units.length) put("use.year", "use.year", yr.need, yr.units);
   else {
     let tip: BriefUnit[] = [];
     for (const [i, s] of ySig.entries()) { tip = take(b, "use.year", flowCands(b, s, i, ["쓰는 법"], true), 1); if (tip.length) break; }
-    put("use.year", "use.year", `고리 없음(「${MR_QUIET}」) — 세운 1위 신호의 쓰는 법 1(없으면 다음 신호)`, tip);
+    put("use.year", "use.year", `${yr ? `${yr.sig} — 명리 사전 그 항목에 마무리 문장 없음(사전 빈칸)` : `고리 없음(「${MR_QUIET}」)`} — 세운 1위 신호의 쓰는 법 1(없으면 다음 신호)`, tip);
   }
 
   // 3 올해 네 별(INT-2): 자미 사전에서만 — 명리 재료와 섞지 않는다(1장 「함께 가리키는 곳」 · 5장 결합 문장은 아래 결합 칸).
