@@ -11,12 +11,21 @@ import { maskLine, normalizeLine, parseAnnualInput, type AnnualOrderInput } from
 import { computeFortune, fortuneInputOf } from "@/lib/paid/v2/fortune";
 import { measureOf, natalOf, type AnnualBookLike } from "@/lib/paid/v2/annualView";
 import { isTarotDraw, type TarotDraw } from "@/lib/paid/v2/tarot";
+import { isAnnualZiwei, type AnnualZiwei } from "@/lib/paid/v2/ziwei";
 
-/** 시안 두 권(SELECT §6 · MAT-3.1 7): 유나 = R-1.3 고정 자료 · 운명 카드(XV 악마), 민재 = 기존 신년운 고정 자료(c3) · MAT-3에서 한 번 뽑은 카드(다시 뽑지 않음). 입력 · 칸 글은 MAT-3.1. */
+/** 시안 두 권(SELECT §6 · MAT-3.1 7): 유나 = R-1.3 고정 자료 · 운명 카드(XV 악마), 민재 = 기존 신년운 고정 자료(c3) · MAT-3에서 한 번 뽑은 카드(다시 뽑지 않음). 입력 · 칸 글은 MAT-3.1.
+ *  INT-2: 자미 값(ziwei — 발행 때 고정, tools/paid/v2-ziwei-fix.ts가 한 번 씀) · 시간 없음 유나 P1t0(유나에서 출생 시간만 뺀 한 권 — 입력 · 운명 카드는 유나 것, 책은 v2-annual-fixtures make-p1t0). */
 export const MAT31_BOOKS = {
-  P1: { book: ".cache/paid/reader/r13-annual-P1-2027.json", tarot: ".cache/paid/v2/r13-annual-P1-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P1-2027-input.json", slots: ".cache/paid/v2/mat31-annual-P1-2027-slots.json" },
-  P2: { book: ".cache/paid/reader/c3-annual-P2-2027.json", tarot: ".cache/paid/v2/mat3-annual-P2-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P2-2027-input.json", slots: ".cache/paid/v2/mat31-annual-P2-2027-slots.json" },
+  P1: { book: ".cache/paid/reader/r13-annual-P1-2027.json", tarot: ".cache/paid/v2/r13-annual-P1-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P1-2027-input.json", slots: ".cache/paid/v2/mat31-annual-P1-2027-slots.json", ziwei: ".cache/paid/v2/r13-annual-P1-2027-ziwei.json" },
+  P2: { book: ".cache/paid/reader/c3-annual-P2-2027.json", tarot: ".cache/paid/v2/mat3-annual-P2-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P2-2027-input.json", slots: ".cache/paid/v2/mat31-annual-P2-2027-slots.json", ziwei: ".cache/paid/v2/c3-annual-P2-2027-ziwei.json" },
+  P1t0: { book: ".cache/paid/reader/int2-annual-P1t0-2027.json", tarot: ".cache/paid/v2/r13-annual-P1-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P1-2027-input.json", slots: ".cache/paid/v2/int2-annual-P1t0-2027-slots.json", ziwei: ".cache/paid/v2/int2-annual-P1t0-2027-ziwei.json" },
 } as const;
+/** 저장된 자미 값(꼴이 아니면 멈춘다 — 다시 계산하지 않는다). */
+export function readZiwei(path: string): AnnualZiwei {
+  const z = JSON.parse(readFileSync(path, "utf8")) as unknown;
+  if (!isAnnualZiwei(z)) throw new Error(`자미 값 꼴이 아님: ${path}`);
+  return z;
+}
 /** 입력 json → 검증된 입력(오류면 멈춘다 — 상황 모름이면 브리프를 만들지 않음). 오류 글에는 한 줄을 넣지 않는다. */
 export function readAnnualInput(path: string): AnnualOrderInput {
   const r = parseAnnualInput(JSON.parse(readFileSync(path, "utf8")));
@@ -45,7 +54,7 @@ export function briefOfFixture(person: keyof typeof MAT31_BOOKS, input: AnnualOr
   if (!isTarotDraw(tarot)) throw new Error(`운명 카드 꼴이 아님: ${f.tarot}`);
   const spec = book.evidencePacket.fixture?.spec ?? `annual:${person}:2027`, year = Number(/:(\d{4})$/.exec(spec)?.[1]);
   const natal = natalOf(book.draft.sheet);
-  return buildAnnualBrief({ key: spec, callName: book.draft.callName, fortune: computeFortune(fortuneInputOf(natal, year)), situation: input.situation, measure: measureOf(book.draft.sheet), tarot, line: input.line });
+  return buildAnnualBrief({ key: spec, callName: book.draft.callName, fortune: computeFortune(fortuneInputOf(natal, year)), situation: input.situation, measure: measureOf(book.draft.sheet), tarot, line: input.line, ziwei: readZiwei(f.ziwei) });
 }
 
 export function briefMarkdown(br: AnnualBrief): string {
@@ -58,6 +67,10 @@ export function briefMarkdown(br: AnnualBrief): string {
     ...c.months.map(m => `| ${m.label}${m.best ? " ★좋은 달" : ""}${m.restMonth ? " ☾쉬어 갈 달" : ""} | ${m.term} · ${m.ganjiKo} | ${m.lucks.map(l => `${l.name} ${l.level}`).join(" · ")} | ${m.good}/${m.rest} | ${Object.values(m.areas).join(" · ")} |`), "",
     `- 6장 성향: ${c.traits.map(t => `${t.name} ${t.me}%(${t.desc}) · ${t.from}`).join(" / ")}`, `- 운명 카드: ${c.tarot.roman} ${c.tarot.ko} · ${c.tarot.en} · ${c.tarot.reversed ? "역방향" : "정방향"} · ${c.tarot.words.join(" · ")}`,
     `- 위로 한 줄: ${c.restSignal ? `가장 센 쉬어 갈 신호 ${c.restSignal.text}(${c.restSignal.key})` : "쉬어 갈 신호 없음 — 가장 센 운의 뜻"}`, "");
+  const z = c.ziwei;
+  L.push("## 3장 올해 네 별 — 자미 값(INT-2 · 발행 때 고정)", "", `- ${z.year} ${z.stem}${z.branch}년 · 명반 ${z.hasChart ? "있음" : "없음(출생 시간 없음 — 궁 · 명반 낱말 없이)"} · ${z.basis}`,
+    ...z.rows.map(r => `- ${r.mutagenKo}(${r.mutagenEasy}) ${r.starKo}(${r.starEasy})${r.palaceKo ? ` → ${r.palaceKo}(${r.palaceEasy}${r.areaName ? ` · 영역 ${r.areaName}` : " · 영역 없음 — 3장에서만"})` : ""}`),
+    ...(z.life ? [`- 유년 명궁 ${z.life.palaceKo}(${z.life.easy}) · ${z.life.branch}`] : []), ...(z.decadal ? [`- 그해 대한 ${z.decadal.palaceKo} · ${z.decadal.startYear} ~ ${z.decadal.endYear}`] : []), "");
   const ln = c.line;
   L.push("## 7장 나의 한 줄 — 계산 값", "", `- 한 줄(${ln.kind} · 고객 글 — 자기 칸에 글자 그대로, 생성 문장 안에 넣지 않음): 「${ln.text}」${ln.masked.length ? ` · 가림 ${ln.masked.join(" · ")}` : ""}`,
     `- 영역 ${ln.areaName}(${ln.areaFrom}) · ${ln.level} ${ln.n}점${ln.quiet ? " · 조용 — 「크게 움직이는 해는 아니에요」" : ""} · ${ln.bestLabel} ${ln.bestMonths.join(" · ") || "없음"} · 쉬어 갈 달 ${ln.restMonths.join(" · ") || "없음"}`,
@@ -78,7 +91,7 @@ export function briefMarkdown(br: AnnualBrief): string {
     L.push("");
   }
   const probs = briefProblems(br);
-  L.push("## 브리프 검사", "", probs.length ? probs.map(p => `- ${p.kind} · ${p.path} · ${p.detail}`).join("\n") : "- 빈 칸 0 · 같은 단위 0 · 조건 어긋남 0 · 쓰는 법 둘 0 · 같은 신호 같은 영역 · 종류 0 · 영역 카드 첫 장면 0 · 해 볼 것 신호 0 · 신호 묶음 0 · 위로 칸 0 · 7장 칸 0 · 8장 칸 0 · 9장 칸 0", "");
+  L.push("## 브리프 검사", "", probs.length ? probs.map(p => `- ${p.kind} · ${p.path} · ${p.detail}`).join("\n") : "- 빈 칸 0 · 같은 단위 0 · 조건 어긋남 0 · 쓰는 법 둘 0 · 같은 신호 같은 영역 · 종류 0 · 영역 카드 첫 장면 0 · 해 볼 것 신호 0 · 신호 묶음 0 · 위로 칸 0 · 7장 칸 0 · 8장 칸 0 · 9장 칸 0 · 3장 칸 0", "");
   return L.join("\n");
 }
 

@@ -17,8 +17,11 @@ import { buildAnnualView, type AnnualBookLike } from "../../../../src/lib/paid/v
 import type { AnnualSlots } from "../../../../src/lib/paid/v2/annualSlots";
 import { TAROT_DRAW_VERSION } from "../../../../src/lib/paid/v2/tarot";
 import { parseAnnualInput } from "../../../../src/lib/paid/v2/annualInput";
+import { isAnnualZiwei } from "../../../../src/lib/paid/v2/ziwei";
 
-const CSS = readFileSync("src/components/paid/v2/book.module.css", "utf8");
+/** INT-2: 신년 전용 클래스(yr* · zw*)는 annual.module.css로 옮겼다 — 엔진은 두 파일을 그 순서(AnnualV2가 부르는 차례)로 이어 읽는다. */
+const BOOK_CSS = readFileSync("src/components/paid/v2/book.module.css", "utf8"), ANNUAL_CSS = readFileSync("src/components/paid/v2/annual.module.css", "utf8");
+const CSS = `${BOOK_CSS}\n${ANNUAL_CSS}`;
 
 /* ---------- CSS ---------- */
 type Decls = Record<string, string>;
@@ -161,6 +164,18 @@ describe("CSS 엔진 스스로 확인", () => {
     const [b, plain] = all(tree).filter(n => n.tag === "span");
     expect(cascade(b, rs).value).toEqual({ color: "red", display: "grid" });
     expect(cascade(plain, rs).value).toEqual({ color: "red", display: "block" });
+  });
+});
+
+describe("INT-2 0: 신년 CSS 분리(종합 책 JS에 신년 클래스 이름표가 실리지 않게)", () => {
+  const classesOf = (css: string) => new Set([...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/\.([A-Za-z_][\w-]*)/g)].map(m => m[1]));
+  it("book.module.css에 신년 전용 클래스(yr* · zw*) 0 · annual.module.css에는 신년 전용 클래스만", () => {
+    expect([...classesOf(BOOK_CSS)].filter(c => /^(yr|zw)[A-Z]/.test(c))).toEqual([]);
+    expect([...classesOf(ANNUAL_CSS)].filter(c => !/^(yr|zw)[A-Z]/.test(c))).toEqual([]);
+  });
+  it("두 파일이 같은 클래스 이름을 함께 정의하지 않는다", () => {
+    const book = classesOf(BOOK_CSS);
+    expect([...classesOf(ANNUAL_CSS)].filter(c => book.has(c))).toEqual([]);
   });
 });
 
@@ -309,12 +324,13 @@ describe.skipIf(!existsSync(BOOK) || !existsSync(SLOTS))("A: 그린 책(유나 p
 });
 
 // R-1.3: 신년운(유나 2027)도 같은 CSS를 쓴다 — 같은 꼴 전수 · 띠 · 장 scroll-margin을 같은 엔진으로 본다. MAT-3.1: 칸 v2 + 입력(7장 한 줄 · 9장 다시 부르기)까지 그린다.
-const ANNUAL = ".cache/paid/reader/r13-annual-P1-2027.json", ANNUAL_SLOTS = ".cache/paid/v2/mat31-annual-P1-2027-slots.json", ANNUAL_INPUT = ".cache/paid/v2/mat31-annual-P1-2027-input.json";
-const annualHave = [ANNUAL, ANNUAL_SLOTS, ANNUAL_INPUT].every(f => existsSync(f));
+const ANNUAL = ".cache/paid/reader/r13-annual-P1-2027.json", ANNUAL_SLOTS = ".cache/paid/v2/mat31-annual-P1-2027-slots.json", ANNUAL_INPUT = ".cache/paid/v2/mat31-annual-P1-2027-input.json", ANNUAL_ZIWEI = ".cache/paid/v2/r13-annual-P1-2027-ziwei.json";
+const annualHave = [ANNUAL, ANNUAL_SLOTS, ANNUAL_INPUT, ANNUAL_ZIWEI].every(f => existsSync(f));
+const annualZiwei = () => { const z: unknown = JSON.parse(readFileSync(ANNUAL_ZIWEI, "utf8")); if (!isAnnualZiwei(z)) throw new Error("자미 값 꼴"); return z; };
 const annualLine = () => { const r = parseAnnualInput(JSON.parse(readFileSync(ANNUAL_INPUT, "utf8"))); if (!r.ok) throw new Error("입력 오류"); return r.input.line; };
 describe.skipIf(!annualHave)("R-1.3: 그린 신년운(유나 2027, 로컬 .cache)", () => {
   const html = annualHave
-    ? renderToStaticMarkup(createElement(AnnualV2, { v: buildAnnualView(JSON.parse(readFileSync(ANNUAL, "utf8")) as AnnualBookLike, JSON.parse(readFileSync(ANNUAL_SLOTS, "utf8")) as AnnualSlots, { version: TAROT_DRAW_VERSION, n: 4, reversed: false, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" }, annualLine()) }))
+    ? renderToStaticMarkup(createElement(AnnualV2, { v: buildAnnualView(JSON.parse(readFileSync(ANNUAL, "utf8")) as AnnualBookLike, JSON.parse(readFileSync(ANNUAL_SLOTS, "utf8")) as AnnualSlots, { version: TAROT_DRAW_VERSION, n: 4, reversed: false, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" }, annualLine(), annualZiwei()) }))
     : "<div></div>";
   const tree = parseHtml(html), els = all(tree);
   const root = els.find(n => n.classes.includes("book"));
@@ -340,7 +356,7 @@ describe.skipIf(!annualHave)("R-1.3: 그린 신년운(유나 2027, 로컬 .cache
   it("띠(nav) 하나 · 모든 장 scroll-margin-top이 띠 높이 이상", () => {
     expect(els.filter(n => n.tag === "nav").length).toBe(1);
     const chapters = els.filter(n => n.classes.includes("chapter"));
-    expect(chapters.length).toBe(10);
+    expect(chapters.length).toBe(11); // INT-2 판 2.2: 3장(올해 네 별)이 더해져 10 → 11(0장 표지는 chapter 클래스 없음)
     for (const c of chapters) expect(cascade(c, RULES).value["scroll-margin-top"]).toBe("calc(var(--nav-h) + 8px)");
   });
   it("히트맵 칸은 세기 넷(0~3)만 · 색은 토큰", () => {

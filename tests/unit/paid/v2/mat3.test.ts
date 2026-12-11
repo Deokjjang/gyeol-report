@@ -16,7 +16,7 @@ import { checkProphecyExceptTarot, maskTarotNames } from "../../../../src/lib/pa
 import { READING_GUIDES } from "../../../../src/lib/paid/v2/guide";
 import { ANNUAL_CHAPTERS } from "../../../../src/lib/paid/v2/sections";
 import { isTarotDraw, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
-import { MAT31_BOOKS } from "../../../../tools/paid/v2-brief";
+import { MAT31_BOOKS, readZiwei } from "../../../../tools/paid/v2-brief";
 import { mat31Book, MAT31_MAX_CHARS } from "../../../../tools/paid/v2-mat31-check";
 import { parseAnnualInput } from "../../../../src/lib/paid/v2/annualInput";
 
@@ -101,7 +101,7 @@ describe.skipIf(!existsSync(P37C) || !existsSync(P37C_SLOTS))("종합 한 권 �
   });
 });
 
-const have = (p: "P1" | "P2") => [MAT31_BOOKS[p].book, MAT31_BOOKS[p].slots, MAT31_BOOKS[p].tarot, MAT31_BOOKS[p].input].every(f => existsSync(f));
+const have = (p: "P1" | "P2") => [MAT31_BOOKS[p].book, MAT31_BOOKS[p].slots, MAT31_BOOKS[p].tarot, MAT31_BOOKS[p].input, MAT31_BOOKS[p].ziwei].every(f => existsSync(f));
 for (const p of ["P1", "P2"] as const) {
   describe.skipIf(!have(p))(`시안 ${p} 2027(MAT-3.1 칸 v2, 로컬 .cache)`, () => {
     const f = MAT31_BOOKS[p];
@@ -109,7 +109,7 @@ for (const p of ["P1", "P2"] as const) {
     const slots = have(p) ? (JSON.parse(readFileSync(f.slots, "utf8")) as AnnualSlots) : null;
     const drawn = have(p) ? (JSON.parse(readFileSync(f.tarot, "utf8")) as TarotDraw) : null;
     const input = have(p) ? parseAnnualInput(JSON.parse(readFileSync(f.input, "utf8"))) : null;
-    const v = book && slots && drawn && isTarotDraw(drawn) && input?.ok ? buildAnnualView(book, slots, drawn, input.input.line) : null;
+    const v = book && slots && drawn && isTarotDraw(drawn) && input?.ok ? buildAnnualView(book, slots, drawn, input.input.line, readZiwei(f.ziwei)) : null;
     const html = v ? renderToStaticMarkup(createElement(AnnualV2, { v })) : "";
     const chapterHtml = (n: number) => { const a = html.indexOf(`id="ch${n}"`); if (a < 0) return ""; const b = html.indexOf(`id="ch`, a + 1); return html.slice(a, b < 0 ? undefined : b); };
     const x = have(p) ? mat31Book(p) : null;
@@ -118,9 +118,11 @@ for (const p of ["P1", "P2"] as const) {
       expect(x!.problems).toEqual([]);
       expect(x!.brief).toEqual([]);
     });
-    it(`분량 4,000~${MAT31_MAX_CHARS}자(고정 글 · 굵게 표시 빼고) · 해요체`, () => {
+    it(`분량 4,000~${MAT31_MAX_CHARS}자(고정 글 · 굵게 표시 빼고 — INT-2: 상한은 3장 빼고, 3장은 따로) · 해요체`, () => {
       expect(x!.chars).toBeGreaterThan(4000);
-      expect(x!.chars).toBeLessThanOrEqual(MAT31_MAX_CHARS);
+      expect(x!.charsV21).toBeLessThanOrEqual(MAT31_MAX_CHARS);
+      expect(x!.zwChars).toBeGreaterThan(0);
+      expect(x!.charsV21 + x!.zwChars).toBe(x!.chars);
       expect(x!.texts.filter(t => /니다[.\s]?$/.test(t.text.trim()))).toEqual([]);
     });
     it("리듬: 보이는 모든 장에서 그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 글 · 소제목 뒤 글", () => {

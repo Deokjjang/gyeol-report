@@ -13,6 +13,7 @@ import { READING_GUIDE } from "../../../../src/lib/paid/v2/guide";
 import { USE_LINES } from "../../../../src/lib/paid/v2/annualFixed";
 import { ANNUAL_CHAPTERS } from "../../../../src/lib/paid/v2/sections";
 import { parseAnnualInput } from "../../../../src/lib/paid/v2/annualInput";
+import { isAnnualZiwei, type AnnualZiwei } from "../../../../src/lib/paid/v2/ziwei";
 
 const t = (text: string) => [{ path: "x", text }];
 
@@ -112,27 +113,29 @@ describe("6장 성향 셋 · 「이 책 읽는 법」 고정 글", () => {
 });
 
 /** MAT-3.1부터 칸 v2(7장 나의 한 줄) 시안 칸 · 입력을 그린다. */
-const BOOK = ".cache/paid/reader/r13-annual-P1-2027.json", SLOTS = ".cache/paid/v2/mat31-annual-P1-2027-slots.json", INPUT = ".cache/paid/v2/mat31-annual-P1-2027-input.json";
-describe.skipIf(![BOOK, SLOTS, INPUT].every(f => existsSync(f)))("그린 신년운(유나 2027, 로컬 .cache)", () => {
+/** INT-2: 3장 자미 값 = 발행 때 고정한 책 값(.cache — v2-ziwei-fix). */
+const BOOK = ".cache/paid/reader/r13-annual-P1-2027.json", SLOTS = ".cache/paid/v2/mat31-annual-P1-2027-slots.json", INPUT = ".cache/paid/v2/mat31-annual-P1-2027-input.json", ZIWEI = ".cache/paid/v2/r13-annual-P1-2027-ziwei.json";
+describe.skipIf(![BOOK, SLOTS, INPUT, ZIWEI].every(f => existsSync(f)))("그린 신년운(유나 2027, 로컬 .cache)", () => {
   const book = existsSync(BOOK) ? (JSON.parse(readFileSync(BOOK, "utf8")) as AnnualBookLike) : null;
   const slots = existsSync(SLOTS) ? (JSON.parse(readFileSync(SLOTS, "utf8")) as AnnualSlots) : null;
   const input = existsSync(INPUT) ? parseAnnualInput(JSON.parse(readFileSync(INPUT, "utf8"))) : null;
+  const zRaw: unknown = existsSync(ZIWEI) ? JSON.parse(readFileSync(ZIWEI, "utf8")) : null, ziwei: AnnualZiwei | null = isAnnualZiwei(zRaw) ? zRaw : null;
   /** 시험은 고정 뽑기를 넣는다(개발 화면은 .cache의 저장된 뽑기 — 아래 시험이 꼴만 본다). */
   const DRAW: TarotDraw = { version: TAROT_DRAW_VERSION, n: 4, reversed: false, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" };
-  const v = book && slots && input?.ok ? buildAnnualView(book, slots, DRAW, input.input.line) : null;
+  const v = book && slots && input?.ok && ziwei ? buildAnnualView(book, slots, DRAW, input.input.line, ziwei) : null;
   const html = v ? renderToStaticMarkup(createElement(AnnualV2, { v })) : "";
-  /** 장 n의 HTML 조각: id="chN"부터 다음 장(id="ch…") 앞까지 — 차례 v2는 장 번호가 띄엄띄엄(3 · 5 · 7은 그리지 않음). */
+  /** 장 n의 HTML 조각: id="chN"부터 다음 장(id="ch…") 앞까지 — 차례 판 2.2는 장 번호가 띄엄띄엄(4 · 7 타로 자리는 그리지 않음). */
   const chapterHtml = (n: number) => { const a = html.indexOf(`id="ch${n}"`); if (a < 0) return ""; const b = html.indexOf(`id="ch`, a + 1); return html.slice(a, b < 0 ? undefined : b); };
   const VISIBLE = ANNUAL_CHAPTERS.filter(c => c.drawn).map(c => c.n);
   const blocksOf = (n: number) => [...chapterHtml(n).matchAll(/data-block="(\w+)"/g)].map(x => x[1] as BlockKind);
   const count = (re: RegExp) => html.match(re)?.length ?? 0;
 
   it("칸 검사 0건: 길이 · 시안 설명 말 · 예언 금지 · 달 카드 되풀이", () => expect(checkAnnualSlots(slots!, v!.callName)).toEqual([]));
-  it("차례 v2: 보이는 장 0 · 1 · 2 · 4 · 6 · 8 · 9 · 10 · 11 · 12 · 13이 이 차례로 있고 3 · 5 · 7은 없다 · 목차 칩 10", () => {
-    expect(VISIBLE).toEqual([0, 1, 2, 4, 6, 8, 9, 10, 11, 12, 13]);
+  it("차례 판 2.2(INT-2): 보이는 장 0 · 1 · 2 · 3 · 5 · 6 · 8 · 9 · 10 · 11 · 12 · 13이 이 차례로 있고 4 · 7(타로 자리)은 없다 · 목차 칩 11", () => {
+    expect(VISIBLE).toEqual([0, 1, 2, 3, 5, 6, 8, 9, 10, 11, 12, 13]);
     expect([...html.matchAll(/<section id="ch(\d+)"/g)].map(x => Number(x[1]))).toEqual(VISIBLE);
-    for (const n of [3, 5, 7]) expect(html.includes(`id="ch${n}"`), `ch${n}`).toBe(false);
-    expect(count(/data-nav="/g)).toBe(10);
+    for (const n of [4, 7]) expect(html.includes(`id="ch${n}"`), `ch${n}`).toBe(false);
+    expect(count(/data-nav="/g)).toBe(11);
   });
   it("리듬: 보이는 모든 장에서 그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 글 · 소제목 뒤 글", () => {
     const chapters = VISIBLE.map(n => ({ n, blocks: blocksOf(n) }));
@@ -153,9 +156,9 @@ describe.skipIf(![BOOK, SLOTS, INPUT].every(f => existsSync(f)))("그린 신년�
     expect(count(/data-ring="/g)).toBe(0); // LAY-1: 9장 링 게이지 · 작은 고리 뺌(친구 답이 있으면 비교표 하나)
     expect(count(/data-cover="y2027"/g)).toBe(1);
   });
-  it("영역 소제목 6(4장) · 달 소제목 13(시작 절기 표시 — 1~6월 6장 · 나머지 8장) · 히트맵 13 × 6(6장 한 번)", () => {
+  it("영역 소제목 6(5장 — 판 2.2) · 달 소제목 13(시작 절기 표시 — 1~6월 6장 · 나머지 8장) · 히트맵 13 × 6(6장 한 번)", () => {
     expect(count(/data-area="/g)).toBe(6);
-    expect(chapterHtml(4).match(/data-area="/g)?.length).toBe(6);
+    expect(chapterHtml(5).match(/data-area="/g)?.length).toBe(6);
     expect(count(/data-month="/g)).toBe(13);
     expect(chapterHtml(6).match(/data-month="/g)?.length).toBe(6);
     expect(chapterHtml(8).match(/data-month="/g)?.length).toBe(7);
@@ -182,7 +185,7 @@ describe.skipIf(![BOOK, SLOTS, INPUT].every(f => existsSync(f)))("그린 신년�
     if (existsSync(TAROT_FILE)) expect(isTarotDraw(JSON.parse(readFileSync(TAROT_FILE, "utf8")))).toBe(true);
   });
   it("세기 말은 은은 · 보통 · 뚜렷, 변화 영역 카드는 「움직임이 큰 달」", () => {
-    const areas = chapterHtml(4).replace(/<[^>]+>/g, " ");
+    const areas = chapterHtml(5).replace(/<[^>]+>/g, " ");
     expect(areas).not.toMatch(/세기 약|\b약\b/);
     expect(areas).toMatch(/움직임이 큰 달 · /);
     expect(html).toMatch(/aria-label="세기 (은은|보통|뚜렷)"/);
@@ -208,9 +211,11 @@ describe.skipIf(![BOOK, SLOTS, INPUT].every(f => existsSync(f)))("그린 신년�
     expect(v!.traits.map(x => x.facet)).toEqual(["imag", "mood", "gain"]);
   });
   it("글 분량(공백 포함) 4,000~6,500자 · 해요체(니다체 문장 0)", () => {
-    const all = annualTexts(slots!).map(x => x.text).join("");
+    // INT-2: 상한은 그 상한을 정할 때 있던 장(3장 자미 칸 빼고)에 그대로 — 3장 글자 수는 따로(INTERP-01 §3 분량은 R-3 경고).
+    const all = annualTexts(slots!).filter(x => !x.path.startsWith("ziwei.")).map(x => x.text).join("");
     expect([...all].length).toBeGreaterThan(4000);
     expect([...all].length).toBeLessThan(6500);
+    expect([...annualTexts(slots!).filter(x => x.path.startsWith("ziwei.")).map(x => x.text).join("")].length).toBeGreaterThan(0);
     expect(annualTexts(slots!).filter(x => /니다[.\s]?$/.test(x.text.trim()))).toEqual([]);
   });
 });

@@ -19,7 +19,7 @@ import { natalOf } from "../../../../src/lib/paid/v2/annualView";
 import { isTarotDraw, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import { webEventProps, WEB_EVENTS } from "../../../../src/lib/analytics/web";
 import { bookDiagScript } from "../../../../scripts/dev/paid-trial-lib";
-import { briefOfFixture, MAT31_BOOKS, readSafetyNetInput } from "../../../../tools/paid/v2-brief";
+import { briefOfFixture, MAT31_BOOKS, readSafetyNetInput, readZiwei } from "../../../../tools/paid/v2-brief";
 import { mat31Sample, MAT31_SAMPLES } from "../../../../tools/paid/v2-mat31-check";
 
 const readJson = <X,>(p: string): X => JSON.parse(readFileSync(p, "utf8")) as X;
@@ -29,10 +29,10 @@ function load(p: "P1" | "P2") {
   const r = parseAnnualInput(readJson(f.input));
   if (!r.ok || !isTarotDraw(tarot)) throw new Error(`시안 자료 꼴: ${p}`);
   const fortune = computeFortune(fortuneInputOf(natalOf(book.draft.sheet), 2027));
-  return { book, slots, tarot, input: r.input, fortune, callName: book.draft.callName };
+  return { book, slots, tarot, input: r.input, fortune, callName: book.draft.callName, ziwei: readZiwei(f.ziwei) };
 }
 const render = (b: ReturnType<typeof load>, line: AnnualLine | null, slots: AnnualSlots = b.slots) => {
-  const v = buildAnnualView(b.book, slots, b.tarot, line);
+  const v = buildAnnualView(b.book, slots, b.tarot, line, b.ziwei);
   return { v, html: renderToStaticMarkup(createElement(AnnualV2, { v })) };
 };
 /** 장 n의 HTML: id="chN"부터 다음 장(id="ch…") 앞까지. LAY-1 차례 v2: 나의 한 줄 · 운명 카드 = 12장, 올해 계획 = 11장, 만든 방법 = 13장. */
@@ -65,23 +65,23 @@ describe.skipIf(!have("P1"))("고객 글 분리(SELECT-02 §2.2 — 로컬 .cach
     // 맨 한 줄을 검사기에 넣으면 걸리는 것도 있다 — 그래서 한 줄은 검사 길에 넣지 않는다.
     expect(checkProphecy([{ path: "x", text: "8월에 결혼해요" }], b!.callName).length + layer4Hits("8월에 결혼해요", { relationship: "single" }).length).toBeGreaterThan(0);
     for (const t of ["합격하고 싶어요", "8월에 결혼해요", "가장 큰 꿈"]) {
-      const r = checkAnnualBook({ slots: b!.slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: withText(b!.input, t) });
+      const r = checkAnnualBook({ slots: b!.slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: withText(b!.input, t), ziwei: b!.ziwei });
       expect(r.problems, t).toEqual([]);
       expect(r.texts.some(x => x.text.includes(t)), t).toBe(false);
     }
   });
   it("칸에는 고객의 한 줄이 없다(7장 칸 = 결론 · 해설 · 해 볼 것뿐)", () => {
     expect(Object.keys(b!.slots.line ?? {}).sort()).toEqual(["body", "lead", "source", "tip"]);
-    expect(lineEchoPaths(checkAnnualBook({ slots: b!.slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: b!.input }).texts, b!.input.line.text)).toEqual([]);
+    expect(lineEchoPaths(checkAnnualBook({ slots: b!.slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: b!.input, ziwei: b!.ziwei }).texts, b!.input.line.text)).toEqual([]);
   });
   it("생성 글이 소망을 약속하면 걸린다(4층 소망 약속)", () => {
     const slots: AnnualSlots = { ...b!.slots, line: { ...b!.slots.line!, body: `${b!.slots.line!.body} 올해 그 소망은 이뤄져요.` } };
-    const r = checkAnnualBook({ slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: b!.input });
+    const r = checkAnnualBook({ slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: b!.input, ziwei: b!.ziwei });
     expect(r.problems.filter(p => p.group === "4층" && p.path === "line.body" && /소망 약속/.test(p.why)).length).toBeGreaterThan(0);
   });
   it("생성 글에 한 줄을 옮겨 적으면 걸리고, 문제 목록에는 한 줄이 없다(문장도 떼고 낸다)", () => {
     const slots: AnnualSlots = { ...b!.slots, line: { ...b!.slots.line!, lead: `「${b!.input.line.text}」라는 소망은 올해 흐름과 같은 쪽을 보고 있어요.` } };
-    const r = checkAnnualBook({ slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: b!.input });
+    const r = checkAnnualBook({ slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: b!.input, ziwei: b!.ziwei });
     expect(r.problems.filter(p => p.group === "고객 글 분리").map(p => p.path)).toEqual(["line.lead"]);
     expect(JSON.stringify(r.problems)).not.toContain(b!.input.line.text);
     expect(JSON.stringify(r.problems)).not.toContain("작업으로부수입");
@@ -126,7 +126,7 @@ describe.skipIf(!have("P1"))("보관 — 분석 이벤트 · 로그 · 진단 �
     const t = b!.input.line.text;
     const input = parseAnnualInput(readJson(MAT31_BOOKS.P1.input));
     briefProblems(briefOfFixture("P1"));
-    checkAnnualBook({ slots: b!.slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: b!.input });
+    checkAnnualBook({ slots: b!.slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: b!.input, ziwei: b!.ziwei });
     render(b!, input.ok ? input.input.line : null);
     const calls = spies.flatMap(s => s.mock.calls).map(c => c.map(String).join(" "));
     expect(calls.filter(c => c.includes(t))).toEqual([]);
@@ -162,7 +162,8 @@ for (const p of ["P1", "P2"] as const) {
     const r = b ? render(b, b.input.line) : null;
     const br = have(p) ? briefOfFixture(p) : null;
     it("차례: 9 나와 올해의 결 → 10 올해를 쓰는 법 → 11 올해 계획 → 12 답의 카드 · 나의 한 줄 → 13 만든 방법", () => {
-      expect([...r!.html.matchAll(/data-nav="(\d+)">([^<]+)</g)].slice(5).map(m => `${m[1]} ${m[2]}`)).toEqual(["9 나와 올해의 결", "10 올해를 쓰는 법", "11 올해 계획", "12 답의 카드 · 나의 한 줄", "13 만든 방법"]);
+      // INT-2 판 2.2: 목차 칩 11(3장 더함) — 9장부터 끝까지는 그대로.
+      expect([...r!.html.matchAll(/data-nav="(\d+)">([^<]+)</g)].filter(m => Number(m[1]) >= 9).map(m => `${m[1]} ${m[2]}`)).toEqual(["9 나와 올해의 결", "10 올해를 쓰는 법", "11 올해 계획", "12 답의 카드 · 나의 한 줄", "13 만든 방법"]);
     });
     it("12장: 운명 카드(그림 → 결론 → 해설 → 공유) → 한 줄 → 결론 → 해설 → 해 볼 것, 영역 = 낱말 표가 고른 값(영역 칩 상자 없음 — 근거 보기 영역 묶음)", () => {
       const ch12 = chapterOf(r!.html, 12);
@@ -189,10 +190,10 @@ for (const p of ["P1", "P2"] as const) {
       expect(items.map((x, i) => (x ? i : -1)).filter(i => i >= 0)).toEqual([q]);
       expect(b!.slots.plan.quarters[q!].text).toContain("나의 한 줄");
     });
-    it("만든 방법 · 뒷장: MBTI 문구 없음 · 신년운 재료(올해 운 · 성향 · 나의 한 줄)", () => {
+    it("만든 방법 · 뒷장: MBTI 문구 없음 · 신년운 재료(올해 운 · 성향 · 나의 한 줄 — INT-2: 자미두수 더함)", () => {
       const ch13 = chapterOf(r!.html, 13);
       expect(ch13).not.toMatch(/MBTI/);
-      expect(ch13).toContain("사주 · 올해 운 · 20가지 성향과 나의 한 줄을 바탕으로 AI가 작성했습니다.");
+      expect(ch13).toContain("사주 · 자미두수 · 올해 운 · 20가지 성향과 나의 한 줄을 바탕으로 AI가 작성했습니다.");
     });
   });
 }

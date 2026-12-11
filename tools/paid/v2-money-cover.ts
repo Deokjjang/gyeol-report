@@ -12,10 +12,14 @@ import { buildAnnualBrief, SITUATION_KO, type BriefSlot } from "@/lib/paid/v2/an
 import { parseAnnualInput } from "@/lib/paid/v2/annualInput";
 import { GROUP_FACETS, type MeasureRow } from "@/lib/paid/v2/annualView";
 import { TAROT_DRAW_VERSION, type TarotDraw } from "@/lib/paid/v2/tarot";
+import { computeZiweiChart } from "@/lib/ziwei/chart";
+import { annualZiweiOf } from "@/lib/paid/v2/ziwei";
 
 const args = process.argv.slice(2), out = args[0];
 if (!out) throw new Error("출력 md 경로를 주세요");
 const N = Number(args.includes("--n") ? args[args.indexOf("--n") + 1] : "200"), SEED = 20261208, YEAR = 2027;
+/** 자미 명반 기준일(엔진 computeZiweiChart asOf — 합성 표본 고정). */
+const ZW_AS_OF = "2026-12-09";
 function mulberry32(a: number) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 /** 주문서 값(지금 값 그대로 — SELECT-02 §1): 일 상태 7 × 연애 상태 3(연애 상태는 브리프 셋으로 모이는 대표 값). */
 const JOBS = ["employee", "student", "self_employed", "business_owner", "freelancer", "job_seeker", "other"] as const;
@@ -34,11 +38,14 @@ function main() {
   const people = Array.from({ length: N }, () => {
     const d = new Date(from + Math.floor(rnd() * ((to - from) / 86400000 + 1)) * 86400000);
     const date = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`, time = `${pad(Math.floor(rnd() * 24))}:${pad(Math.floor(rnd() * 60))}`;
-    const r = calculateSaju({ birthDate: date, birthTime: time, birthTimeUnknown: false, calendarType: "SOLAR", timezone: "Asia/Seoul", gender: rnd() < 0.5 ? "MALE" : "FEMALE" });
+    // INT-2: 성별 뽑기를 앞으로 꺼냄(같은 자리의 rnd() 한 번 — 표본은 그대로). 자미 값은 같은 출생으로 엔진이 계산(3장 칸).
+    const gender = rnd() < 0.5 ? "MALE" as const : "FEMALE" as const;
+    const r = calculateSaju({ birthDate: date, birthTime: time, birthTimeUnknown: false, calendarType: "SOLAR", timezone: "Asia/Seoul", gender });
+    const ziwei = annualZiweiOf(computeZiweiChart({ birthDate: date, birthTime: time, birthTimeUnknown: false, gender }, ZW_AS_OF), YEAR, "spread-seed", () => new Date(`${ZW_AS_OF}T00:00:00.000Z`));
     const natal = { year: r.pillars.year, month: r.pillars.month, day: r.pillars.day, hour: r.pillars.hour ?? null };
     const measure: MeasureRow[] = FACETS.map(facet => ({ facet, me: 5 + Math.floor(mRnd() * 91), friend: null }));
     const tarot: TarotDraw = { version: TAROT_DRAW_VERSION, n: Math.floor(mRnd() * 22), reversed: mRnd() < 0.5, drawnAt: "2026-12-09T00:00:00.000Z", by: "spread-seed" };
-    return { fortune: computeFortune(fortuneInputOf(natal, YEAR)), measure, tarot };
+    return { fortune: computeFortune(fortuneInputOf(natal, YEAR)), measure, tarot, ziwei };
   });
   const card: Record<string, Cell> = {}, line: Record<string, Cell> = {};
   const shortList: string[] = [];
@@ -56,7 +63,7 @@ function main() {
     people.forEach((p, i) => {
       const parsed = parseAnnualInput({ jobStatus: job, relationshipStatus: love, line: LINE });
       if (!parsed.ok) throw new Error("입력 오류");
-      const br = buildAnnualBrief({ key: `annual:S${i + 1}:${YEAR}`, callName: `S${i + 1}`, fortune: p.fortune, situation: parsed.input.situation, measure: p.measure, tarot: p.tarot, line: parsed.input.line });
+      const br = buildAnnualBrief({ key: `annual:S${i + 1}:${YEAR}`, callName: `S${i + 1}`, fortune: p.fortune, situation: parsed.input.situation, measure: p.measure, tarot: p.tarot, line: parsed.input.line, ziwei: p.ziwei });
       const money = br.calc.areas.find(a => a.id === "money")!, quiet = money.n === 0;
       const saeng = p.fortune.yearUnit.signals.some(s => s.kind === "saeng");
       const cs = br.slots.find(s => s.path === "areas.money")!, ls = br.slots.find(s => s.path === "line")!;

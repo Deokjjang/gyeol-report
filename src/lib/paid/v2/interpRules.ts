@@ -155,13 +155,14 @@ export type FixedRole = "value" | "made" | "back" | "guide" | "use" | "notice" |
 export type FixedText = { readonly ch: number; readonly path: string; readonly role: FixedRole; readonly text: string };
 /** 코드 글 역할마다 써야 하는 말투(INTERP-01 §2). label · notice는 보지 않는다. */
 export const FIXED_TONE: Readonly<Partial<Record<FixedRole, Tone>>> = { value: "니다", made: "니다", back: "니다", guide: "니다", use: "해요" };
-/** 신년운 화면의 코드 글(작가가 쓰지 않는 글) — 말투 검사용. 장 번호는 판 2 차례(LAY-1). label(낱말 줄 · 원국 계산 기준)은 말투를 보지 않는다. */
-export function annualFixedTexts(v: Pick<AnnualView, "made" | "year" | "asOf" | "line">): FixedText[] {
+/** 신년운 화면의 코드 글(작가가 쓰지 않는 글) — 말투 검사용. 장 번호는 판 2.2 차례(INT-2 — 영역 4 → 5, 3장 자미). label(낱말 줄 · 원국 계산 기준)은 말투를 보지 않는다. */
+export function annualFixedTexts(v: Pick<AnnualView, "made" | "year" | "asOf" | "line" | "hasHour" | "ziwei">): FixedText[] {
   const g = READING_GUIDES.annual, m = annualMade(v);
   return [
     ...g.lines.map((l, i) => ({ ch: 1, path: `guide.lines.${i}`, role: "guide" as const, text: l.text })),
     { ch: 2, path: "code.touchLegend", role: "value", text: CODE_LINES.touchLegend },
-    { ch: 4, path: "code.noSignal", role: "value", text: CODE_LINES.noSignal },
+    { ch: 5, path: "code.noSignal", role: "value", text: CODE_LINES.noSignal },
+    ...(v.ziwei.hasChart ? [] : [{ ch: 3, path: "code.noTime", role: "notice" as const, text: NOTICE_LINES.noTime }]),
     { ch: 1, path: "code.tied", role: "value", text: CODE_LINES.tied },
     { ch: 10, path: "code.useHead", role: "use", text: USE_LINES.head },
     { ch: 12, path: "code.noLine", role: "notice", text: NOTICE_LINES.noLine },

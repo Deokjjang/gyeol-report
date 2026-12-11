@@ -11,19 +11,25 @@ import "server-only";
  *     올해 · 영역 자리에서 「가장」으로 달을 말하면 비긴 달을 모두 말해야 한다(MAT-2a.1 「비기면 모두」). 「N월부터 M월까지 내리 진한」은 그 달들이 모두 조용이 아니어야 한다.
  *  4 운 있음 — 운 이름은 그 마디 · 문장의 달(없으면 칸의 달)에 실제로 있는 운이어야 한다. 영역 칸에서 달이 없으면 그 영역에 닿은 올해 신호의 운(조용한 영역은 세운 십성의 운), 나머지는 올해 운.
  *  5 운명 카드 — 운명 카드 칸 글의 카드 이름(한국어 · 영어 · 로마 숫자) · 방향은 배정과 같아야 한다. 첫 줄에는 뽑힌 카드 이름이 있어야 한다.
- *  낱말 — 「조용」은 세기 낱말로만(조용히 · 조용한 · 조용해 0, SELECT §4), 옛 세기 낱말(약 · 중 · 강 + 점) 0.
+ *  6 자미(INT-2 · INTERP-01 판 2.2 §7) — 자미 값(책에 고정한 AnnualZiwei)이 사실 표에 든다. 마디(쉼표로 나눔)마다 주장 꼴을 읽어 책 값과 대조한다:
+ *     사화 → 별(「화록이 붙은 태음」 · 「화록은 태음에 붙어」 · 「태음에 화록이」 · 「화록 태음」) · 별 → 궁(「태음은 관록궁에 앉아 · 있어」 — 주성 14만) ·
+ *     사화 → 궁(「화록은 관록궁에 떨어져 · 실려」) · 유년 명궁(「자녀궁이 유년 명궁」 · 「유년 명궁은 자녀궁」) · 대한(「대한은 복덕궁」 · 「복덕궁 대한」).
+ *     출생 시간 없음(명반 없음): 궁 이름 · 명반 · 유년 명궁 낱말 자체가 오류(값이 없는 것을 말함). 「궁리 · 궁금 · 궁합 · 궁전 · 궁극」은 궁이 아니다.
+ *     코드 글(만든 방법 · 안내 — annualCheck가 fixed로 넘김)도 같은 대조를 받는다.
  * 일부러 보지 않는 것(MAT-3 보고 §4): 운을 다 말하지 않은 문장(빠진 운) · 맨 「합 · 충 · 형」 낱말과 그 횟수(엔진 관계 수는 factsCheck가 본다) · 측정 % 값.
  */
 import { AREAS, LUCKS, TEN_GOD_LUCK, areaLevelOf, type AreaId, type Fortune, type FortuneUnit, type LuckId } from "./fortune";
 import { TAROT, type TarotDraw } from "./tarot";
+import type { AnnualZiwei } from "./ziwei";
+import { MAJOR_STARS, MUTAGEN_NAMES, MUTAGENS, PALACE_NAMES, PALACES, STAR_NAMES, type MajorStarId, type MutagenId, type PalaceId } from "../../ziwei/ids";
 import { checkProphecy } from "./annualSlots";
 import type { SlotProblem } from "./slots";
 import type { TenGod } from "../../saju/types";
 
-export type ClaimRule = "1 순위" | "2 세기" | "3 달 목록" | "4 운 있음" | "5 운명 카드" | "낱말";
+export type ClaimRule = "1 순위" | "2 세기" | "3 달 목록" | "4 운 있음" | "5 운명 카드" | "6 자미" | "낱말";
 export type ClaimProblem = { readonly rule: ClaimRule; readonly path: string; readonly sentence: string; readonly why: string };
 /** lineArea: 나의 한 줄의 영역(7장 칸 line.*의 자리). 없으면 line.*은 올해 자리. */
-export type ClaimsInput = { readonly fortune: Fortune; readonly tarot: TarotDraw; readonly lineArea?: AreaId };
+export type ClaimsInput = { readonly fortune: Fortune; readonly tarot: TarotDraw; readonly lineArea?: AreaId; readonly ziwei?: AnnualZiwei };
 
 const LEVEL_WORD: Readonly<Record<string, number>> = { 조용: 0, 은은: 1, 보통: 2, 뚜렷: 3 };
 const LEVEL_NAME = ["조용", "은은", "보통", "뚜렷"] as const;
@@ -222,6 +228,67 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
     if (path === "fate.lead") {
       const me = TAROT[input.tarot.n], t = normalizeClaimText(text);
       if (!t.includes(me.ko) && !t.includes(me.en)) bad("5 운명 카드", t, `첫 줄에 뽑힌 카드 이름(${me.ko})이 없다`);
+    }
+  }
+  if (input.ziwei) out.push(...checkZiweiClaims(texts, input.ziwei));
+  return out;
+}
+
+// ---------- 6 자미 ----------
+const alt = (xs: readonly string[]) => [...xs].sort((a, b) => b.length - a.length).join("|");
+const M_KO = new Map(MUTAGENS.map(m => [MUTAGEN_NAMES[m].ko, m] as const));
+/** 주성 14(「자미두수」의 자미는 별이 아니다). */
+const S_KO = new Map(MAJOR_STARS.map(x => [STAR_NAMES[x].ko, x] as const));
+/** 궁 이름(교우궁 = 엔진 노복궁). 신궁은 칸이 아니라 표시라 대조하지 않고, 시간 없음 낱말 검사에만 든다. */
+const P_KO = new Map<string, PalaceId>([...PALACES.map(x => [PALACE_NAMES[x].ko, x] as const), ["교우궁", "nobok"]]);
+const M_ = `(?<![가-힣])(${alt([...M_KO.keys()])})`, S_ = `(?<![가-힣])(${alt([...S_KO.keys()])})(?!두수)`, P_ = `(?<![가-힣])(${alt([...P_KO.keys()])})`;
+const J = "(?:이|가|은|는|도|의)?";
+/** 주장 꼴 — 각 꼴은 (사화 · 별 · 궁 · 유년 · 대한) 가운데 무엇을 잇는지와 잡는 자리. */
+const ZW_CLAIMS: readonly { readonly kind: "ms" | "sp" | "mp" | "life" | "dec"; readonly re: RegExp; readonly order: readonly ("m" | "s" | "p")[] }[] = [
+  { kind: "ms", re: new RegExp(`${M_}(?:이|가) 붙은 ${S_}`, "g"), order: ["m", "s"] },
+  { kind: "ms", re: new RegExp(`${M_}${J} ${S_}(?:에|에게) 붙`, "g"), order: ["m", "s"] },
+  { kind: "ms", re: new RegExp(`${S_}(?:에|에게) ${M_}${J} 붙`, "g"), order: ["s", "m"] },
+  { kind: "ms", re: new RegExp(`(?<![가-힣])${M_} ${S_}(?![가-힣])`, "g"), order: ["m", "s"] },
+  { kind: "ms", re: new RegExp(`${S_} ${M_}(?![가-힣])`, "g"), order: ["s", "m"] },
+  { kind: "sp", re: new RegExp(`${S_}${J} ${P_}에 (?:있|앉)`, "g"), order: ["s", "p"] },
+  { kind: "mp", re: new RegExp(`${M_}${J} ${P_}에 (?:떨어|실려|실리|붙|있|앉)`, "g"), order: ["m", "p"] },
+  { kind: "life", re: new RegExp(`${P_}${J} (?:올해 |그해 )?유년\\s?명궁`, "g"), order: ["p"] },
+  { kind: "life", re: new RegExp(`유년\\s?명궁${J} ${P_}`, "g"), order: ["p"] },
+  /** 「복덕궁이 대한이라 · 대한이에요」(토씨 뒤) — 「대한민국」 같은 낱말은 아님. */
+  { kind: "dec", re: new RegExp(`${P_}${J} (?:지금 )?대한(?=[이은는의에을도]|[\\s,.]|$)`, "g"), order: ["p"] },
+  { kind: "dec", re: new RegExp(`(?<![가-힣])대한${J} ${P_}`, "g"), order: ["p"] },
+];
+/** 시간 없는 책에서 쓰면 안 되는 낱말(값이 없는 것) — 궁 이름 · 맨 「궁」 · 명반 · 유년 명궁. */
+const NO_CHART_WORD = new RegExp(`${P_}|신궁|명반|유년\\s?명궁|(?<![가-힣])궁(?=[\\s에이은는을의,.]|$)`);
+
+/** 자미 주장 대조(규칙 6). texts = 생성 글 + (있으면) 코드 글. */
+export function checkZiweiClaims(texts: readonly { readonly path: string; readonly text: string }[], z: AnnualZiwei): ClaimProblem[] {
+  const out: ClaimProblem[] = [];
+  const starOf = (m: MutagenId) => z.mutagens.find(x => x.mutagen === m)?.star ?? null;
+  const palaceOfStar = (s: MajorStarId): PalaceId | null => z.chart?.palaces.find(p => p.majors.includes(s))?.id ?? null;
+  const ko = { m: (m: MutagenId) => MUTAGEN_NAMES[m].ko, s: (s: string) => STAR_NAMES[s as MajorStarId].ko, p: (p: PalaceId) => PALACE_NAMES[p].ko };
+  for (const { path, text } of texts) {
+    for (const S of sentencesOf(text)) {
+      const bad = (why: string) => out.push({ rule: "6 자미", path, sentence: S, why });
+      if (!z.chart) {
+        const w = NO_CHART_WORD.exec(S);
+        if (w) bad(`출생 시간 없는 책인데 「${w[0]}」 — 명반 · 궁 값이 없다`);
+        // 시간 없음이라도 사화 → 별은 본다.
+      }
+      for (const c of clausesOf(S)) {
+        for (const k of ZW_CLAIMS) {
+          for (const m of c.text.matchAll(k.re)) {
+            const got: { m?: MutagenId; s?: MajorStarId; p?: PalaceId } = {};
+            k.order.forEach((t, i) => { const v = m[i + 1]; if (t === "m") got.m = M_KO.get(v); else if (t === "s") got.s = S_KO.get(v); else got.p = P_KO.get(v); });
+            if (k.kind === "ms" && got.m && got.s && starOf(got.m) !== got.s) bad(`${ko.m(got.m)} ${ko.s(got.s)} — 책 값은 ${ko.m(got.m)} ${starOf(got.m) ? ko.s(starOf(got.m)!) : "없음"}`);
+            if (!z.chart) continue;
+            if (k.kind === "sp" && got.s && got.p && palaceOfStar(got.s) !== got.p) bad(`${ko.s(got.s)} → ${ko.p(got.p)} — 책 명반에서 ${ko.s(got.s)}는 ${palaceOfStar(got.s) ? ko.p(palaceOfStar(got.s)!) : "주성 칸 없음"}`);
+            if (k.kind === "mp" && got.m && got.p) { const want = z.mutagens.find(x => x.mutagen === got.m)?.palace ?? null; if (want !== got.p) bad(`${ko.m(got.m)} → ${ko.p(got.p)} — 책 값은 ${want ? ko.p(want) : "없음"}`); }
+            if (k.kind === "life" && got.p && z.chart.lifePalace !== got.p) bad(`유년 명궁 ${ko.p(got.p)} — 책 값은 ${ko.p(z.chart.lifePalace)}`);
+            if (k.kind === "dec" && got.p && z.chart.decadal?.palace !== got.p) bad(`대한 ${ko.p(got.p)} — 책 값은 ${z.chart.decadal ? ko.p(z.chart.decadal.palace) : "없음(첫 대한 전)"}`);
+          }
+        }
+      }
     }
   }
   return out;

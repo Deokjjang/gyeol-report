@@ -27,6 +27,10 @@ import type { TarotField, V2Kind, V2Requires, V2Unit } from "../../../data/paid/
 import type { AnnualLine, Decision, Masked } from "./annualInput";
 import { crisisOf } from "./lineWords";
 import tgpFile from "../../../data/knowledge-v5/timeline/ten-god-period.json";
+import { ziweiViewOf, type AnnualZiwei } from "./ziwei";
+import { fillZiweiFrame, ziweiDict, type ZiweiDict } from "./ziweiDict";
+import type { PrincipleEntry, PrincipleLine } from "./principle";
+import { MUTAGEN_NAMES, PALACE_NAMES, STAR_NAMES, type MajorStarId } from "../../ziwei/ids";
 import { SAJU_FOUNDATION_KNOWLEDGE } from "../../report-knowledge/sajuFoundationKnowledge";
 
 export const ANNUAL_BRIEF_VERSION = "annual-brief-3" as const;
@@ -57,6 +61,8 @@ export type BriefInput = {
   readonly tarot: TarotDraw;
   /** 나의 한 줄(annualInput.ts parseAnnualInput이 거른 값 — SELECT-02 §2). */
   readonly line: AnnualLine;
+  /** 3장 자미 값(INT-2 — 발행 때 고정한 AnnualZiwei. 출생 시간 없음이면 hasChart false). */
+  readonly ziwei: AnnualZiwei;
 };
 export const UNKNOWN_SITUATION = "상황 모름 — 신년운 브리프를 만들지 않아요(SELECT-02 §1: 일 상태 · 연애 상태 필수)";
 
@@ -80,7 +86,8 @@ export function recallOf(monthLabels: readonly string[], bestLabels: readonly st
 }
 
 // ---------- 재료 한 줄(v2 · knowledge-v5) ----------
-type Row = "P1" | "P1s" | "P2" | "P3" | "P4" | "M6" | "C1" | "R1" | "T1" | "KV5";
+/** ZW = 자미 원리 사전(INT-2 — knowledge-v5/ziwei 어댑터 + 보충 파일, ziweiDict.ts). */
+type Row = "P1" | "P1s" | "P2" | "P3" | "P4" | "M6" | "C1" | "R1" | "T1" | "KV5" | "ZW";
 type Src = {
   readonly id: string; readonly row: Row; readonly key: string; readonly kind: V2Kind; readonly domain: string; readonly seat?: string;
   readonly text: string; readonly requires: V2Requires; readonly legacy: boolean; readonly source: readonly string[];
@@ -212,8 +219,16 @@ export type AnnualBrief = {
     /** 그해 가장 센 쉬어 갈 신호(위로 한 줄 — SELECT-02 §4). 없으면 null(가장 센 운의 뜻으로). */
     readonly restSignal: { readonly text: string; readonly key: string } | null;
     readonly line: BriefLineCalc;
+    /** 3장 자미 계산 값(단정해서 쓴다): 그해 사화 4(별 · 떨어진 궁 · 영역) · 유년 명궁 · 대한. 출생 시간 없음이면 궁 값 없음. */
+    readonly ziwei: BriefZiweiCalc;
   };
   readonly slots: readonly BriefSlot[];
+};
+export type BriefZiweiCalc = {
+  readonly year: number; readonly stem: string; readonly branch: string; readonly hasChart: boolean; readonly basis: string;
+  readonly rows: readonly { readonly mutagen: string; readonly mutagenKo: string; readonly mutagenEasy: string; readonly star: string; readonly starKo: string; readonly starEasy: string; readonly palaceKo: string | null; readonly palaceEasy: string | null; readonly areaName: string | null }[];
+  readonly life: { readonly palaceKo: string; readonly easy: string; readonly branch: string } | null;
+  readonly decadal: { readonly palaceKo: string; readonly startYear: number; readonly endYear: number } | null;
 };
 
 // ---------- 고르기 ----------
@@ -352,6 +367,63 @@ function grouped(units: readonly BriefUnit[]): { units: BriefUnit[]; groups: Bri
   return { units: ordered, groups: sigs.map(sg => { const us = ordered.filter(u => u.why.signal === sg); return { signal: sg, key: us[0].why.key, ids: us.map(u => u.id) }; }) };
 }
 
+// ---------- 3장 올해 네 별(INT-2 · INTERP-01 판 2.2 §7 · §5.2) ----------
+/** 출생 시간 없음 책에서 쓰지 않는 재료 문장: 궁 · 명반 낱말(사실 대조가 막는 말)과 궁을 가리키는 「칸 · 여기서」(그 사람의 칸을 모른다). */
+export const ZIWEI_NO_TIME_SKIP = /명반|궁(?![리금])|칸|여기서|이곳/;
+const ZW_COND = COND_KO[1];
+/** 사전 한 문장 → 브리프 단위. key = 문장 출처(같은 문장 = 같은 열쇠 — 책에서 한 번). */
+const zwUnit = (l: PrincipleLine, kind: V2Kind, signal: string, ties = 1): BriefUnit => ({ id: l.src, row: "ZW", kind, domain: "ziwei", text: l.text, legacy: false, why: { signal, rank: 0, cond: ZW_COND, ties, key: `ZW|${l.src}` } });
+/**
+ * 3장 칸 둘 묶음(장 머리 한 줄 · 사화 넷) — 자미 사전에서만 고른다. 같은 문장(재료 id)은 책에서 한 번(장 안 두 사화가 같은 궁이면 궁 재료는 앞 사화에만).
+ *  장 머리: 그해 사화 규칙(뜻 · 모습) + 시간 있음이면 유년 명궁 규칙(뜻) · 그 사람 틀(지금 맥락).
+ *  사화마다(신호 묶음 = 값 하나): ① 사화(뜻 · 모습 2 · 그늘 1) ② 별(뜻 · 모습 1) ③ 시간 있음 — 떨어진 궁(뜻 + 첫 사화에만 「떨어진 궁」 규칙 뜻) ④ 별 × 궁 칸 모습(있는 만큼) · 그 사람 틀(지금 맥락).
+ *  마무리 재료(시키는 문장)는 고르지 않는다(풀이 구간). 같은 꼴 후보는 책 열쇠 씨앗(hash32)으로 돌려 고른다.
+ */
+function pickZiwei(b: Book, z: AnnualZiwei, d: ZiweiDict, put: (path: string, section: string, need: string, units: readonly BriefUnit[]) => void): BriefZiweiCalc {
+  const v = ziweiViewOf(z), known = v.hasChart;
+  const ok = (l: PrincipleLine) => !b.used.has(l.src) && (known || !ZIWEI_NO_TIME_SKIP.test(l.text));
+  const pick = (ls: readonly PrincipleLine[], n: number) => [...ls].filter(ok).sort((x, y) => h(b, x.src) - h(b, y.src)).slice(0, n);
+  const take = (us: BriefUnit[]) => { for (const u of us) b.used.add(u.id); return us; };
+  const frameLine = (e: PrincipleEntry, values: Record<string, string>): PrincipleLine => ({ text: fillZiweiFrame(e.forYou!, values), src: `${e.forYou!.src}@${Object.values(values).join("·")}` });
+  const AREA_KO = Object.fromEntries(AREAS.map(a => [a.id, a.name])) as Record<AreaId, string>;
+  const rule = (k: string) => d.rules.get(k)!;
+  // 장 머리 한 줄
+  const ym = rule("annual-mutagen"), sigY = `그해 사화 ${v.year} ${v.stem}年`;
+  const head: BriefUnit[] = [zwUnit(ym.why!, "뜻", sigY), ...pick(ym.looks, 1).map(l => zwUnit(l, "강점", sigY))];
+  if (known && v.life) {
+    const yl = rule("annual-life"), sigL = `유년 명궁 ${v.life.ko}(${v.life.branch})`;
+    head.push(zwUnit(yl.why!, "뜻", sigL), zwUnit(frameLine(yl, { 궁: v.life.ko }), "지금 맥락", sigL));
+    const lp = d.palaces.get(v.life.palace);
+    if (lp?.why) head.push(zwUnit(lp.why, "뜻", sigL));
+  }
+  put("ziwei.lead", "ziwei", known ? "그해 사화 규칙 뜻 · 모습 + 유년 명궁 뜻 · 틀(계산 값 — 유년 명궁 궁 이름)" : "그해 사화 규칙 뜻 · 모습(출생 시간 없음 — 궁 · 명반 낱말 없이)", take(head));
+  // 사화 넷
+  let palaceRuleUsed = false;
+  for (const r of v.rows) {
+    const me = d.mutagens.get(r.mutagen)!, se = d.stars.get(r.star as MajorStarId);
+    const sigM = `${r.mutagenKo}(${MUTAGEN_NAMES[r.mutagen].easy})`, sigS = `${r.starKo}(${STAR_NAMES[r.star].easy})`;
+    const us: BriefUnit[] = [zwUnit(me.why!, "뜻", sigM), ...pick(me.looks, 2).map(l => zwUnit(l, "강점", sigM)), ...pick(me.shade, 1).map(l => zwUnit(l, "조심", sigM))];
+    if (se) us.push(...(ok(se.why!) ? [zwUnit(se.why!, "뜻", sigS)] : []), ...pick(se.looks, 1).map(l => zwUnit(l, "강점", sigS)));
+    if (known && r.palace) {
+      const pe = d.palaces.get(r.palace), sigP = `${r.palaceKo}(${r.palaceEasy})${r.area ? ` → ${AREA_KO[r.area]}` : ""}`;
+      if (!palaceRuleUsed) { us.push(zwUnit(rule("annual-palace").why!, "뜻", sigP)); palaceRuleUsed = true; }
+      if (pe?.why && ok(pe.why)) us.push(zwUnit(pe.why, "뜻", sigP));
+      const c = d.cell(r.star, r.palace), sigC = `${r.starKo} × ${r.palaceKo}`;
+      if (c) us.push(...c.looks.filter(ok).map(l => zwUnit(l, "강점", sigC)));
+      if (se) us.push(zwUnit(frameLine(se, { 별: r.starKo, 궁: r.palaceKo! }), "지금 맥락", sigC));
+    }
+    put(`ziwei.stars.${r.mutagen}`, "ziwei", known
+      ? `${r.mutagenKo} ${r.starKo} · ${r.palaceKo}(${r.palaceEasy}${r.area ? ` → ${AREA_KO[r.area]}` : " — 영역 없음, 3장에서만"}) — 사화 뜻 · 모습 2 · 그늘 1 · 별 뜻 · 모습 1 · 궁 뜻 · 별 × 궁 모습 · 틀`
+      : `${r.mutagenKo} ${r.starKo} — 올해 네 별이 하는 일(별 성격 · 올해 모두에게 오는 흐름 — 궁 · 명반 낱말 없이)`, take(us));
+  }
+  return {
+    year: v.year, stem: v.stem, branch: v.branch, hasChart: known, basis: `${z.basis.calcVersion} · 사화표 ${z.basis.mutagenTable}${z.basis.variantYear ? " · 학파 차이 있는 해" : " · 학파 차이 없는 해"}`,
+    rows: v.rows.map(r => ({ mutagen: r.mutagen, mutagenKo: r.mutagenKo, mutagenEasy: r.mutagenEasy, star: r.star, starKo: r.starKo, starEasy: STAR_NAMES[r.star].easy, palaceKo: r.palaceKo, palaceEasy: r.palaceEasy, areaName: r.area ? AREA_KO[r.area] : null })),
+    life: v.life ? { palaceKo: v.life.ko, easy: v.life.easy, branch: v.life.branch } : null,
+    decadal: v.chart?.decadal ? { palaceKo: PALACE_NAMES[v.chart.decadal.palace].ko, startYear: v.chart.decadal.startYear, endYear: v.chart.decadal.endYear } : null,
+  };
+}
+
 const luckOf = (l: { id: string; name: string; level: 0 | 1 | 2 | 3; n: number; lines: readonly string[] }): BriefLuck => ({ id: l.id, name: l.name, basis: LUCK_OF[l.id as keyof typeof LUCK_OF].basis, level: LEVEL_KO[l.level], n: l.n, lines: l.lines });
 /** 운명 카드 칸 → 브리프 종류(뜻 · 장면 · 쓰는 법). 영역 칸은 그 영역 domain 이름 그대로(올해는 공통). */
 const T1_KIND = (f: TarotField): V2Kind => (f === "meaning" ? "뜻" : f === "advice" ? "쓰는 법" : "장면");
@@ -419,6 +491,9 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
   for (const [i, s] of ySig.entries()) { tip = take(b, "flow", flowCands(b, s, i, ["쓰는 법"], true), 1); if (tip.length) break; }
   put("flow.tip", "flow", "세운 1위 신호의 쓰는 법 1(없으면 다음 신호)", tip);
 
+  // 3 올해 네 별(INT-2): 자미 사전에서만 — 명리 재료와 섞지 않는다(1장 「함께 가리키는 곳」 · 5장 결합은 INT-4).
+  const zwCalc = pickZiwei(b, input.ziwei, ziweiDict(), put);
+
   // 5 달 카드 13: 그 달 1~2위 신호의 장면 1~2(닿은 영역 먼저) + 쓰는 법 1(장면 짝 먼저).
   for (const m of F.months) {
     const sec = `months.cards.${m.key}`, top = byPts(m.signals).slice(0, 2);
@@ -474,18 +549,19 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
         askAs: ASK_AS[L.kind], crisis: L.crisis, decision: L.decision, masked: L.masked,
         cardField: fields[1], recall,
       },
+      ziwei: zwCalc,
     },
     slots: [...filled].sort((x, y) => bookOrder(x.path) - bookOrder(y.path)),
   };
 }
-/** 책 차례(SELECT-02 §2.2): 표지 · 한눈에 · 큰 흐름 · 영역 · 열두 달 · 내 결로 · 나의 한 줄(7) · 운명 카드(8) · 올해 계획(9). */
-export const BOOK_ORDER = ["cover", "glance", "flow", "areas", "months", "traits", "line", "fate", "plan"] as const;
+/** 책 차례(SELECT-02 §2.2 · INT-2 판 2.2): 표지 · 한눈에 · 큰 흐름 · 올해 네 별(3) · 영역 · 열두 달 · 내 결로 · 나의 한 줄 · 운명 카드 · 올해 계획. */
+export const BOOK_ORDER = ["cover", "glance", "flow", "ziwei", "areas", "months", "traits", "line", "fate", "plan"] as const;
 const bookOrder = (path: string) => (BOOK_ORDER as readonly string[]).indexOf(path.split(".")[0]);
 
 // ---------- 브리프 검사(시험 · 측정이 쓴다) ----------
 export type BriefProblemKind =
   | "빈 칸" | "같은 단위" | "조건 어긋남" | "쓰는 법 둘" | "같은 신호 같은 영역 · 종류"
-  | "영역 카드 첫 장면" | "해 볼 것 신호" | "신호 묶음" | "위로 칸" | "7장 칸" | "8장 칸" | "9장 칸";
+  | "영역 카드 첫 장면" | "해 볼 것 신호" | "신호 묶음" | "위로 칸" | "7장 칸" | "8장 칸" | "9장 칸" | "3장 칸";
 export type BriefProblem = { readonly kind: BriefProblemKind; readonly path: string; readonly detail: string };
 /**
  * 모두 0이어야 한다(SELECT §7 · SELECT-02 §2 · §4 · §5).
@@ -549,6 +625,24 @@ export function briefProblems(br: AnnualBrief): BriefProblem[] {
       if (left.length) out.push({ kind: "해 볼 것 신호", path, detail: `${tip.id}(${tip.why.key}) — 첫 장면 ${f0.id}와 같은 신호의 쓰는 법 ${left.map(x => x.id).join(" · ")}가 남아 있음` });
     }
   }
+  // 3장 칸(INT-2): 장 머리 + 사화 넷이 다 있고 · 사화마다 그 사화의 뜻(왜) · 자미 사전 밖 단위 0 · 마무리 재료(시키는 문장) 0 ·
+  //  시간 있음 = 사화마다 「당신에게는」 틀(지금 맥락) · 시간 없음 = 궁 · 명반 · 칸 낱말 단위 0.
+  const zd = ziweiDict(), zc = br.calc.ziwei;
+  const closing = new Set([...zd.mutagens.values(), ...zd.stars.values(), ...zd.palaces.values()].flatMap(e => e.closing.map(l => l.src)));
+  const zwPaths = ["ziwei.lead", ...zc.rows.map(r => `ziwei.stars.${r.mutagen}`)];
+  for (const p of zwPaths) {
+    const s = slot(p);
+    if (!s) { out.push({ kind: "3장 칸", path: p, detail: "칸 없음" }); continue; }
+    for (const u of s.units) {
+      if (u.row !== "ZW") out.push({ kind: "3장 칸", path: p, detail: `${u.id} — 자미 사전 밖 재료(${u.row})` });
+      if (closing.has(u.id)) out.push({ kind: "3장 칸", path: p, detail: `${u.id} — 마무리 재료(시키는 문장)를 풀이 칸에` });
+      if (!zc.hasChart && ZIWEI_NO_TIME_SKIP.test(u.text)) out.push({ kind: "3장 칸", path: p, detail: `${u.id} — 출생 시간 없음 책에 궁 · 명반 · 칸 낱말` });
+    }
+    const r = zc.rows.find(x => `ziwei.stars.${x.mutagen}` === p);
+    if (r && !s.units.some(u => u.id === zd.mutagens.get(r.mutagen as never)?.why?.src)) out.push({ kind: "3장 칸", path: p, detail: `${r.mutagenKo}의 뜻(왜) 없음` });
+    if (r && zc.hasChart && !s.units.some(u => u.kind === "지금 맥락" && u.text.startsWith("당신에게는"))) out.push({ kind: "3장 칸", path: p, detail: "「당신에게는」 틀 없음" });
+  }
+  for (const s of br.slots) if (!zwPaths.includes(s.path)) for (const u of s.units) if (u.row === "ZW") out.push({ kind: "3장 칸", path: s.path, detail: `${u.id} — 자미 재료가 3장 밖에(1장 · 5장 결합은 INT-4)` });
   // 위로 칸(SELECT-02 §4).
   const c = slot("glance.comfort"), r = br.calc.restSignal;
   if (!c) out.push({ kind: "위로 칸", path: "glance.comfort", detail: "칸 없음" });

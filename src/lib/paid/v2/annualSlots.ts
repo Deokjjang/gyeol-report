@@ -9,6 +9,7 @@
  */
 import { DRAFT_WORDS, sentenceCount, type SlotProblem } from "./slots";
 import type { AreaId, LuckId } from "./fortune";
+import { MUTAGENS, type MutagenId } from "../../ziwei/ids";
 
 export type AnnualSource = "redesign" | "draft" | "example";
 export type AText = { readonly source: AnnualSource; readonly text: string };
@@ -21,6 +22,9 @@ export type AnnualSlots = {
   readonly glance: { readonly lead: AText; readonly lucks: Readonly<Partial<Record<LuckId, AText>>>; readonly comfort: AText; readonly monthLead: AText; readonly monthBody: AText };
   /** 3 큰 흐름: 결론 · 해설 문단(앞 둘 · 칩 뒤 결론 · 뒤 둘) · 해 볼 것. */
   readonly flow: { readonly lead: AText; readonly paras: readonly AText[]; readonly lead2: AText; readonly paras2: readonly AText[]; readonly tip: AText };
+  /** 3 올해 네 별(INT-2 · INTERP-01 판 2.2 §7): 장 머리 한 줄 + 사화 넷(rok 화록 · gwon 화권 · gwa 화과 · gi 화기)마다 결론 한 줄 · 해설.
+   *  출생 시간 없음 책도 같은 칸(궁 · 명반 낱말 없이 「올해 네 별이 하는 일」 — 사실 대조 claimsCheck 자미가 막는다). 칸 검사는 빈 칸만(문장 수 관문 없음 — 판 2.2 §3 · §17). */
+  readonly ziwei: { readonly lead: AText; readonly stars: Readonly<Record<MutagenId, { readonly source: AnnualSource; readonly lead: string; readonly body: string }>> };
   /** 4 영역 카드 여섯: 결론 한 줄 · 해설 2~3문장 · 해 볼 것 1문장. */
   readonly areas: Readonly<Record<AreaId, { readonly source: AnnualSource; readonly lead: string; readonly body: string; readonly tip: string }>>;
   /** 5 열두 달: 히트맵 뒤 결론 · 해설, 달 카드(m0 … m12 — fortune.ts 달 key): 한 줄 · 해설 2문장 · 해 볼 것. */
@@ -54,6 +58,13 @@ export function checkAnnualLengths(s: AnnualSlots): SlotProblem[] {
   [...s.flow.paras, ...s.flow.paras2].forEach((p, i) => chk("flow", `para.${i}`, p.text, N.para));
   const paraN = s.flow.paras.length + s.flow.paras2.length;
   if (paraN < 3 || paraN > 4) out.push({ card: "flow", field: "paras", why: `해설 ${paraN}문단(3~4문단)` });
+  // 3 올해 네 별(INT-2): 빈 칸만 오류(문장 수는 보지 않는다).
+  const filled = (card: string, field: string, text: string | undefined) => { if (!text?.trim()) out.push({ card, field, why: "비어 있음" }); };
+  if (!s.ziwei) out.push({ card: "ziwei", field: "ziwei", why: "비어 있음(3장 칸 없음)" });
+  else {
+    filled("ziwei", "lead", s.ziwei.lead?.text);
+    for (const m of MUTAGENS) { const x = s.ziwei.stars?.[m]; if (!x) out.push({ card: `ziwei.${m}`, field: "stars", why: "비어 있음" }); else { filled(`ziwei.${m}`, "lead", x.lead); filled(`ziwei.${m}`, "body", x.body); } }
+  }
   for (const [k, a] of Object.entries(s.areas)) { chk(`area.${k}`, "lead", a.lead, N.one); chk(`area.${k}`, "body", a.body, N.area); chk(`area.${k}`, "tip", a.tip, N.one); }
   chk("months", "lead", s.months.lead.text, N.one); chk("months", "body", s.months.body.text, [2, 3]);
   for (const [k, m] of Object.entries(s.months.cards)) { chk(`month.${k}`, "line", m.line, N.one); chk(`month.${k}`, "body", m.body, N.month); chk(`month.${k}`, "tip", m.tip, N.one); }

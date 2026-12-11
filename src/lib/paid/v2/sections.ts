@@ -1,9 +1,10 @@
 /**
- * 상품별 「장 → 구간 · 칸 자리」 표(INT-1 · LAY-1 · INTERP-01 판 2.1 §1 · §8) — 화면(AnnualV2 장 차례 · 목차 · data-section · 칸이 놓이는 장)과 검사(interpRules)가 이 한 곳을 읽는다.
+ * 상품별 「장 → 구간 · 칸 자리」 표(INT-1 · LAY-1 · INT-2 · INTERP-01 판 2.2 §1 · §8) — 화면(AnnualV2 장 차례 · 목차 · data-section · 칸이 놓이는 장)과 검사(interpRules)가 이 한 곳을 읽는다.
  *  - 풀이: 값이 말하는 성향 · 특징 · 모습(공감). 해결책 · 처방 문장을 쓰지 않는다.
  *  - 마무리: 그래서 어떻게(조화) — 쓰는 법 · 계획 · 나의 한 줄 답이 모인다. 재료 종류 「쓰는 법 · 조언」은 여기서만 고른다.
  *  - 고정: 작가가 쓰지 않는 글(표지 · 만든 방법). 만든 방법 같은 근거 글은 모두 니다체.
- * LAY-1: 신년 차례 = 판 2(INTERP-01 §8). 3 · 5 · 7(타로 ① · 자미 · 타로 ②)은 표에 자리만 두고 그리지 않는다(drawn false — 재료가 생기는 INT-4 · TAROT-02 때 그린다).
+ * LAY-1: 신년 차례 = 판 2(INTERP-01 §8). INT-2: 판 2.2 — 자미 장(올해 네 별)을 명리 장 바로 뒤 3장으로(늘 그린다 — 출생 시간 없음도 「올해 네 별이 하는 일」로).
+ *  4 · 7(타로 ① · 타로 ②)은 표에 자리만 두고 그리지 않는다(drawn false — 재료가 생기는 TAROT-02 · INT-6 때 그린다).
  *  data-ch = 표의 n. 화면에 보이는 장 번호(kicker) · 목차는 그리는 장만 1부터 차례대로(visibleNo).
  * slots = 그 장에 놓이는 글 칸 경로 꼴(읽는 차례대로). 「*」는 마디 하나. 경로 하나에 꼴이 여럿 맞으면 마디가 가장 긴 꼴이 이긴다(「areas.*.tip」 > 「areas」).
  *  브리프 칸 경로(「months.cards.m3」 · 「flow.signal.0」)도 같은 표로 장을 찾는다.
@@ -31,9 +32,9 @@ export const SECTION_TABLE = {
       { n: 0, name: "표지", section: "고정", q: "", drawn: true, slots: ["cover"] },
       { n: 1, name: "한눈에", section: "풀이", q: "올해 무슨 운이 와?", drawn: true, slots: ["glance.lucks", "glance.comfort", "glance.monthBody"] },
       { n: 2, name: "올해 기운이 내 판에 닿는 법", section: "풀이", q: "왜 그런 운이야?", drawn: true, slots: ["flow"] },
-      { n: 3, name: "올해 나에게 온 카드", section: "풀이", q: "", drawn: false, slots: [] },
-      { n: 4, name: "영역별 운", section: "풀이", q: "일 · 돈 · 사랑 · 사람 · 컨디션 · 변화는?", drawn: true, slots: ["areas"] },
-      { n: 5, name: "올해 네 별", section: "풀이", q: "", drawn: false, slots: [] },
+      { n: 3, name: "올해 네 별", section: "풀이", q: "올해 네 별은 무엇을 해?", drawn: true, slots: ["ziwei.lead", "ziwei.stars"] },
+      { n: 4, name: "올해 나에게 온 카드", section: "풀이", q: "", drawn: false, slots: [] },
+      { n: 5, name: "영역별 운", section: "풀이", q: "일 · 돈 · 사랑 · 사람 · 컨디션 · 변화는?", drawn: true, slots: ["areas"] },
       { n: 6, name: "열두 달 상반기", section: "풀이", q: "언제 무엇이 와?", drawn: true, slots: ["months.lead", "months.body", ...monthCards(0, ANNUAL_HALF)] },
       { n: 7, name: "하반기의 카드", section: "풀이", q: "", drawn: false, slots: [] },
       { n: 8, name: "열두 달 하반기", section: "풀이", q: "남은 반년은?", drawn: true, slots: monthCards(ANNUAL_HALF, MONTHS_N) },
@@ -46,7 +47,7 @@ export const SECTION_TABLE = {
   },
 } as const satisfies Readonly<Record<string, Readonly<Record<string, readonly ChapterRow[]>>>>;
 
-/** 신년 차례(판 2 — INTERP-01 §8). 배열 자리 = n. */
+/** 신년 차례(판 2.2 — INTERP-01 §8). 배열 자리 = n. */
 export const ANNUAL_CHAPTERS: readonly ChapterRow[] = SECTION_TABLE.annual.v2;
 /** 시각 자료(목록) 안에 찍히는 칸 — 10장 「영역별 쓰는 법」 목록 · 11장 분기 체크 목록. */
 export const ANNUAL_IN_VISUAL: readonly string[] = ["areas.*.tip", "months.cards.*.tip", "plan.quarters"];
@@ -91,13 +92,16 @@ export const ANNUAL_NAV: readonly ChapterRow[] = ANNUAL_CHAPTERS.filter(c => c.d
  *  order가 있으면 그 무리 안 id가 order에 없는 칸은 화면에 없다(예: TOP 3 밖 운 한 줄 · 고르지 않은 성향) — shown false.
  *  화면(AnnualV2 굵게 자리)과 검사(interpRules)가 같은 차례로 읽는다.
  */
-export type AnnualOrder = Readonly<Record<"glance.lucks" | "areas" | "traits.items" | "months.cards", readonly string[]>>;
-export function annualOrderOf(v: { readonly top3: readonly { readonly id: string }[]; readonly areas: readonly { readonly id: string }[]; readonly traits: readonly { readonly facet: string }[]; readonly months: readonly { readonly key: string }[] }): AnnualOrder {
-  return { "glance.lucks": v.top3.map(l => l.id), areas: v.areas.map(a => a.id), "traits.items": v.traits.map(t => t.facet), "months.cards": v.months.map(m => m.key) };
+/** 「ziwei.stars」는 없어도 된다(없으면 칸 파일 차례). */
+export type AnnualOrder = Readonly<Record<"glance.lucks" | "areas" | "traits.items" | "months.cards", readonly string[]>> & { readonly "ziwei.stars"?: readonly string[] };
+/** 3장 네 별 차례(사화 차례 — 화록 · 화권 · 화과 · 화기). */
+export const ZIWEI_STAR_ORDER: readonly string[] = ["rok", "gwon", "gwa", "gi"];
+export function annualOrderOf(v: { readonly top3: readonly { readonly id: string }[]; readonly areas: readonly { readonly id: string }[]; readonly traits: readonly { readonly facet: string }[]; readonly months: readonly { readonly key: string }[]; readonly ziwei?: { readonly rows: readonly { readonly mutagen: string }[] } }): AnnualOrder {
+  return { "glance.lucks": v.top3.map(l => l.id), areas: v.areas.map(a => a.id), "traits.items": v.traits.map(t => t.facet), "months.cards": v.months.map(m => m.key), "ziwei.stars": v.ziwei ? v.ziwei.rows.map(r => r.mutagen) : ZIWEI_STAR_ORDER };
 }
 export type Placed<X extends { readonly path: string }> = X & { readonly ch: ChapterRow; readonly shown: boolean };
 export function annualReadingOrder<X extends { readonly path: string }>(texts: readonly X[], order?: AnnualOrder): Placed<X>[] {
-  const groups = order ? (Object.entries(order) as [string, readonly string[]][]) : [];
+  const groups = order ? (Object.entries(order).filter(([, ids]) => ids !== undefined) as [string, readonly string[]][]) : [];
   const rank = (path: string): number | null => {
     for (const [g, ids] of groups) if (path.startsWith(`${g}.`)) { const i = ids.indexOf(segs(path)[segs(g).length]); return i < 0 ? null : i; }
     return 0;

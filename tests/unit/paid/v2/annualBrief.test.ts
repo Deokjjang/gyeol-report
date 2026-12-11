@@ -11,6 +11,7 @@ import { GROUP_FACETS, type MeasureRow } from "../../../../src/lib/paid/v2/annua
 import { TAROT_DRAW_VERSION, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import type { V2Requires } from "../../../../src/data/paid/v2/schema";
 import type { AnnualLine } from "../../../../src/lib/paid/v2/annualInput";
+import { annualZiweiOf } from "../../../../src/lib/paid/v2/ziwei";
 
 /** 유나(P1 = 7c 「A」): 己卯 · 丁卯 · 乙丑 · 庚辰. */
 const YUNA: NatalPillars = { year: { stem: "己", branch: "卯" }, month: { stem: "丁", branch: "卯" }, day: { stem: "乙", branch: "丑" }, hour: { stem: "庚", branch: "辰" } };
@@ -24,8 +25,10 @@ const F = computeFortune(fortuneInputOf(YUNA, 2027));
 /** 나의 한 줄(시안 유나 — 돈 · 소망). */
 const LINE: AnnualLine = { kind: "소망", text: "올해는 내 작업으로 부수입을 만들고 싶어요", area: "money", areaFrom: "낱말 표", suggested: "money", masked: [], crisis: false, decision: null };
 const lineOf = (area: AreaId, over: Partial<AnnualLine> = {}): AnnualLine => ({ ...LINE, area, suggested: area, ...over });
+/** INT-2: 3장 자미 값(엔진 — 이 단위 시험은 명반 없이 그해 사화 표만: 결과지 없는 순수 시험. 명반 있는 브리프는 int2.test가 .cache 책으로 본다). */
+const ZW = (y = 2027) => annualZiweiOf(null, y, "test", () => new Date("2026-12-11T00:00:00.000Z"));
 const brief = (sit: BriefSituation, key = "annual:P1:2027", natal = YUNA, tarot = TAROT, line = LINE) =>
-  buildAnnualBrief({ key, callName: "유나", fortune: natal === YUNA ? F : computeFortune(fortuneInputOf(natal, 2027)), situation: sit, measure: MEASURE, tarot, line });
+  buildAnnualBrief({ key, callName: "유나", fortune: natal === YUNA ? F : computeFortune(fortuneInputOf(natal, 2027)), situation: sit, measure: MEASURE, tarot, line, ziwei: ZW() });
 const JOBS: BriefJob[] = ["employee", "job_seeker", "student", "business", "freelancer", "other"];
 const LOVES: BriefLove[] = ["single", "dating", "married"];
 const ALL_SITS: BriefSituation[] = JOBS.flatMap(job => LOVES.map(love => ({ job, love })));
@@ -40,7 +43,7 @@ describe("결정론 · 돌려 고르기", () => {
   it("같은 입력 → 같은 브리프(두 번 · 입력 복사본)", () => {
     const a = JSON.stringify(B);
     expect(JSON.stringify(brief({ job: "employee", love: "single" }))).toBe(a);
-    expect(JSON.stringify(buildAnnualBrief(structuredClone({ key: "annual:P1:2027", callName: "유나", fortune: F, situation: { job: "employee", love: "single" }, measure: MEASURE, tarot: TAROT, line: LINE })))).toBe(a);
+    expect(JSON.stringify(buildAnnualBrief(structuredClone({ key: "annual:P1:2027", callName: "유나", fortune: F, situation: { job: "employee", love: "single" }, measure: MEASURE, tarot: TAROT, line: LINE, ziwei: ZW() })))).toBe(a);
     expect(B.version).toBe(ANNUAL_BRIEF_VERSION);
   });
   it("다른 책 열쇠 → 같은 계산 값, 고른 단위는 달라질 수 있다(같은 순위 후보를 씨앗으로 돌린다)", () => {
@@ -250,9 +253,9 @@ describe("규칙 · 책 안(§4)", () => {
     }
     expect([...per.values()].every(n => n === 1)).toBe(true);
   });
-  it("칸 차례는 책 차례(표지 · 한눈에 · 큰 흐름 · 영역 · 열두 달 · 6 내 결로 · 7 나의 한 줄 · 8 운명 카드 · 9 계획 — SELECT-02 §2.2)", () => {
+  it("칸 차례는 책 차례(표지 · 한눈에 · 큰 흐름 · 자미(INT-2 3장) · 영역 · 열두 달 · 6 내 결로 · 7 나의 한 줄 · 8 운명 카드 · 9 계획 — SELECT-02 §2.2)", () => {
     const order = [...new Set(B.slots.map(s => s.path.split(".")[0]))];
-    expect(order).toEqual(["cover", "glance", "flow", "areas", "months", "traits", "line", "fate", "plan"]);
+    expect(order).toEqual(["cover", "glance", "flow", "ziwei", "areas", "months", "traits", "line", "fate", "plan"]);
     expect([...BOOK_ORDER]).toEqual(order);
     expect(B.slots.some(s => s.path.startsWith("worry"))).toBe(false);
   });
@@ -335,7 +338,7 @@ describe("MAT-3.1 · 7장 나의 한 줄(SELECT-02 §2.2-1)", () => {
     // 다른 해: 유나 2029(편관 · 충 · 절) · 2032(형 · 병) — 가장 센 것.
     for (const y of [2029, 2032]) {
       const FY = computeFortune(fortuneInputOf(YUNA, y)), t = byPts(FY.yearUnit.signals.filter(s => s.rest))[0];
-      const r = buildAnnualBrief({ key: `annual:P1:${y}`, callName: "유나", fortune: FY, situation: { job: "employee", love: "single" }, measure: MEASURE, tarot: TAROT, line: LINE });
+      const r = buildAnnualBrief({ key: `annual:P1:${y}`, callName: "유나", fortune: FY, situation: { job: "employee", love: "single" }, measure: MEASURE, tarot: TAROT, line: LINE, ziwei: ZW(y) });
       expect(slot(r, "glance.comfort").units.map(u => u.why.key)).toEqual([`R1|${t.ref.key}`]);
       expect(briefProblems(r)).toEqual([]);
     }

@@ -21,6 +21,7 @@ import type { AnnualSlots } from "./annualSlots";
 import type { AnnualLine } from "./annualInput";
 import { CRISIS_GUIDE, DECISION_NOTE } from "./lineText";
 import { crisisOf } from "./lineWords";
+import { ziweiViewOf, type AnnualZiwei, type ZiweiView } from "./ziwei";
 import type { Element } from "./tokens";
 
 /** 저장된 세운 책에서 읽는 것만. */
@@ -135,6 +136,8 @@ export type AnnualView = {
   readonly factsProblems: readonly string[];
   /** 7 · 8 · 9장 나의 한 줄(입력이 없으면 null — 그때 7장은 비운다). */
   readonly line: LineView | null;
+  /** 3장 올해 네 별(INT-2): 발행 때 고정한 자미 값(AnnualZiwei)의 화면 값. 출생 시간 없음이면 hasChart false(궁 · 유년 명궁 · 명반 없음). */
+  readonly ziwei: ZiweiView;
 };
 export type LineView = {
   readonly kind: AnnualLine["kind"];
@@ -158,10 +161,16 @@ export const recallQuarterOf = (monthKeys: readonly string[], bestKeys: readonly
   const i = quarterCuts(monthKeys.length).findIndex(([a, b]) => monthKeys.slice(a, b).some(k => bestKeys.includes(k)));
   return i < 0 ? null : i;
 };
+/** 저장된 자미 값이 이 책 것인지(해 · 출생 시간 유무). */
+const ziweiMismatch = (z: AnnualZiwei, year: number, hasHour: boolean): string[] => [
+  ...(z.year !== year ? [`자미 값 해 ${z.year} ≠ 책 해 ${year}`] : []),
+  ...(z.hasChart !== hasHour ? [`자미 값 명반 ${z.hasChart ? "있음" : "없음"} ≠ 책 출생 시간 ${hasHour ? "있음" : "없음"}`] : []),
+];
 const POS_LABEL: Readonly<Record<ChartPosition, string>> = { hour: "시주", day: "일주 · 나", month: "월주", year: "연주" };
 const kstDate = (iso: string) => `${iso.slice(0, 4)}.${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
 
-export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot: TarotDraw, line: AnnualLine | null = null): AnnualView {
+/** ziwei = 발행 때 고정한 자미 값(v2-ziwei-fix — 화면은 다시 계산하지 않는다). 책 해 · 출생 시간 유무와 어긋나면 factsProblems에 남긴다. */
+export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot: TarotDraw, line: AnnualLine | null, ziwei: AnnualZiwei): AnnualView {
   const sheet = book.draft.sheet, natal = natalOf(sheet), spec = book.evidencePacket.fixture?.spec ?? "";
   const year = Number(/:(\d{4})$/.exec(spec)?.[1] ?? /(\d{4})/.exec(book.draft.title)?.[1]);
   const fortune = computeFortune(fortuneInputOf(natal, year)), y = fortune.yearUnit, dm = natal.day.stem;
@@ -214,7 +223,8 @@ export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot:
     traits: traitsOf(rows, y.stemGod, y.branchGod),
     tarot: shownTarot(tarot), quarters, rules: rulesTable(),
     made: { mbti: summaryCell(sheet, "MBTI"), friends: summaryCell(sheet, "남이 본 나"), chartLine: sheet.find(l => l.startsWith("> 계산 기준: "))?.slice(2) ?? null, facets: rows.length },
-    factsProblems: factsCheck(book.draft.facts, fortune),
+    factsProblems: [...factsCheck(book.draft.facts, fortune), ...ziweiMismatch(ziwei, year, !!natal.hour)],
     line: lineView,
+    ziwei: ziweiViewOf(ziwei),
   };
 }

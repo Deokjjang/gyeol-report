@@ -6,24 +6,28 @@
  * 고객의 한 줄은 v.line.text로만 찍는다(React 글자 — HTML로 해석하지 않음, 생성 글에는 넣지 않는다).
  *
  * LAY-1(INTERP-01 판 2.1 §3 · §8 · §13): 카드 상자 → 소제목 + 글, 시각 자료는 목적 있는 자리에만.
- *  - 장 차례 = sections.ts 판 2 표(data-ch = 표의 n · kicker · 목차는 그리는 장만 1부터). 3 · 5 · 7(타로 ① · 자미 · 타로 ②)은 자리만.
+ *  - 장 차례 = sections.ts 판 2.2 표(INT-2 — data-ch = 표의 n · kicker · 목차는 그리는 장만 1부터). 4 · 7(타로 ① · ②)은 자리만, 3장은 자미 「올해 네 별」.
  *  - 칸이 놓이는 장도 그 표(annualChapterOf): 해 볼 것은 마무리(영역 · 큰 흐름 · 성향 → 10장, 달 → 11장 분기 아래), 달은 상반기 6장 · 하반기 8장.
- *  - 장마다 본문 시각 자료 1개까지(표지 · 타로 카드 빼고): 1장 요약 상자 · 2장 원국 × 2027 표 · 4장 영역 요약표 · 6장 달 × 영역 열지도 · 9장 비교표(친구 답 있을 때만) · 10 · 11장 목록.
+ *  - 장마다 본문 시각 자료 1개까지(표지 · 타로 카드 빼고): 1장 요약 상자 · 2장 원국 × 2027 표 · 3장 네 별 표(출생 시간 있을 때만) · 5장 영역 요약표 · 6장 달 × 영역 열지도 · 9장 비교표(친구 답 있을 때만) · 10 · 11장 목록.
  *  - 영역 · 달: 소제목(data-block="sub") + 결론 줄과 해설을 한 문단으로. 칩 · 상자 · 해 볼 것 없음. 근거 보기는 장 끝 하나(이름으로 묶음).
  *  - 굵게: 결론 줄도 보통 굵기. 장마다 처음 나오는 운 이름만 굵게(emphasis.annualBoldPlan — 검사 interpRules와 같은 함수 · 같은 칸 · 같은 차례). 시각 자료 · 소제목 · 표지 · 만든 방법 안은 굵게 자리가 아니다.
  *  - data-block: lead = 한 문장 문단(결론 줄 · 위로 한 줄 — 보통 굵기) · text = 해설 문단 · sub = 소제목 · figure = 그림 · 표 · 요약 상자 · list = 목록 · tip · quote · share.
  *  - 「이 책 읽는 법」은 장이 아니라 1장 위 작은 접기(니다체 — guide.ts).
+ * INT-2(판 2.2 §7): 3장 자미 값은 발행 때 고정한 책 값(v.ziwei — 화면은 다시 계산하지 않는다). 출생 시간이 없으면 표 · 명반 접기 · 궁 낱말 없이 별 넷만.
+ *  1장 운 한 줄은 운마다 한 문단(앞에 운 이름 — 코드 값 · 굵게, 칸 글은 그대로 — emphasis.annualBoldPlan이 붙이고 센다).
  */
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import m from "../../mirror/mirror.module.css";
 import s from "./book.module.css";
+import ys from "./annual.module.css";
 import { Stage } from "./Stage";
 import { FateCard } from "./FateCard";
 import { AcidCardBack, AcidCardFace } from "./AcidCard";
 import { SHARE_SHEET_ID, ShareBackSheet, ShareFateSheet } from "./AnnualShare";
 import { AnnualCover } from "./AnnualCover";
 import { rootStyleOf, ELEMENT_COLOR } from "../../../lib/paid/v2/tokens";
-import { dotsOf, LEVEL_KO, type Level } from "../../../lib/paid/v2/fortune";
+import { AREAS, dotsOf, LEVEL_KO, type Level } from "../../../lib/paid/v2/fortune";
+import { MUTAGEN_NAMES, PALACE_NAMES, STAR_NAMES } from "../../../lib/ziwei/ids";
 import { READING_GUIDE } from "../../../lib/paid/v2/guide";
 import { CRISIS_TEL } from "../../../lib/paid/v2/lineText";
 import type { AnnualView, MonthView } from "../../../lib/paid/v2/annualView";
@@ -57,9 +61,9 @@ const Lead = ({ c }: { c: ReactNode }) => <p className={`${s.para} ${s.rv}`} dat
 const Text = ({ c }: { c: ReactNode }) => <p className={`${s.para} ${s.rv}`} data-block="text">{c}</p>;
 /** 소제목(영역 · 달 · 마무리 칸 이름). meta · flags = 옆 작은 글자, note = 아래 작은 글(입춘 전 안내). 글 비율에서 글이 아니다(int1-ratio 「소제목」). */
 const Sub = ({ title, meta, flags, note }: { title: string; meta?: string; flags?: ReactNode; note?: string | null }) => (
-  <div className={`${s.yrSub} ${s.rv}`} data-block="sub">
-    <h3 className={s.yrSubHead}><span className={s.yrSubTitle}>{title}</span>{meta ? <span className={s.yrSubMeta}>{meta}</span> : null}{flags}</h3>
-    {note ? <p className={s.yrSubNote}>{note}</p> : null}
+  <div className={`${ys.yrSub} ${s.rv}`} data-block="sub">
+    <h3 className={ys.yrSubHead}><span className={ys.yrSubTitle}>{title}</span>{meta ? <span className={ys.yrSubMeta}>{meta}</span> : null}{flags}</h3>
+    {note ? <p className={ys.yrSubNote}>{note}</p> : null}
   </div>
 );
 /** 안내 글 안 전화번호(CRISIS_TEL)만 tel: 연결로 — 글자는 그대로. */
@@ -76,7 +80,7 @@ const Why = ({ groups }: { groups: readonly WhyGroup[] }) => (
     <div className={s.whyBody}>
       {groups.map((g, gi) => (
         <Fragment key={`${g.name}-${gi}`}>
-          {g.name ? <b className={s.yrWhyHead}>{g.name}</b> : null}
+          {g.name ? <b className={ys.yrWhyHead}>{g.name}</b> : null}
           {g.lines.map((l, i) => <WhyLine key={i} t={l} />)}
           {(g.extra ?? []).map((e, i) => <p key={`e${i}`}>{e}</p>)}
         </Fragment>
@@ -98,7 +102,7 @@ function Chapter({ n, q, titleSub, pre, children }: { n: number; q?: string; tit
       {pre}
       <header className={`${s.chHead} ${s.rv}`}>
         <span className={s.kicker}>{String(visibleNo(n) ?? n).padStart(2, "0")}</span>
-        <h2 className={s.chTitle}>{row.name}{titleSub ? <span className={s.yrTitleSub}>{titleSub}</span> : null}</h2>
+        <h2 className={s.chTitle}>{row.name}{titleSub ? <span className={ys.yrTitleSub}>{titleSub}</span> : null}</h2>
         <p className={s.chLead}>{q ?? row.q}</p>
       </header>
       <div className={s.stack}>{children}</div>
@@ -109,9 +113,9 @@ function Chapter({ n, q, titleSub, pre, children }: { n: number; q?: string; tit
 /** 달 하나: 소제목(달 · 절기부터 · 간지 + 가장 좋은 달 · 쉬어 갈 달 작은 글자 · 입춘 전 안내) + 한 줄과 해설을 한 문단으로. */
 function MonthItem({ v, mo, B }: { v: AnnualView; mo: MonthView; B: (path: string, text: string) => ReactNode }) {
   const t = v.slots.months.cards[mo.key], p = `months.cards.${mo.key}`;
-  const flags = <>{mo.isBest ? <span className={s.yrFlag}>가장 좋은 달</span> : null}{mo.isRest ? <span className={s.yrFlag} data-k="rest">쉬어 갈 달</span> : null}</>;
+  const flags = <>{mo.isBest ? <span className={ys.yrFlag}>가장 좋은 달</span> : null}{mo.isRest ? <span className={ys.yrFlag} data-k="rest">쉬어 갈 달</span> : null}</>;
   return (
-    <div className={s.yrItem} data-month={mo.key}>
+    <div className={ys.yrItem} data-month={mo.key}>
       <Sub title={mo.label} meta={`${mo.termLine} · ${mo.ganjiLine}`} flags={flags} note={mo.before} />
       {t ? <Text c={<>{B(`${p}.line`, t.line)} {B(`${p}.body`, t.body)}</>} /> : null}
     </div>
@@ -145,6 +149,9 @@ export function AnnualV2({ v }: { v: AnnualView }) {
     return out;
   };
   const lucks1 = v.top3.filter(l => S.glance.lucks[l.id]);
+  /** 3장(자미): 책 값 · 칸(칸 파일에 없으면 글 없이 표만 — 검사 checkAnnualLengths가 빈칸 오류로 잡는다). */
+  const Z = v.ziwei, ZS = S.ziwei as AnnualView["slots"]["ziwei"] | undefined, dec = Z.chart?.decadal ?? null;
+  const areaName = (id: string | null) => AREAS.find(a => a.id === id)?.name ?? null;
   const hasFriend = v.traits.some(t => t.friend !== null);
   const fate = (
     <section className={`${s.fate} ${s.rv}`}>
@@ -202,7 +209,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
 
         {/* 1 한눈에 — 위에 「이 책 읽는 법」 작은 접기(니다체). 요약 상자 하나(TOP 3 · 그 밖 운 · 좋은 달 · 쉬어 갈 달 · 점 범례), 운 설명은 상자 밖 한 문단. */}
         <Chapter n={1} pre={
-          <details className={`${s.more} ${s.yrGuide}`} data-guide="">
+          <details className={`${s.more} ${ys.yrGuide}`} data-guide="">
             <summary><span>{READING_GUIDE.summary}</span><b>펼치기</b></summary>
             <div className={s.moreBody}>{READING_GUIDE.lines.map(l => <p key={l.key}>{l.text}</p>)}</div>
           </details>
@@ -218,15 +225,15 @@ export function AnnualV2({ v }: { v: AnnualView }) {
             </div>
             {v.otherLucks.length ? <p className={s.foot}>그 밖에 들어오는 운 · {v.otherLucks.map(l => `${l.name} ${dotsOf(l.level)}`).join(" · ")}</p> : null}
             {v.best.length || v.rest.length ? (
-              <p className={s.yrMonths} data-best-rest="">
-                {v.best.length ? <span><b className={s.yrKey}>가장 좋은 달</b> {v.best.map(m => `${m.label}(${m.term}부터)`).join(" · ")}</span> : null}
-                {v.rest.length ? <span><b className={s.yrKey} data-k="rest">쉬어 갈 달</b> {v.rest.map(m => `${m.label}(${m.term}부터)`).join(" · ")}</span> : null}
+              <p className={ys.yrMonths} data-best-rest="">
+                {v.best.length ? <span><b className={ys.yrKey}>가장 좋은 달</b> {v.best.map(m => `${m.label}(${m.term}부터)`).join(" · ")}</span> : null}
+                {v.rest.length ? <span><b className={ys.yrKey} data-k="rest">쉬어 갈 달</b> {v.rest.map(m => `${m.label}(${m.term}부터)`).join(" · ")}</span> : null}
               </p>
             ) : null}
             {v.best.length > 1 || v.rest.length > 1 ? <p className={s.foot}>{CODE_LINES.tied}</p> : null}
             <p className={s.foot} data-legend="">{dotLegend("운의 세기", [1, 2, 3])}</p>
           </section>
-          {lucks1.length ? <Text c={lucks1.map((l, i) => <Fragment key={l.id}>{i ? " " : null}{B(`glance.lucks.${l.id}.text`, S.glance.lucks[l.id]!.text)}</Fragment>)} /> : null}
+          {lucks1.map(l => <Lead key={l.id} c={B(`glance.lucks.${l.id}.text`, S.glance.lucks[l.id]!.text)} />)}
           <Lead c={B("glance.comfort.text", S.glance.comfort.text)} />
           <Text c={B("glance.monthBody.text", S.glance.monthBody.text)} />
           <Draft sources={[...lucks1.map(l => S.glance.lucks[l.id]!.source), S.glance.comfort.source, S.glance.monthBody.source]} />
@@ -263,16 +270,72 @@ export function AnnualV2({ v }: { v: AnnualView }) {
           <Draft sources={[S.flow.lead.source, ...S.flow.paras.map(p => p.source), S.flow.lead2.source, ...S.flow.paras2.map(p => p.source)]} />
         </Chapter>
 
-        {/* 4 영역별 운 — 장 머리 영역 요약표 하나(영역 · 세기 점 · 좋은 달), 영역마다 소제목 + 한 문단. */}
-        <Chapter n={4}>
+        {/* 3 올해 네 별(INT-2 · 판 2.2 §7) — 시간 있음: 네 별 표 하나(사화 · 별 · 떨어진 궁 · 쉬운 뜻) + 유년 명궁 · 대한 줄 → 머리 글 → 별마다 소제목 + 결론 줄 + 해설 → 장 끝 명반 전체 접기.
+            시간 없음: 시각 자료 없음 · 「올해 네 별이 하는 일」 소제목 → 머리 글 → 별마다 소제목 + 결론 줄 + 해설 → 명반 접기 자리에 안내 한 줄(궁 · 명반 낱말 없음). 굵게 = 장마다 처음 나오는 사화 이름. */}
+        <Chapter n={3}>
+          {Z.hasChart ? (
+            <section className={`${s.panel} ${s.rv}`} data-block="figure" data-ziwei-table="">
+              <div className={ys.zwTable} role="table" aria-label="올해 네 별 — 사화 · 별 · 떨어진 궁 · 쉬운 뜻">
+                {LABELS.zwTable.map(h => <b key={h} className={ys.yrTableHead}>{h}</b>)}
+                {Z.rows.map(r => (
+                  <Fragment key={r.mutagen}>
+                    <b className={ys.zwTableName}>{r.mutagenKo}</b><span>{r.starKo}</span><span>{r.palaceKo}</span><span className={ys.yrTableNote}>{r.mutagenEasy} · {r.palaceEasy}</span>
+                  </Fragment>
+                ))}
+              </div>
+              <p className={ys.zwLines}>
+                {Z.life ? <span data-ziwei-life=""><b className={ys.zwKey}>{LABELS.zwLife}</b> {Z.life.ko}({Z.life.easy}) · {Z.life.branch}</span> : null}
+                {dec ? <span data-ziwei-decadal=""><b className={ys.zwKey}>{LABELS.zwDecadal}</b> {PALACE_NAMES[dec.palace].ko}({PALACE_NAMES[dec.palace].easy}) · {dec.startYear} ~ {dec.endYear}</span> : null}
+              </p>
+            </section>
+          ) : <Sub title={LABELS.zwNoTime} />}
+          {ZS ? <Text c={B("ziwei.lead.text", ZS.lead.text)} /> : null}
+          {Z.rows.map(r => {
+            const t = ZS?.stars[r.mutagen], p = `ziwei.stars.${r.mutagen}`;
+            return (
+              <div key={r.mutagen} className={ys.yrItem} data-ziwei-star={r.mutagen}>
+                <Sub title={`${r.mutagenKo} · ${r.starKo}`} meta={Z.hasChart ? `${r.palaceKo} · ${areaName(r.area) ?? r.palaceEasy}` : `${r.mutagenEasy} · ${STAR_NAMES[r.star].easy}`} />
+                {t ? <><Lead c={B(`${p}.lead`, t.lead)} /><Text c={B(`${p}.body`, t.body)} /></> : null}
+              </div>
+            );
+          })}
+          {Z.chart ? (
+            <details className={s.more} data-ziwei-chart="">
+              <summary><span>{LABELS.zwChart}</span><b>펼치기</b></summary>
+              <div className={s.moreBody}>
+                <div className={ys.zwChart}>
+                  {Z.chart.palaces.map(pl => {
+                    const here = Z.rows.filter(r => r.palace === pl.id), life = Z.chart!.lifePalace === pl.id, dc = dec?.palace === pl.id;
+                    return (
+                      <div key={pl.id} className={ys.zwCell} data-palace={pl.id} data-life={life ? "" : undefined} data-decadal={dc ? "" : undefined}>
+                        <span className={ys.zwCellHead}><span>{PALACE_NAMES[pl.id].ko}</span><span>{pl.branch}</span></span>
+                        <span className={ys.zwCellMajor}>{pl.majors.length ? pl.majors.map(x => STAR_NAMES[x].ko).join(" · ") : LABELS.zwNoMajor}</span>
+                        {pl.birthMutagens.map(b => <span key={`${b.mutagen}${b.star}`}>{STAR_NAMES[b.star].ko} {MUTAGEN_NAMES[b.mutagen].ko}</span>)}
+                        {here.map(r => <span key={r.mutagen} className={ys.zwCellYear}>{v.year} {r.starKo} {r.mutagenKo}</span>)}
+                        {pl.isBody ? <span className={ys.zwCellMark}>{LABELS.zwBody}</span> : null}
+                        {life ? <span className={ys.zwCellMark}>{LABELS.zwLife}</span> : null}
+                        {dc && dec ? <span className={ys.zwCellMark}>{LABELS.zwDecadal} {dec.startYear} ~ {dec.endYear}</span> : null}
+                      </div>
+                    );
+                  })}
+                </div>
+                <p>{LABELS.zwChartLegend}</p>
+              </div>
+            </details>
+          ) : <p className={s.foot} data-notime="">{NOTICE_LINES.noTime}</p>}
+          {ZS ? <Draft sources={[ZS.lead.source, ...Z.rows.map(r => ZS.stars[r.mutagen].source)]} /> : null}
+        </Chapter>
+
+        {/* 5 영역별 운 — 장 머리 영역 요약표 하나(영역 · 세기 점 · 좋은 달), 영역마다 소제목 + 한 문단. */}
+        <Chapter n={5}>
           <section className={`${s.panel} ${s.rv}`} data-block="figure" data-area-table="">
-            <div className={s.yrTable} role="table" aria-label="영역별 세기와 좋은 달">
-              {LABELS.areaTable.map(h => <b key={h} className={s.yrTableHead}>{h}</b>)}
+            <div className={ys.yrTable} role="table" aria-label="영역별 세기와 좋은 달">
+              {LABELS.areaTable.map(h => <b key={h} className={ys.yrTableHead}>{h}</b>)}
               {v.areas.map(a => (
                 <Fragment key={a.id}>
-                  <b className={s.yrTableName}>{a.name}</b>
+                  <b className={ys.yrTableName}>{a.name}</b>
                   <span><Dots l={a.level} /><span className={s.lvl}>{LEVEL_KO[a.level]}</span></span>
-                  <span>{a.bests.length ? <>{a.bestLabel !== "좋은 달" ? <small className={s.yrTableNote}>{a.bestLabel} · </small> : null}{a.bests.map(b => `${b.month.label}${b.month.isRest ? "(쉬어 갈 달과 같음)" : ""}`).join(" · ")}</> : "—"}</span>
+                  <span>{a.bests.length ? <>{a.bestLabel !== "좋은 달" ? <small className={ys.yrTableNote}>{a.bestLabel} · </small> : null}{a.bests.map(b => `${b.month.label}${b.month.isRest ? "(쉬어 갈 달과 같음)" : ""}`).join(" · ")}</> : "—"}</span>
                 </Fragment>
               ))}
             </div>
@@ -281,7 +344,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
           {v.areas.map(a => {
             const t = S.areas[a.id];
             return t ? (
-              <div key={a.id} className={s.yrItem} data-area={a.id}>
+              <div key={a.id} className={ys.yrItem} data-area={a.id}>
                 <Sub title={a.name} />
                 <Text c={<>{B(`areas.${a.id}.lead`, t.lead)} {B(`areas.${a.id}.body`, t.body)}</>} />
               </div>
@@ -304,7 +367,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
                 </Fragment>
               ))}
             </div>
-            <p className={s.yrLegend} data-legend=""><span className={s.swatches} aria-hidden="true">{([0, 1, 2, 3] as const).map(l => <i key={l} className={s.heatCell} data-l={l} />)}</span><span>{([0, 1, 2, 3] as const).map(l => LEVEL_KO[l]).join(" · ")} — 영역마다 견준 세기 · 빈 칸은 조용</span></p>
+            <p className={ys.yrLegend} data-legend=""><span className={s.swatches} aria-hidden="true">{([0, 1, 2, 3] as const).map(l => <i key={l} className={s.heatCell} data-l={l} />)}</span><span>{([0, 1, 2, 3] as const).map(l => LEVEL_KO[l]).join(" · ")} — 영역마다 견준 세기 · 빈 칸은 조용</span></p>
           </section>
           <Lead c={B("months.lead.text", S.months.lead.text)} />
           <Text c={B("months.body.text", S.months.body.text)} />
@@ -324,11 +387,11 @@ export function AnnualV2({ v }: { v: AnnualView }) {
         <Chapter n={9}>
           {hasFriend ? (
             <section className={`${s.panel} ${s.rv}`} data-block="figure" data-trait-table="">
-              <div className={s.yrTable} role="table" aria-label="성향 · 나 · 친구들">
-                {LABELS.traitTable.map(h => <b key={h} className={s.yrTableHead}>{h}</b>)}
+              <div className={ys.yrTable} role="table" aria-label="성향 · 나 · 친구들">
+                {LABELS.traitTable.map(h => <b key={h} className={ys.yrTableHead}>{h}</b>)}
                 {v.traits.map(t => (
                   <Fragment key={t.facet}>
-                    <span><b className={s.yrTableName}>{t.name}</b> <small className={s.yrTableNote}>{t.desc}</small></span>
+                    <span><b className={ys.yrTableName}>{t.name}</b> <small className={ys.yrTableNote}>{t.desc}</small></span>
                     <span>{t.me}%</span>
                     <span>{t.friend !== null ? `${t.friend}%` : "—"}</span>
                   </Fragment>
@@ -339,7 +402,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
           {v.traits.map(t => {
             const x = S.traits.items[t.facet];
             return x ? (
-              <div key={t.facet} className={s.yrItem} data-trait={t.facet}>
+              <div key={t.facet} className={ys.yrItem} data-trait={t.facet}>
                 <Lead c={B(`traits.items.${t.facet}.lead`, x.lead)} />
                 <Text c={B(`traits.items.${t.facet}.body`, x.body)} />
               </div>
@@ -353,7 +416,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
           <Lead c={USE_LINES.head} />
           <section className={`${s.panel} ${s.rv}`} data-block="list" data-use="">
             <h3 className={s.panelTitle}>{LABELS.useList}</h3>
-            <ul className={s.yrUse}>{useAreas.map(a => <li key={a.id} className={s.yrUseItem}><b className={s.yrUseName}>{a.name}</b><span>{rich(S.areas[a.id].tip)}</span></li>)}</ul>
+            <ul className={ys.yrUse}>{useAreas.map(a => <li key={a.id} className={ys.yrUseItem}><b className={ys.yrUseName}>{a.name}</b><span>{rich(S.areas[a.id].tip)}</span></li>)}</ul>
           </section>
           {annualChapterOf("flow.tip.text")?.n === 10 ? <><Sub title={LABELS.flowTip} /><Text c={B("flow.tip.text", S.flow.tip.text)} /></> : null}
           {annualChapterOf("traits.tip.text")?.n === 10 ? <><Sub title={LABELS.traitsTip} /><Text c={B("traits.tip.text", S.traits.tip.text)} /></> : null}
@@ -367,11 +430,11 @@ export function AnnualV2({ v }: { v: AnnualView }) {
             {v.quarters.map((q, i) => {
               const recall = L && linked && L.recall === i, tips = tipsOf(q.keys);
               return (
-                <div key={q.label} className={s.yrPlanRow}>
+                <div key={q.label} className={ys.yrPlanRow}>
                   <label className={s.planItem} data-recall={recall ? "" : undefined}><input type="checkbox" className={s.planCheck} />
                     <span><b className={s.planLabel}>{q.label}</b> · {S.plan.quarters[i]?.text}{recall ? <span className={s.planRecall}><b>나의 한 줄</b><q>{L.text}</q></span> : null}</span>
                   </label>
-                  {tips.length ? <ul className={s.yrTips}>{tips.map(x => <li key={x.tip}><b className={s.yrTipsKey}>{x.labels.join(" · ")}</b> · {rich(x.tip)}</li>)}</ul> : null}
+                  {tips.length ? <ul className={ys.yrTips}>{tips.map(x => <li key={x.tip}><b className={ys.yrTipsKey}>{x.labels.join(" · ")}</b> · {rich(x.tip)}</li>)}</ul> : null}
                 </div>
               );
             })}
@@ -394,7 +457,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
           <ShareBackSheet v={v} line={rich(S.cover.line)} />
           {!L ? <p className={s.para} data-block="text">{NOTICE_LINES.noLine}</p> : null}
           {L && linked ? (
-            <div className={s.yrItem} data-line-area={L.area.id}>
+            <div className={ys.yrItem} data-line-area={L.area.id}>
               {quote}
               {S.line ? <><Lead c={B("line.lead", S.line.lead)} /><Text c={B("line.body", S.line.body)} /><Tip c={B("line.tip", S.line.tip)} /></> : null}
             </div>
