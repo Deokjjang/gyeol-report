@@ -1,0 +1,4270 @@
+{
+ "version": "how-tags-1",
+ "note": "INT-5.2 성격 꼬리표 보충(INTERP-01 §28 · tools/paid/how-tags.ts). 꼬리표 없는 「어떻게」 재료 네 묶음(mbti-strength · mbti-annual · star-strength · star-overuse)에 정답지 20차원 꼬리표만 더한다 — 재료 글 · knowledge-v5는 그대로. 열쇠 = 재료 원문 sha1 앞 12자(persona-tags와 같음 — how.ts는 persona-tags에 없는 열쇠만 더한다). d = [차원, 쪽, 무게] — 주 꼬리표 무게 3 하나 · 곁 꼬리표 무게 1(규칙 4는 주 꼬리표만). d가 비면 없음(why = 까닭). 꼬리표는 그 줄이 그리는 행동에서만 정했다(유형 · 별의 일반 성격으로 정하지 않음). annual-mbti 둘째 줄은 함정 쪽(조심 재료)에 단다(쓰는 법 쪽은 조언 — 달지 않음). check = 유형 · 별의 알려진 성향과 쪽이 반대(자동으로 빼지 않음 — 확인 필요). head = 원문 줄 앞 40자.",
+ "items": {
+  "521c7ed81175": {
+   "id": "mb.INTJ.strength.0",
+   "k": "trait",
+   "head": "일이 막 시작되는 날에도 끝난 모습이 먼저 그려집니다. 그래서 다들 눈앞",
+   "d": [
+    [
+     "planning",
+     1,
+     3
+    ],
+    [
+     "detailFocus",
+     -1,
+     1
+    ]
+   ],
+   "why": "끝난 모습을 먼저 그리고 돌아가는 길을 미리 줄여 둠"
+  },
+  "a0f0de6cdd03": {
+   "id": "mb.INTJ.strength.1",
+   "k": "trait",
+   "head": "생각을 계획표로 옮기는 힘이 있습니다. 해야 할 일의 순서와 기한, 드는",
+   "d": [
+    [
+     "planning",
+     1,
+     3
+    ],
+    [
+     "detailFocus",
+     1,
+     1
+    ]
+   ],
+   "why": "생각을 계획표로 옮겨 순서 · 기한 · 품을 따져 둠"
+  },
+  "ec2c9a5b8ce6": {
+   "id": "mb.INTJ.strength.2",
+   "k": "trait",
+   "head": "혼자 오래 파고드는 시간을 힘으로 바꿉니다. 한 분야를 깊게 공부하고 나",
+   "d": [
+    [
+     "socialEnergy",
+     -1,
+     3
+    ],
+    [
+     "independence",
+     1,
+     1
+    ]
+   ],
+   "why": "혼자 파고드는 시간을 힘으로 바꿈"
+  },
+  "b5c190859d8a": {
+   "id": "mb.INTJ.strength.3",
+   "k": "trait",
+   "head": "말수는 적어도 약속한 선은 지킵니다. 사람들이 '저 사람은 한 말을 뒤집",
+   "d": [
+    [
+     "persistence",
+     1,
+     3
+    ],
+    [
+     "verbalOutput",
+     -1,
+     1
+    ]
+   ],
+   "why": "약속한 선을 지키고 한 말을 뒤집지 않음"
+  },
+  "a6cbf61a9aa5": {
+   "id": "mb.INTP.strength.0",
+   "k": "trait",
+   "head": "멀쩡히 돌아가는 것도 '왜 이렇게 되지?' 하고 뜯어봅니다. 그래서 남들",
+   "d": [
+    [
+     "detailFocus",
+     1,
+     3
+    ],
+    [
+     "ruleAdherence",
+     -1,
+     1
+    ]
+   ],
+   "why": "당연한 것도 뜯어봐 허점을 찾아냄"
+  },
+  "fb5caf94c894": {
+   "id": "mb.INTP.strength.1",
+   "k": "trait",
+   "head": "누가 말했는지에 흔들리지 않고 내용이 맞는지만 봅니다. 윗사람 말이든 유",
+   "d": [
+    [
+     "directness",
+     1,
+     3
+    ],
+    [
+     "ruleAdherence",
+     -1,
+     1
+    ]
+   ],
+   "why": "누가 말했든 앞뒤가 안 맞으면 짚어 냄"
+  },
+  "33597181dc51": {
+   "id": "mb.INTP.strength.2",
+   "k": "trait",
+   "head": "혼자 파고드는 시간이 길수록 깊어집니다. 한 주제에 빠지면 어려운 설명서",
+   "d": [
+    [
+     "independence",
+     1,
+     3
+    ]
+   ],
+   "why": "어려운 설명서 · 도구도 스스로 원리를 잡아 익힘"
+  },
+  "39347a5c5991": {
+   "id": "mb.INTP.strength.3",
+   "k": "trait",
+   "head": "어려운 문제를 쉬운 말로 풀어 줄 줄 압니다. 대화가 막혔을 때 '이렇게",
+   "d": [
+    [
+     "verbalOutput",
+     1,
+     3
+    ]
+   ],
+   "why": "막힌 대화에서 쉬운 말로 풀고 다른 방향을 말로 꺼냄",
+   "check": "확인 필요 — INTP 정답지 값: 말로 풀기(말이 적고 속으로 생각을 정리한다) 쪽(−0.3) · 이 줄은 반대 쪽"
+  },
+  "1b140473a533": {
+   "id": "mb.ENTJ.strength.0",
+   "k": "trait",
+   "head": "흐지부지되던 모임이나 일도 당신이 잡으면 목표와 순서가 생깁니다. 누가 ",
+   "d": [
+    [
+     "attentionSeeking",
+     1,
+     3
+    ],
+    [
+     "planning",
+     1,
+     1
+    ]
+   ],
+   "why": "흐지부지된 판을 잡아 목표 · 순서 · 역할을 정함"
+  },
+  "115a45c91f3e": {
+   "id": "mb.ENTJ.strength.1",
+   "k": "trait",
+   "head": "결정을 미루지 않습니다. 정보가 완벽하지 않아도 지금 고를 수 있는 가장",
+   "d": [
+    [
+     "decisionSpeed",
+     1,
+     3
+    ]
+   ],
+   "why": "정보가 덜 차도 미루지 않고 바로 고름"
+  },
+  "b2b0a8bd7235": {
+   "id": "mb.ENTJ.strength.2",
+   "k": "trait",
+   "head": "멀리 보는 눈과 오늘의 숫자를 함께 봅니다. 큰 계획을 세워도 돈과 시간",
+   "d": [
+    [
+     "planning",
+     1,
+     3
+    ],
+    [
+     "detailFocus",
+     1,
+     1
+    ]
+   ],
+   "why": "큰 계획에 돈 · 시간이 얼마 드는지 따져 붙임"
+  },
+  "a1e66bb75c38": {
+   "id": "mb.ENTJ.strength.3",
+   "k": "trait",
+   "head": "안 된다는 말이 나올 때 '그럼 어떻게 하면 되지'로 바꿔 묻습니다. 그",
+   "d": [],
+   "why": "「그럼 어떻게 하면」으로 바꿔 묻는 말버릇 — 맞는 행동 차원 없음"
+  },
+  "8e0540c0df6c": {
+   "id": "mb.ENTP.strength.0",
+   "k": "trait",
+   "head": "대화 속에서 아이디어가 쉴 새 없이 나옵니다. 막힌 자리에서 '이렇게 뒤",
+   "d": [
+    [
+     "verbalOutput",
+     1,
+     3
+    ],
+    [
+     "noveltySeeking",
+     1,
+     1
+    ]
+   ],
+   "why": "대화 속에서 아이디어가 쏟아짐 — 말하며 생각함"
+  },
+  "f6cacf0fca42": {
+   "id": "mb.ENTP.strength.1",
+   "k": "trait",
+   "head": "어떤 얘기든 반대쪽에서 한 번 더 따져 봅니다. 그 덕에 다들 맞다고 믿",
+   "d": [
+    [
+     "detailFocus",
+     1,
+     3
+    ]
+   ],
+   "why": "반대쪽에서 따져 계획의 약한 고리를 찾아냄",
+   "check": "확인 필요 — ENTP 정답지 값: 세부(세부보다 큰 방향을 먼저 잡는다) 쪽(−0.6) · 이 줄은 반대 쪽"
+  },
+  "97218ce0b7f1": {
+   "id": "mb.ENTP.strength.2",
+   "k": "trait",
+   "head": "낯선 사람과도 금방 이야기를 텁니다. 분위기를 풀어 주는 농담과 타이밍이",
+   "d": [
+    [
+     "intimacyPace",
+     1,
+     3
+    ]
+   ],
+   "why": "낯선 사람과도 금방 이야기를 틈"
+  },
+  "a91f509f1b23": {
+   "id": "mb.ENTP.strength.3",
+   "k": "trait",
+   "head": "새로운 걸 배울 때 속도가 빠릅니다. 처음 보는 분야도 핵심 구조부터 잡",
+   "d": [
+    [
+     "detailFocus",
+     -1,
+     3
+    ]
+   ],
+   "why": "처음 보는 분야도 핵심 구조부터 잡음"
+  },
+  "6f3284775691": {
+   "id": "mb.INFJ.strength.0",
+   "k": "trait",
+   "head": "상대가 말하지 않은 마음을 먼저 알아챕니다. 괜찮다고 하는 사람의 표정에",
+   "d": [
+    [
+     "cueReading",
+     1,
+     3
+    ]
+   ],
+   "why": "괜찮다는 말보다 표정에서 마음을 먼저 읽음"
+  },
+  "4db60d2248fa": {
+   "id": "mb.INFJ.strength.1",
+   "k": "trait",
+   "head": "사람과 일이 어디로 흘러갈지 미리 느낍니다. 그래서 갈등이 커지기 전에 ",
+   "d": [
+    [
+     "cueReading",
+     1,
+     3
+    ],
+    [
+     "conflictApproach",
+     -1,
+     1
+    ]
+   ],
+   "why": "흐름을 미리 느끼고 갈등 전에 슬쩍 방향을 돌림"
+  },
+  "256100491687": {
+   "id": "mb.INFJ.strength.2",
+   "k": "trait",
+   "head": "혼자 있는 시간에 생각을 깊이 정리합니다. 감정으로만 움직이는 듯해도 속",
+   "d": [
+    [
+     "verbalOutput",
+     -1,
+     3
+    ],
+    [
+     "socialEnergy",
+     -1,
+     1
+    ]
+   ],
+   "why": "혼자 있는 시간에 속으로 생각을 정리함"
+  },
+  "159848199ba9": {
+   "id": "mb.INFJ.strength.3",
+   "k": "trait",
+   "head": "한 번 맺은 관계를 오래 소중히 가꿉니다. 사람들이 힘든 날 제일 먼저 ",
+   "d": [],
+   "why": "관계를 오래 가꾸는 의리 — 끝맺음(맡은 일) · 다가가는 속도(여는 속도)와 다름"
+  },
+  "10938810bb51": {
+   "id": "mb.INFP.strength.0",
+   "k": "trait",
+   "head": "돈이 되든 안 되든 '이건 나답다'는 선이 분명합니다. 그 선 덕분에 유",
+   "d": [],
+   "why": "「나다움」의 선(가치) — 틀 선호(절차) · 새것 · 바꿈과 다름"
+  },
+  "b7d4e6e7b0ca": {
+   "id": "mb.INFP.strength.1",
+   "k": "trait",
+   "head": "한 가지 이야기에서 여러 갈래의 의미를 길어 냅니다. 글이든 그림이든 대",
+   "d": [],
+   "why": "이야기에서 의미를 길어 냄(상상) — 정답지에 상상 차원 없음"
+  },
+  "5e50c3cf4809": {
+   "id": "mb.INFP.strength.2",
+   "k": "trait",
+   "head": "말하지 못하고 삼키는 사람의 마음을 알아봅니다. 판단하지 않고 들어 주니",
+   "d": [
+    [
+     "cueReading",
+     1,
+     3
+    ]
+   ],
+   "why": "말하지 못하고 삼키는 마음을 알아봄"
+  },
+  "417271342842": {
+   "id": "mb.INFP.strength.3",
+   "k": "trait",
+   "head": "좋아하는 것에는 끝까지 깊이 들어갑니다. 한 번 마음이 가면 몇 달이고 ",
+   "d": [
+    [
+     "persistence",
+     1,
+     3
+    ]
+   ],
+   "why": "좋아하는 것은 몇 달이고 끝까지 팜"
+  },
+  "dee38738400b": {
+   "id": "mb.ENFJ.strength.0",
+   "k": "trait",
+   "head": "모임에서 말을 못 꺼내는 사람을 먼저 알아봅니다. '너는 어떻게 생각해?",
+   "d": [
+    [
+     "cueReading",
+     1,
+     3
+    ]
+   ],
+   "why": "말을 못 꺼내는 사람을 먼저 알아봄"
+  },
+  "8d4a440efc2f": {
+   "id": "mb.ENFJ.strength.1",
+   "k": "trait",
+   "head": "옆 사람이 본인보다 더 큰 가능성을 가졌다고 믿어 줍니다. 그 믿음을 말",
+   "d": [],
+   "why": "남의 가능성을 믿어 주는 말 — 맞는 행동 차원 없음"
+  },
+  "4f6f41637a41": {
+   "id": "mb.ENFJ.strength.2",
+   "k": "trait",
+   "head": "흩어진 사람들을 한 방향으로 모읍니다. 행사나 모임을 맡으면 누가 무엇을",
+   "d": [
+    [
+     "attentionSeeking",
+     1,
+     3
+    ]
+   ],
+   "why": "모임을 맡아 사람들을 한 방향으로 모음"
+  },
+  "01cd560e197d": {
+   "id": "mb.ENFJ.strength.3",
+   "k": "trait",
+   "head": "불편한 얘기도 상대가 받아들일 말투로 꺼냅니다. 그래서 따끔한 조언을 해",
+   "d": [
+    [
+     "directness",
+     -1,
+     3
+    ],
+    [
+     "conflictApproach",
+     1,
+     1
+    ]
+   ],
+   "why": "불편한 얘기도 받아들일 말투로 골라 꺼냄"
+  },
+  "91b9694505d2": {
+   "id": "mb.ENFP.strength.0",
+   "k": "trait",
+   "head": "처음 보는 사람과도 금세 공통점을 찾아 이야기가 번집니다. 낯선 자리에서",
+   "d": [
+    [
+     "intimacyPace",
+     1,
+     3
+    ]
+   ],
+   "why": "처음 보는 사람과도 금세 이야기가 번짐"
+  },
+  "4f9e9420f0f9": {
+   "id": "mb.ENFP.strength.1",
+   "k": "trait",
+   "head": "하나를 보면 여러 가지가 이어져 떠오릅니다. 막막한 기획이나 선물 고민도",
+   "d": [],
+   "why": "생각이 여러 갈래로 이어짐(상상) — 정답지에 상상 차원 없음"
+  },
+  "8e9f2e2635d2": {
+   "id": "mb.ENFP.strength.2",
+   "k": "trait",
+   "head": "진심이 닿는 일에는 놀라운 추진력이 나옵니다. 마음에 불이 붙으면 계획을",
+   "d": [
+    [
+     "attentionSeeking",
+     1,
+     3
+    ]
+   ],
+   "why": "마음이 붙으면 사람을 모아 판을 직접 만듦"
+  },
+  "917676e955da": {
+   "id": "mb.ENFP.strength.3",
+   "k": "trait",
+   "head": "남의 가능성을 크게 봐 줍니다. 자신 없어 하던 친구가 당신의 '너 그거",
+   "d": [],
+   "why": "남의 가능성을 북돋는 말 — 맞는 행동 차원 없음"
+  },
+  "898b0426ac83": {
+   "id": "mb.ISTJ.strength.0",
+   "k": "trait",
+   "head": "맡은 일을 말없이 기한 안에 닫아 둡니다. 단톡방에서 모두 '누가 하지?",
+   "d": [
+    [
+     "persistence",
+     1,
+     3
+    ],
+    [
+     "attentionSeeking",
+     -1,
+     1
+    ]
+   ],
+   "why": "맡은 일을 말없이 기한 안에 닫아 둠"
+  },
+  "072f10d295fc": {
+   "id": "mb.ISTJ.strength.1",
+   "k": "trait",
+   "head": "기록이 습관이라 흩어진 정보를 순서대로 맞춥니다. 지난번에 뭘 썼는지, ",
+   "d": [
+    [
+     "detailFocus",
+     1,
+     3
+    ]
+   ],
+   "why": "기록으로 흩어진 정보를 순서대로 맞춤"
+  },
+  "1ca24e3b4585": {
+   "id": "mb.ISTJ.strength.2",
+   "k": "trait",
+   "head": "한 번 한 약속은 상황이 불편해져도 지킵니다. 말보다 행동이 일치해서, ",
+   "d": [
+    [
+     "persistence",
+     1,
+     3
+    ]
+   ],
+   "why": "불편해져도 한 약속을 지킴"
+  },
+  "56539703a852": {
+   "id": "mb.ISTJ.strength.3",
+   "k": "trait",
+   "head": "검증된 방법 중에서 쓸 만한 것을 골라내는 눈이 있습니다. 새로운 걸 마",
+   "d": [
+    [
+     "riskTaking",
+     -1,
+     3
+    ],
+    [
+     "noveltySeeking",
+     -1,
+     1
+    ]
+   ],
+   "why": "새로 벌이기보다 검증된 길을 골라 줌"
+  },
+  "c99fa79ee7fd": {
+   "id": "mb.ISFJ.strength.0",
+   "k": "trait",
+   "head": "말하기 전에 필요한 것을 먼저 건넵니다. 약속 자리에서 누가 추워 보이면",
+   "d": [
+    [
+     "cueReading",
+     1,
+     3
+    ]
+   ],
+   "why": "말하기 전에 추워 보임 · 말이 준 것을 알아챔"
+  },
+  "a3525020b690": {
+   "id": "mb.ISFJ.strength.1",
+   "k": "trait",
+   "head": "사람에 관한 기억이 오래갑니다. 지난번에 힘들다고 했던 일을 기억해 두었",
+   "d": [],
+   "why": "사람 일을 기억해 다시 묻는 배려 — 맞는 행동 차원 없음"
+  },
+  "6a061cb098a0": {
+   "id": "mb.ISFJ.strength.2",
+   "k": "trait",
+   "head": "혼자 있는 시간에 차분히 정리하고 돌보는 일을 잘합니다. 집 안 서랍 정",
+   "d": [
+    [
+     "attentionSeeking",
+     -1,
+     3
+    ]
+   ],
+   "why": "눈에 띄지 않게 정리 · 돌봄을 해 둠"
+  },
+  "e3d6aa00f736": {
+   "id": "mb.ISFJ.strength.3",
+   "k": "trait",
+   "head": "한 번 맺은 인연을 쉽게 놓지 않습니다. 오래 알고 지낸 사람 곁에서 흔",
+   "d": [],
+   "why": "인연을 오래 지키는 의리 — 맞는 행동 차원 없음"
+  },
+  "d7f0b7433f8a": {
+   "id": "mb.ESTJ.strength.0",
+   "k": "trait",
+   "head": "흩어진 일을 담당과 마감으로 정리해 굴러가게 만듭니다. 단톡방에서 의견만",
+   "d": [
+    [
+     "planning",
+     1,
+     3
+    ],
+    [
+     "attentionSeeking",
+     1,
+     1
+    ]
+   ],
+   "why": "「누가 뭘 언제까지」를 정해 일을 굴러가게 함"
+  },
+  "8c359809d946": {
+   "id": "mb.ESTJ.strength.1",
+   "k": "trait",
+   "head": "결정을 미루지 않습니다. 선택지가 여럿이어도 기준을 세워 하나로 좁히고 ",
+   "d": [
+    [
+     "decisionSpeed",
+     1,
+     3
+    ]
+   ],
+   "why": "기준을 세워 미루지 않고 하나로 좁힘"
+  },
+  "7c89efe16f13": {
+   "id": "mb.ESTJ.strength.2",
+   "k": "trait",
+   "head": "돈·시간·분량 같은 숫자 감각이 현실적입니다. 통장과 가계부 앞에서 무리",
+   "d": [
+    [
+     "spendingControl",
+     1,
+     3
+    ],
+    [
+     "detailFocus",
+     1,
+     1
+    ]
+   ],
+   "why": "통장 · 가계부 앞에서 무리한 계획을 걸러 냄"
+  },
+  "12cc785e4f45": {
+   "id": "mb.ESTJ.strength.3",
+   "k": "trait",
+   "head": "효과가 확인된 방법은 누구보다 빠르게 밀고 나갑니다. 한번 '이게 맞다'",
+   "d": [
+    [
+     "attentionSeeking",
+     1,
+     3
+    ],
+    [
+     "riskTaking",
+     -1,
+     1
+    ]
+   ],
+   "why": "확인된 방법으로 주변까지 끌고 감"
+  },
+  "f3cda430eaf2": {
+   "id": "mb.ESFJ.strength.0",
+   "k": "trait",
+   "head": "사람이 모인 자리의 분위기를 먼저 살핍니다. 누가 말이 없어졌는지 알아채",
+   "d": [
+    [
+     "cueReading",
+     1,
+     3
+    ]
+   ],
+   "why": "자리 분위기를 먼저 살피고 말이 없어진 사람을 알아챔"
+  },
+  "40d00062f704": {
+   "id": "mb.ESFJ.strength.1",
+   "k": "trait",
+   "head": "기억해 둔 사람 정보로 정확한 배려를 합니다. 오이를 못 먹는 친구 앞 ",
+   "d": [],
+   "why": "사람 정보를 기억해 챙기는 배려 — 맞는 행동 차원 없음"
+  },
+  "cac94788cbb0": {
+   "id": "mb.ESFJ.strength.2",
+   "k": "trait",
+   "head": "흩어진 사람들을 한데 묶는 실행력이 있습니다. 약속 날짜 잡기, 장소 정",
+   "d": [
+    [
+     "attentionSeeking",
+     1,
+     3
+    ]
+   ],
+   "why": "날짜 · 장소 · 안부를 먼저 움직여 모임을 이음"
+  },
+  "1130bd85ee13": {
+   "id": "mb.ESFJ.strength.3",
+   "k": "trait",
+   "head": "정성을 눈에 보이는 행동으로 바꿉니다. 말로만 '챙기고 싶다'가 아니라 ",
+   "d": [],
+   "why": "정성을 선물 · 연락으로 전함 — 감정 드러냄(기분이 바로 비침)과 다름"
+  },
+  "277ebc978696": {
+   "id": "mb.ISTP.strength.0",
+   "k": "trait",
+   "head": "고장 난 곳이 보이면 말보다 손이 먼저 갑니다. 휴대폰 설정이든 자전거 ",
+   "d": [
+    [
+     "independence",
+     1,
+     3
+    ],
+    [
+     "verbalOutput",
+     -1,
+     1
+    ]
+   ],
+   "why": "고장 난 곳을 직접 열어 원인을 찾아냄"
+  },
+  "0404d5fd009d": {
+   "id": "mb.ISTP.strength.1",
+   "k": "trait",
+   "head": "급한 상황에서 침착해집니다. 모두가 당황하는 순간에도 변수를 눈으로 훑고",
+   "d": [
+    [
+     "reactivity",
+     -1,
+     3
+    ]
+   ],
+   "why": "급한 때 침착하게 훑고 할 일을 좁힘"
+  },
+  "9d421eda6ed6": {
+   "id": "mb.ISTP.strength.2",
+   "k": "trait",
+   "head": "군더더기 없이 핵심만 말합니다. 길게 설명하지 않아도 '이건 이렇게 하면",
+   "d": [
+    [
+     "verbalOutput",
+     -1,
+     3
+    ],
+    [
+     "directness",
+     1,
+     1
+    ]
+   ],
+   "why": "길게 설명하지 않고 핵심만 말함"
+  },
+  "dc0849f4f6dd": {
+   "id": "mb.ISTP.strength.3",
+   "k": "trait",
+   "head": "혼자 있는 시간을 건설적으로 씁니다. 취미든 기계든 몰입할 거리를 스스로",
+   "d": [
+    [
+     "socialEnergy",
+     -1,
+     3
+    ]
+   ],
+   "why": "혼자 있는 시간을 몰입으로 채우고 지루해하지 않음"
+  },
+  "bd65b982d78d": {
+   "id": "mb.ISFP.strength.0",
+   "k": "trait",
+   "head": "색·소리·온도 같은 감각의 차이를 섬세하게 알아챕니다. 방 안 조명 하나",
+   "d": [],
+   "why": "감각 차이를 섬세하게 알아챔 — 정답지에 감각 차원 없음(FACET_DIM sense와 같음)"
+  },
+  "cd3ed717a099": {
+   "id": "mb.ISFP.strength.1",
+   "k": "trait",
+   "head": "자기 취향과 기준이 또렷해서 유행에 휩쓸리지 않습니다. 고른 물건과 옷이",
+   "d": [
+    [
+     "noveltySeeking",
+     -1,
+     3
+    ]
+   ],
+   "why": "유행에 휩쓸리지 않고 고른 것을 오래 씀",
+   "check": "확인 필요 — ISFP 정답지 값: 새것·바꿈(새것을 찾고 방식을 자주 바꾼다) 쪽(+0.4) · 이 줄은 반대 쪽"
+  },
+  "f39f2e3d3110": {
+   "id": "mb.ISFP.strength.2",
+   "k": "trait",
+   "head": "말없이 곁에 있어 주는 힘이 있습니다. 힘든 친구 옆에서 위로의 말을 꾸",
+   "d": [
+    [
+     "verbalOutput",
+     -1,
+     3
+    ]
+   ],
+   "why": "말을 꾸미지 않고 말없이 곁에 있어 줌"
+  },
+  "ecdfa926ec3c": {
+   "id": "mb.ISFP.strength.3",
+   "k": "trait",
+   "head": "산책하다 마주친 풍경, 우연히 만난 장면에서 아름다운 구석을 잘 발견합니",
+   "d": [],
+   "why": "풍경에서 아름다움을 찾아 만듦(감각) — 정답지에 감각 차원 없음"
+  },
+  "01a1da4b4665": {
+   "id": "mb.ESTP.strength.0",
+   "k": "trait",
+   "head": "막힌 상황에서 일단 움직여 길을 엽니다. 모두가 '어떡하지' 하고 서 있",
+   "d": [
+    [
+     "decisionSpeed",
+     1,
+     3
+    ],
+    [
+     "riskTaking",
+     1,
+     1
+    ]
+   ],
+   "why": "막히면 바로 확인하고 전화하고 시도함"
+  },
+  "8893997a177d": {
+   "id": "mb.ESTP.strength.1",
+   "k": "trait",
+   "head": "상대 표정과 공기를 빠르게 읽습니다. 분위기가 굳으면 농담 한마디로 풀어",
+   "d": [
+    [
+     "cueReading",
+     1,
+     3
+    ]
+   ],
+   "why": "상대 표정과 공기를 빠르게 읽음"
+  },
+  "eb78bff1ee64": {
+   "id": "mb.ESTP.strength.2",
+   "k": "trait",
+   "head": "이론보다 직접 해 보고 되는 방법만 남기는 실전 감각이 있습니다. 새 취",
+   "d": [],
+   "why": "이론보다 직접 해 봄 — 탐구 차원 없음(FACET_DIM inq와 같음)"
+  },
+  "e044b338b33d": {
+   "id": "mb.ESTP.strength.3",
+   "k": "trait",
+   "head": "순간 판단이 빠르고 겁이 적습니다. 처음 가는 장소, 낯선 사람 앞에서도",
+   "d": [
+    [
+     "riskTaking",
+     1,
+     3
+    ],
+    [
+     "decisionSpeed",
+     1,
+     1
+    ]
+   ],
+   "why": "처음 가는 곳 · 낯선 사람 앞에서도 겁 없이 기회를 잡음"
+  },
+  "5d0505a99785": {
+   "id": "mb.ESFP.strength.0",
+   "k": "trait",
+   "head": "사람이 모인 자리에 온기를 붙입니다. 어색하게 앉아 있던 사람에게 먼저 ",
+   "d": [
+    [
+     "intimacyPace",
+     1,
+     3
+    ]
+   ],
+   "why": "어색한 사람에게 먼저 말을 걸어 온기를 붙임"
+  },
+  "c03faffa00b0": {
+   "id": "mb.ESFP.strength.1",
+   "k": "trait",
+   "head": "지금 이 순간의 즐거움을 누리는 법을 압니다. 산책길 노을, 길에서 산 ",
+   "d": [
+    [
+     "emotionalExpression",
+     1,
+     3
+    ]
+   ],
+   "why": "작은 즐거움에도 기쁨이 그대로 드러남"
+  },
+  "aeed7e5faa15": {
+   "id": "mb.ESFP.strength.2",
+   "k": "trait",
+   "head": "좋고 싫음이 분명해서 진짜 마음에서 나온 반응을 보여 줍니다. 꾸미지 않",
+   "d": [
+    [
+     "emotionalExpression",
+     1,
+     3
+    ]
+   ],
+   "why": "좋고 싫음을 꾸미지 않고 보여 줌"
+  },
+  "b1dbc345838a": {
+   "id": "mb.ESFP.strength.3",
+   "k": "trait",
+   "head": "마감이 코앞에 오면 놀라운 집중력이 켜집니다. 평소엔 느슨해 보여도 마지",
+   "d": [
+    [
+     "planning",
+     -1,
+     3
+    ],
+    [
+     "persistence",
+     1,
+     1
+    ]
+   ],
+   "why": "평소 느슨하다 마감 직전에 몰아서 끝냄"
+  },
+  "d60775c2efbe": {
+   "id": "mb.INTJ.annual.PEER.look",
+   "k": "trait",
+   "head": "경쟁자가 보이면 말없이 몇 수 앞 계획을 혼자 다시 짜는 편",
+   "d": [
+    [
+     "planning",
+     1,
+     3
+    ],
+    [
+     "independence",
+     1,
+     1
+    ]
+   ],
+   "why": "경쟁자를 보면 몇 수 앞 계획을 혼자 다시 짬"
+  },
+  "39bedea1f305": {
+   "id": "mb.INTJ.annual.PEER.shade",
+   "k": "trait",
+   "head": "손잡기보다 혼자 다 하려다 일이 한쪽으로 몰리기 쉬움 → 맡길 부분 하나",
+   "d": [
+    [
+     "independence",
+     1,
+     3
+    ]
+   ],
+   "why": "손잡기보다 혼자 다 하려 함"
+  },
+  "2daf5adfcd07": {
+   "id": "mb.INTJ.annual.OUTPUT.look",
+   "k": "trait",
+   "head": "머릿속 완성본을 밖으로 꺼내 체계와 문서로 만들고 싶어지는 쪽",
+   "d": [],
+   "why": "생각을 체계 · 문서로 꺼내고 싶은 마음 — 행동 차원으로 정하기 어려움"
+  },
+  "770725fed004": {
+   "id": "mb.INTJ.annual.OUTPUT.shade",
+   "k": "trait",
+   "head": "과정 설명 없이 결론만 말해 차갑게 들리기 쉬움 → 왜 그런지 한 줄 덧",
+   "d": [
+    [
+     "directness",
+     1,
+     3
+    ],
+    [
+     "verbalOutput",
+     -1,
+     1
+    ]
+   ],
+   "why": "과정 없이 결론만 말해 차갑게 들림"
+  },
+  "beb418257ca2": {
+   "id": "mb.INTJ.annual.WEALTH.look",
+   "k": "trait",
+   "head": "몇 년 뒤 그림에 맞춰 돈 흐름을 표로 짜며 차분히 움직이는 편",
+   "d": [
+    [
+     "planning",
+     1,
+     3
+    ],
+    [
+     "spendingControl",
+     1,
+     1
+    ]
+   ],
+   "why": "몇 년 뒤 그림에 맞춰 돈 흐름을 표로 짬"
+  },
+  "57f7f38cfe9a": {
+   "id": "mb.INTJ.annual.WEALTH.shade",
+   "k": "trait",
+   "head": "지친 날 충동 지출로 몸이 먼저 풀려 하기 쉬움 → 큰 결제는 하루 묵혀",
+   "d": [
+    [
+     "spendingControl",
+     -1,
+     3
+    ]
+   ],
+   "why": "지친 날 충동 지출로 풀려 함"
+  },
+  "ec8da00ba891": {
+   "id": "mb.INTJ.annual.OFFICER.look",
+   "k": "trait",
+   "head": "규칙이 논리에 맞으면 빠르게 익히고 안 맞으면 속으로 선을 긋는 편",
+   "d": [
+    [
+     "ruleAdherence",
+     -1,
+     3
+    ],
+    [
+     "conflictApproach",
+     -1,
+     1
+    ]
+   ],
+   "why": "규칙을 논리로 따져 받고, 안 맞으면 속으로 선을 그음"
+  },
+  "07ec17899caf": {
+   "id": "mb.INTJ.annual.OFFICER.shade",
+   "k": "trait",
+   "head": "앞뒤 안 맞는 지시에 표정이 먼저 굳기 쉬움 → 반대 대신 개선안을 문서",
+   "d": [
+    [
+     "emotionalExpression",
+     1,
+     3
+    ]
+   ],
+   "why": "안 맞는 지시에 표정이 먼저 굳음",
+   "check": "확인 필요 — INTJ 정답지 값: 감정 드러냄(속상해도 겉으로 티 내지 않고 속에 담아 둔다) 쪽(−0.6) · 이 줄은 반대 쪽"
+  },
+  "560eef5df49f": {
+   "id": "mb.INTJ.annual.RESOURCE.look",
+   "k": "trait",
+   "head": "깊이 파는 공부에 몰입해 혼자 실력을 쌓는 데 힘이 실리는 편",
+   "d": [
+    [
+     "independence",
+     1,
+     3
+    ]
+   ],
+   "why": "혼자 깊이 파서 실력을 쌓음"
+  },
+  "8f0b6e044bd5": {
+   "id": "mb.INTJ.annual.RESOURCE.shade",
+   "k": "trait",
+   "head": "생각만 길어져 실행이 늦어지기 쉬움 → 공부를 끝낼 날짜부터 박아 두기",
+   "d": [
+    [
+     "decisionSpeed",
+     -1,
+     3
+    ]
+   ],
+   "why": "생각만 길어져 실행이 늦음"
+  },
+  "297a9f61e38f": {
+   "id": "mb.INTP.annual.PEER.look",
+   "k": "trait",
+   "head": "경쟁에는 무덤덤하고 내 논리가 맞는지에만 몰두하는 편",
+   "d": [],
+   "why": "논리에 몰두 · 경쟁에 무덤덤 — 맞는 행동 차원 없음"
+  },
+  "41c21c888291": {
+   "id": "mb.INTP.annual.PEER.shade",
+   "k": "trait",
+   "head": "동료 의견의 틀린 데부터 짚어 서운함을 사기 쉬움 → 맞는 점 하나를 먼",
+   "d": [
+    [
+     "directness",
+     1,
+     3
+    ]
+   ],
+   "why": "동료 의견의 틀린 데부터 짚음"
+  },
+  "6f19d09a8442": {
+   "id": "mb.INTP.annual.OUTPUT.look",
+   "k": "trait",
+   "head": "가설이 계속 가지를 쳐 실험해 보고 싶은 것이 늘어나는 쪽",
+   "d": [
+    [
+     "noveltySeeking",
+     1,
+     3
+    ]
+   ],
+   "why": "해 보고 싶은 실험이 계속 늘어남"
+  },
+  "bdd723ae3cae": {
+   "id": "mb.INTP.annual.OUTPUT.shade",
+   "k": "trait",
+   "head": "벌인 것은 많고 끝낸 것은 적어지기 쉬움 → 하나만 골라 완성본으로 내보",
+   "d": [
+    [
+     "persistence",
+     -1,
+     3
+    ]
+   ],
+   "why": "벌인 것은 많고 끝낸 것은 적음"
+  },
+  "eb119b5963d7": {
+   "id": "mb.INTP.annual.WEALTH.look",
+   "k": "trait",
+   "head": "돈 문제도 구조부터 뜯어보고 원리가 이해돼야 움직이는 편",
+   "d": [
+    [
+     "decisionSpeed",
+     -1,
+     3
+    ]
+   ],
+   "why": "돈 문제도 원리가 이해돼야 움직임"
+  },
+  "aaf7a0fd94e8": {
+   "id": "mb.INTP.annual.WEALTH.shade",
+   "k": "trait",
+   "head": "분석만 하다 결정할 때를 놓치기 쉬움 → 조사 기한을 먼저 정해 두기",
+   "d": [
+    [
+     "decisionSpeed",
+     -1,
+     3
+    ]
+   ],
+   "why": "분석만 하다 결정할 때를 놓침"
+  },
+  "8c569e04d51b": {
+   "id": "mb.INTP.annual.OFFICER.look",
+   "k": "trait",
+   "head": "이유가 설명되지 않는 규칙과 평가 앞에서 의욕이 뚝 떨어지기 쉬운 편",
+   "d": [
+    [
+     "ruleAdherence",
+     -1,
+     3
+    ]
+   ],
+   "why": "이유가 설명되지 않는 규칙 앞에서 의욕이 떨어짐"
+  },
+  "e6ad8b743461": {
+   "id": "mb.INTP.annual.OFFICER.shade",
+   "k": "trait",
+   "head": "속으로 반박만 쌓아 두기 쉬움 → 규칙의 목적을 직접 묻고 납득한 뒤 움",
+   "d": [
+    [
+     "conflictApproach",
+     -1,
+     3
+    ],
+    [
+     "emotionalExpression",
+     -1,
+     1
+    ]
+   ],
+   "why": "반박을 꺼내지 않고 속으로 쌓아 둠"
+  },
+  "e4168f6bc147": {
+   "id": "mb.INTP.annual.RESOURCE.look",
+   "k": "trait",
+   "head": "혼자 자료를 모으고 깊이 읽는 시간이 가장 반가운 쪽",
+   "d": [
+    [
+     "socialEnergy",
+     -1,
+     3
+    ]
+   ],
+   "why": "혼자 자료를 읽는 시간이 가장 반가움"
+  },
+  "a9289a8e1ab8": {
+   "id": "mb.INTP.annual.RESOURCE.shade",
+   "k": "trait",
+   "head": "손에 익은 도구와 방식만 고집하기 쉬움 → 올해는 새 방법 하나를 직접 ",
+   "d": [
+    [
+     "noveltySeeking",
+     -1,
+     3
+    ]
+   ],
+   "why": "손에 익은 도구 · 방식만 고집함",
+   "check": "확인 필요 — INTP 정답지 값: 새것·바꿈(새것을 찾고 방식을 자주 바꾼다) 쪽(+0.6) · 이 줄은 반대 쪽"
+  },
+  "bd52e96818a0": {
+   "id": "mb.ENTJ.annual.PEER.look",
+   "k": "trait",
+   "head": "경쟁이 붙으면 오히려 속도가 올라가고 판을 이끌려는 편",
+   "d": [
+    [
+     "attentionSeeking",
+     1,
+     3
+    ]
+   ],
+   "why": "경쟁이 붙으면 판을 이끌려 함"
+  },
+  "c0ea31363012": {
+   "id": "mb.ENTJ.annual.PEER.shade",
+   "k": "trait",
+   "head": "동료를 경쟁자로만 보고 몰아붙이기 쉬움 → 공을 나누며 이름을 불러 주기",
+   "d": [
+    [
+     "conflictApproach",
+     1,
+     3
+    ]
+   ],
+   "why": "동료를 경쟁자로 보고 몰아붙임"
+  },
+  "3b7ed90b1993": {
+   "id": "mb.ENTJ.annual.OUTPUT.look",
+   "k": "trait",
+   "head": "일하는 구조를 새로 짜고 비효율을 뜯어고치고 싶어지는 쪽",
+   "d": [
+    [
+     "ruleAdherence",
+     -1,
+     3
+    ],
+    [
+     "noveltySeeking",
+     1,
+     1
+    ]
+   ],
+   "why": "일하는 구조를 새로 짜고 비효율을 뜯어고침"
+  },
+  "51d0849bdb0b": {
+   "id": "mb.ENTJ.annual.OUTPUT.shade",
+   "k": "trait",
+   "head": "제안이 지시처럼 들려 반발을 사기 쉬움 → 바꾸는 이유와 얻는 것을 함께",
+   "d": [
+    [
+     "directness",
+     1,
+     3
+    ]
+   ],
+   "why": "제안이 지시처럼 들림"
+  },
+  "1e87180c6c95": {
+   "id": "mb.ENTJ.annual.WEALTH.look",
+   "k": "trait",
+   "head": "목표 숫자를 크게 걸고 성과로 밀어붙이는 데 힘이 실리는 편",
+   "d": [
+    [
+     "riskTaking",
+     1,
+     3
+    ],
+    [
+     "persistence",
+     1,
+     1
+    ]
+   ],
+   "why": "목표 숫자를 크게 걸고 밀어붙임"
+  },
+  "93895ce5136b": {
+   "id": "mb.ENTJ.annual.WEALTH.shade",
+   "k": "trait",
+   "head": "판을 무리하게 키우기 쉬움 → 최악일 때 감당할 범위부터 계산해 두기",
+   "d": [
+    [
+     "riskTaking",
+     1,
+     3
+    ]
+   ],
+   "why": "판을 무리하게 키움"
+  },
+  "25718c8142fb": {
+   "id": "mb.ENTJ.annual.OFFICER.look",
+   "k": "trait",
+   "head": "책임과 자리가 주어지면 빠르게 체계와 역할표를 세우는 편",
+   "d": [
+    [
+     "planning",
+     1,
+     3
+    ],
+    [
+     "attentionSeeking",
+     1,
+     1
+    ]
+   ],
+   "why": "자리가 주어지면 체계와 역할표를 빠르게 세움"
+  },
+  "38fd8c7a6c53": {
+   "id": "mb.ENTJ.annual.OFFICER.shade",
+   "k": "trait",
+   "head": "윗선과 주도권이 부딪히기 쉬움 → 내 결정권이 어디까지인지 먼저 확인하기",
+   "d": [
+    [
+     "attentionSeeking",
+     1,
+     3
+    ],
+    [
+     "conflictApproach",
+     1,
+     1
+    ]
+   ],
+   "why": "윗선과 주도권을 다툼"
+  },
+  "5cb7c9c3d839": {
+   "id": "mb.ENTJ.annual.RESOURCE.look",
+   "k": "trait",
+   "head": "배움도 목표를 위한 도구로 보고 필요한 것만 골라 흡수하는 편",
+   "d": [],
+   "why": "배움을 목표의 도구로 골라 씀 — 맞는 행동 차원 없음"
+  },
+  "65a8f1b9ea2b": {
+   "id": "mb.ENTJ.annual.RESOURCE.shade",
+   "k": "trait",
+   "head": "지친 마음을 몸이 아프고 나서야 알기 쉬움 → 쉬어 가는 달을 손해로 세",
+   "d": [],
+   "why": "지친 마음을 몸이 아프고서야 앎 — 맞는 행동 차원 없음"
+  },
+  "d019b628262d": {
+   "id": "mb.ENTP.annual.PEER.look",
+   "k": "trait",
+   "head": "맞수가 있으면 토론처럼 재미를 느끼고 아이디어가 더 튀어나오는 편",
+   "d": [
+    [
+     "verbalOutput",
+     1,
+     3
+    ]
+   ],
+   "why": "맞수와 토론하듯 말하며 아이디어가 튀어나옴"
+  },
+  "c6d9bc617606": {
+   "id": "mb.ENTP.annual.PEER.shade",
+   "k": "trait",
+   "head": "이기려고 반론만 하다 같은 편을 잃기 쉬움 → 상대 안을 살려 주는 한마",
+   "d": [
+    [
+     "conflictApproach",
+     1,
+     3
+    ]
+   ],
+   "why": "이기려고 반론만 함"
+  },
+  "ee0be9cebd81": {
+   "id": "mb.ENTP.annual.OUTPUT.look",
+   "k": "trait",
+   "head": "새 판을 벌이고 기존 틀을 뒤집고 싶은 마음이 가장 커지는 쪽",
+   "d": [
+    [
+     "ruleAdherence",
+     -1,
+     3
+    ],
+    [
+     "riskTaking",
+     1,
+     1
+    ]
+   ],
+   "why": "새 판을 벌이고 기존 틀을 뒤집고 싶어짐"
+  },
+  "50f478431b77": {
+   "id": "mb.ENTP.annual.OUTPUT.shade",
+   "k": "trait",
+   "head": "시작만 여러 개 벌이고 마무리를 미루기 쉬움 → 끝낼 하나만 달력에 적기",
+   "d": [
+    [
+     "persistence",
+     -1,
+     3
+    ]
+   ],
+   "why": "시작만 벌이고 마무리를 미룸"
+  },
+  "3a1ff8422706": {
+   "id": "mb.ENTP.annual.WEALTH.look",
+   "k": "trait",
+   "head": "돈 버는 방법도 새 실험거리로 보고 이것저것 시도해 보는 편",
+   "d": [
+    [
+     "noveltySeeking",
+     1,
+     3
+    ],
+    [
+     "riskTaking",
+     1,
+     1
+    ]
+   ],
+   "why": "돈 버는 방법도 이것저것 시도함"
+  },
+  "0a03bc7c2f12": {
+   "id": "mb.ENTP.annual.WEALTH.shade",
+   "k": "trait",
+   "head": "흥미 따라 벌인 일마다 지출이 새기 쉬움 → 실험마다 쓸 돈의 상한 정하",
+   "d": [
+    [
+     "spendingControl",
+     -1,
+     3
+    ]
+   ],
+   "why": "흥미 따라 벌인 일마다 지출이 샘"
+  },
+  "d75ec2effe9c": {
+   "id": "mb.ENTP.annual.OFFICER.look",
+   "k": "trait",
+   "head": "규칙과 평가 앞에서 빈틈부터 찾아 질문을 던지는 편",
+   "d": [
+    [
+     "ruleAdherence",
+     -1,
+     3
+    ]
+   ],
+   "why": "규칙 · 평가의 빈틈부터 찾아 질문함"
+  },
+  "f41e1077aecd": {
+   "id": "mb.ENTP.annual.OFFICER.shade",
+   "k": "trait",
+   "head": "서류·마감 같은 반복 일을 미루다 한꺼번에 몰리기 쉬움 → 매주 같은 요",
+   "d": [
+    [
+     "planning",
+     -1,
+     3
+    ]
+   ],
+   "why": "반복 일을 미루다 한꺼번에 몰림"
+  },
+  "5e3e2f30c3e5": {
+   "id": "mb.ENTP.annual.RESOURCE.look",
+   "k": "trait",
+   "head": "새 분야 공부에 꽂혀 여러 강의를 한꺼번에 둘러보는 쪽",
+   "d": [
+    [
+     "noveltySeeking",
+     1,
+     3
+    ]
+   ],
+   "why": "새 분야 강의를 한꺼번에 둘러봄"
+  },
+  "6b4e9e91dbd0": {
+   "id": "mb.ENTP.annual.RESOURCE.shade",
+   "k": "trait",
+   "head": "배운 것을 써먹기 전에 다음 관심사로 옮기기 쉬움 → 하나는 결과물로 남",
+   "d": [
+    [
+     "persistence",
+     -1,
+     3
+    ]
+   ],
+   "why": "써먹기 전에 다음 관심사로 옮김"
+  },
+  "a2f2cfb92cc1": {
+   "id": "mb.INFJ.annual.PEER.look",
+   "k": "trait",
+   "head": "경쟁 속에서도 사람들 사이 기류를 먼저 읽고 앞으로의 판을 그리는 편",
+   "d": [
+    [
+     "cueReading",
+     1,
+     3
+    ]
+   ],
+   "why": "사람들 사이 기류를 먼저 읽음"
+  },
+  "64156ede6028": {
+   "id": "mb.INFJ.annual.PEER.shade",
+   "k": "trait",
+   "head": "모두 편하게 하려다 내 의견을 늦게 내기 쉬움 → 회의 전 내 결론 한 ",
+   "d": [
+    [
+     "directness",
+     -1,
+     3
+    ]
+   ],
+   "why": "모두 편하게 하려다 내 의견을 늦게 냄"
+  },
+  "30331b2c1514": {
+   "id": "mb.INFJ.annual.OUTPUT.look",
+   "k": "trait",
+   "head": "오래 품은 생각을 글·상담·기획으로 꺼내고 싶어지는 쪽",
+   "d": [],
+   "why": "오래 품은 생각을 꺼내고 싶은 마음 — 행동 차원으로 정하기 어려움"
+  },
+  "a89ec3f37292": {
+   "id": "mb.INFJ.annual.OUTPUT.shade",
+   "k": "trait",
+   "head": "꼭 맞는 의미를 찾다 꺼내는 때가 늦어지기 쉬움 → 초안 상태로 한 사람",
+   "d": [
+    [
+     "decisionSpeed",
+     -1,
+     3
+    ]
+   ],
+   "why": "꼭 맞는 의미를 찾다 꺼내는 때가 늦음"
+  },
+  "a14dfc28163c": {
+   "id": "mb.INFJ.annual.WEALTH.look",
+   "k": "trait",
+   "head": "돈 쓰는 일도 나에게 의미가 있는지부터 따지고 직감으로 고르는 편",
+   "d": [],
+   "why": "의미 · 직감으로 고름 — 돈 쓰는 법(아낌 ↔ 시원하게) 어느 쪽도 아님"
+  },
+  "5d379a10ef32": {
+   "id": "mb.INFJ.annual.WEALTH.shade",
+   "k": "trait",
+   "head": "느낌으로 고르다 숫자 확인을 건너뛰기 쉬움 → 큰 결정은 표 하나로 검산",
+   "d": [
+    [
+     "detailFocus",
+     -1,
+     3
+    ]
+   ],
+   "why": "느낌으로 고르다 숫자 확인을 건너뜀"
+  },
+  "d21601d16256": {
+   "id": "mb.INFJ.annual.OFFICER.look",
+   "k": "trait",
+   "head": "기대가 커지면 아무도 실망시키지 않으려 속으로 무게를 지는 편",
+   "d": [
+    [
+     "boundarySetting",
+     -1,
+     3
+    ],
+    [
+     "emotionalExpression",
+     -1,
+     1
+    ]
+   ],
+   "why": "아무도 실망시키지 않으려 속으로 무게를 짐"
+  },
+  "cf3961d37e53": {
+   "id": "mb.INFJ.annual.OFFICER.shade",
+   "k": "trait",
+   "head": "마음이 바쁘면 끼니와 잠부터 놓치기 쉬움 → 압박 큰 주일수록 먹고 자는",
+   "d": [],
+   "why": "압박에 끼니 · 잠을 놓침 — 맞는 행동 차원 없음"
+  },
+  "4e73f4e1d5f9": {
+   "id": "mb.INFJ.annual.RESOURCE.look",
+   "k": "trait",
+   "head": "혼자 있는 시간과 깊은 독서로 생각이 맑아지는 쪽",
+   "d": [
+    [
+     "socialEnergy",
+     -1,
+     3
+    ]
+   ],
+   "why": "혼자 있는 시간 · 독서로 생각이 맑아짐"
+  },
+  "67529805426d": {
+   "id": "mb.INFJ.annual.RESOURCE.use",
+   "k": "advice",
+   "head": "쉬어 가는 흐름을 앞날 그림을 다시 그리는 시간으로 쓰기",
+   "d": [],
+   "why": "쓰는 법만(함정 없음) — 그리는 행동 없음"
+  },
+  "f7cf52521d2c": {
+   "id": "mb.INFP.annual.PEER.look",
+   "k": "trait",
+   "head": "남과 비교되면 내 길이 맞는지 의미부터 다시 묻는 편",
+   "d": [],
+   "why": "비교 앞에서 의미를 다시 묻는 속생각 — 맞는 행동 차원 없음"
+  },
+  "e2006b88d60d": {
+   "id": "mb.INFP.annual.PEER.shade",
+   "k": "trait",
+   "head": "비교에 상처받아 혼자 움츠러들기 쉬움 → 나만의 기준 세 줄을 적어 두기",
+   "d": [
+    [
+     "emotionalRecovery",
+     -1,
+     3
+    ]
+   ],
+   "why": "비교에 상처받아 움츠러듦"
+  },
+  "dfd931d33244": {
+   "id": "mb.INFP.annual.OUTPUT.look",
+   "k": "trait",
+   "head": "마음속 이야기가 글·그림·창작으로 흘러나오기 쉬운 쪽",
+   "d": [],
+   "why": "마음속 이야기가 창작으로 나옴(상상) — 정답지에 상상 차원 없음"
+  },
+  "fba6a46dfe32": {
+   "id": "mb.INFP.annual.OUTPUT.shade",
+   "k": "trait",
+   "head": "만든 것을 서랍에만 두기 쉬움 → 작은 곳부터 한 편씩 공개해 보기",
+   "d": [
+    [
+     "attentionSeeking",
+     -1,
+     3
+    ]
+   ],
+   "why": "만든 것을 서랍에만 둠"
+  },
+  "dc31df0966ac": {
+   "id": "mb.INFP.annual.WEALTH.look",
+   "k": "trait",
+   "head": "돈을 벌어도 이 일이 나다운지 먼저 묻게 되는 편",
+   "d": [],
+   "why": "벌어도 나다운지 먼저 물음(가치) — 맞는 행동 차원 없음"
+  },
+  "b9b06c0ded6d": {
+   "id": "mb.INFP.annual.WEALTH.shade",
+   "k": "trait",
+   "head": "숫자를 보는 일 자체를 피하기 쉬움 → 잔고 확인을 매일 하는 습관 하나",
+   "d": [
+    [
+     "detailFocus",
+     -1,
+     3
+    ]
+   ],
+   "why": "숫자를 보는 일 자체를 피함"
+  },
+  "e68cd5c9a685": {
+   "id": "mb.INFP.annual.OFFICER.look",
+   "k": "trait",
+   "head": "규칙과 평가가 내 가치와 어긋나면 마음이 먼저 닫히는 편",
+   "d": [
+    [
+     "ruleAdherence",
+     -1,
+     3
+    ]
+   ],
+   "why": "규칙이 가치와 어긋나면 마음이 닫힘"
+  },
+  "fa1bbaa0a75f": {
+   "id": "mb.INFP.annual.OFFICER.shade",
+   "k": "trait",
+   "head": "압박이 크면 아예 멈춰 버리기 쉬움 → 마감 일을 아주 작은 단계로 쪼개",
+   "d": [],
+   "why": "압박에 멈춰 버림 — 맞는 행동 차원 없음"
+  },
+  "c2c9414f8314": {
+   "id": "mb.INFP.annual.RESOURCE.look",
+   "k": "trait",
+   "head": "위로해 주는 사람과 배움 속에서 마음이 회복되기 쉬운 쪽",
+   "d": [
+    [
+     "independence",
+     -1,
+     3
+    ]
+   ],
+   "why": "위로해 주는 사람 곁에서 회복함",
+   "check": "확인 필요 — INFP 정답지 값: 혼자·함께(도움 없이 혼자 풀어낸다) 쪽(+0.5) · 이 줄은 반대 쪽"
+  },
+  "e0efda91af63": {
+   "id": "mb.INFP.annual.RESOURCE.shade",
+   "k": "trait",
+   "head": "지난 상처를 오래 곱씹기 쉬움 → 좋았던 기억도 같은 공책에 함께 적기",
+   "d": [
+    [
+     "emotionalRecovery",
+     -1,
+     3
+    ]
+   ],
+   "why": "지난 상처를 오래 곱씹음"
+  },
+  "190110cdc345": {
+   "id": "mb.ENFJ.annual.PEER.look",
+   "k": "trait",
+   "head": "경쟁 상대도 같은 편으로 끌어들여 함께 크는 팀을 만들려는 편",
+   "d": [
+    [
+     "independence",
+     -1,
+     3
+    ],
+    [
+     "attentionSeeking",
+     1,
+     1
+    ]
+   ],
+   "why": "경쟁 상대도 끌어들여 함께 크는 팀을 만듦"
+  },
+  "098f7d4927ba": {
+   "id": "mb.ENFJ.annual.PEER.shade",
+   "k": "trait",
+   "head": "남을 세우느라 내 성과 정리가 늦어지기 쉬움 → 내 몫의 성과도 따로 적",
+   "d": [
+    [
+     "boundarySetting",
+     -1,
+     3
+    ]
+   ],
+   "why": "남을 세우느라 내 성과 정리가 늦음"
+  },
+  "702fcf45aa8e": {
+   "id": "mb.ENFJ.annual.OUTPUT.look",
+   "k": "trait",
+   "head": "사람들 앞에서 말하고 이끄는 표현력이 크게 살아나는 쪽",
+   "d": [
+    [
+     "attentionSeeking",
+     1,
+     3
+    ],
+    [
+     "verbalOutput",
+     1,
+     1
+    ]
+   ],
+   "why": "사람들 앞에서 말하고 이끎"
+  },
+  "a338d5005150": {
+   "id": "mb.ENFJ.annual.OUTPUT.shade",
+   "k": "trait",
+   "head": "근거를 파고드는 질문에 말문이 막히기 쉬움 → 발표 전 숫자와 근거 한 ",
+   "d": [
+    [
+     "detailFocus",
+     -1,
+     3
+    ]
+   ],
+   "why": "숫자 · 근거 준비 없이 나서 파고드는 질문에 막힘"
+  },
+  "b1aaace765de": {
+   "id": "mb.ENFJ.annual.WEALTH.look",
+   "k": "trait",
+   "head": "누군가를 돕는 일이 성과로 이어질 때 돈 욕심도 같이 커지는 편",
+   "d": [],
+   "why": "돕는 일이 성과가 될 때 돈 욕심이 큼 — 맞는 행동 차원 없음"
+  },
+  "66ea362b2d83": {
+   "id": "mb.ENFJ.annual.WEALTH.shade",
+   "k": "trait",
+   "head": "좋은 뜻의 제안이면 조건 확인을 건너뛰기 쉬움 → 금액과 기한은 꼭 글로",
+   "d": [
+    [
+     "detailFocus",
+     -1,
+     3
+    ]
+   ],
+   "why": "좋은 뜻이면 조건 확인을 건너뜀"
+  },
+  "c47af8b88a4e": {
+   "id": "mb.ENFJ.annual.OFFICER.look",
+   "k": "trait",
+   "head": "책임이 주어지면 사람들 기대에 맞추려 맨 앞에 서는 편",
+   "d": [
+    [
+     "attentionSeeking",
+     1,
+     3
+    ]
+   ],
+   "why": "책임이 주어지면 맨 앞에 섬"
+  },
+  "3536c309db31": {
+   "id": "mb.ENFJ.annual.OFFICER.shade",
+   "k": "trait",
+   "head": "모두의 기분을 맡다 내 몸이 지친 신호를 놓치기 쉬움 → 일정 사이에 빈",
+   "d": [
+    [
+     "boundarySetting",
+     -1,
+     3
+    ]
+   ],
+   "why": "모두의 기분을 맡다 내 지침을 놓침"
+  },
+  "27f2642ef358": {
+   "id": "mb.ENFJ.annual.RESOURCE.look",
+   "k": "trait",
+   "head": "멘토를 만나거나 누군가를 가르치며 같이 배우는 쪽",
+   "d": [
+    [
+     "independence",
+     -1,
+     3
+    ]
+   ],
+   "why": "멘토 · 가르침 속에서 같이 배움"
+  },
+  "8358b7753a29": {
+   "id": "mb.ENFJ.annual.RESOURCE.shade",
+   "k": "trait",
+   "head": "돕기만 하고 도움 받는 데는 서툴기 쉬움 → 부탁 한 가지를 먼저 꺼내 ",
+   "d": [
+    [
+     "independence",
+     1,
+     3
+    ]
+   ],
+   "why": "돕기만 하고 도움 받는 데 서툶",
+   "check": "확인 필요 — ENFJ 정답지 값: 혼자·함께(처음부터 함께 나누고 기대어 푼다) 쪽(−0.6) · 이 줄은 반대 쪽"
+  },
+  "c178c9ca80d8": {
+   "id": "mb.ENFP.annual.PEER.look",
+   "k": "trait",
+   "head": "새 친구와 동료가 늘며 같이 판을 벌이고 싶어지는 편",
+   "d": [
+    [
+     "riskTaking",
+     1,
+     3
+    ],
+    [
+     "independence",
+     -1,
+     1
+    ]
+   ],
+   "why": "새 친구 · 동료와 같이 판을 벌이고 싶어짐"
+  },
+  "f1f40371fc8c": {
+   "id": "mb.ENFP.annual.PEER.shade",
+   "k": "trait",
+   "head": "남의 열기에 휩쓸려 내 계획이 흐려지기 쉬움 → 진짜 원하는 것인지 마음",
+   "d": [
+    [
+     "boundarySetting",
+     -1,
+     3
+    ]
+   ],
+   "why": "남의 열기에 휩쓸려 내 계획이 흐려짐"
+  },
+  "ecb3eba2d401": {
+   "id": "mb.ENFP.annual.OUTPUT.look",
+   "k": "trait",
+   "head": "아이디어와 이야기가 넘쳐 여러 일을 동시에 시작하기 쉬운 쪽",
+   "d": [
+    [
+     "noveltySeeking",
+     1,
+     3
+    ]
+   ],
+   "why": "여러 일을 동시에 시작함"
+  },
+  "46110b711756": {
+   "id": "mb.ENFP.annual.OUTPUT.shade",
+   "k": "trait",
+   "head": "흥미가 식으면 일정표도 함께 접기 쉬움 → 마무리를 같이 볼 친구 한 명",
+   "d": [
+    [
+     "persistence",
+     -1,
+     3
+    ]
+   ],
+   "why": "흥미가 식으면 일정표도 접음"
+  },
+  "41629bf8f672": {
+   "id": "mb.ENFP.annual.WEALTH.look",
+   "k": "trait",
+   "head": "즐거운 경험과 좋아하는 사람에게 돈이 먼저 가는 편",
+   "d": [
+    [
+     "spendingControl",
+     -1,
+     3
+    ]
+   ],
+   "why": "즐거운 경험 · 좋아하는 사람에게 돈이 먼저 감"
+  },
+  "14c2b23c6d8d": {
+   "id": "mb.ENFP.annual.WEALTH.shade",
+   "k": "trait",
+   "head": "고정비·공과금 날짜를 놓치기 쉬움 → 반복되는 납부는 자동이체로 넘기기",
+   "d": [
+    [
+     "planning",
+     -1,
+     3
+    ]
+   ],
+   "why": "고정비 · 공과금 날짜를 놓침"
+  },
+  "34eb9bc01c15": {
+   "id": "mb.ENFP.annual.OFFICER.look",
+   "k": "trait",
+   "head": "규칙과 반복 업무가 늘면 답답함을 크게 느끼는 편",
+   "d": [
+    [
+     "ruleAdherence",
+     -1,
+     3
+    ],
+    [
+     "noveltySeeking",
+     1,
+     1
+    ]
+   ],
+   "why": "규칙 · 반복 업무가 늘면 답답함"
+  },
+  "d899c84eca15": {
+   "id": "mb.ENFP.annual.OFFICER.use",
+   "k": "advice",
+   "head": "틀 안에서도 바꿀 수 있는 작은 재미 하나를 찾아 버티는 힘으로 쓰기",
+   "d": [],
+   "why": "쓰는 법만(함정 없음) — 그리는 행동 없음"
+  },
+  "53a56b382882": {
+   "id": "mb.ENFP.annual.RESOURCE.look",
+   "k": "trait",
+   "head": "새 배움에 설레며 이 수업 저 수업을 둘러보는 쪽",
+   "d": [
+    [
+     "noveltySeeking",
+     1,
+     3
+    ]
+   ],
+   "why": "이 수업 저 수업을 둘러봄"
+  },
+  "68b0a988f841": {
+   "id": "mb.ENFP.annual.RESOURCE.shade",
+   "k": "trait",
+   "head": "끌리는 것과 쓸모 있는 것을 섞기 쉬움 → 진심으로 끌리는 하나만 끝까지",
+   "d": [],
+   "why": "끌림과 쓸모를 섞음 — 맞는 행동 차원 없음"
+  },
+  "e2245b107684": {
+   "id": "mb.ISTJ.annual.PEER.look",
+   "k": "trait",
+   "head": "경쟁이 붙어도 흔들리지 않고 꾸준한 기록으로 실력을 보여 주는 편",
+   "d": [
+    [
+     "persistence",
+     1,
+     3
+    ]
+   ],
+   "why": "흔들리지 않고 꾸준한 기록으로 보여 줌"
+  },
+  "bb10c61352e7": {
+   "id": "mb.ISTJ.annual.PEER.shade",
+   "k": "trait",
+   "head": "동료의 느슨한 방식에 속으로 점수를 깎기 쉬움 → 결과가 같으면 방식 차",
+   "d": [
+    [
+     "detailFocus",
+     1,
+     3
+    ],
+    [
+     "conflictApproach",
+     -1,
+     1
+    ]
+   ],
+   "why": "동료의 느슨한 방식에 속으로 점수를 깎음"
+  },
+  "386ebf140624": {
+   "id": "mb.ISTJ.annual.OUTPUT.look",
+   "k": "trait",
+   "head": "익숙한 틀을 바꾸자는 흐름에 처음엔 불편함이 먼저 오는 편",
+   "d": [
+    [
+     "noveltySeeking",
+     -1,
+     3
+    ],
+    [
+     "ruleAdherence",
+     1,
+     1
+    ]
+   ],
+   "why": "익숙한 틀을 바꾸자는 흐름이 불편함"
+  },
+  "b507622a08f4": {
+   "id": "mb.ISTJ.annual.OUTPUT.use",
+   "k": "advice",
+   "head": "검증된 부분은 남기고 한 가지씩만 바꾸는 방식으로 받아들이기",
+   "d": [],
+   "why": "쓰는 법만(함정 없음) — 그리는 행동 없음"
+  },
+  "3eba6ef0954a": {
+   "id": "mb.ISTJ.annual.WEALTH.look",
+   "k": "trait",
+   "head": "지난 기록과 숫자를 맞춰 가며 돈을 차곡차곡 쌓는 편",
+   "d": [
+    [
+     "spendingControl",
+     1,
+     3
+    ],
+    [
+     "detailFocus",
+     1,
+     1
+    ]
+   ],
+   "why": "기록 · 숫자를 맞추며 돈을 차곡차곡 모음"
+  },
+  "177924d191a6": {
+   "id": "mb.ISTJ.annual.WEALTH.shade",
+   "k": "trait",
+   "head": "아끼는 데 집중하다 필요한 경험까지 미루기 쉬움 → 쓸 돈 칸도 미리 정",
+   "d": [
+    [
+     "spendingControl",
+     1,
+     3
+    ]
+   ],
+   "why": "아끼느라 필요한 경험까지 미룸"
+  },
+  "68fd014671fd": {
+   "id": "mb.ISTJ.annual.OFFICER.look",
+   "k": "trait",
+   "head": "규칙과 책임이 분명해질수록 오히려 마음이 편해지는 쪽",
+   "d": [
+    [
+     "ruleAdherence",
+     1,
+     3
+    ]
+   ],
+   "why": "규칙 · 책임이 분명할수록 편함"
+  },
+  "fd7b9ef079f7": {
+   "id": "mb.ISTJ.annual.OFFICER.shade",
+   "k": "trait",
+   "head": "맡은 일을 혼자 다 떠안기 쉬움 → 기한 안에 못 끝낼 일은 미리 알리기",
+   "d": [
+    [
+     "independence",
+     1,
+     3
+    ]
+   ],
+   "why": "맡은 일을 혼자 다 떠안음"
+  },
+  "9379abc958a6": {
+   "id": "mb.ISTJ.annual.RESOURCE.look",
+   "k": "trait",
+   "head": "자격증·문서·기록 정리처럼 하나씩 쌓아 가는 공부가 잘 맞는 쪽",
+   "d": [
+    [
+     "detailFocus",
+     1,
+     3
+    ]
+   ],
+   "why": "자격증 · 기록 정리처럼 하나씩 쌓음"
+  },
+  "a270149a60c2": {
+   "id": "mb.ISTJ.annual.RESOURCE.shade",
+   "k": "trait",
+   "head": "갑작스러운 변경에 최악의 경우부터 떠올리기 쉬움 → 대안 계획 하나 미리",
+   "d": [],
+   "why": "변경에 최악부터 떠올림(걱정) — 정답지에 없음(FACET_DIM worry 보류와 같음)"
+  },
+  "3f181976faa8": {
+   "id": "mb.ISFJ.annual.PEER.look",
+   "k": "trait",
+   "head": "경쟁 자리에서 앞에 나서기보다 빈자리를 조용히 채우는 쪽을 고르는 편",
+   "d": [
+    [
+     "attentionSeeking",
+     -1,
+     3
+    ]
+   ],
+   "why": "앞에 나서기보다 빈자리를 조용히 채움"
+  },
+  "cd46cafdd374": {
+   "id": "mb.ISFJ.annual.PEER.shade",
+   "k": "trait",
+   "head": "티 안 나게 한 일이 내 몫으로 남지 않기 쉬움 → 한 일을 짧게 적어 ",
+   "d": [
+    [
+     "attentionSeeking",
+     -1,
+     3
+    ]
+   ],
+   "why": "티 안 나게 한 일이 내 몫으로 안 남음"
+  },
+  "5f74cd9dc90a": {
+   "id": "mb.ISFJ.annual.OUTPUT.look",
+   "k": "trait",
+   "head": "말보다 손으로 챙기는 표현이 늘고 섬세한 손재주가 살아나는 쪽",
+   "d": [
+    [
+     "verbalOutput",
+     -1,
+     3
+    ]
+   ],
+   "why": "말보다 손으로 챙김"
+  },
+  "e9dbaaac6c03": {
+   "id": "mb.ISFJ.annual.OUTPUT.shade",
+   "k": "trait",
+   "head": "속에 담아 둔 말을 미루다 서운함이 한꺼번에 쌓이기 쉬움 → 작은 불편은",
+   "d": [
+    [
+     "emotionalExpression",
+     -1,
+     3
+    ],
+    [
+     "conflictApproach",
+     -1,
+     1
+    ]
+   ],
+   "why": "속에 담아 둔 말을 미뤄 서운함이 쌓임"
+  },
+  "aaae6e394a98": {
+   "id": "mb.ISFJ.annual.WEALTH.look",
+   "k": "trait",
+   "head": "생활비와 고정 지출을 기억과 기록으로 꼼꼼히 지키는 편",
+   "d": [
+    [
+     "spendingControl",
+     1,
+     3
+    ],
+    [
+     "detailFocus",
+     1,
+     1
+    ]
+   ],
+   "why": "생활비 · 고정 지출을 꼼꼼히 지킴"
+  },
+  "a222ad592959": {
+   "id": "mb.ISFJ.annual.WEALTH.shade",
+   "k": "trait",
+   "head": "익숙한 방식만 고집해 더 나은 조건을 지나치기 쉬움 → 해마다 한 번 비",
+   "d": [
+    [
+     "noveltySeeking",
+     -1,
+     3
+    ]
+   ],
+   "why": "익숙한 방식만 고집해 더 나은 조건을 지나침"
+  },
+  "c43e035e0237": {
+   "id": "mb.ISFJ.annual.OFFICER.look",
+   "k": "trait",
+   "head": "맡은 책임을 성실히 지켜 믿을 만한 사람으로 자리 잡는 편",
+   "d": [
+    [
+     "persistence",
+     1,
+     3
+    ]
+   ],
+   "why": "맡은 책임을 성실히 지킴"
+  },
+  "619c66aa38d8": {
+   "id": "mb.ISFJ.annual.OFFICER.shade",
+   "k": "trait",
+   "head": "무리한 부탁까지 받아 두기 쉬움 → 수락 전 하루 생각할 시간을 달라고 ",
+   "d": [
+    [
+     "boundarySetting",
+     -1,
+     3
+    ]
+   ],
+   "why": "무리한 부탁까지 받아 둠"
+  },
+  "3b29a95d4523": {
+   "id": "mb.ISFJ.annual.RESOURCE.look",
+   "k": "trait",
+   "head": "익숙한 사람과 장소에서 차분히 배우며 마음이 안정되는 쪽",
+   "d": [
+    [
+     "noveltySeeking",
+     -1,
+     3
+    ]
+   ],
+   "why": "익숙한 사람 · 장소에서 차분히 배움"
+  },
+  "13f208838bfe": {
+   "id": "mb.ISFJ.annual.RESOURCE.shade",
+   "k": "trait",
+   "head": "앞일이 흐릿하면 걱정 시나리오가 늘기 쉬움 → 확인된 사실만 따로 적어 ",
+   "d": [],
+   "why": "앞일이 흐리면 걱정이 늚 — 정답지에 없음(FACET_DIM worry 보류와 같음)"
+  },
+  "a6fb3cf5a6aa": {
+   "id": "mb.ESTJ.annual.PEER.look",
+   "k": "trait",
+   "head": "동료와 기준을 맞추고 누가 더 확실히 끝내는지로 겨루는 편",
+   "d": [
+    [
+     "persistence",
+     1,
+     3
+    ],
+    [
+     "ruleAdherence",
+     1,
+     1
+    ]
+   ],
+   "why": "누가 더 확실히 끝내는지로 겨룸"
+  },
+  "1b317ceeb6de": {
+   "id": "mb.ESTJ.annual.PEER.shade",
+   "k": "trait",
+   "head": "기준에 못 미치는 동료에게 말이 세지기 쉬움 → 지적 전에 기준표부터 공",
+   "d": [
+    [
+     "directness",
+     1,
+     3
+    ]
+   ],
+   "why": "기준에 못 미치는 동료에게 말이 세짐"
+  },
+  "e5734500708c": {
+   "id": "mb.ESTJ.annual.OUTPUT.look",
+   "k": "trait",
+   "head": "새 방식도 숫자가 보이면 누구보다 빨리 현장에 들이는 편",
+   "d": [
+    [
+     "decisionSpeed",
+     1,
+     3
+    ]
+   ],
+   "why": "숫자가 보이면 새 방식도 빨리 들임"
+  },
+  "2cf6b3503277": {
+   "id": "mb.ESTJ.annual.OUTPUT.shade",
+   "k": "trait",
+   "head": "검증 전 아이디어를 너무 빨리 잘라 내기 쉬움 → 작게 시험해 볼 기회는",
+   "d": [
+    [
+     "decisionSpeed",
+     1,
+     3
+    ],
+    [
+     "noveltySeeking",
+     -1,
+     1
+    ]
+   ],
+   "why": "검증 전 아이디어를 너무 빨리 잘라 냄"
+  },
+  "dfa89c1b16a8": {
+   "id": "mb.ESTJ.annual.WEALTH.look",
+   "k": "trait",
+   "head": "수입과 지출을 체계로 묶어 성과를 숫자로 관리하는 쪽",
+   "d": [
+    [
+     "spendingControl",
+     1,
+     3
+    ],
+    [
+     "detailFocus",
+     1,
+     1
+    ]
+   ],
+   "why": "수입 · 지출을 체계로 묶어 숫자로 관리함"
+  },
+  "51aa92245da6": {
+   "id": "mb.ESTJ.annual.WEALTH.shade",
+   "k": "trait",
+   "head": "해 봤던 방법만 기본값으로 쓰기 쉬움 → 새 수입 길 하나는 따져 보고 ",
+   "d": [
+    [
+     "noveltySeeking",
+     -1,
+     3
+    ]
+   ],
+   "why": "해 봤던 방법만 기본값으로 씀"
+  },
+  "e893517d73f4": {
+   "id": "mb.ESTJ.annual.OFFICER.look",
+   "k": "trait",
+   "head": "규칙과 책임이 분명할수록 힘을 내고 관리 역할을 자연스럽게 맡는 편",
+   "d": [
+    [
+     "ruleAdherence",
+     1,
+     3
+    ],
+    [
+     "attentionSeeking",
+     1,
+     1
+    ]
+   ],
+   "why": "규칙 · 책임이 분명할수록 힘을 내고 관리를 맡음"
+  },
+  "6de92c53179b": {
+   "id": "mb.ESTJ.annual.OFFICER.shade",
+   "k": "trait",
+   "head": "서운함을 눌러 두다 엉뚱한 일에 크게 화가 나기 쉬움 → 쌓이기 전에 짧",
+   "d": [
+    [
+     "emotionalExpression",
+     -1,
+     3
+    ]
+   ],
+   "why": "서운함을 눌러 두다 엉뚱한 데서 터짐"
+  },
+  "dd0ae2857b31": {
+   "id": "mb.ESTJ.annual.RESOURCE.look",
+   "k": "trait",
+   "head": "배운 것을 바로 쓸 매뉴얼로 정리해 두는 쪽",
+   "d": [
+    [
+     "ruleAdherence",
+     1,
+     3
+    ]
+   ],
+   "why": "배운 것을 매뉴얼로 정리해 둠"
+  },
+  "127264ae1f2f": {
+   "id": "mb.ESTJ.annual.RESOURCE.shade",
+   "k": "trait",
+   "head": "쉬어 가는 시기를 손해로 여기기 쉬움 → 쉬는 동안 다음 기준표를 다시 ",
+   "d": [],
+   "why": "쉬는 때를 손해로 봄 — 맞는 행동 차원 없음"
+  },
+  "95ee092d0aaf": {
+   "id": "mb.ESFJ.annual.PEER.look",
+   "k": "trait",
+   "head": "동료 사이 분위기를 먼저 살피고 다 같이 어울리는 자리를 만드는 편",
+   "d": [
+    [
+     "cueReading",
+     1,
+     3
+    ],
+    [
+     "socialEnergy",
+     1,
+     1
+    ]
+   ],
+   "why": "동료 분위기를 먼저 살피고 어울리는 자리를 만듦"
+  },
+  "19e5c7e6bd86": {
+   "id": "mb.ESFJ.annual.PEER.shade",
+   "k": "trait",
+   "head": "누가 서운한지 챙기다 내 몫 주장을 접기 쉬움 → 원하는 것 하나는 분명",
+   "d": [
+    [
+     "boundarySetting",
+     -1,
+     3
+    ]
+   ],
+   "why": "서운한 사람을 챙기다 내 몫 주장을 접음"
+  },
+  "3da1f34f75b8": {
+   "id": "mb.ESFJ.annual.OUTPUT.look",
+   "k": "trait",
+   "head": "모임·행사를 꾸리고 사람을 챙기는 표현이 활발해지는 쪽",
+   "d": [
+    [
+     "attentionSeeking",
+     1,
+     3
+    ]
+   ],
+   "why": "모임 · 행사를 꾸리고 사람을 챙김"
+  },
+  "8a619cf69c20": {
+   "id": "mb.ESFJ.annual.OUTPUT.shade",
+   "k": "trait",
+   "head": "따지는 말투에 내용보다 기분이 먼저 상하기 쉬움 → 말투와 내용을 나눠 ",
+   "d": [
+    [
+     "cueReading",
+     1,
+     3
+    ]
+   ],
+   "why": "내용보다 따지는 말투에 기분이 먼저 상함"
+  },
+  "a0bec86ca85a": {
+   "id": "mb.ESFJ.annual.WEALTH.look",
+   "k": "trait",
+   "head": "선물·모임비처럼 사람 챙기는 지출이 늘고 살림 기록은 꼼꼼한 편",
+   "d": [
+    [
+     "detailFocus",
+     1,
+     3
+    ]
+   ],
+   "why": "사람 챙기는 지출은 늘어도 살림 기록은 꼼꼼함"
+  },
+  "80f38bb36027": {
+   "id": "mb.ESFJ.annual.WEALTH.shade",
+   "k": "trait",
+   "head": "부탁받은 지출을 거절하지 못하기 쉬움 → 한 달 챙김 예산의 상한 정하기",
+   "d": [
+    [
+     "boundarySetting",
+     -1,
+     3
+    ]
+   ],
+   "why": "부탁받은 지출을 거절하지 못함"
+  },
+  "18eb7ea53479": {
+   "id": "mb.ESFJ.annual.OFFICER.look",
+   "k": "trait",
+   "head": "역할과 규칙이 정해지면 모두가 지키도록 챙기는 사람이 되는 편",
+   "d": [
+    [
+     "ruleAdherence",
+     1,
+     3
+    ]
+   ],
+   "why": "정해진 규칙을 모두가 지키도록 챙김"
+  },
+  "9e78ea2d2df8": {
+   "id": "mb.ESFJ.annual.OFFICER.shade",
+   "k": "trait",
+   "head": "윗사람 평가와 남의 시선에 크게 흔들리기 쉬움 → 칭찬 대신 내 기준 점",
+   "d": [],
+   "why": "윗사람 평가 · 남의 시선에 흔들림 — 정답지에 없음(FACET_DIM gaze와 같음)"
+  },
+  "c237b33ef386": {
+   "id": "mb.ESFJ.annual.RESOURCE.look",
+   "k": "trait",
+   "head": "아끼는 사람에게 배우고 조언 들으며 힘을 얻는 쪽",
+   "d": [
+    [
+     "independence",
+     -1,
+     3
+    ]
+   ],
+   "why": "아끼는 사람에게 배우고 조언 들으며 힘을 얻음"
+  },
+  "d9da0aa0942c": {
+   "id": "mb.ESFJ.annual.RESOURCE.shade",
+   "k": "trait",
+   "head": "새 공부보다 익숙한 모임에 시간이 다 가기 쉬움 → 혼자 공부하는 시간을",
+   "d": [
+    [
+     "socialEnergy",
+     1,
+     3
+    ],
+    [
+     "noveltySeeking",
+     -1,
+     1
+    ]
+   ],
+   "why": "익숙한 모임에 시간이 다 감"
+  },
+  "16757e21019d": {
+   "id": "mb.ISTP.annual.PEER.look",
+   "k": "trait",
+   "head": "경쟁에는 말없이 실력으로 답하고 혼자 해결하는 편",
+   "d": [
+    [
+     "independence",
+     1,
+     3
+    ],
+    [
+     "verbalOutput",
+     -1,
+     1
+    ]
+   ],
+   "why": "말없이 실력으로 답하고 혼자 해결함"
+  },
+  "5d10568bbb2d": {
+   "id": "mb.ISTP.annual.PEER.shade",
+   "k": "trait",
+   "head": "도움 요청 없이 끝까지 혼자 버티기 쉬움 → 막힌 지점만 짧게 묻기",
+   "d": [
+    [
+     "independence",
+     1,
+     3
+    ]
+   ],
+   "why": "도움 요청 없이 끝까지 혼자 버팀"
+  },
+  "3797b83d0d83": {
+   "id": "mb.ISTP.annual.OUTPUT.look",
+   "k": "trait",
+   "head": "손으로 직접 고치고 만드는 일에 몰입이 커지는 쪽",
+   "d": [],
+   "why": "손으로 고치고 만드는 몰입 — 맞는 행동 차원 없음(탐구 차원 없음)"
+  },
+  "48000829a8f7": {
+   "id": "mb.ISTP.annual.OUTPUT.shade",
+   "k": "trait",
+   "head": "설명 없이 결과만 내놓아 오해를 사기 쉬움 → 무엇을 바꿨는지 한 줄 남",
+   "d": [
+    [
+     "verbalOutput",
+     -1,
+     3
+    ]
+   ],
+   "why": "설명 없이 결과만 내놓음"
+  },
+  "44a6d899c70a": {
+   "id": "mb.ISTP.annual.WEALTH.look",
+   "k": "trait",
+   "head": "필요한 것엔 과감히, 아닌 것엔 한 푼도 안 쓰는 계산이 또렷해지는 편",
+   "d": [
+    [
+     "spendingControl",
+     1,
+     3
+    ]
+   ],
+   "why": "아닌 것엔 한 푼도 안 쓰는 계산이 또렷함"
+  },
+  "6cc3a41f0f84": {
+   "id": "mb.ISTP.annual.WEALTH.shade",
+   "k": "trait",
+   "head": "내 계산이 맞다 싶으면 바로 결정하기 쉬움 → 큰 결정은 한 사람에게만 ",
+   "d": [
+    [
+     "decisionSpeed",
+     1,
+     3
+    ],
+    [
+     "independence",
+     1,
+     1
+    ]
+   ],
+   "why": "내 계산이 맞다 싶으면 바로 결정함"
+  },
+  "29e5ba5a0310": {
+   "id": "mb.ISTP.annual.OFFICER.look",
+   "k": "trait",
+   "head": "간섭과 보고가 늘면 숨이 막혀 거리를 두는 편",
+   "d": [
+    [
+     "independence",
+     1,
+     3
+    ]
+   ],
+   "why": "간섭 · 보고가 늘면 거리를 둠"
+  },
+  "c5d288762a4d": {
+   "id": "mb.ISTP.annual.OFFICER.use",
+   "k": "advice",
+   "head": "결과로 말할 수 있는 자율 범위를 먼저 협의해 두기",
+   "d": [],
+   "why": "쓰는 법만(함정 없음) — 그리는 행동 없음"
+  },
+  "23cd9aeecfca": {
+   "id": "mb.ISTP.annual.RESOURCE.look",
+   "k": "trait",
+   "head": "실제로 써먹을 기술 공부에만 집중력이 붙는 쪽",
+   "d": [],
+   "why": "써먹을 기술 공부에만 집중(실용) — 탐구 차원 없음"
+  },
+  "707ce4c09f14": {
+   "id": "mb.ISTP.annual.RESOURCE.shade",
+   "k": "trait",
+   "head": "감정이 큰 자리를 피하다 고마움 표현이 늦기 쉬움 → 도와준 사람에게 짧",
+   "d": [
+    [
+     "emotionalExpression",
+     -1,
+     3
+    ]
+   ],
+   "why": "감정이 큰 자리를 피해 고마움 표현이 늦음"
+  },
+  "297b24a14790": {
+   "id": "mb.ISFP.annual.PEER.look",
+   "k": "trait",
+   "head": "경쟁이 붙으면 말 대신 내 손으로 만든 결과로 조용히 보여 주는 편",
+   "d": [
+    [
+     "attentionSeeking",
+     -1,
+     3
+    ],
+    [
+     "verbalOutput",
+     -1,
+     1
+    ]
+   ],
+   "why": "말 대신 만든 결과로 조용히 보여 줌"
+  },
+  "cfa6eee78c8e": {
+   "id": "mb.ISFP.annual.PEER.shade",
+   "k": "trait",
+   "head": "부딪히기 싫어 내 몫을 쉽게 양보하기 쉬움 → 지킬 것 하나는 미리 정해",
+   "d": [
+    [
+     "boundarySetting",
+     -1,
+     3
+    ],
+    [
+     "conflictApproach",
+     -1,
+     1
+    ]
+   ],
+   "why": "부딪히기 싫어 내 몫을 양보함"
+  },
+  "27d3c0913cff": {
+   "id": "mb.ISFP.annual.OUTPUT.look",
+   "k": "trait",
+   "head": "색·소리·손끝 감각으로 만드는 표현이 활짝 살아나는 쪽",
+   "d": [],
+   "why": "감각으로 만드는 표현 — 정답지에 감각 차원 없음"
+  },
+  "96514ee40d4e": {
+   "id": "mb.ISFP.annual.OUTPUT.shade",
+   "k": "trait",
+   "head": "만든 것에 값을 매기는 일을 미루기 쉬움 → 가격과 마감은 처음부터 정하",
+   "d": [
+    [
+     "boundarySetting",
+     -1,
+     3
+    ]
+   ],
+   "why": "만든 것에 값을 매기는 일(내 몫 주장)을 미룸"
+  },
+  "110a042dfd2f": {
+   "id": "mb.ISFP.annual.WEALTH.look",
+   "k": "trait",
+   "head": "마음에 드는 물건과 경험에는 아끼지 않고 쓰는 편",
+   "d": [
+    [
+     "spendingControl",
+     -1,
+     3
+    ]
+   ],
+   "why": "마음에 드는 물건 · 경험엔 아끼지 않고 씀"
+  },
+  "b24768ae319d": {
+   "id": "mb.ISFP.annual.WEALTH.shade",
+   "k": "trait",
+   "head": "순간 끌린 물건에 지출이 몰리기 쉬움 → 장바구니에 하루 넣어 두고 결정",
+   "d": [
+    [
+     "spendingControl",
+     -1,
+     3
+    ]
+   ],
+   "why": "순간 끌린 물건에 지출이 몰림"
+  },
+  "e78038bb1adc": {
+   "id": "mb.ISFP.annual.OFFICER.look",
+   "k": "trait",
+   "head": "눈치 보이는 규칙과 평가 앞에서 말없이 몸이 먼저 굳는 편",
+   "d": [],
+   "why": "눈치 보이는 자리에서 몸이 굳음(긴장) — 맞는 행동 차원 없음"
+  },
+  "7171f3bd8ac5": {
+   "id": "mb.ISFP.annual.OFFICER.shade",
+   "k": "trait",
+   "head": "마감과 서류를 미루다 한꺼번에 몰리기 쉬움 → 마감 사흘 전을 내 마감으",
+   "d": [
+    [
+     "planning",
+     -1,
+     3
+    ]
+   ],
+   "why": "마감 · 서류를 미루다 몰림"
+  },
+  "523011d02eb3": {
+   "id": "mb.ISFP.annual.RESOURCE.look",
+   "k": "trait",
+   "head": "좋아하는 공간과 사람 곁에서 쉬며 감각이 되살아나는 쪽",
+   "d": [],
+   "why": "좋아하는 공간 · 사람 곁에서 쉼 — 사람 속 · 혼자 어느 쪽도 아님"
+  },
+  "7a78c7e0a869": {
+   "id": "mb.ISFP.annual.RESOURCE.use",
+   "k": "advice",
+   "head": "배움은 책보다 직접 만져 보는 체험형 수업으로 고르면 오래 가는 쪽",
+   "d": [],
+   "why": "쓰는 법만(배움 고르는 법) — 탐구 차원 없음"
+  },
+  "d2b1520e9d48": {
+   "id": "mb.ESTP.annual.PEER.look",
+   "k": "trait",
+   "head": "경쟁이 붙으면 몸이 먼저 달아올라 바로 승부에 뛰어드는 편",
+   "d": [
+    [
+     "reactivity",
+     1,
+     3
+    ],
+    [
+     "riskTaking",
+     1,
+     1
+    ]
+   ],
+   "why": "경쟁에 몸이 먼저 달아올라 바로 뛰어듦"
+  },
+  "489d5366ead7": {
+   "id": "mb.ESTP.annual.PEER.shade",
+   "k": "trait",
+   "head": "이기는 데 집중해 판을 너무 키우기 쉬움 → 질 때 잃는 것부터 셈하기",
+   "d": [
+    [
+     "riskTaking",
+     1,
+     3
+    ]
+   ],
+   "why": "이기려다 판을 너무 키움"
+  },
+  "0da4cc315fbe": {
+   "id": "mb.ESTP.annual.OUTPUT.look",
+   "k": "trait",
+   "head": "현장에서 말과 순발력으로 막힌 일을 뚫는 힘이 커지는 쪽",
+   "d": [
+    [
+     "reactivity",
+     1,
+     3
+    ]
+   ],
+   "why": "현장 순발력으로 막힌 일을 뚫음"
+  },
+  "18c78d898c66": {
+   "id": "mb.ESTP.annual.OUTPUT.shade",
+   "k": "trait",
+   "head": "말이 거칠게 나가 분위기를 깨기 쉬움 → 상대 표정이 굳으면 한 박자 쉬",
+   "d": [
+    [
+     "directness",
+     1,
+     3
+    ]
+   ],
+   "why": "말이 거칠게 나가 분위기를 깸"
+  },
+  "ea0337bf2445": {
+   "id": "mb.ESTP.annual.WEALTH.look",
+   "k": "trait",
+   "head": "돈이 될 기회가 보이면 생각보다 몸이 먼저 움직이는 편",
+   "d": [
+    [
+     "decisionSpeed",
+     1,
+     3
+    ],
+    [
+     "riskTaking",
+     1,
+     1
+    ]
+   ],
+   "why": "돈이 될 기회에 생각보다 몸이 먼저 움직임"
+  },
+  "d4d04ead6077": {
+   "id": "mb.ESTP.annual.WEALTH.shade",
+   "k": "trait",
+   "head": "긴 계획 없이 눈앞 기회만 쫓기 쉬움 → 석 달 단위로 쪼갠 목표 하나 ",
+   "d": [
+    [
+     "planning",
+     -1,
+     3
+    ]
+   ],
+   "why": "긴 계획 없이 눈앞 기회만 좇음"
+  },
+  "aba9e493cbd1": {
+   "id": "mb.ESTP.annual.OFFICER.look",
+   "k": "trait",
+   "head": "규칙과 감시가 늘면 빈틈을 찾아 몸으로 돌파하려는 편",
+   "d": [
+    [
+     "ruleAdherence",
+     -1,
+     3
+    ]
+   ],
+   "why": "규칙 · 감시가 늘면 빈틈을 찾아 돌파함"
+  },
+  "0269bcfcfa8d": {
+   "id": "mb.ESTP.annual.OFFICER.shade",
+   "k": "trait",
+   "head": "규칙을 가볍게 넘기다 책임이 커지기 쉬움 → 계약·규정의 핵심 줄만큼은 ",
+   "d": [
+    [
+     "ruleAdherence",
+     -1,
+     3
+    ]
+   ],
+   "why": "규칙을 가볍게 넘김"
+  },
+  "eade86e71fcb": {
+   "id": "mb.ESTP.annual.RESOURCE.look",
+   "k": "trait",
+   "head": "쉬어 가는 흐름이 오면 몸이 근질거려 할 일을 더 찾는 편",
+   "d": [],
+   "why": "쉴 때 몸이 근질거림 — 맞는 행동 차원 없음"
+  },
+  "561e14cee792": {
+   "id": "mb.ESTP.annual.RESOURCE.use",
+   "k": "advice",
+   "head": "앉아서 하는 공부는 짧게 끊고 남는 힘은 몸 쓰는 휴식으로 풀기",
+   "d": [],
+   "why": "쓰는 법만(함정 없음) — 그리는 행동 없음"
+  },
+  "3ffd7eac389d": {
+   "id": "mb.ESFP.annual.PEER.look",
+   "k": "trait",
+   "head": "친구·동료 모임이 늘고 그 자리 분위기를 이끄는 편",
+   "d": [
+    [
+     "attentionSeeking",
+     1,
+     3
+    ],
+    [
+     "socialEnergy",
+     1,
+     1
+    ]
+   ],
+   "why": "친구 · 동료 모임에서 분위기를 이끎"
+  },
+  "48b73984a89c": {
+   "id": "mb.ESFP.annual.PEER.shade",
+   "k": "trait",
+   "head": "모두와 잘 지내려다 내 일정이 남의 약속으로 차기 쉬움 → 나만의 날 하",
+   "d": [
+    [
+     "boundarySetting",
+     -1,
+     3
+    ]
+   ],
+   "why": "모두와 잘 지내려다 내 일정이 남의 약속으로 참"
+  },
+  "2add2777735f": {
+   "id": "mb.ESFP.annual.OUTPUT.look",
+   "k": "trait",
+   "head": "끼와 표현력이 빛나 무대·콘텐츠·사람 앞에서 살아나는 쪽",
+   "d": [
+    [
+     "attentionSeeking",
+     1,
+     3
+    ]
+   ],
+   "why": "무대 · 사람 앞에서 살아남"
+  },
+  "987b2783c0ed": {
+   "id": "mb.ESFP.annual.OUTPUT.shade",
+   "k": "trait",
+   "head": "재미있는 일만 남고 정리가 밀리기 쉬움 → 마감 전날 정리 시간을 미리 ",
+   "d": [
+    [
+     "persistence",
+     -1,
+     3
+    ]
+   ],
+   "why": "재미있는 일만 남고 정리가 밀림"
+  },
+  "4e03e5b46c2c": {
+   "id": "mb.ESFP.annual.WEALTH.look",
+   "k": "trait",
+   "head": "오늘의 즐거움과 경험에 돈을 쓰는 데 거침없는 편",
+   "d": [
+    [
+     "spendingControl",
+     -1,
+     3
+    ]
+   ],
+   "why": "오늘의 즐거움 · 경험에 거침없이 씀"
+  },
+  "f1905ca83ffe": {
+   "id": "mb.ESFP.annual.WEALTH.shade",
+   "k": "trait",
+   "head": "내년 걱정은 일부러 밀어 두기 쉬움 → 즐길 돈과 모을 돈 통장을 나누기",
+   "d": [
+    [
+     "planning",
+     -1,
+     3
+    ]
+   ],
+   "why": "내년 걱정은 일부러 밀어 둠"
+  },
+  "804d3f2accf0": {
+   "id": "mb.ESFP.annual.OFFICER.look",
+   "k": "trait",
+   "head": "딱딱한 평가 자리에서도 밝은 태도로 분위기를 풀려는 편",
+   "d": [],
+   "why": "밝게 분위기를 풂(유머 결) — 정답지에 없음(FACET_DIM mood와 같음)"
+  },
+  "12db1e7bc7bf": {
+   "id": "mb.ESFP.annual.OFFICER.shade",
+   "k": "trait",
+   "head": "마음에 안 맞는 규칙 앞에서 조용히 물러서기 쉬움 → 싫은 이유를 한 문",
+   "d": [
+    [
+     "conflictApproach",
+     -1,
+     3
+    ]
+   ],
+   "why": "안 맞는 규칙 앞에서 조용히 물러섬"
+  },
+  "47f0f7c36677": {
+   "id": "mb.ESFP.annual.RESOURCE.look",
+   "k": "trait",
+   "head": "사람에게 배우고 함께하는 수업에서 공부가 잘 붙는 쪽",
+   "d": [
+    [
+     "independence",
+     -1,
+     3
+    ],
+    [
+     "socialEnergy",
+     1,
+     1
+    ]
+   ],
+   "why": "사람과 함께하는 수업에서 잘 배움"
+  },
+  "69bad11b7d06": {
+   "id": "mb.ESFP.annual.RESOURCE.use",
+   "k": "advice",
+   "head": "먼 계획이 막막할 때 올해 끝에 가 있을 내 모습 하나만 그려 보기",
+   "d": [],
+   "why": "쓰는 법만(함정 없음) — 그리는 행동 없음"
+  },
+  "c5d0537b33cc": {
+   "id": "zm.cheongi.strength.0",
+   "k": "trait",
+   "head": "판세를 빨리 읽습니다. 말이 다 끝나기 전에 뜻을 알아듣고, 일이 어느 ",
+   "d": [
+    [
+     "cueReading",
+     1,
+     3
+    ]
+   ],
+   "why": "말이 끝나기 전에 뜻 · 흐름을 먼저 읽음"
+  },
+  "09f175d27ceb": {
+   "id": "zm.cheongi.strength.1",
+   "k": "trait",
+   "head": "방법을 여러 개 냅니다. 한 길이 막히면 '그럼 이쪽은요?' 하고 두 번",
+   "d": [],
+   "why": "막히면 다른 수를 여러 개 냄(궁리) — 맞는 행동 차원 없음"
+  },
+  "916b88fd3181": {
+   "id": "zm.cheongi.strength.2",
+   "k": "trait",
+   "head": "배우는 속도가 빠릅니다. 처음 보는 것도 뼈대부터 파악해 금방 제 것으로",
+   "d": [
+    [
+     "detailFocus",
+     -1,
+     3
+    ]
+   ],
+   "why": "처음 보는 것도 뼈대부터 파악함"
+  },
+  "eaaafd91f6df": {
+   "id": "zm.cheongi.strength.3",
+   "k": "trait",
+   "head": "바뀌는 상황에 잘 맞춥니다. 계획이 틀어져도 당황하기보다 새 판에 맞춰 ",
+   "d": [
+    [
+     "planning",
+     -1,
+     3
+    ]
+   ],
+   "why": "계획이 틀어져도 새 판에 맞춰 그때그때 다시 짬",
+   "check": "확인 필요 — 천기 정답지 값: 계획(일정·준비를 미리 짜 둔다) 쪽(+0.6) · 이 줄은 반대 쪽"
+  },
+  "bbade2a36828": {
+   "id": "zm.cheongi.overuse.0",
+   "k": "trait",
+   "head": "계획을 짜는 재미에 빠지면 첫발을 떼기 전에 판이 바뀝니다. 수를 다섯 ",
+   "d": [
+    [
+     "decisionSpeed",
+     -1,
+     3
+    ],
+    [
+     "planning",
+     1,
+     1
+    ]
+   ],
+   "why": "수를 다섯 개 준비하다 첫발이 늦음"
+  },
+  "d41e5b3b02fb": {
+   "id": "zm.cheongi.overuse.1",
+   "k": "trait",
+   "head": "한 수 앞을 먼저 본 탓에 남의 말을 끝까지 듣지 않고 결론을 냅니다. ",
+   "d": [
+    [
+     "decisionSpeed",
+     1,
+     3
+    ]
+   ],
+   "why": "남의 말을 끝까지 안 듣고 결론을 냄",
+   "check": "확인 필요 — 천기 정답지 값: 결정·착수 속도(오래 비교하고 준비한 뒤에 움직인다) 쪽(−0.4) · 이 줄은 반대 쪽"
+  },
+  "493652c4f60d": {
+   "id": "zm.cheongi.overuse.2",
+   "k": "trait",
+   "head": "더 나은 수가 보이면 하던 것을 내려놓습니다. 바꾸는 일이 잦으면 쌓이는",
+   "d": [
+    [
+     "persistence",
+     -1,
+     3
+    ],
+    [
+     "noveltySeeking",
+     1,
+     1
+    ]
+   ],
+   "why": "더 나은 수가 보이면 하던 것을 내려놓음"
+  },
+  "bb0d90cd72ec": {
+   "id": "zm.taeyang.strength.0",
+   "k": "trait",
+   "head": "숨기는 것이 없습니다. 좋으면 좋다, 아니면 아니다를 얼굴과 말로 바로 ",
+   "d": [
+    [
+     "emotionalExpression",
+     1,
+     3
+    ],
+    [
+     "directness",
+     1,
+     1
+    ]
+   ],
+   "why": "좋고 싫음을 얼굴 · 말로 바로 보여 줌"
+  },
+  "0eef22a17455": {
+   "id": "zm.taeyang.strength.1",
+   "k": "trait",
+   "head": "남의 일에 발 벗고 나섭니다. 부탁받기 전에 먼저 알아보고, 도운 뒤에 ",
+   "d": [],
+   "why": "먼저 나서 돕고 대가를 안 따짐 — 맞는 행동 차원 없음(나섬은 이끌고 눈에 띄는 자리)"
+  },
+  "17280d771d2c": {
+   "id": "zm.taeyang.strength.2",
+   "k": "trait",
+   "head": "사람들 앞에 서는 것을 겁내지 않습니다. 다들 눈치만 볼 때 먼저 입을 ",
+   "d": [
+    [
+     "attentionSeeking",
+     1,
+     3
+    ]
+   ],
+   "why": "다들 눈치 볼 때 먼저 입을 열어 앞에 섬"
+  },
+  "694fe35f57cc": {
+   "id": "zm.taeyang.strength.3",
+   "k": "trait",
+   "head": "옳다고 믿는 일에는 뒤로 물러서지 않습니다. 손해가 보여도 떳떳한 쪽을 ",
+   "d": [
+    [
+     "conflictApproach",
+     1,
+     3
+    ]
+   ],
+   "why": "옳다고 믿는 일에서 물러서지 않음"
+  },
+  "f591b69cbae4": {
+   "id": "zm.taeyang.overuse.0",
+   "k": "trait",
+   "head": "여럿이 보는 자리에서는 못 한다는 말이 안 나옵니다. 박수 소리에 일을 ",
+   "d": [
+    [
+     "boundarySetting",
+     -1,
+     3
+    ],
+    [
+     "attentionSeeking",
+     1,
+     1
+    ]
+   ],
+   "why": "여럿 앞에서 못 한다는 말을 못 하고 덥석 맡음"
+  },
+  "ab1554c62a76": {
+   "id": "zm.taeyang.overuse.1",
+   "k": "trait",
+   "head": "여러 자리에 얼굴을 비추느라 내 몫이 가장 먼저 바닥납니다. 부르는 곳마",
+   "d": [
+    [
+     "attentionSeeking",
+     1,
+     3
+    ],
+    [
+     "socialEnergy",
+     1,
+     1
+    ]
+   ],
+   "why": "여러 자리에 얼굴을 비추느라 내 몫이 바닥남"
+  },
+  "32a2027824b0": {
+   "id": "zm.taeyang.overuse.2",
+   "k": "trait",
+   "head": "기분이 얼굴에 그대로 나갈 때 주변 온도가 같이 바뀝니다. 내가 가라앉으",
+   "d": [
+    [
+     "emotionalExpression",
+     1,
+     3
+    ]
+   ],
+   "why": "기분이 얼굴에 그대로 나감"
+  },
+  "0f0ade44c5fd": {
+   "id": "zm.mugok.strength.0",
+   "k": "trait",
+   "head": "약속한 것은 끝냅니다. '할게요' 한마디가 곧 계약이라, 맡겨 놓고 다시",
+   "d": [
+    [
+     "persistence",
+     1,
+     3
+    ]
+   ],
+   "why": "약속한 것은 끝냄"
+  },
+  "52cb81768268": {
+   "id": "zm.mugok.strength.1",
+   "k": "trait",
+   "head": "셈이 밝습니다. 얼마가 들고 얼마가 남는지를 감이 아니라 숫자로 따져 보",
+   "d": [
+    [
+     "spendingControl",
+     1,
+     3
+    ],
+    [
+     "detailFocus",
+     1,
+     1
+    ]
+   ],
+   "why": "얼마 들고 남는지를 숫자로 따져 움직임"
+  },
+  "38bf6cb93480": {
+   "id": "zm.mugok.strength.2",
+   "k": "trait",
+   "head": "힘든 일 앞에서 엄살이 없습니다. 투덜대는 대신 소매를 걷고, 남들이 지",
+   "d": [
+    [
+     "persistence",
+     1,
+     3
+    ],
+    [
+     "emotionalExpression",
+     -1,
+     1
+    ]
+   ],
+   "why": "엄살 없이 남들이 지칠 때 한 번 더 손을 움직임"
+  },
+  "59993e497c7e": {
+   "id": "zm.mugok.strength.3",
+   "k": "trait",
+   "head": "공과 사를 섞지 않습니다. 친한 사이라도 일과 돈은 분명히 해 두어서 뒤",
+   "d": [
+    [
+     "boundarySetting",
+     1,
+     3
+    ]
+   ],
+   "why": "친해도 일과 돈은 분명히 선을 그음"
+  },
+  "9a54c6306336": {
+   "id": "zm.mugok.overuse.0",
+   "k": "trait",
+   "head": "상대가 마음을 알아주길 바랄 때 결과만 내밉니다. 해 준 것은 많은데 따",
+   "d": [
+    [
+     "emotionalExpression",
+     -1,
+     3
+    ]
+   ],
+   "why": "해 준 것은 많은데 따뜻한 말이 없음"
+  },
+  "451047b5e568": {
+   "id": "zm.mugok.overuse.1",
+   "k": "trait",
+   "head": "혼자 하는 것이 빠르다고 느낄 때 도움을 다 물리칩니다. 그렇게 진 짐이",
+   "d": [
+    [
+     "independence",
+     1,
+     3
+    ]
+   ],
+   "why": "혼자가 빠르다며 도움을 다 물리침"
+  },
+  "1e4eafd910dc": {
+   "id": "zm.mugok.overuse.2",
+   "k": "trait",
+   "head": "옳고 그름이 뚜렷한 일에서 한 치도 굽히지 않습니다. 맞는 말이 사람을 ",
+   "d": [
+    [
+     "conflictApproach",
+     1,
+     3
+    ],
+    [
+     "directness",
+     1,
+     1
+    ]
+   ],
+   "why": "옳고 그름이 걸리면 한 치도 굽히지 않음"
+  },
+  "03f0ef259f06": {
+   "id": "zm.yeomjeong.strength.0",
+   "k": "trait",
+   "head": "기준이 분명합니다. 어디까지 되고 어디부터 안 되는지를 먼저 말해 주어서",
+   "d": [
+    [
+     "boundarySetting",
+     1,
+     3
+    ],
+    [
+     "directness",
+     1,
+     1
+    ]
+   ],
+   "why": "어디까지 되고 안 되는지 먼저 말해 둠"
+  },
+  "eafac303c808": {
+   "id": "zm.yeomjeong.strength.1",
+   "k": "trait",
+   "head": "맡은 일을 흠 없이 해내려 합니다. 남이 안 보는 구석까지 제 기준에 맞",
+   "d": [
+    [
+     "detailFocus",
+     1,
+     3
+    ]
+   ],
+   "why": "남이 안 보는 구석까지 제 기준에 맞춤"
+  },
+  "b769f2ded421": {
+   "id": "zm.yeomjeong.strength.2",
+   "k": "trait",
+   "head": "사람을 끄는 멋이 있습니다. 차려입은 듯 단정한 태도와 가끔 내비치는 뜨",
+   "d": [],
+   "why": "사람을 끄는 멋(남이 보는 인상) — 행동 차원 아님"
+  },
+  "0081597c7532": {
+   "id": "zm.yeomjeong.strength.3",
+   "k": "trait",
+   "head": "내 편에게는 끝까지 의리를 지킵니다. 한번 안쪽에 들인 사람은 남들이 뭐",
+   "d": [],
+   "why": "내 편을 끝까지 감싸는 의리 — 맞는 행동 차원 없음"
+  },
+  "f068ab0fba1d": {
+   "id": "zm.yeomjeong.overuse.0",
+   "k": "trait",
+   "head": "누군가 정해 둔 선을 넘어올 때, 한 번에 차갑게 돌아섭니다. 상대는 영",
+   "d": [
+    [
+     "boundarySetting",
+     1,
+     3
+    ],
+    [
+     "conflictApproach",
+     -1,
+     1
+    ]
+   ],
+   "why": "선을 넘으면 말없이 차갑게 돌아섬"
+  },
+  "1e8d8add8748": {
+   "id": "zm.yeomjeong.overuse.1",
+   "k": "trait",
+   "head": "마음이 크게 기운 사람이나 일 앞에서 스스로 세운 원칙이 흔들립니다. 남",
+   "d": [],
+   "why": "좋아하는 것 앞에서 원칙이 흔들림 — 맞는 행동 차원 없음"
+  },
+  "317dde399a06": {
+   "id": "zm.yeomjeong.overuse.2",
+   "k": "trait",
+   "head": "지고 싶지 않은 자리에서 옳고 그름을 끝까지 가리려 합니다. 이겨도 사이",
+   "d": [
+    [
+     "conflictApproach",
+     1,
+     3
+    ]
+   ],
+   "why": "지기 싫은 자리에서 끝까지 가리려 함"
+  },
+  "74b462a74b8a": {
+   "id": "zm.cheonbu.strength.0",
+   "k": "trait",
+   "head": "살림을 맡기면 새는 곳이 없습니다. 무엇이 얼마나 남았는지 늘 머릿속에 ",
+   "d": [
+    [
+     "spendingControl",
+     1,
+     3
+    ],
+    [
+     "planning",
+     1,
+     1
+    ]
+   ],
+   "why": "새는 곳 없이 살림을 쥐고 꺼내 쓸 것을 준비해 둠"
+  },
+  "16cb4ff064fa": {
+   "id": "zm.cheonbu.strength.1",
+   "k": "trait",
+   "head": "급하게 흔들리지 않습니다. 남들이 우르르 몰려갈 때 한 걸음 물러서서 '",
+   "d": [
+    [
+     "riskTaking",
+     -1,
+     3
+    ]
+   ],
+   "why": "우르르 몰릴 때 물러서서 남는 일인지부터 셈함"
+  },
+  "5d0d0e8d3300": {
+   "id": "zm.cheonbu.strength.2",
+   "k": "trait",
+   "head": "품이 넉넉합니다. 내 살림이 든든하니 남에게 야박하지 않고, 어려운 사람",
+   "d": [],
+   "why": "넉넉히 나눔 — 돈 쓰는 법(경험 · 기분에 씀)과 다름"
+  },
+  "6d9f92fb72a5": {
+   "id": "zm.cheonbu.strength.3",
+   "k": "trait",
+   "head": "한번 맡은 것은 오래 지킵니다. 사람도 물건도 약속도 쉽게 바꾸지 않아,",
+   "d": [
+    [
+     "noveltySeeking",
+     -1,
+     3
+    ],
+    [
+     "persistence",
+     1,
+     1
+    ]
+   ],
+   "why": "사람 · 물건 · 약속을 쉽게 바꾸지 않음"
+  },
+  "ce83472183d1": {
+   "id": "zm.cheonbu.overuse.0",
+   "k": "trait",
+   "head": "새 기회가 눈앞에 왔을 때 '지금도 괜찮은데' 하며 문을 닫습니다. 잃지",
+   "d": [
+    [
+     "riskTaking",
+     -1,
+     3
+    ],
+    [
+     "noveltySeeking",
+     -1,
+     1
+    ]
+   ],
+   "why": "새 기회 앞에서 「지금도 괜찮은데」 하며 문을 닫음"
+  },
+  "1ed80f1fdf52": {
+   "id": "zm.cheonbu.overuse.1",
+   "k": "trait",
+   "head": "체면이 걸린 자리에서는 속이 비어도 넉넉한 척합니다. 겉을 채우느라 나간",
+   "d": [],
+   "why": "체면에 넉넉한 척함 — 맞는 행동 차원 없음"
+  },
+  "94e2be0a234a": {
+   "id": "zm.cheonbu.overuse.2",
+   "k": "trait",
+   "head": "내 방식이 안전하다고 굳게 믿을 때, 바꾸자는 말을 듣는 척만 하고 그대",
+   "d": [
+    [
+     "noveltySeeking",
+     -1,
+     3
+    ],
+    [
+     "conflictApproach",
+     -1,
+     1
+    ]
+   ],
+   "why": "바꾸자는 말을 듣는 척만 하고 그대로 둠"
+  },
+  "7b83a2ce63cd": {
+   "id": "zm.taeeum.strength.0",
+   "k": "trait",
+   "head": "분위기의 작은 틈을 읽습니다. 물건 자리가 바뀐 것, 평소보다 늦은 답장",
+   "d": [
+    [
+     "cueReading",
+     1,
+     3
+    ]
+   ],
+   "why": "늦은 답장 같은 작은 틈을 먼저 알아봄"
+  },
+  "969fcae439b9": {
+   "id": "zm.taeeum.strength.1",
+   "k": "trait",
+   "head": "꾸준히 모읍니다. 큰 한 번보다 작은 여러 번을 믿어서, 눈에 안 띄게 ",
+   "d": [
+    [
+     "spendingControl",
+     1,
+     3
+    ],
+    [
+     "persistence",
+     1,
+     1
+    ]
+   ],
+   "why": "작은 여러 번으로 꾸준히 모음"
+  },
+  "476fb3e74eac": {
+   "id": "zm.taeeum.strength.2",
+   "k": "trait",
+   "head": "마무리가 곱습니다. 남들이 '이 정도면 됐지' 하는 곳에서 한 번 더 매",
+   "d": [
+    [
+     "detailFocus",
+     1,
+     3
+    ]
+   ],
+   "why": "남들이 됐다는 곳에서 한 번 더 매만짐"
+  },
+  "fe8e51cefadd": {
+   "id": "zm.taeeum.strength.3",
+   "k": "trait",
+   "head": "집을 살림답게 꾸립니다. 어디에 무엇이 있는지 훤하고 철마다 손볼 곳을 ",
+   "d": [
+    [
+     "planning",
+     1,
+     3
+    ],
+    [
+     "detailFocus",
+     1,
+     1
+    ]
+   ],
+   "why": "철마다 손볼 곳을 미리 챙김"
+  },
+  "bb7be4bb8368": {
+   "id": "zm.taeeum.overuse.0",
+   "k": "trait",
+   "head": "밤이 깊어 혼자 있을 때 지나간 말을 되감아 봅니다. 별뜻 없던 한마디에",
+   "d": [
+    [
+     "emotionalRecovery",
+     -1,
+     3
+    ]
+   ],
+   "why": "혼자 있을 때 지나간 말을 되감음"
+  },
+  "7527a5c47e73": {
+   "id": "zm.taeeum.overuse.1",
+   "k": "trait",
+   "head": "결정을 앞두고 모든 경우를 살피느라 때를 넘깁니다. 꼼꼼함이 망설임으로 ",
+   "d": [
+    [
+     "decisionSpeed",
+     -1,
+     3
+    ]
+   ],
+   "why": "모든 경우를 살피느라 때를 넘김"
+  },
+  "503d1e892201": {
+   "id": "zm.taeeum.overuse.2",
+   "k": "trait",
+   "head": "남을 챙기는 데 마음을 다 쓴 뒤에는 '나는 누가 챙기지' 하는 마음이 ",
+   "d": [
+    [
+     "boundarySetting",
+     -1,
+     3
+    ],
+    [
+     "attentionSeeking",
+     -1,
+     1
+    ]
+   ],
+   "why": "남을 챙기느라 마음을 다 쓰고 말없이 지나감"
+  },
+  "2ceef0b158d0": {
+   "id": "zm.tamrang.strength.0",
+   "k": "trait",
+   "head": "배우는 속도가 빠릅니다. 어깨너머로 한 번 본 것을 그날 저녁 따라 해 ",
+   "d": [],
+   "why": "어깨너머로 보고 바로 따라 해 봄 — 탐구 차원 없음(FACET_DIM inq와 같음)"
+  },
+  "0c1d5e402365": {
+   "id": "zm.tamrang.strength.1",
+   "k": "trait",
+   "head": "사람을 끄는 재주가 있습니다. 낯선 자리에서도 먼저 말을 붙이고, 상대가",
+   "d": [
+    [
+     "intimacyPace",
+     1,
+     3
+    ]
+   ],
+   "why": "낯선 자리에서도 먼저 말을 붙임"
+  },
+  "a1a330d0dab7": {
+   "id": "zm.tamrang.strength.2",
+   "k": "trait",
+   "head": "하고 싶은 것이 분명합니다. 바라는 것을 숨기지 않고 '나 그거 해 보고",
+   "d": [
+    [
+     "directness",
+     1,
+     3
+    ]
+   ],
+   "why": "바라는 것을 숨기지 않고 말함"
+  },
+  "934b4c8901b1": {
+   "id": "zm.tamrang.strength.3",
+   "k": "trait",
+   "head": "즐길 줄 압니다. 맛, 멋, 놀이에 감각이 좋아서 같은 하루도 이 사람과",
+   "d": [],
+   "why": "맛 · 멋 · 놀이를 즐기는 감각 — 맞는 행동 차원 없음"
+  },
+  "d741051a4097": {
+   "id": "zm.tamrang.overuse.0",
+   "k": "trait",
+   "head": "새것이 눈에 들어왔을 때 하던 일을 내려놓습니다. 반쯤 한 것이 서랍마다",
+   "d": [
+    [
+     "persistence",
+     -1,
+     3
+    ],
+    [
+     "noveltySeeking",
+     1,
+     1
+    ]
+   ],
+   "why": "새것이 보이면 하던 일을 내려놓음"
+  },
+  "847422b37230": {
+   "id": "zm.tamrang.overuse.1",
+   "k": "trait",
+   "head": "사람들이 반겨 주는 자리에서는 약속을 넉넉히 겁니다. 그 자리의 흥으로 ",
+   "d": [
+    [
+     "planning",
+     -1,
+     3
+    ]
+   ],
+   "why": "반기는 자리의 흥으로 약속을 넉넉히 검"
+  },
+  "28bebad19259": {
+   "id": "zm.tamrang.overuse.2",
+   "k": "trait",
+   "head": "새것을 보고 마음이 들뜰 때에는 값을 보기도 전에 손이 나갑니다. 손에 ",
+   "d": [
+    [
+     "spendingControl",
+     -1,
+     3
+    ],
+    [
+     "noveltySeeking",
+     1,
+     1
+    ]
+   ],
+   "why": "들뜨면 값을 보기 전에 손이 나감"
+  },
+  "058d04e1a855": {
+   "id": "zm.geomun.strength.0",
+   "k": "trait",
+   "head": "빈틈을 잘 찾습니다. 다들 좋다고 할 때 '그런데 이 경우에는요?' 하고",
+   "d": [
+    [
+     "detailFocus",
+     1,
+     3
+    ]
+   ],
+   "why": "다들 좋다고 할 때 빈틈을 물음"
+  },
+  "459603ff0c2c": {
+   "id": "zm.geomun.strength.1",
+   "k": "trait",
+   "head": "말로 풀어내는 솜씨가 있습니다. 복잡한 일을 순서대로 짚어 설명하니, 듣",
+   "d": [
+    [
+     "verbalOutput",
+     1,
+     3
+    ]
+   ],
+   "why": "복잡한 일을 말로 풀어 설명함"
+  },
+  "00e974ff5a15": {
+   "id": "zm.geomun.strength.2",
+   "k": "trait",
+   "head": "쉽게 속지 않습니다. 듣기 좋은 말일수록 근거를 확인하고, 스스로 납득한",
+   "d": [
+    [
+     "intimacyPace",
+     -1,
+     3
+    ]
+   ],
+   "why": "듣기 좋은 말일수록 근거를 확인한 뒤 받아들임"
+  },
+  "964d27040fae": {
+   "id": "zm.geomun.strength.3",
+   "k": "trait",
+   "head": "한번 물면 끝을 봅니다. 궁금한 것이 생기면 책을 뒤지고 사람에게 묻고 ",
+   "d": [
+    [
+     "persistence",
+     1,
+     3
+    ]
+   ],
+   "why": "궁금한 것은 바닥까지 파고듦"
+  },
+  "118c541a87d0": {
+   "id": "zm.geomun.overuse.0",
+   "k": "trait",
+   "head": "상대 말에 틀린 곳이 보일 때 그 자리에서 바로잡습니다. 맞는 말인데도 ",
+   "d": [
+    [
+     "directness",
+     1,
+     3
+    ]
+   ],
+   "why": "틀린 곳을 그 자리에서 바로잡음"
+  },
+  "43b2ea539fc9": {
+   "id": "zm.geomun.overuse.1",
+   "k": "trait",
+   "head": "믿을 근거가 모자랄 때 의심이 사람에게까지 번집니다. 일을 따지던 눈으로",
+   "d": [
+    [
+     "intimacyPace",
+     -1,
+     3
+    ]
+   ],
+   "why": "근거가 모자라면 사람까지 의심함"
+  },
+  "38392e08f075": {
+   "id": "zm.geomun.overuse.2",
+   "k": "trait",
+   "head": "속에 불만이 쌓였을 때 말이 길어지고 같은 이야기를 되풀이합니다. 듣는 ",
+   "d": [
+    [
+     "verbalOutput",
+     1,
+     3
+    ],
+    [
+     "emotionalRecovery",
+     -1,
+     1
+    ]
+   ],
+   "why": "불만이 쌓이면 말이 길어지고 되풀이함"
+  },
+  "ea94887ce42f": {
+   "id": "zm.cheonsang.strength.0",
+   "k": "trait",
+   "head": "양쪽 말을 끝까지 듣습니다. 다투는 두 사람 사이에서 한쪽 손을 먼저 들",
+   "d": [],
+   "why": "양쪽을 끝까지 듣는 중재 — 맞는 행동 차원 없음"
+  },
+  "b018a8041611": {
+   "id": "zm.cheonsang.strength.1",
+   "k": "trait",
+   "head": "빠진 곳을 잘 찾아냅니다. 남이 다 됐다고 넘긴 것에서 날짜 하나, 이름",
+   "d": [
+    [
+     "detailFocus",
+     1,
+     3
+    ]
+   ],
+   "why": "날짜 · 이름 한 글자 틀린 데를 짚음"
+  },
+  "4eb8e38897d1": {
+   "id": "zm.cheonsang.strength.2",
+   "k": "trait",
+   "head": "공을 고르게 나눕니다. 일이 잘 끝나면 누가 무엇을 했는지 하나씩 짚어 ",
+   "d": [],
+   "why": "공을 고르게 나눠 말함 — 맞는 행동 차원 없음"
+  },
+  "2c187278470b": {
+   "id": "zm.cheonsang.strength.3",
+   "k": "trait",
+   "head": "약속과 차림이 반듯합니다. 시간에 맞춰 나타나고 옷매무새가 단정해서, 처",
+   "d": [],
+   "why": "약속 · 차림이 반듯함(인상) — 틀 선호(절차)로 정하기 어려움"
+  },
+  "133759d3363e": {
+   "id": "zm.cheonsang.overuse.0",
+   "k": "trait",
+   "head": "양쪽이 다 서운해할 것 같을 때 결정을 미룹니다. 둘 다 챙기려다 둘 다",
+   "d": [
+    [
+     "decisionSpeed",
+     -1,
+     3
+    ],
+    [
+     "conflictApproach",
+     -1,
+     1
+    ]
+   ],
+   "why": "양쪽이 서운할까 결정을 미룸"
+  },
+  "7fdcee586c82": {
+   "id": "zm.cheonsang.overuse.1",
+   "k": "trait",
+   "head": "두 사람 사이에서 말을 옮겨 주는 자리에 오래 설 때 양쪽 짐이 다 내게",
+   "d": [
+    [
+     "boundarySetting",
+     -1,
+     3
+    ]
+   ],
+   "why": "두 사람 사이 말을 옮기다 짐을 떠안음"
+  },
+  "a8bda22d3678": {
+   "id": "zm.cheonsang.overuse.2",
+   "k": "trait",
+   "head": "곁에 센 사람이 있을 때 그 사람 뜻에 맞춰 버립니다. 속으로 아니다 싶",
+   "d": [
+    [
+     "conflictApproach",
+     -1,
+     3
+    ],
+    [
+     "directness",
+     -1,
+     1
+    ]
+   ],
+   "why": "센 사람 뜻에 맞춰 고개를 끄덕임"
+  },
+  "f124d276b269": {
+   "id": "zm.cheonryang.strength.0",
+   "k": "trait",
+   "head": "곤란한 사람을 그냥 지나치지 못합니다. 길을 묻는 사람이 있으면 말로 일",
+   "d": [],
+   "why": "곤란한 사람을 끝까지 도움 — 맞는 행동 차원 없음"
+  },
+  "6a993e4bdfff": {
+   "id": "zm.cheonryang.strength.1",
+   "k": "trait",
+   "head": "옳고 그름의 기준이 분명합니다. 이익이 걸려도 '그건 아니지' 싶은 일에",
+   "d": [],
+   "why": "옳고 그름의 기준(가치) — 맞는 행동 차원 없음"
+  },
+  "feb6aeee3d85": {
+   "id": "zm.cheonryang.strength.2",
+   "k": "trait",
+   "head": "급한 일 앞에서 침착합니다. 다들 허둥댈 때 '하나씩 하자' 하고 순서를",
+   "d": [
+    [
+     "reactivity",
+     -1,
+     3
+    ]
+   ],
+   "why": "급한 일 앞에서 침착하게 순서를 짚음"
+  },
+  "a94878ace813": {
+   "id": "zm.cheonryang.strength.3",
+   "k": "trait",
+   "head": "아는 것을 나눠 주기를 좋아합니다. 몸으로 배운 요령을 아끼지 않고 풀어",
+   "d": [],
+   "why": "아는 것을 나눠 줌 — 맞는 행동 차원 없음"
+  },
+  "c8058aa67565": {
+   "id": "zm.cheonryang.overuse.0",
+   "k": "trait",
+   "head": "상대가 묻지 않았을 때도 조언이 먼저 나갑니다. 맞는 말인데 잔소리로 들",
+   "d": [
+    [
+     "directness",
+     1,
+     3
+    ]
+   ],
+   "why": "묻지 않아도 조언이 먼저 나감"
+  },
+  "ab9d75420005": {
+   "id": "zm.cheonryang.overuse.1",
+   "k": "trait",
+   "head": "내 원칙과 다른 방식을 보면 고쳐 주고 싶어집니다. 그 사람 나름의 길을",
+   "d": [
+    [
+     "directness",
+     1,
+     3
+    ]
+   ],
+   "why": "다른 방식을 보면 고쳐 주고 싶어짐"
+  },
+  "4d1792071946": {
+   "id": "zm.cheonryang.overuse.2",
+   "k": "trait",
+   "head": "돌봐 주는 일이 길어질 때 상대가 스스로 설 기회까지 가져갑니다. 다 해",
+   "d": [],
+   "why": "돌봄이 지나쳐 상대가 설 기회를 가져감 — 정답지에 돌봄 차원 없음"
+  },
+  "ad40c363edc5": {
+   "id": "zm.pagun.strength.0",
+   "k": "trait",
+   "head": "틀에 갇히지 않습니다. 오래 쓰던 방식도 '왜 꼭 이래야 하지' 하고 뜯",
+   "d": [
+    [
+     "ruleAdherence",
+     -1,
+     3
+    ],
+    [
+     "noveltySeeking",
+     1,
+     1
+    ]
+   ],
+   "why": "오래 쓴 방식도 뜯어보고 새로 짬"
+  },
+  "472ac626d09c": {
+   "id": "zm.pagun.strength.1",
+   "k": "trait",
+   "head": "시작하는 힘이 셉니다. 아무도 안 해 본 일 앞에서 겁보다 호기심이 먼저",
+   "d": [
+    [
+     "riskTaking",
+     1,
+     3
+    ]
+   ],
+   "why": "아무도 안 해 본 일에 첫 삽을 뜸"
+  },
+  "e0ff15d6efa0": {
+   "id": "zm.pagun.strength.2",
+   "k": "trait",
+   "head": "비울 줄 압니다. 아깝다는 마음보다 '다시 하면 더 낫다'가 앞서, 들인",
+   "d": [
+    [
+     "noveltySeeking",
+     1,
+     3
+    ]
+   ],
+   "why": "들인 공을 털고 빈자리에서 새로 시작함"
+  },
+  "20c8ff298342": {
+   "id": "zm.pagun.strength.3",
+   "k": "trait",
+   "head": "어수선한 판에서 오히려 힘이 납니다. 모든 것이 바뀌는 때에 남보다 빨리",
+   "d": [
+    [
+     "noveltySeeking",
+     1,
+     3
+    ]
+   ],
+   "why": "모든 것이 바뀌는 때에 힘이 나고 빨리 몸을 바꿈"
+  },
+  "9c44efd2629d": {
+   "id": "zm.pagun.overuse.0",
+   "k": "trait",
+   "head": "일이 자리를 잡아 갈 무렵 싫증이 먼저 옵니다. 다 지은 집에 짐을 풀기",
+   "d": [
+    [
+     "persistence",
+     -1,
+     3
+    ],
+    [
+     "noveltySeeking",
+     1,
+     1
+    ]
+   ],
+   "why": "자리를 잡아 갈 무렵 싫증이 와 허물고 싶어짐"
+  },
+  "5f34adb12210": {
+   "id": "zm.pagun.overuse.1",
+   "k": "trait",
+   "head": "마음이 급할 때 돈과 힘을 한꺼번에 쏟습니다. 첫걸음에 다 갖추고 나면 ",
+   "d": [
+    [
+     "spendingControl",
+     -1,
+     3
+    ],
+    [
+     "riskTaking",
+     1,
+     1
+    ]
+   ],
+   "why": "급하면 돈과 힘을 한꺼번에 쏟음"
+  },
+  "8c37baa611bd": {
+   "id": "zm.pagun.overuse.2",
+   "k": "trait",
+   "head": "바꾸자는 말에 곁의 사람이 못 따라올 때 혼자 밀어붙입니다. 옳은 변화도",
+   "d": [
+    [
+     "independence",
+     1,
+     3
+    ],
+    [
+     "verbalOutput",
+     -1,
+     1
+    ]
+   ],
+   "why": "못 따라오는 사람을 두고 설명 없이 혼자 밀어붙임"
+  },
+  "6cc972101f7d": {
+   "id": "zm.jami.strength.0",
+   "k": "trait",
+   "head": "방향이 없는 자리에서 먼저 기준을 세웁니다. 사람들이 '그럼 어떻게 해요",
+   "d": [
+    [
+     "attentionSeeking",
+     1,
+     3
+    ]
+   ],
+   "why": "방향 없는 자리에서 먼저 기준을 세움"
+  },
+  "48e23bfd2c2a": {
+   "id": "zm.jami.strength.1",
+   "k": "trait",
+   "head": "맡은 일은 체면을 걸고 끝냅니다. 내 이름이 붙은 일이 허술하게 나가는 ",
+   "d": [
+    [
+     "persistence",
+     1,
+     3
+    ]
+   ],
+   "why": "맡은 일은 체면을 걸고 끝냄"
+  },
+  "04ff79857ad2": {
+   "id": "zm.jami.strength.2",
+   "k": "trait",
+   "head": "사람을 알아보고 자리에 앉히는 눈이 있습니다. 누가 무엇을 잘하는지 금방",
+   "d": [
+    [
+     "attentionSeeking",
+     1,
+     3
+    ]
+   ],
+   "why": "사람을 읽고 역할을 나눠 줌"
+  },
+  "6099e6f7273a": {
+   "id": "zm.jami.strength.3",
+   "k": "trait",
+   "head": "급한 상황에서도 품위를 잃지 않습니다. 목소리를 높이기보다 자세를 고쳐 ",
+   "d": [
+    [
+     "reactivity",
+     -1,
+     3
+    ],
+    [
+     "emotionalExpression",
+     -1,
+     1
+    ]
+   ],
+   "why": "급할 때 목소리를 높이기보다 자세를 고쳐 앉음"
+  },
+  "6379eea74d88": {
+   "id": "zm.jami.overuse.0",
+   "k": "trait",
+   "head": "곁에 의견을 말해 주는 사람이 없을 때, 내 생각이 곧 정답이 됩니다. ",
+   "d": [
+    [
+     "independence",
+     1,
+     3
+    ]
+   ],
+   "why": "의견 주는 사람 없이 내 생각이 곧 정답이 됨"
+  },
+  "852fe2ebad92": {
+   "id": "zm.jami.overuse.1",
+   "k": "trait",
+   "head": "인정이 돌아오지 않는 자리에서는 서운함이 오래 갑니다. 고맙다는 말을 기",
+   "d": [
+    [
+     "emotionalRecovery",
+     -1,
+     3
+    ]
+   ],
+   "why": "인정이 없으면 서운함이 오래 감"
+  },
+  "08265fa606e0": {
+   "id": "zm.jami.overuse.2",
+   "k": "trait",
+   "head": "체면이 걸리면 '모르겠다'는 말을 못 합니다. 아는 척 넘어간 일이 나중",
+   "d": [
+    [
+     "independence",
+     1,
+     3
+    ]
+   ],
+   "why": "체면에 「모르겠다」 · 묻는 말을 못 함"
+  },
+  "0a4536302f5c": {
+   "id": "zm.chilsal.strength.0",
+   "k": "trait",
+   "head": "결정이 빠릅니다. 고를 것이 셋이면 그 자리에서 하나를 집고, 고른 뒤에",
+   "d": [
+    [
+     "decisionSpeed",
+     1,
+     3
+    ]
+   ],
+   "why": "고를 것이 셋이면 그 자리에서 집음"
+  },
+  "89dffde6ae7d": {
+   "id": "zm.chilsal.strength.1",
+   "k": "trait",
+   "head": "막힌 곳을 뚫는 일에 강합니다. 남들이 '이건 안 돼요' 하고 내려놓은 ",
+   "d": [
+    [
+     "persistence",
+     1,
+     3
+    ]
+   ],
+   "why": "남들이 내려놓은 일을 넘겨받아 뚫음"
+  },
+  "b47a75af8da7": {
+   "id": "zm.chilsal.strength.2",
+   "k": "trait",
+   "head": "혼자 책임지는 것을 두려워하지 않습니다. 일이 틀어져도 남 탓을 하기보다",
+   "d": [
+    [
+     "independence",
+     1,
+     3
+    ]
+   ],
+   "why": "내가 정했으니 내가 고친다 — 혼자 책임짐"
+  },
+  "7280354f567e": {
+   "id": "zm.chilsal.strength.3",
+   "k": "trait",
+   "head": "말이 짧고 분명합니다. 돌려 말하지 않으니 같이 일하는 사람이 뜻을 헷갈",
+   "d": [
+    [
+     "directness",
+     1,
+     3
+    ],
+    [
+     "verbalOutput",
+     -1,
+     1
+    ]
+   ],
+   "why": "말이 짧고 돌려 말하지 않음"
+  },
+  "240f04568313": {
+   "id": "zm.chilsal.overuse.0",
+   "k": "trait",
+   "head": "일이 느리게 굴러갈 때 참을성이 바닥납니다. 다 익지 않은 일을 먼저 건",
+   "d": [
+    [
+     "decisionSpeed",
+     1,
+     3
+    ],
+    [
+     "reactivity",
+     1,
+     1
+    ]
+   ],
+   "why": "느리면 참지 못하고 덜 익은 일을 먼저 건드림"
+  },
+  "9c7c410784a0": {
+   "id": "zm.chilsal.overuse.1",
+   "k": "trait",
+   "head": "상대가 머뭇거릴 때 말이 칼처럼 짧아집니다. 틀린 말은 아닌데 듣는 쪽이",
+   "d": [
+    [
+     "directness",
+     1,
+     3
+    ]
+   ],
+   "why": "머뭇거리는 상대에게 말이 칼처럼 짧아짐"
+  },
+  "0a9d792131f0": {
+   "id": "zm.chilsal.overuse.2",
+   "k": "trait",
+   "head": "한번 접기로 한 일은 미련 없이 버립니다. 조금만 더 버티면 열매가 열릴",
+   "d": [
+    [
+     "persistence",
+     -1,
+     3
+    ],
+    [
+     "decisionSpeed",
+     1,
+     1
+    ]
+   ],
+   "why": "접기로 한 일은 미련 없이 버림",
+   "check": "확인 필요 — 칠살 정답지 값: 끝맺음(맡은 일·정한 일을 끝까지 붙든다) 쪽(+0.4) · 이 줄은 반대 쪽"
+  },
+  "0b26ba6199a3": {
+   "id": "zm.cheondong.strength.0",
+   "k": "trait",
+   "head": "사람을 편하게 합니다. 처음 본 사이도 금방 말을 놓게 만들고, 모임에 ",
+   "d": [
+    [
+     "intimacyPace",
+     1,
+     3
+    ]
+   ],
+   "why": "처음 본 사이도 금방 말을 놓게 함"
+  },
+  "0d9d0faed9f8": {
+   "id": "zm.cheondong.strength.1",
+   "k": "trait",
+   "head": "작은 것에서 기쁨을 잘 찾습니다. 맛있는 한 끼, 볕 좋은 오후 같은 것",
+   "d": [],
+   "why": "작은 기쁨으로 기운을 채움 — 사람 속 · 혼자 어느 쪽도 아님"
+  },
+  "728d65325ee9": {
+   "id": "zm.cheondong.strength.2",
+   "k": "trait",
+   "head": "다툼을 키우지 않습니다. 이기는 것보다 다 같이 웃으며 끝나는 쪽을 고르",
+   "d": [
+    [
+     "conflictApproach",
+     -1,
+     3
+    ]
+   ],
+   "why": "다툼을 키우지 않고 먼저 물러섬"
+  },
+  "3a0a5ebada25": {
+   "id": "zm.cheondong.strength.3",
+   "k": "trait",
+   "head": "마음이 금방 풀립니다. 서운한 일이 있어도 하룻밤 자고 나면 털어 내고,",
+   "d": [
+    [
+     "emotionalRecovery",
+     1,
+     3
+    ]
+   ],
+   "why": "서운해도 하룻밤 자면 털어 냄"
+  },
+  "83e22da650ad": {
+   "id": "zm.cheondong.overuse.0",
+   "k": "trait",
+   "head": "재촉하는 사람이 없을 때 시작이 한없이 늦어집니다. 재능보다 엉덩이가 문",
+   "d": [
+    [
+     "decisionSpeed",
+     -1,
+     3
+    ]
+   ],
+   "why": "재촉하는 사람이 없으면 시작이 한없이 늦음"
+  },
+  "3524da601c03": {
+   "id": "zm.cheondong.overuse.1",
+   "k": "trait",
+   "head": "싫은 소리를 해야 하는 상황에서 웃으며 넘깁니다. 그 자리는 편해도 같은",
+   "d": [
+    [
+     "conflictApproach",
+     -1,
+     3
+    ],
+    [
+     "directness",
+     -1,
+     1
+    ]
+   ],
+   "why": "싫은 소리 할 자리에서 웃으며 넘김"
+  },
+  "ee16e083cbf4": {
+   "id": "zm.cheondong.overuse.2",
+   "k": "trait",
+   "head": "기분이 좋을 때 돈과 시간을 넉넉히 씁니다. 채워 두는 날을 정해 놓지 ",
+   "d": [
+    [
+     "spendingControl",
+     -1,
+     3
+    ]
+   ],
+   "why": "기분 좋을 때 돈 · 시간을 넉넉히 씀"
+  }
+ }
+}

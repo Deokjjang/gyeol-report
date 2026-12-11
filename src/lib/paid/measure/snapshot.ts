@@ -36,7 +36,7 @@ export const FACET_TEXT: Readonly<Record<FacetId, { readonly group: string; read
   tease: { group: "유머", name: "풍자", low: "아무도 안 걸리는 농담", high: "콕 찌르는 농담" },
   selfdp: { group: "유머", name: "자학", low: "나를 소재로 잘 안 씀", high: "나를 낮춰 웃김" },
   adapt: { group: "맞춤", name: "맞춤", low: "어디서나 같음", high: "자리마다 바뀜" },
-  gain: { group: "나만 아는 나", name: "얻기", low: "지금으로 충분", high: "더 나아질 기회를 쫓음" },
+  gain: { group: "나만 아는 나", name: "얻기", low: "지금으로 충분", high: "더 나아질 기회를 좇음" },
   guard: { group: "나만 아는 나", name: "지키기", low: "잃어도 다시 하면 됨", high: "잃지 않게 지킴" },
   sense: { group: "나만 아는 나", name: "섬세", low: "자극에 무던함", high: "자극을 깊게 받아들임" },
 };

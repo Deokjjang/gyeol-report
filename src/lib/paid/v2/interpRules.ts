@@ -10,7 +10,7 @@
  *     해설 문단(2문장 이상)에 니다 0 = 경고(값 · 원리 니다 문장 없음).
  *  ③ 강조(emphasis.ts 표기): 풀이 · 마무리 장마다 굵게 2~4곳 · 밑줄 0~2곳. 밑줄은 「당신에게는 · {이름}에게는」으로 시작하는 구절만. 문장 전체 굵게 · 짝 없는 표기 금지.
  *     LAY-1: 굵게 수 = 화면이 그리는 굵게(emphasis.chapterBold — 장마다 처음 나오는 운 이름 + 칸의 「**」, 4곳까지)를 화면과 같은 차례(sections annualReadingOrder)로 센다. 시각 자료(목록) 안 칸은 넣지 않는다.
- *  ④ 보조(경고): 「~일 수도 있어요 · ~기 쉬워요」 장마다 상한 HEDGE_CAP · 풀이 장마다 좋은 면 · 그늘이 둘 다(재료 종류 강점 · 조심 + 신호 꼬리표 good · rest — 브리프를 받으면).
+ *  ④ 보조(경고): 「~일 수도 있어요 · ~기 쉬워요」 장마다 상한 HEDGE_CAP · 「~기 쉬워요 · 쉬운」 칸마다 EASY_SLOT_CAP(INT-5.2) · 풀이 장마다 좋은 면 · 그늘이 둘 다(재료 종류 강점 · 조심 + 신호 꼬리표 good · rest — 브리프를 받으면).
  *  ⑤ 글 / 그림 비율(chapterShare): 화면 측정(tools/paid/int1-ratio.ts)이 넘긴 블록 높이로 장마다 「해설 문단 높이 ÷ 장 높이」 — 목표 60~70%(관문 아님).
  *  ⑥ 길이: LENGTH_RANGE(비어 있음 — R-2 길이 시험 뒤 정함). 넘거나 모자라면 경고만.
  *  ⑦ 시각 자료(LAY-1): 장마다 본문 시각 자료 1개까지(화면 측정 · 렌더 시험이 센 수 — visualProblems, 오류) · 생성 글 안 점 기호(●○) = 경고(작가 규칙은 R-2).
@@ -149,6 +149,10 @@ export const HEDGE: readonly { readonly id: string; readonly re: RegExp }[] = [
 /** 장마다 말끝 흐림 상한(INT-1 결정 — 시안 두 권 분포를 보고 정함, 보고서 §4). 넘으면 경고. */
 export const HEDGE_CAP = 2;
 export const hedgeCount = (t: string): number => HEDGE.reduce((n, h) => n + [...stripEmphasis(t).matchAll(h.re)].length, 0);
+/** 「~기 쉬워요 · 쉬운」 칸마다 상한(INT-5.2 · INTERP-01 §28 — 한 칸에 두 번이면 같은 말끝이 붙어 읽힘). 장 상한 HEDGE_CAP은 그대로. 넘으면 경고. */
+export const EASY_SLOT_CAP = 1;
+const EASY_RE = HEDGE.find(h => h.id === "~기 쉬워요")!.re;
+export const easyCount = (t: string): number => [...stripEmphasis(t).matchAll(EASY_RE)].length;
 
 // ───────── ⑥ 길이 ─────────
 type Range = readonly [number, number];
@@ -261,6 +265,8 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
     // 글자 수 · 말투 · 처방 · 말끝 흐림(생성 글만).
     const sents = sentencesOf(t.text);
     r.chars += [...stripEmphasis(t.text)].length; r.sentences += sents.length; r.hedge += hedgeCount(t.text);
+    const easy = easyCount(t.text);
+    if (easy > EASY_SLOT_CAP) add("경고", "보조", "~기 쉬워요 칸 상한", ch.n, t.path, `「~기 쉬워요 · 쉬운」 한 칸에 ${easy}번(칸마다 ${EASY_SLOT_CAP}번까지)`);
     const tones = sents.map(toneOf);
     for (const tn of tones) { if (tn === "니다") r.nida++; else if (tn === "해요") r.haeyo++; else r.other++; }
     // 문단 말투(니다 상한 · 니다는 앞쪽 · 해설 니다 없음)는 문단 단위로 — 아래 paras에서(2장 단계 · 3장 별은 원리 한 줄 + 결론 + 해설이 한 문단).

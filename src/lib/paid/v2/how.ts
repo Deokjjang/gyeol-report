@@ -11,6 +11,8 @@
  *     같은 재료 문장은 책에서 한 번(이 파일이 고른 재료끼리 · 브리프가 이 id를 쓴 단위로 적는다).
  *     INT-5.1 재료 규칙: 재료의 주 꼬리표(persona-tags 무게가 가장 큰 차원)가 고른 값과 같은 차원 · 같은 쪽이어야 하고(꼬리표 없는 재료 · 곁 꼬리표만 맞는 재료는 쓰지 않음),
  *     근거 출처와 재료 출처가 같아야 한다(MBTI 값 → mb.* · 일간 값 → dm.* · 명궁 값 → 그 별의 zm.* — 측정 값은 출처 무관, 글의 근거 말은 측정 그대로).
+ *     INT-5.2(INTERP-01 §28): 꼬리표 없던 네 묶음(mbti-strength · mbti-annual · star-strength · star-overuse)은 보충 파일(src/data/paid/v2/how/tags.json — 꼬리표만,
+ *     persona-tags에 없는 열쇠만)로 주 꼬리표를 받는다. 규칙은 그대로(주 꼬리표만 · 곁 꼬리표 · MBTI 유형 꼬리표로 대신하지 않음).
  *     측정 60~69(조금 더 그 쪽)에는 강한 성향을 그리는 재료(장면 · 강점)를 붙이지 않는다 — 그 축은 쌍이 되지 않고 다음 값으로.
  *  ④ 3장 시간 없음 「네 별 × 내 결」: 사화 별마다 별 dimensionTags × 그 사람 값이 같은 쪽으로 센 차원 하나(없으면 없음).
  * 정답지 dimensionTags는 모두 옛 31축(값 −1 ~ 1)이라 정답지 from(옛 축 × 방향)으로 옮긴다 — 옛 축 값이 둘 이상이면 방향이 같을 때만(가장 센 값), 엇갈리면 그 차원은 값 없음.
@@ -31,7 +33,7 @@ import { MUTAGEN_NAMES, PALACE_NAMES, STAR_NAMES, type MajorStarId, type Mutagen
 import type { HeavenlyStem, TenGod } from "../../saju/types";
 import type { V2Kind } from "../../../data/paid/v2/schema";
 
-export const HOW_VERSION = "how-2" as const;
+export const HOW_VERSION = "how-3" as const;
 /** 정답지 · MBTI 값이 「그 쪽」이라고 볼 최소 크기(writer/safety/persona PERSONA_MIN과 같은 0.3). 측정은 기운 쪽 60% 이상(균형 41 ~ 59 밖). */
 export const HOW_MIN = 0.3;
 /**
@@ -67,10 +69,12 @@ export type HowKnowledge = {
   readonly mbtiStrengths: ReadonlyMap<string, readonly string[]>;
   readonly dayMaster: ReadonlyMap<string, DayMasterRow>;
   readonly stars: ReadonlyMap<string, StarRow>;
-  /** 재료 문장 꼬리표(persona-tags — 문장 해시 → 정답지 차원 · 방향). */
+  /** 재료 문장 꼬리표(persona-tags + INT-5.2 보충 how-tags — 문장 해시 → 정답지 차원 · 방향). */
   readonly tags: ReadonlyMap<string, TagRow>;
 };
 const K = "src/data/knowledge-v5";
+/** INT-5.2 꼬리표 보충 파일(꼬리표만 — 재료 글은 지식 DB 그대로). */
+export const HOW_TAGS_PATH = "src/data/paid/v2/how/tags.json";
 const readJson = <X>(root: string, p: string): X => JSON.parse(readFileSync(join(root, p), "utf8")) as X;
 let cached: { root: string; k: HowKnowledge } | null = null;
 export function howKnowledge(root = process.cwd()): HowKnowledge {
@@ -85,10 +89,12 @@ export function howKnowledge(root = process.cwd()): HowKnowledge {
   const stars = new Map<string, StarRow>();
   for (const f of readdirSync(join(root, K, "ziwei")).filter(x => /^stars-major(-a\d)?\.json$/.test(x))) for (const x of readJson<{ entries: StarRow[] }>(root, `${K}/ziwei/${f}`).entries) stars.set(x.id.replace(/^zw:star:/, ""), x);
   const tagFile = readJson<{ items: Record<string, TagRow> }>(root, `${K}/persona-tags.json`);
+  // INT-5.2 꼬리표 보충(tools/paid/how-tags.ts가 만들고 검사) — persona-tags가 먼저(겹치는 열쇠는 persona-tags 그대로).
+  const fill = readJson<{ items: Record<string, TagRow> }>(root, HOW_TAGS_PATH);
   const k: HowKnowledge = {
     persona: onto.persona.dims, oldDomains: new Map(onto.dimensions.map(d => [d.id, d.domains ?? []] as const)), ontology: { dimensions: onto.dimensions },
     mbti, annualMbti: new Map(am.entries.map(e => [e.key.replace(/^mbti:/, ""), e.items] as const)), mbtiStrengths: new Map(ms.items.map(x => [x.type, x.strengths] as const)),
-    dayMaster: dm, stars, tags: new Map(Object.entries(tagFile.items)),
+    dayMaster: dm, stars, tags: new Map([...Object.entries(fill.items), ...Object.entries(tagFile.items)]),
   };
   cached = { root, k };
   return k;
@@ -140,7 +146,7 @@ export const FACET_DIM: Readonly<Record<LensFacet, { readonly dim: PersonaId | n
   tease: { dim: null, why: "농담의 결(콕 찌름)은 정답지에 없다(직설성은 틀린 것을 짚는 말이라 다름)" },
   selfdp: { dim: null, why: "나를 낮춰 웃기는 결은 정답지에 없다" },
   adapt: { dim: null, why: "「자리마다 바뀜 ↔ 어디서나 같음」 — 정답지에 없다" },
-  gain: { dim: null, why: "「더 나아질 기회를 쫓음」 — 벌이기(riskTaking)와 닮았지만 동기(기회를 쫓음)와 행동(일단 벌임)이 달라 잇지 않음" },
+  gain: { dim: null, why: "「더 나아질 기회를 좇음」 — 벌이기(riskTaking)와 닮았지만 동기(기회를 좇음)와 행동(일단 벌임)이 달라 잇지 않음" },
   guard: { dim: null, why: "「잃지 않게 지킴」 — 돈 쓰는 법(spendingControl)은 돈에만, 지키기는 모든 것이라 잇지 않음" },
   sense: { dim: null, why: "「자극을 깊게 받아들임」 — 정답지에 감각 민감 차원이 없다(반응 속도는 빠르기라 다름)" },
   conflict: { dim: "conflictApproach", why: "「바로 꺼내 풀기 ↔ 부딪힘을 피함」 = 「다툼 때」(그 자리에서 꺼냄 ↔ 피함) — INTERP-01 §26 갈등 → 다툼 때" },
@@ -191,7 +197,7 @@ export type HowProfile = {
   readonly mbti: Mbti | null; readonly dayMaster: HeavenlyStem; readonly stars: readonly MajorStarId[];
   /**
    * 같은 차원 · 같은 쪽의 뒤 근거 값(INT-5.1 「맞는 재료가 없으면 다른 값으로」): 첫 값이 MBTI · 명궁이면 그 뒤 출처(명궁 · 일간) 가운데 같은 쪽인 값.
-   *  측정 값(균형 포함)은 뒤 근거로 내려가지 않는다(측정 재료는 출처 무관 · 균형은 「어느 쪽도 아님」). 주성 재료는 꼬리표가 없어(persona-tags 0) 명궁 값이 쌍을 못 만들 때 일간 값이 잇는다.
+   *  측정 값(균형 포함)은 뒤 근거로 내려가지 않는다(측정 재료는 출처 무관 · 균형은 「어느 쪽도 아님」). 명궁 값에 맞는 주성 재료(INT-5.2 보충 꼬리표)가 없으면 일간 값이 잇는다.
    */
   readonly alts: Readonly<Partial<Record<PersonaId, readonly HowValue[]>>>;
   /** 차원 없이 그 성향 자체로 쓰는 측정(9장 · 「내 성향으로」). */

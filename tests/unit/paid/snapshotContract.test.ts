@@ -52,10 +52,13 @@ describe("측정 스냅샷 계약", () => {
     const q = source("src/data/mirror/questions.ts");
     const rows = [...q.matchAll(/\{ id: "(\w+)", group: "([^"]+)", name: "([^"]+)", low: "([^"]+)", high: "([^"]+)", friend: (true|false) \}/g)];
     expect(rows.map(r => r[1])).toEqual([...FACET_IDS]);
+    // INT-5.2 철자(INTERP-01 §28): 얻기 높은 쪽은 「좇음」(좇다). 무료 쪽은 mirror/02 MAIN-05(58476ebe)가 이미 「좇음」 — 이 브랜치의 mirror 사본은 손대지 않아 「쫓음」이 남아 그 한 곳만 맞춰 본다.
+    const spelled = (s: string) => s.replace("더 나아질 기회를 쫓음", "더 나아질 기회를 좇음");
     for (const r of rows) {
       const f = FACET_TEXT[r[1] as (typeof FACET_IDS)[number]];
-      expect({ group: f.group, name: f.name, low: f.low, high: f.high }).toEqual({ group: r[2], name: r[3], low: r[4], high: r[5] });
+      expect({ group: f.group, name: f.name, low: f.low, high: f.high }).toEqual({ group: r[2], name: r[3], low: spelled(r[4]), high: spelled(r[5]) });
     }
+    expect(FACET_TEXT.gain.high).toBe("더 나아질 기회를 좇음");
     expect(rows.filter(r => r[6] === "false").map(r => r[1])).toEqual(["gain", "guard", "sense"]);
   });
   it("단어 40개 · MBTI 16유형이 같다", () => {

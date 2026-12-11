@@ -104,7 +104,7 @@ describe("6장 성향 셋 · 「이 책 읽는 법」 고정 글", () => {
   it("천간 묶음에서 뚜렷한 둘 + 지지 묶음에서 하나, 균형(41~59%)은 뺀다", () => {
     const rows = [{ facet: "emo" as const, me: 53, friend: 78 }, { facet: "imag" as const, me: 93, friend: 84 }, { facet: "mood" as const, me: 80, friend: 84 }, { facet: "gain" as const, me: 80, friend: null }, { facet: "guard" as const, me: 40, friend: null }, { facet: "plan" as const, me: 20, friend: 11 }];
     expect(traitsOf(rows, "食神", "偏財").map(x => [x.facet, x.me, x.friend])).toEqual([["imag", 93, 84], ["mood", 80, 84], ["gain", 80, null]]);
-    expect(traitsOf(rows, "偏財", "食神").map(x => [x.facet, x.desc, x.me, x.friend])).toEqual([["gain", "더 나아질 기회를 쫓음", 80, null], ["plan", "흐름 따라", 80, 89], ["imag", "상상과 감성", 93, 84]]);
+    expect(traitsOf(rows, "偏財", "食神").map(x => [x.facet, x.desc, x.me, x.friend])).toEqual([["gain", "더 나아질 기회를 좇음", 80, null], ["plan", "흐름 따라", 80, 89], ["imag", "상상과 감성", 93, 84]]);
     // 근거 줄은 운 이름 + 십성 한 번(02 §3.2) — 「묶음」 같은 코드 안 말은 화면에 쓰지 않는다.
     expect(traitsOf(rows, "食神", "偏財").map(x => x.from)).toEqual(["올해 재능·표현운(식신)", "올해 재능·표현운(식신)", "올해 기회 재물운(편재)"]);
   });

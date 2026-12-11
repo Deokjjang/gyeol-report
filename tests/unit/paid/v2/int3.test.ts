@@ -270,9 +270,10 @@ describe("보호 경로 허용 목록(tools/paid/protected-paths)", () => {
 /** 종합(BookV2) 화면은 INT-3에서 바꾸지 않는다 — 정적 HTML sha256(INT-2 보고 값). 종합 화면을 바꾸는 작업은 이 값을 그 보고와 함께 고친다. */
 const P37C = ".cache/paid/reader/p37c.json", P37C_SLOTS = ".cache/paid/v2/p37c-slots.json";
 describe.skipIf(!existsSync(P37C) || !existsSync(P37C_SLOTS))("종합 화면 sha 그대로(로컬 .cache)", () => {
-  it("BookV2 정적 HTML sha256 = 963e7dce…(64,795자)", () => {
+  // INT-5.2(INTERP-01 §28 철자): 얻기 높은 쪽 「더 나아질 기회를 좇음」 한 곳만 바뀜 — 그 글자를 「쫓」으로 되돌리면 INT-2 값 963e7dce…와 같다(보고 INT-5.2.md).
+  it("BookV2 정적 HTML sha256 = c5618d9f…(64,795자)", () => {
     const v = buildBookV2View(JSON.parse(readFileSync(P37C, "utf8")) as StoredBookLike, JSON.parse(readFileSync(P37C_SLOTS, "utf8")) as BookSlots);
     const h = renderToStaticMarkup(createElement(BookV2, { v }));
-    expect([createHash("sha256").update(h).digest("hex"), h.length]).toEqual(["963e7dce7e8378152bfe9d269dc519f41857189ab58e968b38b294cbe544db22", 64795]);
+    expect([createHash("sha256").update(h).digest("hex"), h.length]).toEqual(["c5618d9fb13eeec3d99029f06c30bc8895e5b5c91819255d215c57a52a5bd9e9", 64795]);
   });
 });
