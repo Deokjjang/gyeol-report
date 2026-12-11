@@ -6,8 +6,9 @@
  *  한 영역에 겹침 · 엇갈림 감이 함께인 영역(mixed) · 결합 칸 사전 모습(고름 · 빈칸 · 다 쓰임 — 남은 빈칸 · 모자란 칸을 많이 쓰이는 순으로) · 같은 길 고리(INT-3.1 후속).
  * INT-5: 운 × 성향 · MBTI 갈래는 이 도구에 lens를 더해 이어 쓴다(지금은 명리 × 자미만 — LENSES).
  * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/combo-audit.ts <출력 md> [--n 1000] [--seed 20261211] [--json <출력 json>]
+ *       NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/combo-audit.ts books <출력 md>   (시안 세 권 결합 판정 표)
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { calculateSaju } from "@/lib/saju/calculateSaju";
 import { UncertainBirthTimeError } from "@/lib/saju/birthTimePrecision";
 import { computeZiweiChart } from "@/lib/ziwei/chart";
@@ -21,6 +22,12 @@ import { TAROT_DRAW_VERSION, type TarotDraw } from "@/lib/paid/v2/tarot";
 import type { AnnualMyeongri } from "@/lib/paid/v2/myeongri";
 import { myeongriOfBirth } from "./v2-myeongri-fix";
 import { syntheticPeople, type Person } from "./fill-empty-rate";
+import { MAT31_BOOKS, readZiwei } from "./v2-brief";
+import { natalOf, type AnnualBookLike } from "@/lib/paid/v2/annualView";
+import { annualTexts, type AnnualSlots } from "@/lib/paid/v2/annualSlots";
+import { isCrossPath } from "@/lib/paid/v2/cross";
+import { LEVEL_KO } from "@/lib/paid/v2/fortune";
+import { PALACE_NAMES, STAR_NAMES } from "@/lib/ziwei/ids";
 
 const YEAR = 2027;
 /** 계산 시각 · 명반 기준일 고정(결정론 — fill-empty-rate · v2-brief-spread와 같은 날). */
@@ -196,8 +203,33 @@ export function summaryOf(rows: readonly ComboRow[]): { readonly timed: number; 
   return { timed: timed.length, cross: timed.filter(r => r.cross.areas.length).length, glance: timed.filter(r => r.cross.glance).length, conflicts: rows.filter(r => conflictsOf(r).length).length, pairs: timed.reduce((s, r) => s + r.cross.areas.length, 0) };
 }
 
+/**
+ * 시안 세 권 결합 판정 표(보고용): 영역마다 명리 세기 · 점수 · 운 · 그 영역 궁의 올해 사화 · 판정 · 관계 꼴 · 1장 한 줄 · 시안 칸 글.
+ *  값 = 책에 고정한 값(.cache — 자미 v2-ziwei-fix · 운 computeFortune) · 칸 = 시안 칸 파일.
+ */
+export function bookTables(): string {
+  const L: string[] = ["# 결합 판정 표 — 시안 세 권(INT-4 · cross.ts · 호출 0)", "",
+    "- 규칙: 겹침 = 명리 보통 · 뚜렷 + 그 영역 궁의 화록 · 화권 · 화과 · 엇갈림 = 뚜렷 + 화기 / 조용 · 은은 + 화록 · 그 밖 = 결합 없음 · 출생 시간 없음 = 결합 없음 · 1장 한 줄 = 가장 센 겹침(세기 → 화록 > 화권 > 화과)", ""];
+  for (const p of ["P1", "P2", "P1t0"] as const) {
+    const f = MAT31_BOOKS[p], book = JSON.parse(readFileSync(f.book, "utf8")) as AnnualBookLike, slots = JSON.parse(readFileSync(f.slots, "utf8")) as AnnualSlots;
+    const F = computeFortune(fortuneInputOf(natalOf(book.draft.sheet), YEAR)), Z = readZiwei(f.ziwei), c = annualCrossOf(F, Z);
+    L.push(`## ${p} ${book.draft.callName}${p === "P1t0" ? "(출생 시간 없음)" : ""} — 결합 ${c.areas.length} · 1장 한 줄 ${c.glance ? AREAS.find(a => a.id === c.glance)!.name : "없음"}`, "");
+    L.push(`- 올해 사화(책 값): ${Z.mutagens.map(m => `${CROSS_KO[m.mutagen]} ${STAR_NAMES[m.star].ko}${m.palace ? ` · ${PALACE_NAMES[m.palace].ko}${PALACE_AREA[m.palace] ? `(${AREAS.find(a => a.id === PALACE_AREA[m.palace!])!.name})` : "(영역 없음)"}` : " · 궁 모름"}`).join(" / ")}`, "");
+    L.push("| 영역 | 명리 세기(점수) | 그 영역 운 | 그 영역 궁의 올해 사화 | 판정 | 관계 꼴 | 1장 |", "| --- | --- | --- | --- | --- | --- | --- |");
+    for (const a of AREAS) {
+      const r = F.areas.find(x => x.id === a.id)!, j = c.areas.find(x => x.area === a.id);
+      const here = Z.hasChart ? Z.mutagens.filter(m => m.palace && PALACE_AREA[m.palace] === a.id).map(m => `${CROSS_KO[m.mutagen]} ${STAR_NAMES[m.star].ko}(${PALACE_NAMES[m.palace!].ko})`) : [];
+      L.push(`| ${a.name} | ${LEVEL_KO[r.level]}(${r.n}) | ${r.lucks.map(l => l.name).join(" · ") || "—"} | ${Z.hasChart ? here.join(" · ") || "—" : "궁 모름"} | ${j ? `**${j.relation}**${j.others.length ? ` (쓰지 않는 사화: ${j.others.map(o => `${o.mutagenKo} ${o.starKo}`).join(" · ")})` : ""}${j.mixed ? " · mixed" : ""}` : "없음"} | ${j ? `「${j.phrase}」` : "—"} | ${c.glance === a.id ? "✓" : ""} |`);
+    }
+    const texts = annualTexts(slots).filter(t => isCrossPath(t.path));
+    L.push("", "- 시안 칸 글(source draft — 재료만으로):", ...(texts.length ? texts.map(t => `  - \`${t.path}\`: 「${t.text}」`) : ["  - 없음(결합 없음 — 칸을 그리지 않음)"]), "");
+  }
+  return L.join("\n");
+}
+
 function main() {
   const a = process.argv.slice(2), opt = (k: string) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
+  if (a[0] === "books") { const o = a[1]; if (!o) throw new Error("출력 md 경로를 주세요"); writeFileSync(o, bookTables() + "\n"); console.log(`결합 판정 표 → ${o}`); return; }
   const out = a[0];
   if (!out || out.startsWith("--")) throw new Error("출력 md 경로를 주세요");
   const n = Number(opt("--n") ?? "1000"), seed = Number(opt("--seed") ?? "20261211");
