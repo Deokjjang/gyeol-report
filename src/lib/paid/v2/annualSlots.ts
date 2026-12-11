@@ -3,7 +3,7 @@
  * 시안은 .cache/paid/v2/<책>-slots.json(저장소 밖)에 두고, R-2에서 작가(v17)가 같은 꼴을 채운다.
  *  - source "redesign" = 02 §5.1 시안 글 그대로 · "draft" = R-1.3에서 02 규칙(해요체 · 운 이름 · 예언 기준 · 리듬)대로 직접 쓴 글(호출 0)
  *    · "example" = 고객이 넣는 자리(고민 한 줄)의 예시. 셋 다 화면에 「시안 글」 표시가 붙는다.
- * 검사(이 파일): 칸 길이(문장 수) · 시안 설명 말 · 예언 금지(02 §3.3) · 달 카드 되풀이(달 이름만 바뀐 문장 0) · 리듬(그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 결론 한 줄).
+ * 검사(이 파일): 칸 길이(문장 수) · 시안 설명 말 · 예언 금지(02 §3.3) · 달 카드 되풀이(달 이름만 바뀐 문장 0) · 리듬(그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 글 · 소제목 뒤 글 — LAY-1).
  * v2(MAT-3.1 · SELECT-02 §2): 7장 「고민 한 줄 답」(worry — 고객 고민을 칸에 예시로 넣던 꼴)을 「나의 한 줄」(line)로 바꾼다.
  *  고객의 한 줄은 칸에 넣지 않는다 — 입력(주문 값 · 시안 입력 json)에만 있고 화면이 자기 자리에 글자 그대로 찍는다. 그래서 칸 검사 · 사실 대조 · 4층 · 금지어는 생성 글에만 돈다.
  */
@@ -135,19 +135,28 @@ export function checkMonthRepeat(cards: Readonly<Record<string, { readonly line:
 }
 
 /**
- * 리듬(02 §4). 블록 종류 차례(화면 data-block 차례)를 장마다 본다.
- *  - 그림 둘이 연달아 오지 않는다. - 해설 문단이 셋 이상 연달아 오지 않는다. - 그림 뒤에는 결론 한 줄(lead)이 온다(표지 · 이 책 읽는 법 · 만든 방법은 고정 글 꼴이라 뺀다).
+ * 리듬(02 §4 · LAY-1 — INTERP-01 판 2.1 §3). 블록 종류 차례(화면 data-block 차례)를 장마다 본다.
+ *  - 그림 둘이 연달아 오지 않는다.
+ *  - 해설 문단이 셋 이상 연달아 오지 않는다(결론 줄 · 소제목이 끊는다).
+ *  - 그림 뒤에는 글(결론 줄 · 해설 · 소제목)이 온다. LAY-1 전에는 「결론 한 줄」만이었다 — 판 2.1 §3(시각 자료 아래는 한 문단 글)과
+ *    1장(요약 상자 → 운 한 문단) · 4장(요약표 → 영역 소제목)이 그 꼴이라 넓혔다. 그림 바로 뒤 목록 · 해 볼 것 · 공유 · 그림은 여전히 걸린다.
+ *  - 소제목 뒤에는 글(결론 줄 · 해설)이 온다(소제목만 덩그러니 0). LAY-1에서 더함.
+ *  표지 · 만든 방법은 고정 글 꼴이라 그림 뒤 규칙에서 뺀다(차례 v2의 장 번호 0 · 13).
  */
-export type BlockKind = "figure" | "lead" | "text" | "tip" | "quote" | "list" | "share";
-export function checkRhythm(chapters: readonly { readonly n: number; readonly blocks: readonly BlockKind[] }[], leadAfterFigure: (n: number) => boolean = n => ![0, 2, 10].includes(n)): SlotProblem[] {
+export type BlockKind = "figure" | "lead" | "text" | "tip" | "quote" | "list" | "share" | "sub";
+const AFTER_FIGURE: readonly BlockKind[] = ["lead", "text", "sub"];
+const AFTER_SUB: readonly BlockKind[] = ["lead", "text"];
+export function checkRhythm(chapters: readonly { readonly n: number; readonly blocks: readonly BlockKind[] }[], textAfterFigure: (n: number) => boolean = n => ![0, 13].includes(n)): SlotProblem[] {
   const out: SlotProblem[] = [];
   for (const ch of chapters) {
     let run = 0;
     ch.blocks.forEach((b, i) => {
+      const next = ch.blocks[i + 1];
       if (b === "figure" && ch.blocks[i - 1] === "figure") out.push({ card: `ch${ch.n}`, field: `block.${i}`, why: "그림 둘이 연달아" });
       run = b === "text" ? run + 1 : 0;
       if (run === 3) out.push({ card: `ch${ch.n}`, field: `block.${i}`, why: "해설 문단 셋이 연달아" });
-      if (b === "figure" && leadAfterFigure(ch.n) && i + 1 < ch.blocks.length && ch.blocks[i + 1] !== "lead") out.push({ card: `ch${ch.n}`, field: `block.${i + 1}`, why: `그림 뒤에 결론 한 줄이 아니라 ${ch.blocks[i + 1]}` });
+      if (b === "figure" && textAfterFigure(ch.n) && next !== undefined && !AFTER_FIGURE.includes(next)) out.push({ card: `ch${ch.n}`, field: `block.${i + 1}`, why: `그림 뒤에 글이 아니라 ${next}` });
+      if (b === "sub" && (next === undefined || !AFTER_SUB.includes(next))) out.push({ card: `ch${ch.n}`, field: `block.${i + 1}`, why: `소제목 뒤에 글이 아니라 ${next ?? "끝"}` });
     });
   }
   return out;

@@ -1,4 +1,4 @@
-// MAT-3 시험: 책 안 규칙(SELECT §4) · 두 책 사이 같은 문장(§6) · 운명 카드 이름 예외(§8) · 「이 책 읽는 법」 상품별(§8 — 설명한 것 ⊆ 화면에 나온 것) · 6장 작은 고리
+// MAT-3 시험: 책 안 규칙(SELECT §4) · 두 책 사이 같은 문장(§6) · 운명 카드 이름 예외(§8) · 「이 책 읽는 법」 상품별(§8 — 설명한 것 ⊆ 화면에 나온 것) · 9장 성향(LAY-1: 고리 → 비교표)
 //  · 시안 두 권(로컬 .cache — 없으면 건너뜀): MAT-3.1부터 칸 v2(7장 나의 한 줄) 시안 두 권을 본다 — annualCheck 0(칸 검사 · 사실 대조 · 4층 · 책 안 규칙 · 고객 글 분리),
 //    분량 4,000~6,000, 리듬, 두 책 같은 문장 0. MAT-3 칸 v1 시안은 7장 꼴이 달라 화면 · 검사에서 내렸다(MAT-3.1 「내가 정한 것」).
 import { existsSync, readFileSync } from "node:fs";
@@ -14,6 +14,7 @@ import type { BookSlots } from "../../../../src/lib/paid/v2/slots";
 import { checkBookRules, crossBook, FIXED_TEXT } from "../../../../src/lib/paid/v2/bookRules";
 import { checkProphecyExceptTarot, maskTarotNames } from "../../../../src/lib/paid/v2/claimsCheck";
 import { READING_GUIDES } from "../../../../src/lib/paid/v2/guide";
+import { ANNUAL_CHAPTERS } from "../../../../src/lib/paid/v2/sections";
 import { isTarotDraw, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import { MAT31_BOOKS } from "../../../../tools/paid/v2-brief";
 import { mat31Book, MAT31_MAX_CHARS } from "../../../../tools/paid/v2-mat31-check";
@@ -73,14 +74,15 @@ const SHOWN: Readonly<Record<string, RegExp>> = {
   "명리(사주)": /data-gl="s4-pillar"|data-pillar="/, // 신년운(MAT-3.2)은 3D 없이 2D 기둥(data-pillar)
   "자미두수": /자미두수로 본 나/,
   "올해 운 · 이달 운": /data-month="[^"]+"[\s\S]*?부터/,
-  "20가지 성향": /data-gl="s3-ring"|data-ring="/, // 신년운(MAT-3.2)은 3D 없이 2D 고리(data-ring)
+  "20가지 성향": /data-gl="s3-ring"|data-ring="|data-trait="[^"]+"[\s\S]*?\d+%/, // 종합은 3D 고리 · 신년운(LAY-1)은 9장 성향 글의 % 값
   "영역 세기": /data-area="/,
   strength: /aria-label="세기 (은은|보통|뚜렷)"/,
   heat: /aria-label="달마다 영역별 신호 세기"/,
   confidence: /확신도 /,
 };
-type Guide = { readonly terms: readonly { readonly term: string }[]; readonly figures: readonly { readonly kind: string }[]; readonly area?: { readonly term: string } };
-const explained = (g: Guide) => [...g.terms.map(t => t.term), ...(g.area ? [g.area.term] : []), ...g.figures.map(f => f.kind)];
+/** 종합 = 용어 · 그림 항목, 신년운(LAY-1) = 접기 줄마다 그 줄이 설명하는 화면 것(key). */
+type Guide = { readonly terms: readonly { readonly term: string }[]; readonly figures: readonly { readonly kind: string }[] } | { readonly lines: readonly { readonly key: string }[] };
+const explained = (g: Guide) => ("lines" in g ? g.lines.map(l => l.key) : [...g.terms.map(t => t.term), ...g.figures.map(f => f.kind)]);
 const notShown = (g: Guide, html: string) => explained(g).filter(k => !SHOWN[k] || !SHOWN[k].test(html));
 
 describe("「이 책 읽는 법」 상품별(SELECT §8)", () => {
@@ -109,7 +111,7 @@ for (const p of ["P1", "P2"] as const) {
     const input = have(p) ? parseAnnualInput(JSON.parse(readFileSync(f.input, "utf8"))) : null;
     const v = book && slots && drawn && isTarotDraw(drawn) && input?.ok ? buildAnnualView(book, slots, drawn, input.input.line) : null;
     const html = v ? renderToStaticMarkup(createElement(AnnualV2, { v })) : "";
-    const chapterHtml = (n: number) => { const a = html.indexOf(`id="ch${n}"`), b = html.indexOf(`id="ch${n + 1}"`); return html.slice(a, b < 0 ? undefined : b); };
+    const chapterHtml = (n: number) => { const a = html.indexOf(`id="ch${n}"`); if (a < 0) return ""; const b = html.indexOf(`id="ch`, a + 1); return html.slice(a, b < 0 ? undefined : b); };
     const x = have(p) ? mat31Book(p) : null;
 
     it("칸 검사(길이 · 시안 설명 말 · 예언 금지(카드 이름 뺌) · 달 카드 되풀이) 0 · 사실 대조 0 · 4층 0 · 책 안 규칙 0 · 고객 글 분리 0 · 브리프 검사 0", () => {
@@ -121,19 +123,22 @@ for (const p of ["P1", "P2"] as const) {
       expect(x!.chars).toBeLessThanOrEqual(MAT31_MAX_CHARS);
       expect(x!.texts.filter(t => /니다[.\s]?$/.test(t.text.trim()))).toEqual([]);
     });
-    it("리듬: 모든 장에서 그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 결론", () => {
-      const chapters = Array.from({ length: 11 }, (_, n) => ({ n, blocks: [...chapterHtml(n).matchAll(/data-block="(\w+)"/g)].map(m => m[1] as BlockKind) }));
+    it("리듬: 보이는 모든 장에서 그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 글 · 소제목 뒤 글", () => {
+      const chapters = ANNUAL_CHAPTERS.filter(c => c.drawn).map(({ n }) => ({ n, blocks: [...chapterHtml(n).matchAll(/data-block="(\w+)"/g)].map(m => m[1] as BlockKind) }));
       expect(chapters.every(c => c.blocks.length > 0)).toBe(true);
       expect(checkRhythm(chapters)).toEqual([]);
     });
-    it("6장: 고리(2D — MAT-3.2 3D 뺌)는 성향 수 그대로, 성향마다 결론 줄 안에 작은 고리 하나", () => {
-      expect(html.match(/data-ring="/g)?.length).toBe(v!.traits.length);
-      expect(html).not.toMatch(/data-gl="s3-ring"/);
-      expect([...chapterHtml(6).matchAll(/data-block="lead"[^>]*>(?:<svg[^>]*data-mini-ring="(\d+)")?/g)].map(m => Number(m[1]))).toEqual(v!.traits.map(t => t.me));
-      expect(html.match(/data-mini-ring=/g)?.length).toBe(v!.traits.length);
+    it("9장(LAY-1): 링 게이지 · 작은 고리 없음, 친구 답이 하나라도 있으면 「성향 · 나 · 친구들」 비교표 하나, 성향마다 결론 줄 → 해설", () => {
+      expect(html).not.toMatch(/data-ring=|data-mini-ring=|data-gl="s3-ring"/);
+      const ch = chapterHtml(9), friends = v!.traits.some(t => t.friend !== null);
+      expect(ch.match(/data-trait-table=""/g)?.length ?? 0).toBe(friends ? 1 : 0);
+      expect([...ch.matchAll(/data-trait="(\w+)"/g)].map(m => m[1])).toEqual(v!.traits.map(t => t.facet));
+      for (const t of v!.traits) expect(ch, t.facet).toMatch(new RegExp(`data-trait="${t.facet}"><p[^>]*data-block="lead"[^>]*>[\\s\\S]*?</p><p[^>]*data-block="text"`));
     });
-    it("「이 책 읽는 법」: 설명한 것 ⊆ 화면(읽는 법 장 밖)에 나온 것 · 확신도 범례 없음", () => {
-      const outside = html.replace(chapterHtml(2), "");
+    it("「이 책 읽는 법」(1장 위 접기): 설명한 것 ⊆ 화면(접기 밖)에 나온 것 · 확신도 범례 없음", () => {
+      const guide = /<details[^>]*data-guide=""[\s\S]*?<\/details>/.exec(html)?.[0] ?? "";
+      expect(guide).toContain(READING_GUIDES.annual.lines[0].text);
+      const outside = html.replace(guide, "");
       expect(notShown(READING_GUIDES.annual, outside)).toEqual([]);
       expect(html).not.toMatch(/확신도|●●●● 높음/);
     });

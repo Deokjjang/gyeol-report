@@ -5,17 +5,20 @@
  *     처방 칸: 풀이 구간의 「해 볼 것」 칸(*.tip)은 칸 자체가 처방이다(INTERP-01 §8 — 11장 분기 계획으로 모은다).
  *     고르기 구간: 재료 종류 「쓰는 법」(타로 「조언」 칸 포함 — annualBrief T1_KIND)은 마무리 구간에서만 고른다(브리프를 받으면).
  *  ② 말투: 문장 끝 니다체 · 해요체 · 그 밖. 문단(칸 글 하나)마다 니다체 2문장까지 · 니다는 문단 앞쪽(해요 뒤에 니다 없음).
- *     코드 글: 값 선언 · 만든 방법 · 뒷장 고지는 모두 니다(오류). 「이 책 읽는 법」은 해요체 고정 글이라 경고로만 센다(INT-1 결정 — 보고서 §4).
+ *     코드 글: 값 선언 · 만든 방법 · 뒷장 고지 · 「이 책 읽는 법」(LAY-1 — INT-1 결정 2)은 모두 니다(오류). 10장 머리 글(쓰는 법)은 해요(오류).
  *     해설 문단(2문장 이상)에 니다 0 = 경고(값 · 원리 니다 문장 없음).
  *  ③ 강조(emphasis.ts 표기): 풀이 · 마무리 장마다 굵게 2~4곳 · 밑줄 0~2곳. 밑줄은 「당신에게는 · {이름}에게는」으로 시작하는 구절만. 문장 전체 굵게 · 짝 없는 표기 금지.
+ *     LAY-1: 굵게 수 = 화면이 그리는 굵게(emphasis.chapterBold — 장마다 처음 나오는 운 이름 + 칸의 「**」, 4곳까지)를 화면과 같은 차례(sections annualReadingOrder)로 센다. 시각 자료(목록) 안 칸은 넣지 않는다.
  *  ④ 보조(경고): 「~일 수도 있어요 · ~기 쉬워요」 장마다 상한 HEDGE_CAP · 풀이 장마다 좋은 면 · 그늘이 둘 다(재료 종류 강점 · 조심 + 신호 꼬리표 good · rest — 브리프를 받으면).
  *  ⑤ 글 / 그림 비율(chapterShare): 화면 측정(tools/paid/int1-ratio.ts)이 넘긴 블록 높이로 장마다 「해설 문단 높이 ÷ 장 높이」 — 목표 60~70%(관문 아님).
  *  ⑥ 길이: LENGTH_RANGE(비어 있음 — R-2 길이 시험 뒤 정함). 넘거나 모자라면 경고만.
+ *  ⑦ 시각 자료(LAY-1): 장마다 본문 시각 자료 1개까지(화면 측정 · 렌더 시험이 센 수 — visualProblems, 오류) · 생성 글 안 점 기호(●○) = 경고(작가 규칙은 R-2).
+ * 장 자리(LAY-1): 칸 경로 → 장은 sections.ts 판 2 표(화면이 그리는 자리와 같음). 그리지 않는 칸(unshown · TOP 3 밖 운 한 줄 같은 order 밖 칸)은 보지 않는다.
  * 등급: 오류 · 경고. INT-1에서는 관문이 아니다 — 기존 관문(사실 · 모순 · 4층 · 깨진 문장 · 되풀이)만 막고, 이 검사는 기준선 파일로 남긴다(INT-4 · R-2 뒤 관문으로 올림).
  */
-import { emphasisParts, stripEmphasis } from "./emphasis";
-import { ANNUAL_CHAPTERS, annualChapterOf, type ChapterRow, type Section } from "./sections";
-import { annualMade, CODE_LINES, NOTICE_LINES } from "./annualFixed";
+import { annualBoldPlan, emphasisParts, stripEmphasis } from "./emphasis";
+import { ANNUAL_CHAPTERS, annualChapterOf, annualReadingOrder, annualSlotPlace, type AnnualOrder, type ChapterRow, type Section } from "./sections";
+import { annualMade, CODE_LINES, NOTICE_LINES, USE_LINES } from "./annualFixed";
 import { READING_GUIDES } from "./guide";
 import type { AnnualView } from "./annualView";
 import type { Fortune } from "./fortune";
@@ -148,29 +151,30 @@ type Range = readonly [number, number];
 export const LENGTH_RANGE: { readonly annual: { readonly book: Range | null; readonly chapters: Readonly<Partial<Record<number, Range>>> } } = { annual: { book: null, chapters: {} } };
 
 // ───────── 코드 글 ─────────
-export type FixedRole = "value" | "made" | "back" | "guide" | "notice" | "label";
+export type FixedRole = "value" | "made" | "back" | "guide" | "use" | "notice" | "label";
 export type FixedText = { readonly ch: number; readonly path: string; readonly role: FixedRole; readonly text: string };
-/** 신년운 화면의 코드 글(작가가 쓰지 않는 글) — 말투 검사용. label(낱말 줄 · 원국 계산 기준)은 말투를 보지 않는다. */
+/** 코드 글 역할마다 써야 하는 말투(INTERP-01 §2). label · notice는 보지 않는다. */
+export const FIXED_TONE: Readonly<Partial<Record<FixedRole, Tone>>> = { value: "니다", made: "니다", back: "니다", guide: "니다", use: "해요" };
+/** 신년운 화면의 코드 글(작가가 쓰지 않는 글) — 말투 검사용. 장 번호는 판 2 차례(LAY-1). label(낱말 줄 · 원국 계산 기준)은 말투를 보지 않는다. */
 export function annualFixedTexts(v: Pick<AnnualView, "made" | "year" | "asOf" | "line">): FixedText[] {
   const g = READING_GUIDES.annual, m = annualMade(v);
   return [
-    ...g.terms.map((t, i) => ({ ch: 2, path: `guide.terms.${i}`, role: "guide" as const, text: t.text })),
-    { ch: 2, path: "guide.area", role: "guide", text: g.area.text }, { ch: 2, path: "guide.quiet", role: "guide", text: g.area.quiet },
-    ...g.figures.map((f, i) => ({ ch: 2, path: `guide.figures.${i}`, role: "guide" as const, text: f.text })),
-    { ch: 3, path: "code.touchLegend", role: "value", text: CODE_LINES.touchLegend },
+    ...g.lines.map((l, i) => ({ ch: 1, path: `guide.lines.${i}`, role: "guide" as const, text: l.text })),
+    { ch: 2, path: "code.touchLegend", role: "value", text: CODE_LINES.touchLegend },
     { ch: 4, path: "code.noSignal", role: "value", text: CODE_LINES.noSignal },
     { ch: 1, path: "code.tied", role: "value", text: CODE_LINES.tied },
-    { ch: 7, path: "code.noLine", role: "notice", text: NOTICE_LINES.noLine },
-    ...[...m.before, ...m.after].map(r => ({ ch: 10, path: `made.${r.key}`, role: (r.key === "chart" ? "label" : "made") as FixedRole, text: r.text })),
-    { ch: 10, path: "made.back", role: "back", text: m.back },
+    { ch: 10, path: "code.useHead", role: "use", text: USE_LINES.head },
+    { ch: 12, path: "code.noLine", role: "notice", text: NOTICE_LINES.noLine },
+    ...[...m.before, ...m.after].map(r => ({ ch: 13, path: `made.${r.key}`, role: (r.key === "chart" ? "label" : "made") as FixedRole, text: r.text })),
+    { ch: 13, path: "made.back", role: "back", text: m.back },
   ];
 }
 
 // ───────── 묶음 ─────────
-export type InterpGroup = "처방 문장" | "처방 칸" | "고르기 구간" | "말투" | "강조" | "보조" | "길이";
+export type InterpGroup = "처방 문장" | "처방 칸" | "고르기 구간" | "말투" | "강조" | "보조" | "길이" | "시각 자료";
 export type InterpProblem = { readonly grade: Grade; readonly group: InterpGroup; readonly rule: string; readonly ch: number; readonly path: string; readonly why: string; readonly sentence?: string };
 export type ChapterMetrics = {
-  readonly n: number; readonly name: string; readonly section: Section;
+  readonly n: number; readonly name: string; readonly section: Section; readonly drawn: boolean;
   /** 생성 글 글자 수(표기 · 고정 칸 뺌) · 문장 수 · 말투. */
   readonly chars: number; readonly sentences: number; readonly nida: number; readonly haeyo: number; readonly other: number;
   /** 처방 문장(오류 패턴 · 경고 패턴) · 처방 칸(해 볼 것). 풀이 밖 장도 센다(구간 판정은 problems). */
@@ -180,6 +184,8 @@ export type ChapterMetrics = {
   readonly light: number | null; readonly shade: number | null; readonly pickedUse: number | null;
   /** 코드 글 말투(니다 · 그 밖) — 말투 검사를 받는 코드 문장만. */
   readonly fixedNida: number; readonly fixedOther: number;
+  /** LAY-1: 생성 글 안 점 기호(●○) 수 · 본문 시각 자료 수(화면 측정을 받으면 — 없으면 null). */
+  readonly dots: number; readonly visuals: number | null;
 };
 export type InterpResult = { readonly problems: readonly InterpProblem[]; readonly chapters: readonly ChapterMetrics[] };
 
@@ -195,24 +201,36 @@ export type InterpInput = {
   readonly brief?: BriefLike;
   readonly fortune?: Fortune;
   readonly range?: (typeof LENGTH_RANGE)["annual"];
+  /** LAY-1: 화면이 그리는 차례(TOP 3 · 영역 · 성향 · 달 — sections annualOrderOf). 없으면 칸 파일 차례 · 칸 모두. */
+  readonly order?: AnnualOrder;
+  /** LAY-1: 화면이 센 장마다 본문 시각 자료 수(int1-ratio DOM · 렌더 시험). 없으면 보지 않는다. */
+  readonly visuals?: Readonly<Record<number, number>>;
+};
+
+/** 칸 경로에 해 볼 것 자리가 따로 있으면(「areas.*.tip」처럼 칸보다 긴 꼴) 그 장, 없으면 null. */
+const tipChapterOf = (path: string): ChapterRow | null => {
+  const a = annualSlotPlace(path), t = annualSlotPlace(`${path}.tip`);
+  return a && t && t.len > a.len ? t.row : null;
 };
 
 export function checkInterpAnnual(x: InterpInput): InterpResult {
   const out: InterpProblem[] = [];
   const add = (grade: Grade, group: InterpGroup, rule: string, ch: number, path: string, why: string, sentence?: string) => out.push({ grade, group, rule, ch, path, why, ...(sentence ? { sentence } : {}) });
   const turn = underTurn(x.callName);
-  const by = new Map<number, { chars: number; sentences: number; nida: number; haeyo: number; other: number; rx: number; rxSoft: number; tips: number; bold: number; under: number; hedge: number; fNida: number; fOther: number; paras: number; nidaParas: number; gen: number }>();
-  const m = (n: number) => { let r = by.get(n); if (!r) by.set(n, (r = { chars: 0, sentences: 0, nida: 0, haeyo: 0, other: 0, rx: 0, rxSoft: 0, tips: 0, bold: 0, under: 0, hedge: 0, fNida: 0, fOther: 0, paras: 0, nidaParas: 0, gen: 0 })); return r; };
+  const by = new Map<number, { chars: number; sentences: number; nida: number; haeyo: number; other: number; rx: number; rxSoft: number; tips: number; bold: number; under: number; hedge: number; fNida: number; fOther: number; paras: number; nidaParas: number; gen: number; dots: number }>();
+  const m = (n: number) => { let r = by.get(n); if (!r) by.set(n, (r = { chars: 0, sentences: 0, nida: 0, haeyo: 0, other: 0, rx: 0, rxSoft: 0, tips: 0, bold: 0, under: 0, hedge: 0, fNida: 0, fOther: 0, paras: 0, nidaParas: 0, gen: 0, dots: 0 })); return r; };
+  // 화면이 그리는 칸만 · 화면 차례로(LAY-1 — sections 표 한 곳).
+  const placed = annualReadingOrder(x.texts, x.order).filter(t => t.shown);
+  // 굵게 = 화면이 그리는 굵게(emphasis.annualBoldPlan — 화면과 같은 함수 · 같은 칸 · 같은 차례).
+  for (const b of annualBoldPlan(x.texts, x.order).values()) m(b.ch).bold += b.parts.filter(p => p.k === "bold").length;
 
-  for (const t of x.texts) {
-    const ch = annualChapterOf(t.path);
-    if (!ch) continue;
+  for (const t of placed) {
+    const ch = t.ch;
     const r = m(ch.n), fixedSlot = x.isFixedSlot(t.path), body = !fixedSlot;
     // 강조(표기는 모든 칸에서 본다 — 짝 없는 표기 · 문장 전체 굵게).
     const parts = emphasisParts(t.text), plainLeft = parts.filter(p => p.k === "plain").map(p => p.s).join("");
     if (/\*\*|__/.test(plainLeft)) add("오류", "강조", "짝 없는 표기", ch.n, t.path, "「**」 · 「__」 짝이 맞지 않는다");
     for (const p of parts) {
-      if (p.k === "bold") r.bold++;
       if (p.k === "under") { r.under++; if (!turn.test(p.s.trim())) add("오류", "강조", "밑줄 자리", ch.n, t.path, `밑줄 「${p.s}」 — 「당신에게는 · ${x.callName}에게는」으로 시작하는 구절에만`); }
     }
     for (const raw of rawSentencesOf(t.text)) {
@@ -238,24 +256,30 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
       if (ch.section === "풀이" && hs.length) add(hard.length ? "오류" : "경고", "처방 문장", hs.map(h => h.id).join(" · "), ch.n, t.path, `풀이 구간 처방 꼴 ${hs.map(h => `「${h.at}」`).join(" ")}`, s);
     }
     if (isTipPath(t.path)) { r.tips++; if (ch.section === "풀이") add("오류", "처방 칸", "풀이 해 볼 것", ch.n, t.path, "풀이 구간의 「해 볼 것」 칸(마무리 구간 분기 계획으로 모은다 — INTERP-01 §8)"); }
+    // 점 기호(●○)는 장 머리 시각 자료 안에만 — 글에서는 「보통」처럼 말로(INTERP-01 §3). 시안 글에 있어 경고(작가 규칙은 R-2).
+    const dots = [...stripEmphasis(t.text).matchAll(/[●○]+/g)].length;
+    if (dots) { r.dots += dots; if (ch.section !== "고정") add("경고", "보조", "글 안 점 기호", ch.n, t.path, `점 기호 ${dots}곳(●○는 시각 자료 안에만 — 글에서는 말로)`); }
   }
 
-  // 코드 글 말투.
+  // 코드 글 말투(역할마다 FIXED_TONE).
   for (const f of x.fixed ?? []) {
-    if (f.role === "label" || f.role === "notice") continue;
+    const want = FIXED_TONE[f.role];
+    if (!want) continue;
     const r = m(f.ch);
     for (const s of sentencesOf(f.text)) {
       const tn = toneOf(s);
-      if (tn === "니다") { r.fNida++; continue; }
-      r.fOther++;
-      add(f.role === "guide" ? "경고" : "오류", "말투", f.role === "guide" ? "읽는 법 해요" : "코드 글 니다", f.ch, f.path, `${f.role === "guide" ? "이 책 읽는 법(고정 글)" : f.role === "value" ? "코드 값 선언 · 원리" : "만든 방법 · 고지"} 문장이 ${tn}체`, s);
+      if (tn === "니다") r.fNida++; else r.fOther++;
+      if (tn === want) continue;
+      const who = f.role === "guide" ? "이 책 읽는 법(고정 글)" : f.role === "value" ? "코드 값 선언 · 원리" : f.role === "use" ? "마무리 머리 글" : "만든 방법 · 고지";
+      add("오류", "말투", want === "니다" ? "코드 글 니다" : "코드 글 해요", f.ch, f.path, `${who} 문장이 ${tn}체(${want}체)`, s);
     }
   }
 
-  // 장마다: 강조 개수 · 말끝 흐림 상한.
+  // 장마다: 강조 개수 · 말끝 흐림 상한 · 시각 자료 수.
+  for (const p of visualProblems(Object.entries(x.visuals ?? {}).map(([n, v]) => ({ n: Number(n), visuals: v })))) out.push(p);
   for (const ch of ANNUAL_CHAPTERS) {
     const r = by.get(ch.n);
-    if (!r || !r.gen || ch.section === "고정") continue;
+    if (!r || !r.gen || ch.section === "고정" || !ch.drawn) continue;
     if (r.bold < BOLD_RANGE[0] || r.bold > BOLD_RANGE[1]) add("오류", "강조", "굵게 수", ch.n, `ch${ch.n}`, `굵게 ${r.bold}곳(${BOLD_RANGE[0]}~${BOLD_RANGE[1]}곳)`);
     if (r.under > UNDER_MAX) add("오류", "강조", "밑줄 수", ch.n, `ch${ch.n}`, `밑줄 ${r.under}곳(0~${UNDER_MAX}곳)`);
     if (r.hedge > HEDGE_CAP) add("경고", "보조", "말끝 흐림 상한", ch.n, `ch${ch.n}`, `「~일 수도 · ~기 쉬워요」 ${r.hedge}번(장마다 ${HEDGE_CAP}번까지)`);
@@ -267,16 +291,20 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
     const tag = new Map<string, { good: boolean; rest: boolean }>();
     if (x.fortune) for (const u of [x.fortune.yearUnit, ...x.fortune.months]) for (const s of u.signals) { const o = tag.get(s.text); tag.set(s.text, { good: (o?.good ?? false) || s.good, rest: (o?.rest ?? false) || s.rest }); }
     for (const sl of x.brief.slots) {
-      const ch = annualChapterOf(sl.path);
-      if (!ch) continue;
-      const p = pick.get(ch.n) ?? { use: 0, light: 0, shade: 0 };
+      const at = annualChapterOf(sl.path);
+      if (!at) continue;
+      // LAY-1: 카드 칸(영역 · 달)의 「쓰는 법」 단위는 그 칸의 해 볼 것 재료다(annualBrief — tip = 칸의 쓰는 법 단위). 해 볼 것 자리가 따로 있는 칸이면
+      //  그 단위는 해 볼 것이 그려지는 장(10 · 11장 — 마무리)에서 본다. 해 볼 것 자리가 없는 칸(성향 · 큰 흐름 신호 …)은 칸의 장 그대로.
+      const useAt = tipChapterOf(sl.path) ?? at;
       for (const u of sl.units) {
+        const ch = u.kind === "쓰는 법" ? useAt : at;
+        const p = pick.get(ch.n) ?? { use: 0, light: 0, shade: 0 };
         if (u.kind === "쓰는 법") { p.use++; if (ch.section !== "마무리") add("오류", "고르기 구간", "쓰는 법 · 조언은 마무리", ch.n, sl.path, `${u.id}(쓰는 법) — ${ch.section} 구간에서 골랐다`); }
         const g = tag.get(u.why.signal);
         if (u.kind === "강점" || g?.good) p.light++;
         if (u.kind === "조심" || g?.rest) p.shade++;
+        pick.set(ch.n, p);
       }
-      pick.set(ch.n, p);
     }
     for (const ch of ANNUAL_CHAPTERS) {
       const p = pick.get(ch.n);
@@ -294,40 +322,49 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
   const chapters: ChapterMetrics[] = ANNUAL_CHAPTERS.map((ch: ChapterRow) => {
     const r = by.get(ch.n), p = pick.get(ch.n);
     return {
-      n: ch.n, name: ch.name, section: ch.section,
+      n: ch.n, name: ch.name, section: ch.section, drawn: ch.drawn,
       chars: r?.chars ?? 0, sentences: r?.sentences ?? 0, nida: r?.nida ?? 0, haeyo: r?.haeyo ?? 0, other: r?.other ?? 0,
       prescription: r?.rx ?? 0, prescriptionSoft: r?.rxSoft ?? 0, tipSlots: r?.tips ?? 0, bold: r?.bold ?? 0, under: r?.under ?? 0, hedge: r?.hedge ?? 0,
       light: x.brief ? p?.light ?? 0 : null, shade: x.brief ? p?.shade ?? 0 : null, pickedUse: x.brief ? p?.use ?? 0 : null,
-      fixedNida: r?.fNida ?? 0, fixedOther: r?.fOther ?? 0,
+      fixedNida: r?.fNida ?? 0, fixedOther: r?.fOther ?? 0, dots: r?.dots ?? 0, visuals: x.visuals ? x.visuals[ch.n] ?? 0 : null,
     };
   });
   return { problems: out, chapters };
 }
 
 // ───────── ⑤ 글 / 그림 비율 ─────────
-export type ShareKind = "글" | "그림 안 글" | "해 볼 것" | "그림" | "목록" | "인용" | "공유" | "근거 접기" | "머리" | "표시";
+export type ShareKind = "글" | "그림 안 글" | "해 볼 것" | "그림" | "목록" | "인용" | "공유" | "소제목" | "근거 접기" | "머리" | "표시";
 export type ShareBlock = { readonly kind: ShareKind; readonly h: number };
 export type ShareChapter = { readonly n: number; readonly section: Section; readonly h: number; readonly blocks: readonly ShareBlock[] };
 export const TEXT_SHARE_TARGET = [0.6, 0.7] as const;
-/** 화면 data-block → 비율 종류. lead · text = 해설 · 해석 문단(글). */
-export const SHARE_KIND: Readonly<Record<string, ShareKind>> = { lead: "글", text: "글", tip: "해 볼 것", figure: "그림", list: "목록", quote: "인용", share: "공유" };
+/** 화면 data-block → 비율 종류. lead · text = 해설 · 해석 문단(글). sub = 소제목(LAY-1 — 내용 분모에는 넣고 글 분자에는 넣지 않는다). */
+export const SHARE_KIND: Readonly<Record<string, ShareKind>> = { lead: "글", text: "글", tip: "해 볼 것", figure: "그림", list: "목록", quote: "인용", share: "공유", sub: "소제목" };
 export type ShareResult = {
   readonly n: number; readonly section: Section; readonly h: number; readonly by: Readonly<Record<ShareKind | "빈틈", number>>;
-  /** 글 ÷ 장 높이(과제 기준 — 목표 60~70%) · 그림 안 해석 글까지 · 해 볼 것까지 · 그림 ÷ 장 높이 · 글 ÷ (글 + 그림 · 표 · 목록 · 인용 · 공유 · 해 볼 것)(빈틈 · 머리 · 접기 뺀 내용 대비 — 참고). */
+  /** 글 ÷ 장 높이(장 기준 — 참고 값) · 그림 안 해석 글까지 · 해 볼 것까지 · 그림 ÷ 장 높이 · 글 ÷ (글 + 그림 · 표 · 목록 · 인용 · 공유 · 해 볼 것 · 소제목)(내용 기준 — 빈틈 · 머리 · 접기 뺌, INT-1 결정 3: 관문으로 올릴 때 이 값). */
   readonly text: number; readonly textInner: number; readonly textTip: number; readonly figure: number; readonly ofContent: number;
   readonly inTarget: boolean | null;
 };
 /** 장마다 「해설 문단 높이 ÷ 장 높이」(text) 외 참고 비율. 빈틈 = 장 높이 − 블록 높이 합(블록 사이 간격 · 카드 여백 · 칩 줄). inTarget은 풀이 · 마무리 장만(고정 장은 null). */
 export function chapterShare(c: ShareChapter): ShareResult {
-  const by = { 글: 0, "그림 안 글": 0, "해 볼 것": 0, 그림: 0, 목록: 0, 인용: 0, 공유: 0, "근거 접기": 0, 머리: 0, 표시: 0, 빈틈: 0 } as Record<ShareKind | "빈틈", number>;
+  const by = { 글: 0, "그림 안 글": 0, "해 볼 것": 0, 그림: 0, 목록: 0, 인용: 0, 공유: 0, 소제목: 0, "근거 접기": 0, 머리: 0, 표시: 0, 빈틈: 0 } as Record<ShareKind | "빈틈", number>;
   for (const b of c.blocks) by[b.kind] += Math.max(0, b.h);
   const sum = c.blocks.reduce((n, b) => n + Math.max(0, b.h), 0);
   by["빈틈"] = Math.max(0, c.h - sum);
   const f = (v: number) => (c.h > 0 ? Math.round((v / c.h) * 1000) / 1000 : 0);
-  const text = f(by["글"]), content = by["글"] + by["그림 안 글"] + by["해 볼 것"] + by["그림"] + by["목록"] + by["인용"] + by["공유"];
+  const text = f(by["글"]), content = by["글"] + by["그림 안 글"] + by["해 볼 것"] + by["그림"] + by["목록"] + by["인용"] + by["공유"] + by["소제목"];
   return {
     n: c.n, section: c.section, h: Math.round(c.h), by, text, textInner: f(by["글"] + by["그림 안 글"]), textTip: f(by["글"] + by["해 볼 것"]), figure: f(by["그림"]),
     ofContent: content > 0 ? Math.round((by["글"] / content) * 1000) / 1000 : 0,
     inTarget: c.section === "고정" ? null : text >= TEXT_SHARE_TARGET[0] && text <= TEXT_SHARE_TARGET[1],
   };
+}
+
+// ───────── ⑦ 시각 자료 수(LAY-1 · INTERP-01 판 2.1 §3 「장마다 본문 시각 자료 1개까지」) ─────────
+/** 본문 시각 자료로 세는 화면 블록 — 그림 · 표 · 차트 · 요약 상자(figure)와 목록(list). 표지(0장) · 타로 카드(data-tarot · 애시드 카드)는 빼고, 근거 접기(details)는 블록이 아니다. */
+export const VISUAL_BLOCKS = ["figure", "list"] as const;
+export const VISUAL_MAX = 1;
+/** 화면 측정(int1-ratio DOM) · 렌더 시험이 센 장마다 본문 시각 자료 수 → 1개 넘는 장 = 오류. 표지(0장)는 보지 않는다. */
+export function visualProblems(rows: readonly { readonly n: number; readonly visuals: number }[]): InterpProblem[] {
+  return rows.filter(r => r.n !== 0 && r.visuals > VISUAL_MAX).map(r => ({ grade: "오류" as const, group: "시각 자료" as const, rule: "장마다 시각 자료 수", ch: r.n, path: `ch${r.n}`, why: `본문 시각 자료 ${r.visuals}개(${VISUAL_MAX}개까지 — 표지 · 타로 카드 뺌)` }));
 }

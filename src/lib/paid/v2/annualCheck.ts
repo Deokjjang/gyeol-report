@@ -20,6 +20,7 @@ import type { Fortune } from "./fortune";
 import type { TarotDraw } from "./tarot";
 import { crisisOf } from "./lineWords";
 import { checkInterpAnnual, type BriefLike, type FixedText, type InterpResult } from "./interpRules";
+import type { AnnualOrder } from "./sections";
 
 type T = { readonly path: string; readonly text: string };
 
@@ -58,6 +59,8 @@ export type AnnualCheckInput = {
   readonly slots: AnnualSlots; readonly fortune: Fortune; readonly tarot: TarotDraw; readonly callName: string; readonly input: AnnualOrderInput;
   /** INT-1(선택): 그 책의 브리프(고르기 구간 · 좋은 면/그늘) · 코드 글(interpRules annualFixedTexts — 니다체). */
   readonly brief?: BriefLike; readonly fixed?: readonly FixedText[];
+  /** LAY-1(선택): 화면이 그리는 차례(sections annualOrderOf(view)) · 화면이 센 장마다 시각 자료 수. */
+  readonly order?: AnnualOrder; readonly visuals?: Readonly<Record<number, number>>;
 };
 
 /** 책 한 권 — 문제 목록 · 생성 글 · 글자 수(고정 글과 ** 표시는 뺀다). */
@@ -77,7 +80,7 @@ export function checkAnnualBook(x: AnnualCheckInput): { readonly problems: reado
   const echo = lineEchoPaths(texts, line.text);
   for (const path of echo) add("고객 글 분리", path, `고객의 한 줄(${LINE_ECHO_MIN}자 이상 이어진 조각)이 생성 글에 들어갔다`);
   const chars = [...texts.filter(t => !FIXED_TEXT.test(t.path)).map(t => t.text.replace(/\*\*|__/g, "")).join("")].length;
-  const interp0 = checkInterpAnnual({ texts, callName: x.callName, isFixedSlot: p => FIXED_TEXT.test(p), fixed: x.fixed, brief: x.brief, fortune: x.fortune });
+  const interp0 = checkInterpAnnual({ texts, callName: x.callName, isFixedSlot: p => FIXED_TEXT.test(p), fixed: x.fixed, brief: x.brief, fortune: x.fortune, order: x.order, visuals: x.visuals });
   // 한 줄이 들어간 칸의 문제는 문장을 떼고 낸다(문제 목록 · 보고 · 로그에 한 줄 0) — 해석 검사도 같다.
   const interp: InterpResult = { ...interp0, problems: interp0.problems.map(p => (p.sentence && echo.includes(p.path) ? { grade: p.grade, group: p.group, rule: p.rule, ch: p.ch, path: p.path, why: p.why } : p)) };
   return { problems: out.map(p => (p.sentence && echo.includes(p.path) ? { group: p.group, path: p.path, why: p.why } : p)), texts, chars, interp };

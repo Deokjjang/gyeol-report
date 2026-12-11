@@ -1,54 +1,110 @@
 /**
- * 상품별 「장 → 구간」 표(INT-1 · INTERP-01 판 2 §1 · §8) — 화면(AnnualV2 장 목차 · data-section)과 검사(interpRules)가 이 한 곳을 읽는다.
+ * 상품별 「장 → 구간 · 칸 자리」 표(INT-1 · LAY-1 · INTERP-01 판 2.1 §1 · §8) — 화면(AnnualV2 장 차례 · 목차 · data-section · 칸이 놓이는 장)과 검사(interpRules)가 이 한 곳을 읽는다.
  *  - 풀이: 값이 말하는 성향 · 특징 · 모습(공감). 해결책 · 처방 문장을 쓰지 않는다.
  *  - 마무리: 그래서 어떻게(조화) — 쓰는 법 · 계획 · 나의 한 줄 답이 모인다. 재료 종류 「쓰는 법 · 조언」은 여기서만 고른다.
- *  - 고정: 작가가 쓰지 않는 글(표지 · 이 책 읽는 법 · 만든 방법). 만든 방법 같은 근거 글은 모두 니다체.
- * current = 지금 신년 차례(MAT-3.1 · R-1.4 화면), v2 = 판 2 차례(INTERP-01 §8 — INT-4 배치 때 화면이 이 차례로 바뀐다).
- * slots = 그 장에 찍히는 글 칸 경로의 머리(annualSlots annualTexts 경로 · 브리프 칸 경로의 첫 마디). 판 2 차례는 칸 꼴이 아직 없다(R-2 · INT-4).
+ *  - 고정: 작가가 쓰지 않는 글(표지 · 만든 방법). 만든 방법 같은 근거 글은 모두 니다체.
+ * LAY-1: 신년 차례 = 판 2(INTERP-01 §8). 3 · 5 · 7(타로 ① · 자미 · 타로 ②)은 표에 자리만 두고 그리지 않는다(drawn false — 재료가 생기는 INT-4 · TAROT-02 때 그린다).
+ *  data-ch = 표의 n. 화면에 보이는 장 번호(kicker) · 목차는 그리는 장만 1부터 차례대로(visibleNo).
+ * slots = 그 장에 놓이는 글 칸 경로 꼴(읽는 차례대로). 「*」는 마디 하나. 경로 하나에 꼴이 여럿 맞으면 마디가 가장 긴 꼴이 이긴다(「areas.*.tip」 > 「areas」).
+ *  브리프 칸 경로(「months.cards.m3」 · 「flow.signal.0」)도 같은 표로 장을 찾는다.
+ * inVisual = 시각 자료(목록) 안에 찍히는 칸(굵게 자리를 두지 않는다 — emphasis.chapterBold). unshown = 칸은 있지만 지금 화면이 그리지 않는 칸(R-2에서 정리).
  * 다른 상품(대운 · 종합 · 궁합 …)은 해석 방향(INTERP-01 §12)이 차례로 정해질 때 이 표에 더한다.
  */
 export type Section = "풀이" | "마무리" | "고정";
-export type ChapterRow = { readonly n: number; readonly name: string; readonly section: Section; readonly slots: readonly string[] };
+export type ChapterRow = {
+  readonly n: number; readonly name: string; readonly section: Section;
+  /** 장 머리 질문(해요체 — INTERP-01 §2). 12장은 나의 한 줄 종류마다 화면이 고른다(annualLineQuestion). */
+  readonly q: string;
+  /** 지금 화면이 그리는가(false = 자리만). */
+  readonly drawn: boolean;
+  readonly slots: readonly string[];
+};
+
+/** 열두 달(fortune 달 key m0 … m12 — 1월(소한)부터 2028년 1월까지 13달)을 상반기(m0 ~ m5 = 1월 ~ 6월) · 하반기(m6 ~ m12)로 가르는 자리. */
+export const ANNUAL_HALF = 6;
+const MONTHS_N = 13;
+const monthCards = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => `months.cards.m${a + i}`);
 
 export const SECTION_TABLE = {
   annual: {
-    current: [
-      { n: 0, name: "표지", section: "고정", slots: ["cover"] },
-      { n: 1, name: "한눈에", section: "풀이", slots: ["glance"] },
-      { n: 2, name: "읽는 법", section: "고정", slots: [] },
-      { n: 3, name: "큰 흐름", section: "풀이", slots: ["flow"] },
-      { n: 4, name: "영역별 운", section: "풀이", slots: ["areas"] },
-      { n: 5, name: "열두 달", section: "풀이", slots: ["months"] },
-      { n: 6, name: "내 결로", section: "풀이", slots: ["traits"] },
-      { n: 7, name: "나의 한 줄", section: "마무리", slots: ["line"] },
-      { n: 8, name: "운명 카드", section: "풀이", slots: ["fate"] },
-      { n: 9, name: "올해 계획", section: "마무리", slots: ["plan"] },
-      { n: 10, name: "만든 방법", section: "고정", slots: ["back"] },
-    ],
     v2: [
-      { n: 0, name: "표지 · 올해 한 문장", section: "고정", slots: [] },
-      { n: 1, name: "한눈에", section: "풀이", slots: [] },
-      { n: 2, name: "올해 기운이 내 판에 닿는 법", section: "풀이", slots: [] },
-      { n: 3, name: "올해 나에게 온 카드", section: "풀이", slots: [] },
-      { n: 4, name: "영역별 운 6", section: "풀이", slots: [] },
-      { n: 5, name: "올해 네 별", section: "풀이", slots: [] },
-      { n: 6, name: "열두 달 · 상반기", section: "풀이", slots: [] },
-      { n: 7, name: "하반기의 카드", section: "풀이", slots: [] },
-      { n: 8, name: "열두 달 · 하반기", section: "풀이", slots: [] },
-      { n: 9, name: "나와 올해의 결", section: "풀이", slots: [] },
-      { n: 10, name: "올해를 쓰는 법", section: "마무리", slots: [] },
-      { n: 11, name: "올해 계획", section: "마무리", slots: [] },
-      { n: 12, name: "답의 카드 · 나의 한 줄", section: "마무리", slots: [] },
-      { n: 13, name: "만든 방법 · 근거 · 공유", section: "고정", slots: [] },
+      { n: 0, name: "표지", section: "고정", q: "", drawn: true, slots: ["cover"] },
+      { n: 1, name: "한눈에", section: "풀이", q: "올해 무슨 운이 와?", drawn: true, slots: ["glance.lucks", "glance.comfort", "glance.monthBody"] },
+      { n: 2, name: "올해 기운이 내 판에 닿는 법", section: "풀이", q: "왜 그런 운이야?", drawn: true, slots: ["flow"] },
+      { n: 3, name: "올해 나에게 온 카드", section: "풀이", q: "", drawn: false, slots: [] },
+      { n: 4, name: "영역별 운", section: "풀이", q: "일 · 돈 · 사랑 · 사람 · 컨디션 · 변화는?", drawn: true, slots: ["areas"] },
+      { n: 5, name: "올해 네 별", section: "풀이", q: "", drawn: false, slots: [] },
+      { n: 6, name: "열두 달 상반기", section: "풀이", q: "언제 무엇이 와?", drawn: true, slots: ["months.lead", "months.body", ...monthCards(0, ANNUAL_HALF)] },
+      { n: 7, name: "하반기의 카드", section: "풀이", q: "", drawn: false, slots: [] },
+      { n: 8, name: "열두 달 하반기", section: "풀이", q: "남은 반년은?", drawn: true, slots: monthCards(ANNUAL_HALF, MONTHS_N) },
+      { n: 9, name: "나와 올해의 결", section: "풀이", q: "올해와 내 성향은 어떻게 맞물려?", drawn: true, slots: ["traits"] },
+      { n: 10, name: "올해를 쓰는 법", section: "마무리", q: "그래서 어떻게 써?", drawn: true, slots: ["areas.*.tip", "flow.tip", "traits.tip"] },
+      { n: 11, name: "올해 계획", section: "마무리", q: "뭐부터 해?", drawn: true, slots: ["plan.lead", "plan.quarters", "months.cards.*.tip", "plan.note"] },
+      { n: 12, name: "답의 카드 · 나의 한 줄", section: "마무리", q: "나의 한 줄은?", drawn: true, slots: ["fate", "line"] },
+      { n: 13, name: "만든 방법", section: "고정", q: "어떻게 믿어?", drawn: true, slots: ["back"] },
     ],
   },
 } as const satisfies Readonly<Record<string, Readonly<Record<string, readonly ChapterRow[]>>>>;
 
-/** 지금 신년 차례(화면 장 번호 = 배열 자리). */
-export const ANNUAL_CHAPTERS: readonly ChapterRow[] = SECTION_TABLE.annual.current;
+/** 신년 차례(판 2 — INTERP-01 §8). 배열 자리 = n. */
+export const ANNUAL_CHAPTERS: readonly ChapterRow[] = SECTION_TABLE.annual.v2;
+/** 시각 자료(목록) 안에 찍히는 칸 — 10장 「영역별 쓰는 법」 목록 · 11장 분기 체크 목록. */
+export const ANNUAL_IN_VISUAL: readonly string[] = ["areas.*.tip", "months.cards.*.tip", "plan.quarters"];
+/** 칸은 있지만 화면이 그리지 않는 칸 — 1장 요약 상자 값을 되풀이하는 결론 줄(LAY-1 · R-2에서 칸 정리). */
+export const ANNUAL_UNSHOWN: readonly string[] = ["glance.lead", "glance.monthLead"];
 
-/** 글 칸 경로(「areas.work.lead」 · 브리프 「months.cards.m3」) → 지금 신년 장. 표에 없는 머리면 null. */
-export function annualChapterOf(path: string): ChapterRow | null {
-  const head = path.split(".")[0];
-  return ANNUAL_CHAPTERS.find(c => c.slots.includes(head)) ?? null;
+const segs = (p: string) => p.split(".");
+/** 꼴이 경로의 앞 마디와 맞으면 꼴 마디 수(「*」 = 아무 마디), 아니면 -1. */
+const matchLen = (pattern: string, path: string): number => {
+  const a = segs(pattern), b = segs(path);
+  if (a.length > b.length) return -1;
+  return a.every((x, i) => x === "*" || x === b[i]) ? a.length : -1;
+};
+const hits = (patterns: readonly string[], path: string) => patterns.some(p => matchLen(p, path) >= 0);
+
+export type SlotPlace = { readonly row: ChapterRow; readonly at: number; readonly len: number };
+/** 경로 → 놓이는 장 · 그 장 slots 안 자리(읽는 차례). 마디가 가장 긴 꼴이 이긴다. 그리지 않는 칸(unshown) · 표에 없는 머리면 null. */
+export function annualSlotPlace(path: string): SlotPlace | null {
+  if (hits(ANNUAL_UNSHOWN, path)) return null;
+  let best: SlotPlace | null = null;
+  for (const row of ANNUAL_CHAPTERS) for (let at = 0; at < row.slots.length; at++) {
+    const len = matchLen(row.slots[at], path);
+    if (len > 0 && (!best || len > best.len)) best = { row, at, len };
+  }
+  return best;
+}
+/** 글 칸 경로(「areas.work.lead」 · 브리프 「months.cards.m3」) → 신년 장. 표에 없는 머리 · 그리지 않는 칸이면 null. */
+export const annualChapterOf = (path: string): ChapterRow | null => annualSlotPlace(path)?.row ?? null;
+export const isAnnualUnshown = (path: string): boolean => hits(ANNUAL_UNSHOWN, path);
+export const isAnnualInVisual = (path: string): boolean => hits(ANNUAL_IN_VISUAL, path);
+
+/** 그리는 장(0 표지 빼고)의 화면 번호 1, 2, 3 … — kicker · 목차가 쓴다. 그리지 않는 장 · 표지는 null. */
+export function visibleNo(n: number): number | null {
+  const shown = ANNUAL_CHAPTERS.filter(c => c.drawn && c.n > 0);
+  const i = shown.findIndex(c => c.n === n);
+  return i < 0 ? null : i + 1;
+}
+export const ANNUAL_NAV: readonly ChapterRow[] = ANNUAL_CHAPTERS.filter(c => c.drawn && c.n > 0);
+
+/**
+ * 화면에 놓이는 차례(같은 장 안): 표 slots 자리 → 그 무리의 id 차례(화면이 그리는 차례 — 1장 TOP 3 · 영역 · 성향 · 달) → 칸 파일 차례.
+ *  order가 있으면 그 무리 안 id가 order에 없는 칸은 화면에 없다(예: TOP 3 밖 운 한 줄 · 고르지 않은 성향) — shown false.
+ *  화면(AnnualV2 굵게 자리)과 검사(interpRules)가 같은 차례로 읽는다.
+ */
+export type AnnualOrder = Readonly<Record<"glance.lucks" | "areas" | "traits.items" | "months.cards", readonly string[]>>;
+export function annualOrderOf(v: { readonly top3: readonly { readonly id: string }[]; readonly areas: readonly { readonly id: string }[]; readonly traits: readonly { readonly facet: string }[]; readonly months: readonly { readonly key: string }[] }): AnnualOrder {
+  return { "glance.lucks": v.top3.map(l => l.id), areas: v.areas.map(a => a.id), "traits.items": v.traits.map(t => t.facet), "months.cards": v.months.map(m => m.key) };
+}
+export type Placed<X extends { readonly path: string }> = X & { readonly ch: ChapterRow; readonly shown: boolean };
+export function annualReadingOrder<X extends { readonly path: string }>(texts: readonly X[], order?: AnnualOrder): Placed<X>[] {
+  const groups = order ? (Object.entries(order) as [string, readonly string[]][]) : [];
+  const rank = (path: string): number | null => {
+    for (const [g, ids] of groups) if (path.startsWith(`${g}.`)) { const i = ids.indexOf(segs(path)[segs(g).length]); return i < 0 ? null : i; }
+    return 0;
+  };
+  return texts
+    .map((t, i) => ({ t, i, p: annualSlotPlace(t.path), r: rank(t.path) }))
+    .filter((x): x is typeof x & { p: SlotPlace } => x.p !== null)
+    .sort((a, b) => a.p.row.n - b.p.row.n || a.p.at - b.p.at || (a.r ?? 1e9) - (b.r ?? 1e9) || a.i - b.i)
+    .map(x => ({ ...x.t, ch: x.p.row, shown: x.r !== null }));
 }

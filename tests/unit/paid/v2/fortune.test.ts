@@ -7,6 +7,7 @@ import {
   areaCutsText, areaLevelOf, computeFortune, dotsOf, engineOf, fortuneInputOf, levelOf, picks, rulesTable, signalsOf, type AreaId, type FortuneUnit, type NatalPillars,
 } from "../../../../src/lib/paid/v2/fortune";
 import { factsCheck, natalOf, type AnnualBookLike } from "../../../../src/lib/paid/v2/annualView";
+import { READING_GUIDES } from "../../../../src/lib/paid/v2/guide";
 import { analyzeIncoming } from "../../../../src/lib/saju/detections/analyze";
 import { getAnnualPillar } from "../../../../src/lib/saju/detections/timeline";
 import type { SajuCalcResult } from "../../../../src/lib/saju/types";
@@ -88,9 +89,12 @@ describe("규칙 11 · 점수가 첫 기준선 아래면 「조용」(○○○)
     expect(rulesTable().areaLevels).toMatch(/조용/);
     expect(QUIET_NOTE).toBe("조용(○○○)은 그 영역으로 크게 들고 나는 신호가 적은 때예요. 나쁘다는 뜻이 아니에요.");
     expect(AREA_NOTE).toBe("영역마다 신호가 모이는 길의 수가 달라, 같은 영역 안에서 견줘 세기를 정해요.");
-    const guide = readFileSync("src/lib/paid/v2/guide.ts", "utf8"), screen = readFileSync("src/components/paid/v2/AnnualV2.tsx", "utf8");
-    expect(guide).toMatch(/AREA_NOTE/); expect(guide).toMatch(/QUIET_NOTE/);
-    expect(screen).toMatch(/v\.rules\.areas/); expect(screen).toMatch(/조용/);
+    // LAY-1: 읽는 법은 1장 위 접기(니다체 — INT-1 결정 2)라 QUIET_NOTE(해요체)를 그대로 쓰지 않고 같은 뜻을 니다체로 적는다(fortune.ts는 보호 경로라 글은 그대로).
+    //  영역 세기 기준(AREA_NOTE)은 읽는 법에서 빼고 13장 규칙표(rulesTable().areaLevels)에 둔다.
+    const guide = READING_GUIDES.annual.lines.map(l => l.text).join(" "), screen = readFileSync("src/components/paid/v2/AnnualV2.tsx", "utf8");
+    expect(guide).toMatch(/조용\(○○○\)은 들고 나는 신호가 적은 때이며 나쁘다는 뜻이 아닙니다/);
+    expect(rulesTable().areaLevels).toMatch(/같은 영역 안에서 견줘/); expect(rulesTable().areaLevels).toMatch(/나쁘다는 뜻이 아니다/);
+    expect(screen).toMatch(/v\.rules\.areas/); expect(screen).toMatch(/v\.rules\.areaLevels/); expect(screen).toMatch(/조용/);
     expect(screen).not.toMatch(/세기 없음|「없음」/);
   });
 });

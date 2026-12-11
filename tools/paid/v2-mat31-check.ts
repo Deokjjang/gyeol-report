@@ -4,6 +4,7 @@
  *  표본(7장 글만): 민재 돈(조용) 소망 · 위기 한 줄 — 같은 검사를 7장 칸에만 돌린다. 위기 표본은 칸이 null(고정 안내 글)이어야 한다.
  * 문제 글에는 고객의 한 줄을 적지 않는다(annualCheck). 이 도구도 한 줄을 출력하지 않는다.
  * INT-1: 해석 원칙 검사(interpRules — 오류 · 경고)를 책마다 따로 찍는다. 관문이 아니다(위 문제 수에 섞지 않음). 기준선 파일은 tools/paid/int1-baseline.ts.
+ * LAY-1: 해석 검사는 화면 차례(sections annualOrderOf(view))로 본다 — 화면이 그리지 않는 칸(TOP 3 밖 운 한 줄 · 1장 결론 줄 둘)은 보지 않는다.
  * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/v2-mat31-check.ts [--out <md 경로>]
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -14,6 +15,7 @@ import { crossBook } from "@/lib/paid/v2/bookRules";
 import { computeFortune, fortuneInputOf } from "@/lib/paid/v2/fortune";
 import { buildAnnualView, natalOf, type AnnualBookLike } from "@/lib/paid/v2/annualView";
 import { annualFixedTexts } from "@/lib/paid/v2/interpRules";
+import { annualOrderOf } from "@/lib/paid/v2/sections";
 import type { TarotDraw } from "@/lib/paid/v2/tarot";
 import { briefOfFixture, MAT31_BOOKS, readAnnualInput, readSafetyNetInput } from "./v2-brief";
 
@@ -33,7 +35,7 @@ function load(person: keyof typeof MAT31_BOOKS) {
 export function mat31Book(person: keyof typeof MAT31_BOOKS) {
   const b = load(person), input = readAnnualInput(MAT31_BOOKS[person].input), slots = readJson<AnnualSlots>(MAT31_BOOKS[person].slots);
   const br = briefOfFixture(person, input), view = buildAnnualView(b.book, slots, b.tarot, input.line);
-  const r = checkAnnualBook({ slots, fortune: b.fortune, tarot: b.tarot, callName: b.callName, input, brief: br, fixed: annualFixedTexts(view) });
+  const r = checkAnnualBook({ slots, fortune: b.fortune, tarot: b.tarot, callName: b.callName, input, brief: br, fixed: annualFixedTexts(view), order: annualOrderOf(view) });
   const brief = briefProblems(br);
   const over = r.chars > MAT31_MAX_CHARS ? [{ group: "칸 검사", path: "(책)", why: `분량 ${r.chars}자 > ${MAT31_MAX_CHARS}자` } as AnnualCheckProblem] : [];
   return { ...r, problems: [...r.problems, ...over], brief, slots, input };

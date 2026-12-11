@@ -447,6 +447,35 @@
 .shareNote { font-size: var(--t-13); color: var(--mist); text-align: center; }
 .shareClose { height: 44px; padding: 0 22px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--surface); color: var(--pearl); font-size: var(--t-15); font-weight: 700; font-family: inherit; cursor: pointer; }
 
+/* ---------- 신년운 LAY-1(INTERP-01 판 2.1 §3 · §8): 카드 상자 → 소제목 + 글. 신년 전용 클래스만(종합 BookV2와 같이 쓰는 기존 선택자는 그대로) ----------
+   소제목(yrSub) · 1장 요약 상자 달 줄 · 4 · 9장 요약표(yrTable) · 6장 열지도 범례 · 10장 쓰는 법 목록 · 11장 분기 아래 달 목록 · 장 끝 근거 묶음 머리. */
+.yrGuide { margin: 0 8px 18px; }
+.yrTitleSub { display: block; margin-top: 4px; font-size: var(--t-15); font-weight: 600; letter-spacing: 0; color: var(--mist); }
+.yrItem { display: grid; gap: 6px; }
+.yrSub { display: grid; gap: 4px; padding-top: 10px; }
+.yrSubHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.yrSubTitle { font-size: var(--t-17); font-weight: 800; letter-spacing: -0.02em; color: var(--pearl); }
+.yrSubMeta { font-size: var(--t-13); color: var(--mist); }
+.yrSubNote { font-size: var(--t-13); line-height: 1.5; color: var(--mist); }
+.yrFlag { font-size: var(--t-13); font-weight: 700; color: var(--accent); }
+.yrFlag[data-k="rest"] { color: var(--rest); }
+.yrMonths { display: grid; gap: 4px; font-size: var(--t-13); line-height: 1.5; color: var(--mist); }
+.yrKey { font-weight: 700; color: var(--accent); }
+.yrKey[data-k="rest"] { color: var(--rest); }
+.yrTable { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 10px 14px; align-items: baseline; font-size: var(--t-15); line-height: 1.45; color: var(--pearl); }
+.yrTableHead { font-size: var(--t-13); font-weight: 700; color: var(--mist); }
+.yrTableName { font-weight: 800; color: var(--pearl); }
+.yrTableNote { font-size: var(--t-13); color: var(--mist); }
+.yrLegend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--t-13); line-height: 1.5; color: var(--mist); }
+.yrWhyHead { margin-top: 4px; font-weight: 700; color: var(--pearl); }
+.yrUse { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.yrUseItem { display: grid; gap: 2px; font-size: var(--t-15); line-height: 1.55; color: var(--mist); }
+.yrUseName { font-size: var(--t-13); font-weight: 700; color: var(--accent); }
+.yrPlanRow { display: grid; gap: 8px; padding: 14px 0 0; border-top: 1px solid var(--line); }
+.yrPlanRow:first-child { padding-top: 0; border-top: 0; }
+.yrTips { display: grid; gap: 4px; margin: 0; padding: 0 0 0 34px; list-style: none; font-size: var(--t-13); line-height: 1.55; color: var(--mist); }
+.yrTipsKey { font-weight: 700; color: var(--pearl); }
+
 @media (prefers-reduced-motion: reduce) {
   .rv, .fill, .ringArc, .dial, .palace, .fateCard, .coverBook, .heatCell { transition: none !important; }
   .cue, .tw { animation: none; }

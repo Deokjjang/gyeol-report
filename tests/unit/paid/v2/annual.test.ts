@@ -1,4 +1,5 @@
-// R-1.3 신년운 시안 시험: 리듬(그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 결론) · 예언 금지(02 §3.3) · 달 카드 되풀이(달 이름만 바뀐 문장 0) · 타로 22장 · 공유 두 곳 · 3D 자리 · 6장 성향 규칙.
+// R-1.3 신년운 시안 시험: 리듬(그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 글 · 소제목 뒤 글 — LAY-1) · 예언 금지(02 §3.3) · 달 카드 되풀이(달 이름만 바뀐 문장 0) · 타로 22장 · 공유 두 곳 · 3D 자리 · 성향 규칙.
+// LAY-1: 차례 v2(sections.ts — 보이는 장 0 · 1 · 2 · 4 · 6 · 8 · 9 · 10 · 11 · 12 · 13). 장 HTML은 id="chN"부터 다음 장 앞까지.
 import { existsSync, readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -9,6 +10,8 @@ import { TAROT, TAROT_DRAW_VERSION, isTarotDraw, shownTarot, type TarotDraw } fr
 import { annualDraftList, annualTexts, checkAnnualSlots, checkMonthRepeat, checkProphecy, checkRhythm, maskMonth, type AnnualSlots, type BlockKind } from "../../../../src/lib/paid/v2/annualSlots";
 import { DRAFT_WORDS } from "../../../../src/lib/paid/v2/slots";
 import { READING_GUIDE } from "../../../../src/lib/paid/v2/guide";
+import { USE_LINES } from "../../../../src/lib/paid/v2/annualFixed";
+import { ANNUAL_CHAPTERS } from "../../../../src/lib/paid/v2/sections";
 import { parseAnnualInput } from "../../../../src/lib/paid/v2/annualInput";
 
 const t = (text: string) => [{ path: "x", text }];
@@ -42,15 +45,23 @@ describe("달 카드 되풀이(달 이름만 바뀐 문장)", () => {
   });
 });
 
-describe("리듬(02 §4)", () => {
+describe("리듬(02 §4 · LAY-1)", () => {
   const ch = (blocks: BlockKind[]) => [{ n: 3, blocks }];
-  it("그림 둘 연달아 · 해설 셋 연달아 · 그림 뒤 결론 아님 → 걸린다", () => {
+  it("그림 둘 연달아 · 해설 셋 연달아 · 그림 뒤 글 아님 · 소제목 뒤 글 아님 → 걸린다", () => {
     expect(checkRhythm(ch(["figure", "figure", "lead"])).length).toBeGreaterThan(0);
     expect(checkRhythm(ch(["figure", "lead", "text", "text", "text"])).length).toBeGreaterThan(0);
-    expect(checkRhythm(ch(["figure", "text"])).length).toBeGreaterThan(0);
+    for (const next of ["list", "tip", "share", "quote"] as const) expect(checkRhythm(ch(["figure", next])).length, next).toBeGreaterThan(0);
+    expect(checkRhythm(ch(["lead", "sub", "figure"])).length).toBeGreaterThan(0);
+    expect(checkRhythm(ch(["lead", "sub", "sub", "text"])).length).toBeGreaterThan(0);
+    expect(checkRhythm(ch(["text", "sub"])).length).toBeGreaterThan(0);
   });
-  it("그림 → 결론 → 해설 둘 → 그림 → 결론 → 해설 → 해 볼 것 → 통과", () => {
-    expect(checkRhythm(ch(["figure", "lead", "text", "text", "figure", "lead", "text", "tip"]))).toEqual([]);
+  it("그림 → 결론 → 해설 둘 → 그림 → 소제목 → 해설 → 소제목 → 해설 → 해 볼 것 → 통과 · 그림 → 해설 → 결론도 통과(LAY-1)", () => {
+    expect(checkRhythm(ch(["figure", "lead", "text", "text", "figure", "sub", "text", "sub", "text", "tip"]))).toEqual([]);
+    expect(checkRhythm(ch(["figure", "text", "lead", "text"]))).toEqual([]);
+  });
+  it("소제목이 해설 연속을 끊는다 · 표지(0) · 만든 방법(13)은 그림 뒤 규칙에서 뺀다", () => {
+    expect(checkRhythm(ch(["text", "text", "sub", "text", "text"]))).toEqual([]);
+    expect(checkRhythm([{ n: 0, blocks: ["figure", "list"] }, { n: 13, blocks: ["figure", "share"] }])).toEqual([]);
   });
 });
 
@@ -94,7 +105,7 @@ describe("6장 성향 셋 · 「이 책 읽는 법」 고정 글", () => {
     expect(traitsOf(rows, "食神", "偏財").map(x => x.from)).toEqual(["올해 재능·표현운(식신)", "올해 재능·표현운(식신)", "올해 기회 재물운(편재)"]);
   });
   it("고정 글은 시안 설명 말 · 예언 금지 말이 없다", () => {
-    const texts = [...READING_GUIDE.terms.map(x => x.text), ...READING_GUIDE.figures.map(x => x.text)];
+    const texts = [...READING_GUIDE.lines.map(x => x.text), USE_LINES.head];
     for (const x of texts) for (const re of DRAFT_WORDS) expect(re.test(x), x).toBe(false);
     expect(checkProphecy(texts.map(text => ({ path: "guide", text })), "유나")).toEqual([]);
   });
@@ -110,18 +121,21 @@ describe.skipIf(![BOOK, SLOTS, INPUT].every(f => existsSync(f)))("그린 신년�
   const DRAW: TarotDraw = { version: TAROT_DRAW_VERSION, n: 4, reversed: false, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" };
   const v = book && slots && input?.ok ? buildAnnualView(book, slots, DRAW, input.input.line) : null;
   const html = v ? renderToStaticMarkup(createElement(AnnualV2, { v })) : "";
-  /** 장 n의 HTML 조각: id="chN"부터 다음 장 앞까지. */
-  const chapterHtml = (n: number) => { const a = html.indexOf(`id="ch${n}"`), b = html.indexOf(`id="ch${n + 1}"`); return html.slice(a, b < 0 ? undefined : b); };
+  /** 장 n의 HTML 조각: id="chN"부터 다음 장(id="ch…") 앞까지 — 차례 v2는 장 번호가 띄엄띄엄(3 · 5 · 7은 그리지 않음). */
+  const chapterHtml = (n: number) => { const a = html.indexOf(`id="ch${n}"`); if (a < 0) return ""; const b = html.indexOf(`id="ch`, a + 1); return html.slice(a, b < 0 ? undefined : b); };
+  const VISIBLE = ANNUAL_CHAPTERS.filter(c => c.drawn).map(c => c.n);
   const blocksOf = (n: number) => [...chapterHtml(n).matchAll(/data-block="(\w+)"/g)].map(x => x[1] as BlockKind);
   const count = (re: RegExp) => html.match(re)?.length ?? 0;
 
   it("칸 검사 0건: 길이 · 시안 설명 말 · 예언 금지 · 달 카드 되풀이", () => expect(checkAnnualSlots(slots!, v!.callName)).toEqual([]));
-  it("장 0~10이 02 §5 차례로 있다 · 목차 칩 10", () => {
-    for (let n = 0; n <= 10; n++) expect(html.includes(`id="ch${n}"`), `ch${n}`).toBe(true);
+  it("차례 v2: 보이는 장 0 · 1 · 2 · 4 · 6 · 8 · 9 · 10 · 11 · 12 · 13이 이 차례로 있고 3 · 5 · 7은 없다 · 목차 칩 10", () => {
+    expect(VISIBLE).toEqual([0, 1, 2, 4, 6, 8, 9, 10, 11, 12, 13]);
+    expect([...html.matchAll(/<section id="ch(\d+)"/g)].map(x => Number(x[1]))).toEqual(VISIBLE);
+    for (const n of [3, 5, 7]) expect(html.includes(`id="ch${n}"`), `ch${n}`).toBe(false);
     expect(count(/data-nav="/g)).toBe(10);
   });
-  it("리듬: 모든 장에서 그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 결론 한 줄", () => {
-    const chapters = Array.from({ length: 11 }, (_, n) => ({ n, blocks: blocksOf(n) }));
+  it("리듬: 보이는 모든 장에서 그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 글 · 소제목 뒤 글", () => {
+    const chapters = VISIBLE.map(n => ({ n, blocks: blocksOf(n) }));
     expect(chapters.every(c => c.blocks.length > 0)).toBe(true);
     expect(checkRhythm(chapters)).toEqual([]);
   });
@@ -136,27 +150,27 @@ describe.skipIf(![BOOK, SLOTS, INPUT].every(f => existsSync(f)))("그린 신년�
     expect(count(/data-gl=/g)).toBe(0);
     expect(count(/id="book-gl"/g)).toBe(0);
     expect(count(/data-pillar="/g)).toBe(4);
-    expect(count(/data-ring="/g)).toBe(v!.traits.length);
+    expect(count(/data-ring="/g)).toBe(0); // LAY-1: 9장 링 게이지 · 작은 고리 뺌(친구 답이 있으면 비교표 하나)
     expect(count(/data-cover="y2027"/g)).toBe(1);
   });
-  it("영역 카드 6 · 달 카드 13(시작 절기 표시) · 히트맵 13 × 6", () => {
+  it("영역 소제목 6(4장) · 달 소제목 13(시작 절기 표시 — 1~6월 6장 · 나머지 8장) · 히트맵 13 × 6(6장 한 번)", () => {
     expect(count(/data-area="/g)).toBe(6);
+    expect(chapterHtml(4).match(/data-area="/g)?.length).toBe(6);
     expect(count(/data-month="/g)).toBe(13);
-    for (const mo of v!.months) expect(chapterHtml(5).includes(`${mo.term}부터`), mo.label).toBe(true);
+    expect(chapterHtml(6).match(/data-month="/g)?.length).toBe(6);
+    expect(chapterHtml(8).match(/data-month="/g)?.length).toBe(7);
+    for (const mo of v!.months) expect((chapterHtml(6) + chapterHtml(8)).includes(`${mo.term}부터`), mo.label).toBe(true);
     expect(v!.heat.rows.length * v!.heat.cols.length).toBe(78);
+    expect(chapterHtml(6).match(/class="[^"]*heatCell[^"]*" data-l="\d" style=/g)?.length).toBe(78);
   });
-  it("모든 칸에 「시안 글」 표시 — 영역 · 달 카드마다 하나, 글 칸이 있는 장마다 하나 이상", () => {
-    for (const k of ["area", "month"]) {
-      const cards = [...html.matchAll(new RegExp(`<article[^>]*data-${k}="[^"]+"[\\s\\S]*?</article>`, "g"))].map(x => x[0]);
-      expect(cards.every(c => c.includes(">시안 글<")), k).toBe(true);
-    }
-    for (const n of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) expect(chapterHtml(n).includes(">시안 글<"), `ch${n}`).toBe(true);
+  it("모든 칸에 「시안 글」 표시 — 글 칸이 있는 장마다 하나 이상(LAY-1: 영역 · 달은 카드가 없어 장 끝 하나)", () => {
+    for (const n of VISIBLE.filter(n => n !== 13)) expect(chapterHtml(n).includes(">시안 글<"), `ch${n}`).toBe(true);
     // MAT-3.1: 7장 한 줄은 주문서 입력(시안 입력 파일)이라 「예시 고민」 표시는 없다 — 생성 글(line.*)만 「시안 글」.
     expect(count(/예시 고민</g)).toBe(0);
     expect(annualDraftList(slots!).length).toBeGreaterThan(30);
   });
   it("만든 방법은 니다체 · 기준일(발행일) · 규칙표(운 이름 15)", () => {
-    const made = chapterHtml(10).replace(/<[^>]+>/g, " ");
+    const made = chapterHtml(13).replace(/<[^>]+>/g, " ");
     expect(made).toMatch(/규칙표로 계산한 값입니다/);
     expect(made).toContain(`${v!.asOf} 기준으로 만들었습니다`);
     expect(made).not.toMatch(/(해요|예요|이에요)[.\s]/);
@@ -173,16 +187,19 @@ describe.skipIf(![BOOK, SLOTS, INPUT].every(f => existsSync(f)))("그린 신년�
     expect(areas).toMatch(/움직임이 큰 달 · /);
     expect(html).toMatch(/aria-label="세기 (은은|보통|뚜렷)"/);
   });
-  it("MAT-2a.1 화면: 영역 기준표(만든 방법 · 읽는 법), 조용 칸, 비긴 달은 모두 · MAT-3: 신년운에 없는 확신도는 읽는 법에서도 뺀다", () => {
+  it("MAT-2a.1 화면: 영역 기준표(만든 방법 — LAY-1: 읽는 법에서는 뺌), 조용 칸 · 조용 뜻(읽는 법), 비긴 달은 모두 · MAT-3: 신년운에 없는 확신도는 읽는 법에서도 뺀다", () => {
     const text = html.replace(/<[^>]+>/g, " ");
     expect(text).not.toMatch(/확신도|●●●● 강|●●○○ 약/);
-    for (const [, , cuts] of v!.rules.areas) { expect(chapterHtml(10)).toContain(cuts); expect(chapterHtml(2)).toContain(cuts); }
-    expect(chapterHtml(2)).toContain(READING_GUIDE.area.quiet);
+    const guide = /<details[^>]*data-guide=""[\s\S]*?<\/details>/.exec(chapterHtml(1))?.[0] ?? "";
+    expect(guide).not.toBe("");
+    for (const [, , cuts] of v!.rules.areas) { expect(chapterHtml(13)).toContain(cuts); expect(guide).not.toContain(cuts); }
+    expect(guide).toMatch(/조용\(○○○\)은 들고 나는 신호가 적은 때이며 나쁘다는 뜻이 아닙니다/);
     expect(text).not.toMatch(/세기 없음/);
     const quiet = v!.heat.rows.flatMap(r => r.cells).filter(c => c.level === 0).length;
     expect(quiet).toBeGreaterThan(0);
     expect(count(/aria-label="[^"]* 조용"/g)).toBe(quiet);
-    const tied = v!.areas.filter(a => a.bests.length > 1).length + (v!.best.length > 1 ? 1 : 0) + (v!.rest.length > 1 ? 1 : 0);
+    // LAY-1: 1장 요약 상자의 달 줄은 한 줄(가장 좋은 달 · 쉬어 갈 달) — 비긴 고지도 그 줄 아래 하나. 영역은 근거 보기 묶음마다.
+    const tied = v!.areas.filter(a => a.bests.length > 1).length + (v!.best.length > 1 || v!.rest.length > 1 ? 1 : 0);
     expect(tied).toBeGreaterThan(0);
     expect(count(/점수가 같아 모두 적었습니다/g)).toBe(tied); // INT-1: 코드 값 선언은 니다체(annualFixed CODE_LINES)
   });

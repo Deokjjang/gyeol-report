@@ -1,0 +1,95 @@
+/**
+ * LAY-1 화면 캡처 · 대조 시트(호출 0 · 개발 서버). 덕짱 검토용.
+ *  - shots: /dev/book-v2 신년운 시안(유나 P1 · 민재 P2)을 390×844(@2x · WebKit · 움직임 줄이기 · ?tier=off)로 열어 장(section[data-ch])마다 한 장(jpeg).
+ *           종합 시안(/dev/book-v2 기본)은 한 장 전체(png)와 그 PNG의 sha256 — 전후가 같은지 본다.
+ *  - sheet: 전 · 후 캡처 폴더를 받아 사람마다 대조 시트 한 장(왼쪽 = 전 장, 오른쪽 = 후 장 — 옛 장 → 새 장 짝은 PAIRS).
+ * 실행: (next dev -p 3241)
+ *   pnpm exec tsx tools/paid/lay1-shots.ts shots --host http://localhost:3241 --out <폴더>
+ *   pnpm exec tsx tools/paid/lay1-shots.ts sheet --host http://localhost:3241 --before <전 폴더> --after <후 폴더> --out <폴더>
+ */
+import { createRequire } from "node:module";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+const require = createRequire(join(process.cwd(), "package.json"));
+const { webkit } = require("playwright-core") as typeof import("playwright-core");
+
+const HIDE = `nav[aria-label="장 목차"], nextjs-portal { visibility: hidden !important; }`;
+const PEOPLE = { P1: "유나", P2: "민재" } as const;
+/** 옛 차례(INT-1 · 11장) → 새 차례(LAY-1 · INTERP-01 §8). 줄마다 [옛 장들, 새 장들, 이름]. */
+export const PAIRS: readonly (readonly [readonly number[], readonly number[], string])[] = [
+  [[0], [0], "표지"],
+  [[1, 2], [1], "한눈에 (+ 이 책 읽는 법 → 1장 위 접기)"],
+  [[3], [2], "큰 흐름 → 올해 기운이 내 판에 닿는 법"],
+  [[4], [4], "영역별 운"],
+  [[5], [6, 8], "열두 달 → 상반기 · 하반기"],
+  [[6], [9, 10], "내 결로 → 나와 올해의 결 · 올해를 쓰는 법"],
+  [[9], [11], "올해 계획"],
+  [[7, 8], [12], "나의 한 줄 · 운명 카드 → 답의 카드 · 나의 한 줄"],
+  [[10], [13], "만든 방법"],
+];
+
+async function shots(host: string, out: string) {
+  mkdirSync(out, { recursive: true });
+  const browser = await webkit.launch();
+  const log: Record<string, unknown> = {};
+  try {
+    for (const p of Object.keys(PEOPLE) as (keyof typeof PEOPLE)[]) {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
+      const page = await ctx.newPage();
+      await page.goto(`${host}/dev/book-v2?product=annual${p === "P2" ? "&person=P2" : ""}&tier=off`, { waitUntil: "networkidle", timeout: 120_000 });
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      await page.addStyleTag({ content: HIDE });
+      await page.waitForTimeout(600);
+      const chs = await page.$$eval("[data-ch]", es => es.map(e => Number((e as HTMLElement).dataset.ch)));
+      for (const n of chs) await page.locator(`[data-ch="${n}"]`).first().screenshot({ path: join(out, `${p}-ch${String(n).padStart(2, "0")}.jpg`), type: "jpeg", quality: 72 });
+      log[p] = chs;
+      await ctx.close();
+    }
+    // 종합 시안: 전체 한 장 + sha256(전후가 같은지).
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    await page.goto(`${host}/dev/book-v2?tier=off`, { waitUntil: "networkidle", timeout: 120_000 });
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await page.addStyleTag({ content: HIDE });
+    await page.waitForTimeout(800);
+    const png = await page.screenshot({ fullPage: true, type: "png", path: join(out, "book-v2.png") });
+    log.bookV2 = { sha256: createHash("sha256").update(png).digest("hex"), bytes: png.length };
+    await ctx.close();
+  } finally { await browser.close(); }
+  writeFileSync(join(out, "shots.json"), JSON.stringify({ at: new Date().toISOString(), host, viewport: "390×844 @2x · WebKit · 움직임 줄이기 · ?tier=off", ...log }, null, 2));
+  console.log(JSON.stringify(log));
+}
+
+async function sheet(host: string, before: string, after: string, out: string) {
+  mkdirSync(out, { recursive: true });
+  const browser = await webkit.launch();
+  try {
+    for (const p of Object.keys(PEOPLE) as (keyof typeof PEOPLE)[]) {
+      const img = (dir: string, n: number) => { const f = resolve(dir, `${p}-ch${String(n).padStart(2, "0")}.jpg`); return existsSync(f) ? `<img src="data:image/jpeg;base64,${readFileSync(f).toString("base64")}">` : ""; };
+      const have = (dir: string) => new Set(readdirSync(dir).filter(f => f.startsWith(`${p}-ch`)).map(f => Number(f.slice(5, 7))));
+      const a = have(after);
+      const rows = PAIRS.map(([o, nw, name]) => `<tr><th colspan="2">${name} <small>전 ${o.join(" · ")}장 → 후 data-ch ${nw.filter(n => a.has(n)).join(" · ")}</small></th></tr><tr><td>${o.map(n => img(before, n)).join("")}</td><td>${nw.map(n => img(after, n)).join("")}</td></tr>`).join("");
+      const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#111;color:#eee;font:14px/1.4 -apple-system,sans-serif}table{border-collapse:collapse}th{text-align:left;padding:18px 10px 6px;font-size:16px}th small{color:#aaa;font-weight:400;margin-left:8px}td{vertical-align:top;padding:0 10px 10px;width:390px}td img{display:block;width:390px;margin:0 0 6px}h1{padding:12px 10px 0;margin:0;font-size:18px}.c{display:grid;grid-template-columns:390px 390px;gap:20px;padding:6px 10px 0;color:#aaa}</style>
+<h1>LAY-1 대조 시트 — ${PEOPLE[p]} (${p}) · 왼쪽 전(dabc2eb1) · 오른쪽 후</h1><div class="c"><b>전</b><b>후</b></div><table>${rows}</table>`;
+      const ctx = await browser.newContext({ viewport: { width: 830, height: 900 }, deviceScaleFactor: 1 });
+      const page = await ctx.newPage();
+      await page.setContent(html, { waitUntil: "load" });
+      await page.screenshot({ fullPage: true, type: "jpeg", quality: 70, path: join(out, `sheet-${p}.jpg`) });
+      await ctx.close();
+    }
+  } finally { await browser.close(); }
+  void host;
+  console.log(`sheet → ${out}/sheet-P1.jpg · sheet-P2.jpg`);
+}
+
+async function main() {
+  const a = process.argv.slice(2), opt = (k: string) => (a.includes(k) ? a[a.indexOf(k) + 1] : undefined);
+  const host = opt("--host") ?? "http://localhost:3241", out = opt("--out");
+  if (!out) throw new Error("--out <폴더>");
+  if (a[0] === "shots") return shots(host, out);
+  if (a[0] === "sheet") { const b = opt("--before"), af = opt("--after"); if (!b || !af) throw new Error("--before · --after"); return sheet(host, b, af, out); }
+  throw new Error("shots | sheet");
+}
+if (process.argv[1]?.endsWith("lay1-shots.ts")) main().catch(e => { console.error(e); process.exit(1); });

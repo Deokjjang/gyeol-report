@@ -3,7 +3,11 @@
  *  - 「**글**」 = 굵게(<strong>) · 「__글__」 = 밑줄(<u>). 둘 다 겹치지 않는 한 겹 표기만 — 짝이 없는 표기는 글자 그대로 둔다.
  *  - 화면은 React 글자로만 그린다(HTML로 해석하지 않는다 — dangerouslySetInnerHTML 없음).
  *  - 그 밖의 꾸밈(기울임 · 색 글자 · 형광)은 표기가 없다(§2 「쓰지 않는다」).
+ * LAY-1(INT-1 결정 1): 결론 줄 CSS 굵게를 끄고, 장마다 처음 나오는 운 이름만 굵게(chapterBold — 화면과 검사가 같은 함수로 자리를 정한다). 글 칸 자체는 바꾸지 않는다.
  */
+import { LUCKS } from "./fortune";
+import { annualReadingOrder, isAnnualInVisual, type AnnualOrder } from "./sections";
+
 export type EmKind = "plain" | "bold" | "under";
 export type EmPart = { readonly k: EmKind; readonly s: string };
 
@@ -24,3 +28,56 @@ export function emphasisParts(t: string): EmPart[] {
 
 /** 표기를 뺀 글(검사 · 글자 수용). 짝이 없는 표기 글자는 남는다. */
 export const stripEmphasis = (t: string): string => t.replace(EM, (_, b: string | undefined, u: string | undefined) => b ?? u ?? "");
+
+// ───────── 장마다 처음 나오는 운 이름 굵게(LAY-1) ─────────
+/** 굵게 상한(장마다 — INTERP-01 §2 「장마다 2~4곳」의 위). 칸에 이미 있는 「**」 굵게도 이 안에 센다. */
+export const BOLD_CAP = 4;
+/** 운 이름표(fortune.ts LUCKS — 닫힌 목록 15개). 이 이름과 정확히 같은 글자만 굵게 한다. */
+export const LUCK_NAMES: readonly string[] = LUCKS.map(l => l.name);
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** 긴 이름부터(「변화·이동운」이 「이동운」보다 먼저). 앞 글자가 한글 · 「·」이면 더 긴 이름의 꼬리라 뺀다(「변화·이동운」 안 「이동운」 · 「천을귀인운」 안 「귀인운」). */
+const LUCK_RE = new RegExp(`(?<![가-힣·])(?:${[...LUCK_NAMES].sort((a, b) => b.length - a.length).map(escapeRe).join("|")})`, "g");
+export const luckNamesIn = (t: string): string[] => [...t.matchAll(LUCK_RE)].map(m => m[0]);
+
+/**
+ * 한 장의 글 블록(화면이 그리는 차례 — 시각 자료 · 소제목 안 글은 넣지 않는다)을 받아, 블록마다 강조 조각을 돌려준다.
+ *  - 칸의 「**」 · 「__」 표기는 그대로 살린다.
+ *  - 운 이름은 그 장에서 처음 나올 때 한 번만 굵게(이미 「**」 안에 있던 이름은 나온 것으로 친다). 장마다 굵게는 cap곳까지(칸의 「**」 포함).
+ * 신년 화면 · 검사는 아래 annualBoldPlan을 거쳐 이 함수를 부른다.
+ */
+export function chapterBold(texts: readonly string[], cap: number = BOLD_CAP): EmPart[][] {
+  const parsed = texts.map(emphasisParts);
+  let budget = cap - parsed.flat().filter(p => p.k === "bold").length;
+  const seen = new Set(parsed.flat().filter(p => p.k === "bold").flatMap(p => luckNamesIn(p.s)));
+  return parsed.map(ps => ps.flatMap((p): EmPart[] => {
+    if (p.k !== "plain") return [p];
+    const out: EmPart[] = [];
+    let at = 0;
+    for (const m of p.s.matchAll(LUCK_RE)) {
+      if (seen.has(m[0])) continue;
+      seen.add(m[0]);
+      if (budget <= 0) continue;
+      budget--;
+      if (m.index! > at) out.push({ k: "plain", s: p.s.slice(at, m.index) });
+      out.push({ k: "bold", s: m[0] });
+      at = m.index! + m[0].length;
+    }
+    if (at < p.s.length) out.push({ k: "plain", s: p.s.slice(at) });
+    return out;
+  }));
+}
+
+/**
+ * 신년 v2 굵게 자리(LAY-1) — 화면(AnnualV2)과 검사(interpRules 굵게 수)가 이 함수 하나를 쓴다.
+ *  화면이 그리는 글 칸만(그리지 않는 칸 · 무리 차례 밖 칸 · 시각 자료(목록) 안 칸 · 고정 장(표지 · 만든 방법) 뺌)을 장마다 화면 차례(annualReadingOrder)로 모아 chapterBold.
+ *  돌려주는 값: 칸 경로 → { 장 n, 조각 }. 여기 없는 칸은 칸 표기(「**」 · 「__」)만 살린다.
+ */
+export function annualBoldPlan(texts: readonly { readonly path: string; readonly text: string }[], order?: AnnualOrder): Map<string, { readonly ch: number; readonly parts: readonly EmPart[] }> {
+  const placed = annualReadingOrder(texts, order).filter(t => t.shown && t.ch.section !== "고정" && !isAnnualInVisual(t.path));
+  const out = new Map<string, { ch: number; parts: readonly EmPart[] }>();
+  for (const n of [...new Set(placed.map(t => t.ch.n))]) {
+    const ts = placed.filter(t => t.ch.n === n);
+    chapterBold(ts.map(t => t.text)).forEach((parts, i) => out.set(ts[i].path, { ch: n, parts }));
+  }
+  return out;
+}
