@@ -163,7 +163,8 @@ describe("기기 진단 기록(21.1) — 시험 서버 프록시 · 앱 밖(scri
   });
   it("배포 빌드에 들어가는 코드(src)에는 기록기가 없다", () => {
     const files = (dir: string): string[] => readdirSync(dir).flatMap(n => { const p = join(dir, n); return statSync(p).isDirectory() ? files(p) : [p]; });
-    expect(files("src").filter(f => /mirror-trial-diag|mirror-diag-sid|sendBeacon/.test(readFileSync(f, "utf8")))).toEqual([]);
+    // mirror/02 합치기(MEASURE-01 0): master 광고 코드의 CSP 주석 「전송(sendBeacon)」은 기록기가 아니다 — 기록기가 부르는 꼴(navigator.sendBeacon)로 찾는다.
+    expect(files("src").filter(f => /mirror-trial-diag|mirror-diag-sid|navigator\.sendBeacon/.test(readFileSync(f, "utf8")))).toEqual([]);
   });
 });
 
