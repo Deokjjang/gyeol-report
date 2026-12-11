@@ -25,6 +25,7 @@ import { crossMadeText } from "../../../../src/lib/paid/v2/annualFixed";
 import type { AnnualZiwei } from "../../../../src/lib/paid/v2/ziwei";
 import type { TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import type { MutagenId, PalaceId } from "../../../../src/lib/ziwei/ids";
+import { conflictsOf, measureCombo, reportCombo, summaryOf } from "../../../../tools/paid/combo-audit";
 
 const books = ["P1", "P2", "P1t0"] as const;
 const have = books.every(p => existsSync(MAT31_BOOKS[p].myeongri) && existsSync(MAT31_BOOKS[p].slots));
@@ -348,5 +349,33 @@ describe.skipIf(!haveAll)("2 · 5 화면 · 시안: 1장 한 줄 · 5장 결합 
       expect(r.charsV21 + r.zwChars + r.chainChars + r.crossChars).toBe(r.chars);
     }
     expect(MAT31_MAX_CHARS).toBe(6000);
+  });
+});
+
+describe("6 조합 감사 도구(tools/paid/combo-audit.ts — 명리 × 자미)", () => {
+  const { rows, refused } = measureCombo(40, 20261211);
+  it("작은 표본: 충돌 0 · 시간 모름 책은 결합 0 · 브리프 결합 칸 = 판정 · 결합 칸마다 사전 모습을 찾은 곳 기록", () => {
+    expect(rows.length + refused).toBe(40);
+    for (const r of rows) expect(conflictsOf(r), `C${r.i + 1}`).toEqual([]);
+    for (const r of rows.filter(x => !x.time)) { expect(r.cross.areas).toEqual([]); expect(r.brief.calc.cross.pairs).toEqual([]); }
+    const timed = rows.filter(r => r.time);
+    expect(timed.some(r => r.cross.areas.length)).toBe(true);
+    for (const r of timed) for (const p of r.brief.calc.cross.pairs) {
+      expect(["고름", "조용", "빈칸", "다 쓰임"]).toContain(p.looks.mr.why);
+      expect(p.looks.zw.tried.map(t => t.id.split(":")[0])).toEqual(["cell", "palace", "star", "mutagen"]);
+      if (p.looks.mr.why === "조용") expect(p.looks.mr.tried).toEqual([]);
+    }
+    const md = reportCombo(rows, 40, 20261211, refused);
+    expect(md).toContain("충돌 있는 책: 0 / ");
+    expect(summaryOf(rows).conflicts).toBe(0);
+  });
+  it("충돌 대조가 실제로 잡는다(1장 영역이 엇갈림 · 시간 없음 책에 결합)", () => {
+    const r = rows.find(x => x.time && x.cross.areas.some(a => a.relation === "엇갈림"));
+    if (r) {
+      const a = r.cross.areas.find(x => x.relation === "엇갈림")!;
+      expect(conflictsOf({ ...r, cross: { ...r.cross, glance: a.area } }).some(x => x.includes("↔ 5장 엇갈림"))).toBe(true);
+    }
+    const t = rows.find(x => !x.time)!, other = rows.find(x => x.time && x.cross.areas.length)!;
+    expect(conflictsOf({ ...t, cross: { ...other.cross, hasChart: false } })).toContain("시간 없음 책에 결합");
   });
 });

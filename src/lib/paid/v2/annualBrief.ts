@@ -246,7 +246,11 @@ export type BriefCrossPair = {
   /** 그 영역 궁에 있으나 관계를 만들지 않은 사화(글에 쓰지 않음 — 3장 몫). */
   readonly others: readonly string[];
   readonly mixed: boolean;
+  /** 결합 칸 사전 모습을 어디서 찾았나(검사 · 조합 감사용 — 글에 쓰지 않음): 명리 = 그 영역에 닿은 신호의 사전 항목(관계는 자리 칸도) · 자미 = 첫 사화의 별 × 궁 칸 → 궁 → 별 → 사화. */
+  readonly looks: { readonly mr: CrossLookFrom; readonly zw: CrossLookFrom };
 };
+/** 찾은 곳 하나 = 사전 항목(id) · 모습 수 · 그때 남은(안 쓴 · 시키지 않는) 모습 수. why: 고름 · 조용(닿은 신호 없음) · 빈칸(찾은 곳 모두 모습 0 — 사전 빈칸) · 다 쓰임(모습은 있으나 앞 칸에서 다 씀 · 시키는 꼴뿐). */
+export type CrossLookFrom = { readonly tried: readonly { readonly id: string; readonly looks: number; readonly left: number }[]; readonly got: string | null; readonly why: "고름" | "조용" | "빈칸" | "다 쓰임" };
 export type BriefCrossCalc = { readonly hasChart: boolean; readonly glance: AreaId | null; readonly pairs: readonly BriefCrossPair[] };
 export type BriefZiweiCalc = {
   readonly year: number; readonly stem: string; readonly branch: string; readonly hasChart: boolean; readonly basis: string;
@@ -455,13 +459,14 @@ function pickZiwei(b: Book, z: AnnualZiwei, d: ZiweiDict, put: (path: string, se
 // ---------- 결합(INT-4 · INTERP-01 §7 · §18 · §23) ----------
 /** 결합 칸 꼴(작가에게 — 칸마다 need 끝에 붙는다): 관계와 그 영역에서 보이는 모습만 · 근거 둘의 낱말 · 사화 뜻 · 궁 설명 금지(3장 몫). */
 export const CROSS_RULE = "관계(겹침 · 엇갈림)와 그 영역에서 보이는 모습만 · 근거 둘의 낱말(명리 세기 · 운 이름 / 자미 사화 · 별)을 모두 담고 · 사화 뜻 · 궁 설명은 쓰지 않음(3장 몫) · 관계를 만들지 않은 사화는 쓰지 않음";
-const pairOf = (c: CrossArea): BriefCrossPair => ({
+type CrossPairBase = Omit<BriefCrossPair, "looks">;
+const pairOf = (c: CrossArea): CrossPairBase => ({
   area: c.area, name: c.name, relation: c.relation, phrase: c.phrase,
   myeongri: { level: c.myeongri.levelKo, lucks: c.myeongri.lucks.map(l => l.name), bestLabel: c.myeongri.bestLabel, bestMonths: c.myeongri.bestMonths },
   ziwei: c.stars.map(x => ({ mutagenKo: x.mutagenKo, mutagenEasy: x.mutagenEasy, starKo: x.starKo, palaceKo: x.palaceKo })),
   others: c.others.map(x => `${x.mutagenKo} ${x.starKo}(${x.palaceKo})`), mixed: c.mixed,
 });
-const pairText = (p: BriefCrossPair) => `${p.name} · ${p.relation}(「${p.phrase}」) — 명리 ${p.myeongri.level}${p.myeongri.lucks.length ? `(${p.myeongri.lucks.join(" · ")})` : ""}${p.myeongri.bestMonths.length ? ` · ${p.myeongri.bestLabel} ${p.myeongri.bestMonths.join(" · ")}` : ""} × 자미 ${p.ziwei.map(z => `${z.mutagenKo}(${z.mutagenEasy}) ${z.starKo} · ${z.palaceKo}`).join(" / ")}${p.others.length ? ` · 쓰지 않을 사화: ${p.others.join(" · ")}` : ""}`;
+const pairText = (p: CrossPairBase) => `${p.name} · ${p.relation}(「${p.phrase}」) — 명리 ${p.myeongri.level}${p.myeongri.lucks.length ? `(${p.myeongri.lucks.join(" · ")})` : ""}${p.myeongri.bestMonths.length ? ` · ${p.myeongri.bestLabel} ${p.myeongri.bestMonths.join(" · ")}` : ""} × 자미 ${p.ziwei.map(z => `${z.mutagenKo}(${z.mutagenEasy}) ${z.starKo} · ${z.palaceKo}`).join(" / ")}${p.others.length ? ` · 쓰지 않을 사화: ${p.others.join(" · ")}` : ""}`;
 /** 명리 신호 → 명리 사전 항목(십성 · 관계 · 신살 · 12운성 — 2장 단계 칸과 같은 열쇠). 식상생재는 항목이 없다. */
 const mrEntryOfSignal = (d: MyeongriDict, sg: Signal): PrincipleEntry | null =>
   sg.kind === "stem" || sg.kind === "branch" ? d.get("tenGod", sg.ref.key) : sg.kind === "hap" || sg.kind === "chung" || sg.kind === "hyeong" ? d.get("relation", sg.ref.key)
@@ -478,24 +483,42 @@ function pickCross(b: Book, c: AnnualCross, touchOf: (a: AreaId) => readonly Sig
   const first = (ls: readonly PrincipleLine[]) => [...ls].filter(okLine).sort((x, y) => h(b, x.src) - h(b, y.src))[0] ?? null;
   const g = c.glance ? pairs.find(p => p.area === c.glance) ?? null : null;
   if (g) put(CROSS_GLANCE_PATH, "glance", `${NEED.calc}(1장 「${CROSS_PHRASE.overlap}」 한 줄 — ${pairText(g)} · 영역 이름 · 명리 세기 · 사화 · 별을 담은 한 문장 · ${CROSS_RULE})`, []);
+  const out: BriefCrossPair[] = [];
+  // 찾은 곳마다 모습 수 · 남은 수를 적고 처음 남은 모습 하나를 고른다(찾는 차례 그대로).
+  const seek = (places: readonly { readonly id: string; readonly looks: readonly PrincipleLine[] }[], quiet: boolean): { from: CrossLookFrom; line: PrincipleLine | null } => {
+    const tried = places.map(x => ({ id: x.id, looks: x.looks.length, left: x.looks.filter(okLine).length }));
+    const at = places.findIndex(x => !!first(x.looks)), line = at >= 0 ? first(places[at].looks) : null;
+    const why: CrossLookFrom["why"] = line ? "고름" : quiet ? "조용" : tried.every(x => x.looks === 0) ? "빈칸" : "다 쓰임";
+    return { from: { tried, got: line?.src ?? null, why }, line };
+  };
   for (const p of pairs) {
     const a = c.areas.find(x => x.area === p.area)!, sig = `결합 ${p.name} · ${p.relation}`;
     const us: BriefUnit[] = [];
     const signals = touchOf(p.area);
-    for (const sg of signals) {
-      // 관계 신호는 닿은 자리 칸(관계 × 자리)의 모습도 본다(2장 닿는 자리 칸과 같은 칸 — 남은 줄만).
-      const cells = sg.kind === "hap" || sg.kind === "chung" || sg.kind === "hyeong" ? (sg.ref.seats as readonly ChartPosition[]).map(x => md.relationCell(sg.ref.key, x)?.looks ?? []) : [];
-      const e = mrEntryOfSignal(md, sg), l = [e?.looks ?? [], ...cells].map(first).find(x => !!x) ?? null;
-      if (l) { us.push(mrUnit(l, "강점", `${sig} — 명리 ${sg.text}`)); break; }
-    }
-    const lead = a.stars[0], zs = [zd.cell(lead.star, lead.palace)?.looks ?? [], zd.palaces.get(lead.palace)?.looks ?? [], zd.stars.get(lead.star as MajorStarId)?.looks ?? [], zd.mutagens.get(lead.mutagen)?.looks ?? []];
-    for (const ls of zs) { const l = first(ls); if (l) { us.push(zwUnit(l, "강점", `${sig} — 자미 ${lead.mutagenKo} ${lead.starKo} · ${lead.palaceKo}`)); break; } }
+    // 명리: 그 영역에 가장 세게 닿은 신호부터 — 사전 항목, 관계 신호는 닿은 자리 칸(관계 × 자리)도(2장 닿는 자리 칸과 같은 칸 — 남은 줄만).
+    const mrPlaces = signals.flatMap(sg => {
+      const e = mrEntryOfSignal(md, sg);
+      const cells = sg.kind === "hap" || sg.kind === "chung" || sg.kind === "hyeong" ? (sg.ref.seats as readonly ChartPosition[]).map(x => ({ id: `${sg.ref.key}@${x}`, looks: md.relationCell(sg.ref.key, x)?.looks ?? [], sg })) : [];
+      return [{ id: e?.id ?? `${sg.kind}:${sg.ref.key}(항목 없음)`, looks: e?.looks ?? [], sg }, ...cells];
+    });
+    const mr = seek(mrPlaces, !signals.length);
+    if (mr.line) us.push(mrUnit(mr.line, "강점", `${sig} — 명리 ${mrPlaces.find(x => x.looks.includes(mr.line!))!.sg.text}`));
+    const lead = a.stars[0];
+    const zw = seek([
+      { id: `cell:${lead.star}@${lead.palace}`, looks: zd.cell(lead.star, lead.palace)?.looks ?? [] }, { id: `palace:${lead.palace}`, looks: zd.palaces.get(lead.palace)?.looks ?? [] },
+      { id: `star:${lead.star}`, looks: zd.stars.get(lead.star as MajorStarId)?.looks ?? [] }, { id: `mutagen:${lead.mutagen}`, looks: zd.mutagens.get(lead.mutagen)?.looks ?? [] },
+    ], false);
+    if (zw.line) us.push(zwUnit(zw.line, "강점", `${sig} — 자미 ${lead.mutagenKo} ${lead.starKo} · ${lead.palaceKo}`));
     for (const u of us) b.used.add(u.id);
-    const mrNone = us.some(u => u.row === "MR") ? "" : signals.length ? ` · 명리 모습 없음(닿은 신호 ${signals.length}개의 사전 모습이 앞 칸에서 다 쓰임 — 세기 · 운 이름 계산 값만)` : " · 명리 모습 없음(조용 — 그 영역에 닿은 올해 신호 없음: 세기 계산 값만)";
-    const need = `결합 쌍 ${pairText(p)}${mrNone} — 1~2문장 · ${CROSS_RULE}`;
+    const none = (k: string, f: CrossLookFrom, n: number) => f.why === "고름" ? ""
+      : f.why === "조용" ? ` · ${k} 모습 없음(조용 — 그 영역에 닿은 올해 신호 없음: 세기 계산 값만)`
+      : f.why === "빈칸" ? ` · ${k} 모습 없음(찾은 사전 ${n}곳에 모습이 없음 — 사전 빈칸: 계산 값만)`
+      : ` · ${k} 모습 없음(찾은 사전 ${n}곳의 모습을 앞 칸에서 다 씀 — 계산 값만)`;
+    const need = `결합 쌍 ${pairText(p)}${none("명리", mr.from, mr.from.tried.length)}${none("자미", zw.from, zw.from.tried.length)} — 1~2문장 · ${CROSS_RULE}`;
     put(crossAreaPath(p.area), crossAreaPath(p.area), us.length ? need : `${NEED.calc}(${need} · 사전 모습이 남지 않음)`, us);
+    out.push({ ...p, looks: { mr: mr.from, zw: zw.from } });
   }
-  return { hasChart: c.hasChart, glance: g ? g.area : null, pairs };
+  return { hasChart: c.hasChart, glance: g ? g.area : null, pairs: out };
 }
 
 // ---------- 2장 해석 사슬(INT-3 · INTERP-01 §4 해석 사슬) ----------
