@@ -4,7 +4,9 @@
  * → 관계(가까운 사이 · 친구 · 아는 사이 + 작은 예시, 고르면 바로) → 한 묶음 → 그 묶음을 서버로 보내 센다 → 그 테스트 첫 묶음 뒤에만 단어 3개(한 번)
  * → 선택 화면(싱크로율 + 「24개 더 답하기」 · 「여기까지 할게요」). 「여기까지」 또는 더 낼 문항 없음 → 마지막 화면(「나도 해 보기」 — 퍼널 m_friend_try).
  * MEASURE-01 6(FREE-01 §4): 테스트 = 주소(/@아이디/1 · 2 · 3) → 주인이 마지막으로 공유한 테스트 → ①(서버가 주인이 끝낸 것 중에서 고른다).
- *   묶음 = 성향 단위(① 4성향 32 + 3성향 24 · ② 24 + 24 · ③ 25 한 번에), 한 화면 = 성향 하나. 그 테스트를 다 답했으면 「○○님의 다른 질문도 답해 볼래요?」(주인이 끝낸 테스트만).
+ *   묶음 = 성향 단위(① 4성향 32 + 3성향 24 · ② 24 + 24 · ③ 25 한 번에), 한 화면 = 성향 하나. 그 테스트를 다 답했으면 「○○의 다른 질문도 답해 볼래요?」(주인이 끝낸 테스트만).
+ * MAIN-05 [5]: 작은 푸터는 첫 화면(다시 온 화면 포함) · 결과 · 마지막 화면에만(관계 · 질문 · 단어에는 없음). 2027 신년운 카드(기록과 같은 카드 — 세지 않음)는
+ *   검정 여백이 큰 끝 화면에 하나씩: 결과 · 마지막(큰 단추 아래 · 푸터 위) · 기다림(아직 답할 질문이 없어요) · 답 받기 꺼짐.
  * 인앱 그대로 · 로그인 없음. 은하 · 하늘 그림과 단계 이름은 없다(MAIN-02 — 검정 바탕 집 스타일).
  * 답(R4 답 3): 끝내지 않은 묶음의 답은 이 기기(localStorage)에만 — 중간에 나갔다가 같은 브라우저로 돌아오면 「이어서 하기」로 그 자리부터. 묶음을 마치고 나갔다 오면 선택 화면부터.
  * 주인 기기 · 답 받기 꺼짐은 안내 한 줄만. 순위 · 다른 친구 점수 · 시각은 어디에도 없다.
@@ -15,8 +17,10 @@ import type { LandingData } from "../../../lib/mirror/landing";
 import type { Closeness, Level } from "../../../lib/mirror/measure";
 import { fillName } from "../../../lib/mirror/text";
 import { mirrorApi, useHideSiteFooter, useKeyboardFocus } from "../client";
-import { FriendPage, FriendStartNote, StateView, WordsScreen } from "../screens";
+import { accentStyle, COVER_DIR, FriendPage, FriendStartNote, StateView, WordsScreen } from "../screens";
+import { Stars } from "../Stars";
 import { Footer } from "../Footer";
+import { AnnualCard } from "../record/AnnualCard";
 import { FACET_TEST, QUESTION_BY_ID, testOf, type FacetId, type Question, type TestId } from "../../../data/mirror/questions";
 import type { TraitCell } from "../screens";
 import s from "../mirror.module.css";
@@ -190,9 +194,10 @@ export default function FriendApp({ data, appPath, test: want = null }: { data: 
   }
   const pageQs = (pages[pi] ?? []).map(x => QUESTION_BY_ID.get(x.id)).filter((x): x is Question => !!x);
   const more = mine?.next ? `${mine.next}개 더 답하기` : "더 답하기", test = st?.test ?? null;
-  // 이 테스트를 다 답한 친구: 주인이 끝낸 다른 테스트 중 이 친구가 아직 다 답하지 않은 것(FREE-01 §4 「○○님의 다른 질문도 답해 볼래요?」).
+  // 이 테스트를 다 답한 친구: 주인이 끝낸 다른 테스트 중 이 친구가 아직 다 답하지 않은 것(FREE-01 §4 「○○의 다른 질문도 답해 볼래요?」 — MAIN-05 [7] 호칭 「님」 없이).
   const others = mine && !mine.canMore ? (st?.tests ?? []).filter(x => x !== test && !(mine.finished ?? []).includes(x)) : [];
-  return <div className={cx(s.root, s.friendRoot)} data-mirror-friend={data.handle} data-friend-phase={phase}>
+  return <div className={cx(s.root, s.friendRoot)} style={accentStyle(test)} data-mirror-friend={data.handle} data-friend-phase={phase}>
+    <Stars className={s.stars} />
     {phase === "landing" ? <Landing title={data.line ?? t("{이름:은는} 어떤 사람일까?")} test={test}>
       {/* 이미 관계를 고른 친구(다른 테스트에서 왔음)는 관계를 다시 묻지 않고 바로 이 테스트 첫 묶음. */}
       <button className={cx(s.cta, s.press)} type="button" disabled={busy} onClick={() => { if (mine) { void nextRound(); return; } setMode("new"); setPhase("close"); }} data-friend-start>시작하기</button>
@@ -224,37 +229,43 @@ export default function FriendApp({ data, appPath, test: want = null }: { data: 
       <a className={cx(s.cta, s.press)} href={appPath} onClick={() => funnel("m_friend_try")} data-measure-me>나도 해 보기</a>
       {/* 이 테스트를 다 답했고 주인이 끝낸 다른 테스트가 남음: 그 테스트 주소로(/@아이디/N). */}
       {others.length ? <div className={s.otherTests} data-friend-others>
-        <p className={s.sub}>{t("{이름}님의 다른 질문도 답해 볼래요?")}</p>
+        <p className={s.sub}>{t("{이름:의} 다른 질문도 답해 볼래요?")}</p>
         {others.map(x => <a key={x} className={cx(s.btn2, s.press)} href={`/@${data.handle}/${x}`} data-friend-other={x}>{testOf(x).title}</a>)}
       </div> : null}
     </ResultScene> : null}
     {phase === "owner" ? <Scene name="owner"><StateView name="owner" line="내 페이지예요" action={{ label: "물어보기", href: `${appPath}?ask=1` }} /></Scene> : null}
-    {phase === "off" ? <Scene name="off"><StateView name="off" line="지금은 답을 받지 않고 있어요" /></Scene> : null}
-    {phase === "wait" ? <Scene name="wait"><StateView name="wait" line="아직 답할 질문이 없어요" /></Scene> : null}
+    {/* 끝 화면(할 일 없음) — 2027 카드 하나(MAIN-05 [5]). */}
+    {phase === "off" ? <Scene name="off" banner><StateView name="off" line="지금은 답을 받지 않고 있어요" /></Scene> : null}
+    {phase === "wait" ? <Scene name="wait" banner><StateView name="wait" line="아직 답할 질문이 없어요" /></Scene> : null}
     {phase === "gone" ? <Scene name="gone"><StateView name="gone" line="잠시 후 다시 열어 주세요" action={{ label: "다시 열기", onClick: () => location.reload() }} /></Scene> : null}
     <div className={`${s.toast} ${toast ? s.toastOn : ""}`} role="status" aria-live="polite">{toast}</div>
   </div>;
 }
 
 /**
- * 첫 화면 · 다시 온 화면(MAIN-03 10): ANSWER ME 표지를 크게(세로 그림 전체 — 들어올 때 애시드 한 번) · 제목 · 「약 2분 · 익명」 · 버튼 · 작은 동의 줄을
- * 한 덩어리로 세로 가운데에(위로 몰리지 않게). 화면이 낮으면 표지가 줄어든다(svh).
+ * 첫 화면 · 다시 온 화면(MAIN-03 10): 그 테스트 표지를 크게(MAIN-05 — ① ② ③ 정지 그림 · 테스트를 모르면 ① · 세로 그림 전체 — 들어올 때 애시드 한 번) · 제목 · 「약 2분 · 익명」 · 버튼 · 작은 동의 줄을
+ * 한 덩어리로 세로 가운데에(위로 몰리지 않게). 화면이 낮으면 표지가 줄어든다(svh). 맨 아래 작은 푸터(MAIN-05 [5] — 덩어리는 그대로 가운데).
  */
-function Landing({ title, name = "landing", test, children }: { title: string; name?: string; test?: TestId | null; children: ReactNode }) {
+export function Landing({ title, name = "landing", test, children }: { title: string; name?: string; test?: TestId | null; children: ReactNode }) {
   return <section className={cx(s.scene, s.scroll, s.friendLanding)} data-friend-screen={name} data-friend-test={test ?? undefined}><div className={s.wrap}>
     <div className={s.coverBig} aria-hidden="true" data-acid data-friend-cover>
-      <picture><source srcSet="/covers/answerme/static.webp" type="image/webp" /><img src="/covers/answerme/static.jpg" alt="" width={880} height={1300} decoding="async" fetchPriority="high" /></picture>
+      <picture><source srcSet={`/covers/${COVER_DIR[test ?? 1]}/static.webp`} type="image/webp" /><img src={`/covers/${COVER_DIR[test ?? 1]}/static.jpg`} alt="" width={880} height={1300} decoding="async" fetchPriority="high" /></picture>
     </div>
     {test ? <p className={s.friendTest} data-friend-test-title>{testOf(test).title}</p> : null}
     <h1 className={s.title} data-friend-title>{title}</h1>
     <p className={s.sub} data-friend-sub>{SHARE_DESCRIPTION}</p>
     {children}
+    {/* 첫 화면 끝 작은 한 줄(MAIN-05 [5]). */}
+    <Footer kind="mini" />
   </div></section>;
 }
 
-/** 결과 · 마지막 화면(15.2): 글자 블록 하나(lead 한 줄 · 싱크로율 · 버튼)를 화면 가운데에. */
-function ResultScene({ name, agree, label, lead, fallback, children }: { name: string; agree: number | null; label: string; lead?: string; fallback?: string; children: ReactNode }) {
-  return <section className={s.scene} data-friend-screen={name}><div className={cx(s.wrap, s.resultScene)}>
+/**
+ * 결과 · 마지막 화면(15.2): 글자 블록 하나(lead 한 줄 · 싱크로율 · 버튼)를 화면 가운데에 · 그 아래 2027 카드(MAIN-05 [5] — 세지 않음) · 맨 아래 작은 푸터.
+ * 화면이 낮으면(390 × 짧은 높이 · 인앱) 잘리지 않고 화면 안에서 스크롤한다(scroll — 친구 흐름은 문서 스크롤을 막는다).
+ */
+export function ResultScene({ name, agree, label, lead, fallback, children }: { name: string; agree: number | null; label: string; lead?: string; fallback?: string; children: ReactNode }) {
+  return <section className={cx(s.scene, s.scroll)} data-friend-screen={name}><div className={cx(s.wrap, s.resultScene)}>
     <div className={s.resultBlock} data-result-block>
       <div className={s.result}>
         {lead ? <p className={s.lead} data-final-lead>{lead}</p> : null}
@@ -265,11 +276,16 @@ function ResultScene({ name, agree, label, lead, fallback, children }: { name: s
       </div>
       <div className={s.actions}>{children}</div>
     </div>
+    <div className={s.friendAnnual}><AnnualCard count={false} /></div>
     {/* 친구 결과 끝 작은 한 줄(MAIN-03 4). */}
     <Footer kind="mini" />
   </div></section>;
 }
 
-function Scene({ name, children }: { name: string; children: ReactNode }) {
-  return <section className={s.scene} data-friend-screen={name}><div className={cx(s.wrap, s.intro)}><div className={s.textBlock}>{children}</div></div></section>;
+/** 관계 · 상태 화면: 글자 묶음 하나를 가운데에. banner = 끝 화면(할 일 없음)이라 그 아래 2027 카드 하나(MAIN-05 [5] — 세지 않음, 푸터는 없음). */
+export function Scene({ name, banner = false, children }: { name: string; banner?: boolean; children: ReactNode }) {
+  return <section className={cx(s.scene, banner && s.scroll)} data-friend-screen={name}><div className={cx(s.wrap, s.intro)}>
+    <div className={s.textBlock}>{children}</div>
+    {banner ? <div className={s.friendAnnual}><AnnualCard count={false} /></div> : null}
+  </div></section>;
 }

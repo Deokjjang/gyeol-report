@@ -9,3 +9,4 @@ export const Anton = font("Anton");
 export const Archivo_Black = font("Archivo Black");
 export const Geist = font("Geist");
 export const Geist_Mono = font("Geist Mono");
+export const VT323 = font("VT323");

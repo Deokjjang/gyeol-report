@@ -13,7 +13,8 @@ import { facetQuestions, nameOf, selfScores, testWords, type Level } from "../..
 import { tapeAttach, tapeLabel, type CardState } from "../../lib/mirror/card";
 import { holdMetaCard } from "../../lib/analytics/metaConsent";
 import { copyText, mirrorApi, toSelfAnswers, useHideSiteFooter, useKeyboardFocus, type GuestView, type Member, type SessionView } from "./client";
-import { FacetPage, GuestStartNote, LoginAsk, LoginScreen, MindIntro, ReturnScreen, SignupScreen, takeRelogin, WordsScreen, type TraitCell } from "./screens";
+import { accentStyle, FacetPage, GuestStartNote, LoginAsk, LoginScreen, MindIntro, ReturnScreen, SignupScreen, takeRelogin, WordsScreen, type TraitCell } from "./screens";
+import { Stars } from "./Stars";
 import { Wordmark } from "./Wordmark";
 import { GuestLoginCard, Record, ShareGlyph } from "./record/Record";
 import { BrowserGate, handoffNext, inAppGate } from "./BrowserGate";
@@ -296,7 +297,12 @@ export default function MirrorApp({ appPath = "/mind" }: { appPath?: "/mind" }) 
   const shareAction = member ? <button className={`${s.headAction} ${s.press}`} type="button" onClick={() => void shareRecord()} aria-label="기록 링크 공유" data-record-share><ShareGlyph /></button>
     : <button className={`${s.headAction} ${s.press}`} type="button" onClick={askLogin} aria-label="기록 링크 공유" data-record-share><ShareGlyph /></button>;
 
-  return <div className={s.root} data-mirror-phase={phase}>
+  // 친구에게 묻는 테스트(① ② ③)를 하나도 안 끝냈으면(④만) 물어볼 게 없다 — 버튼을 숨긴다(눌러도 친구 화면은 「아직 답할 질문이 없어요」).
+  // ④(나만 아는 나 — 친구에게 묻지 않는 테스트) 결과를 보고 있을 때도 숨긴다(MAIN-05 [7]). 이 화면의 큰 단추는 이것 하나(사다리 안 「공유하기」는 뺐다).
+  // 자리(MAIN-05 [5]): 읽는 동안 화면 아래에 붙어 있다가(sticky) 결과지 끝에서는 배너 · 푸터 위에 선다 — 푸터가 맨 아래.
+  const askBtn = shareTest && viewing !== 4 ? <div className={s.homeAsk}><button className={`${s.cta} ${s.press}`} type="button" onClick={member ? () => setSheet(true) : askLogin} data-ask>친구에게 물어보기</button></div> : null;
+  return <div className={s.root} style={accentStyle(phase === "home" ? viewing : test)} data-mirror-phase={phase}>
+    <Stars className={s.stars} />
     {/* 관문(R9): 로그인 안내 · 끝에서 → 넘긴 뒤 기본 브라우저에서 로그인 화면부터(?login=1). 로그인한 사람(드묾) → 지금처럼(돌아갈 곳 ?next= 그대로). */}
     {phase === "gate" && inApp ? <BrowserGate {...inApp} next={member ? handoffNext(appPath, boot.back ? `?next=${encodeURIComponent(boot.back)}` : "") : `${appPath}?login=1`} onBack={member ? undefined : () => setPhase(gateBack.current)} /> : null}
     {phase === "login" ? <LoginScreen next={appPath} extra={session?.account === "guest" ? <button className={s.link} type="button" onClick={() => setPhase(gateBack.current)} data-login-back>돌아가기</button> : undefined} /> : null}
@@ -311,9 +317,7 @@ export default function MirrorApp({ appPath = "/mind" }: { appPath?: "/mind" }) 
       <div className={s.homeHead}><Wordmark size="sm" />{shareAction}
         <button className={s.icon} type="button" aria-label="계정" onClick={member ? () => location.assign("/me") : askLogin} data-account>{member?.profile ? [...member.profile.name][0] ?? "나" : "나"}</button>
       </div>
-      {member ? <Record test={viewing} onPick={pickCover} onShare={() => setSheet(true)} /> : <Record source="guest-record" test={viewing} onPick={pickCover} onShare={askLogin} lead={<GuestLoginCard onLogin={goLogin} />} />}
-      {/* 친구에게 묻는 테스트(① ② ③)를 하나도 안 끝냈으면(④만) 물어볼 게 없다 — 버튼을 숨긴다(눌러도 친구 화면은 「아직 답할 질문이 없어요」). */}
-      {shareTest ? <div className={s.homeAsk}><button className={`${s.cta} ${s.press}`} type="button" onClick={member ? () => setSheet(true) : askLogin} data-ask>친구에게 물어보기</button></div> : null}
+      {member ? <Record test={viewing} onPick={pickCover} onShare={() => setSheet(true)} action={askBtn} /> : <Record source="guest-record" test={viewing} onPick={pickCover} onShare={askLogin} lead={<GuestLoginCard onLogin={goLogin} />} action={askBtn} />}
     </div></section> : null}
     {ask ? <LoginAsk onLogin={goLogin} onClose={() => setAsk(false)} /> : null}
     {sheet && member?.profile ? <ShareSheet handle={handle} name={member.profile.name} test={shareTest} tag={tapeLabel(member.profile.name, attach)} share={member.profile.share} state={liveCard}

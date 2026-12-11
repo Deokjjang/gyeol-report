@@ -3,22 +3,23 @@
  * 새 메인(MAIN-01 §1 · §8 · §9 · §12 · §13 · MAIN-02 2 · MAIN-03 1~4): 정식 공개 "/" · 숨은 공개 /start.
  *  - 맨 위: 원래 로고 + 메뉴(☰, 메인에만) — 스크롤하면 같이 올라가 사라진다. 칩 바(리퀴드 글래스)만 위에 붙고, 스크롤에 따라 현재 칩이 옮겨 간다.
  *  - 메뉴 시트(§13): 묶음 셋 — 「내 기록 · 내 서재」 · 「계정 · 로그아웃」 · 「문의하기(카카오톡 채팅)」. 로그인 전에는 로그인이 있어야 하는 칸을 빼고 「로그인」 · 「문의하기」만(겹치지 않게 — 덕짱).
- *  - 순서: 심리 · 성향(ANSWER ME! 표지 + 테이프 라벨) → 넉넉한 여백 + 가운데 흐린 문장 → 2027 표지(「2027」 깃발 글자만) → 전체 푸터(이 화면에만).
- *  - 표지 아래 설명은 가운데. AI 표기는 표지 아래가 아니라 푸터 한 줄(§13). 표지 안에 결리포트 로고는 넣지 않는다.
+ *  - 순서(MAIN-05 3): 포스터 벽(① ② ③ ANSWER ME! 표지 + 테이프 라벨) → ④ 「나만 아는 나」 브라운관 표지 → 넉넉한 여백 + 가운데 흐린 문장 → 2027 표지 → 전체 푸터(이 화면에만).
+ *  - 벽 아래에는 번호 단추 · 글줄이 없다. 표지를 누르면 /mind?test=N. ④ · 2027 아래 설명 한 줄은 가운데. 표지 안에 한글 · 결리포트 로고는 넣지 않는다.
  *  - 푸터의 카카오톡은 채널(친구 추가 · 소식), 메뉴의 카카오톡은 문의 채팅(덕짱).
  *  - 배경은 검정 + 별(은하 없음). 움직임 줄이기면 별도 멈춘다.
  *  - 2027을 누르면 비트 드롭 → 연결 주소(Y2027_HREF)가 비어 있으면 「곧 열려요」, 차 있으면 그 주소로.
  */
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LivingCover } from "./LivingCover";
+import { LivingCover, type CoverKind } from "./LivingCover";
+import { vt323 } from "./coverFonts";
 import { Wordmark } from "../mirror/Wordmark";
+import { Stars } from "../mirror/Stars";
 import MetaSettingsLink from "../analytics/MetaSettingsLink";
 import { THREADS_PATH, X_PATH } from "../legal/SocialIconLinks";
 import { useHideSiteFooter } from "../mirror/siteFooter";
 import { MIRROR_APP_PATH } from "../../lib/mirror/gate";
-import { MIND_LINE } from "../../lib/mirror/meta";
-import { ANSWER_ME_LABEL, SOON, Y2027_HREF, Y2027_LINE } from "../../lib/mirror/mainLinks";
+import { COVER_LABELS, SOON, Y2027_HREF, Y2027_LINE } from "../../lib/mirror/mainLinks";
 import { GYEOL_BUSINESS_INFO as B } from "../../lib/legal/businessInfo";
 import { KAKAO_CHANNEL_URL, SOCIAL_LINKS, SUPPORT_CHAT_URL, safeSocialUrl } from "../../lib/legal/socialLinks";
 import s from "./main.module.css";
@@ -27,34 +28,6 @@ const SECTIONS = [{ id: "mind", label: "심리·성향" }, { id: "y2027", label:
 type SectionId = typeof SECTIONS[number]["id"];
 export const MAIN_BRIDGE = ["사주 · 자미두수 · 타로에 내 성향까지 더해", "나를 더 깊이 읽어 보세요"] as const;
 const reduced = () => typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** 뒤 별(y2027 시안의 별 120개 · 같은 씨앗). 은하 없음. 화면이 숨으면 멈추고, 움직임 줄이기면 한 번만 그린다. */
-function Stars() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const c = ref.current, x = c?.getContext("2d");
-    if (!c || !x) return;
-    let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    const stars = Array.from({ length: 120 }, () => ({ x: rnd(), y: rnd(), r: rnd() * 1.1 + 0.2, p: rnd() * 6.3, s: 0.4 + rnd() * 1.5 }));
-    const still = reduced();
-    let raf = 0, W = 0, H = 0;
-    const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); };
-    const draw = (now: number) => {
-      raf = 0; const t = now / 1000;
-      x.clearRect(0, 0, W, H); x.fillStyle = "#fff";
-      for (const st of stars) { x.globalAlpha = still ? 0.5 : 0.15 + 0.6 * Math.abs(Math.sin(t * st.s + st.p)); x.beginPath(); x.arc(st.x * W, st.y * H, st.r, 0, 6.29); x.fill(); }
-      x.globalAlpha = 1;
-      if (!still && !document.hidden) raf = requestAnimationFrame(draw);
-    };
-    const go = () => { if (!raf) raf = requestAnimationFrame(draw); };
-    const onVis = () => { if (!document.hidden && !still) go(); };
-    const onResize = () => { size(); go(); };
-    size(); go();
-    addEventListener("resize", onResize); document.addEventListener("visibilitychange", onVis);
-    return () => { if (raf) cancelAnimationFrame(raf); removeEventListener("resize", onResize); document.removeEventListener("visibilitychange", onVis); };
-  }, []);
-  return <canvas ref={ref} className={s.stars} aria-hidden="true" />;
-}
 
 export function MainHub() {
   const router = useRouter();
@@ -83,14 +56,15 @@ export function MainHub() {
     const top = el.getBoundingClientRect().top + scrollY - (bar.current?.offsetHeight ?? 0) - 12;
     scrollTo({ top: Math.max(0, top), behavior: reduced() ? "auto" : "smooth" });
   };
-  const toMind = () => { window.setTimeout(() => router.push(MIRROR_APP_PATH), reduced() ? 0 : 320); };
+  /** 표지 → 그 테스트(/mind?test=N). 누름 효과가 보이게 조금 뒤에 옮긴다. */
+  const toMind = (test: 1 | 2 | 3 | 4) => { window.setTimeout(() => router.push(`${MIRROR_APP_PATH}?test=${test}`), reduced() ? 0 : 320); };
   const to2027 = () => {
     if (Y2027_HREF) { window.setTimeout(() => location.assign(Y2027_HREF), reduced() ? 0 : 320); return; }
     setSoon(true); clearTimeout(soonTimer.current); soonTimer.current = window.setTimeout(() => setSoon(false), 2000);
   };
 
   return <div className={s.hub} data-mirror-main>
-    <Stars />
+    <Stars className={s.stars} />
     <header className={s.top}>
       <Wordmark size="sm" />
       <button type="button" className={s.acct} aria-label="메뉴" aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)} data-main-menu>
@@ -102,14 +76,17 @@ export function MainHub() {
     </nav>
     <main className={s.body}>
       <section id="mind" className={s.sec} aria-label="심리·성향">
-        <LivingCover kind="answerme" start="eager" label="ANSWER ME! 나에 대한 인터뷰 시작하기" alt="ANSWER ME! 마이크를 내민 가상 인물 콜라주 표지" onPress={toMind}>
-          <span className={s.tag} aria-hidden="true">{ANSWER_ME_LABEL}</span>
-        </LivingCover>
-        <p className={s.desc}>{MIND_LINE}</p>
+        <PosterWall onOpen={toMind} />
+        <div className={s.solo}>
+          <LivingCover kind="solo" start="near" className={s.feat} label={`${COVER_LABELS[4]} · JUST ME 테스트 시작하기`} alt="JUST ME — 심야 브라운관 화면 속 고양이 표지" onPress={() => toMind(4)}>
+            <div className={`${s.osd} ${vt323.className}`} aria-hidden="true"><span className={s.ch}>CH 04</span><b className={s.wd}>JUST ME<i className={s.cur} /></b></div>
+          </LivingCover>
+          <p className={s.desc} data-main-solo-line>{COVER_LABELS[4]}</p>
+        </div>
       </section>
       <div className={s.kw}><i aria-hidden="true" /><p>{MAIN_BRIDGE[0]}<br />{MAIN_BRIDGE[1]}</p></div>
       <section id="y2027" className={s.sec} aria-label="2027">
-        <LivingCover kind="y2027" start="near" label="2027 신년운 표지" alt="2027 신년운 — 갓과 선글라스를 쓴 가상 인물과 빨간 양 캐릭터 표지" onPress={to2027}>
+        <LivingCover kind="y2027" start="near" className={s.feat} label="2027 신년운 표지" alt="2027 신년운 — 갓과 선글라스를 쓴 가상 인물과 빨간 양 캐릭터 표지" onPress={to2027}>
           {soon ? <span className={s.soon} role="status" data-y2027-soon>{SOON}</span> : null}
         </LivingCover>
         <p className={s.desc}>{Y2027_LINE}</p>
@@ -117,6 +94,56 @@ export function MainHub() {
     </main>
     <MainFooter />
     {menu ? <MenuSheet onClose={() => setMenu(false)} /> : null}
+  </div>;
+}
+
+/** 벽의 세 장(시안 그대로: 기울기 · 테이프 자리). 라벨은 테스트 제목. */
+const WALL: readonly { kind: CoverKind; test: 1 | 2 | 3; r: number; tapes: readonly ("L" | "T" | "R")[]; alt: string }[] = [
+  { kind: "answerme", test: 1, r: -1.6, tapes: ["T", "R"], alt: "ANSWER ME! 마이크를 내민 가상 인물 콜라주 표지" },
+  { kind: "leader", test: 2, r: 1.2, tapes: ["L", "T", "R"], alt: "ANSWER ME! 하늘에서 말을 거는 남자와 헤엄치는 붕어빵 리소 인쇄 표지" },
+  { kind: "humor", test: 3, r: -0.9, tapes: ["L", "T"], alt: "ANSWER ME! 윙크하며 헤드셋 이어컵을 든 모나리자 실크스크린 표지" },
+];
+/**
+ * 포스터 벽(MAIN-05 3 · 시안 the wall): 가로 스냅으로 한 장씩. 앞으로 나오는 장(on)은 넘기는 동안 가장 가까운 장을 따라가고,
+ * WebGL은 스크롤이 멈춘 순간(scrollend — 없으면 140ms 조용하면) 가운데 장 하나에서만 돈다(옆 장은 정지 그림 — 맥락 하나).
+ * 옆 장을 누르면 가운데로 오고, 가운데 장을 누르면 반응 뒤 그 테스트로. 좌우 화살표 키로도 넘긴다. 움직임 줄이기면 세 장 모두 정지 그림.
+ */
+function PosterWall({ onOpen }: { onOpen: (test: 1 | 2 | 3) => void }) {
+  const track = useRef<HTMLDivElement>(null), cards = useRef<(HTMLElement | null)[]>([]);
+  const [on, setOn] = useState(0), [live, setLive] = useState(0);
+  const nearest = () => {
+    const t = track.current; if (!t) return 0;
+    const m = t.scrollLeft + t.clientWidth / 2; let b = 0, bd = Infinity;
+    cards.current.forEach((c, k) => { if (!c) return; const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - m); if (d < bd) { bd = d; b = k; } });
+    return b;
+  };
+  useEffect(() => {
+    const t = track.current; if (!t) return;
+    let raf = 0, quiet = 0;
+    const settle = () => { clearTimeout(quiet); const k = nearest(); setOn(k); setLive(k); };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; setOn(nearest()); });
+      clearTimeout(quiet); quiet = window.setTimeout(settle, 140);
+    };
+    t.addEventListener("scroll", onScroll, { passive: true }); t.addEventListener("scrollend", settle);
+    return () => { if (raf) cancelAnimationFrame(raf); clearTimeout(quiet); t.removeEventListener("scroll", onScroll); t.removeEventListener("scrollend", settle); };
+  }, []);
+  const go = (i: number) => {
+    const t = track.current, c = cards.current[Math.max(0, Math.min(WALL.length - 1, i))]; if (!t || !c) return;
+    t.scrollTo({ left: c.offsetLeft + c.offsetWidth / 2 - t.clientWidth / 2, behavior: reduced() ? "auto" : "smooth" });
+  };
+  return <div className={s.wall} data-main-wall>
+    <div ref={track} className={s.track} data-wall-track
+      onKeyDown={e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); go(on + (e.key === "ArrowRight" ? 1 : -1)); } }}>
+      {WALL.map((w, k) => <article key={w.kind} ref={el => { cards.current[k] = el; }} className={`${s.card} ${k === on ? s.on : ""}`} style={{ ["--r" as string]: `${w.r}deg` }} data-wall-card={w.test} data-wall-on={k === on ? "1" : "0"}>
+        <LivingCover kind={w.kind} start={k === 0 ? "eager" : "near"} active={k === live} react={k === live} label={`ANSWER ME! ${COVER_LABELS[w.test]} 테스트${k === live ? " 시작하기" : ""}`} alt={w.alt}
+          onPress={() => (k === live ? onOpen(w.test) : go(k))}>
+          <span className={s.tag} aria-hidden="true">{COVER_LABELS[w.test]}</span>
+          <i className={s.dim} aria-hidden="true" data-wall-dim />
+        </LivingCover>
+        {w.tapes.map(p => <i key={p} className={`${s.tape} ${s[`tape${p}`]}`} aria-hidden="true" data-wall-tape />)}
+      </article>)}
+    </div>
   </div>;
 }
 

@@ -3,7 +3,7 @@
  * 「남이 본 나」 화면들(v2 → MAIN-02 /mind → MEASURE-01 테스트 넷): 로그인 · 가입 · 테스트 소개 · 성향 화면(성향 하나의 문항 전부 · 성향 바 · 도장) · 내 단어 · 친구 질문 · 상태(오류 · 빈 상태).
  * 모양은 디자인 토큰(mirror.module.css, REDESIGN-01 5.5 집 스타일) + 연두 포인트만 쓴다. 한 화면에 큰 버튼은 하나.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { inAppBrowser } from "../../lib/account/inAppBrowser";
 import { WORD_LIST, WORD_TEST } from "../../data/mirror/names";
 import { FACET_BY_ID, testOf, testQuestions, type FacetId, type Question, type TestId } from "../../data/mirror/questions";
@@ -12,7 +12,6 @@ import { levelOf, MBTI_TYPES, optionOrder, pickOf, wordOrder, type Level, type M
 import { handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "../../lib/mirror/profileRules";
 import { mirrorApi, type Member, type SessionView } from "./client";
 import { MIRROR_TRIAL_ACCOUNTS, onTrialHost } from "../../lib/mirror/trial";
-import { Footer } from "./Footer";
 import s from "./mirror.module.css";
 import { webEvent } from "../../lib/analytics/web";
 
@@ -73,7 +72,7 @@ export const ConsentNote = () => <p className={s.clickwrap} data-consent-note>�
 /**
  * next: 로그인 뒤 돌아올 곳(이 서비스 시작 주소 또는 /me). 큰 버튼은 카카오 하나, Google은 보조 버튼. 동의 고지는 가입 1단계에만(13.1).
  * 인앱(21.4): 주인 화면은 입구 관문(BrowserGate)이 기본 브라우저로 넘기므로 이 화면은 인앱에서 뜨지 않는다 — 그래도 인앱이면 Google은 감춘다(인앱에서 막힌다).
- * 푸터 없음(MAIN-03 4): 버튼 아래 작은 「이용약관 · 개인정보처리방침」 한 줄만. 동의는 지금처럼 가입 1단계 「다음」에서 기록하므로 여기에는 동의 문장을 쓰지 않는다.
+ * 푸터 없음(MAIN-05 [5] — 로그인은 흐름 중간 단계): 약관 · 처리방침 줄도 두지 않는다. 동의는 지금처럼 가입 1단계 「다음」 아래 고지(링크)에서 기록하므로 여기에는 동의 문장을 쓰지 않는다.
  * 왜 로그인하는지 한 줄(§13): LOGIN_WHY.
  */
 export const LOGIN_WHY = "기록을 저장하고 친구에게 물어보려면 로그인해 주세요.";
@@ -116,7 +115,6 @@ export function LoginScreen({ next = "/mind", extra }: { next?: "/mind" | "/me";
         {process.env.NODE_ENV === "development" ? <p className={s.fine}><a href={`/dev/v5-login?next=${encodeURIComponent(next)}`} data-dev-login>로컬 검수 계정으로 들어가기</a></p> : null}
       </div>
     </div>
-    <Footer kind="mini" ask={false} />
   </div></section>;
 }
 
@@ -336,59 +334,67 @@ function UpdateScreen({ session, entry, onSaved }: { session: Member; entry: Ext
 
 /* ---------- 테스트 소개(MAIN-01 §13 · MAIN-03 5 → MEASURE-01 4): 소개만 니다체(무게). 질문 · 버튼 · 결과는 해요체 그대로(인터뷰 말투). ---------- */
 /**
- * 테스트마다 같은 꼴(제목 · 부제 · 세 줄 · 고지): 맨 위 줄 = 그 테스트의 연구 바탕(FREE-01 §1), 가운데 줄 = 무엇을 보는지,
+ * 테스트마다 같은 꼴(제목 · 부제 · 세 줄): 맨 위 줄 = 그 테스트의 연구 바탕 + 진단 검사가 아니라는 한마디(FREE-01 §1), 가운데 줄 = 보는 성향(성향 표 순서 그대로),
  * 셋째 줄 = ① ② ③은 「내가 본 나 × 친구가 본 나」 + 혼자 해도 결과가 나온다는 한마디(FREE-01 §13), ④는 나만 답한다는 줄.
+ * MAIN-05 [6]: 맨 아래 따로 있던 고지 줄(fine)은 맨 위 줄과 겹쳐서 뺐다 — 「진단 검사는 아닙니다」는 맨 위 줄 끝에.
  */
-const BOTH_LINE = "내가 본 나 × 친구가 본 나 — 걱정처럼 속에서 일어나는 모습은 내가, 똑똑함처럼 평가가 걸린 모습은 친구가 더 정확하게 본다는 연구가 있습니다(Vazire, 2010). 혼자 해도 결과가 바로 나오고, 친구가 답하면 더 또렷해집니다.";
-const FINE = "이 질문들은 위 연구의 개념을 바탕으로 결리포트가 새로 만든 문항입니다. 표준화된 심리검사나 진단이 아닙니다.";
-export type TestIntro = { title: string; series: boolean; sub: string; lines: readonly [string, string, string]; fine: string; start: string };
+const BOTH_LINE = "내가 본 나 × 친구가 본 나 — 속마음은 내가, 평가가 걸린 모습은 친구가 더 정확히 봅니다(Vazire, 2010). 혼자 해도 결과가 나오고, 친구가 답하면 더 또렷해집니다.";
+/** 가운데 줄: 「N가지를 봅니다 — 성향 이름 · …」(testOf(t).facets 차례 — 성향 바 · 결과지와 같은 순서). */
+const seesLine = (t: TestId): string => { const f = testOf(t).facets; return `${f.length}가지를 봅니다 — ${f.map(x => FACET_BY_ID.get(x)!.name).join(" · ")}`; };
+export type TestIntro = { title: string; series: boolean; sub: string; lines: readonly [string, string, string]; start: string };
 export const TEST_INTRO: Readonly<Record<TestId, TestIntro>> = {
   1: {
     title: "ANSWER ME!", series: true, sub: `${testOf(1).title} · ${testQuestions(1).length}문항`,
     lines: [
-      "성인 애착 · 갈등 방식 — 성인 애착(Brennan · Clark · Shaver, 1998), 성격 5요인의 신경성 · 우호성, 갈등 방식(Rahim, 1983) 연구를 바탕으로 결리포트가 만든 문항입니다.",
-      "가까운 사이 — 마음이 흔들릴 때, 사람을 믿고 기댈 때, 의견이 부딪힐 때 내가 어떻게 하는지 봅니다.",
+      "성인 애착 · 갈등 방식 — 성인 애착(Brennan · Clark · Shaver, 1998) · 성격 5요인 · 갈등 방식(Rahim, 1983) 연구를 바탕으로 결리포트가 만든 문항입니다. 진단 검사는 아닙니다.",
+      seesLine(1),
       BOTH_LINE,
     ],
-    fine: FINE, start: "인터뷰 시작",
+    start: "인터뷰 시작",
   },
   2: {
     title: "ANSWER ME!", series: true, sub: `${testOf(2).title} · ${testQuestions(2).length}문항`,
     lines: [
-      "성격 5요인 — 성격 5요인의 외향성 · 성실성 · 개방성(Costa & McCrae · Goldberg) 연구를 바탕으로 결리포트가 만든 문항입니다.",
-      "움직이는 방식 — 어디서 충전하고, 앞에 서는지, 계획하고 밀어붙이는지, 무엇을 상상하고 파고드는지 봅니다.",
+      "성격 5요인 — 외향성 · 성실성 · 개방성(Costa & McCrae · Goldberg) 연구를 바탕으로 결리포트가 만든 문항입니다. 진단 검사는 아닙니다.",
+      seesLine(2),
       BOTH_LINE,
     ],
-    fine: FINE, start: "인터뷰 시작",
+    start: "인터뷰 시작",
   },
   3: {
     title: "ANSWER ME!", series: true, sub: `${testOf(3).title} · ${testQuestions(3).length}문항`,
     lines: [
-      "유머 스타일 · 자기 감시 — 유머 스타일(Martin 외, 2003)과 자기 감시(Snyder, 1974) 연구를 바탕으로 결리포트가 만든 문항입니다.",
-      "웃기는 방식 — 자리를 띄우는지, 힘들 때 웃을 거리를 찾는지, 콕 찌르는지, 나를 낮춰 웃기는지, 자리마다 달라지는지 봅니다.",
+      "유머 스타일 · 자기 감시 — 유머 스타일(Martin 외, 2003) · 자기 감시(Snyder, 1974) 연구를 바탕으로 결리포트가 만든 문항입니다. 진단 검사는 아닙니다.",
+      seesLine(3),
       BOTH_LINE,
     ],
-    fine: FINE, start: "인터뷰 시작",
+    start: "인터뷰 시작",
   },
   4: {
     title: testOf(4).title, series: false, sub: `친구에게 묻지 않는 인터뷰 · ${testQuestions(4).length}문항`,
     lines: [
-      "조절 초점 · 감각 처리 · 완벽주의 — 조절 초점(Higgins, 1997), 감각 처리 민감성(Aron & Aron, 1997), 완벽주의(Hewitt & Flett, 1991) · 자기자비(Neff, 2003), 부정 평가 두려움(Leary, 1983) 연구를 바탕으로 결리포트가 만든 문항입니다.",
-      "속마음 — 무엇을 얻고 지키려 하는지, 자극을 얼마나 깊게 받는지, 나에게 얼마나 엄격한지, 남의 평가가 얼마나 오래 남는지 봅니다.",
-      "나만 답합니다 — 남이 보기 어려운 속마음이라 친구에게는 묻지 않습니다. 결과는 바로 나옵니다.",
+      "조절 초점 · 감각 처리 · 완벽주의 · 평가 불안 — Higgins(1997) · Aron & Aron(1997) · Hewitt & Flett(1991) · Neff(2003) · Leary(1983) 연구를 바탕으로 결리포트가 만든 문항입니다. 진단 검사는 아닙니다.",
+      seesLine(4),
+      "나만 답합니다 — 남이 보기 어려운 속마음이라 친구에게 묻지 않습니다. 결과도 나만 봅니다.",
     ],
-    fine: FINE, start: "인터뷰 시작",
+    start: "인터뷰 시작",
   },
 };
 /** 예전 이름(MAIN-01 §13): ① 소개. */
 export const MIND_INTRO = TEST_INTRO[1];
-/** 표지 정지 그림: ①은 지금 그림, ② ③ ④는 자리표(표지는 MAIN-05 · 표지 작업 몫). */
+/** 테스트 강조색(MAIN-05 [4]) = 그 표지의 ANSWER · ME! 글자 색: ① 연두(셰이더 lime) · ② 리소 노랑(잉크 TY) · ③ 보라(.58, .4, 1) · ④ 형광 민트(「CH 04」 글자). */
+export const ACCENT: Readonly<Record<TestId, string>> = { 1: "#CCFF33", 2: "#FFFA0D", 3: "#9466FF", 4: "#C2FFDC" };
+/** 화면 뿌리에 거는 강조색(--accent — mirror.module.css가 진행 막대 · 성향 글자 · 고른 단어 · 기록 강조에 쓴다). 테스트를 모르면 ①. */
+export const accentStyle = (t: TestId | null | undefined): CSSProperties => ({ ["--accent" as string]: ACCENT[t ?? 1] });
+/** 테스트마다 표지 그림 폴더(public/covers/…): ① 기자 · ② 하늘 남자 · ③ 모나리자 · ④ 브라운관 고양이(MAIN-05 — 메인 표지와 같은 정지 그림). */
+export const COVER_DIR: Readonly<Record<TestId, string>> = { 1: "answerme", 2: "leader", 3: "humor", 4: "solo" };
+/** 표지 정지 그림(메인 표지의 첫 장면 그대로). */
 export function TestCover({ test, className }: { test: TestId; className?: string }) {
-  if (test === 1) return <picture className={className}><source srcSet="/covers/answerme/static.webp" type="image/webp" /><img src="/covers/answerme/static.jpg" alt="" width={983} height={1452} decoding="async" /></picture>;
-  return <span className={cx(className, s.coverHold)} data-cover-placeholder={test}><b>{test === 4 ? "ME" : `0${test}`}</b></span>;
+  const d = COVER_DIR[test];
+  return <picture className={className} data-test-cover={test}><source srcSet={`/covers/${d}/static.webp`} type="image/webp" /><img src={`/covers/${d}/static.jpg`} alt="" width={880} height={1300} decoding="async" /></picture>;
 }
 /**
- * /mind 테스트 첫 화면(MAIN-01 §3 · §12): 위쪽에만 애시드 순간(표지 정지 그림 한 띠가 한 번 번쩍 — 움직임 줄이기면 그대로) · 제목 · 부제 · 근거 세 줄 · 고지 · 「인터뷰 시작」.
+ * /mind 테스트 첫 화면(MAIN-01 §3 · §12): 위쪽에만 애시드 순간(표지 정지 그림 한 띠가 한 번 번쩍 — 움직임 줄이기면 그대로) · 제목 · 부제 · 근거 세 줄 · 「인터뷰 시작」.
  * 광고 안내 카드는 이 화면에서 보인다(성향 화면에서만 잠시 숨긴다).
  */
 export function MindIntro({ test = 1, answered, onStart, busy, note }: { test?: TestId; answered: number; onStart: () => void; busy?: boolean; /** 로그인 전(R9): 동의 고지 · 7일 보관 줄. */ note?: ReactNode }) {
@@ -398,7 +404,6 @@ export function MindIntro({ test = 1, answered, onStart, busy, note }: { test?: 
     <h1 className={cx(s.mindTitle, intro.series ? archivo.className : s.mindTitleKo)} data-intro-title>{intro.title}</h1>
     <p className={s.mindSub}>{intro.sub}</p>
     <ul className={s.mindLines}>{intro.lines.map(line => { const [head, ...rest] = line.split(" — "); return <li key={head}><b>{head}</b><span>{rest.join(" — ")}</span></li>; })}</ul>
-    <p className={s.fine} data-intro-fine>{intro.fine}</p>
     <div className={s.space} />
     <button className={cx(s.cta, s.press)} type="button" disabled={busy} onClick={onStart} data-start>{answered > 0 ? "이어서 하기" : intro.start}</button>
     {note}

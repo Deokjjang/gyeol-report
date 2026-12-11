@@ -19,6 +19,7 @@ export async function landingData(handle: string): Promise<LandingLookup> {
 /**
  * 기록 링크(/rec/토큰, R8 23.1) 머리 · 미리보기에 필요한 값만: 이름 · 아이디 · 답 받기. 결과지는 화면이 /api/mirror/record-view로 받는다(폭주 제한).
  * 틀린 꼴 · 없는 토큰 · 탈퇴(행이 함께 지워짐) · 결과지 전(85 + 단어 전)은 null → 404.
+ * ④(나만 아는 나)만 끝낸 주인도 404 — 기록 링크에는 ④가 없어 보일 결과가 없다(MAIN-05 [7], api.ts recordView와 같은 규칙).
  */
 export async function recordMeta(token: string): Promise<{ name: string; handle: string; receiving: boolean } | null> {
   if (!RECORD_TOKEN_RE.test(token)) return null;
@@ -27,5 +28,5 @@ export async function recordMeta(token: string): Promise<{ name: string; handle:
   const userId = await store.ownerByRecordToken(token);
   if (!userId) return null;
   const [p, self] = await Promise.all([store.profile(userId), store.selfState(userId)]);
-  return p && self.done ? { name: p.name, handle: p.handle, receiving: p.receiving } : null;
+  return p && self.done?.tests.some(t => t !== 4) ? { name: p.name, handle: p.handle, receiving: p.receiving } : null;
 }

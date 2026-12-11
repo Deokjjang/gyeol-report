@@ -1,6 +1,8 @@
 /**
- * 결 보고서 문장 뱅크. 주 출처 = C 창 뱅크 v2(reportBankC.json, 원본 ~/Desktop/gyeol-review/credit-1130/report-bank/bank-v2.json 그대로 복사 · 고치지 않음,
+ * 결 보고서 문장 뱅크. 주 출처 = C 창 뱅크 v2(reportBankC.json, 원본 ~/Desktop/gyeol-review/credit-1130/report-bank/bank-v2.json 그대로 복사,
  *  작업 6 끝 2026-11-30 07:48 — 「미정비」 0칸). 고칠 문장은 아래 C_FIX 표에만 둔다.
+ *  예외 — MAIN-05 직접 고침 3곳(덕짱 지시 「JSON을 바로 고침」, 맞춤법 쫓 → 좇 · 얻기 면만): facets.gain.high 「더 나아질 기회를 좇음」 ·
+ *  facets.gain.bands 「기회를 좇기보다 고르는 쪽에 가까워요.」 · 「더 나아질 기회를 좇는 마음이 확실히 엔진처럼 돌고 있어요.」(「쫓길 수 있어요」 = 쫓기다 — 그대로). 원본과 이 3곳이 다르다.
  * v2는 변형이 객체({text, flags, changed, new, reason, orig})다. flags: friends(친구 언급 · 전제 — 일반 언급까지 잡아서 거르는 데 쓰지 않는다) · opp(반대쪽 전제) ·
  *  dup(같은 칸에서 뜻이 거의 같은 변형 번호, 1부터). 「미정비」 칸이 생기면 flags가 null이고 원문 그대로다.
  * 이 파일에는 C에 없는 칸만 둔다: 영역 표 · 요약 판정(이름이 같을 때 · 혼자) · 이름 한 줄 · 조용한 유머 · 금지 표현. 고르는 규칙은 src/lib/mirror/report.ts.

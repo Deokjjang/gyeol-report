@@ -1,35 +1,60 @@
 "use client";
 /**
- * 살아 있는 표지(MAIN-01 §9 · §11 · MAIN-02 1): 확인된 시안(assets/{answerme,y2027}/reference.html)의 셰이더 · 시간 · 누름 · 깜빡임(answerme만) · 박자(y2027) ·
- * 화면 밖이면 멈춤 · 움직임 줄이기를 그대로 옮긴다.
- *  - 처음에는 정지 그림(static.webp — 애시드 처리된 그림, 생 사진은 보이지 않는다)을 보이고, WebGL이 첫 장면을 그리면 바꾼다.
- *    WebGL이 없거나 실패하거나 움직임 줄이기면 정지 그림 그대로(누르면 이동만).
- *  - 기기 픽셀 비율 최대 2 · 캔버스 폭 최대 1000(시안과 같음). start="near"는 화면에 들어오기 시작할 때 그림을 받고 시작한다(두 번째 표지 — 첫 화면 바로 아래라 여유를 두면 처음부터 받는다).
- *  - 움직임 그림(텍스처)은 그 표지의 정지 그림을 다 받은 뒤에 받는다 — 첫 화면의 가장 큰 그림(LCP = 첫 표지 정지 그림)과 전송을 다투지 않게.
- *  - 라벨(「나 회피형이야?」)과 「2027」 글자는 HTML이다. 표지 안에 결리포트 로고는 넣지 않는다.
+ * 살아 있는 표지 공통 틀(MAIN-01 §9 · §11 · MAIN-02 1 · MAIN-05 1): 시안(covers-v2/site/index.html)의 Living()과 같은 꼴.
+ * 표지마다 모듈(covers/{answerme,leader,humor,solo,y2027}.ts — setup · resize · frame · text · hit)을 따로 받고(첫 화면 JS를 가볍게), 이 틀이
+ * 크기 · 화면 안/밖 · 시간 · 기울임 · 누름(드롭 · 글리치 · 진동) · 정지 그림을 맡는다.
+ *  - 처음에는 정지 그림(static.webp — 첫 장면을 그대로 찍은 그림)을 보이고, WebGL이 첫 장면을 그리면 바꾼다.
+ *    WebGL이 없거나 실패하거나 움직임 줄이기면 정지 그림 그대로(누르면 반응 없이 이동만).
+ *  - active=false(포스터 벽의 옆 표지)면 정지 그림만 — WebGL 맥락을 만들지 않고, 있던 것은 바로 돌려준다(벽에서 도는 맥락은 하나).
+ *  - 기기 픽셀 비율 최대 2 · 캔버스 폭 최대 1000. 캔버스 크기는 레이아웃 크기로 잰다(벽 카드의 기울임 · 축소와 무관).
+ *  - start="near"는 화면에 들어오기 시작할 때 그림을 받고 시작한다. 움직임 그림(텍스처)은 그 표지의 정지 그림을 다 받은 뒤에 받는다(LCP와 다투지 않게).
+ *    near 표지는 정지 그림부터 첫 표지(eager — LCP) 정지 그림이 다 온 뒤에 받는다(문 gate · 못 열리면 3초 뒤) — 벽 옆 장 · ④가 화면에 걸쳐 있어도 대역폭을 나눠 쓰지 않게.
+ *  - 라벨(테이프) · 「2027」 · 「CH 04」 글자는 HTML이다. 표지 안에 한글 · 결리포트 로고는 넣지 않는다.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { anton, archivo } from "./coverFonts";
-import { ANSWERME_FS, VERTEX, Y2027_FS } from "./coverShaders";
+import type { CoverDef, Frame } from "./covers/gl";
 import s from "./main.module.css";
 
-
-export type CoverKind = "answerme" | "y2027";
+export type CoverKind = "answerme" | "leader" | "humor" | "solo" | "y2027";
 const BASE = "/covers";
-/** 시안의 창(win)과 비율 — README(assets) 그대로. */
-const SPEC = {
-  answerme: { win: [0.02, 0.03, 0.96, 0.945] as const, ratio: "983 / 1452", files: ["cover.webp", "eyes.png", "maps.png", "paper.webp"], vib: [14, 40, 20], glitchFirst: 4500, glitchLevel: 0.6, dropDecay: 2.6 },
-  y2027: { win: [0.02, 0.127, 0.96, 0.848] as const, ratio: "983 / 1302", files: ["cover.webp", "maps.png"], vib: [18, 40, 18, 40, 30], glitchFirst: 4200, glitchLevel: 0.7, dropDecay: 2.4 },
-} as const;
-const BPS = 118 / 60;
+type Meta = {
+  ratio: string; h: number; bg: string; vib: readonly number[]; dropDecay: number;
+  /** 저절로 오는 글리치(① · 2027만): 처음 ms · 세기. */
+  glitch?: { first: number; level: number };
+  /** ANSWER · ME! 글자 그림을 쓰는가(① ② ③). */
+  letters?: boolean;
+  /** 누를 때 겉 칸에 잠깐 붙는 반응(2027 = 깃발 글자 튐 · ④ = 「CH 04」 깜빡). */
+  press?: { cls: string; ms: number };
+  load: () => Promise<{ default: CoverDef<unknown> }>;
+};
+/** 표지 종류마다: 비율 · 정지 그림 높이(폭 880) · 바탕 · 진동 · 드롭 감쇠 · 글리치 · 글자 · 모듈(따로 받는다 — dynamic import). */
+const COVERS: Record<CoverKind, Meta> = {
+  answerme: { ratio: "983 / 1452", h: 1300, bg: s.covAm, vib: [14, 40, 20], dropDecay: 2.6, glitch: { first: 4500, level: 0.6 }, letters: true, load: () => import("./covers/answerme") },
+  leader: { ratio: "983 / 1452", h: 1300, bg: s.covAm, vib: [14, 40, 20], dropDecay: 2.6, letters: true, load: () => import("./covers/leader") },
+  humor: { ratio: "983 / 1452", h: 1300, bg: s.covAm, vib: [14, 40, 20], dropDecay: 2.6, letters: true, load: () => import("./covers/humor") },
+  solo: { ratio: "983 / 1452", h: 1300, bg: s.covTv, vib: [10, 30, 10], dropDecay: 2.6, press: { cls: s.flip, ms: 520 }, load: () => import("./covers/solo") },
+  y2027: { ratio: "983 / 1302", h: 1165, bg: s.cov27, vib: [18, 40, 18, 40, 30], dropDecay: 2.4, glitch: { first: 4200, level: 0.7 }, press: { cls: s.drop, ms: 260 }, load: () => import("./covers/y2027") },
+};
+/** 첫 표지 정지 그림이 오면 열리는 문(페이지에 하나). near 표지는 열린 뒤에 정지 그림 · 움직임 그림을 받는다. */
+let openGate: () => void = () => undefined;
+const gate = new Promise<void>(r => { openGate = r; });
 const vibrate = (p: readonly number[]) => { try { navigator.vibrate?.([...p]); } catch { /* 지원 안 함 */ } };
 const load = (src: string) => new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.decoding = "async"; i.onload = () => res(i); i.onerror = rej; i.src = src; });
+/** 받은 텍스처는 페이지 안에서 다시 쓴다(벽에서 표지를 오가도 다시 받지 않게). */
+const images = new Map<CoverKind, Promise<HTMLImageElement[]>>();
+const loadAll = (kind: CoverKind, files: readonly string[]) => {
+  let p = images.get(kind);
+  // webp를 못 받으면 같은 이름의 jpg로(있는 표지만 — ② ③ ④).
+  if (!p) { p = Promise.all(files.map(f => { const u = `${BASE}/${kind}/${f}`; return load(u).catch(e => (u.endsWith(".webp") ? load(u.replace(/\.webp$/, ".jpg")) : Promise.reject(e))); })); p.catch(() => images.delete(kind)); images.set(kind, p); }
+  return p;
+};
 
-/** 글자 그림(1024×1536, 이미지 좌표): answerme = 「ANSWER」 빨강 채널 · 「ME!」 초록 채널(시안 drawText 그대로). y2027 = 비움(시안과 같음 — 「2027」은 HTML). */
-function drawText(kind: CoverKind, c: HTMLCanvasElement, family: string) {
+/** 글자 그림(1024×1536, 이미지 좌표): 「ANSWER」 빨강 채널 · 「ME!」 초록 채널(시안 drawText 그대로 — ① ② ③ 같은 그림). 글자가 없는 표지는 비움(2027 · ④). */
+function drawText(letters: boolean, c: HTMLCanvasElement, family: string) {
   const x = c.getContext("2d"); if (!x) return;
   x.clearRect(0, 0, 1024, 1536);
-  if (kind !== "answerme") return;
+  if (!letters) return;
   x.globalCompositeOperation = "lighter"; x.textAlign = "center";
   x.font = `400 300px ${family}, "Arial Black", Impact, sans-serif`;
   x.fillStyle = "rgb(255,0,0)"; x.save(); x.translate(512, 392); x.scale(0.68, 1.5); x.fillText("ANSWER", 0, 0); x.restore();
@@ -38,99 +63,82 @@ function drawText(kind: CoverKind, c: HTMLCanvasElement, family: string) {
 
 type Props = {
   kind: CoverKind;
-  /** "eager" = 바로 그림을 받는다(첫 표지) · "near" = 화면에 가까워질 때(두 번째 표지). */
+  /** "eager" = 바로 그림을 받는다(첫 표지 — LCP) · "near" = 화면에 가까워질 때. */
   start?: "eager" | "near";
+  /** false = 정지 그림만(포스터 벽의 옆 표지). */
+  active?: boolean;
+  className?: string;
   label: string;
-  /** 누름: 효과(드롭 · 글리치 · 진동)를 낸 뒤 부른다. */
+  /** 누름: 효과(드롭 · 글리치 · 진동 · 표지 반응)를 낸 뒤 부른다. react=false면 효과 없이 부르기만(벽의 옆 표지 → 가운데로). */
   onPress?: () => void;
+  react?: boolean;
   children?: ReactNode;
   alt: string;
 };
 
-export function LivingCover({ kind, start = "eager", label, onPress, children, alt }: Props) {
-  const spec = SPEC[kind];
+export function LivingCover({ kind, start = "eager", active = true, className, label, onPress, react = true, children, alt }: Props) {
+  const meta = COVERS[kind];
   const cov = useRef<HTMLDivElement>(null), glc = useRef<HTMLCanvasElement>(null), still = useRef<HTMLImageElement>(null);
-  /** live = WebGL이 첫 장면을 그림(정지 그림을 감춘다). */
-  const [live, setLive] = useState(false), [dropping, setDropping] = useState(false);
-  const hitRef = useRef<() => void>(() => undefined);
+  /** live = WebGL이 첫 장면을 그림(정지 그림을 감춘다). gen = 캔버스 차례(돌려준 맥락은 다시 못 쓰므로 다시 켤 때 새 칸). */
+  const [live, setLive] = useState(false), [pressing, setPressing] = useState(false), [gen, setGen] = useState(0), [armed, setArmed] = useState(start === "eager");
+  const hitRef = useRef<() => void>(() => undefined), pressTimer = useRef(0);
 
+  useEffect(() => () => clearTimeout(pressTimer.current), []);
+  // 첫 표지: 정지 그림이 오면(실패해도) 문을 연다. near 표지: 문이 열리면(못 열리면 3초 뒤) 정지 그림을 단다.
+  useEffect(() => {
+    if (start === "eager") {
+      const im = still.current;
+      if (!im || im.complete) { openGate(); return; }
+      im.addEventListener("load", openGate, { once: true }); im.addEventListener("error", openGate, { once: true });
+      return () => { im.removeEventListener("load", openGate); im.removeEventListener("error", openGate); };
+    }
+    let on = true; const late = window.setTimeout(openGate, 3000);
+    void gate.then(() => { if (on) setArmed(true); });
+    return () => { on = false; clearTimeout(late); };
+  }, [start]);
   useEffect(() => {
     const el = cov.current, canvas = glc.current;
-    if (!el || !canvas) return;
+    if (!active || !armed || !el || !canvas) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; // 움직임 줄이기: 정지 그림 그대로
-    let gl: WebGLRenderingContext | null = null, raf = 0, dead = false, visible = false, began = false;
-    const U: Record<string, WebGLUniformLocation | null> = {};
+    let gl: WebGLRenderingContext | null = null, def: CoverDef<unknown> | null = null, st: unknown = null, raf = 0, dead = false, visible = false, began = false;
     const txt = document.createElement("canvas"); txt.width = 1024; txt.height = 1536;
-    let txTex: WebGLTexture | null = null;
-    let px = 0, py = 0, cx = 0, cy = 0, lastMove = -1e9;
-    let drop = 0, glitch = 0, glitchAt = performance.now() + spec.glitchFirst;
-    let blinkAt = performance.now() + 1500, blinkStart = -1;
+    let px = 0, py = 0, cx = 0, cy = 0, lastMove = -1e9, boxW = 0, boxH = 0;
+    let drop = 0, glitch = 0, glitchAt = performance.now() + (meta.glitch?.first ?? 0);
     let last = performance.now();
 
-    const blink = (now: number) => {
-      if (kind !== "answerme") return 0;
-      if (blinkStart < 0 && now > blinkAt) blinkStart = now;
-      if (blinkStart < 0) return 0;
-      const e = now - blinkStart; const c = e < 75 ? e / 75 : e < 115 ? 1 : e < 225 ? 1 - (e - 115) / 110 : 0;
-      if (e >= 225) { blinkStart = -1; blinkAt = now + 2600 + Math.random() * 2400; }
-      return c * c * (3 - 2 * c);
-    };
     const sizeGL = () => {
-      if (!gl) return; const r = el.getBoundingClientRect(); if (!r.width) return;
-      const d = Math.min(2, devicePixelRatio || 1), w = Math.min(1000, Math.round(r.width * d)), hh = Math.round(w * r.height / r.width);
-      if (canvas.width !== w || canvas.height !== hh) { canvas.width = w; canvas.height = hh; gl.viewport(0, 0, w, hh); }
-      const win = spec.win, wa = win[2] * 1024 / (win[3] * 1536), ca = w / hh;
-      if (ca < wa) { const sc = win[2] * ca / wa; gl.uniform4f(U.uFit, sc, win[3], win[0] + (win[2] - sc) / 2, win[1]); }
-      else if (kind === "answerme") { const sc = win[3] * wa / ca; gl.uniform4f(U.uFit, win[2], sc, win[0], win[1]); }
-      else { const sc = win[3] * wa / ca; gl.uniform4f(U.uFit, win[2], sc, win[0], win[1] + (win[3] - sc) * 0.4); }
+      if (!gl || !def || !boxW) return;
+      const d = Math.min(2, devicePixelRatio || 1), w = Math.min(1000, Math.round(boxW * d)), hh = Math.round(w * boxH / boxW);
+      if (canvas.width !== w || canvas.height !== hh || !began) { canvas.width = w; canvas.height = hh; def.resize(gl, st, w, hh); }
     };
     const frame = (now: number) => {
       raf = 0;
-      if (dead || !gl) return;
+      if (dead || !gl || !def) return;
       const t = now / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
       const idle = now - lastMove > 1600;
       const wx = idle ? Math.sin(t * 0.45) * 0.5 : px, wy = idle ? Math.cos(t * 0.33) * 0.3 : py;
       cx += (wx - cx) * Math.min(1, dt * 3.5); cy += (wy - cy) * Math.min(1, dt * 3.5);
-      if (now > glitchAt) { glitch = spec.glitchLevel; glitchAt = now + 5200 + Math.random() * 3800; }
-      glitch *= Math.exp(-dt * 14); drop *= Math.exp(-dt * spec.dropDecay);
-      gl.uniform2f(U.uRes, canvas.width, canvas.height); gl.uniform2f(U.uPar, cx, cy); gl.uniform1f(U.uT, t);
-      gl.uniform1f(U.uDrop, drop); gl.uniform1f(U.uGlitch, glitch);
-      if (kind === "answerme") { gl.uniform1f(U.uBlink, blink(now)); gl.uniform1f(U.uBoil, Math.floor(t * 8)); }
-      else gl.uniform1f(U.uBeat, Math.pow(1 - ((t * BPS) % 1), 3));
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (meta.glitch && now > glitchAt) { glitch = meta.glitch.level; glitchAt = now + 5200 + Math.random() * 3800; }
+      glitch *= Math.exp(-dt * 14); drop *= Math.exp(-dt * meta.dropDecay);
+      const f: Frame = { t, now, dt, cx, cy, drop, glitch, w: canvas.width, h: canvas.height };
+      def.frame(gl, st, f);
       if (!began) { began = true; setLive(true); }
       if (visible && !document.hidden) raf = requestAnimationFrame(frame);
     };
     const run = () => { if (!raf && gl && visible && !document.hidden && !dead) { last = performance.now(); raf = requestAnimationFrame(frame); } };
     const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
 
-    const init = (imgs: HTMLImageElement[]) => {
+    const init = (d: CoverDef<unknown>, imgs: HTMLImageElement[]) => {
       const g = canvas.getContext("webgl", { antialias: false, premultipliedAlpha: false });
       if (!g) return;
-      const mk = (ty: number, src: string) => { const sh = g.createShader(ty)!; g.shaderSource(sh, src); g.compileShader(sh); if (!g.getShaderParameter(sh, g.COMPILE_STATUS)) throw new Error("shader"); return sh; };
-      const pr = g.createProgram()!; g.attachShader(pr, mk(g.VERTEX_SHADER, VERTEX)); g.attachShader(pr, mk(g.FRAGMENT_SHADER, kind === "answerme" ? ANSWERME_FS : Y2027_FS)); g.linkProgram(pr);
-      if (!g.getProgramParameter(pr, g.LINK_STATUS)) throw new Error("link");
-      g.useProgram(pr);
-      g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
-      const loc = g.getAttribLocation(pr, "p"); g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
-      const tex = (i: number, src: TexImageSource) => {
-        const t = g.createTexture(); g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src);
-        for (const [k, val] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]] as const) g.texParameteri(g.TEXTURE_2D, k, val);
-        return t;
-      };
-      imgs.forEach((im, i) => tex(i, im));
-      drawText(kind, txt, archivo.style.fontFamily); txTex = tex(imgs.length, txt);
-      const names = kind === "answerme"
-        ? ["uImg", "uEye", "uMap", "uPaper", "uTxt", "uRes", "uPar", "uFit", "uT", "uBlink", "uDrop", "uGlitch", "uBoil"]
-        : ["uImg", "uMap", "uTxt", "uRes", "uPar", "uFit", "uT", "uBeat", "uDrop", "uGlitch"];
-      for (const n of names) U[n] = g.getUniformLocation(pr, n);
-      (kind === "answerme" ? ["uImg", "uEye", "uMap", "uPaper", "uTxt"] : ["uImg", "uMap", "uTxt"]).forEach((n, i) => g.uniform1i(U[n], i));
-      gl = g; sizeGL();
-      if (kind === "answerme") {
+      const family = archivo.style.fontFamily, letters = !!meta.letters;
+      drawText(letters, txt, family);
+      st = d.setup(g, imgs, txt); def = d; gl = g; sizeGL();
+      if (letters && d.text) {
         // 글꼴이 늦게 오면 글자 그림을 다시 그린다(시안과 같음).
-        document.fonts?.load(`400 100px ${archivo.style.fontFamily}`).then(() => {
+        document.fonts?.load(`400 100px ${family}`).then(() => {
           if (!gl || dead) return;
-          drawText(kind, txt, archivo.style.fontFamily); gl.activeTexture(gl.TEXTURE0 + imgs.length); gl.bindTexture(gl.TEXTURE_2D, txTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, txt);
+          drawText(letters, txt, family); d.text?.(gl, st, txt);
         }).catch(() => undefined);
       }
       run();
@@ -144,21 +152,20 @@ export function LivingCover({ kind, start = "eager", label, onPress, children, a
     const begin = () => {
       // WebGL이 없으면 움직임 그림을 받지 않는다(정지 그림 그대로 — 쓸모없는 전송 없음). 같은 속성으로 다시 부르면 같은 맥락이 돌아온다(init).
       if (!canvas.getContext("webgl", { antialias: false, premultipliedAlpha: false })) return;
-      stillReady().then(() => dead ? [] : Promise.all(spec.files.map(f => load(`${BASE}/${kind}/${f}`)))).then(imgs => {
-        if (!imgs.length) return;
-        if (dead) return;
-        try { init(imgs); } catch { gl = null; }
+      Promise.all([meta.load(), stillReady()]).then(([m]) => dead ? null : loadAll(kind, m.default.files).then(imgs => [m.default, imgs] as const)).then(r => {
+        if (!r || dead) return;
+        try { init(r[0], r[1]); } catch { gl = null; def = null; }
       }).catch(() => undefined);
     };
 
     const onMove = (e: PointerEvent) => { const r = el.getBoundingClientRect(); px = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2)); py = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2)); lastMove = performance.now(); };
-    const onLost = (e: Event) => { e.preventDefault(); stop(); gl = null; setLive(false); };
+    const onLost = (e: Event) => { e.preventDefault(); stop(); gl = null; def = null; setLive(false); };
     const onVis = () => { if (document.hidden) stop(); else run(); };
     el.addEventListener("pointermove", onMove);
     canvas.addEventListener("webglcontextlost", onLost);
     document.addEventListener("visibilitychange", onVis);
-    const ro = new ResizeObserver(sizeGL); ro.observe(el);
-    // 화면 밖이면 멈춘다(시안 IntersectionObserver). 두 번째 표지는 화면에 들어오기 시작하면 그림을 받는다.
+    const ro = new ResizeObserver(es => { const r = es[es.length - 1].contentRect; if (r.width) { boxW = r.width; boxH = r.height; sizeGL(); } }); ro.observe(el);
+    // 화면 밖이면 멈춘다(시안 IntersectionObserver). start="near"는 화면에 들어오기 시작하면 그림을 받는다.
     let begun = false;
     if (start === "eager") { begun = true; begin(); }
     const io = new IntersectionObserver(es => {
@@ -167,31 +174,35 @@ export function LivingCover({ kind, start = "eager", label, onPress, children, a
     });
     const seen = new IntersectionObserver(es => { visible = es.some(e => e.isIntersecting); if (visible) run(); else stop(); });
     io.observe(el); seen.observe(el);
-    hitRef.current = () => { drop = 1; glitch = 1; vibrate(spec.vib); };
+    hitRef.current = () => { drop = 1; glitch = 1; if (def) def.hit?.(st, performance.now()); vibrate(meta.vib); };
 
     return () => {
       dead = true; stop(); io.disconnect(); seen.disconnect(); ro.disconnect();
       el.removeEventListener("pointermove", onMove); canvas.removeEventListener("webglcontextlost", onLost); document.removeEventListener("visibilitychange", onVis);
       hitRef.current = () => undefined;
-      // 그래픽 메모리를 바로 돌려준다(페이지를 오가도 표지 2개 이상이 남지 않게).
-      try { (gl as WebGLRenderingContext | null)?.getExtension("WEBGL_lose_context")?.loseContext(); } catch { /* 없음 */ }
+      // 그래픽 메모리를 바로 돌려준다(벽에서 표지를 바꾸거나 페이지를 떠나면). 이 차례에 만든 맥락만 — 돌려준 캔버스는 다시 켤 때 새 칸으로 바꾼다.
+      if (gl) { try { (gl as WebGLRenderingContext).getExtension("WEBGL_lose_context")?.loseContext(); } catch { /* 없음 */ } setLive(false); setGen(n => n + 1); }
     };
-  }, [kind, start, spec]);
+  }, [kind, start, active, armed, meta]);
 
   const press = () => {
-    hitRef.current();
-    if (kind === "y2027") { setDropping(true); window.setTimeout(() => setDropping(false), 260); }
+    if (react) {
+      hitRef.current();
+      const p = meta.press;
+      if (p) { setPressing(false); requestAnimationFrame(() => setPressing(true)); clearTimeout(pressTimer.current); pressTimer.current = window.setTimeout(() => setPressing(false), p.ms); }
+    }
     onPress?.();
   };
-  return <div ref={cov} className={`${s.cov} ${kind === "y2027" ? s.cov27 : s.covAm} ${dropping ? s.drop : ""} ${archivo.className}`} style={{ aspectRatio: spec.ratio }}
-    role="button" tabIndex={0} aria-label={label} data-cover={kind} data-cover-live={live ? "1" : "0"}
+  const show = live && active;
+  return <div ref={cov} className={`${s.cov} ${meta.bg} ${pressing && meta.press ? meta.press.cls : ""} ${className ?? ""} ${archivo.className}`} style={{ aspectRatio: meta.ratio }}
+    role="button" tabIndex={0} aria-label={label} data-cover={kind} data-cover-live={show ? "1" : "0"}
     onClick={press} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); press(); } }}>
     <picture>
-      <source srcSet={`${BASE}/${kind}/static.webp`} type="image/webp" />
-      <img ref={still} className={s.still} src={`${BASE}/${kind}/static.jpg`} alt={alt} width={880} height={kind === "answerme" ? 1300 : 1165}
-        fetchPriority={start === "eager" ? "high" : "low"} loading={start === "eager" ? "eager" : "lazy"} decoding="async" hidden={live} />
+      <source srcSet={armed ? `${BASE}/${kind}/static.webp` : undefined} type="image/webp" />
+      <img ref={still} className={s.still} src={armed ? `${BASE}/${kind}/static.jpg` : undefined} alt={alt} width={880} height={meta.h}
+        fetchPriority={start === "eager" ? "high" : "low"} loading={start === "eager" ? "eager" : "lazy"} decoding="async" hidden={show || !armed} />
     </picture>
-    <canvas ref={glc} className={s.gl} hidden={!live} aria-hidden="true" />
+    {active ? <canvas key={gen} ref={glc} className={s.gl} hidden={!show} aria-hidden="true" /> : null}
     {kind === "y2027" ? <div className={s.ttl} aria-hidden="true"><b className={anton.className}>{[..."2027"].map((ch, i) => <span key={i} style={{ ["--i" as string]: i }}>{ch}</span>)}</b></div> : null}
     {children}
   </div>;

@@ -2,7 +2,9 @@
 /**
  * 기록 = 결 리포트 결과지(REDESIGN-03): A 머리 · (혼자면 G) · B 요약 · C 지표(근거 보기 접힘) · D MBTI 표 · E 지도 · 유머 · F 조하리 · (첫 묶음부터 G) · 2027 신년운 카드(MAIN-02).
  * MEASURE-01 8(FREE-01 §13): 맨 위 작은 표지 넷 줄(끝낸 테스트 = 색, 안 한 테스트 = 흐리게 · 누르면 그 테스트) · 그 아래 **한 테스트만**의 결과지.
- *   ①만 끝냈으면 표지 줄 아래 한 줄 「② 하면 결 이름 · MBTI 비교가 열려요」(②를 하면 사라짐). 안 한 테스트의 빈 칸 · 「하러 가기」 칸은 없다(표지 줄이 그 일을 함).
+ *   ①만 끝냈으면 표지 줄 아래 한 줄 PAIR_LINE(「「나 리더형이야?」까지 하면 결 이름 · MBTI 비교가 열려요」 — ②를 하면 사라짐). 안 한 테스트의 빈 칸 · 「하러 가기」 칸은 없다(표지 줄이 그 일을 함).
+ * MAIN-05 [7]: 결과지 맨 위(테스트 이름 아래)에 표지 질문의 답을 크게(coverAnswer — 이미 있는 값만). 사다리 칸 조건은 사람 수 · 사다리 안 「공유하기」는 뺐다
+ *   (공유 = 머리 아이콘, 기록 첫 화면의 큰 단추는 「친구에게 물어보기」 하나). 기록 링크(/rec)에는 ④(나만 아는 나)가 없다 — 표지 칸도 셋만.
  * MAIN-02: 구조는 그대로, 느낌만 표지와 맞춘다 — 집 스타일(검정 · 표면 · 선 · 알약 단추) + 연두 포인트, 애시드는 머리 제목에서만 짧게. 아직 답하지 않은 성향은 「아직」.
  * 모델은 서버가 만든 ResultSheet 하나(src/lib/mirror/report.ts) — 글 출력(sheetToText)과 같은 값을 그린다. 화면은 보이는 모양만 정한다.
  * 글자 단계 28 / 17 / 15 / 13 · 줄간격 1.6 · 색 · 둥근 값은 mirror.module.css .root 토큰 변수만. 지난 호 목록 · 선반 · 「더 깊은 리포트」는 없앴다(R4 답: 셋 다 빼기).
@@ -11,18 +13,18 @@
  * R9 24.1: 로그인 전 내 기록(Record source="guest-record" — 맨 위 로그인 안내)도 같은 그림. 예시 기록(가상 인물)은 MAIN-02에서 뺐다(덕짱 답 「흐름에서 뺌」).
  */
 import { startTransition, useEffect, useState, type ReactNode } from "react";
-import { TEST_IDS, testOf, type TestId } from "../../../data/mirror/questions";
+import { FRIEND_TEST_IDS, TEST_IDS, testOf, type TestId } from "../../../data/mirror/questions";
 import { BOOKS } from "../../../lib/book/product";
-import { funnel } from "../../../lib/analytics/funnel";
-import { SOON, Y2027_HREF, Y2027_LINE } from "../../../lib/mirror/mainLinks";
 import {
-  CELL_LABELS, chipText, COMING_SOON, evidenceRows, FRIENDS_HIDDEN_LINE, headLine, heldText, HIDDEN_LOCKED, mbtiCellText, NEXT_TITLE, nextLeftText, PAIR_LINE, PENDING_LINE, SYNC_LOCKED,
+  CELL_LABELS, chipText, COMING_SOON, COVER_OTHERS, coverAnswer, evidenceRows, FRIENDS_HIDDEN_LINE, headLine, heldText, HIDDEN_LOCKED, mbtiCellText, NEXT_TITLE, nextLeftText, PAIR_LINE, PENDING_LINE, stepText, SYNC_LOCKED,
   type Chip, type Indicator, type MapView, type Pair, type ResultSheet,
 } from "../../../lib/mirror/report";
 import type { RecordSheets, RecordView as RecordViewData } from "../../../lib/mirror/api";
 import { mirrorApi, useHideSiteFooter } from "../client";
-import { LOGIN_ASK, LOGIN_ASK_SUB, StateView, TestCover } from "../screens";
+import { accentStyle, LOGIN_ASK, LOGIN_ASK_SUB, StateView, TestCover } from "../screens";
+import { Stars } from "../Stars";
 import { Footer } from "../Footer";
+import { AnnualCard } from "./AnnualCard";
 import s0 from "../mirror.module.css";
 import r from "./record.module.css";
 
@@ -38,8 +40,9 @@ export const recordTest = (d: Pick<RecordSheets, "tests" | "done" | "last">, wan
 /**
  * source: record = 로그인한 내 기록, guest-record = 로그인 전 내 기록(R9 24.1 3 — 친구 칸은 「친구 답이 모이면 …」, 공유는 로그인 안내로). lead = 결과지 위에 놓을 것(로그인 안내).
  * test = 보고 싶은 테스트(끝낸 것만 — 아니면 가장 최근), onPick = 표지를 눌렀을 때(끝낸 테스트 → 그 결과, 안 한 테스트 → 그 테스트 시작은 부르는 쪽이 정한다).
+ * action = 이 화면의 큰 단추(「친구에게 물어보기」) — 결과지 끝 배너 · 푸터 위에 놓는다(RecordSheet action).
  */
-export function Record({ onShare, source = "record", lead, test, onPick }: { onShare: () => void; source?: "record" | "guest-record"; lead?: ReactNode; test?: TestId | null; onPick?: (t: TestId) => void }) {
+export function Record({ onShare, source = "record", lead, test, onPick, action }: { onShare: () => void; source?: "record" | "guest-record"; lead?: ReactNode; test?: TestId | null; onPick?: (t: TestId) => void; action?: ReactNode }) {
   const [data, setData] = useState<RecordSheets | null | undefined>(undefined), [error, setError] = useState(""), [retry, setRetry] = useState(0);
   useEffect(() => {
     let live = true;
@@ -60,17 +63,17 @@ export function Record({ onShare, source = "record", lead, test, onPick }: { onS
     <RecordCovers done={data.done} current={view} onPick={onPick} />
     {view === 1 && data.done.includes(1) && !data.done.includes(2) ? <PairLine onPick={onPick} /> : null}
     {lead}
-    <RecordSheet key={view} sheet={sheet} onShare={onShare} />
+    <RecordSheet key={view} sheet={sheet} onShare={onShare} action={action} />
   </>;
 }
 
 /**
  * 기록 맨 위 표지 넷 줄(FREE-01 §13): ① ② ③ · 나만 아는 나. 끝낸 테스트는 색이 차 있고 안 한 테스트는 흐리게 — 숫자 · 「미완성」 말 없음.
- * onPick이 없으면(기록 링크) 끝낸 테스트만 누를 수 있다(보는 결과 바꾸기) — 안 한 테스트는 흐린 그림만.
+ * onPick이 없으면(기록 링크) 끝낸 테스트만 누를 수 있다(보는 결과 바꾸기) — 안 한 테스트는 흐린 그림만. 기록 링크에는 ④ 칸이 아예 없다(MAIN-05 [7] — 주인만 보는 테스트).
  */
 export function RecordCovers({ done, current, onPick, view }: { done: readonly TestId[]; current: TestId; onPick?: (t: TestId) => void; /** 기록 링크: 끝낸 테스트 결과로만 바꾼다. */ view?: (t: TestId) => void }) {
   return <nav className={s0.covers} aria-label="테스트" data-record-covers>
-    {TEST_IDS.map(t => {
+    {(onPick ? TEST_IDS : FRIEND_TEST_IDS).map(t => {
       const has = done.includes(t), go = onPick ? () => onPick(t) : has && view ? () => view(t) : undefined;
       return <button key={t} type="button" className={cx(s0.coverTile, go && s0.press)} data-cover-test={t} data-done={has ? "1" : "0"} aria-current={t === current ? "true" : undefined} disabled={!go} onClick={go}>
         <TestCover test={t} /><small>{testOf(t).title}</small>
@@ -95,12 +98,13 @@ export function GuestLoginCard({ onLogin }: { onLogin: () => void }) {
 }
 
 /**
- * 결과지 그림 하나(주인 기록 · 기록 링크가 같이 쓴다). onShare가 없으면 링크로 보는 화면(R8 23.1): 주인 전용(다음 단계 사다리 · 공유하기 · 반영 대기 줄)은 그리지 않는다.
+ * 결과지 그림 하나(주인 기록 · 기록 링크가 같이 쓴다). onShare가 없으면 링크로 보는 화면(R8 23.1): 주인 전용(다음 단계 사다리 · 반영 대기 줄)은 그리지 않는다.
  * friendsHidden = 반영된 친구 3명 전 — 서버가 친구 답 없이 그린 결과지를 주고, 친구 부분(싱크로율 · 친구가 본 대표 결 · 나/친구 비교 · 친구만 고른 단어) 자리에 안내 한 줄.
+ * action = 이 화면의 큰 단추(MAIN-05 [5]): 결과지 끝 → 큰 단추 → 배너 → 푸터 순서. 푸터가 맨 아래.
  */
-export function RecordSheet({ sheet: s, onShare, friendsHidden = false }: { sheet: ResultSheet; onShare?: () => void; friendsHidden?: boolean }) {
+export function RecordSheet({ sheet: s, onShare, friendsHidden = false, action }: { sheet: ResultSheet; onShare?: () => void; friendsHidden?: boolean; action?: ReactNode }) {
   // 친구 3명 전 안내(R9 24.7): 머리에 한 번만(R8은 머리 · 요약 · 지표 세 곳).
-  const h = s.head, hiddenLine = (at: string) => <p className={r.sub} data-friends-hidden={at}>{FRIENDS_HIDDEN_LINE}</p>;
+  const h = s.head, hiddenLine = (at: string) => <p className={r.sub} data-friends-hidden={at}>{FRIENDS_HIDDEN_LINE}</p>, answer = coverAnswer(s);
   // 한 테스트 보기(MEASURE-01 8): ④는 친구에게 묻지 않아 숫자 칸 · 반영 줄이 없다. 지도 · 유머는 그 테스트 것만.
   const solo = s.scope === 4, inScope = (t: TestId) => s.scope === undefined || s.scope === t;
   const maps = [inScope(1) ? <MapBox key="attach" title="가까운 관계" m={s.maps.attach} /> : null, inScope(4) ? <MapBox key="focus" title="나만 아는 나" m={s.maps.focus} /> : null].filter(Boolean);
@@ -108,6 +112,8 @@ export function RecordSheet({ sheet: s, onShare, friendsHidden = false }: { shee
     {/* A. 머리 */}
     <header className={r.head} data-sheet-head>
       {s.scope ? <p className={r.kicker} data-record-test={s.scope}>{testOf(s.scope).title}</p> : null}
+      {/* 표지 질문의 답(MAIN-05 [7]): 테스트 이름 바로 아래 크게 · 친구 값이 열렸으면 작은 한 줄. */}
+      {answer ? <div className={r.answer} data-sheet-answer={s.scope}><b>{answer.self}</b>{answer.others ? <small data-sheet-answer-others>{COVER_OTHERS} — {answer.others}</small> : null}</div> : null}
       <h2 className={r.title} data-record-title>{h.name}의 결 리포트</h2>
       {friendsHidden && !solo ? hiddenLine("head") : solo ? null : <div className={r.nums}>
         <div className={r.num} data-num="agreement">{h.agreement !== null ? <b>{h.agreement}%</b> : <span className={r.numWait}>{SYNC_LOCKED}</span>}<small>싱크로율</small></div>
@@ -118,7 +124,7 @@ export function RecordSheet({ sheet: s, onShare, friendsHidden = false }: { shee
       {onShare && h.pending ? <p className={r.pending} data-pending-line>{PENDING_LINE}</p> : null}
       {friendsHidden && !solo ? null : <p className={r.sub} data-head-line>{headLine(s)}</p>}
     </header>
-    {onShare && s.next?.top ? <Next s={s} onShare={onShare} /> : null}
+    {onShare && s.next?.top ? <Next s={s} /> : null}
 
     {/* B. 요약 */}
     <section className={r.card} data-sheet-summary>
@@ -191,9 +197,10 @@ export function RecordSheet({ sheet: s, onShare, friendsHidden = false }: { shee
       </div>
     </section> : null}
 
-    {onShare && s.next && !s.next.top ? <Next s={s} onShare={onShare} /> : null}
+    {onShare && s.next && !s.next.top ? <Next s={s} /> : null}
 
-    {/* 기록 → 신년운(MAIN-02 · m_rec_annual): 맨 아래 하나 — 떠 있거나 따라다니지 않는다. */}
+    {action}
+    {/* 기록 → 신년운(MAIN-02 · m_rec_annual): 큰 단추 아래 하나 — 떠 있거나 따라다니지 않는다. */}
     <AnnualCard />
     {/* 기록 끝 작은 한 줄(MAIN-03 4): 약관 · 처리방침 · 문의. */}
     <Footer kind="mini" />
@@ -220,23 +227,25 @@ export function RecordView({ token, name, handle, receiving, appPath }: { token:
   const body = error ? <div role="alert"><StateView name="record-error" line={error} action={{ label: "다시 불러오기", onClick: () => setRetry(x => x + 1) }} /></div>
     : view === undefined ? <p className={r.loading} role="status" data-record-loading>불러오는 중</p>
       : view === null ? <p className={r.loading} data-record-missing>없는 주소예요.</p>
-        : <RecordLinkBody view={view} pick={pick} onPick={setPick} />;
-  return <div className={s0.root}><section className={s0.page} aria-label={`${name}의 결 리포트`} data-record-view>
+        : null;
+  // 큰 단추(MAIN-05 [5]): 결과지가 있으면 결과지 끝 배너 · 푸터 위(RecordSheet action), 없으면(불러오는 중 · 오류 · 없는 주소) 그 아래.
+  const cta = <div className={r.viewerCta} data-record-view-cta>
+    <a className={cx(s0.cta, s0.press)} href={appPath} data-record-try>나도 해 보기</a>
+    {receiving && view !== null ? <a className={cx(s0.btn2, s0.press)} href={`/@${handle}`} data-record-answer>{name}에게 답해 주기</a> : null}
+  </div>;
+  return <div className={s0.root} style={accentStyle(view ? recordTest(view, pick) : 1)}><Stars className={s0.stars} /><section className={s0.page} aria-label={`${name}의 결 리포트`} data-record-view>
     <div className={s0.pg}>
-      {body}
-      <div className={r.viewerCta} data-record-view-cta>
-        <a className={cx(s0.cta, s0.press)} href={appPath} data-record-try>나도 해 보기</a>
-        {receiving && view !== null ? <a className={cx(s0.btn2, s0.press)} href={`/@${handle}`} data-record-answer>{name}에게 답해 주기</a> : null}
-      </div>
+      {body ?? <RecordLinkBody view={view!} pick={pick} onPick={setPick} action={cta} />}
+      {body ? cta : null}
     </div>
   </section></div>;
 }
 
 /** 기록 링크 본문: 주인 기록과 같은 표지 줄(끝낸 테스트만 눌러 바꿔 본다) · 한 테스트 결과지. */
-function RecordLinkBody({ view, pick, onPick }: { view: RecordViewData; pick: TestId | null; onPick: (t: TestId) => void }) {
+function RecordLinkBody({ view, pick, onPick, action }: { view: RecordViewData; pick: TestId | null; onPick: (t: TestId) => void; action: ReactNode }) {
   const t = recordTest(view, pick);
-  if (!t) return <p className={r.loading} data-record-missing>없는 주소예요.</p>;
-  return <><RecordCovers done={view.done} current={t} view={onPick} /><RecordSheet key={t} sheet={view.tests[t]!} friendsHidden={view.friendsHidden} /></>;
+  if (!t) return <><p className={r.loading} data-record-missing>없는 주소예요.</p>{action}</>;
+  return <><RecordCovers done={view.done} current={t} view={onPick} /><RecordSheet key={t} sheet={view.tests[t]!} friendsHidden={view.friendsHidden} action={action} /></>;
 }
 
 function groups(list: readonly Indicator[]): [string, Indicator[]][] {
@@ -329,41 +338,21 @@ function JCell({ title, list, cap }: { title: string; list: readonly Chip[]; cap
   </div>;
 }
 
-/** G. 다음에 열리는 것: 사다리 3칸(지금 단계 켬) · 남은 답 수 · 「공유하기」(공유 시트). */
-function Next({ s, onShare }: { s: ResultSheet; onShare: () => void }) {
+/**
+ * G. 다음에 열리는 것: 사다리 칸(지금 단계 켬 — 칸 조건은 「친구 n명」) · 다음 칸까지 남은 친구 수. MAIN-05 [7]: 안에 있던 큰 「공유하기」는 뺐다 —
+ * 공유는 머리 아이콘, 큰 단추는 기록 첫 화면의 「친구에게 물어보기」 하나(MirrorApp homeAsk).
+ */
+function Next({ s }: { s: ResultSheet }) {
   const n = s.next!;
   return <section className={r.card} data-sheet-next={n.top ? "top" : "bottom"}>
     <p className={r.bridgeTitle}>{NEXT_TITLE}</p>
-    <ol className={r.ladder}>{n.steps.map(x => <li key={x.at} className={cx(x.open && r.on)} data-step={x.at} data-open={x.open ? "1" : "0"}><b>친구 답 {x.at}개</b><span>{x.label}</span></li>)}</ol>
+    <ol className={r.ladder}>{n.steps.map(x => <li key={x.at} className={cx(x.open && r.on)} data-step={x.at} data-people={x.people} data-open={x.open ? "1" : "0"}><b>{stepText(x)}</b><span>{x.label}</span></li>)}</ol>
     <p className={r.sub} data-next-left>{nextLeftText(n)}</p>
-    <button type="button" className={r.share} onClick={onShare} data-sheet-share><ShareGlyph />공유하기</button>
   </section>;
 }
 
-/**
- * 기록 → 2027 신년운(MAIN-02): 결과지 맨 아래 카드 하나 — 메인 2027 표지 정지 그림 · 한 줄. 누르면 퍼널 m_rec_annual,
- * 연결 주소(Y2027_HREF)가 비어 있으면 「곧 열려요」, 차 있으면 그 주소로(메인 표지와 같은 상수).
- */
-export function AnnualCard() {
-  const [soon, setSoon] = useState(false);
-  const go = () => {
-    funnel("m_rec_annual");
-    if (Y2027_HREF) { location.assign(Y2027_HREF); return; }
-    setSoon(true);
-  };
-  return <section className={r.annual} aria-label="2027 신년운" data-rec-annual>
-    <button type="button" className={r.annualBtn} onClick={go} data-rec-annual-go>
-      <span className={r.annualPic}>
-        <picture><source srcSet="/covers/y2027/static.webp" type="image/webp" /><img src="/covers/y2027/static.jpg" alt="" loading="lazy" decoding="async" /></picture>
-      </span>
-      <span className={r.annualText}>
-        <small className={r.annualTag}>2027</small>
-        <b>{Y2027_LINE}</b>
-        {soon ? <em role="status" data-rec-annual-soon>{SOON}</em> : <em>보러 가기 ›</em>}
-      </span>
-    </button>
-  </section>;
-}
+/** 기록 → 2027 신년운(MAIN-02 · m_rec_annual): 카드는 AnnualCard.tsx(친구 화면도 같은 카드 — 세지 않음). */
+export { AnnualCard };
 
 /**
  * 리포트 배너(21.7 — 19.10을 대신한다): 설정 「내 리포트」가 비었을 때(MeApp). 결과지 맨 아래는 2027 카드로 바꿨다(MAIN-02). 누르는 동작 · 시트 없이 놓인 정적인 배너 하나(눈도장).

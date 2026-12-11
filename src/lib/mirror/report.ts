@@ -10,7 +10,7 @@ import { BANNED, C, C_DROPPED, NAME_ADDON, NAME_LINE, NAME_LINE_AVOID, type Band
 import type { CardState } from "./card";
 import { hash32 } from "./hash";
 import {
-  ATTACHMENT_LABEL, attachment, counted, FACET_OPEN_ANSWERS, FOCUS_LABEL, focusType, friendFacets, humorLabel, mapTypeLabel, MBTI_FACET_OF_ROW, MBTI_ROWS, mbtiFromFacets, mbtiLetter, nameOf, openState,
+  ATTACHMENT_LABEL, attachment, counted, facetAnswerCounts, FACET_OPEN_ANSWERS, FOCUS_LABEL, focusType, friendFacets, humorLabel, mapTypeLabel, MBTI_FACET_OF_ROW, MBTI_ROWS, mbtiFromFacets, mbtiLetter, nameOf, openState,
   band, leanOf, othersScoreMap, othersScores, overallAgreement, people, poleOf, selfScores, testWords, wordFrequency, type Closeness, type FriendSession, type GyeolName, type Level, type Mbti, type SelfAnswers,
 } from "./measure";
 
@@ -75,8 +75,8 @@ export const STALE_LINE = "바뀐 질문에 다시 답하면 열려요.";
 /** 아직 끝내지 않은 테스트의 성향(MEASURE-01 — 테스트마다 따로 한다). 기록 화면은 끝낸 테스트만 보여서 저장용 전체 결과지에만 나온다. */
 export const NOT_YET_LINE = "아직 답하지 않았어요. 이 테스트를 하면 열려요.";
 export const HIDDEN_LOCKED = "「나만 아는 나」를 하면 열려요.";
-/** ①만 끝냈을 때 표지 줄 아래 한 줄(FREE-01 §13). ②를 하면 사라진다. */
-export const PAIR_LINE = "② 하면 결 이름 · MBTI 비교가 열려요";
+/** ①만 끝냈을 때 표지 줄 아래 한 줄(FREE-01 §13). ②를 하면 사라진다. MAIN-05 [7]: 기호(②) 대신 ② 테스트 이름으로. */
+export const PAIR_LINE = `「${testOf(2).title}」까지 하면 결 이름 · MBTI 비교가 열려요`;
 /** 반영을 기다리는 친구 답이 있을 때 A 숫자 칸 아래 한 줄(4.1). 반영 규칙상 기다리는 친구는 늘 1명이다. */
 export const PENDING_LINE = "1명이 새로 답했어요 · 1명 더 오면 함께 보여요";
 /** 기록 링크(R8 23.1): 반영된 친구가 3명 전이면 친구 부분 자리에 이 한 줄(싱크로율 · 친구가 본 대표 결 · 나/친구 비교 · 친구만 고른 단어를 숨김). */
@@ -130,7 +130,11 @@ export type ResultSheet = {
   humor: { bars: { facet: FacetId; name: string; low: string; high: string; self: number | null; others: number | null }[]; style: string | null; othersStyle: string | null };
   /** 단어 칸(21.6): open = 같이 고른 단어(나와 친구) · blind = 친구들만 고른 단어 · hidden = 나만 고른 단어. 아무도 안 고른 단어 칸은 없앴다. */
   johari?: { open: Chip[]; blind: Chip[]; hidden: Chip[] };
-  next?: { top: boolean; steps: { at: number; label: string; open: boolean }[]; left: number };
+  /**
+   * 다음에 열리는 것(G). at · left = 친구 답 수(열림 조건 그대로 — measure.ts openState). people · leftPeople = 화면 · 글에 쓰는 사람 수(MAIN-05 [7]):
+   * 칸마다 「친구 n명」(그 칸이 열리려면 몇 명이 답해야 하나), leftPeople = 다음 칸까지 더 답해야 하는 친구 수.
+   */
+  next?: { top: boolean; steps: { at: number; people: number; label: string; open: boolean }[]; left: number; leftPeople: number };
 };
 export type SheetInput = {
   seed: string; name: string; date: string; mbti: Mbti | null; attempt?: number; pending?: number;
@@ -368,10 +372,18 @@ export function buildResultSheet(input: SheetInput): ResultSheet {
   const friendTests = FRIEND_TEST_IDS.filter(t => (scope === undefined || t === scope) && testOf(t).facets.some(f => friendFacets(input.self).includes(f)));
   if (!st.full && friendTests.length) {
     const first = Math.min(...friendTests.map(firstRoundSize));
+    // 사람 수(MAIN-05 [7] — 조건은 그대로, 보이는 말만 「친구 n명」): 친구 한 명이 한 성향에 내는 답 = 그 성향 문항 수(① ② 8 · ③ 5).
+    //  싱크로율 = 한 명이 첫 묶음을 끝내면(한 명의 첫 묶음 = 첫 묶음 크기) → 1명. 성향별 비교 = 성향마다 ⌈6 ÷ 문항 수⌉명(① ② 1 · ③ 2) 중 가장 많은 것.
+    //  다음 칸까지 = 싱크로율 전이면 1명, 그 뒤는 아직 6개가 안 된 성향마다 ⌈모자란 답 ÷ 문항 수⌉명 중 가장 많은 것.
+    const facets = friendFacets(input.self).filter(within), fc = facetAnswerCounts(sessions), need = (n: number, f: FacetId) => Math.ceil(n / questionsOf(f).length);
     next = {
       top: stage === "solo",
-      steps: [{ at: first, label: "싱크로율", open: st.words }, { at: st.fullAt, label: `성향별 비교(성향마다 친구 답 ${FACET_OPEN_ANSWERS}개)`, open: st.facets.length > 0 }],
+      steps: [
+        { at: first, people: 1, label: "싱크로율", open: st.words },
+        { at: st.fullAt, people: Math.max(1, ...facets.map(f => need(FACET_OPEN_ANSWERS, f))), label: "성향별 비교", open: st.facets.length > 0 },
+      ],
       left: !st.words ? Math.max(0, first - st.answers) : st.remaining,
+      leftPeople: !st.words ? 1 : Math.max(0, ...facets.map(f => need(Math.max(0, FACET_OPEN_ANSWERS - fc[f]), f))),
     };
   }
 
@@ -437,6 +449,19 @@ export function recordDue(last: StoredSheet | null, sheet: ResultSheet, friendsR
 /** A 작은 글자(4.1): 날짜는 쓰지 않는다. */
 /** 머리 한 줄: ④(친구에게 묻지 않는 테스트) 보기는 친구 수 대신 그 사실. */
 export const headLine = (s: ResultSheet): string => s.scope === 4 ? `내 답 ${s.head.selfAnswers}문항 · 친구에게 묻지 않는 테스트` : `내 답 ${s.head.selfAnswers}문항 · 친구 ${s.head.friends}명 반영`;
+/**
+ * 표지 질문의 답(MAIN-05 [7] — 한 테스트 결과지 맨 위에 크게): 결과지에 이미 있는 값만(새 유형 이름 없음).
+ * ① 가까운 관계 유형 · ② 주도 칩(리더형 · 조력형 · 균형) · ③ 유머 방식 · ④ 나만 아는 나 유형. others = 친구들이 본 같은 값(이미 열린 때만 — 지도 · 칩 · 유머와 같은 값).
+ * 테스트 하나 보기가 아니거나 내 값이 없으면 null(그리지 않는다).
+ */
+export function coverAnswer(s: ResultSheet): { self: string; others: string | null } | null {
+  if (!s.scope) return null;
+  const lead = s.indicators.find(x => x.facet === "lead");
+  const [self, others] = s.scope === 1 ? [s.maps.attach?.selfType, s.maps.attach?.othersType] : s.scope === 2 ? [lead?.chip, lead?.othersChip]
+    : s.scope === 3 ? [s.humor.style, s.humor.othersStyle] : [s.maps.focus?.selfType, null];
+  return self ? { self, others: others ?? null } : null;
+}
+export const COVER_OTHERS = "친구들이 본 나";
 export const mbtiCellText = (c: MbtiCell): string => `${c.letter} ${c.pct}%${c.weak ? " · 약함" : ""}`;
 /**
  * 근거 한 칸(19.9): 문항마다 하나 — 문항 · A/B 보기 · 4칸. mine = 내 칸(이 문항에 답하지 않았으면 null).
@@ -451,11 +476,17 @@ export function evidenceRows(x: Pick<Indicator, "mine" | "friends">): EvidenceRo
 /** 칸 숫자 대신 쓰는 한 줄: 3명 미만이면 「친구 n명 답함 · 3명부터 보여요」. 친구 값이 안 열린 면 · 숫자가 보이는 문항은 null. */
 export const heldText = (e: EvidenceRow): string | null =>
   !e.friends || e.friends.dist ? null : e.friends.answered ? `친구 ${e.friends.answered}명 답함 · ${ITEM_MIN_PEOPLE}명부터 보여요` : "아직 답한 친구가 없어요";
-export const nextLeftText = (n: NonNullable<ResultSheet["next"]>): string => (n.left > 0 ? `다음 칸까지 친구 답 ${n.left}개` : "곧 열려요");
+/** 사다리 한 칸의 조건(MAIN-05 [7] — 답 수 대신 사람 수): 「친구 1명」. */
+export const stepText = (x: NonNullable<ResultSheet["next"]>["steps"][number]): string => `친구 ${x.people}명`;
+/** 사다리 아래 한 줄: 싱크로율 전 「친구 1명이 답하면 다음 칸이 열려요」 · 그 뒤 「친구 n명이 더 답하면 다음 칸이 열려요」(칸이 다 켜졌으면 「… 다 열려요」). */
+export const nextLeftText = (n: NonNullable<ResultSheet["next"]>): string => {
+  if (n.leftPeople <= 0) return "곧 열려요";
+  return `친구 ${n.leftPeople}명이 ${n.steps[0]?.open ? "더 " : ""}답하면 ${n.steps.every(x => x.open) ? "다 열려요" : "다음 칸이 열려요"}`;
+};
 export const chipText = (c: Chip): string => `${c.label}${c.count ? ` ×${c.count}` : ""}${c.mine ? " ●" : ""}`;
 export const NEXT_TITLE = "친구가 답하면 비교 분석이 열려요";
-/** 싱크로율 자리 글(첫 묶음 전 — 예전 「친구 답 20개면 열려요」). */
-export const SYNC_LOCKED = "친구가 첫 묶음을 답하면 열려요";
+/** 싱크로율 자리 글(첫 묶음 전 — 예전 「친구 답 20개면 열려요」 → 「친구가 첫 묶음을 답하면 열려요」 → MAIN-05 [7] 사람 수). 친구 한 명이 첫 묶음을 끝내면 열린다. */
+export const SYNC_LOCKED = "친구 1명이 답하면 열려요";
 
 // ── 글 출력(검토 · reports-20). 화면은 같은 ResultSheet를 그린다. ─────────
 
@@ -463,12 +494,15 @@ export function sheetToText(s: ResultSheet): string {
   const L: string[] = [];
   const h = s.head;
   // ④ 보기는 친구 숫자 칸 줄이 없다(화면 Record와 같게 — 친구에게 묻지 않는 테스트).
-  L.push(`${h.name}의 결 리포트${s.scope ? ` · ${testOf(s.scope).title}` : ""}`, ...(s.scope === 4 ? [] : [`[싱크로율 ${h.agreement !== null ? `${h.agreement}%` : SYNC_LOCKED}] [친구 ${h.friends}명] [친구 답 ${h.answers}개]`]), headLine(s), ...(h.pending ? [PENDING_LINE] : []), "");
+  // 표지 질문의 답(MAIN-05 [7] — 화면은 테스트 이름 바로 아래 크게): 「나 리더형이야? → 리더형 (친구들이 본 나 — 조력형)」.
+  const ans = coverAnswer(s), ansLine = ans && s.scope ? [`${testOf(s.scope).title} → ${ans.self}${ans.others ? ` (${COVER_OTHERS} — ${ans.others})` : ""}`] : [];
+  L.push(`${h.name}의 결 리포트${s.scope ? ` · ${testOf(s.scope).title}` : ""}`, ...ansLine, ...(s.scope === 4 ? [] : [`[싱크로율 ${h.agreement !== null ? `${h.agreement}%` : SYNC_LOCKED}] [친구 ${h.friends}명] [친구 답 ${h.answers}개]`]), headLine(s), ...(h.pending ? [PENDING_LINE] : []), "");
   if (s.tests?.includes(1) && !s.tests.includes(2) && (s.scope === undefined || s.scope === 1)) L.push(PAIR_LINE, "");
   const next = () => {
     if (!s.next) return;
     L.push("■ 다음에 열리는 것", `  ${NEXT_TITLE}`);
-    L.push("  " + s.next.steps.map(x => `${x.open ? "●" : "○"} ${x.at} → ${x.label}`).join("   "), `  ${nextLeftText(s.next)}`, "  [공유하기]", "");
+    // MAIN-05 [7]: 칸 조건은 사람 수 · 사다리 안 「공유하기」 단추는 뺐다(공유는 머리 아이콘 · 큰 단추는 「친구에게 물어보기」 하나).
+    L.push("  " + s.next.steps.map(x => `${x.open ? "●" : "○"} ${stepText(x)} → ${x.label}`).join("   "), `  ${nextLeftText(s.next)}`, "");
   };
   if (s.next?.top) next();
   const sm = s.summary;

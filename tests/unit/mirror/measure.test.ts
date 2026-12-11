@@ -50,7 +50,9 @@ describe("문항 데이터", () => {
     const added: Record<string, number> = {};
     for (const q of QUESTIONS.slice(100)) added[q.facet] = (added[q.facet] ?? 0) + 1;
     expect(added).toEqual({ emo: 3, worry: 3, emp: 3, trust: 3, check: 3, dist: 3, clash: 8, soc: 3, lead: 3, plan: 3, drive: 3, imag: 3, inq: 3, strict: 5, gaze: 5 });
-    expect(QUESTIONS.slice(100).every(q => q.version === 1 && q.selfFrom === 1 && q.friendFrom === 1)).toBe(true);
+    // 새 54는 1판으로 시작 — MAIN-05 [6]에서 보기 말을 고친 trust-6 · clash-3 · clash-7만 2판(아래 「판을 따로 본다」).
+    const main05 = ["trust-6", "clash-3", "clash-7"];
+    expect(QUESTIONS.slice(100).filter(q => !main05.includes(q.id)).every(q => q.version === 1 && q.selfFrom === 1 && q.friendFrom === 1)).toBe(true);
     // 기존 면에 붙은 3문항도 방향 키 a · b가 섞인다.
     for (const f of [...testOf(1).facets, ...testOf(2).facets].filter(f => f !== "clash")) expect(new Set(questionsOf(f).slice(5).map(q => q.key)).size, f).toBe(2);
   });
@@ -129,14 +131,29 @@ describe("4단계 채점", () => {
     self.set("soc-1", { questionId: "soc-1", version: 99, level: 0 });
     expect(selfScores(self).soc).toBeNull();
   });
+  it("MAIN-05 [6] 보기 말 고침: 121 clash-3 나 B · 125 clash-7 나 · 친구 B · 110 trust-6 친구 A — 바뀐 쪽만 2판(방향 키 그대로) · 옛 답은 바뀐 쪽만 빠진다", () => {
+    const row = (no: number) => QUESTIONS[no - 1];
+    expect([row(110).id, row(121).id, row(125).id]).toEqual(["trust-6", "clash-3", "clash-7"]);
+    expect(row(121)).toMatchObject({ key: "a", version: 2, selfFrom: 2, friendFrom: 1, self: { situation: "식당에서 주문과 다른 메뉴가 나오면", b: "그냥 먹는다" }, friend: { b: "\"그냥 먹자\" 한다" } });
+    expect(row(125)).toMatchObject({ key: "a", version: 2, selfFrom: 2, friendFrom: 2, self: { situation: "줄을 서 있는데 누가 새치기하면", b: "그냥 넘어간다" }, friend: { b: "그냥 넘어간다" } });
+    expect(row(110)).toMatchObject({ key: "b", version: 2, selfFrom: 1, friendFrom: 2, self: { situation: "친구가 \"금방 갈게\"라고 하면", a: "진짜 금방일지는 반쯤만 믿는다" }, friend: { a: "\"그 말 반만 믿을게\" 한다" } });
+    // 저장된 1판 답: 바뀐 쪽만 지금 답이 아니다(clash-3 친구 답 · trust-6 내 답은 그대로 쓴다).
+    expect([selfCurrent("clash-3", 1), friendCurrent("clash-3", 1), selfCurrent("clash-7", 1), friendCurrent("clash-7", 1), selfCurrent("trust-6", 1), friendCurrent("trust-6", 1)])
+      .toEqual([false, true, false, false, true, false]);
+    for (const id of ["clash-3", "clash-7", "trust-6"]) expect([selfCurrent(id, 2), friendCurrent(id, 2)], id).toEqual([true, true]);
+  });
+  it("MAIN-05 [6] 맞춤법: 얻기 높은 쪽 「더 나아질 기회를 좇음」(쫓음 아님)", () => {
+    expect(FACET_BY_ID.get("gain")!.high).toBe("더 나아질 기회를 좇음");
+    expect(FACETS.flatMap(f => [f.low, f.high]).join(" ")).not.toContain("쫓");
+  });
   it("내 답 · 친구 답 판을 따로 본다(R8 23.6): 친구 문장만 바뀐 문항은 옛 내 답도 지금 답 · 옛 친구 답은 빠진다", () => {
     // R7 22.8-1 친구 문장 29개 = 내 문장 1판부터 그대로 · 친구 문장 2판. R6 15개 = 둘 다 2판. guard-5 = 나만(2판).
     // MAIN-02(MAIN-01 §12): 상상 73 · 74 · 75줄(imag-2 · 3 · 4)은 나 · 친구 문장 함께 새 판 — imag-2는 R7 친구 문장(2판)에서 3판으로.
-    expect(QUESTIONS.filter(q => q.selfFrom === 1 && q.friendFrom === 2).map(q => q.id)).toHaveLength(28);
+    expect(QUESTIONS.filter(q => q.selfFrom === 1 && q.friendFrom === 2).map(q => q.id)).toHaveLength(28 + 1); // + MAIN-05 trust-6(친구 문장만)
     expect(["imag-2", "imag-3", "imag-4"].map(id => { const q = QUESTION_BY_ID.get(id)!; return [q.version, q.selfFrom, q.friendFrom, q.self.situation, q.friend!.situation]; })).toEqual([
       [3, 3, 3, "구름이나 얼룩을 보면", "{이름:은는} 구름이나 얼룩을 보면"], [2, 2, 2, "새 카페에 가면", "{이름:은는} 새 카페에 가면"], [2, 2, 2, "새 물건이 생기면", "{이름:은는} 새 물건이 생기면"]]);
     expect([QUESTION_BY_ID.get("imag-1")!.version, QUESTION_BY_ID.get("imag-5")!.version]).toEqual([1, 1]);
-    expect(QUESTIONS.filter(q => q.selfFrom === 2 && q.friendFrom === 2).map(q => q.id)).toHaveLength(15 + 2); // R6 15 + MAIN-02 imag-3 · 4
+    expect(QUESTIONS.filter(q => q.selfFrom === 2 && q.friendFrom === 2).map(q => q.id)).toHaveLength(15 + 2 + 1); // R6 15 + MAIN-02 imag-3 · 4 + MAIN-05 clash-7
     expect(QUESTION_BY_ID.get("guard-5")).toMatchObject({ version: 2, selfFrom: 2, friendFrom: 1, friend: null });
     expect(QUESTIONS.every(q => q.version === Math.max(q.selfFrom, q.friendFrom))).toBe(true);
     expect([selfCurrent("soc-1", 1), selfCurrent("soc-1", 2), friendCurrent("soc-1", 1), friendCurrent("soc-1", 2)]).toEqual([true, true, false, true]);
@@ -505,7 +522,9 @@ describe("단계 · 지도 · 이름 · MBTI · 단어", () => {
       "용감한", "겸손한", "호기심 많은", "의리 있는", "털털한", "부지런한", "감성적인", "논리적인", "독립적인", "눈치 빠른",
       "귀여운", "멋있는", "끈기 있는", "순수한", "센스 있는", "당당한", "말솜씨 좋은", "카리스마 있는", "소신 있는", "낭만적인",
     ]);
-    expect(WORDS_ADDED).toEqual(["능청스러운", "장난기 많은", "익살스러운", "넉살 좋은", "해맑은", "유머러스한", "흥 많은"]);
+    // MAIN-05 [6]: 45번 「유머러스한」 → 「웃음 많은」(같은 자리 — 저장된 번호 그대로, 유머 묶음 그대로).
+    expect(WORDS_ADDED).toEqual(["능청스러운", "장난기 많은", "익살스러운", "넉살 좋은", "해맑은", "웃음 많은", "흥 많은"]);
+    expect([WORD_LIST[45], WORD_TEST[45]]).toEqual(["웃음 많은", 3]); expect(WORD_LIST).not.toContain("유머러스한");
     expect(WORD_LIST).toEqual([...WORDS, ...WORDS_ADDED]);
     expect([WORD_LIST.length, new Set(WORD_LIST).size, WORD_TEST.length]).toEqual([47, 47, 47]);
     // 묶음: 16 · 16 · 15, 겹치지 않고 47개를 다 덮는다. 새 7개(40~46)는 유머 묶음.

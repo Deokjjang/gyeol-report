@@ -5,7 +5,7 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { isTestId, QUESTION_BY_ID, selfCurrent, TEST_IDS, type TestId } from "../../data/mirror/questions";
+import { FACET_TEST, isTestId, QUESTION_BY_ID, selfCurrent, TEST_IDS, testOf, type TestId } from "../../data/mirror/questions";
 import { funnelTag, type FunnelStep } from "../analytics/funnelModel";
 import type { AccountPort } from "../account/handler";
 import { publicRequestOrigin } from "../account/origin";
@@ -217,8 +217,10 @@ export const recordPath = (token: string): string => `/rec/${token}`;
 export const RECORD_FRIENDS_MIN = 3;
 export type RecordView = { name: string; handle: string; receiving: boolean; /** 친구 3명 전: 친구 부분을 빼고 그린 결과지(그 자리에 「친구 답이 3명 모이면 보여요」). */ friendsHidden: boolean } & RecordSheets;
 /**
- * 기록 링크로 보는 결과지: 주인 기록과 같은 값(지금 반영본 — 스냅샷이 아니다). 주인 전용(다음 단계 사다리 · 공유하기 · 반영 대기 줄)은 뺀다.
+ * 기록 링크로 보는 결과지: 주인 기록과 같은 값(지금 반영본 — 스냅샷이 아니다). 주인 전용(다음 단계 사다리 · 반영 대기 줄)은 뺀다.
  * 반영된 친구가 3명 전이면 친구 답 없이 다시 그린 결과지(혼자 결과지)를 준다 — 친구 답에서 나온 글 · 수가 한 글자도 섞이지 않게.
+ * ④(나만 아는 나)는 주인만 본다(MAIN-05 [7]): ④ 답을 빼고 그린다 — 테스트 목록 · 마지막 테스트 · 전체 결과지(성향 · 지도 · 유형 · 내 답 수)에도 ④가 없다.
+ *   ④만 끝낸 주인의 링크는 보여 줄 결과가 없어 404(없는 주소).
  */
 export async function recordView(store: MirrorStore, token: string, now: Date): Promise<RecordView | null> {
   if (!RECORD_TOKEN_RE.test(token)) return null;
@@ -226,16 +228,33 @@ export async function recordView(store: MirrorStore, token: string, now: Date): 
   if (!userId) return null;
   const [profile, self, board] = await Promise.all([store.profile(userId), store.selfState(userId), store.board(userId)]);
   if (!profile || !self.done) return null;
+  const shown: TestId[] = self.done.tests.filter(t => t !== 4);
+  if (!shown.length) return null;
   const rv = await reflectNow(store, userId, profile, self, board, now);
   if (!rv) return null;
   const hidden = rv.sheet.head.friends < RECORD_FRIENDS_MIN;
+  // 마지막에 끝낸 테스트가 ④면 남은 테스트 중 첫 테스트(표 순서)부터 보인다.
+  const done = { tests: shown, last: self.done.last !== null && shown.includes(self.done.last) ? self.done.last : shown[0] };
+  const mine = new Map([...compareSelf(self)].filter(([id]) => { const q = QUESTION_BY_ID.get(id); return !q || FACET_TEST[q.facet] !== 4; }));
   const base = recordSheets({
     seed: seedOf(userId, profile), name: profile.name, attempt: self.done.attempt, date: now.toISOString(), mbti: profile.mbti, pending: 0,
-    self: compareSelf(self), selfWords: self.done.words, sessions: hidden ? [] : rv.sessions,
-  }, self.done);
-  const strip = (x: ResultSheet): ResultSheet => { const out: ResultSheet = { ...x, head: { ...x.head, pending: 0 } }; delete out.next; return out; };
+    self: mine, selfWords: self.done.words, sessions: hidden ? [] : rv.sessions,
+  }, done);
+  const strip = (x: ResultSheet): ResultSheet => { const out: ResultSheet = { ...withoutHidden(x), head: { ...x.head, pending: 0 } }; delete out.next; return out; };
   const tests: RecordSheets["tests"] = Object.fromEntries(Object.entries(base.tests).map(([t, x]) => [t, strip(x!)]));
   return { name: profile.name, handle: profile.handle, receiving: profile.receiving, friendsHidden: hidden, sheet: strip(base.sheet), tests, done: base.done, last: base.last };
+}
+
+/**
+ * 결과지에서 ④(나만 아는 나 — 주인만 보는 테스트) 칸을 뺀다(기록 링크 · MAIN-05 [7]): ④ 성향 지표 · 나만 아는 나 지도 · 유형 칩 · 끝낸 테스트 목록의 ④.
+ * ④ 답을 뺀 입력으로 그린 결과지에 한 번 더 거는 거름망이다(④ 성향 줄 「「나만 아는 나」를 하면 열려요.」까지 남지 않게).
+ */
+export function withoutHidden(x: ResultSheet): ResultSheet {
+  return {
+    ...x, ...(x.tests ? { tests: x.tests.filter(t => t !== 4) } : {}),
+    indicators: x.indicators.filter(i => FACET_TEST[i.facet] !== 4), maps: { ...x.maps, focus: null },
+    summary: { ...x.summary, types: x.summary.types.filter(t => t.label !== testOf(4).title) },
+  };
 }
 
 /** 비교용 내 답 지도(테스트마다 그 테스트를 끝낸 가장 최근 시도). 없으면 빈 지도. */

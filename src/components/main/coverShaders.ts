@@ -3,8 +3,6 @@
  * 바꾸지 않는다(시안과 같은 그림이 나와야 한다). 고칠 일이 생기면 시안을 먼저 고치고 여기로 다시 옮긴다.
  */
 
-export const VERTEX = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
-
 /** ANSWER ME!: 인물(망점 3색) · 스티커 테두리 끓음 · 머리카락 흔들림 · 눈 깜빡임 · 마이크 · 컵 빛 · 뒤 「ANSWER」 · 앞 「ME!」 · 글리치 · 누름(드롭). */
 export const ANSWERME_FS = `precision highp float;
 uniform sampler2D uImg,uEye,uMap,uPaper,uTxt;uniform vec2 uRes,uPar;uniform vec4 uFit;uniform float uT,uBlink,uDrop,uGlitch,uBoil;

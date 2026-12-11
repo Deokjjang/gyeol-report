@@ -13,20 +13,24 @@
 .head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .title { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -.02em; line-height: 1.4; }
 /* 한 테스트 보기(MEASURE-01 8): 제목 위 테스트 이름 · ①만 끝냈을 때 ② 한 줄(누르면 ② 소개). */
-.kicker { margin: 0 0 2px; font-size: 13px; font-weight: 500; color: var(--lime); }
+.kicker { margin: 0 0 2px; font-size: 13px; font-weight: 500; color: var(--accent); }
 .pairGo { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+/* 표지 질문의 답(MAIN-05 [7]): 테스트 이름 바로 아래 크게 — 색은 그 테스트 강조색(--accent) · 친구 값은 작은 한 줄. */
+.answer { display: grid; gap: 4px; margin-top: -8px; }
+.answer b { font-size: 40px; font-weight: 700; line-height: 1.25; letter-spacing: -.02em; color: var(--accent); text-wrap: balance; overflow-wrap: anywhere; }
+.answer small { font-size: 15px; line-height: 1.6; color: var(--mist); }
 /* 애시드 순간(MAIN-02): 기록 첫 화면 머리 제목에서만 짧게(0.7초, 표지 글리치와 같은 계단) — 연두 · 색 어긋남 뒤 보통 글자. */
 .head .title { animation: acidTitle .7s steps(1) both; }
 @keyframes acidTitle {
-  0% { opacity: 0; } 14% { opacity: 1; color: var(--lime); text-shadow: -3px 0 #FF3BD4, 3px 0 #2BD9FF; transform: translateX(-4px); }
-  28% { color: var(--pearl); text-shadow: 2px 0 var(--lime); transform: translateX(3px); } 42% { color: var(--lime); text-shadow: none; transform: none; }
-  56% { color: var(--pearl); text-shadow: -2px 0 var(--lime); transform: translateX(-2px); } 70%, 100% { color: var(--pearl); text-shadow: none; transform: none; }
+  0% { opacity: 0; } 14% { opacity: 1; color: var(--accent); text-shadow: -3px 0 #FF3BD4, 3px 0 #2BD9FF; transform: translateX(-4px); }
+  28% { color: var(--pearl); text-shadow: 2px 0 var(--accent); transform: translateX(3px); } 42% { color: var(--accent); text-shadow: none; transform: none; }
+  56% { color: var(--pearl); text-shadow: -2px 0 var(--accent); transform: translateX(-2px); } 70%, 100% { color: var(--pearl); text-shadow: none; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .head .title { animation: none; } }
 .nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .num { display: grid; align-content: space-between; gap: 8px; min-height: 96px; padding: 16px 12px; box-sizing: border-box; border-radius: var(--r-input); background: var(--surface); }
 .num b { font-size: 22px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
-.num[data-num="agreement"] b { color: var(--lime); }
+.num[data-num="agreement"] b { color: var(--accent); }
 .numWait { font-size: 13px; line-height: 1.4; color: var(--mist); }
 .num small { font-size: 13px; color: var(--faint); }
 .pending { margin: 0; font-size: 13px; line-height: 1.6; color: var(--mist); }
@@ -37,7 +41,7 @@
 .rowLabel { margin: 0; font-size: 13px; color: var(--faint); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; box-sizing: border-box; border-radius: var(--r-btn); border: 1px solid var(--line); font-style: normal; font-size: 13px; color: var(--pearl); white-space: nowrap; }
-.chipMine { border-color: var(--lime); color: var(--lime); }
+.chipMine { border-color: var(--accent); color: var(--accent); }
 .typeChip { display: inline-grid; gap: 0; padding: 8px 16px; border-radius: var(--r-input); border: 1px solid var(--line); font-size: 15px; line-height: 1.4; }
 .typeChip small { font-size: 11px; color: var(--faint); }
 .pairs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -65,7 +69,7 @@
 .track::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--line); }
 .tick { position: absolute; left: 50%; top: 4px; bottom: 4px; width: 1px; background: var(--line); }
 .me, .them { position: absolute; top: 50%; width: 12px; height: 12px; transform: translate(-50%, -50%); border-radius: 50%; box-sizing: border-box; }
-.me { border: 2px solid var(--lime); background: var(--ink); z-index: 1; }
+.me { border: 2px solid var(--accent); background: var(--ink); z-index: 1; }
 .them { background: var(--pearl); }
 .ends { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--faint); }
 .ends span:last-child { text-align: right; }
@@ -85,7 +89,7 @@
 .cells p { margin: 0; display: grid; justify-items: center; align-content: center; gap: 0; min-height: 48px; padding: 8px 4px; box-sizing: border-box; border-radius: var(--r-input); border: 1px solid var(--line); }
 .cells b { font-size: 17px; font-weight: 600; color: var(--pearl); font-variant-numeric: tabular-nums; }
 .cells small { font-size: 11px; color: var(--faint); white-space: nowrap; }
-.cells .cellMine { border-color: var(--lime); box-shadow: inset 0 0 0 1px var(--lime); }
+.cells .cellMine { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .cells .cellMine small { color: var(--pearl); }
 
 /* D. MBTI */
@@ -128,10 +132,8 @@
 .ladder li:not(:last-child)::after { content: ""; position: absolute; left: 3.5px; top: 32px; bottom: -16px; width: 1px; background: var(--line); }
 .ladder b { font-weight: 500; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--faint); }
 .ladder span { font-size: 15px; color: var(--faint); }
-.ladder li.on::before { background: var(--lime); border-color: var(--lime); }
+.ladder li.on::before { background: var(--accent); border-color: var(--accent); }
 .ladder li.on b, .ladder li.on span { color: var(--pearl); }
-.share { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 56px; border: 0; border-radius: var(--r-btn); background: var(--pearl); color: var(--ink) !important; font-size: 17px; font-weight: 600; cursor: pointer; transition: transform .2s var(--ease); }
-.share:active { transform: scale(.97); }
 
 .bridgeTitle { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
 
@@ -161,6 +163,8 @@
 .cover small:last-child { margin-top: auto; }
 /* 기록 링크로 보는 화면(R8 23.1): 결과지 아래 「나도 해 보기」 · 「OO에게 답해 주기」. */
 .viewerCta { display: grid; gap: 8px; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+/* MAIN-05 [5]: 결과지 안(배너 · 푸터 위)에서는 칸 사이 간격만 — 아래 여백은 결과지가 없을 때(불러오는 중 · 오류 · 없는 주소)만. */
+.record .viewerCta { padding-bottom: 0; }
 
 /* 로그인 전 기록 맨 위 로그인 안내(R9 24.1 4). */
 .loginCard { display: grid; gap: 8px; padding: 16px; border-radius: var(--r-card); border: 1px solid var(--line); background: var(--surface); text-align: center; }

@@ -1,12 +1,12 @@
 // 「남이 본 나」 v2 서버 라우트 본체(handleMirror): 관문 · 출처 · 동의 재사용 · 프로필(MBTI) · 테스트 넷 답(MEASURE-01) · 끝내기 · 단어 · 스냅샷 · 다시 하기 · 일회용 토큰. 외부 호출 0.
 import { NextRequest, NextResponse } from "next/server";
 import { describe, expect, it, vi } from "vitest";
-import { HIDDEN_QUESTIONS, MAIN_QUESTIONS, questionsOf, testQuestions, type FacetId, type Question, type TestId } from "../../../src/data/mirror/questions";
+import { HIDDEN_FACETS, HIDDEN_QUESTIONS, MAIN_QUESTIONS, questionsOf, testOf, testQuestions, type FacetId, type Question, type TestId } from "../../../src/data/mirror/questions";
 import { WORD_TEST } from "../../../src/data/mirror/names";
 import type { AccountPort } from "../../../src/lib/account/handler";
 import { ACCOUNT_POLICY_VERSIONS, type AccountIdentity, type AccountSnapshot } from "../../../src/lib/account/policy";
-import { DEVICE_COOKIE, deviceHash, GUEST_NAME, GUEST_TTL_SECONDS, handleMirror, HANDOFF_FROM_COOKIE, HANDOFF_SECONDS, RECORD_FRIENDS_MIN, safeMirrorNext, type GuestDraft, type MirrorProfile, type MirrorStore, type SelfState } from "../../../src/lib/mirror/api";
-import { FRIENDS_HIDDEN_LINE, type ResultSheet } from "../../../src/lib/mirror/report";
+import { DEVICE_COOKIE, deviceHash, GUEST_NAME, GUEST_TTL_SECONDS, handleMirror, HANDOFF_FROM_COOKIE, HANDOFF_SECONDS, RECORD_FRIENDS_MIN, safeMirrorNext, withoutHidden, type GuestDraft, type MirrorProfile, type MirrorStore, type SelfState } from "../../../src/lib/mirror/api";
+import { FRIENDS_HIDDEN_LINE, HIDDEN_LOCKED, type ResultSheet } from "../../../src/lib/mirror/report";
 import { RecordSheet, RecordView } from "../../../src/components/mirror/record/Record";
 import { readFileSync } from "node:fs";
 import { RETURN_PATH_MAX, safeReturnPath } from "../../../src/lib/mirror/returnPath";
@@ -1050,7 +1050,8 @@ describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)
     const ownRec = await (await run(f, "record")).json(), own = ownRec.sheet as ResultSheet;
     expect(own.head.friends).toBe(RECORD_FRIENDS_MIN);
     expect(own.next).toBeTruthy();
-    const strip = (x: ResultSheet) => { const { next: _next, ...rest } = x; void _next; return { ...rest, head: { ...x.head, pending: 0 } }; };
+    // 링크에는 ④(나만 아는 나) 칸이 없다(MAIN-05 [7] — 이 주인은 ④를 안 했어도 전체 결과지의 ④ 성향 줄 「「나만 아는 나」를 하면 열려요」까지 뺀다).
+    const strip = (x: ResultSheet) => { const { next: _next, ...rest } = withoutHidden(x); void _next; return { ...rest, head: { ...x.head, pending: 0 } }; };
     expect(v.sheet).toEqual(strip(own));
     expect(v).toMatchObject({ done: ownRec.done, last: ownRec.last });
     for (const k of ownRec.done as TestId[]) expect(v.tests[k], String(k)).toEqual(strip(ownRec.tests[k]));
@@ -1065,7 +1066,8 @@ describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)
     const hidden = (await (await open(f, `?t=${t}`)).json()) as { friendsHidden: boolean; sheet: ResultSheet };
     const own = (await (await run(f, "record")).json()).sheet as ResultSheet;
     const ownerHtml = renderToStaticMarkup(createElement(RecordSheet, { sheet: own, onShare: () => undefined }));
-    expect(ownerHtml).toContain("data-sheet-share"); expect(ownerHtml).toContain("data-pending-line");
+    // MAIN-05 [7]: 사다리 안 큰 「공유하기」는 주인 기록에서도 뺐다(공유 = 머리 아이콘 · 큰 단추 = 「친구에게 물어보기」).
+    expect(ownerHtml).not.toContain("data-sheet-share"); expect(ownerHtml).toContain("data-sheet-next"); expect(ownerHtml).toContain("data-pending-line");
     const html = renderToStaticMarkup(createElement(RecordSheet, { sheet: hidden.sheet, friendsHidden: hidden.friendsHidden }));
     for (const owner of ["data-sheet-share", "data-sheet-next", "data-pending-line", "data-record-share", "aria-label=\"닫기\"", "data-num=\"agreement\"", "data-head-line"]) expect(html, owner).not.toContain(owner);
     // R9 24.7: 같은 안내 줄이 세 번 나오던 것을 맨 위 한 번으로.
@@ -1082,6 +1084,33 @@ describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)
     expect(page).toContain('href="/@minji.k"'); expect(page).toContain("민지에게 답해 주기");
     for (const owner of ["data-mirror-layer", "data-record-share", "aria-label=\"닫기\"", "data-browser-gate"]) expect(page, owner).not.toContain(owner);
     expect(renderToStaticMarkup(createElement(RecordView, { token: t, name: "민지", handle: "minji.k", receiving: false, appPath: "/" }))).not.toContain("답해 주기");
+  });
+
+  it("④(나만 아는 나)는 주인만(MAIN-05 [7]): 기록 링크 응답(JSON)에 ④ 테스트 · 성향 · 지도 · 유형이 한 글자도 없다 · ④가 마지막이면 남은 테스트부터 · ④만 끝냈으면 404 · 주인 기록은 그대로", async () => {
+    const f = await done([A(), B(), C()]);
+    await finish(f, 4); // 주인은 ①·②·④를 끝냈고 ④가 가장 최근
+    const own = await (await run(f, "record")).json() as { done: TestId[]; last: TestId | null; tests: Record<string, ResultSheet>; sheet: ResultSheet };
+    expect(own).toMatchObject({ done: [1, 2, 4], last: 4 });
+    expect(own.tests["4"].maps.focus).toBeTruthy(); expect(own.sheet.indicators.some(x => x.facet === "gain" && x.self !== null)).toBe(true); // 주인 화면은 그대로
+    const t = await tokenOf(f), r = await open(f, `?t=${t}`);
+    expect(r.status).toBe(200);
+    const raw = await r.text(), v = JSON.parse(raw) as { done: TestId[]; last: TestId | null; tests: Record<string, ResultSheet>; sheet: ResultSheet };
+    expect(v).toMatchObject({ done: [1, 2], last: 1 }); expect(Object.keys(v.tests)).toEqual(["1", "2"]);
+    for (const id of HIDDEN_FACETS) expect(raw, id).not.toMatch(new RegExp(`"${id}"|facet:${id}:`));
+    for (const word of [testOf(4).title, HIDDEN_LOCKED, "얻기", "지키기", "섬세", "기준", "시선"]) expect(raw, word).not.toContain(word);
+    for (const x of [v.sheet, v.tests["1"], v.tests["2"]]) {
+      expect(x.maps.focus).toBeNull(); expect(x.tests).not.toContain(4);
+      expect(x.indicators.some(i => (HIDDEN_FACETS as readonly string[]).includes(i.facet))).toBe(false);
+      expect(x.summary.types.map(y => y.label)).not.toContain(testOf(4).title);
+    }
+    // 전체 결과지의 내 답 수도 ④ 답을 세지 않는다(주인 기록은 센다).
+    expect(own.sheet.head.selfAnswers - v.sheet.head.selfAnswers).toBe(testQuestions(4).length);
+    // ④만 끝낸 주인: 링크에 보일 결과가 없다 → 404(없는 주소).
+    const solo = fakes({ snapshot: consented });
+    await post(solo, "profile", profileBody()); await finish(solo, 4);
+    const t4 = await tokenOf(solo);
+    expect((await open(solo, `?t=${t4}`)).status).toBe(404);
+    expect((await (await run(solo, "record")).json()).done).toEqual([4]); // 주인은 그대로 ④를 본다
   });
 
   it("폭주 제한: 친구 링크 열기(view)와 같은 값(기기 300 · IP 3000 / 시간)을 「record」 칸으로 따로 센다 → 넘으면 429", async () => {

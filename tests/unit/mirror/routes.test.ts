@@ -79,15 +79,21 @@ describe("공개 관문 두 개(routes · root)", () => {
     // 넘길 때만 처음 유입(utm_*)도 같이 — 그 밖의 값(fbclid 등)은 싣지 않는다.
     expect(fw({ ask: "1", utm_source: "insta", utm_campaign: "w1", utm_content: "v2", fbclid: "y" })).toBe("/mind?ask=1&utm_source=insta&utm_campaign=w1&utm_content=v2");
   });
-  it("MAIN-02 첫 화면 속도: 표지 움직임 그림(텍스처)은 그 표지 정지 그림을 받은 뒤 · 두 번째 표지는 화면에 들어올 때 · 정지 그림 우선순위(첫 표지 high · 둘째 low + lazy)", () => {
+  it("MAIN-02 · MAIN-05 첫 화면 속도: 표지 모듈은 따로 받고 · 움직임 그림(텍스처)은 그 표지 정지 그림을 받은 뒤 · 벽 첫 장만 바로(high) · 나머지는 화면에 들어올 때(low + lazy) · 벽은 가운데 한 장만 WebGL", () => {
     const src = readFileSync("src/components/main/LivingCover.tsx", "utf8");
-    expect(src).toMatch(/stillReady\(\)\.then\(\(\) => dead \? \[\] : Promise\.all\(spec\.files\.map/);
+    expect(src).toMatch(/Promise\.all\(\[meta\.load\(\), stillReady\(\)\]\)\.then\(\(\[m\]\) => dead \? null : loadAll\(kind, m\.default\.files\)/);
+    for (const k of ["answerme", "leader", "humor", "solo", "y2027"]) expect(src).toContain(`load: () => import("./covers/${k}")`);
     expect(src).not.toContain('rootMargin: "100% 0px"');
     // WebGL이 없으면 텍스처를 받지 않는다(정지 그림 그대로).
-    expect(src).toMatch(/const begin = \(\) => \{[^]*?if \(!canvas\.getContext\("webgl", \{ antialias: false, premultipliedAlpha: false \}\)\) return;\s+stillReady\(\)/);
+    expect(src).toMatch(/const begin = \(\) => \{[^]*?if \(!canvas\.getContext\("webgl", \{ antialias: false, premultipliedAlpha: false \}\)\) return;\s+Promise\.all\(\[meta\.load\(\), stillReady\(\)\]\)/);
     expect(src).toContain('fetchPriority={start === "eager" ? "high" : "low"} loading={start === "eager" ? "eager" : "lazy"}');
+    // 옆 장(active=false)은 캔버스 없이 정지 그림만 · 떠나면 맥락을 돌려준다.
+    expect(src).toContain("{active ? <canvas key={gen}");
+    expect(src).toContain('getExtension("WEBGL_lose_context")?.loseContext()');
     const hub = readFileSync("src/components/main/MainHub.tsx", "utf8");
-    expect(hub).toMatch(/<LivingCover kind="answerme" start="eager"/);
+    expect(hub).toContain('start={k === 0 ? "eager" : "near"} active={k === live}');
+    expect(hub).toMatch(/\{ kind: "answerme", test: 1,[^}]*\},\s+\{ kind: "leader", test: 2,[^}]*\},\s+\{ kind: "humor", test: 3,/);
+    expect(hub).toMatch(/<LivingCover kind="solo" start="near"/);
     expect(hub).toMatch(/<LivingCover kind="y2027" start="near"/);
   });
   it("가린 이메일: 앞 세 글자(짧으면 한 글자)만", () => {
