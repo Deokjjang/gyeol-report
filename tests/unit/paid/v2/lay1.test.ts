@@ -18,7 +18,7 @@ import {
 import { SHARE_KIND, VISUAL_MAX, chapterShare, checkInterpAnnual, visualProblems } from "../../../../src/lib/paid/v2/interpRules";
 import { NOTICE_LINES, USE_LINES } from "../../../../src/lib/paid/v2/annualFixed";
 import { CRISIS_GUIDE } from "../../../../src/lib/paid/v2/annualInput";
-import { MAT31_BOOKS, readSafetyNetInput, readZiwei } from "../../../../tools/paid/v2-brief";
+import { MAT31_BOOKS, readMyeongri, readSafetyNetInput, readZiwei } from "../../../../tools/paid/v2-brief";
 import { MAT31_SAMPLES } from "../../../../tools/paid/v2-mat31-check";
 
 describe("장 표 · 칸 자리(sections.ts 판 2.2 — INT-2)", () => {
@@ -27,7 +27,7 @@ describe("장 표 · 칸 자리(sections.ts 판 2.2 — INT-2)", () => {
     expect([annualChapterOf("ziwei.lead.text")?.n, annualChapterOf("ziwei.stars.gi.body")?.n]).toEqual([3, 3]);
     expect([annualChapterOf("months.cards.m2.line")?.n, annualChapterOf("months.cards.m2.tip")?.n]).toEqual([6, 11]);
     expect([annualChapterOf("months.cards.m9.body")?.n, annualChapterOf("months.cards.m9.tip")?.n]).toEqual([8, 11]);
-    expect([annualChapterOf("flow.lead2.text")?.n, annualChapterOf("flow.tip.text")?.n]).toEqual([2, 10]);
+    expect([annualChapterOf("flow.steps.fill.body")?.n, annualChapterOf("flow.tip.text")?.n]).toEqual([2, 10]); // INT-3: 2장 칸 = 해석 사슬 단계(flow.steps.*)
     expect([annualChapterOf("traits.items.imag.body")?.n, annualChapterOf("traits.tip.text")?.n]).toEqual([9, 10]);
   });
   it("그리는 장 번호(kicker · 목차)는 1부터 차례대로 — 표지 · 그리지 않는 장(4 · 7 타로 자리)은 번호 없음", () => {
@@ -107,14 +107,14 @@ const readJson = <X,>(p: string): X => JSON.parse(readFileSync(p, "utf8")) as X;
 describe.skipIf(!have)("그린 화면 갈래(유나 시안 — 로컬 .cache)", () => {
   const f = MAT31_BOOKS.P1;
   const book = have ? readJson<AnnualBookLike>(f.book) : null, slots = have ? readJson<AnnualSlots>(f.slots) : null, tarot = have ? readJson<TarotDraw>(f.tarot) : null;
-  const input = have ? parseAnnualInput(readJson(f.input)) : null, ziwei = have ? readZiwei(f.ziwei) : null;
-  const base = book && slots && tarot && isTarotDraw(tarot) && input?.ok && ziwei ? buildAnnualView(book, slots, tarot, input.input.line, ziwei) : null;
+  const input = have ? parseAnnualInput(readJson(f.input)) : null, ziwei = have ? readZiwei(f.ziwei) : null, myeongri = have ? readMyeongri(f.myeongri) : null;
+  const base = book && slots && tarot && isTarotDraw(tarot) && input?.ok && ziwei && myeongri ? buildAnnualView(book, slots, tarot, input.input.line, ziwei, myeongri) : null;
   const noFriends = (v: AnnualView): AnnualView => ({ ...v, traits: v.traits.map(t => ({ ...t, friend: null })) });
-  const views: Readonly<Record<string, AnnualView>> = base && book && slots && tarot && ziwei ? {
+  const views: Readonly<Record<string, AnnualView>> = base && book && slots && tarot && ziwei && myeongri ? {
     "친구 있음 · 한 줄 있음": base,
     "친구 없음 · 한 줄 있음": noFriends(base),
-    "한 줄 없음": buildAnnualView(book, { ...slots, line: null }, tarot, null, ziwei),
-    "위기 한 줄": buildAnnualView(book, { ...slots, line: null }, tarot, readSafetyNetInput(MAT31_SAMPLES.crisis.input).line, ziwei),
+    "한 줄 없음": buildAnnualView(book, { ...slots, line: null }, tarot, null, ziwei, myeongri),
+    "위기 한 줄": buildAnnualView(book, { ...slots, line: null }, tarot, readSafetyNetInput(MAT31_SAMPLES.crisis.input).line, ziwei, myeongri),
   } : {};
   const html = (v: AnnualView) => renderToStaticMarkup(createElement(AnnualV2, { v }));
   const chapterHtml = (h: string, n: number) => { const a = h.indexOf(`id="ch${n}"`); if (a < 0) return ""; const b = h.indexOf(`id="ch`, a + 1); return h.slice(a, b < 0 ? undefined : b); };

@@ -17,23 +17,30 @@ import "server-only";
  * 조용한 영역은 세운 십성 × 그 영역 장면(MATERIALS-03 §4). 7장은 영역 카드보다 먼저 고른다(고객이 물은 영역의 가장 센 신호를 7장이 쓴다).
  */
 import { materials } from "./materials";
-import { AREAS, LUCK_OF, LEVEL_KO, TEN_GOD_KO, areaLevelOf, type AreaId, type Fortune, type FortuneUnit, type Signal } from "./fortune";
+import { AREAS, LUCK_OF, LEVEL_KO, SHINSAL_KO, STAGE_KO, TEN_GOD_KO, areaLevelOf, type AreaId, type Fortune, type FortuneUnit, type Signal } from "./fortune";
 import { quarterCuts, traitsOf, type MeasureRow, type Trait } from "./annualView";
 import { TAROT, type TarotDraw } from "./tarot";
 import { GROUP_GODS } from "../products/common";
 import { hash32 } from "../../mirror/hash";
-import type { TenGod } from "../../saju/types";
+import type { EarthlyBranch, HeavenlyStem, TenGod } from "../../saju/types";
+import type { ChartPosition, TwelveStage } from "../../saju/detections/types";
+import type { ShinsalCode } from "../../saju/shinsalTypes";
+import { STEM_ELEMENT } from "../../saju/constants";
+import { ELEMENT_ORDER } from "../../saju/detections/elementBalance";
 import type { TarotField, V2Kind, V2Requires, V2Unit } from "../../../data/paid/v2/schema";
 import type { AnnualLine, Decision, Masked } from "./annualInput";
 import { crisisOf } from "./lineWords";
 import tgpFile from "../../../data/knowledge-v5/timeline/ten-god-period.json";
 import { ziweiViewOf, type AnnualZiwei } from "./ziwei";
 import { fillZiweiFrame, ziweiDict, type ZiweiDict } from "./ziweiDict";
-import type { PrincipleEntry, PrincipleLine } from "./principle";
-import { MUTAGEN_NAMES, PALACE_NAMES, STAR_NAMES, type MajorStarId } from "../../ziwei/ids";
+import { isDirective, type PrincipleEntry, type PrincipleFrame, type PrincipleLine } from "./principle";
+import { ELEMENT_EASY, ELEMENT_KO, cycleLine, hanKo, type AnnualMyeongri, type DayunState, type FillKind, type MyeongriCycle } from "./myeongri";
+import { baseIdOf, elementKey, fillMyeongriFrame, myeongriDict, myeongriSupplement, type ImageCell, type MyeongriDict, type MyeongriKind } from "./myeongriDict";
+import { ANNUAL_STEPS, type AnnualStepId } from "./annualSlots";
+import { PALACE_NAMES, STAR_NAMES, type MajorStarId } from "../../ziwei/ids";
 import { SAJU_FOUNDATION_KNOWLEDGE } from "../../report-knowledge/sajuFoundationKnowledge";
 
-export const ANNUAL_BRIEF_VERSION = "annual-brief-3" as const;
+export const ANNUAL_BRIEF_VERSION = "annual-brief-4" as const;
 
 // ---------- 입력 ----------
 export type BriefJob = "employee" | "job_seeker" | "student" | "business" | "freelancer" | "other";
@@ -63,6 +70,8 @@ export type BriefInput = {
   readonly line: AnnualLine;
   /** 3장 자미 값(INT-2 — 발행 때 고정한 AnnualZiwei. 출생 시간 없음이면 hasChart false). */
   readonly ziwei: AnnualZiwei;
+  /** 2장 명리 값(INT-3 — 발행 때 고정한 AnnualMyeongri: 대운 · 세운 × 대운 · 조후 · 오행 판정 · 채움 판정). */
+  readonly myeongri: AnnualMyeongri;
 };
 export const UNKNOWN_SITUATION = "상황 모름 — 신년운 브리프를 만들지 않아요(SELECT-02 §1: 일 상태 · 연애 상태 필수)";
 
@@ -87,7 +96,7 @@ export function recallOf(monthLabels: readonly string[], bestLabels: readonly st
 
 // ---------- 재료 한 줄(v2 · knowledge-v5) ----------
 /** ZW = 자미 원리 사전(INT-2 — knowledge-v5/ziwei 어댑터 + 보충 파일, ziweiDict.ts). */
-type Row = "P1" | "P1s" | "P2" | "P3" | "P4" | "M6" | "C1" | "R1" | "T1" | "KV5" | "ZW";
+type Row = "P1" | "P1s" | "P2" | "P3" | "P4" | "M6" | "C1" | "R1" | "T1" | "KV5" | "ZW" | "MR";
 type Src = {
   readonly id: string; readonly row: Row; readonly key: string; readonly kind: V2Kind; readonly domain: string; readonly seat?: string;
   readonly text: string; readonly requires: V2Requires; readonly legacy: boolean; readonly source: readonly string[];
@@ -221,6 +230,8 @@ export type AnnualBrief = {
     readonly line: BriefLineCalc;
     /** 3장 자미 계산 값(단정해서 쓴다): 그해 사화 4(별 · 떨어진 궁 · 영역) · 유년 명궁 · 대한. 출생 시간 없음이면 궁 값 없음. */
     readonly ziwei: BriefZiweiCalc;
+    /** 2장 명리 계산 값(INT-3 — 단정해서 쓴다): 일간 · 계절 · 오행 판정 · 조후 · 지금 10년 · 닿는 자리 · 채움 판정(엔진 값만 — 개수 규칙과 다른 곳은 보고용). */
+    readonly myeongri: BriefMyeongriCalc;
   };
   readonly slots: readonly BriefSlot[];
 };
@@ -374,11 +385,13 @@ const ZW_COND = COND_KO[1];
 /** 사전 한 문장 → 브리프 단위. key = 문장 출처(같은 문장 = 같은 열쇠 — 책에서 한 번). */
 const zwUnit = (l: PrincipleLine, kind: V2Kind, signal: string, ties = 1): BriefUnit => ({ id: l.src, row: "ZW", kind, domain: "ziwei", text: l.text, legacy: false, why: { signal, rank: 0, cond: ZW_COND, ties, key: `ZW|${l.src}` } });
 /**
- * 3장 칸 둘 묶음(장 머리 한 줄 · 사화 넷) — 자미 사전에서만 고른다. 같은 문장(재료 id)은 책에서 한 번(장 안 두 사화가 같은 궁이면 궁 재료는 앞 사화에만).
- *  장 머리: 그해 사화 규칙(뜻 · 모습) + 시간 있음이면 유년 명궁 규칙(뜻) · 그 사람 틀(지금 맥락).
- *  사화마다(신호 묶음 = 값 하나): ① 사화(뜻 · 모습 2 · 그늘 1) ② 별(뜻 · 모습 1) ③ 시간 있음 — 떨어진 궁(뜻 + 첫 사화에만 「떨어진 궁」 규칙 뜻) ④ 별 × 궁 칸 모습(있는 만큼) · 그 사람 틀(지금 맥락).
- *  마무리 재료(시키는 문장)는 고르지 않는다(풀이 구간). 같은 꼴 후보는 책 열쇠 씨앗(hash32)으로 돌려 고른다.
+ * 3장 칸 둘 묶음(장 머리 한 줄 · 사화 넷) — 자미 사전에서만 고른다. 같은 문장(재료 id)은 책에서 한 번.
+ * INT-3(INTERP-01 §20 G1 · G2): 정의 되풀이를 없앤다 — 사화 뜻은 장 머리에 한 번(표 「쉬운 뜻」과 같은 자리), 사화마다 절은 원리 한 줄(사화 × 별 — 별 뜻이 재료) → 당신에게는(궁 — 쉬운 뜻은 계산 값) → 모습 → 그늘.
+ *  장 머리: 그해 사화 규칙(뜻 · 모습) · 사화 넷의 뜻(신호 묶음 = 사화 하나) + 시간 있음이면 유년 명궁 틀(지금 맥락). 궁 뜻은 사전 정의가 아니라 계산 값(쉬운 뜻 · 예 — 자녀 단정 금지).
+ *  사화마다: ① 별 뜻(원리 한 줄 재료) ② 시간 있음 — 그 사람 틀(지금 맥락) · 별 × 궁 칸 모습 ③ 별 모습 1 · 사화 모습 1 ④ 사화 그늘 1. 궁 규칙 · 궁 뜻(정의)은 고르지 않는다(궁 쉬운 뜻은 표 · 계산 값).
+ *  「남두 · 북두」 분류 낱말은 쓰지 않는다(별 뜻 원문에 있으면 칸 need에 적는다 — 낱말 검사가 막는다). 마무리 재료(시키는 문장)는 고르지 않는다(풀이 구간).
  */
+export const ZIWEI_CLASS_WORD = /남두|북두/;
 function pickZiwei(b: Book, z: AnnualZiwei, d: ZiweiDict, put: (path: string, section: string, need: string, units: readonly BriefUnit[]) => void): BriefZiweiCalc {
   const v = ziweiViewOf(z), known = v.hasChart;
   const ok = (l: PrincipleLine) => !b.used.has(l.src) && (known || !ZIWEI_NO_TIME_SKIP.test(l.text));
@@ -387,40 +400,166 @@ function pickZiwei(b: Book, z: AnnualZiwei, d: ZiweiDict, put: (path: string, se
   const frameLine = (e: PrincipleEntry, values: Record<string, string>): PrincipleLine => ({ text: fillZiweiFrame(e.forYou!, values), src: `${e.forYou!.src}@${Object.values(values).join("·")}` });
   const AREA_KO = Object.fromEntries(AREAS.map(a => [a.id, a.name])) as Record<AreaId, string>;
   const rule = (k: string) => d.rules.get(k)!;
-  // 장 머리 한 줄
+  // 장 머리 한 줄: 사화 규칙 + 사화 넷의 뜻(여기서 한 번).
   const ym = rule("annual-mutagen"), sigY = `그해 사화 ${v.year} ${v.stem}年`;
   const head: BriefUnit[] = [zwUnit(ym.why!, "뜻", sigY), ...pick(ym.looks, 1).map(l => zwUnit(l, "강점", sigY))];
+  for (const r of v.rows) { const me = d.mutagens.get(r.mutagen)!; if (me.why && ok(me.why)) head.push(zwUnit(me.why, "뜻", `${r.mutagenKo}(${r.mutagenEasy})`)); }
   if (known && v.life) {
-    const yl = rule("annual-life"), sigL = `유년 명궁 ${v.life.ko}(${v.life.branch})`;
-    head.push(zwUnit(yl.why!, "뜻", sigL), zwUnit(frameLine(yl, { 궁: v.life.ko }), "지금 맥락", sigL));
-    const lp = d.palaces.get(v.life.palace);
-    if (lp?.why) head.push(zwUnit(lp.why, "뜻", sigL));
+    const yl = rule("annual-life"), sigL = `유년 명궁 ${v.life.ko}(${v.life.easy} — ${v.life.hint})`;
+    // 궁 뜻은 사전 정의(「자녀궁은 자녀와의 인연 …」) 대신 계산 값(쉬운 뜻 · 예 — ANNUAL_PALACE_EASY)으로: 자녀 · 가족이 있다는 뜻으로 읽히지 않게(G2).
+    head.push(zwUnit(frameLine(yl, { 궁: v.life.ko }), "지금 맥락", sigL));
   }
-  put("ziwei.lead", "ziwei", known ? "그해 사화 규칙 뜻 · 모습 + 유년 명궁 뜻 · 틀(계산 값 — 유년 명궁 궁 이름)" : "그해 사화 규칙 뜻 · 모습(출생 시간 없음 — 궁 · 명반 낱말 없이)", take(head));
-  // 사화 넷
-  let palaceRuleUsed = false;
+  put("ziwei.lead", "ziwei", known
+    ? `그해 사화 규칙 뜻 · 모습 · 사화 넷의 뜻(장 머리에 한 번) + 유년 명궁 ${v.life?.ko ?? ""} 틀 — 궁 뜻은 쉬운 말로(${v.life ? `${v.life.easy} — ${v.life.hint}` : ""}) · 자녀 · 가족 단정 금지`
+    : "그해 사화 규칙 뜻 · 모습 · 사화 넷의 뜻(장 머리에 한 번 — 출생 시간 없음: 궁 · 명반 낱말 없이)", take(head));
+  // 사화 넷: 원리 한 줄(사화 × 별) → 당신에게는(궁) → 모습 → 그늘.
   for (const r of v.rows) {
     const me = d.mutagens.get(r.mutagen)!, se = d.stars.get(r.star as MajorStarId);
-    const sigM = `${r.mutagenKo}(${MUTAGEN_NAMES[r.mutagen].easy})`, sigS = `${r.starKo}(${STAR_NAMES[r.star].easy})`;
-    const us: BriefUnit[] = [zwUnit(me.why!, "뜻", sigM), ...pick(me.looks, 2).map(l => zwUnit(l, "강점", sigM)), ...pick(me.shade, 1).map(l => zwUnit(l, "조심", sigM))];
-    if (se) us.push(...(ok(se.why!) ? [zwUnit(se.why!, "뜻", sigS)] : []), ...pick(se.looks, 1).map(l => zwUnit(l, "강점", sigS)));
-    if (known && r.palace) {
-      const pe = d.palaces.get(r.palace), sigP = `${r.palaceKo}(${r.palaceEasy})${r.area ? ` → ${AREA_KO[r.area]}` : ""}`;
-      if (!palaceRuleUsed) { us.push(zwUnit(rule("annual-palace").why!, "뜻", sigP)); palaceRuleUsed = true; }
-      if (pe?.why && ok(pe.why)) us.push(zwUnit(pe.why, "뜻", sigP));
-      const c = d.cell(r.star, r.palace), sigC = `${r.starKo} × ${r.palaceKo}`;
+    const sigS = `${r.mutagenKo} × ${r.starKo}(${STAR_NAMES[r.star].easy})`;
+    const us: BriefUnit[] = [];
+    if (se?.why && ok(se.why)) us.push(zwUnit(se.why, "뜻", sigS));
+    if (known && r.palace && se) {
+      const sigC = `${r.starKo} × ${r.palaceKo}(${r.palaceEasy} — ${r.palaceHint})`;
+      us.push(zwUnit(frameLine(se, { 별: r.starKo, 궁: r.palaceKo! }), "지금 맥락", sigC));
+      const c = d.cell(r.star, r.palace);
       if (c) us.push(...c.looks.filter(ok).map(l => zwUnit(l, "강점", sigC)));
-      if (se) us.push(zwUnit(frameLine(se, { 별: r.starKo, 궁: r.palaceKo! }), "지금 맥락", sigC));
     }
+    if (se) us.push(...pick(se.looks, 1).map(l => zwUnit(l, "강점", sigS)));
+    us.push(...pick(me.looks, 1).map(l => zwUnit(l, "강점", sigS)), ...pick(me.shade, 1).map(l => zwUnit(l, "조심", sigS)));
+    const cls = se?.why && ZIWEI_CLASS_WORD.test(se.why.text) ? " · 별 뜻 원문의 「남두 · 북두」 분류 낱말은 빼고" : "";
     put(`ziwei.stars.${r.mutagen}`, "ziwei", known
-      ? `${r.mutagenKo} ${r.starKo} · ${r.palaceKo}(${r.palaceEasy}${r.area ? ` → ${AREA_KO[r.area]}` : " — 영역 없음, 3장에서만"}) — 사화 뜻 · 모습 2 · 그늘 1 · 별 뜻 · 모습 1 · 궁 뜻 · 별 × 궁 모습 · 틀`
-      : `${r.mutagenKo} ${r.starKo} — 올해 네 별이 하는 일(별 성격 · 올해 모두에게 오는 흐름 — 궁 · 명반 낱말 없이)`, take(us));
+      ? `${r.mutagenKo} ${r.starKo} · ${r.palaceKo}(${r.palaceEasy} — ${r.palaceHint}${r.area ? ` → ${AREA_KO[r.area]}` : " — 영역 없음, 3장에서만"}) — 원리 한 줄 1(사화 × 별) · 당신에게는(궁) · 모습 · 그늘 1${cls}`
+      : `${r.mutagenKo} ${r.starKo} — 원리 한 줄 1(사화 × 별) · 모습 · 그늘 1(궁 · 명반 낱말 없이)${cls}`, take(us));
   }
   return {
     year: v.year, stem: v.stem, branch: v.branch, hasChart: known, basis: `${z.basis.calcVersion} · 사화표 ${z.basis.mutagenTable}${z.basis.variantYear ? " · 학파 차이 있는 해" : " · 학파 차이 없는 해"}`,
     rows: v.rows.map(r => ({ mutagen: r.mutagen, mutagenKo: r.mutagenKo, mutagenEasy: r.mutagenEasy, star: r.star, starKo: r.starKo, starEasy: STAR_NAMES[r.star].easy, palaceKo: r.palaceKo, palaceEasy: r.palaceEasy, areaName: r.area ? AREA_KO[r.area] : null })),
     life: v.life ? { palaceKo: v.life.ko, easy: v.life.easy, branch: v.life.branch } : null,
     decadal: v.chart?.decadal ? { palaceKo: PALACE_NAMES[v.chart.decadal.palace].ko, startYear: v.chart.decadal.startYear, endYear: v.chart.decadal.endYear } : null,
+  };
+}
+
+// ---------- 2장 해석 사슬(INT-3 · INTERP-01 §4 해석 사슬) ----------
+export const MR_SEASON_KO: Readonly<Record<string, string>> = { spring: "봄", summer: "여름", autumn: "가을", winter: "겨울" };
+const MR_POS_KO: Readonly<Record<ChartPosition, string>> = { year: "연지", month: "월지", day: "일지", hour: "시지" };
+const MR_ELEMENT_WORD: Readonly<Record<string, string>> = { 없음: "없어", 부족: "적어", 보통: "고르게 있어", 많음: "많아" };
+const MR_FILL_WORD: Readonly<Record<FillKind, string>> = { 채움: "채워", 더함: "더해", "빈칸 채움": "처음 들여와", 넘침: "더 짙게 해" };
+/** 「을목(乙)」 — 일간 이름. */
+export const dayMasterKo = (dm: HeavenlyStem): string => `${hanKo(dm)}${ELEMENT_KO[STEM_ELEMENT[dm]]}(${dm})`;
+const charName = (c: string): string => `${hanKo(c)}(${c})`;
+/** 2장 단계 칸 이름(화면 · 슬롯 · 브리프가 같은 차례). */
+export const STEP_PATHS: Readonly<Record<AnnualStepId, string>> = Object.fromEntries(ANNUAL_STEPS.map(k => [k, `flow.steps.${k}`])) as Record<AnnualStepId, string>;
+export const MR_UNCERTAIN = "출생 시간을 알면 지금 10년이 어느 대운인지 정할 수 있어요";
+const MR_COND = COND_KO[1];
+/** 명리 사전 한 문장 → 브리프 단위. key = 문장 출처(같은 문장 = 같은 열쇠 — 책에서 한 번). */
+const mrUnit = (l: PrincipleLine, kind: V2Kind, signal: string): BriefUnit => ({ id: l.src, row: "MR", kind, domain: "myeongri", text: l.text, legacy: false, why: { signal, rank: 0, cond: MR_COND, ties: 1, key: `MR|${l.src}` } });
+export type BriefMyeongriCalc = {
+  readonly dayMaster: string; readonly season: string;
+  readonly balance: string; readonly climate: string;
+  readonly decade: { readonly state: DayunState; readonly lines: readonly string[]; readonly notice: string };
+  readonly year: { readonly stemGod: string; readonly branchGod: string };
+  readonly touches: readonly string[]; readonly yearDayun: readonly string[];
+  readonly fill: readonly { readonly kind: FillKind; readonly element: string; readonly by: string; readonly char: string; readonly basis: string }[];
+  readonly countDiffs: readonly string[];
+};
+/**
+ * 2장 단계 칸 다섯(타고난 판 · 지금 10년 · 올해 기운 · 닿는 자리 · 채움) — 명리 사전에서만 고른다(INT-3). 칸마다 원리 꼴 차례: 뜻(왜 — 니다 원리 한 줄 재료) → 지금 맥락(「당신에게는」 틀) → 강점(모습 · 이미지) → 조심(그늘).
+ *  같은 문장은 책에서 한 번 · 앞 칸(한눈에 · 영역 카드)이 통째로 쓴 단위(p2 · p3 · p4 · kv5 뜻)는 그 문장도 쓰지 않는다(baseIdOf). 마무리 재료(시키는 문장)는 고르지 않는다(풀이 구간).
+ *  고르는 차례: 타고난 판 → 올해 기운 → 지금 10년 → 닿는 자리 → 채움(올해 십성이 대운 십성보다 앞 — 같은 십성이면 올해 칸이 뜻을 가진다). 칸 차례는 화면 차례.
+ *  대운을 엔진이 정하지 못하면(uncertain) 지금 10년은 계산 값만(「출생 시간을 알면 …」). 닿는 곳 · 채움이 없으면 그 칸은 계산 값 + 규칙 뜻만.
+ */
+function pickMyeongri(b: Book, m: AnnualMyeongri, Y: FortuneUnit, d: MyeongriDict, put: (path: string, section: string, need: string, units: readonly BriefUnit[]) => void): BriefMyeongriCalc {
+  const dm = m.dayMaster, dmKo = dayMasterKo(dm), season = MR_SEASON_KO[m.climate.season] ?? m.climate.season;
+  // 이미지(글자 · 22칸)는 사전 분류(마무리 재료)를 거치지 않으므로 시키는 꼴이면 여기서 뺀다(풀이 칸 — INT-2 규칙).
+  const ok = (l: PrincipleLine | null | undefined): l is PrincipleLine => !!l && !b.used.has(l.src) && !b.used.has(baseIdOf(l.src)) && !isDirective(l.text);
+  const pick = (ls: readonly PrincipleLine[], n: number) => [...ls].filter(ok).sort((x, y) => h(b, x.src) - h(b, y.src)).slice(0, n);
+  const frame = (f: PrincipleFrame | null, values: Record<string, string>): PrincipleLine | null => (f ? { text: fillMyeongriFrame(f, values), src: `${f.src}@${Object.values(values).join("·")}` } : null);
+  const img = (x: { readonly text: string; readonly src: string } | null): PrincipleLine | null => (x ? { text: x.text, src: x.src } : null);
+  const pairLine = (c: ImageCell | null): PrincipleLine | null => (c ? { text: c.line, src: c.id } : null);
+  /** 한 신호 묶음: 뜻 → 틀 → 모습(n) → 그늘(s). 이미 쓴 문장은 건너뛴다. */
+  const unitOf = (sig: string, e: PrincipleEntry | null, f: PrincipleLine | null, nLooks = 1, nShade = 0, extra: readonly (PrincipleLine | null)[] = []): BriefUnit[] => {
+    const us: BriefUnit[] = [];
+    if (e && ok(e.why)) us.push(mrUnit(e.why, "뜻", sig));
+    if (ok(f)) us.push(mrUnit(f, "지금 맥락", sig));
+    for (const x of extra) if (ok(x)) us.push(mrUnit(x, "강점", sig));
+    if (e) us.push(...pick(e.looks, nLooks).map(l => mrUnit(l, "강점", sig)), ...pick(e.shade, nShade).map(l => mrUnit(l, "조심", sig)));
+    for (const u of us) b.used.add(u.id);
+    return us;
+  };
+  const rule = (k: string) => d.rules.get(k)!;
+  const fr = (kind: MyeongriKind): PrincipleFrame => { const f = myeongriSupplement().frames[kind]; return { text: f.text, src: f.id }; };
+  const out = new Map<AnnualStepId, { need: string; units: BriefUnit[] }>();
+  const tg = (g: TenGod) => TEN_GOD_KO[g];
+
+  // 타고난 판: 일간(뜻 · 틀 · 이미지 · 모습) · 조후(태어난 계절) · 오행 판정 많음 · 없음.
+  const marks = ELEMENT_ORDER.filter(e => m.balance.status[e] === "많음" || m.balance.status[e] === "없음");
+  const natal = [
+    ...unitOf(`일간 ${dmKo}`, d.get("dayMaster", dm), frame(fr("dayMaster"), { 일간: dmKo }), 1, 0, [img(d.image("dayMaster", dm))]),
+    ...unitOf(`${season}에 태어난 ${dmKo}`, d.get("climate", `${dm}:${m.climate.season}`), frame(fr("climate"), { 계절: season, 일간: dmKo }), 1),
+    ...marks.flatMap(e => unitOf(`오행 ${ELEMENT_KO[e]} ${m.balance.status[e]}`, d.get("element", elementKey(e, m.balance.status[e])), frame(fr("element"), { 기운: `${ELEMENT_KO[e]}(${ELEMENT_EASY[e]})`, 판정말: MR_ELEMENT_WORD[m.balance.status[e]] }), 1, 1)),
+  ];
+  out.set("natal", { need: `일간 ${dmKo} · ${season} · 오행 ${marks.map(e => `${ELEMENT_KO[e]} ${m.balance.status[e]}`).join(" · ") || "많음 · 없음 없음"} — 원리 한 줄 1 · 당신에게는 · 모습`, units: natal });
+
+  // 올해 기운: 세운 규칙 · 천간 · 지지(뜻 · 이미지) · 그해 글자 × 내 일간(22칸) · 십성 둘 · 12운성 · 신살(엔진 세운 신호).
+  const ys = Y.pillar.stem, yb = Y.pillar.branch, sigY = `세운 ${Y.ganjiKo}(${Y.ganji}) · ${tg(Y.stemGod)} · ${tg(Y.branchGod)}`;
+  const year = [
+    ...unitOf(sigY, rule("seun"), frame(rule("seun").forYou, { 천간십성: tg(Y.stemGod), 지지십성: tg(Y.branchGod) }), 1),
+    ...unitOf(`천간 ${charName(ys)}`, d.get("stem", ys), frame(fr("stem"), { 글자: charName(ys), 일간: dmKo }), 0, 0, [img(d.image("stem", ys)), pairLine(d.pairImage("stem", ys, dm))]),
+    ...unitOf(`천간 ${charName(ys)} ${tg(Y.stemGod)}`, d.get("tenGod", Y.stemGod), frame(fr("tenGod"), { 글자: charName(ys), 십성: tg(Y.stemGod) }), 1),
+    ...unitOf(`지지 ${charName(yb)}`, d.get("branch", yb), null, 0, 0, [img(d.image("branch", yb))]),
+    ...unitOf(`지지 ${charName(yb)} 본기 ${tg(Y.branchGod)}`, d.get("tenGod", Y.branchGod), frame(fr("tenGod"), { 글자: charName(yb), 십성: tg(Y.branchGod) }), 1),
+    ...Y.signals.filter(s => s.kind === "stage").flatMap(s => unitOf(s.text, d.get("stage", s.ref.key), frame(fr("stage"), { 글자: charName(yb), 일간: dmKo, 단계: STAGE_KO[s.ref.key as TwelveStage] }), 1)),
+    ...Y.signals.filter(s => s.kind === "shinsal").flatMap(s => unitOf(s.text, d.get("shinsal", s.ref.key), frame(fr("shinsal"), { 글자: charName(yb), 신살: SHINSAL_KO[s.ref.key as ShinsalCode] ?? s.ref.key }), 1)),
+  ];
+  out.set("year", { need: `${sigY} — 원리 한 줄 1 · 당신에게는 · 모습(그해 글자 이미지 · 글자 × 일간 한 칸)`, units: year });
+
+  // 지금 10년: 대운 규칙 · 대운 천간 · 지지 십성. 엔진이 정하지 못하면 계산 값만.
+  const dy = m.dayun, c = dy.cycle;
+  if (dy.state === "uncertain" || !c) out.set("decade", { need: `${NEED.calc}(엔진이 대운을 하나로 정하지 못함 — 「${MR_UNCERTAIN}」)`, units: [] });
+  else {
+    const cyc = (x: MyeongriCycle, pre: string) => [
+      ...unitOf(`${pre}대운 ${charName(x.stem)} ${tg(x.stemGod)}`, d.get("tenGod", x.stemGod), frame(fr("tenGod"), { 글자: charName(x.stem), 십성: tg(x.stemGod) }), 1),
+      ...unitOf(`${pre}대운 ${charName(x.branch)} 본기 ${tg(x.branchGod)}`, d.get("tenGod", x.branchGod), frame(fr("tenGod"), { 글자: charName(x.branch), 십성: tg(x.branchGod) }), 1),
+    ];
+    const units = [...unitOf(`대운 ${cycleLine(c, tg)}`, rule("dayun"), frame(rule("dayun").forYou, { 대운: `${hanKo(c.stem)}${hanKo(c.branch)}(${c.ganji})` }), 1), ...cyc(c, ""), ...(dy.state === "transition" && dy.before ? cyc(dy.before, "전환 전 ") : [])];
+    out.set("decade", { need: `${cycleLine(c, tg)}${dy.state === "transition" ? ` · 그해 안에 바뀜(${dy.at ?? `${dy.range?.earliestKst} ~ ${dy.range?.latestKst}`})` : ""} — 원리 한 줄 1 · 당신에게는 · 모습`, units });
+  }
+
+  // 닿는 자리: 세운 × 원국 합 · 충 · 형(엔진 세운 신호 — 자리마다 그 자리 칸) · 세운 × 대운(엔진 관계).
+  const natalBranch = (p: ChartPosition) => (p === "year" ? m.natal.year : p === "month" ? m.natal.month : p === "day" ? m.natal.day : m.natal.hour)?.branch ?? null;
+  const rels = Y.signals.filter(s => s.kind === "hap" || s.kind === "chung" || s.kind === "hyeong");
+  const touch = [
+    ...rels.flatMap(s => {
+      const seats = s.ref.seats as readonly ChartPosition[], at = seats.map(p => `${MR_POS_KO[p]} ${charName(natalBranch(p) ?? "")}`).join(" · ");
+      const cell = seats.map(p => d.relationCell(s.ref.key, p)).find(x => x && x.looks.some(ok)) ?? null;
+      const pairs = [...new Set(seats.map(natalBranch).filter((x): x is EarthlyBranch => !!x))].map(x => pairLine(d.pairImage("branch", yb, x)));
+      return unitOf(s.text, d.get("relation", s.ref.key), frame(fr("relation"), { 글자: charName(yb), 자리: at }), 0, 0, [...(cell ? pick(cell.looks, 1) : []), ...pairs]);
+    }),
+    ...m.yearDayun.flatMap(t => unitOf(`세운 × 대운 ${t.name}(${[...t.chars].map(hanKo).join("")})`, d.get("relation", t.key === "STEM_CHUNG" ? "STEM_CHUNG" : t.kind), frame(fr("relation"), { 글자: charName(t.layer === "stem" ? ys : yb), 자리: `대운 ${charName(t.layer === "stem" ? c!.stem : c!.branch)}` }), 0)),
+  ];
+  out.set("touch", rels.length || m.yearDayun.length ? { need: `${rels.map(s => s.text).join(" / ")}${m.yearDayun.length ? ` / 대운과 ${m.yearDayun.map(t => t.name).join(" · ")}` : ""} — 원리 한 줄 1 · 당신에게는(자리) · 모습`, units: touch } : { need: `${NEED.calc}(세운이 원국 · 대운에 합 · 충 · 형으로 닿지 않음)`, units: touch });
+
+  // 채움: 채움 규칙 · 조후 규칙 뜻 · 판정 줄마다(조후 = 그 계절 칸 모습, 오행 = 그 판정 항목 모습 · 그늘).
+  const fills = [
+    ...unitOf("채움 판정(조후 · 오행 판정 — 억부 안 씀)", rule("fill"), null, 1),
+    ...unitOf(`조후 ${m.climate.featureKey}`, rule("johu"), m.climate.needs[0] ? frame(rule("johu").forYou, { 계절: season, 일간: dmKo, 필요: charName(m.climate.needs[0].stem) }) : null, 0),
+    ...m.fill.flatMap(f => {
+      const e = f.need ? d.get("climate", `${dm}:${m.climate.season}`) : d.get("element", elementKey(f.element, f.level ?? ""));
+      return unitOf(`${f.kind} ${ELEMENT_KO[f.element]} — ${f.by} ${charName(f.char)}`, e, frame(rule("fill").forYou, { 글자: charName(f.char), 기운: `${ELEMENT_KO[f.element]}(${ELEMENT_EASY[f.element]})`, 판정말: MR_FILL_WORD[f.kind] }), 1, f.kind === "넘침" ? 1 : 0);
+    }),
+  ];
+  out.set("fill", m.fill.length ? { need: `${m.fill.map(f => `${f.kind} ${ELEMENT_KO[f.element]}(${f.by} ${f.char})`).join(" · ")} — 원리 한 줄 1 · 당신에게는 · 모습 · 그늘(넘침)`, units: fills } : { need: `${NEED.calc}(채움 · 넘침 없음 — 조후 · 오행 판정 규칙 뜻만)`, units: fills });
+
+  for (const k of ANNUAL_STEPS) { const x = out.get(k)!; put(STEP_PATHS[k], "flow", x.need, x.units); }
+  return {
+    dayMaster: dmKo, season,
+    balance: ELEMENT_ORDER.map(e => `${ELEMENT_KO[e]} ${m.balance.status[e]}`).join(" · "),
+    climate: `${m.climate.featureKey} · ${m.climate.level} · ${m.climate.needs.map(n => `${n.stem}(${n.role}${n.natalAt.length ? ` · 원국 ${n.natalAt.join("·")}` : " · 원국 없음"})`).join(" · ")}`,
+    decade: { state: dy.state, lines: c ? [cycleLine(c, tg), ...(dy.state === "transition" && dy.before ? [`전환 전 ${cycleLine(dy.before, tg)}`] : [])] : [MR_UNCERTAIN], notice: dy.notice },
+    year: { stemGod: tg(Y.stemGod), branchGod: tg(Y.branchGod) },
+    touches: rels.map(s => s.text), yearDayun: m.yearDayun.map(t => `${t.name}(${t.chars})`),
+    fill: m.fill.map(f => ({ kind: f.kind, element: ELEMENT_KO[f.element], by: f.by, char: f.char, basis: f.basis })),
+    countDiffs: m.countRule.diffs,
   };
 }
 
@@ -473,20 +612,10 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
       pickArea(b, sec, a.id, quiet ? yearGods : touchOf(a.id), quiet ? [] : yearGods, quiet ? 1 : 3, quiet ? 1 : 2));
   }
 
-  // 3 큰 흐름: 세운 신호(점수 순) 위에서 5 — 신호마다 뜻 1 + 그 신호가 닿은 영역 장면 1(한 문단 = 신호 하나), P1s 상황 장면 1~2, 해 볼 것 = 세운 1위 신호의 쓰는 법.
-  // 신호마다 남은 재료가 없으면(뜻은 한눈에서 · 그 영역 장면은 영역 카드에서 이미 씀 — §4) 그 신호는 건너뛰고 다음 신호로, 다섯 신호까지.
-  let fi = 0;
-  for (const [i, s] of ySig.entries()) {
-    if (fi >= 5) break;
-    const us = [...take(b, "flow", meaningCands(b, s, i), 1), ...take(b, "flow", flowCands(b, s, i, ["장면"], false), 1)];
-    if (us.length) put(`flow.signal.${fi++}`, "flow", "뜻 1 · 장면 1(그 신호가 닿은 영역 장면 — 장면은 뜻을 보여 줄 때만)", us);
-  }
-  if (fi === 0) put("flow.signal.0", "flow", "뜻 1 · 장면 1", []);
-  // 상황 장면: 천간 십성 묶음 × 일 상태 → 지지 본기 묶음 × 연애 상태(둘). 돈 상황 장면은 돈 칸 몫이라 여기서 쓰지 않는다. 7장 · 영역 카드가 그 열쇠를 이미 썼으면 엇바꾼 열쇠(지지 × 일 · 천간 × 연애)로.
-  const sitKeys = [...new Set([`${groupOf(Y.stemGod)}@status:${sit.job}`, `${groupOf(Y.branchGod)}@love:${sit.love}`, `${groupOf(Y.branchGod)}@status:${sit.job}`, `${groupOf(Y.stemGod)}@love:${sit.love}`])];
-  const sitUs = take(b, "flow", sitKeys.flatMap((k, i) => unitsOf("P1s", k).filter(u => u.kind === "장면" && u.domain !== "money").flatMap(u => { const t = tierOf(u, sit); return t === null ? [] : [{ u, rank: i, tier: t, dom: 0, sig: `상황 ${k}`, sigKey: `P1s|${k}` }]; })), 2, 1);
-  put("flow.situation", "flow", sitUs.length ? "P1s 상황 장면 1~2" : `${NEED.calc}(상황 이름만 — 상황 장면 열쇠 넷을 7장 · 영역 카드가 모두 씀)`, sitUs);
-  // 1위 신호의 쓰는 법이 다 쓰였으면(영역 카드가 먼저 고름) 다음 신호의 쓰는 법. 같은 신호 안에서는 닿은 영역 것 먼저.
+  // 2 큰 흐름(INT-3 해석 사슬): 단계 칸 다섯 = 명리 사전에서만(원리 한 줄 · 당신에게는 · 모습 · 그늘). 들어오는 운은 한 줄 다리(계산 값 — TOP 운 이름).
+  const mrCalc = pickMyeongri(b, input.myeongri, Y, myeongriDict(), put);
+  put("flow.bridge", "flow", `${NEED.calc}(들어오는 운 TOP 3 이름 한 줄 — 사슬과 1장 운을 잇는 다리)`, []);
+  // 10장 해 볼 것(flow.tip): 세운 1위 신호의 쓰는 법이 다 쓰였으면(영역 카드가 먼저 고름) 다음 신호의 쓰는 법. 같은 신호 안에서는 닿은 영역 것 먼저.
   let tip: BriefUnit[] = [];
   for (const [i, s] of ySig.entries()) { tip = take(b, "flow", flowCands(b, s, i, ["쓰는 법"], true), 1); if (tip.length) break; }
   put("flow.tip", "flow", "세운 1위 신호의 쓰는 법 1(없으면 다음 신호)", tip);
@@ -503,15 +632,18 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
     put(sec, sec, "그 달 1~2위 신호의 장면 1~2 · 쓰는 법 1(닿은 영역 먼저 — 순위 100 이상은 닿은 영역 밖)", [...scenes, ...take(b, sec, useC, 1)]);
   }
 
-  // 6 내 결로 쓰는 법: 측정 면 셋 × 세운 십성 묶음 → M6 3.
+  // 9 나와 올해의 결(INT-3 · INT-2 결정 ⑩): 성향 칸은 풀이 — 계산 값만(측정 면 % · 친구 % · 고른 십성). 쓰는 법(M6)은 10장 traits.tip 한 곳에, 첫 면 × 세운 십성 묶음에서 1(없으면 다음 면).
   const traits: Trait[] = traitsOf(input.measure, Y.stemGod, Y.branchGod);
+  for (const t of traits) put(`traits.items.${t.facet}`, "traits", `${NEED.calc}(${t.name} ${t.me}%${t.friend !== null ? ` · 친구 ${t.friend}%` : ""} · ${t.from} — 쓰는 법은 10장 traits.tip)`, []);
+  let traitTip: BriefUnit[] = [];
   for (const t of traits) {
     // 그 면을 고른 십성(traitsOf: 천간 묶음에서 둘 → 지지 본기 묶음에서 하나 — from 끝의 십성 이름)의 묶음. 두 묶음 표에 다 있는 면(guard · plan)도 고른 쪽 묶음으로.
     const g = t.from.endsWith(`(${TEN_GOD_KO[Y.stemGod]})`) ? groupOf(Y.stemGod) : groupOf(Y.branchGod);
     const row = input.measure.find(r => r.facet === t.facet)!, k = `${t.facet}:${row.me >= 50 ? "high" : "low"}@${g}`;
-    const sec = `traits.items.${t.facet}`;
-    put(sec, sec, "M6 1(측정 면 × 세운 십성 묶음)", take(b, sec, unitsOf("M6", k).map(u => ({ u, rank: 0, tier: 1 as const, dom: 0, sig: `${t.name} ${t.me}% · ${t.from}`, sigKey: `M6|${k}` })), 1));
+    traitTip = take(b, "traits.tip", unitsOf("M6", k).map(u => ({ u, rank: 0, tier: 1 as const, dom: 0, sig: `${t.name} ${t.me}% · ${t.from}`, sigKey: `M6|${k}` })), 1);
+    if (traitTip.length) break;
   }
+  put("traits.tip", "traits.tip", "M6 1(첫 성향 면 × 세운 십성 묶음 — 없으면 다음 면 · 성향 쓰는 법은 책에서 이 한 곳)", traitTip);
 
   // 8 운명 카드(SELECT-02 §2.2-2 · §3): 뽑힌 카드 · 방향의 T1 — 뜻 → 한 줄 영역의 카드 칸(셋째 문장은 7장 좋은 달과 잇는 계산 값). 카드는 각도, 운은 시기.
   const card = materials().tarot[input.tarot.n], side = input.tarot.reversed ? "reversed" : "upright";
@@ -550,6 +682,7 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
         cardField: fields[1], recall,
       },
       ziwei: zwCalc,
+      myeongri: mrCalc,
     },
     slots: [...filled].sort((x, y) => bookOrder(x.path) - bookOrder(y.path)),
   };
@@ -561,7 +694,7 @@ const bookOrder = (path: string) => (BOOK_ORDER as readonly string[]).indexOf(pa
 // ---------- 브리프 검사(시험 · 측정이 쓴다) ----------
 export type BriefProblemKind =
   | "빈 칸" | "같은 단위" | "조건 어긋남" | "쓰는 법 둘" | "같은 신호 같은 영역 · 종류"
-  | "영역 카드 첫 장면" | "해 볼 것 신호" | "신호 묶음" | "위로 칸" | "7장 칸" | "8장 칸" | "9장 칸" | "3장 칸";
+  | "영역 카드 첫 장면" | "해 볼 것 신호" | "신호 묶음" | "위로 칸" | "7장 칸" | "8장 칸" | "9장 칸" | "3장 칸" | "2장 칸" | "풀이 칸 쓰는 법";
 export type BriefProblem = { readonly kind: BriefProblemKind; readonly path: string; readonly detail: string };
 /**
  * 모두 0이어야 한다(SELECT §7 · SELECT-02 §2 · §4 · §5).
@@ -625,11 +758,12 @@ export function briefProblems(br: AnnualBrief): BriefProblem[] {
       if (left.length) out.push({ kind: "해 볼 것 신호", path, detail: `${tip.id}(${tip.why.key}) — 첫 장면 ${f0.id}와 같은 신호의 쓰는 법 ${left.map(x => x.id).join(" · ")}가 남아 있음` });
     }
   }
-  // 3장 칸(INT-2): 장 머리 + 사화 넷이 다 있고 · 사화마다 그 사화의 뜻(왜) · 자미 사전 밖 단위 0 · 마무리 재료(시키는 문장) 0 ·
+  // 3장 칸(INT-2 · INT-3 G1): 장 머리 + 사화 넷이 다 있고 · 사화 넷의 뜻(왜)은 장 머리에만(한 번) · 자미 사전 밖 단위 0 · 마무리 재료(시키는 문장) 0 ·
   //  시간 있음 = 사화마다 「당신에게는」 틀(지금 맥락) · 시간 없음 = 궁 · 명반 · 칸 낱말 단위 0.
   const zd = ziweiDict(), zc = br.calc.ziwei;
   const closing = new Set([...zd.mutagens.values(), ...zd.stars.values(), ...zd.palaces.values()].flatMap(e => e.closing.map(l => l.src)));
   const zwPaths = ["ziwei.lead", ...zc.rows.map(r => `ziwei.stars.${r.mutagen}`)];
+  const mutagenWhy = new Map(zc.rows.map(r => [zd.mutagens.get(r.mutagen as never)?.why?.src ?? "", r.mutagenKo] as const));
   for (const p of zwPaths) {
     const s = slot(p);
     if (!s) { out.push({ kind: "3장 칸", path: p, detail: "칸 없음" }); continue; }
@@ -637,11 +771,30 @@ export function briefProblems(br: AnnualBrief): BriefProblem[] {
       if (u.row !== "ZW") out.push({ kind: "3장 칸", path: p, detail: `${u.id} — 자미 사전 밖 재료(${u.row})` });
       if (closing.has(u.id)) out.push({ kind: "3장 칸", path: p, detail: `${u.id} — 마무리 재료(시키는 문장)를 풀이 칸에` });
       if (!zc.hasChart && ZIWEI_NO_TIME_SKIP.test(u.text)) out.push({ kind: "3장 칸", path: p, detail: `${u.id} — 출생 시간 없음 책에 궁 · 명반 · 칸 낱말` });
+      if (p !== "ziwei.lead" && mutagenWhy.has(u.id)) out.push({ kind: "3장 칸", path: p, detail: `${u.id} — 사화 뜻은 장 머리에 한 번(G1)` });
     }
     const r = zc.rows.find(x => `ziwei.stars.${x.mutagen}` === p);
-    if (r && !s.units.some(u => u.id === zd.mutagens.get(r.mutagen as never)?.why?.src)) out.push({ kind: "3장 칸", path: p, detail: `${r.mutagenKo}의 뜻(왜) 없음` });
     if (r && zc.hasChart && !s.units.some(u => u.kind === "지금 맥락" && u.text.startsWith("당신에게는"))) out.push({ kind: "3장 칸", path: p, detail: "「당신에게는」 틀 없음" });
   }
+  const lead = slot("ziwei.lead");
+  for (const [src, ko] of mutagenWhy) if (lead && !lead.units.some(u => u.id === src)) out.push({ kind: "3장 칸", path: "ziwei.lead", detail: `${ko}의 뜻(왜) 없음 — 장 머리에 한 번` });
+  // 2장 칸(INT-3 해석 사슬): 단계 다섯이 다 있고 · 명리 사전 밖 재료 0 · 마무리 재료 0 · 명리 재료는 2장 밖에 없음. 빈 칸 검사(위)는 계산 값만 칸을 뺀 나머지.
+  const md = myeongriDict();
+  const mrClosing = new Set([...md.entries.values()].flatMap(m => [...m.values()]).flatMap(e => e.closing.map(l => l.src)));
+  const stepPaths = ANNUAL_STEPS.map(k => STEP_PATHS[k]);
+  for (const p of stepPaths) {
+    const s = slot(p);
+    if (!s) { out.push({ kind: "2장 칸", path: p, detail: "칸 없음" }); continue; }
+    for (const u of s.units) {
+      if (u.row !== "MR") out.push({ kind: "2장 칸", path: p, detail: `${u.id} — 명리 사전 밖 재료(${u.row})` });
+      if (mrClosing.has(u.id) || isDirective(u.text)) out.push({ kind: "2장 칸", path: p, detail: `${u.id} — 마무리 재료(시키는 문장)를 풀이 칸에` });
+    }
+  }
+  if (br.calc.myeongri.decade.state === "uncertain" && !slot(STEP_PATHS.decade)?.need.includes(MR_UNCERTAIN)) out.push({ kind: "2장 칸", path: STEP_PATHS.decade, detail: `대운 미정인데 「${MR_UNCERTAIN}」 없음` });
+  for (const s of br.slots) if (!stepPaths.includes(s.path)) for (const u of s.units) if (u.row === "MR") out.push({ kind: "2장 칸", path: s.path, detail: `${u.id} — 명리 사전 재료가 2장 밖에` });
+  for (const old of ["flow.signal", "flow.situation"]) for (const s of br.slots) if (s.path.startsWith(old)) out.push({ kind: "2장 칸", path: s.path, detail: "INT-3에서 뺀 칸(신호 · 상황 문단 → 단계 칸)" });
+  // 풀이 칸 쓰는 법(INT-2 결정 ⑩): 쓰는 법은 마무리 칸(해 볼 것 · flow.tip · traits.tip · 달 카드)만 — 성향 칸 · 단계 칸 · 3장 칸에 쓰는 법 0.
+  for (const s of br.slots) if (/^(traits\.items\.|flow\.steps\.|ziwei\.)/.test(s.path)) for (const u of s.units) if (u.kind === "쓰는 법") out.push({ kind: "풀이 칸 쓰는 법", path: s.path, detail: u.id });
   for (const s of br.slots) if (!zwPaths.includes(s.path)) for (const u of s.units) if (u.row === "ZW") out.push({ kind: "3장 칸", path: s.path, detail: `${u.id} — 자미 재료가 3장 밖에(1장 · 5장 결합은 INT-4)` });
   // 위로 칸(SELECT-02 §4).
   const c = slot("glance.comfort"), r = br.calc.restSignal;

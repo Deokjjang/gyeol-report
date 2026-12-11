@@ -19,7 +19,7 @@ import { natalOf } from "../../../../src/lib/paid/v2/annualView";
 import { isTarotDraw, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import { webEventProps, WEB_EVENTS } from "../../../../src/lib/analytics/web";
 import { bookDiagScript } from "../../../../scripts/dev/paid-trial-lib";
-import { briefOfFixture, MAT31_BOOKS, readSafetyNetInput, readZiwei } from "../../../../tools/paid/v2-brief";
+import { briefOfFixture, MAT31_BOOKS, readMyeongri, readSafetyNetInput, readZiwei } from "../../../../tools/paid/v2-brief";
 import { mat31Sample, MAT31_SAMPLES } from "../../../../tools/paid/v2-mat31-check";
 
 const readJson = <X,>(p: string): X => JSON.parse(readFileSync(p, "utf8")) as X;
@@ -29,10 +29,10 @@ function load(p: "P1" | "P2") {
   const r = parseAnnualInput(readJson(f.input));
   if (!r.ok || !isTarotDraw(tarot)) throw new Error(`시안 자료 꼴: ${p}`);
   const fortune = computeFortune(fortuneInputOf(natalOf(book.draft.sheet), 2027));
-  return { book, slots, tarot, input: r.input, fortune, callName: book.draft.callName, ziwei: readZiwei(f.ziwei) };
+  return { book, slots, tarot, input: r.input, fortune, callName: book.draft.callName, ziwei: readZiwei(f.ziwei), myeongri: readMyeongri(f.myeongri) };
 }
 const render = (b: ReturnType<typeof load>, line: AnnualLine | null, slots: AnnualSlots = b.slots) => {
-  const v = buildAnnualView(b.book, slots, b.tarot, line, b.ziwei);
+  const v = buildAnnualView(b.book, slots, b.tarot, line, b.ziwei, b.myeongri);
   return { v, html: renderToStaticMarkup(createElement(AnnualV2, { v })) };
 };
 /** 장 n의 HTML: id="chN"부터 다음 장(id="ch…") 앞까지. LAY-1 차례 v2: 나의 한 줄 · 운명 카드 = 12장, 올해 계획 = 11장, 만든 방법 = 13장. */

@@ -12,6 +12,9 @@ import { TAROT_DRAW_VERSION, type TarotDraw } from "../../../../src/lib/paid/v2/
 import type { V2Requires } from "../../../../src/data/paid/v2/schema";
 import type { AnnualLine } from "../../../../src/lib/paid/v2/annualInput";
 import { annualZiweiOf } from "../../../../src/lib/paid/v2/ziwei";
+import { annualDayunOf, annualMyeongriOf, type DayunPick } from "../../../../src/lib/paid/v2/myeongri";
+import { ANNUAL_STEPS } from "../../../../src/lib/paid/v2/annualSlots";
+import { MR_UNCERTAIN, STEP_PATHS } from "../../../../src/lib/paid/v2/annualBrief";
 
 /** 유나(P1 = 7c 「A」): 己卯 · 丁卯 · 乙丑 · 庚辰. */
 const YUNA: NatalPillars = { year: { stem: "己", branch: "卯" }, month: { stem: "丁", branch: "卯" }, day: { stem: "乙", branch: "丑" }, hour: { stem: "庚", branch: "辰" } };
@@ -27,8 +30,11 @@ const LINE: AnnualLine = { kind: "소망", text: "올해는 내 작업으로 부
 const lineOf = (area: AreaId, over: Partial<AnnualLine> = {}): AnnualLine => ({ ...LINE, area, suggested: area, ...over });
 /** INT-2: 3장 자미 값(엔진 — 이 단위 시험은 명반 없이 그해 사화 표만: 결과지 없는 순수 시험. 명반 있는 브리프는 int2.test가 .cache 책으로 본다). */
 const ZW = (y = 2027) => annualZiweiOf(null, y, "test", () => new Date("2026-12-11T00:00:00.000Z"));
+/** INT-3: 2장 명리 값(엔진 annualMyeongriOf — 대운은 결과지 없는 순수 시험이라 엔진 선택 꼴을 손으로: 경오(庚午) 2026~2035 · 그해 안 전환 없음). 대운 미정은 MR_U. */
+const KNOWN: DayunPick = { ok: true, value: { calculationVersion: "test", targetYear: 2027, selectedCycle: { ganji: "庚午", startYear: 2026, endYear: 2035 }, transition: null, evaluatedAtKst: null, activeCycleAtEvaluation: null, notice: "" } as never };
+const MR = (natal: NatalPillars = YUNA, y = 2027, pick: DayunPick = KNOWN) => annualMyeongriOf(natal, y, annualDayunOf(natal.day.stem, pick, [{ ganji: "庚午", span: "2026~2035" }]), "test", () => new Date("2026-12-11T00:00:00.000Z"));
 const brief = (sit: BriefSituation, key = "annual:P1:2027", natal = YUNA, tarot = TAROT, line = LINE) =>
-  buildAnnualBrief({ key, callName: "유나", fortune: natal === YUNA ? F : computeFortune(fortuneInputOf(natal, 2027)), situation: sit, measure: MEASURE, tarot, line, ziwei: ZW() });
+  buildAnnualBrief({ key, callName: "유나", fortune: natal === YUNA ? F : computeFortune(fortuneInputOf(natal, 2027)), situation: sit, measure: MEASURE, tarot, line, ziwei: ZW(), myeongri: MR(natal) });
 const JOBS: BriefJob[] = ["employee", "job_seeker", "student", "business", "freelancer", "other"];
 const LOVES: BriefLove[] = ["single", "dating", "married"];
 const ALL_SITS: BriefSituation[] = JOBS.flatMap(job => LOVES.map(love => ({ job, love })));
@@ -43,7 +49,7 @@ describe("결정론 · 돌려 고르기", () => {
   it("같은 입력 → 같은 브리프(두 번 · 입력 복사본)", () => {
     const a = JSON.stringify(B);
     expect(JSON.stringify(brief({ job: "employee", love: "single" }))).toBe(a);
-    expect(JSON.stringify(buildAnnualBrief(structuredClone({ key: "annual:P1:2027", callName: "유나", fortune: F, situation: { job: "employee", love: "single" }, measure: MEASURE, tarot: TAROT, line: LINE, ziwei: ZW() })))).toBe(a);
+    expect(JSON.stringify(buildAnnualBrief(structuredClone({ key: "annual:P1:2027", callName: "유나", fortune: F, situation: { job: "employee", love: "single" }, measure: MEASURE, tarot: TAROT, line: LINE, ziwei: ZW(), myeongri: MR() })))).toBe(a);
     expect(B.version).toBe(ANNUAL_BRIEF_VERSION);
   });
   it("다른 책 열쇠 → 같은 계산 값, 고른 단위는 달라질 수 있다(같은 순위 후보를 씨앗으로 돌린다)", () => {
@@ -119,12 +125,10 @@ describe("규칙 · 상황 맞춤(§3-2)", () => {
       if (hasEmp) expect(c.id).toBe(`c1.${key}.status:employee`);
     }
   });
-  it("두 상황(직장인 · 솔로 / 프리랜서 · 기혼)은 상황 장면이 다르다", () => {
-    const a = slot(B, "flow.situation").units.map(u => u.id), b = slot(brief({ job: "freelancer", love: "married" }), "flow.situation").units.map(u => u.id);
-    expect(a.length).toBe(2); expect(b.length).toBe(2);
-    expect(a.some(x => x.includes("status:employee"))).toBe(true);
-    expect(b.some(x => x.includes("status:freelancer"))).toBe(true);
-    expect(b.some(x => x.includes("love:married"))).toBe(true);
+  it("INT-3: 2장 단계 칸은 상황과 무관(명리 값 · 명리 사전만) — 두 상황(직장인 · 솔로 / 프리랜서 · 기혼)의 단계 칸 재료가 같다 · 상황 장면 칸(flow.situation)은 없다", () => {
+    const b2 = brief({ job: "freelancer", love: "married" });
+    for (const k of ANNUAL_STEPS) expect(slot(b2, STEP_PATHS[k]).units.map(u => u.id), k).toEqual(slot(B, STEP_PATHS[k]).units.map(u => u.id));
+    expect([...B.slots, ...b2.slots].filter(s => s.path.startsWith("flow.situation") || s.path.startsWith("flow.signal"))).toEqual([]);
   });
   it("옛 장면(knowledge-v5)은 v2가 모자랄 때만: 영역 칸 · 7장에는 없고, 그 신호가 닿은 영역의 v2 장면은 이미 썼거나 같은 영역 장면이 그 신호로 쓰였다(MAT-3.1 — 큰 흐름 · 달 카드 장면은 닿은 영역)", () => {
     const sigByText = new Map<string, Signal>();
@@ -158,14 +162,27 @@ describe("규칙 · 칸 → 재료(§2)", () => {
     }
     expect(slot(B, "glance.lucks.talent").units[0].id).toBe("foundation:ten_god:shi_shen");
   });
-  it("큰 흐름: 신호 점수 순(앞 칸의 신호 순위 ≤ 뒤 칸), 칸마다 뜻 ≤ 1 · 장면 ≤ 1, 해 볼 것 = 세운 1위 신호의 쓰는 법", () => {
-    const fl = B.slots.filter(s => s.path.startsWith("flow.signal."));
-    expect(fl.length).toBeGreaterThanOrEqual(4); expect(fl.length).toBeLessThanOrEqual(5);
-    const ranks = fl.map(s => s.units[0].why.rank);
-    expect([...ranks].sort((a, b) => a - b)).toEqual(ranks);
-    for (const s of fl) { expect(s.units.filter(u => u.kind === "뜻").length).toBeLessThanOrEqual(1); expect(s.units.filter(u => u.kind === "장면").length).toBeLessThanOrEqual(1); }
+  it("INT-3 2장: 단계 칸 다섯(타고난 판 · 지금 10년 · 올해 기운 · 닿는 자리 · 채움 — 화면 차례) · 명리 사전 재료만 · 묶음마다 뜻 → 지금 맥락 → 강점 → 조심 · 다리(flow.bridge)는 계산 값만, 해 볼 것 = 세운 1위 신호의 쓰는 법", () => {
+    expect(B.slots.filter(s => s.path.startsWith("flow.")).map(s => s.path)).toEqual([...ANNUAL_STEPS.map(k => STEP_PATHS[k]), "flow.bridge", "flow.tip"]);
+    const ord = { 뜻: 0, "지금 맥락": 1, 강점: 2, 조심: 3 } as Record<string, number>;
+    for (const k of ANNUAL_STEPS) {
+      const sl = slot(B, STEP_PATHS[k]);
+      expect(sl.units.every(u => u.row === "MR" && u.domain === "myeongri"), k).toBe(true);
+      for (const g of sl.groups) { const ks = g.ids.map(id => ord[sl.units.find(u => u.id === id)!.kind]); expect([...ks].sort((a, b) => a - b), `${k} ${g.signal}`).toEqual(ks); }
+    }
+    expect(slot(B, STEP_PATHS.natal).units.some(u => u.kind === "지금 맥락" && u.text.startsWith("당신에게는 일간이 을목(乙)이라"))).toBe(true);
+    expect(slot(B, STEP_PATHS.year).units.some(u => u.id === "int3:mr:img:2027:stem:乙")).toBe(true);
+    expect(slot(B, "flow.bridge").units).toEqual([]);
+    expect(slot(B, "flow.bridge").need.startsWith(NEED.calc)).toBe(true);
     const top = [...F.yearUnit.signals].sort((a, b) => b.pts - a.pts)[0];
     expect(slot(B, "flow.tip").units.map(u => [u.kind, u.why.key])).toEqual([["쓰는 법", sigKeyOf(top)]]);
+  });
+  it("INT-3 2장: 엔진이 대운을 정하지 못하면(uncertain) 지금 10년은 계산 값만 · 「출생 시간을 알면 …」 · 브리프 검사 0", () => {
+    const u = buildAnnualBrief({ key: "annual:P1:2027", callName: "유나", fortune: F, situation: { job: "employee", love: "single" }, measure: MEASURE, tarot: TAROT, line: LINE, ziwei: ZW(), myeongri: MR(YUNA, 2027, { ok: false, error: "BOUNDARY_UNCERTAIN" }) });
+    expect(u.calc.myeongri.decade.state).toBe("uncertain");
+    expect(slot(u, STEP_PATHS.decade).units).toEqual([]);
+    expect(slot(u, STEP_PATHS.decade).need).toContain(MR_UNCERTAIN);
+    expect(briefProblems(u)).toEqual([]);
   });
   it("영역 카드: 장면 2~3(조용이면 1 · 7장과 같은 영역이면 1~3 — 7장이 먼저 고른다) · 쓰는 법 1, 장면은 그 영역 domain(생활 장면은 변화), 닿은 신호(조용이면 세운 십성)에서", () => {
     for (const s of ALL_SITS) {
@@ -215,15 +232,14 @@ describe("규칙 · 칸 → 재료(§2)", () => {
       for (const u of us) expect(top, `${m.key} ${u.id}`).toContain(u.why.key);
     }
   });
-  it("6장: M6 열쇠 = 측정 면 : high(내 값 50 이상) | low @ 그 면을 고른 세운 십성의 묶음", () => {
+  it("9장(INT-3 · INT-2 결정 ⑩): 성향 칸은 계산 값만(쓰는 법 0) · 쓰는 법은 10장 traits.tip 한 곳 — M6 열쇠 = 첫 성향 면 : high(내 값 50 이상) | low @ 그 면을 고른 세운 십성의 묶음", () => {
     expect(B.calc.traits.length).toBe(3);
-    for (const t of B.calc.traits) {
-      const u = slot(B, `traits.items.${t.facet}`).units, raw = MEASURE.find(r => r.facet === t.facet)!.me;
-      const god = t.from.endsWith(`(${B.calc.stemGod})`) ? F.yearUnit.stemGod : F.yearUnit.branchGod;
-      const g = Object.entries(GROUP_FACETS).find(([k]) => k === ({ 比肩: "PEER", 劫財: "PEER", 食神: "OUTPUT", 傷官: "OUTPUT", 偏財: "WEALTH", 正財: "WEALTH", 偏官: "OFFICER", 正官: "OFFICER", 偏印: "RESOURCE", 正印: "RESOURCE" } as Record<string, string>)[god])!;
-      expect(g[1]).toContain(t.facet);
-      expect(u.map(x => x.id)).toEqual([`m6.${t.facet}:${raw >= 50 ? "high" : "low"}@${g[0]}`]);
-    }
+    for (const t of B.calc.traits) { expect(slot(B, `traits.items.${t.facet}`).units, t.facet).toEqual([]); expect(slot(B, `traits.items.${t.facet}`).need.startsWith(NEED.calc)).toBe(true); }
+    const t = B.calc.traits[0], raw = MEASURE.find(r => r.facet === t.facet)!.me;
+    const god = t.from.endsWith(`(${B.calc.stemGod})`) ? F.yearUnit.stemGod : F.yearUnit.branchGod;
+    const g = Object.entries(GROUP_FACETS).find(([k]) => k === GROUP[god])!;
+    expect(g[1]).toContain(t.facet);
+    expect(slot(B, "traits.tip").units.map(x => x.id)).toEqual([`m6.${t.facet}:${raw >= 50 ? "high" : "low"}@${g[0]}`]);
   });
   it("운명 카드(8장 — SELECT-02 §2.2-2 · §3): 뽑힌 카드 · 방향의 T1 뜻 + 한 줄 영역의 카드 칸(일 work · 돈 money · 사랑 love · 사람 relationships · 컨디션 condition · 변화 year) — 역방향이면 reversed · 위기 낱말이면 뜻 · 올해 · 조언", () => {
     expect(AREA_CARD_FIELD).toEqual({ work: "work", money: "money", love: "love", people: "relationships", condition: "condition", change: "year" });
@@ -338,7 +354,7 @@ describe("MAT-3.1 · 7장 나의 한 줄(SELECT-02 §2.2-1)", () => {
     // 다른 해: 유나 2029(편관 · 충 · 절) · 2032(형 · 병) — 가장 센 것.
     for (const y of [2029, 2032]) {
       const FY = computeFortune(fortuneInputOf(YUNA, y)), t = byPts(FY.yearUnit.signals.filter(s => s.rest))[0];
-      const r = buildAnnualBrief({ key: `annual:P1:${y}`, callName: "유나", fortune: FY, situation: { job: "employee", love: "single" }, measure: MEASURE, tarot: TAROT, line: LINE, ziwei: ZW(y) });
+      const r = buildAnnualBrief({ key: `annual:P1:${y}`, callName: "유나", fortune: FY, situation: { job: "employee", love: "single" }, measure: MEASURE, tarot: TAROT, line: LINE, ziwei: ZW(y), myeongri: MR(YUNA, y) });
       expect(slot(r, "glance.comfort").units.map(u => u.why.key)).toEqual([`R1|${t.ref.key}`]);
       expect(briefProblems(r)).toEqual([]);
     }
@@ -414,13 +430,14 @@ describe("MAT-3.1 · 글 규칙(SELECT-02 §5)", () => {
     }
     expect(slot(B, "areas.work").groups.length).toBeGreaterThanOrEqual(2);
   });
-  it("큰 흐름 장면은 그 신호가 닿은 영역 domain(영역 없는 해 · 달 장면 — v2 common · 옛 장면 — 과 닿은 영역 없는 신호는 예외) — MAT-3 예 「재주가 돈을 낳는 … 동네를 걷는 오후」", () => {
-    const sigByText = new Map<string, Signal>();
-    for (const x of F.yearUnit.signals) sigByText.set(x.text, x);
-    for (const s of ALL_SITS) for (const sl of brief(s).slots.filter(x => x.path.startsWith("flow.signal."))) for (const u of sl.units.filter(x => x.kind === "장면")) {
-      const sg = sigByText.get(u.why.signal)!, doms = Object.entries(sg.areas).filter(([, v]) => (v ?? 0) > 0).flatMap(([a]) => areaDomains(a as AreaId, s));
-      if (u.legacy || u.domain === "common" || !doms.length) continue;
-      expect(doms, `${sl.path} ${u.id}`).toContain(domainOf(src.get(u.id)!));
+  it("INT-3: 명리 사전 재료는 2장 단계 칸에만 · 풀이 칸(성향 · 단계 · 3장)에 쓰는 법 0 — 18가지 상황 모두", () => {
+    for (const s of ALL_SITS) {
+      const br = brief(s);
+      for (const sl of br.slots) {
+        if (!sl.path.startsWith("flow.steps.")) expect(sl.units.filter(u => u.row === "MR"), sl.path).toEqual([]);
+        if (/^(traits\.items\.|flow\.steps\.|ziwei\.)/.test(sl.path)) expect(sl.units.filter(u => u.kind === "쓰는 법"), sl.path).toEqual([]);
+      }
+      expect(briefProblems(br)).toEqual([]);
     }
   });
 });

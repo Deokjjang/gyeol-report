@@ -11,12 +11,13 @@ import { buildAnnualView, type AnnualBookLike } from "../../../../src/lib/paid/v
 import { buildBookV2View, type StoredBookLike } from "../../../../src/lib/paid/v2/view";
 import { checkProphecy, checkRhythm, type AnnualSlots, type BlockKind } from "../../../../src/lib/paid/v2/annualSlots";
 import type { BookSlots } from "../../../../src/lib/paid/v2/slots";
-import { checkBookRules, crossBook, FIXED_TEXT } from "../../../../src/lib/paid/v2/bookRules";
+import { checkBookRules, crossBook, FIXED_TEXT, principleExempt } from "../../../../src/lib/paid/v2/bookRules";
+import { isPrincipleSlot } from "../../../../src/lib/paid/v2/interpRules";
 import { checkProphecyExceptTarot, maskTarotNames } from "../../../../src/lib/paid/v2/claimsCheck";
 import { READING_GUIDES } from "../../../../src/lib/paid/v2/guide";
 import { ANNUAL_CHAPTERS } from "../../../../src/lib/paid/v2/sections";
 import { isTarotDraw, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
-import { MAT31_BOOKS, readZiwei } from "../../../../tools/paid/v2-brief";
+import { MAT31_BOOKS, readMyeongri, readZiwei } from "../../../../tools/paid/v2-brief";
 import { mat31Book, MAT31_MAX_CHARS } from "../../../../tools/paid/v2-mat31-check";
 import { parseAnnualInput } from "../../../../src/lib/paid/v2/annualInput";
 
@@ -73,6 +74,7 @@ describe("운명 카드 이름은 불안 · 예언 검사에서 뺀다(SELECT §
 const SHOWN: Readonly<Record<string, RegExp>> = {
   "명리(사주)": /data-gl="s4-pillar"|data-pillar="/, // 신년운(MAT-3.2)은 3D 없이 2D 기둥(data-pillar)
   "자미두수": /자미두수로 본 나/,
+  "올해 네 별": /data-ziwei-star="/, // INT-3(INT-2 결정 ⑧): 신년운 읽는 법의 자미 한 줄 → 3장 네 별
   "올해 운 · 이달 운": /data-month="[^"]+"[\s\S]*?부터/,
   "20가지 성향": /data-gl="s3-ring"|data-ring="|data-trait="[^"]+"[\s\S]*?\d+%/, // 종합은 3D 고리 · 신년운(LAY-1)은 9장 성향 글의 % 값
   "영역 세기": /data-area="/,
@@ -86,7 +88,8 @@ const explained = (g: Guide) => ("lines" in g ? g.lines.map(l => l.key) : [...g.
 const notShown = (g: Guide, html: string) => explained(g).filter(k => !SHOWN[k] || !SHOWN[k].test(html));
 
 describe("「이 책 읽는 법」 상품별(SELECT §8)", () => {
-  it("신년운은 확신도 · 자미두수를 설명하지 않는다(신년운 화면에 없다)", () => {
+  it("신년운은 확신도 · 종합의 「자미두수로 본 나」를 설명하지 않는다(신년운 화면에 없다) — 자미는 3장 「올해 네 별」 줄로만(INT-3)", () => {
+    expect(explained(READING_GUIDES.annual)).toContain("올해 네 별");
     expect(explained(READING_GUIDES.annual)).not.toContain("confidence");
     expect(explained(READING_GUIDES.annual)).not.toContain("자미두수");
     for (const k of [...explained(READING_GUIDES.annual), ...explained(READING_GUIDES.comprehensive)]) expect(SHOWN[k], k).toBeDefined();
@@ -101,7 +104,7 @@ describe.skipIf(!existsSync(P37C) || !existsSync(P37C_SLOTS))("종합 한 권 �
   });
 });
 
-const have = (p: "P1" | "P2") => [MAT31_BOOKS[p].book, MAT31_BOOKS[p].slots, MAT31_BOOKS[p].tarot, MAT31_BOOKS[p].input, MAT31_BOOKS[p].ziwei].every(f => existsSync(f));
+const have = (p: "P1" | "P2") => [MAT31_BOOKS[p].book, MAT31_BOOKS[p].slots, MAT31_BOOKS[p].tarot, MAT31_BOOKS[p].input, MAT31_BOOKS[p].ziwei, MAT31_BOOKS[p].myeongri].every(f => existsSync(f));
 for (const p of ["P1", "P2"] as const) {
   describe.skipIf(!have(p))(`시안 ${p} 2027(MAT-3.1 칸 v2, 로컬 .cache)`, () => {
     const f = MAT31_BOOKS[p];
@@ -109,7 +112,7 @@ for (const p of ["P1", "P2"] as const) {
     const slots = have(p) ? (JSON.parse(readFileSync(f.slots, "utf8")) as AnnualSlots) : null;
     const drawn = have(p) ? (JSON.parse(readFileSync(f.tarot, "utf8")) as TarotDraw) : null;
     const input = have(p) ? parseAnnualInput(JSON.parse(readFileSync(f.input, "utf8"))) : null;
-    const v = book && slots && drawn && isTarotDraw(drawn) && input?.ok ? buildAnnualView(book, slots, drawn, input.input.line, readZiwei(f.ziwei)) : null;
+    const v = book && slots && drawn && isTarotDraw(drawn) && input?.ok ? buildAnnualView(book, slots, drawn, input.input.line, readZiwei(f.ziwei), readMyeongri(f.myeongri)) : null;
     const html = v ? renderToStaticMarkup(createElement(AnnualV2, { v })) : "";
     const chapterHtml = (n: number) => { const a = html.indexOf(`id="ch${n}"`); if (a < 0) return ""; const b = html.indexOf(`id="ch`, a + 1); return html.slice(a, b < 0 ? undefined : b); };
     const x = have(p) ? mat31Book(p) : null;
@@ -122,8 +125,10 @@ for (const p of ["P1", "P2"] as const) {
       expect(x!.chars).toBeGreaterThan(4000);
       expect(x!.charsV21).toBeLessThanOrEqual(MAT31_MAX_CHARS);
       expect(x!.zwChars).toBeGreaterThan(0);
-      expect(x!.charsV21 + x!.zwChars).toBe(x!.chars);
-      expect(x!.texts.filter(t => /니다[.\s]?$/.test(t.text.trim()))).toEqual([]);
+      expect(x!.chainChars).toBeGreaterThan(0); // INT-3: 2장 해석 사슬도 상한 밖에 따로(INT-2 3장과 같은 까닭 — 상한 6,000은 그대로)
+      expect(x!.charsV21 + x!.zwChars + x!.chainChars).toBe(x!.chars);
+      expect(x!.texts.filter(t => !isPrincipleSlot(t.path) && /니다[.\s]?$/.test(t.text.trim()))).toEqual([]);
+      for (const t of x!.texts.filter(t => isPrincipleSlot(t.path))) expect(t.text.trim(), t.path).toMatch(/니다\.?$/); // 원리 한 줄 칸만 니다체
     });
     it("리듬: 보이는 모든 장에서 그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 글 · 소제목 뒤 글", () => {
       const chapters = ANNUAL_CHAPTERS.filter(c => c.drawn).map(({ n }) => ({ n, blocks: [...chapterHtml(n).matchAll(/data-block="(\w+)"/g)].map(m => m[1] as BlockKind) }));
@@ -152,7 +157,10 @@ for (const p of ["P1", "P2"] as const) {
 }
 
 describe.skipIf(!have("P1") || !have("P2"))("두 책 사이(SELECT §6, 로컬 .cache)", () => {
-  it("같은 문장 0(고정 글 빼고)", () => {
-    expect(crossBook(mat31Book("P1").texts, mat31Book("P2").texts).same).toEqual([]);
+  it("같은 문장 0(고정 글 빼고 — INT-3: 사전 원리 한 줄은 같은 절에 「당신에게는」이 있을 때만 뺀다)", () => {
+    const a = mat31Book("P1"), b = mat31Book("P2"), ex = { a: principleExempt(a.slots, a.view.callName), b: principleExempt(b.slots, b.view.callName) };
+    expect(crossBook(a.texts, b.texts, ex).same).toEqual([]);
+    // 뺀 것은 원리 한 줄 칸(…why.text)뿐 — 예외 없이 대면 남는 같은 문장은 모두 두 책 다 예외인 원리 한 줄이다.
+    for (const s of crossBook(a.texts, b.texts).same) { expect(isPrincipleSlot(s.path), s.path).toBe(true); expect(ex.b.has(s.path), s.path).toBe(true); }
   });
 });

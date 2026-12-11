@@ -12,15 +12,17 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { checkAnnualBook, type AnnualCheckProblem } from "@/lib/paid/v2/annualCheck";
 import type { AnnualSlots } from "@/lib/paid/v2/annualSlots";
 import { briefProblems } from "@/lib/paid/v2/annualBrief";
-import { crossBook } from "@/lib/paid/v2/bookRules";
+import { crossBook, principleExempt } from "@/lib/paid/v2/bookRules";
 import { computeFortune, fortuneInputOf } from "@/lib/paid/v2/fortune";
 import { buildAnnualView, natalOf, type AnnualBookLike } from "@/lib/paid/v2/annualView";
 import { annualFixedTexts } from "@/lib/paid/v2/interpRules";
 import { annualOrderOf } from "@/lib/paid/v2/sections";
 import type { TarotDraw } from "@/lib/paid/v2/tarot";
-import { briefOfFixture, MAT31_BOOKS, readAnnualInput, readSafetyNetInput, readZiwei } from "./v2-brief";
+import { briefOfFixture, MAT31_BOOKS, readAnnualInput, readMyeongri, readSafetyNetInput, readZiwei } from "./v2-brief";
 
 export const MAT31_MAX_CHARS = 6000;
+/** INT-3 2장 해석 사슬 칸(상한 밖 — 따로 셈). */
+export const CHAIN_PATH = /^flow\.(steps|bridge)\./;
 /** 7장 표본(책 말고 7장 글만): 입력 · 7장 칸(위기는 null). 책 · 카드는 그 사람 책을 쓴다. */
 export const MAT31_SAMPLES = {
   quiet: { person: "P2", input: ".cache/paid/v2/mat31-sample-P2-quiet-input.json", slots: ".cache/paid/v2/mat31-sample-P2-quiet-slots.json" },
@@ -30,18 +32,20 @@ export const MAT31_SAMPLES = {
 const readJson = <X>(p: string): X => JSON.parse(readFileSync(p, "utf8")) as X;
 function load(person: keyof typeof MAT31_BOOKS) {
   const f = MAT31_BOOKS[person], book = readJson<AnnualBookLike>(f.book);
-  return { book, tarot: readJson<TarotDraw>(f.tarot), fortune: computeFortune(fortuneInputOf(natalOf(book.draft.sheet), 2027)), callName: book.draft.callName, ziwei: readZiwei(f.ziwei) };
+  return { book, tarot: readJson<TarotDraw>(f.tarot), fortune: computeFortune(fortuneInputOf(natalOf(book.draft.sheet), 2027)), callName: book.draft.callName, ziwei: readZiwei(f.ziwei), myeongri: readMyeongri(f.myeongri) };
 }
 
 export function mat31Book(person: keyof typeof MAT31_BOOKS) {
   const b = load(person), input = readAnnualInput(MAT31_BOOKS[person].input), slots = readJson<AnnualSlots>(MAT31_BOOKS[person].slots);
-  const br = briefOfFixture(person, input), view = buildAnnualView(b.book, slots, b.tarot, input.line, b.ziwei);
+  const br = briefOfFixture(person, input), view = buildAnnualView(b.book, slots, b.tarot, input.line, b.ziwei, b.myeongri);
   const r = checkAnnualBook({ slots, fortune: b.fortune, tarot: b.tarot, callName: b.callName, input, ziwei: b.ziwei, brief: br, fixed: annualFixedTexts(view), order: annualOrderOf(view) });
   const brief = briefProblems(br);
   // INT-2: 6,000자 상한은 그 상한을 정할 때 있던 장(판 2.1 — 3장 자미 빼고)에만 그대로 건다. 3장 글자 수는 따로 낸다(판 2.2 전체 분량은 INTERP-01 §3 — R-3에서 경고로 정함).
-  const zwChars = [...r.texts.filter(t => t.path.startsWith("ziwei.")).map(t => t.text.replace(/\*\*|__/g, "")).join("")].length, charsV21 = r.chars - zwChars;
-  const over = charsV21 > MAT31_MAX_CHARS ? [{ group: "칸 검사", path: "(책)", why: `분량(3장 빼고) ${charsV21}자 > ${MAT31_MAX_CHARS}자` } as AnnualCheckProblem] : [];
-  return { ...r, charsV21, zwChars, problems: [...r.problems, ...over], brief, slots, input, view };
+  // INT-3: 같은 방식으로 2장 해석 사슬 칸(flow.steps.* · flow.bridge — 판 2.1의 flow 신호 문단을 바꾼 새 칸)도 상한 밖에 두고 따로 낸다(상한은 그대로 — 글을 자르는 장치가 아님).
+  const charsOf = (pre: RegExp) => [...r.texts.filter(t => pre.test(t.path)).map(t => t.text.replace(/\*\*|__/g, "")).join("")].length;
+  const zwChars = charsOf(/^ziwei\./), chainChars = charsOf(CHAIN_PATH), charsV21 = r.chars - zwChars - chainChars;
+  const over = charsV21 > MAT31_MAX_CHARS ? [{ group: "칸 검사", path: "(책)", why: `분량(2장 사슬 · 3장 빼고) ${charsV21}자 > ${MAT31_MAX_CHARS}자` } as AnnualCheckProblem] : [];
+  return { ...r, charsV21, zwChars, chainChars, problems: [...r.problems, ...over], brief, slots, input, view };
 }
 
 /** 7장 표본: 표본 칸 파일의 line만 그 사람 책 칸에 넣고, 7장 칸 경로(line.*)의 문제만 본다. */
@@ -63,7 +67,7 @@ function main() {
   const books: Partial<Record<keyof typeof MAT31_BOOKS, ReturnType<typeof mat31Book>>> = { ...r, ...(existsSync(MAT31_BOOKS.P1t0.slots) ? { P1t0: mat31Book("P1t0") } : {}) };
   for (const p of Object.keys(books) as (keyof typeof MAT31_BOOKS)[]) {
     const x = books[p]!, by = (g: string) => x.problems.filter(q => q.group === g).length;
-    L.push(`## ${p} — 글자 ${x.chars}(3장 빼고 ${x.charsV21} · 3장 ${x.zwChars}) · 칸 검사 ${by("칸 검사")} · 사실 대조 ${by("사실 대조")} · 4층 ${by("4층")} · 책 안 규칙 ${by("책 안 규칙")} · 고객 글 분리 ${by("고객 글 분리")} · 브리프 검사 ${x.brief.length}`, "");
+    L.push(`## ${p} — 글자 ${x.chars}(2장 사슬 · 3장 빼고 ${x.charsV21} · 2장 사슬 ${x.chainChars} · 3장 ${x.zwChars}) · 칸 검사 ${by("칸 검사")} · 사실 대조 ${by("사실 대조")} · 4층 ${by("4층")} · 책 안 규칙 ${by("책 안 규칙")} · 고객 글 분리 ${by("고객 글 분리")} · 브리프 검사 ${x.brief.length}`, "");
     for (const q of x.problems) L.push(`- ${q.group} · ${q.path} · ${q.why}${q.sentence ? ` | ${q.sentence}` : ""}`);
     for (const q of x.brief) L.push(`- 브리프 · ${q.kind} · ${q.path} · ${q.detail}`);
     const ip = x.interp.problems, g = (k: string) => ip.filter(q => q.grade === k).length;
@@ -71,7 +75,8 @@ function main() {
     L.push("", `### ${p} 해석 원칙(INT-1 — 기준선, 관문 아님) — 오류 ${g("오류")} · 경고 ${g("경고")}${groups ? ` (${groups})` : ""}`, "");
     L.push("");
   }
-  const cb = crossBook(r.P1.texts, r.P2.texts);
+  // INT-3: 사전 원리 한 줄(같은 절에 「당신에게는」이 있을 때)은 두 책 같은 문장에서 뺀다(bookRules principleExempt).
+  const cb = crossBook(r.P1.texts, r.P2.texts, { a: principleExempt(r.P1.slots, r.P1.view.callName), b: principleExempt(r.P2.slots, r.P2.view.callName) });
   L.push(`## 두 책 사이 — 같은 문장 ${cb.same.length} · 비슷한 문장(0.6 이상) ${cb.similar.length}`, "");
   for (const s of cb.same) L.push(`- 같은 문장 · ${s.path} · ${s.why} | ${s.sentence}`);
   if (cb.similar.length) L.push("", "| 다이스 | 유나(P1) | 민재(P2) |", "| --- | --- | --- |", ...cb.similar.map(s => `| ${s.score.toFixed(2)} | \`${s.pathA}\` ${s.a} | \`${s.pathB}\` ${s.b} |`));

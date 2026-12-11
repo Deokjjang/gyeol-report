@@ -22,6 +22,9 @@ import type { AnnualLine } from "./annualInput";
 import { CRISIS_GUIDE, DECISION_NOTE } from "./lineText";
 import { crisisOf } from "./lineWords";
 import { ziweiViewOf, type AnnualZiwei, type ZiweiView } from "./ziwei";
+import { ELEMENT_KO, cycleLine, hanKo, myeongriMismatch, myeongriViewOf, type AnnualMyeongri, type MyeongriView } from "./myeongri";
+import type { AnnualStepId } from "./annualSlots";
+import { ELEMENT_ORDER } from "../../saju/detections/elementBalance";
 import type { Element } from "./tokens";
 
 /** 저장된 세운 책에서 읽는 것만. */
@@ -138,7 +141,46 @@ export type AnnualView = {
   readonly line: LineView | null;
   /** 3장 올해 네 별(INT-2): 발행 때 고정한 자미 값(AnnualZiwei)의 화면 값. 출생 시간 없음이면 hasChart false(궁 · 유년 명궁 · 명반 없음). */
   readonly ziwei: ZiweiView;
+  /** 2장 해석 사슬(INT-3): 발행 때 고정한 명리 값(AnnualMyeongri — 지금 대운 · 세운 × 대운 · 조후 · 오행 판정 · 채움)의 화면 값. 화면은 다시 계산하지 않는다. */
+  readonly myeongri: MyeongriView;
+  /** 2장 화면 값(INT-3): 단계 소제목 옆 계산 값 · 장 끝 근거 접기(신호 · 지금 10년 · 채움 판정 · 대운표). */
+  readonly chain: ChainView;
 };
+export type ChainView = {
+  /** 단계 소제목 옆 작은 글자(낱말 줄 — 문장이 아님). */
+  readonly meta: Readonly<Record<AnnualStepId, string>>;
+  /** 대운표(장 끝 근거 접기 안): 간지(한글(한자)) · 기간(결과지 표기) · 지금 표시. 엔진이 정하지 못하면 표는 있어도 지금 표시 없음. */
+  readonly dayunRows: readonly { readonly ganji: string; readonly span: string; readonly current: boolean }[];
+  /** 근거 접기 무리(이름 · 줄) — 신호(올해) 무리 뒤에 붙는다. */
+  readonly why: readonly { readonly name: string; readonly lines: readonly string[] }[];
+};
+const SEASON_KO: Readonly<Record<string, string>> = { spring: "봄", summer: "여름", autumn: "가을", winter: "겨울" };
+const POS_SHORT: Readonly<Record<ChartPosition, string>> = { year: "연지", month: "월지", day: "일지", hour: "시지" };
+const POS_ORDER: readonly ChartPosition[] = ["year", "month", "day", "hour"];
+const ganjiKo = (g: string) => `${hanKo(g[0])}${hanKo(g[1])}(${g})`;
+/** 2장 화면 값 — 엔진 값(fortune 세운 신호 · 고정한 명리 값)을 낱말 줄로만 옮긴다(새 계산 없음). */
+export function chainOf(y: FortuneUnit, z: MyeongriView, dm: HeavenlyStem): ChainView {
+  const b = z.balance, d = z.dayun, c = d.cycle;
+  const marks = ELEMENT_ORDER.filter(e => b.status[e] === "많음" || b.status[e] === "없음").map(e => `${ELEMENT_KO[e]} ${b.status[e]}`);
+  const touched = [...new Set(y.signals.filter(s => s.kind === "hap" || s.kind === "chung" || s.kind === "hyeong").flatMap(s => s.at))].sort((a, b2) => POS_ORDER.indexOf(a) - POS_ORDER.indexOf(b2)).map(p => POS_SHORT[p]);
+  const fills = [...new Set(z.fill.map(f => `${f.kind} ${ELEMENT_KO[f.element]}`))];
+  const meta: Record<AnnualStepId, string> = {
+    natal: [`${hanKo(dm)}${ELEMENT_KO[STEM_ELEMENT[dm]]}(${dm}) 일간`, `${SEASON_KO[z.climate.season] ?? z.climate.season}에 태어남`, ...marks].join(" · "),
+    decade: d.state === "uncertain" || !c ? "출생 시간이 있어야 정해짐" : d.state === "transition" ? `${d.before ? `${ganjiKo(d.before.ganji)} → ` : ""}${ganjiKo(c.ganji)} · ${c.startYear}년 안에 바뀜` : `${ganjiKo(c.ganji)} 대운 · ${c.startYear}~${c.endYear}`,
+    year: `${y.ganjiKo}(${y.ganji}) · ${TEN_GOD_KO[y.stemGod]} · ${TEN_GOD_KO[y.branchGod]}`,
+    touch: [...(touched.length ? touched : ["원국에 닿는 곳 없음"]), ...(z.yearDayun.length ? [`대운과 ${z.yearDayun.map(t => t.name).join(" · ")}`] : [])].join(" · "),
+    fill: fills.length ? fills.join(" · ") : "채움 · 넘침 없음",
+  };
+  const dayunLines = d.state === "uncertain" || !c ? [`엔진이 지금 대운을 하나로 정하지 못함(${d.error ?? "출생 시간 범위"}) — 출생 시간을 알면 정해집니다`]
+    : [cycleLine(c, tg => TEN_GOD_KO[tg]), ...(d.state === "transition" && d.before ? [`그해 안에 전환 — 전 ${cycleLine(d.before, tg => TEN_GOD_KO[tg])}`] : []), ...(z.yearDayun.length ? [`세운 ${y.ganjiKo}(${y.ganji}) × 대운: ${z.yearDayun.map(t => `${t.name}(${[...t.chars].map(hanKo).join("")})`).join(" · ")}`] : [`세운 ${y.ganjiKo}(${y.ganji}) × 대운: 합 · 충 · 형 없음`]), ...(d.notice ? [d.notice] : [])];
+  const need = z.climate.needs.map(n => `${n.stem}(${n.role === "primary" ? "필요" : n.role === "secondary" ? "보조" : "도움"} · 원국 ${n.natalAt.length ? n.natalAt.map(p => POS_SHORT[p].replace("지", "주")).join(" · ") : "없음"})`).join(" · ");
+  const fillLines = [`조후 ${z.climate.featureKey} — ${need}`, `오행 판정: ${ELEMENT_ORDER.map(e => `${ELEMENT_KO[e]} ${b.status[e]}`).join(" · ")}`, ...(z.fill.length ? z.fill.map(f => f.basis) : ["세운 · 대운 글자가 필요 기운을 주지도, 없는 기운 · 많은 기운을 건드리지도 않음"])];
+  return {
+    meta,
+    dayunRows: d.table.map(r => ({ ganji: ganjiKo(r.ganji), span: r.span, current: r.current })),
+    why: [{ name: "지금 10년", lines: dayunLines }, { name: "채움 판정", lines: fillLines }],
+  };
+}
 export type LineView = {
   readonly kind: AnnualLine["kind"];
   /** 고객의 한 줄(가린 뒤) — 화면은 자기 칸에 글자 그대로 찍는다. 생성 글에는 넣지 않는다. */
@@ -169,11 +211,12 @@ const ziweiMismatch = (z: AnnualZiwei, year: number, hasHour: boolean): string[]
 const POS_LABEL: Readonly<Record<ChartPosition, string>> = { hour: "시주", day: "일주 · 나", month: "월주", year: "연주" };
 const kstDate = (iso: string) => `${iso.slice(0, 4)}.${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
 
-/** ziwei = 발행 때 고정한 자미 값(v2-ziwei-fix — 화면은 다시 계산하지 않는다). 책 해 · 출생 시간 유무와 어긋나면 factsProblems에 남긴다. */
-export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot: TarotDraw, line: AnnualLine | null, ziwei: AnnualZiwei): AnnualView {
+/** ziwei = 발행 때 고정한 자미 값(v2-ziwei-fix — 화면은 다시 계산하지 않는다). 책 해 · 출생 시간 유무와 어긋나면 factsProblems에 남긴다.
+ *  myeongri = 발행 때 고정한 명리 값(INT-3 v2-myeongri-fix — 대운은 결과지와 엔진이 같을 때만 고정). 책 해 · 원국과 어긋나면 factsProblems에 남긴다. */
+export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot: TarotDraw, line: AnnualLine | null, ziwei: AnnualZiwei, myeongri: AnnualMyeongri): AnnualView {
   const sheet = book.draft.sheet, natal = natalOf(sheet), spec = book.evidencePacket.fixture?.spec ?? "";
   const year = Number(/:(\d{4})$/.exec(spec)?.[1] ?? /(\d{4})/.exec(book.draft.title)?.[1]);
-  const fortune = computeFortune(fortuneInputOf(natal, year)), y = fortune.yearUnit, dm = natal.day.stem;
+  const fortune = computeFortune(fortuneInputOf(natal, year)), y = fortune.yearUnit, dm = natal.day.stem, mv = myeongriViewOf(myeongri);
   const prevYear = getAnnualPillar(year - 1);
 
   const monthView = (u: FortuneUnit): MonthView => ({
@@ -223,8 +266,10 @@ export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot:
     traits: traitsOf(rows, y.stemGod, y.branchGod),
     tarot: shownTarot(tarot), quarters, rules: rulesTable(),
     made: { mbti: summaryCell(sheet, "MBTI"), friends: summaryCell(sheet, "남이 본 나"), chartLine: sheet.find(l => l.startsWith("> 계산 기준: "))?.slice(2) ?? null, facets: rows.length },
-    factsProblems: [...factsCheck(book.draft.facts, fortune), ...ziweiMismatch(ziwei, year, !!natal.hour)],
+    factsProblems: [...factsCheck(book.draft.facts, fortune), ...ziweiMismatch(ziwei, year, !!natal.hour), ...myeongriMismatch(myeongri, year, natal)],
     line: lineView,
     ziwei: ziweiViewOf(ziwei),
+    myeongri: mv,
+    chain: chainOf(y, mv, dm),
   };
 }

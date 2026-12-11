@@ -19,6 +19,7 @@ import { parseAnnualInput, type AnnualLine } from "@/lib/paid/v2/annualInput";
 import { safetyNetInputOf } from "./v2-brief";
 import { computeZiweiChart } from "@/lib/ziwei/chart";
 import { annualZiweiOf } from "@/lib/paid/v2/ziwei";
+import { myeongriOfBirth } from "./v2-myeongri-fix";
 import { GROUP_FACETS, type MeasureRow } from "@/lib/paid/v2/annualView";
 import { TAROT_DRAW_VERSION, type TarotDraw } from "@/lib/paid/v2/tarot";
 
@@ -74,6 +75,8 @@ function main() {
     const ziwei = annualZiweiOf(computeZiweiChart({ birthDate: date, birthTime: time, birthTimeUnknown: false, gender }, ZW_AS_OF), YEAR, "spread-seed", () => new Date(`${ZW_AS_OF}T00:00:00.000Z`));
     const natal = { year: r.pillars.year, month: r.pillars.month, day: r.pillars.day, hour: r.pillars.hour ?? null };
     const fortune = computeFortune(fortuneInputOf(natal, YEAR));
+    // INT-3: 명리 값(2장 단계 칸)도 같은 출생으로 엔진이 계산.
+    const myeongri = myeongriOfBirth({ date, time, gender }, natal, YEAR, "spread-seed", () => new Date(`${ZW_AS_OF}T00:00:00.000Z`));
     const measure: MeasureRow[] = FACETS.map(facet => ({ facet, me: 5 + Math.floor(mRnd() * 91), friend: null }));
     const tarot: TarotDraw = { version: TAROT_DRAW_VERSION, n: Math.floor(mRnd() * 22), reversed: mRnd() < 0.5, drawnAt: "2026-12-09T00:00:00.000Z", by: "spread-seed" };
     const key = `annual:S${i + 1}:${YEAR}`, sit = order[i];
@@ -86,10 +89,10 @@ function main() {
     const parsed = rawLine === CRISIS_LINE ? { ok: true as const, input: safetyNetInputOf(rawIn) } : first;
     if (!parsed.ok) throw new Error(`합성 입력 오류 S${i + 1}: ${parsed.errors.map(e => e.field).join(",")}`);
     const { line } = parsed.input;
-    const brief = buildAnnualBrief({ key, callName: `S${i + 1}`, fortune, situation: parsed.input.situation, measure, tarot, line, ziwei });
+    const brief = buildAnnualBrief({ key, callName: `S${i + 1}`, fortune, situation: parsed.input.situation, measure, tarot, line, ziwei, myeongri });
     // 같은 사람을 상황 모름으로: 입력 검증 · 브리프 둘 다 막혀야 한다.
     if (!parseAnnualInput({ jobStatus: "", relationshipStatus: "", line: rawLine }).ok) blockedInput++;
-    try { buildAnnualBrief({ key, callName: `S${i + 1}`, fortune, situation: { job: null, love: null }, measure, tarot, line, ziwei }); } catch (e) { if ((e as Error).message === UNKNOWN_SITUATION) blockedBrief++; }
+    try { buildAnnualBrief({ key, callName: `S${i + 1}`, fortune, situation: { job: null, love: null }, measure, tarot, line, ziwei, myeongri }); } catch (e) { if ((e as Error).message === UNKNOWN_SITUATION) blockedBrief++; }
     const us = brief.slots.flatMap(s => s.units);
     people.push({ id: i + 1, birth: `${date} ${time}`, natal: [natal.year, natal.month, natal.day, natal.hour].map(p => (p ? `${p.stem}${p.branch}` : "—")).join(" "), dayStem: natal.day.stem, sit, line, brief,
       ids: new Set(us.map(u => u.id)), idsNoT1: new Set(us.filter(u => u.row !== "T1").map(u => u.id)) });

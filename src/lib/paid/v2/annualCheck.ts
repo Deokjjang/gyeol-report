@@ -22,6 +22,15 @@ import type { TarotDraw } from "./tarot";
 import { crisisOf } from "./lineWords";
 import { checkInterpAnnual, type BriefLike, type FixedText, type InterpResult } from "./interpRules";
 import type { AnnualOrder } from "./sections";
+import { myeongriDict } from "./myeongriDict";
+import { ziweiDict } from "./ziweiDict";
+
+/** 사전 원리 문장(명리 · 자미 사전의 왜 — 니다): 해석 검사가 절마다 원리 한 줄 수를 센다(INT-3 G1). */
+export function principleWhyLines(): string[] {
+  const m = myeongriDict(), z = ziweiDict();
+  const es = [...[...m.entries.values()].flatMap(x => [...x.values()]), ...m.rules.values(), ...z.mutagens.values(), ...z.stars.values(), ...z.palaces.values(), ...z.rules.values()];
+  return [...new Set(es.flatMap(e => (e.why ? [e.why.text] : [])))];
+}
 
 type T = { readonly path: string; readonly text: string };
 
@@ -84,7 +93,7 @@ export function checkAnnualBook(x: AnnualCheckInput): { readonly problems: reado
   const echo = lineEchoPaths(texts, line.text);
   for (const path of echo) add("고객 글 분리", path, `고객의 한 줄(${LINE_ECHO_MIN}자 이상 이어진 조각)이 생성 글에 들어갔다`);
   const chars = [...texts.filter(t => !FIXED_TEXT.test(t.path)).map(t => t.text.replace(/\*\*|__/g, "")).join("")].length;
-  const interp0 = checkInterpAnnual({ texts, callName: x.callName, isFixedSlot: p => FIXED_TEXT.test(p), fixed: x.fixed, brief: x.brief, fortune: x.fortune, order: x.order, visuals: x.visuals });
+  const interp0 = checkInterpAnnual({ texts, callName: x.callName, isFixedSlot: p => FIXED_TEXT.test(p), fixed: x.fixed, brief: x.brief, fortune: x.fortune, order: x.order, visuals: x.visuals, principleLines: principleWhyLines() });
   // 한 줄이 들어간 칸의 문제는 문장을 떼고 낸다(문제 목록 · 보고 · 로그에 한 줄 0) — 해석 검사도 같다.
   const interp: InterpResult = { ...interp0, problems: interp0.problems.map(p => (p.sentence && echo.includes(p.path) ? { grade: p.grade, group: p.group, rule: p.rule, ch: p.ch, path: p.path, why: p.why } : p)) };
   return { problems: out.map(p => (p.sentence && echo.includes(p.path) ? { group: p.group, path: p.path, why: p.why } : p)), texts, chars, interp };

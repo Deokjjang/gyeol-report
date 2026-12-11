@@ -129,31 +129,55 @@ export function sheetChartProblems(sheet: readonly string[], chart: ZiweiChart |
   return out;
 }
 
+// ---------- 신년 쪽 쉬운 이름표(INT-3 — INT-2 결정 ⑨ · G2) ----------
+/** 그해 사화 쉬운 이름 — 신년 책은 이 한 곳에서 읽는다(시간 있음 · 없음 두 갈래 같게, 「칸」 낱말 없음). 엔진 이름표(ids MUTAGEN_NAMES.easy)는 그대로. */
+export const ANNUAL_MUTAGEN_EASY: Readonly<Record<MutagenId, string>> = { rok: "술술 풀림", gwon: "힘이 붙음", gwa: "이름이 남", gi: "마음이 오래 머묾" };
+/**
+ * 열두 궁 쉬운 뜻 — 신년 책 표(3장 네 별 표 · 유년 명궁 줄)와 브리프 계산 값이 읽는다. easy = 짧은 이름, hint = 그 칸이 보는 것(쉬운 말 — 본문에 더하지 못하면 표에만).
+ * 자녀궁은 자녀가 있다는 뜻이 아니다(어느 책에도 자녀 정보가 없다 — 사실 대조 규칙 7이 자녀 단정 문장을 막는다): 내가 키우고 돌보는 것(후배 · 작업물 · 키우는 일).
+ */
+export const ANNUAL_PALACE_EASY: Readonly<Record<PalaceId, { readonly easy: string; readonly hint: string }>> = {
+  myeong: { easy: "나", hint: "내 모습 · 태도" },
+  hyeongje: { easy: "곁의 동료", hint: "형제 · 가까운 또래" },
+  bucheo: { easy: "짝", hint: "가까운 한 사람" },
+  janyeo: { easy: "내가 키우고 돌보는 것", hint: "후배 · 작업물 · 키우는 일" },
+  jaebaek: { easy: "돈", hint: "벌고 쓰는 흐름" },
+  jilaek: { easy: "컨디션 리듬", hint: "몸 · 쉼" },
+  cheoni: { easy: "바깥 무대", hint: "이동 · 밖에서 만나는 일" },
+  nobok: { easy: "어울리는 사람들", hint: "친구 · 모임 · 동료" },
+  gwanrok: { easy: "일", hint: "맡은 일 · 자리" },
+  jeontaek: { easy: "터전", hint: "집 · 머무는 곳" },
+  bokdeok: { easy: "마음 쉼터", hint: "즐거움 · 취미" },
+  bumo: { easy: "윗사람", hint: "부모 · 선배 · 기관" },
+};
+
 // ---------- 화면 값 ----------
 export type ZiweiRow = {
+  /** mutagenEasy = 신년 쪽 쉬운 이름(ANNUAL_MUTAGEN_EASY). */
   readonly mutagen: MutagenId; readonly mutagenKo: string; readonly mutagenEasy: string;
   readonly star: StarId; readonly starKo: string;
-  /** 떨어진 궁(시간 없음이면 null) · 그 궁의 쉬운 이름 · 영역(없으면 null). */
-  readonly palace: PalaceId | null; readonly palaceKo: string | null; readonly palaceEasy: string | null; readonly branch: Branch | null; readonly area: AreaId | null;
+  /** 떨어진 궁(시간 없음이면 null) · 그 궁의 쉬운 이름 · 그 칸이 보는 것(ANNUAL_PALACE_EASY) · 영역(없으면 null). */
+  readonly palace: PalaceId | null; readonly palaceKo: string | null; readonly palaceEasy: string | null; readonly palaceHint: string | null; readonly branch: Branch | null; readonly area: AreaId | null;
 };
 export type ZiweiView = {
   readonly year: number; readonly stem: Stem; readonly branch: Branch; readonly hasChart: boolean;
   readonly rows: readonly ZiweiRow[];
   /** 유년 명궁(시간 있음만). */
-  readonly life: { readonly palace: PalaceId; readonly ko: string; readonly easy: string; readonly branch: Branch; readonly majors: readonly string[] } | null;
+  readonly life: { readonly palace: PalaceId; readonly ko: string; readonly easy: string; readonly hint: string; readonly branch: Branch; readonly majors: readonly string[] } | null;
   readonly chart: AnnualZiweiChart | null;
   readonly basis: AnnualZiwei["basis"];
 };
 export function ziweiViewOf(z: AnnualZiwei): ZiweiView {
   if (!isAnnualZiwei(z)) throw new Error("저장된 자미 값 꼴이 아님");
   const rows = z.mutagens.map(m => ({
-    mutagen: m.mutagen, mutagenKo: mutagenKo(m.mutagen), mutagenEasy: MUTAGEN_NAMES[m.mutagen].easy, star: m.star, starKo: starKo(m.star),
-    palace: m.palace, palaceKo: m.palace ? PALACE_NAMES[m.palace].ko : null, palaceEasy: m.palace ? PALACE_NAMES[m.palace].easy : null, branch: m.branch, area: m.palace ? PALACE_AREA[m.palace] : null,
+    mutagen: m.mutagen, mutagenKo: mutagenKo(m.mutagen), mutagenEasy: ANNUAL_MUTAGEN_EASY[m.mutagen], star: m.star, starKo: starKo(m.star),
+    palace: m.palace, palaceKo: m.palace ? PALACE_NAMES[m.palace].ko : null, palaceEasy: m.palace ? ANNUAL_PALACE_EASY[m.palace].easy : null, palaceHint: m.palace ? ANNUAL_PALACE_EASY[m.palace].hint : null,
+    branch: m.branch, area: m.palace ? PALACE_AREA[m.palace] : null,
   }));
   const c = z.chart, lp = c ? c.palaces.find(p => p.id === c.lifePalace)! : null;
   return {
     year: z.year, stem: z.stem, branch: z.branch, hasChart: z.hasChart, rows,
-    life: c && lp ? { palace: c.lifePalace, ko: PALACE_NAMES[c.lifePalace].ko, easy: PALACE_NAMES[c.lifePalace].easy, branch: c.lifeBranch, majors: lp.majors.map(starKo) } : null,
+    life: c && lp ? { palace: c.lifePalace, ko: PALACE_NAMES[c.lifePalace].ko, easy: ANNUAL_PALACE_EASY[c.lifePalace].easy, hint: ANNUAL_PALACE_EASY[c.lifePalace].hint, branch: c.lifeBranch, majors: lp.majors.map(starKo) } : null,
     chart: c, basis: z.basis,
   };
 }

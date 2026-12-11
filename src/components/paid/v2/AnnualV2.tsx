@@ -31,7 +31,7 @@ import { MUTAGEN_NAMES, PALACE_NAMES, STAR_NAMES } from "../../../lib/ziwei/ids"
 import { READING_GUIDE } from "../../../lib/paid/v2/guide";
 import { CRISIS_TEL } from "../../../lib/paid/v2/lineText";
 import type { AnnualView, MonthView } from "../../../lib/paid/v2/annualView";
-import { annualTexts, type AnnualSource } from "../../../lib/paid/v2/annualSlots";
+import { ANNUAL_STEP_KO, ANNUAL_STEPS, annualTexts, type AnnualSource, type AStep } from "../../../lib/paid/v2/annualSlots";
 import { annualBoldPlan, emphasisParts, type EmPart } from "../../../lib/paid/v2/emphasis";
 import { annualMade, CODE_LINES, LABELS, NOTICE_LINES, TOUCH_KEYS, USE_LINES } from "../../../lib/paid/v2/annualFixed";
 import { ANNUAL_CHAPTERS, ANNUAL_NAV, annualChapterOf, annualOrderOf, visibleNo } from "../../../lib/paid/v2/sections";
@@ -74,7 +74,8 @@ const Dots = ({ l }: { l: Level }) => <span className={s.dots} aria-label={`세�
 const WhyLine = ({ t }: { t: string }) => <div className={s.whyLine}><i className={s.dot} style={css({ "--c": "var(--sight-myeongri)" })} /><span>{t}</span></div>;
 /** 근거 보기 — 장 끝 하나. 무리(영역 · 달 · 한 줄 영역)가 있으면 이름으로 묶는다. */
 type WhyGroup = { readonly name: string; readonly lines: readonly string[]; readonly extra?: readonly string[] };
-const Why = ({ groups }: { groups: readonly WhyGroup[] }) => (
+/** children = 무리 뒤에 붙는 표(INT-3 2장 대운표 — 대운표는 본문 시각 자료가 아니라 근거 접기 안, INTERP-01 §3). */
+const Why = ({ groups, children }: { groups: readonly WhyGroup[]; children?: ReactNode }) => (
   <details className={s.why}>
     <summary>{LABELS.why}</summary>
     <div className={s.whyBody}>
@@ -85,8 +86,13 @@ const Why = ({ groups }: { groups: readonly WhyGroup[] }) => (
           {(g.extra ?? []).map((e, i) => <p key={`e${i}`}>{e}</p>)}
         </Fragment>
       ))}
+      {children}
     </div>
   </details>
+);
+/** 절 하나(INT-3 — 2장 단계 · 3장 별): 원리 한 줄 → 결론(「당신에게는」) → 해설을 한 문단으로. 굵게 · 밑줄 자리는 칸마다 그대로(boldOf). */
+const stepNodes = (B: (path: string, text: string) => ReactNode, p: string, t: AStep): ReactNode => (
+  <>{t.why ? <>{B(`${p}.why.text`, t.why.text)} </> : null}{B(`${p}.lead`, t.lead)} {B(`${p}.body`, t.body)}</>
 );
 /** 점 범례 한 줄(그 그림 옆 — 낱말 줄). */
 const dotLegend = (what: string, levels: readonly Level[]) => `점 = ${what} · ${levels.map(l => `${dotsOf(l)} ${LEVEL_KO[l]}`).join(" · ")}`;
@@ -239,7 +245,8 @@ export function AnnualV2({ v }: { v: AnnualView }) {
           <Draft sources={[...lucks1.map(l => S.glance.lucks[l.id]!.source), S.glance.comfort.source, S.glance.monthBody.source]} />
         </Chapter>
 
-        {/* 2 올해 기운이 내 판에 닿는 법 — 원국 × 2027 표 하나, 글은 이어서. 근거 보기 장 끝 하나. */}
+        {/* 2 올해 기운이 내 판에 닿는 법(INT-3 해석 사슬 — INTERP-01 §4) — 원국 × 2027 표 하나 → 단계 다섯(타고난 판 · 지금 10년 · 올해 기운 · 닿는 자리 · 채움)마다
+            소제목(옆 작은 글자 = 계산 값) + 한 문단(원리 한 줄 → 결론 → 해설) → 들어오는 운 다리 한 줄 → 장 끝 근거 접기 하나(올해 신호 · 지금 10년 · 채움 판정 · 대운표). */}
         <Chapter n={2}>
           <section className={`${s.panel} ${s.natalPanel} ${s.rv}`} data-block="figure">
             <div className={s.panelHead}><h3 className={s.panelTitle}>태어난 판 × {v.year} {y.ko}년</h3><span className={s.foot}>올해 글자가 닿는 자리</span></div>
@@ -262,12 +269,24 @@ export function AnnualV2({ v }: { v: AnnualView }) {
             </div>
             <p className={s.foot}>{CODE_LINES.touchLegend} {TOUCH_KEYS}</p>
           </section>
-          <Lead c={B("flow.lead.text", S.flow.lead.text)} />
-          {S.flow.paras.map((p, i) => <Text key={i} c={B(`flow.paras.${i}.text`, p.text)} />)}
-          <Lead c={B("flow.lead2.text", S.flow.lead2.text)} />
-          {S.flow.paras2.map((p, i) => <Text key={i} c={B(`flow.paras2.${i}.text`, p.text)} />)}
-          <Why groups={[{ name: "", lines: v.fortune.yearUnit.signals.map(x => x.text), extra: [`${y.startKst} ${y.term}부터 ${v.year + 1}년 입춘 전까지 · 좋은 신호 ${v.fortune.yearUnit.good} · 쉬어 갈 신호 ${v.fortune.yearUnit.rest}`] }]} />
-          <Draft sources={[S.flow.lead.source, ...S.flow.paras.map(p => p.source), S.flow.lead2.source, ...S.flow.paras2.map(p => p.source)]} />
+          {ANNUAL_STEPS.map(k => (
+            <div key={k} className={ys.yrItem} data-step={k}>
+              <Sub title={ANNUAL_STEP_KO[k]} meta={v.chain.meta[k]} />
+              {S.flow.steps[k] ? <Text c={stepNodes(B, `flow.steps.${k}`, S.flow.steps[k])} /> : null}
+            </div>
+          ))}
+          <Lead c={B("flow.bridge.text", S.flow.bridge.text)} />
+          <Why groups={[{ name: "올해 신호", lines: v.fortune.yearUnit.signals.map(x => x.text), extra: [`${y.startKst} ${y.term}부터 ${v.year + 1}년 입춘 전까지 · 좋은 신호 ${v.fortune.yearUnit.good} · 쉬어 갈 신호 ${v.fortune.yearUnit.rest}`] }, ...v.chain.why]}>
+            <b className={ys.yrWhyHead}>{LABELS.dayunTable}</b>
+            <div className={ys.yrDayun} role="table" aria-label={LABELS.dayunTable} data-dayun-table="">
+              {v.chain.dayunRows.map(r => (
+                <Fragment key={r.ganji}>
+                  <span className={r.current ? ys.yrDayunNow : undefined}>{r.ganji}{r.current ? ` · ${LABELS.dayunNow}` : ""}</span><span className={r.current ? ys.yrDayunNow : undefined}>{r.span}</span>
+                </Fragment>
+              ))}
+            </div>
+          </Why>
+          <Draft sources={[...ANNUAL_STEPS.map(k => S.flow.steps[k]?.source ?? "draft"), S.flow.bridge.source]} />
         </Chapter>
 
         {/* 3 올해 네 별(INT-2 · 판 2.2 §7) — 시간 있음: 네 별 표 하나(사화 · 별 · 떨어진 궁 · 쉬운 뜻) + 유년 명궁 · 대한 줄 → 머리 글 → 별마다 소제목 + 결론 줄 + 해설 → 장 끝 명반 전체 접기.
@@ -279,12 +298,12 @@ export function AnnualV2({ v }: { v: AnnualView }) {
                 {LABELS.zwTable.map(h => <b key={h} className={ys.yrTableHead}>{h}</b>)}
                 {Z.rows.map(r => (
                   <Fragment key={r.mutagen}>
-                    <b className={ys.zwTableName}>{r.mutagenKo}</b><span>{r.starKo}</span><span>{r.palaceKo}</span><span className={ys.yrTableNote}>{r.mutagenEasy} · {r.palaceEasy}</span>
+                    <b className={ys.zwTableName}>{r.mutagenKo}</b><span>{r.starKo}</span><span>{r.palaceKo}</span><span className={ys.yrTableNote}>{r.mutagenEasy} · {r.palaceEasy}({r.palaceHint})</span>
                   </Fragment>
                 ))}
               </div>
               <p className={ys.zwLines}>
-                {Z.life ? <span data-ziwei-life=""><b className={ys.zwKey}>{LABELS.zwLife}</b> {Z.life.ko}({Z.life.easy}) · {Z.life.branch}</span> : null}
+                {Z.life ? <span data-ziwei-life=""><b className={ys.zwKey}>{LABELS.zwLife}</b> {Z.life.ko}({Z.life.easy} — {Z.life.hint}) · {Z.life.branch}</span> : null}
                 {dec ? <span data-ziwei-decadal=""><b className={ys.zwKey}>{LABELS.zwDecadal}</b> {PALACE_NAMES[dec.palace].ko}({PALACE_NAMES[dec.palace].easy}) · {dec.startYear} ~ {dec.endYear}</span> : null}
               </p>
             </section>
@@ -295,7 +314,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
             return (
               <div key={r.mutagen} className={ys.yrItem} data-ziwei-star={r.mutagen}>
                 <Sub title={`${r.mutagenKo} · ${r.starKo}`} meta={Z.hasChart ? `${r.palaceKo} · ${areaName(r.area) ?? r.palaceEasy}` : `${r.mutagenEasy} · ${STAR_NAMES[r.star].easy}`} />
-                {t ? <><Lead c={B(`${p}.lead`, t.lead)} /><Text c={B(`${p}.body`, t.body)} /></> : null}
+                {t ? <Text c={stepNodes(B, p, t)} /> : null}
               </div>
             );
           })}

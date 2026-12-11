@@ -44,7 +44,8 @@ describe("차례 판 2.2(sections.ts — INTERP-01 §8)", () => {
     expect([c(3).name, c(3).drawn, c(3).slots]).toEqual(["올해 네 별", true, ["ziwei.lead", "ziwei.stars"]]);
     expect([c(4).drawn, c(4).slots, c(7).drawn, c(7).slots]).toEqual([false, [], false, []]);
     expect([c(5).name, c(5).slots]).toEqual(["영역별 운", ["areas"]]);
-    expect(c(2).slots).toEqual(["flow"]);
+    // INT-3: 2장 칸 = 해석 사슬 다섯 단계(읽는 차례) + 들어오는 운 다리(INTERP-01 §4).
+    expect(c(2).slots).toEqual(["flow.steps.natal", "flow.steps.decade", "flow.steps.year", "flow.steps.touch", "flow.steps.fill", "flow.bridge"]);
     expect(ANNUAL_NAV.map(x => x.n)).toEqual([1, 2, 3, 5, 6, 8, 9, 10, 11, 12, 13]);
   });
 });
@@ -160,11 +161,11 @@ describe("자미 사실 대조(claimsCheck 규칙 6)", () => {
 
 describe("13장 만든 방법 — 사화 표 · 계산 기준(니다체)", () => {
   const view = (z: AnnualZiwei) => ziweiViewOf(z);
-  it("시간 있음: 안성 유파 · 통행 사화표 · 丁年 사화 넷 · 학파 차이 없음 — 모두 니다체", () => {
+  it("시간 있음: 배치법 · 丁年 사화 넷 · 어느 기준으로 봐도 같음(INT-3 결정 ④ 문장 그대로 — 유파 이름 없음) — 모두 니다체", () => {
     const s = ziweiMadeText(view(Z1));
     expect(s).toContain("화록 태음 · 화권 천동 · 화과 천기 · 화기 거문");
-    expect(s).toContain("안성법");
-    expect(s).toContain("학파에 따른 차이가 없습니다");
+    expect(s).toContain("명반은 태어난 날과 시각으로 세우고, 별 자리는 널리 쓰는 배치법을 따릅니다. 2027년(丁年)의 네 표시는 어느 기준으로 봐도 같습니다.");
+    expect(s).not.toMatch(/안성|유파|학파/);
     for (const x of sentencesOf(s)) expect(toneOf(x), x).toBe("니다");
   });
   it("시간 없음: 사화 표 · 자리는 계산하지 않음 — 궁 · 명반 낱말 0", () => {

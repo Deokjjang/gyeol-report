@@ -16,7 +16,7 @@ import { computeFortune, fortuneInputOf, type NatalPillars } from "../../../../s
 import { buildAnnualView } from "../../../../src/lib/paid/v2/annualView";
 import { AnnualV2, rich } from "../../../../src/components/paid/v2/AnnualV2";
 import { toShare } from "../../../../tools/paid/int1-ratio";
-import { MAT31_BOOKS, readZiwei } from "../../../../tools/paid/v2-brief";
+import { MAT31_BOOKS, readMyeongri, readZiwei } from "../../../../tools/paid/v2-brief";
 import { annualZiweiOf, ziweiViewOf } from "../../../../src/lib/paid/v2/ziwei";
 import { mat31Book } from "../../../../tools/paid/v2-mat31-check";
 
@@ -49,7 +49,7 @@ describe("구간 표(sections.ts)", () => {
   it("글 칸 · 브리프 칸 경로 → 장(화면이 그리는 자리와 같다 — 마디가 가장 긴 꼴이 이긴다)", () => {
     const at: Record<string, number> = {
       "cover.line": 0, "glance.lucks.siksin.text": 1, "glance.comfort.text": 1, "glance.monthBody.text": 1,
-      "flow.lead.text": 2, "flow.paras.0.text": 2, "flow.signal.0": 2, "ziwei.lead.text": 3, "ziwei.lead": 3, "ziwei.stars.rok.lead": 3, "ziwei.stars.gi.body": 3, "ziwei.stars.gwa": 3,
+      "flow.steps.natal.lead": 2, "flow.steps.touch.body": 2, "flow.steps.fill.why.text": 2, "flow.steps.year": 2, "flow.bridge.text": 2, "ziwei.lead.text": 3, "ziwei.lead": 3, "ziwei.stars.rok.lead": 3, "ziwei.stars.gi.body": 3, "ziwei.stars.gwa": 3,
       "areas.work.lead": 5, "areas.work.body": 5, "areas.work": 5,
       "months.lead.text": 6, "months.body.text": 6, "months.cards.m0": 6, "months.cards.m5.line": 6, "months.cards.m6.body": 8, "months.cards.m12": 8,
       "traits.items.plan.lead": 9, "areas.work.tip": 10, "flow.tip.text": 10, "traits.tip.text": 10,
@@ -74,7 +74,7 @@ describe("구간 표(sections.ts)", () => {
   it.skipIf(!have("P1"))("시안 칸 글 경로는 모두 장이 있고(그리지 않는 칸 둘 빼고), 화면 장마다 data-section이 표와 같다 · 목차 = 그리는 장", () => {
     const slots = JSON.parse(readFileSync(MAT31_BOOKS.P1.slots, "utf8")) as AnnualSlots;
     expect(annualTexts(slots).filter(t => !annualChapterOf(t.path)).map(t => t.path)).toEqual(["glance.lead.text", "glance.monthLead.text"]);
-    const x = mat31Book("P1"), html = renderToStaticMarkup(createElement(AnnualV2, { v: buildAnnualView(JSON.parse(readFileSync(MAT31_BOOKS.P1.book, "utf8")), x.slots, JSON.parse(readFileSync(MAT31_BOOKS.P1.tarot, "utf8")), x.input.line, readZiwei(MAT31_BOOKS.P1.ziwei)) }));
+    const x = mat31Book("P1"), html = renderToStaticMarkup(createElement(AnnualV2, { v: buildAnnualView(JSON.parse(readFileSync(MAT31_BOOKS.P1.book, "utf8")), x.slots, JSON.parse(readFileSync(MAT31_BOOKS.P1.tarot, "utf8")), x.input.line, readZiwei(MAT31_BOOKS.P1.ziwei), readMyeongri(MAT31_BOOKS.P1.myeongri)) }));
     const got = [...html.matchAll(/data-ch="(\d+)" data-section="([^"]+)"/g)].map(m => [Number(m[1]), m[2]]);
     expect(got).toEqual(ANNUAL_CHAPTERS.filter(c => c.drawn).map(c => [c.n, c.section]));
     expect([...html.matchAll(/data-nav="(\d+)">([^<]+)</g)].map(m => [Number(m[1]), m[2]])).toEqual(ANNUAL_NAV.map(c => [c.n, c.name]));
@@ -170,15 +170,15 @@ describe("강조 — 밑줄 표기 · 렌더 · 검사", () => {
     expect(underTurn("유나").test("당신의 판에서는")).toBe(true);
     expect(underTurn("유나").test("일 자리라")).toBe(false);
     const r = base([
-      { path: "flow.paras.0.text", text: "충은 정반대 기운이 만나는 것입니다. __당신에게는 일 자리라__, 판이 뒤집혀요. **식신**과 **편재**가 와요." },
-      { path: "flow.paras.1.text", text: "__일 자리라__ 흔들려요. __유나에게는 돈 자리라__ 움직여요." },
-      { path: "flow.lead.text", text: "**올해는 돈이 도는 해예요.**" },
+      { path: "flow.steps.touch.body", text: "충은 정반대 기운이 만나는 것입니다. __당신에게는 일 자리라__, 판이 뒤집혀요. **식신**과 **편재**가 와요." },
+      { path: "flow.steps.fill.body", text: "__일 자리라__ 흔들려요. __유나에게는 돈 자리라__ 움직여요." },
+      { path: "flow.steps.natal.lead", text: "**올해는 돈이 도는 해예요.**" },
       { path: "areas.work.body", text: "짝 없는 **표기예요." },
     ]);
     const em = r.problems.filter(p => p.group === "강조");
-    expect(em.filter(p => p.rule === "밑줄 자리").map(p => p.path)).toEqual(["flow.paras.1.text"]);
+    expect(em.filter(p => p.rule === "밑줄 자리").map(p => p.path)).toEqual(["flow.steps.fill.body"]);
     expect(em.filter(p => p.rule === "밑줄 수").map(p => p.ch)).toEqual([2]);
-    expect(em.filter(p => p.rule === "문장 전체 굵게").map(p => p.path)).toEqual(["flow.lead.text"]);
+    expect(em.filter(p => p.rule === "문장 전체 굵게").map(p => p.path)).toEqual(["flow.steps.natal.lead"]);
     expect(em.filter(p => p.rule === "짝 없는 표기").map(p => p.path)).toEqual(["areas.work.body"]);
     // 굵게 수: 2장 = 3곳(범위 안), 5장(영역 — 판 2.2) = 0곳(오류).
     expect(em.filter(p => p.rule === "굵게 수").map(p => p.ch)).toContain(5);
@@ -202,18 +202,18 @@ describe("처방 · 고르기 구간 · 보조 · 길이", () => {
     expect(r.chapters.find(c => c.n === 11)!.tipSlots).toBe(1);
     expect(r.chapters.find(c => c.n === 12)!.prescription).toBe(1);
     // 규칙은 그대로: 풀이 장에 해 볼 것 꼴 칸이 오면 잡는다(가상 경로 — 2장 「flow」 꼴).
-    expect(base([{ path: "flow.paras.0.tip", text: "적어 두세요." }]).problems.filter(p => p.group === "처방 칸").map(p => [p.ch, p.path])).toEqual([[2, "flow.paras.0.tip"]]);
+    expect(base([{ path: "flow.steps.natal.tip", text: "적어 두세요." }]).problems.filter(p => p.group === "처방 칸").map(p => [p.ch, p.path])).toEqual([[2, "flow.steps.natal.tip"]]);
   });
   it("재료 종류 「쓰는 법」(타로 조언 포함)은 마무리 구간에서만 고른다", () => {
     const u = (id: string, kind: string) => ({ id, kind, why: { signal: "천간 정(丁) · 식신" } });
     const r = base([], { brief: { slots: [
       { path: "areas.work", units: [u("a", "장면"), u("b", "쓰는 법")] }, { path: "months.cards.m7", units: [u("m", "쓰는 법")] },
-      { path: "traits.items.imag", units: [u("i", "쓰는 법")] }, { path: "flow.signal.0", units: [u("f", "쓰는 법")] },
+      { path: "traits.items.imag", units: [u("i", "쓰는 법")] }, { path: "flow.steps.year", units: [u("f", "쓰는 법")] },
       { path: "fate", units: [u("t", "쓰는 법")] }, { path: "line", units: [u("c", "쓰는 법")] },
     ] } });
     // LAY-1: 운명 카드(fate)는 12장(마무리)으로 · 카드 칸(영역 · 달)의 쓰는 법 단위는 해 볼 것 재료라 해 볼 것이 그려지는 장(10 · 11)에서 본다.
-    //  해 볼 것 자리가 없는 칸(성향 · 큰 흐름 신호)에서 고른 쓰는 법은 그대로 풀이 구간 오류.
-    expect(r.problems.filter(p => p.group === "고르기 구간").map(p => [p.ch, p.path])).toEqual([[9, "traits.items.imag"], [2, "flow.signal.0"]]);
+    //  해 볼 것 자리가 없는 칸(성향 · 2장 단계 — INT-3)에서 고른 쓰는 법은 그대로 풀이 구간 오류.
+    expect(r.problems.filter(p => p.group === "고르기 구간").map(p => [p.ch, p.path])).toEqual([[9, "traits.items.imag"], [2, "flow.steps.year"]]);
     expect(Object.fromEntries(r.chapters.filter(c => c.pickedUse).map(c => [c.n, c.pickedUse]))).toEqual({ 2: 1, 9: 1, 10: 1, 11: 1, 12: 2 });
     expect(r.chapters.find(c => c.n === 5)!.pickedUse).toBe(0);
   });
@@ -222,7 +222,7 @@ describe("처방 · 고르기 구간 · 보조 · 길이", () => {
     const good = F.yearUnit.signals.find(s => s.good)!, rest = F.yearUnit.signals.find(s => s.rest)!;
     const u = (id: string, kind: string, signal: string) => ({ id, kind, why: { signal } });
     const r = base([], { fortune: F, brief: { slots: [
-      { path: "flow.signal.0", units: [u("a", "장면", good.text), u("b", "뜻", rest.text)] },
+      { path: "flow.steps.year", units: [u("a", "장면", good.text), u("b", "뜻", rest.text)] },
       { path: "areas.work", units: [u("c", "장면", good.text)] },
       { path: "months.cards.m0", units: [u("d", "강점", "x"), u("e", "조심", "y")] },
     ] } });
@@ -277,7 +277,7 @@ describe.skipIf(!have("P1") || !have("P2"))("신년 검사 도구에 묶기(시�
       expect(x.interp.problems.some(q => q.grade === "오류")).toBe(true); // 기준선: 시안은 아직 판 2 원칙 전(INT-2 ~ 4 · R-2 몫)
       expect(x.interp.problems.filter(q => q.group === "말투" && q.rule === "코드 글 니다")).toEqual([]);
       // 해석 검사 글자 수(화면이 그리는 칸만) + 그리지 않는 칸 글자 수 = 기존 분량 검사 글자 수(표기 · 고정 칸 뺌).
-      const view = buildAnnualView(JSON.parse(readFileSync(MAT31_BOOKS[p].book, "utf8")), x.slots, JSON.parse(readFileSync(MAT31_BOOKS[p].tarot, "utf8")), x.input.line, readZiwei(MAT31_BOOKS[p].ziwei));
+      const view = buildAnnualView(JSON.parse(readFileSync(MAT31_BOOKS[p].book, "utf8")), x.slots, JSON.parse(readFileSync(MAT31_BOOKS[p].tarot, "utf8")), x.input.line, readZiwei(MAT31_BOOKS[p].ziwei), readMyeongri(MAT31_BOOKS[p].myeongri));
       const shown = new Set(annualReadingOrder(x.texts, annualOrderOf(view)).filter(t => t.shown).map(t => t.path));
       const hidden = x.texts.filter(t => !shown.has(t.path) && !/^(cover\.(title|name|cue)|back\.(end|title))$/.test(t.path));
       expect(hidden.every(t => isAnnualUnshown(t.path)), hidden.map(t => t.path).join(" ")).toBe(true);

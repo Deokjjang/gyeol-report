@@ -13,6 +13,14 @@ import { MUTAGENS, type MutagenId } from "../../ziwei/ids";
 
 export type AnnualSource = "redesign" | "draft" | "example";
 export type AText = { readonly source: AnnualSource; readonly text: string };
+/** 원리 한 줄(INT-3 · INTERP-01 §5.2 꼴 첫 칸 — 니다체). src = 그 줄이 기댄 사전 문장 id(명리 · 자미 원리 사전의 왜 — 두 책 사이 같은 문장 대조에서 뺄 때 본다). */
+export type APrinciple = { readonly text: string; readonly src: readonly string[] };
+/** 2장 해석 사슬(INT-3 · INTERP-01 §4) 다섯 단계. 6 들어오는 운은 다리 한 줄(flow.bridge — 1장 TOP 3로 잇기). */
+export const ANNUAL_STEPS = ["natal", "decade", "year", "touch", "fill"] as const;
+export type AnnualStepId = (typeof ANNUAL_STEPS)[number];
+export const ANNUAL_STEP_KO: Readonly<Record<AnnualStepId, string>> = { natal: "타고난 판", decade: "지금 10년", year: "올해 기운", touch: "닿는 자리", fill: "올해 기운이 내 판에 하는 일" };
+/** 절 하나(2장 단계 · 3장 별): 원리 한 줄(why — 있으면) → 결론(lead — 「당신에게는」 밑줄 자리) → 해설(body — 모습 · 그늘). 화면은 한 문단으로 잇는다. */
+export type AStep = { readonly source: AnnualSource; readonly why?: APrinciple; readonly lead: string; readonly body: string };
 
 export type AnnualSlots = {
   readonly v: 2; readonly book: string; readonly note?: string;
@@ -20,11 +28,11 @@ export type AnnualSlots = {
   readonly cover: { readonly source: AnnualSource; readonly title: string; readonly name: string; readonly line: string; readonly cue: string };
   /** 1 한눈에: 결론 · 운마다 한 줄(TOP 3에 든 운만 보인다) · 위로 한 줄 · 좋은 달 / 쉬어 갈 달 결론 · 해설. */
   readonly glance: { readonly lead: AText; readonly lucks: Readonly<Partial<Record<LuckId, AText>>>; readonly comfort: AText; readonly monthLead: AText; readonly monthBody: AText };
-  /** 3 큰 흐름: 결론 · 해설 문단(앞 둘 · 칩 뒤 결론 · 뒤 둘) · 해 볼 것. */
-  readonly flow: { readonly lead: AText; readonly paras: readonly AText[]; readonly lead2: AText; readonly paras2: readonly AText[]; readonly tip: AText };
+  /** 2 해석 사슬(INT-3): 단계 다섯(타고난 판 · 지금 10년 · 올해 기운 · 닿는 자리 · 채움)마다 원리 한 줄 · 결론 · 해설, 들어오는 운 다리 한 줄, 해 볼 것(10장). */
+  readonly flow: { readonly steps: Readonly<Record<AnnualStepId, AStep>>; readonly bridge: AText; readonly tip: AText };
   /** 3 올해 네 별(INT-2 · INTERP-01 판 2.2 §7): 장 머리 한 줄 + 사화 넷(rok 화록 · gwon 화권 · gwa 화과 · gi 화기)마다 결론 한 줄 · 해설.
    *  출생 시간 없음 책도 같은 칸(궁 · 명반 낱말 없이 「올해 네 별이 하는 일」 — 사실 대조 claimsCheck 자미가 막는다). 칸 검사는 빈 칸만(문장 수 관문 없음 — 판 2.2 §3 · §17). */
-  readonly ziwei: { readonly lead: AText; readonly stars: Readonly<Record<MutagenId, { readonly source: AnnualSource; readonly lead: string; readonly body: string }>> };
+  readonly ziwei: { readonly lead: AText; readonly stars: Readonly<Record<MutagenId, AStep>> };
   /** 4 영역 카드 여섯: 결론 한 줄 · 해설 2~3문장 · 해 볼 것 1문장. */
   readonly areas: Readonly<Record<AreaId, { readonly source: AnnualSource; readonly lead: string; readonly body: string; readonly tip: string }>>;
   /** 5 열두 달: 히트맵 뒤 결론 · 해설, 달 카드(m0 … m12 — fortune.ts 달 key): 한 줄 · 해설 2문장 · 해 볼 것. */
@@ -54,16 +62,21 @@ export function checkAnnualLengths(s: AnnualSlots): SlotProblem[] {
   chk("glance", "lead", s.glance.lead.text, N.one); chk("glance", "comfort", s.glance.comfort.text, N.one);
   chk("glance", "monthLead", s.glance.monthLead.text, N.one); chk("glance", "monthBody", s.glance.monthBody.text, [1, 2]);
   for (const [k, t] of Object.entries(s.glance.lucks)) if (t) chk("glance", `lucks.${k}`, t.text, N.one);
-  chk("flow", "lead", s.flow.lead.text, N.one); chk("flow", "lead2", s.flow.lead2.text, N.one); chk("flow", "tip", s.flow.tip.text, N.one);
-  [...s.flow.paras, ...s.flow.paras2].forEach((p, i) => chk("flow", `para.${i}`, p.text, N.para));
-  const paraN = s.flow.paras.length + s.flow.paras2.length;
-  if (paraN < 3 || paraN > 4) out.push({ card: "flow", field: "paras", why: `해설 ${paraN}문단(3~4문단)` });
-  // 3 올해 네 별(INT-2): 빈 칸만 오류(문장 수는 보지 않는다).
+  // 2 해석 사슬(INT-3): 단계 칸은 빈 칸만 오류(문장 수는 보지 않는다 — INTERP-01 §3 · §17). 원리 한 줄은 없어도 되지만 있으면 비지 않아야 한다. 다리 · 해 볼 것은 한 문장.
   const filled = (card: string, field: string, text: string | undefined) => { if (!text?.trim()) out.push({ card, field, why: "비어 있음" }); };
+  if (!s.flow?.steps) out.push({ card: "flow", field: "steps", why: "비어 있음(2장 단계 칸 없음)" });
+  else for (const k of ANNUAL_STEPS) {
+    const x = s.flow.steps[k];
+    if (!x) { out.push({ card: `flow.${k}`, field: "steps", why: "비어 있음" }); continue; }
+    filled(`flow.${k}`, "lead", x.lead); filled(`flow.${k}`, "body", x.body);
+    if (x.why) filled(`flow.${k}`, "why", x.why.text);
+  }
+  if (s.flow) { chk("flow", "bridge", s.flow.bridge?.text ?? "", N.one); chk("flow", "tip", s.flow.tip?.text ?? "", N.one); }
+  // 3 올해 네 별(INT-2): 빈 칸만 오류(문장 수는 보지 않는다).
   if (!s.ziwei) out.push({ card: "ziwei", field: "ziwei", why: "비어 있음(3장 칸 없음)" });
   else {
     filled("ziwei", "lead", s.ziwei.lead?.text);
-    for (const m of MUTAGENS) { const x = s.ziwei.stars?.[m]; if (!x) out.push({ card: `ziwei.${m}`, field: "stars", why: "비어 있음" }); else { filled(`ziwei.${m}`, "lead", x.lead); filled(`ziwei.${m}`, "body", x.body); } }
+    for (const m of MUTAGENS) { const x = s.ziwei.stars?.[m]; if (!x) out.push({ card: `ziwei.${m}`, field: "stars", why: "비어 있음" }); else { filled(`ziwei.${m}`, "lead", x.lead); filled(`ziwei.${m}`, "body", x.body); if (x.why) filled(`ziwei.${m}`, "why", x.why.text); } }
   }
   for (const [k, a] of Object.entries(s.areas)) { chk(`area.${k}`, "lead", a.lead, N.one); chk(`area.${k}`, "body", a.body, N.area); chk(`area.${k}`, "tip", a.tip, N.one); }
   chk("months", "lead", s.months.lead.text, N.one); chk("months", "body", s.months.body.text, [2, 3]);
@@ -78,13 +91,13 @@ export function checkAnnualLengths(s: AnnualSlots): SlotProblem[] {
   return out;
 }
 
-/** 칸 파일의 생성 글 전부(경로 · 글). 맨 위 note · book · source는 뺀다. 고객의 한 줄은 칸에 없으므로 여기에도 없다(v2). */
+/** 칸 파일의 생성 글 전부(경로 · 글). 맨 위 note · book · source는 뺀다. 원리 한 줄의 출처(why.src — 사전 문장 id)도 글이 아니라 뺀다(INT-3). 고객의 한 줄은 칸에 없으므로 여기에도 없다(v2). */
 export function annualTexts(s: AnnualSlots): { readonly path: string; readonly text: string }[] {
   const out: { path: string; text: string }[] = [];
   const walk = (v: unknown, path: string): void => {
     if (typeof v === "string") { out.push({ path, text: v }); return; }
     if (Array.isArray(v)) { v.forEach((x, i) => walk(x, `${path}.${i}`)); return; }
-    if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (!(path === "" && (k === "note" || k === "book" || k === "v")) && k !== "source") walk(x, path ? `${path}.${k}` : k);
+    if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (!(path === "" && (k === "note" || k === "book" || k === "v")) && k !== "source" && k !== "src") walk(x, path ? `${path}.${k}` : k);
   };
   walk(s, "");
   return out;

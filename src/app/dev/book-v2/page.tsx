@@ -7,6 +7,7 @@
  *  - ?product=annual&person=P2 신년운 2027(민재, MAT-3.1 둘째 시안) — .cache/paid/reader/c3-annual-P2-2027.json · mat31-annual-P2-2027-slots.json · mat31-annual-P2-2027-input.json · mat3-annual-P2-2027-tarot.json
  *  - ?product=annual&person=P1t0 신년운 2027(유나에서 출생 시간만 뺀 한 권, INT-2) — .cache/paid/reader/int2-annual-P1t0-2027.json · int2-annual-P1t0-2027-slots.json · 입력 · 운명 카드는 유나 것
  *  - 신년운 자미 값(INT-2 3장): .cache/paid/v2/<책>-ziwei.json(tools/paid/v2-ziwei-fix.ts가 엔진으로 한 번 계산해 저장 — 화면은 그 값만 읽는다, isAnnualZiwei를 지나야 그린다)
+ *  - 신년운 명리 값(INT-3 2장): .cache/paid/v2/<책>-myeongri.json(tools/paid/v2-myeongri-fix.ts — 결과지 대운과 엔진이 같을 때만 저장, isAnnualMyeongri를 지나야 그린다)
  *  - ?product=annual&cards=all 운명 카드 22장 모음(MAT-3.2 애시드 카드 확인용 — &rev=1이면 역방향) — 자료 파일 없이 tarot-major.json만.
  *  주소 값은 product · person(P2 · P1t0) · cards · rev만 읽는다(나의 한 줄은 주소 · 로그로 다니지 않는다 — 입력 파일에서만 읽고, 오류 화면에도 글을 찍지 않는다).
  * 열리는 곳: 로컬 개발(next dev) 또는 책 시험 모드(pnpm paid:trial — PAID_BOOK_TRIAL=1 · 로컬 Supabase · Vercel 아님, src/lib/paid/v2/trial.ts).
@@ -24,6 +25,7 @@ import type { AnnualSlots } from "../../../lib/paid/v2/annualSlots";
 import { parseAnnualInput } from "../../../lib/paid/v2/annualInput";
 import { isTarotDraw, TAROT, type TarotDraw } from "../../../lib/paid/v2/tarot";
 import { isAnnualZiwei } from "../../../lib/paid/v2/ziwei";
+import { isAnnualMyeongri } from "../../../lib/paid/v2/myeongri";
 import { rootStyleOf } from "../../../lib/paid/v2/tokens";
 import { BookV2 } from "../../../components/paid/v2/BookV2";
 import { AnnualV2 } from "../../../components/paid/v2/AnnualV2";
@@ -39,13 +41,14 @@ const FILES = {
   annualP2: ".cache/paid/reader/c3-annual-P2-2027.json", annualP2Slots: ".cache/paid/v2/mat31-annual-P2-2027-slots.json", annualP2Input: ".cache/paid/v2/mat31-annual-P2-2027-input.json", annualP2Tarot: ".cache/paid/v2/mat3-annual-P2-2027-tarot.json",
   annualZiwei: ".cache/paid/v2/r13-annual-P1-2027-ziwei.json", annualP2Ziwei: ".cache/paid/v2/c3-annual-P2-2027-ziwei.json",
   annualP1t0: ".cache/paid/reader/int2-annual-P1t0-2027.json", annualP1t0Slots: ".cache/paid/v2/int2-annual-P1t0-2027-slots.json", annualP1t0Ziwei: ".cache/paid/v2/int2-annual-P1t0-2027-ziwei.json",
+  annualMyeongri: ".cache/paid/v2/r13-annual-P1-2027-myeongri.json", annualP2Myeongri: ".cache/paid/v2/c3-annual-P2-2027-myeongri.json", annualP1t0Myeongri: ".cache/paid/v2/int2-annual-P1t0-2027-myeongri.json",
 } as const;
 type Rel = (typeof FILES)[keyof typeof FILES];
-/** 신년운 시안 사람별 파일(MAT-3.1 — 칸 v2만 읽는다. 칸 v1 파일은 7장 꼴이 달라 그리지 않는다). INT-2: 자미 값 · 시간 없음 유나(P1t0). */
-const ANNUAL: Readonly<Record<"P1" | "P2" | "P1t0", { readonly book: Rel; readonly slots: Rel; readonly input: Rel; readonly tarot: Rel; readonly ziwei: Rel }>> = {
-  P1: { book: FILES.annual, slots: FILES.annualSlots, input: FILES.annualInput, tarot: FILES.annualTarot, ziwei: FILES.annualZiwei },
-  P2: { book: FILES.annualP2, slots: FILES.annualP2Slots, input: FILES.annualP2Input, tarot: FILES.annualP2Tarot, ziwei: FILES.annualP2Ziwei },
-  P1t0: { book: FILES.annualP1t0, slots: FILES.annualP1t0Slots, input: FILES.annualInput, tarot: FILES.annualTarot, ziwei: FILES.annualP1t0Ziwei },
+/** 신년운 시안 사람별 파일(MAT-3.1 — 칸 v2만 읽는다. 칸 v1 파일은 7장 꼴이 달라 그리지 않는다). INT-2: 자미 값 · 시간 없음 유나(P1t0). INT-3: 명리 값(2장 해석 사슬). */
+const ANNUAL: Readonly<Record<"P1" | "P2" | "P1t0", { readonly book: Rel; readonly slots: Rel; readonly input: Rel; readonly tarot: Rel; readonly ziwei: Rel; readonly myeongri: Rel }>> = {
+  P1: { book: FILES.annual, slots: FILES.annualSlots, input: FILES.annualInput, tarot: FILES.annualTarot, ziwei: FILES.annualZiwei, myeongri: FILES.annualMyeongri },
+  P2: { book: FILES.annualP2, slots: FILES.annualP2Slots, input: FILES.annualP2Input, tarot: FILES.annualP2Tarot, ziwei: FILES.annualP2Ziwei, myeongri: FILES.annualP2Myeongri },
+  P1t0: { book: FILES.annualP1t0, slots: FILES.annualP1t0Slots, input: FILES.annualInput, tarot: FILES.annualTarot, ziwei: FILES.annualP1t0Ziwei, myeongri: FILES.annualP1t0Myeongri },
 };
 
 /** 로컬 .cache 파일(경로 고정 · 빌드 추적 밖 — turbopackIgnore). 없으면 null. */
@@ -71,13 +74,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   }
   if (q.product === "annual") {
     const f = ANNUAL[q.person === "P2" ? "P2" : q.person === "P1t0" ? "P1t0" : "P1"];
-    const [book, rawSlots, rawInput, drawn, rawZiwei] = await Promise.all([readJson<AnnualBookLike>(f.book), readJson<AnnualSlots>(f.slots), readJson<unknown>(f.input), readJson<TarotDraw>(f.tarot), readJson<unknown>(f.ziwei)]);
-    const tarot = isTarotDraw(drawn) ? drawn : null, slots = rawSlots?.v === 2 ? rawSlots : null, ziwei = isAnnualZiwei(rawZiwei) ? rawZiwei : null;
+    const [book, rawSlots, rawInput, drawn, rawZiwei, rawMyeongri] = await Promise.all([readJson<AnnualBookLike>(f.book), readJson<AnnualSlots>(f.slots), readJson<unknown>(f.input), readJson<TarotDraw>(f.tarot), readJson<unknown>(f.ziwei), readJson<unknown>(f.myeongri)]);
+    const tarot = isTarotDraw(drawn) ? drawn : null, slots = rawSlots?.v === 2 && rawSlots.flow?.steps ? rawSlots : null, ziwei = isAnnualZiwei(rawZiwei) ? rawZiwei : null, myeongri = isAnnualMyeongri(rawMyeongri) ? rawMyeongri : null;
     /** 입력 검증(상황 필수 · 나의 한 줄 거르기). 오류면 칸 이름만 찍는다(한 줄 글은 찍지 않는다). */
     const parsed = rawInput ? parseAnnualInput(rawInput) : null;
     const inputBad = !parsed ? f.input : !parsed.ok ? `${f.input}(입력 오류: ${parsed.errors.map(e => e.field).join(" · ")})` : "";
-    if (!book || !slots || !tarot || !parsed?.ok || !ziwei) return <Missing files={[!book ? f.book : "", !slots ? `${f.slots}(칸 v2)` : "", inputBad, !tarot ? f.tarot : "", !ziwei ? `${f.ziwei}(자미 값)` : ""].filter(Boolean)} />;
-    return <AnnualV2 v={buildAnnualView(book, slots, tarot, parsed.input.line, ziwei)} />;
+    if (!book || !slots || !tarot || !parsed?.ok || !ziwei || !myeongri) return <Missing files={[!book ? f.book : "", !slots ? `${f.slots}(칸 v2 · 2장 단계 칸)` : "", inputBad, !tarot ? f.tarot : "", !ziwei ? `${f.ziwei}(자미 값)` : "", !myeongri ? `${f.myeongri}(명리 값)` : ""].filter(Boolean)} />;
+    return <AnnualV2 v={buildAnnualView(book, slots, tarot, parsed.input.line, ziwei, myeongri)} />;
   }
   const [book, slots] = await Promise.all([readJson<StoredBookLike>(FILES.book), readJson<BookSlots>(FILES.slots)]);
   if (!book || !slots) return <Missing files={[!book ? FILES.book : "", !slots ? FILES.slots : ""]} />;

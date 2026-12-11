@@ -14,6 +14,8 @@ import { USE_LINES } from "../../../../src/lib/paid/v2/annualFixed";
 import { ANNUAL_CHAPTERS } from "../../../../src/lib/paid/v2/sections";
 import { parseAnnualInput } from "../../../../src/lib/paid/v2/annualInput";
 import { isAnnualZiwei, type AnnualZiwei } from "../../../../src/lib/paid/v2/ziwei";
+import { isAnnualMyeongri, type AnnualMyeongri } from "../../../../src/lib/paid/v2/myeongri";
+import { isPrincipleSlot } from "../../../../src/lib/paid/v2/interpRules";
 
 const t = (text: string) => [{ path: "x", text }];
 
@@ -113,16 +115,17 @@ describe("6장 성향 셋 · 「이 책 읽는 법」 고정 글", () => {
 });
 
 /** MAT-3.1부터 칸 v2(7장 나의 한 줄) 시안 칸 · 입력을 그린다. */
-/** INT-2: 3장 자미 값 = 발행 때 고정한 책 값(.cache — v2-ziwei-fix). */
-const BOOK = ".cache/paid/reader/r13-annual-P1-2027.json", SLOTS = ".cache/paid/v2/mat31-annual-P1-2027-slots.json", INPUT = ".cache/paid/v2/mat31-annual-P1-2027-input.json", ZIWEI = ".cache/paid/v2/r13-annual-P1-2027-ziwei.json";
-describe.skipIf(![BOOK, SLOTS, INPUT, ZIWEI].every(f => existsSync(f)))("그린 신년운(유나 2027, 로컬 .cache)", () => {
+/** INT-2: 3장 자미 값 = 발행 때 고정한 책 값(.cache — v2-ziwei-fix). INT-3: 2장 명리 값도(v2-myeongri-fix). */
+const BOOK = ".cache/paid/reader/r13-annual-P1-2027.json", SLOTS = ".cache/paid/v2/mat31-annual-P1-2027-slots.json", INPUT = ".cache/paid/v2/mat31-annual-P1-2027-input.json", ZIWEI = ".cache/paid/v2/r13-annual-P1-2027-ziwei.json", MYEONGRI = ".cache/paid/v2/r13-annual-P1-2027-myeongri.json";
+describe.skipIf(![BOOK, SLOTS, INPUT, ZIWEI, MYEONGRI].every(f => existsSync(f)))("그린 신년운(유나 2027, 로컬 .cache)", () => {
   const book = existsSync(BOOK) ? (JSON.parse(readFileSync(BOOK, "utf8")) as AnnualBookLike) : null;
   const slots = existsSync(SLOTS) ? (JSON.parse(readFileSync(SLOTS, "utf8")) as AnnualSlots) : null;
   const input = existsSync(INPUT) ? parseAnnualInput(JSON.parse(readFileSync(INPUT, "utf8"))) : null;
   const zRaw: unknown = existsSync(ZIWEI) ? JSON.parse(readFileSync(ZIWEI, "utf8")) : null, ziwei: AnnualZiwei | null = isAnnualZiwei(zRaw) ? zRaw : null;
+  const mRaw: unknown = existsSync(MYEONGRI) ? JSON.parse(readFileSync(MYEONGRI, "utf8")) : null, myeongri: AnnualMyeongri | null = isAnnualMyeongri(mRaw) ? mRaw : null;
   /** 시험은 고정 뽑기를 넣는다(개발 화면은 .cache의 저장된 뽑기 — 아래 시험이 꼴만 본다). */
   const DRAW: TarotDraw = { version: TAROT_DRAW_VERSION, n: 4, reversed: false, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" };
-  const v = book && slots && input?.ok && ziwei ? buildAnnualView(book, slots, DRAW, input.input.line, ziwei) : null;
+  const v = book && slots && input?.ok && ziwei && myeongri ? buildAnnualView(book, slots, DRAW, input.input.line, ziwei, myeongri) : null;
   const html = v ? renderToStaticMarkup(createElement(AnnualV2, { v })) : "";
   /** 장 n의 HTML 조각: id="chN"부터 다음 장(id="ch…") 앞까지 — 차례 판 2.2는 장 번호가 띄엄띄엄(4 · 7 타로 자리는 그리지 않음). */
   const chapterHtml = (n: number) => { const a = html.indexOf(`id="ch${n}"`); if (a < 0) return ""; const b = html.indexOf(`id="ch`, a + 1); return html.slice(a, b < 0 ? undefined : b); };
@@ -210,12 +213,18 @@ describe.skipIf(![BOOK, SLOTS, INPUT, ZIWEI].every(f => existsSync(f)))("그린 
     expect(v!.factsProblems).toEqual([]);
     expect(v!.traits.map(x => x.facet)).toEqual(["imag", "mood", "gain"]);
   });
-  it("글 분량(공백 포함) 4,000~6,500자 · 해요체(니다체 문장 0)", () => {
+  it("글 분량(공백 포함) 4,000~6,500자 · 해요체(니다체 문장 0 — 원리 한 줄 칸만 니다체)", () => {
     // INT-2: 상한은 그 상한을 정할 때 있던 장(3장 자미 칸 빼고)에 그대로 — 3장 글자 수는 따로(INTERP-01 §3 분량은 R-3 경고).
-    const all = annualTexts(slots!).filter(x => !x.path.startsWith("ziwei.")).map(x => x.text).join("");
+    // INT-3: 2장 해석 사슬(flow.steps · flow.bridge — 판 2.2 새 칸)도 같은 까닭으로 상한 밖에 따로 센다. 상한 수(4,000 · 6,500)는 그대로.
+    const chain = (p: string) => /^flow\.(steps|bridge)\./.test(p);
+    const all = annualTexts(slots!).filter(x => !x.path.startsWith("ziwei.") && !chain(x.path)).map(x => x.text).join("");
     expect([...all].length).toBeGreaterThan(4000);
     expect([...all].length).toBeLessThan(6500);
     expect([...annualTexts(slots!).filter(x => x.path.startsWith("ziwei.")).map(x => x.text).join("")].length).toBeGreaterThan(0);
-    expect(annualTexts(slots!).filter(x => /니다[.\s]?$/.test(x.text.trim()))).toEqual([]);
+    expect([...annualTexts(slots!).filter(x => chain(x.path)).map(x => x.text).join("")].length).toBeGreaterThan(0);
+    expect(annualTexts(slots!).filter(x => !isPrincipleSlot(x.path) && /니다[.\s]?$/.test(x.text.trim()))).toEqual([]);
+    const why = annualTexts(slots!).filter(x => isPrincipleSlot(x.path));
+    expect(why.length).toBeGreaterThan(0);
+    for (const x of why) expect(x.text.trim(), x.path).toMatch(/니다\.?$/);
   });
 });

@@ -12,7 +12,7 @@ import { buildAnnualView, type AnnualBookLike } from "../../../../src/lib/paid/v
 import type { AnnualSlots } from "../../../../src/lib/paid/v2/annualSlots";
 import { parseAnnualInput } from "../../../../src/lib/paid/v2/annualInput";
 import { isTarotDraw, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
-import { MAT31_BOOKS, readZiwei } from "../../../../tools/paid/v2-brief";
+import { MAT31_BOOKS, readMyeongri, readZiwei } from "../../../../tools/paid/v2-brief";
 
 /** WCAG 상대 휘도 · 대비(#rrggbb). */
 const lum = (hex: string) => {
@@ -160,13 +160,13 @@ describe("표지 · 3D(SELECT-03 §5-1 · §5-6 · MAT-3.2 결정)", () => {
   });
 });
 
-const P1 = MAT31_BOOKS.P1, have = [P1.book, P1.slots, P1.input, P1.tarot, P1.ziwei].every(f => existsSync(f));
+const P1 = MAT31_BOOKS.P1, have = [P1.book, P1.slots, P1.input, P1.tarot, P1.ziwei, P1.myeongri].every(f => existsSync(f));
 describe.skipIf(!have)("그린 신년운(유나 2027, 로컬 .cache) — 표지 · 공유 카드", () => {
   const book = have ? (JSON.parse(readFileSync(P1.book, "utf8")) as AnnualBookLike) : null;
   const slots = have ? (JSON.parse(readFileSync(P1.slots, "utf8")) as AnnualSlots) : null;
   const drawn = have ? (JSON.parse(readFileSync(P1.tarot, "utf8")) as TarotDraw) : null;
   const input = have ? parseAnnualInput(JSON.parse(readFileSync(P1.input, "utf8"))) : null;
-  const v = book && slots && drawn && isTarotDraw(drawn) && input?.ok ? buildAnnualView(book, slots, drawn, input.input.line, readZiwei(P1.ziwei)) : null;
+  const v = book && slots && drawn && isTarotDraw(drawn) && input?.ok ? buildAnnualView(book, slots, drawn, input.input.line, readZiwei(P1.ziwei), readMyeongri(P1.myeongri)) : null;
   const html = v ? renderToStaticMarkup(createElement(AnnualV2, { v })) : "";
   const ch0 = html.slice(html.indexOf('id="ch0"'), html.indexOf('id="ch1"'));
   const sheet = (k: string) => { const a = html.indexOf(`data-share-sheet="${k}"`); return html.slice(a, html.indexOf("</button></div>", a)); };

@@ -19,6 +19,7 @@ import "server-only";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { PROPHECY } from "./annualSlots";
+import { bigrams, dice } from "./textSim";
 import { DRAFT_WORDS } from "./slots";
 import {
   ANY, LENGTH, PERIOD_DOMAINS_8, SEAT_DOMAINS, SHINSAL_DOMAINS, SITUATIONS, TAROT_FIELDS, TAROT_FIELD_KO, TarotFileSchema, V2FileSchema,
@@ -240,9 +241,8 @@ export function shapeWordHits(text: string): Hit[] {
 }
 
 // ── 비슷함(④ · ⑤) ─────────────────────────────────────────
-const norm = (t: string) => t.replace(/[\s.,!?·…「」『』()'"“”‘’~\-—:;]/g, "");
-export function bigrams(t: string): Set<string> { const s = norm(t), out = new Set<string>(); for (let i = 0; i < s.length - 1; i++) out.add(s.slice(i, i + 2)); return out; }
-export function dice(a: Set<string>, b: Set<string>): number { if (!a.size || !b.size) return 0; let n = 0; for (const x of a) if (b.has(x)) n++; return (2 * n) / (a.size + b.size); }
+/** 비슷함 셈은 textSim.ts(화면 쪽 해석 검사와 같은 셈 — INT-3에서 옮김). */
+export { bigrams, dice } from "./textSim";
 /** 첫머리 = 앞 두 어절(문장 부호 뺌). */
 export const openingOf = (t: string) => t.replace(/^[\s"'「]+/, "").split(/\s+/).slice(0, 2).join(" ").replace(/[.,!?·]/g, "");
 

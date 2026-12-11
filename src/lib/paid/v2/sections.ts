@@ -7,7 +7,7 @@
  *  4 · 7(타로 ① · 타로 ②)은 표에 자리만 두고 그리지 않는다(drawn false — 재료가 생기는 TAROT-02 · INT-6 때 그린다).
  *  data-ch = 표의 n. 화면에 보이는 장 번호(kicker) · 목차는 그리는 장만 1부터 차례대로(visibleNo).
  * slots = 그 장에 놓이는 글 칸 경로 꼴(읽는 차례대로). 「*」는 마디 하나. 경로 하나에 꼴이 여럿 맞으면 마디가 가장 긴 꼴이 이긴다(「areas.*.tip」 > 「areas」).
- *  브리프 칸 경로(「months.cards.m3」 · 「flow.signal.0」)도 같은 표로 장을 찾는다.
+ *  브리프 칸 경로(「months.cards.m3」 · 「flow.steps.natal」)도 같은 표로 장을 찾는다. INT-3: 2장 = 해석 사슬 다섯 단계 + 들어오는 운 다리 한 줄(INTERP-01 §4).
  * inVisual = 시각 자료(목록) 안에 찍히는 칸(굵게 자리를 두지 않는다 — emphasis.chapterBold). unshown = 칸은 있지만 지금 화면이 그리지 않는 칸(R-2에서 정리).
  * 다른 상품(대운 · 종합 · 궁합 …)은 해석 방향(INTERP-01 §12)이 차례로 정해질 때 이 표에 더한다.
  */
@@ -31,7 +31,7 @@ export const SECTION_TABLE = {
     v2: [
       { n: 0, name: "표지", section: "고정", q: "", drawn: true, slots: ["cover"] },
       { n: 1, name: "한눈에", section: "풀이", q: "올해 무슨 운이 와?", drawn: true, slots: ["glance.lucks", "glance.comfort", "glance.monthBody"] },
-      { n: 2, name: "올해 기운이 내 판에 닿는 법", section: "풀이", q: "왜 그런 운이야?", drawn: true, slots: ["flow"] },
+      { n: 2, name: "올해 기운이 내 판에 닿는 법", section: "풀이", q: "왜 그런 운이야?", drawn: true, slots: ["flow.steps.natal", "flow.steps.decade", "flow.steps.year", "flow.steps.touch", "flow.steps.fill", "flow.bridge"] },
       { n: 3, name: "올해 네 별", section: "풀이", q: "올해 네 별은 무엇을 해?", drawn: true, slots: ["ziwei.lead", "ziwei.stars"] },
       { n: 4, name: "올해 나에게 온 카드", section: "풀이", q: "", drawn: false, slots: [] },
       { n: 5, name: "영역별 운", section: "풀이", q: "일 · 돈 · 사랑 · 사람 · 컨디션 · 변화는?", drawn: true, slots: ["areas"] },
@@ -94,6 +94,14 @@ export const ANNUAL_NAV: readonly ChapterRow[] = ANNUAL_CHAPTERS.filter(c => c.d
  */
 /** 「ziwei.stars」는 없어도 된다(없으면 칸 파일 차례). */
 export type AnnualOrder = Readonly<Record<"glance.lucks" | "areas" | "traits.items" | "months.cards", readonly string[]>> & { readonly "ziwei.stars"?: readonly string[] };
+/**
+ * 절(문단 하나)의 열쇠(INT-3): 2장 단계(flow.steps.<단계>) · 3장 별(ziwei.stars.<사화>)은 원리 한 줄 · 결론 · 해설 칸 셋이 화면에서 한 문단이다 — 말투(니다 상한 · 니다는 앞쪽)와
+ *  원리 줄 수 · 두 책 같은 문장 예외(같은 절의 「당신에게는」)가 이 열쇠로 칸을 묶는다. 그 밖 칸은 칸 경로 그대로(한 칸 = 한 문단).
+ */
+export function paraKeyOf(path: string): string {
+  const m = /^(flow\.steps\.[a-z]+|ziwei\.stars\.[a-z]+)\./.exec(path);
+  return m ? m[1] : path;
+}
 /** 3장 네 별 차례(사화 차례 — 화록 · 화권 · 화과 · 화기). */
 export const ZIWEI_STAR_ORDER: readonly string[] = ["rok", "gwon", "gwa", "gi"];
 export function annualOrderOf(v: { readonly top3: readonly { readonly id: string }[]; readonly areas: readonly { readonly id: string }[]; readonly traits: readonly { readonly facet: string }[]; readonly months: readonly { readonly key: string }[]; readonly ziwei?: { readonly rows: readonly { readonly mutagen: string }[] } }): AnnualOrder {

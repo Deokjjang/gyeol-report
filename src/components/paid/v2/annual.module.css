@@ -34,6 +34,9 @@
 .zwTableName { font-weight: 800; color: var(--accent); }
 .zwLines { display: grid; gap: 4px; margin-top: 12px; font-size: var(--t-13); line-height: 1.5; color: var(--mist); }
 .zwKey { font-weight: 700; color: var(--pearl); }
+/* INT-3 2장: 장 끝 근거 접기 안 대운표(간지 · 기간 — 지금 대운 강조). */
+.yrDayun { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin-top: 4px; font-size: var(--t-13); line-height: 1.45; color: var(--mist); }
+.yrDayunNow { font-weight: 800; color: var(--accent); }
 .zwChart { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
 .zwCell { display: grid; align-content: start; gap: 2px; min-height: 84px; padding: 8px; border-radius: 10px; border: 1px solid var(--line); font-size: var(--t-13); line-height: 1.4; color: var(--mist); }
 .zwCell[data-life], .zwCell[data-decadal] { border-color: var(--accent); }

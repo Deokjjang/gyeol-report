@@ -4,7 +4,8 @@
  *  ① 처방 문장(풀이 구간): 「~하세요 · ~해 보세요 · ~하면 좋아요 · ~두면 · ~해야 · 채우려면 · 균형을 위해」 꼴 — 패턴 표 PRESCRIPTION(잡을 예 · 오탐 아닌 예 · 알려진 오탐을 같이 둔다).
  *     처방 칸: 풀이 구간의 「해 볼 것」 칸(*.tip)은 칸 자체가 처방이다(INTERP-01 §8 — 11장 분기 계획으로 모은다).
  *     고르기 구간: 재료 종류 「쓰는 법」(타로 「조언」 칸 포함 — annualBrief T1_KIND)은 마무리 구간에서만 고른다(브리프를 받으면).
- *  ② 말투: 문장 끝 니다체 · 해요체 · 그 밖. 문단(칸 글 하나)마다 니다체 2문장까지 · 니다는 문단 앞쪽(해요 뒤에 니다 없음).
+ *  ② 말투: 문장 끝 니다체 · 해요체 · 그 밖. 문단(칸 글 하나 — INT-3: 2장 단계 · 3장 별 칸은 원리 한 줄 · 결론 · 해설이 한 문단, sections paraKeyOf)마다 니다체 2문장까지 · 니다는 문단 앞쪽(해요 뒤에 니다 없음).
+ *     원리 한 줄(INT-3 · INTERP-01 §20 G1): 2장 · 3장 절(문단)마다 원리 한 줄은 하나 — 원리 칸(why) + 사전 원리 문장(principleLines)과 비슷한(0.6 이상) 니다 문장이 둘 이상이면 경고.
  *     코드 글: 값 선언 · 만든 방법 · 뒷장 고지 · 「이 책 읽는 법」(LAY-1 — INT-1 결정 2)은 모두 니다(오류). 10장 머리 글(쓰는 법)은 해요(오류).
  *     해설 문단(2문장 이상)에 니다 0 = 경고(값 · 원리 니다 문장 없음).
  *  ③ 강조(emphasis.ts 표기): 풀이 · 마무리 장마다 굵게 2~4곳 · 밑줄 0~2곳. 밑줄은 「당신에게는 · {이름}에게는」으로 시작하는 구절만. 문장 전체 굵게 · 짝 없는 표기 금지.
@@ -17,7 +18,8 @@
  * 등급: 오류 · 경고. INT-1에서는 관문이 아니다 — 기존 관문(사실 · 모순 · 4층 · 깨진 문장 · 되풀이)만 막고, 이 검사는 기준선 파일로 남긴다(INT-4 · R-2 뒤 관문으로 올림).
  */
 import { annualBoldPlan, emphasisParts, stripEmphasis } from "./emphasis";
-import { ANNUAL_CHAPTERS, annualChapterOf, annualReadingOrder, annualSlotPlace, type AnnualOrder, type ChapterRow, type Section } from "./sections";
+import { ANNUAL_CHAPTERS, annualChapterOf, annualReadingOrder, annualSlotPlace, paraKeyOf, type AnnualOrder, type ChapterRow, type Section } from "./sections";
+import { bigrams, dice } from "./textSim";
 import { annualMade, CODE_LINES, NOTICE_LINES, USE_LINES } from "./annualFixed";
 import { READING_GUIDES } from "./guide";
 import type { AnnualView } from "./annualView";
@@ -206,7 +208,16 @@ export type InterpInput = {
   readonly order?: AnnualOrder;
   /** LAY-1: 화면이 센 장마다 본문 시각 자료 수(int1-ratio DOM · 렌더 시험). 없으면 보지 않는다. */
   readonly visuals?: Readonly<Record<number, number>>;
+  /** INT-3: 사전 원리 문장(명리 · 자미 사전의 왜 — 니다) — 절마다 원리 한 줄 수를 센다. 없으면 원리 칸(why)만 센다. */
+  readonly principleLines?: readonly string[];
 };
+/** 원리 한 줄 비슷함 기준(사전 왜 문장 ↔ 글 니다 문장). */
+export const PRINCIPLE_SIMILAR = 0.6;
+/** 원리 한 줄 수 상한(절마다 — G1). */
+export const PRINCIPLE_MAX = 1;
+/** 원리 칸 경로(2장 단계 · 3장 별의 why). */
+export const isPrincipleSlot = (path: string): boolean => /^(flow\.steps|ziwei\.stars)\.[a-z]+\.why\.text$/.test(path);
+const PARA_PART = (path: string): number => (/\.why\.text$/.test(path) ? 0 : /\.lead$/.test(path) ? 1 : /\.body$/.test(path) ? 2 : 3);
 
 /** 칸 경로에 해 볼 것 자리가 따로 있으면(「areas.*.tip」처럼 칸보다 긴 꼴) 그 장, 없으면 null. */
 const tipChapterOf = (path: string): ChapterRow | null => {
@@ -225,6 +236,7 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
   // 굵게 = 화면이 그리는 굵게(emphasis.annualBoldPlan — 화면과 같은 함수 · 같은 칸 · 같은 차례).
   for (const b of annualBoldPlan(x.texts, x.order).values()) m(b.ch).bold += b.parts.filter(p => p.k === "bold").length;
 
+  const paras = new Map<string, { ch: ChapterRow; parts: { path: string; sents: string[]; tones: Tone[] }[] }>();
   for (const t of placed) {
     const ch = t.ch;
     const r = m(ch.n), fixedSlot = x.isFixedSlot(t.path), body = !fixedSlot;
@@ -245,11 +257,9 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
     r.chars += [...stripEmphasis(t.text)].length; r.sentences += sents.length; r.hedge += hedgeCount(t.text);
     const tones = sents.map(toneOf);
     for (const tn of tones) { if (tn === "니다") r.nida++; else if (tn === "해요") r.haeyo++; else r.other++; }
-    const nida = tones.filter(tn => tn === "니다").length;
-    if (nida > NIDA_MAX_PER_PARA) add("오류", "말투", "니다 상한", ch.n, t.path, `한 문단에 니다체 ${nida}문장(${NIDA_MAX_PER_PARA}문장까지)`);
-    const firstHaeyo = tones.indexOf("해요");
-    tones.forEach((tn, i) => { if (tn === "니다" && firstHaeyo >= 0 && i > firstHaeyo) add("오류", "말투", "니다는 앞쪽", ch.n, t.path, "해요체 문장 뒤에 니다체(값 · 원리 니다는 문단 앞쪽)", sents[i]); });
-    if (sents.length >= 2 && ch.section !== "고정") { r.paras++; if (nida) r.nidaParas++; else add("경고", "말투", "해설 니다 없음", ch.n, t.path, `해설 문단 ${sents.length}문장에 니다체 0(값 · 원리 한 줄은 니다)`); }
+    // 문단 말투(니다 상한 · 니다는 앞쪽 · 해설 니다 없음)는 문단 단위로 — 아래 paras에서(2장 단계 · 3장 별은 원리 한 줄 + 결론 + 해설이 한 문단).
+    const pk = paraKeyOf(t.path), pg = paras.get(pk) ?? { ch, parts: [] };
+    pg.parts.push({ path: t.path, sents, tones }); paras.set(pk, pg);
     if (ch.section !== "고정") tones.forEach((tn, i) => { if (tn === "그 밖" && !isTipPath(t.path) && !t.path.startsWith("plan.quarters")) add("경고", "말투", "니다 · 해요 밖", ch.n, t.path, `문장 끝이 니다 · 해요가 아님 「…${tail(sents[i]).slice(-8)}」`, sents[i]); });
     for (const s of sents) {
       const hs = prescriptionHits(s), hard = hs.filter(h => h.grade === "오류"), soft = hs.filter(h => h.grade === "경고");
@@ -260,6 +270,22 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
     // 점 기호(●○)는 장 머리 시각 자료 안에만 — 글에서는 「보통」처럼 말로(INTERP-01 §3). 시안 글에 있어 경고(작가 규칙은 R-2).
     const dots = [...stripEmphasis(t.text).matchAll(/[●○]+/g)].length;
     if (dots) { r.dots += dots; if (ch.section !== "고정") add("경고", "보조", "글 안 점 기호", ch.n, t.path, `점 기호 ${dots}곳(●○는 시각 자료 안에만 — 글에서는 말로)`); }
+  }
+
+  // 문단 말투 · 원리 한 줄 수(문단 = paraKeyOf 묶음 · 화면 차례 원리 칸 → 결론 → 해설).
+  const plGrams = (x.principleLines ?? []).map(bigrams);
+  for (const [pk, pg] of paras) {
+    const ch = pg.ch, r = m(ch.n), parts = [...pg.parts].sort((a, b) => PARA_PART(a.path) - PARA_PART(b.path));
+    const sents = parts.flatMap(p => p.sents), tones = parts.flatMap(p => p.tones);
+    const nida = tones.filter(tn => tn === "니다").length;
+    if (nida > NIDA_MAX_PER_PARA) add("오류", "말투", "니다 상한", ch.n, pk, `한 문단에 니다체 ${nida}문장(${NIDA_MAX_PER_PARA}문장까지)`);
+    const firstHaeyo = tones.indexOf("해요");
+    tones.forEach((tn, i) => { if (tn === "니다" && firstHaeyo >= 0 && i > firstHaeyo) add("오류", "말투", "니다는 앞쪽", ch.n, pk, "해요체 문장 뒤에 니다체(값 · 원리 니다는 문단 앞쪽)", sents[i]); });
+    if (sents.length >= 2 && ch.section !== "고정") { r.paras++; if (nida) r.nidaParas++; else add("경고", "말투", "해설 니다 없음", ch.n, pk, `해설 문단 ${sents.length}문장에 니다체 0(값 · 원리 한 줄은 니다)`); }
+    if (ch.n === 2 || ch.n === 3) {
+      const lines = parts.flatMap(p => p.sents.filter((s0, i) => isPrincipleSlot(p.path) || (p.tones[i] === "니다" && plGrams.some(g => dice(g, bigrams(s0)) >= PRINCIPLE_SIMILAR))));
+      if (lines.length > PRINCIPLE_MAX) add("경고", "보조", "원리 한 줄 둘", ch.n, pk, `한 절에 원리 한 줄 ${lines.length}개(${PRINCIPLE_MAX}개 — 원리 칸 + 사전 원리와 비슷한 니다 문장)`, lines[1]);
+    }
   }
 
   // 코드 글 말투(역할마다 FIXED_TONE).

@@ -38,22 +38,26 @@ export const LABELS = {
   /** INT-2 3장: 네 별 표 머리(시간 있음만) · 유년 명궁 · 대한 줄 머리 · 시간 없음 소제목 · 명반 전체 접기. */
   zwTable: ["사화", "별", "떨어진 궁", "쉬운 뜻"], zwLife: "올해 유년 명궁", zwDecadal: "지금 대한", zwNoTime: "올해 네 별이 하는 일",
   zwChart: "명반 전체 · 열두 궁", zwChartLegend: "칸마다 궁 · 지지 · 주성 · 타고난 사화 · 올해 사화(굵게)", zwBody: "신궁", zwNoMajor: "주성 없음",
+  /** INT-3 2장: 장 끝 근거 접기 안 대운표 머리 · 지금 표시. */
+  dayunTable: "대운표", dayunNow: "지금",
 } as const;
 
 export type MadeRow = { readonly key: string; readonly label: string; readonly text: string };
-const STEM_KO: Readonly<Record<string, string>> = { 甲: "갑", 乙: "을", 丙: "병", 丁: "정", 戊: "무", 己: "기", 庚: "경", 辛: "신", 壬: "임", 癸: "계" };
 /**
- * 13장 자미 기준 줄(INT-2 · INTERP-01 판 2.2 §7 — 니다체). 사화 표는 그해 천간의 표 그대로(엔진 값 — 책에 고정한 별 넷), 학파 차이 해인지도 책 값(basis.variantYear).
+ * 13장 자미 기준 줄(INT-2 · INTERP-01 판 2.2 §7 — 니다체). 사화 표는 그해 천간의 표 그대로(엔진 값 — 책에 고정한 별 넷), 기준마다 표가 다른 해인지도 책 값(basis.variantYear).
+ * INT-3(INT-2 결정 ④): 학파 · 배치법 이름 낱말을 뺀다 — 「명반은 태어난 날과 시각으로 세우고, 별 자리는 널리 쓰는 배치법을 따릅니다. 2027년(丁年)의 네 표시는 어느 기준으로 봐도 같습니다.」 꼴.
  * 출생 시간 없음: 별 자리(명반)를 세우지 않았다는 말만 — 궁 · 명반 낱말을 쓰지 않는다(사실 대조가 막는다).
  */
 export function ziweiMadeText(z: AnnualView["ziwei"]): string {
   const table = z.rows.map(r => `${MUTAGEN_NAMES[r.mutagen].ko} ${STAR_NAMES[r.star].ko}`).join(" · ");
-  const stem = `${STEM_KO[z.stem] ?? ""}(${z.stem})년`;
-  const variant = z.basis.variantYear ? "이 해는 유파마다 사화표가 달라, 널리 쓰는 표를 따랐습니다." : "이 해는 유파마다 사화표가 같아 학파에 따른 차이가 없습니다.";
+  const yr = `${z.year}년(${z.stem}年)`;
+  const same = z.basis.variantYear ? `${yr}의 네 표시는 기준마다 달라, 널리 쓰는 사화표를 따랐습니다.` : `${yr}의 네 표시는 어느 기준으로 봐도 같습니다.`;
   return z.hasChart
-    ? `명반은 태어난 날과 시각으로 세우고, 별 자리는 삼합파의 안성법(별을 앉히는 방법)으로 정합니다. 그해 사화는 널리 쓰는 사화표를 따르며, ${stem} 사화는 ${table}입니다. ${variant}`
-    : `그해 사화는 널리 쓰는 사화표를 따르며, ${stem} 사화는 ${table}입니다. ${variant} 출생 시간이 없어 네 별이 앉은 자리는 계산하지 않았습니다.`;
+    ? `명반은 태어난 날과 시각으로 세우고, 별 자리는 널리 쓰는 배치법을 따릅니다. ${same} ${yr} 네 표시는 ${table}입니다.`
+    : `${yr} 네 표시는 ${table}이며, 그해 천간으로 정합니다. ${same} 출생 시간이 없어 네 별이 앉은 자리는 계산하지 않았습니다.`;
 }
+/** 13장 명리 기준 줄(INT-3 · INTERP-01 §4 채움 판정 — 니다체): 지금 10년은 대운표에서, 올해 기운이 내 판에 하는 일은 조후 · 오행 판정으로만(억부 안 씀). */
+export const MYEONGRI_MADE = "지금 10년(대운)은 태어난 달에서 출발한 대운표에서 그해의 칸을 읽습니다. 올해 기운이 내 판에 하는 일은 조후(태어난 계절에 필요한 기운)와 오행 판정(기운의 많고 적음)으로만 봅니다. 억부(일간의 세고 약함)는 학파마다 판단이 갈려 쓰지 않습니다.";
 
 /** 13장 만든 방법 줄(규칙표 접기 앞 · 뒤) · 뒷장 고지. 계산 기준 줄은 원국 표의 값(라벨 꼴)이라 말투 검사에서 뺀다(role label). */
 export function annualMade(v: Pick<AnnualView, "made" | "year" | "asOf" | "line" | "hasHour" | "ziwei">): { readonly before: readonly MadeRow[]; readonly after: readonly MadeRow[]; readonly back: string } {
@@ -63,6 +67,7 @@ export function annualMade(v: Pick<AnnualView, "made" | "year" | "asOf" | "line"
       { key: "chart", label: "계산 기준", text: v.made.chartLine?.replace(/^계산 기준: /, "") ?? "" },
       { key: "luck", label: "운의 세기", text: `이 책의 운의 세기는 세운 · 월운의 십성, 원국과의 합 · 충 · 형, 신살, 12운성을 정해진 규칙표로 계산한 값입니다. 달은 절기 기준이며 ${v.year}년 입춘부터 셉니다.` },
       { key: "area", label: "영역 세기", text: "영역마다 신호가 모이는 길의 수가 달라, 같은 영역 안에서 견줘 세기를 정합니다. 영역마다 기준선을 따로 두고, 첫 기준선 아래는 「조용」으로 적습니다. 조용은 나쁘다는 뜻이 아닙니다." },
+      { key: "myeongri", label: "명리 기준", text: MYEONGRI_MADE },
       { key: "ziwei", label: "자미 기준", text: ziweiMadeText(v.ziwei) },
     ],
     after: [

@@ -16,6 +16,7 @@ import "server-only";
  *     사화 → 궁(「화록은 관록궁에 떨어져 · 실려」) · 유년 명궁(「자녀궁이 유년 명궁」 · 「유년 명궁은 자녀궁」) · 대한(「대한은 복덕궁」 · 「복덕궁 대한」).
  *     출생 시간 없음(명반 없음): 궁 이름 · 명반 · 유년 명궁 낱말 자체가 오류(값이 없는 것을 말함). 「궁리 · 궁금 · 궁합 · 궁전 · 궁극」은 궁이 아니다.
  *     코드 글(만든 방법 · 안내 — annualCheck가 fixed로 넘김)도 같은 대조를 받는다.
+ *  7 자녀(INT-3) — 자녀가 있다고 읽히는 문장(CHILD_CLAIM). 낱말: 「남두 · 북두」(ZIWEI_CLASS_BAN).
  * 일부러 보지 않는 것(MAT-3 보고 §4): 운을 다 말하지 않은 문장(빠진 운) · 맨 「합 · 충 · 형」 낱말과 그 횟수(엔진 관계 수는 factsCheck가 본다) · 측정 % 값.
  */
 import { AREAS, LUCKS, TEN_GOD_LUCK, areaLevelOf, type AreaId, type Fortune, type FortuneUnit, type LuckId } from "./fortune";
@@ -26,7 +27,14 @@ import { checkProphecy } from "./annualSlots";
 import type { SlotProblem } from "./slots";
 import type { TenGod } from "../../saju/types";
 
-export type ClaimRule = "1 순위" | "2 세기" | "3 달 목록" | "4 운 있음" | "5 운명 카드" | "6 자미" | "낱말";
+export type ClaimRule = "1 순위" | "2 세기" | "3 달 목록" | "4 운 있음" | "5 운명 카드" | "6 자미" | "7 자녀" | "낱말";
+/**
+ * 7 자녀(INT-3 · INTERP-01 §20 G2): 신년 책에는 자녀 정보가 없다(주문서는 일 · 연애 상태만) — 자녀가 있다고 읽히는 문장은 오류.
+ *  낱말 앞이 한글이 아닐 때(「받아들이」는 아님) 자녀 · 자식 · 아들 · 딸 + 토씨, 「내 · 우리 · 제 아이」, 육아 · 양육 · 출산 · 임신, 「아이를 · 자녀를 키우 · 낳」. 「자녀궁」(궁 이름) · 「딸기」 · 「아이디어 · 아이돌 · 아이콘」은 아니다.
+ */
+export const CHILD_CLAIM = /(?<![가-힣])(?:자녀(?!궁)|자식|아들|딸(?!기|꾹))(?:가|이|를|을|와|과|의|에게|한테|들|도|는|은|로|으로|\s)|(?:내|우리|제) 아이(?!디어|돌|콘|템)|육아|양육|출산|임신|(?:아이|자녀)를 (?:키우|키워|낳)/g;
+/** 자미 분류 낱말(INT-3 · G1): 「남두 · 북두」는 쓰지 않는다(뜻 없이 분류만 말함). */
+export const ZIWEI_CLASS_BAN = /남두|북두/g;
 export type ClaimProblem = { readonly rule: ClaimRule; readonly path: string; readonly sentence: string; readonly why: string };
 /** lineArea: 나의 한 줄의 영역(7장 칸 line.*의 자리). 없으면 line.*은 올해 자리. */
 export type ClaimsInput = { readonly fortune: Fortune; readonly tarot: TarotDraw; readonly lineArea?: AreaId; readonly ziwei?: AnnualZiwei };
@@ -123,6 +131,9 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
       // 낱말
       for (const m of S.matchAll(/조용(히|하|한|해|했)/g)) if (!/^조용한 (?:영역|칸)/.test(S.slice(m.index!))) bad("낱말", S, `「${m[0]}」 — 「조용」은 세기 낱말로만 쓴다`);
       for (const m of S.matchAll(/세기[는가]?\s*(약|중|강)(?![가-힣])|(?<![가-힣])(약|중|강)(?:하게|한)?\s*\([●○]/g)) bad("낱말", S, `옛 세기 낱말 「${m[0]}」(세기는 조용 · 은은 · 보통 · 뚜렷)`);
+      for (const m of S.matchAll(ZIWEI_CLASS_BAN)) bad("낱말", S, `「${m[0]}」 — 자미 분류 낱말은 쓰지 않는다(별 뜻으로 말함 · G1)`);
+      // 7 자녀
+      for (const m of S.matchAll(CHILD_CLAIM)) bad("7 자녀", S, `「${m[0]}」 — 자녀 정보가 없는 책에서 자녀가 있다고 읽히는 말(궁 뜻은 「내가 키우고 돌보는 것」으로)`);
 
       // 2 세기
       const marks = [...S.matchAll(/[●○]{3}/g)].map(m => ({ at: m.index!, v: [...m[0]].filter(c => c === "●").length, raw: m[0] }))

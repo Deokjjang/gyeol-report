@@ -18,6 +18,7 @@ import type { AnnualSlots } from "../../../../src/lib/paid/v2/annualSlots";
 import { TAROT_DRAW_VERSION } from "../../../../src/lib/paid/v2/tarot";
 import { parseAnnualInput } from "../../../../src/lib/paid/v2/annualInput";
 import { isAnnualZiwei } from "../../../../src/lib/paid/v2/ziwei";
+import { isAnnualMyeongri } from "../../../../src/lib/paid/v2/myeongri";
 
 /** INT-2: 신년 전용 클래스(yr* · zw*)는 annual.module.css로 옮겼다 — 엔진은 두 파일을 그 순서(AnnualV2가 부르는 차례)로 이어 읽는다. */
 const BOOK_CSS = readFileSync("src/components/paid/v2/book.module.css", "utf8"), ANNUAL_CSS = readFileSync("src/components/paid/v2/annual.module.css", "utf8");
@@ -324,13 +325,14 @@ describe.skipIf(!existsSync(BOOK) || !existsSync(SLOTS))("A: 그린 책(유나 p
 });
 
 // R-1.3: 신년운(유나 2027)도 같은 CSS를 쓴다 — 같은 꼴 전수 · 띠 · 장 scroll-margin을 같은 엔진으로 본다. MAT-3.1: 칸 v2 + 입력(7장 한 줄 · 9장 다시 부르기)까지 그린다.
-const ANNUAL = ".cache/paid/reader/r13-annual-P1-2027.json", ANNUAL_SLOTS = ".cache/paid/v2/mat31-annual-P1-2027-slots.json", ANNUAL_INPUT = ".cache/paid/v2/mat31-annual-P1-2027-input.json", ANNUAL_ZIWEI = ".cache/paid/v2/r13-annual-P1-2027-ziwei.json";
-const annualHave = [ANNUAL, ANNUAL_SLOTS, ANNUAL_INPUT, ANNUAL_ZIWEI].every(f => existsSync(f));
+const ANNUAL = ".cache/paid/reader/r13-annual-P1-2027.json", ANNUAL_SLOTS = ".cache/paid/v2/mat31-annual-P1-2027-slots.json", ANNUAL_INPUT = ".cache/paid/v2/mat31-annual-P1-2027-input.json", ANNUAL_ZIWEI = ".cache/paid/v2/r13-annual-P1-2027-ziwei.json", ANNUAL_MYEONGRI = ".cache/paid/v2/r13-annual-P1-2027-myeongri.json";
+const annualHave = [ANNUAL, ANNUAL_SLOTS, ANNUAL_INPUT, ANNUAL_ZIWEI, ANNUAL_MYEONGRI].every(f => existsSync(f));
 const annualZiwei = () => { const z: unknown = JSON.parse(readFileSync(ANNUAL_ZIWEI, "utf8")); if (!isAnnualZiwei(z)) throw new Error("자미 값 꼴"); return z; };
+const annualMyeongri = () => { const m: unknown = JSON.parse(readFileSync(ANNUAL_MYEONGRI, "utf8")); if (!isAnnualMyeongri(m)) throw new Error("명리 값 꼴"); return m; };
 const annualLine = () => { const r = parseAnnualInput(JSON.parse(readFileSync(ANNUAL_INPUT, "utf8"))); if (!r.ok) throw new Error("입력 오류"); return r.input.line; };
 describe.skipIf(!annualHave)("R-1.3: 그린 신년운(유나 2027, 로컬 .cache)", () => {
   const html = annualHave
-    ? renderToStaticMarkup(createElement(AnnualV2, { v: buildAnnualView(JSON.parse(readFileSync(ANNUAL, "utf8")) as AnnualBookLike, JSON.parse(readFileSync(ANNUAL_SLOTS, "utf8")) as AnnualSlots, { version: TAROT_DRAW_VERSION, n: 4, reversed: false, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" }, annualLine(), annualZiwei()) }))
+    ? renderToStaticMarkup(createElement(AnnualV2, { v: buildAnnualView(JSON.parse(readFileSync(ANNUAL, "utf8")) as AnnualBookLike, JSON.parse(readFileSync(ANNUAL_SLOTS, "utf8")) as AnnualSlots, { version: TAROT_DRAW_VERSION, n: 4, reversed: false, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" }, annualLine(), annualZiwei(), annualMyeongri()) }))
     : "<div></div>";
   const tree = parseHtml(html), els = all(tree);
   const root = els.find(n => n.classes.includes("book"));

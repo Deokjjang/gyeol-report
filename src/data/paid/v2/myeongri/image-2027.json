@@ -1,0 +1,401 @@
+{
+ "version": "int3-image-2027-1",
+ "note": "INT-3 이미지 사전 2027(INTERP-01 §5.1) — 올해 천간 丁 × 내 일간 10 · 올해 지지 未 × 내 지지 12 = 22칸의 짝 비유 한 줄만 새로 둔다. 글자 하나의 이미지(토치 불꽃 · 볕 먹은 밭두렁 …)는 knowledge-v5/myeongri stem-01 · branch-01 · climate-*를 고치지 않고 읽는다(myeongriDict). 비유는 원리를 벗어나지 않는다: 생극(classic:sm1:論五行生尅) · 엔진 관계(detectRelations · detectStemClashes — basis.relations는 시험이 엔진 값과 맞춘다). 한 줄은 해요체 · 처방 없음. 관계는 엔진이 내는 것만(丁壬합 → 묶임 · 丁癸충 → 흔들리는 불꽃 · 午未합 → 묶임 · 丑未충 → 부딪힘 · 형 → 엇걸림). 파 · 해 · 원진은 근거에만 적고 신년 신호(합 · 충 · 형)가 아니다.",
+ "year": 2027,
+ "stem": "丁",
+ "branch": "未",
+ "cells": [
+  {
+   "id": "int3:mr:img:2027:stem:甲",
+   "layer": "stem",
+   "year": "丁",
+   "with": "甲",
+   "line": "곧게 솟는 죽순 곁에 토치 불꽃이 붙어, 나무가 제 힘을 불꽃으로 내보내는 그림이에요.",
+   "basis": {
+    "saengGeuk": "목생화 — 甲(목)이 丁(화)을 생함(내가 낳는 기운)",
+    "tenGod": "傷官",
+    "relations": []
+   },
+   "sources": [
+    "stem:丁#image.metaphor",
+    "stem:甲#image.metaphor",
+    "classic:sm1:論五行生尅"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:stem:乙",
+   "layer": "stem",
+   "year": "丁",
+   "with": "乙",
+   "line": "부드러운 버들가지가 토치 불꽃의 땔감이 되어, 내 안의 결이 은근한 불빛으로 번지는 그림이에요.",
+   "basis": {
+    "saengGeuk": "목생화 — 乙(목)이 丁(화)을 생함(내가 낳는 기운)",
+    "tenGod": "食神",
+    "relations": []
+   },
+   "sources": [
+    "stem:丁#image.metaphor",
+    "stem:乙#image.metaphor",
+    "classic:sm1:論五行生尅"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:stem:丙",
+   "layer": "stem",
+   "year": "丁",
+   "with": "丙",
+   "line": "큰 등대 불빛 옆에 작은 토치 불꽃이 하나 더 켜져, 같은 불끼리 나란히 타는 그림이에요.",
+   "basis": {
+    "saengGeuk": "같은 화 — 丙(양화)과 丁(음화)이 같은 불(음양이 다름)",
+    "tenGod": "劫財",
+    "relations": []
+   },
+   "sources": [
+    "stem:丁#image.metaphor",
+    "stem:丙#image.metaphor",
+    "classic:sm1:論五行生尅"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:stem:丁",
+   "layer": "stem",
+   "year": "丁",
+   "with": "丁",
+   "line": "토치 불꽃 옆에 똑같은 불꽃이 하나 더 켜져, 한 점을 달구는 불이 둘이 되는 그림이에요.",
+   "basis": {
+    "saengGeuk": "같은 화 — 丁(음화)과 丁(음화)이 같은 불(음양도 같음)",
+    "tenGod": "比肩",
+    "relations": []
+   },
+   "sources": [
+    "stem:丁#image.metaphor",
+    "stem:丁#image.metaphor",
+    "classic:sm1:論五行生尅"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:stem:戊",
+   "layer": "stem",
+   "year": "丁",
+   "with": "戊",
+   "line": "토치 불꽃이 산성 돌담을 안쪽부터 데워, 단단한 돌이 온기를 품는 그림이에요.",
+   "basis": {
+    "saengGeuk": "화생토 — 丁(화)이 戊(토)를 생함(나를 낳는 기운)",
+    "tenGod": "正印",
+    "relations": []
+   },
+   "sources": [
+    "stem:丁#image.metaphor",
+    "stem:戊#image.metaphor",
+    "classic:sm1:論五行生尅"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:stem:己",
+   "layer": "stem",
+   "year": "丁",
+   "with": "己",
+   "line": "토치 불꽃이 질그릇을 구워, 흙이 불기운을 받아 단단해지는 그림이에요.",
+   "basis": {
+    "saengGeuk": "화생토 — 丁(화)이 己(토)를 생함(나를 낳는 기운)",
+    "tenGod": "偏印",
+    "relations": []
+   },
+   "sources": [
+    "stem:丁#image.metaphor",
+    "stem:己#image.metaphor",
+    "classic:sm1:論五行生尅"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:stem:庚",
+   "layer": "stem",
+   "year": "丁",
+   "with": "庚",
+   "line": "토치 불꽃이 무쇠 덩어리를 달궈, 거친 쇠가 쓸모 있는 모양으로 다듬어지는 그림이에요.",
+   "basis": {
+    "saengGeuk": "화극금 — 丁(화)이 庚(금)을 극함(나를 다스리는 기운)",
+    "tenGod": "正官",
+    "relations": []
+   },
+   "sources": [
+    "stem:丁#image.metaphor",
+    "stem:庚#image.metaphor",
+    "classic:sm1:論五行生尅"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:stem:辛",
+   "layer": "stem",
+   "year": "丁",
+   "with": "辛",
+   "line": "토치 불꽃이 은수저에 바짝 닿아, 맑은 쇠가 뜨거운 열을 견디며 제 모양을 지키는 그림이에요.",
+   "basis": {
+    "saengGeuk": "화극금 — 丁(화)이 辛(금)을 극함(나를 다스리는 기운)",
+    "tenGod": "偏官",
+    "relations": []
+   },
+   "sources": [
+    "stem:丁#image.metaphor",
+    "stem:辛#image.metaphor",
+    "classic:sm1:論五行生尅"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:stem:壬",
+   "layer": "stem",
+   "year": "丁",
+   "with": "壬",
+   "line": "토치 불꽃과 하구 물길이 서로 끌려 손을 잡아, 물과 불이 한데 묶이는 그림이에요.",
+   "basis": {
+    "saengGeuk": "수극화 — 壬(수)이 丁(화)을 극함(내가 다스리는 기운) · 丁壬합",
+    "tenGod": "正財",
+    "relations": [
+     "STEM_HAP:丁壬"
+    ]
+   },
+   "sources": [
+    "stem:丁#image.metaphor",
+    "stem:壬#image.metaphor",
+    "classic:sm1:論五行生尅",
+    "relation:STEM_HAP"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:stem:癸",
+   "layer": "stem",
+   "year": "丁",
+   "with": "癸",
+   "line": "토치 불꽃에 낙숫물이 정면으로 떨어져, 작은 불꽃이 흔들리는 그림이에요.",
+   "basis": {
+    "saengGeuk": "수극화 — 癸(수)가 丁(화)을 극함(내가 다스리는 기운) · 丁癸충",
+    "tenGod": "偏財",
+    "relations": [
+     "STEM_CHUNG:丁癸"
+    ]
+   },
+   "sources": [
+    "stem:丁#image.metaphor",
+    "stem:癸#image.metaphor",
+    "classic:sm1:論五行生尅",
+    "int3:mr:relation:STEM_CHUNG"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:branch:子",
+   "layer": "branch",
+   "year": "未",
+   "with": "子",
+   "line": "볕 먹은 마른 흙이 자정의 찬 시냇물을 막아 서, 둘의 결이 서로 어긋나는 그림이에요.",
+   "basis": {
+    "saengGeuk": "토극수 — 未(토)가 子(수)를 극함 · 子未 해 · 원진(합 · 충 · 형 아님)",
+    "relations": [
+     "HAE:子未",
+     "WONJIN:子未"
+    ]
+   },
+   "sources": [
+    "branch:未#image.metaphor",
+    "branch:子#image.metaphor",
+    "classic:sm1:論五行生尅",
+    "relation:HAE",
+    "shinsal:WONJIN"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:branch:丑",
+   "layer": "branch",
+   "year": "未",
+   "with": "丑",
+   "line": "볕 먹은 마른 흙과 언 밭의 흙이 정면으로 부딪쳐, 같은 땅이 한 번 갈아엎어지는 그림이에요.",
+   "basis": {
+    "saengGeuk": "같은 토 · 丑未충 · 丑戌未 형(두 글자)",
+    "relations": [
+     "CHUNG:丑未",
+     "HYEONG:丑戌未/partial/삼형"
+    ]
+   },
+   "sources": [
+    "branch:未#image.metaphor",
+    "branch:丑#image.metaphor",
+    "classic:sm1:論五行生尅",
+    "relation:CHUNG",
+    "relation:HYEONG"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:branch:寅",
+   "layer": "branch",
+   "year": "未",
+   "with": "寅",
+   "line": "새벽 산길의 나무뿌리가 볕 먹은 밭두렁으로 뻗어, 마른 흙을 파고드는 그림이에요.",
+   "basis": {
+    "saengGeuk": "목극토 — 寅(목)이 未(토)를 극함(관계 없음)",
+    "relations": []
+   },
+   "sources": [
+    "branch:未#image.metaphor",
+    "branch:寅#image.metaphor",
+    "classic:sm1:論五行生尅"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:branch:卯",
+   "layer": "branch",
+   "year": "未",
+   "with": "卯",
+   "line": "볕 먹은 밭두렁에 덩굴손이 뿌리를 걸어, 흙과 덩굴이 한 무리로 묶여 나무 기운을 키우는 그림이에요.",
+   "basis": {
+    "saengGeuk": "목극토 · 亥卯未 삼합 반쪽(목국)",
+    "relations": [
+     "SAMHAP:亥卯未/half"
+    ]
+   },
+   "sources": [
+    "branch:未#image.metaphor",
+    "branch:卯#image.metaphor",
+    "classic:sm1:論五行生尅",
+    "relation:SAMHAP"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:branch:辰",
+   "layer": "branch",
+   "year": "未",
+   "with": "辰",
+   "line": "볕 먹은 마른 밭두렁 옆에 봄비 머금은 못자리가 붙어, 마른 땅과 젖은 땅이 나란히 이어지는 그림이에요.",
+   "basis": {
+    "saengGeuk": "같은 토(관계 없음)",
+    "relations": []
+   },
+   "sources": [
+    "branch:未#image.metaphor",
+    "branch:辰#image.metaphor",
+    "classic:sm1:論五行生尅"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:branch:巳",
+   "layer": "branch",
+   "year": "未",
+   "with": "巳",
+   "line": "달아오르는 화로의 열이 밭두렁 흙에 스며, 마른 땅이 더 뜨겁게 데워지는 그림이에요.",
+   "basis": {
+    "saengGeuk": "화생토 — 巳(화)가 未(토)를 생함(관계 없음 — 방합은 세 글자일 때만)",
+    "relations": []
+   },
+   "sources": [
+    "branch:未#image.metaphor",
+    "branch:巳#image.metaphor",
+    "classic:sm1:論五行生尅"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:branch:午",
+   "layer": "branch",
+   "year": "未",
+   "with": "午",
+   "line": "한낮의 핀 조명과 볕 먹은 밭두렁이 손을 잡아, 빛과 온기가 한데 묶이는 그림이에요.",
+   "basis": {
+    "saengGeuk": "화생토 · 午未 육합",
+    "relations": [
+     "YUKHAP:午未"
+    ]
+   },
+   "sources": [
+    "branch:未#image.metaphor",
+    "branch:午#image.metaphor",
+    "classic:sm1:論五行生尅",
+    "relation:YUKHAP"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:branch:未",
+   "layer": "branch",
+   "year": "未",
+   "with": "未",
+   "line": "볕 먹은 밭두렁 옆에 같은 밭두렁이 하나 더 이어져, 마른 땅의 온기가 겹으로 쌓이는 그림이에요.",
+   "basis": {
+    "saengGeuk": "같은 토 · 같은 글자(관계 없음)",
+    "relations": []
+   },
+   "sources": [
+    "branch:未#image.metaphor",
+    "branch:未#image.metaphor",
+    "classic:sm1:論五行生尅"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:branch:申",
+   "layer": "branch",
+   "year": "未",
+   "with": "申",
+   "line": "볕 먹은 밭두렁 흙이 제자리 꽂힌 렌치를 받쳐, 흙이 쇠에 힘을 보태는 그림이에요.",
+   "basis": {
+    "saengGeuk": "토생금 — 未(토)가 申(금)을 생함(관계 없음)",
+    "relations": []
+   },
+   "sources": [
+    "branch:未#image.metaphor",
+    "branch:申#image.metaphor",
+    "classic:sm1:論五行生尅"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:branch:酉",
+   "layer": "branch",
+   "year": "未",
+   "with": "酉",
+   "line": "볕 먹은 밭두렁 흙이 가을의 맑은 쇠를 길러, 알곡을 고르는 체에 단단함을 보태는 그림이에요.",
+   "basis": {
+    "saengGeuk": "토생금 — 未(토)가 酉(금)를 생함(관계 없음)",
+    "relations": []
+   },
+   "sources": [
+    "branch:未#image.metaphor",
+    "branch:酉#image.metaphor",
+    "classic:sm1:論五行生尅"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:branch:戌",
+   "layer": "branch",
+   "year": "未",
+   "with": "戌",
+   "line": "볕 먹은 밭두렁과 늦가을 초소의 마른 땅이 서로 엇걸려, 같은 흙끼리 부딪고 긁히는 그림이에요.",
+   "basis": {
+    "saengGeuk": "같은 토 · 丑戌未 형(두 글자) · 戌未 파",
+    "relations": [
+     "PA:戌未",
+     "HYEONG:丑戌未/partial/삼형"
+    ]
+   },
+   "sources": [
+    "branch:未#image.metaphor",
+    "branch:戌#image.metaphor",
+    "classic:sm1:論五行生尅",
+    "relation:PA",
+    "relation:HYEONG"
+   ]
+  },
+  {
+   "id": "int3:mr:img:2027:branch:亥",
+   "layer": "branch",
+   "year": "未",
+   "with": "亥",
+   "line": "볕 먹은 밭두렁이 초겨울 밤바다와 한 무리로 묶여, 흙과 물 사이에서 나무 기운이 움트는 그림이에요.",
+   "basis": {
+    "saengGeuk": "토극수 · 亥卯未 삼합 반쪽(목국)",
+    "relations": [
+     "SAMHAP:亥卯未/half"
+    ]
+   },
+   "sources": [
+    "branch:未#image.metaphor",
+    "branch:亥#image.metaphor",
+    "classic:sm1:論五行生尅",
+    "relation:SAMHAP"
+   ]
+  }
+ ]
+}
