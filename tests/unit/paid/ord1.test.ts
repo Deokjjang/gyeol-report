@@ -13,7 +13,7 @@ import { findPerson, type PaidPerson } from "@/lib/paid/people";
 import { dayunCivilOf, NOON_DAYUN_LINE, resultSheet } from "@/lib/paid/sheet";
 import { resolvePaidBirthTime } from "@/lib/paid/time/resolve";
 import { gateBirthTime, isPaidBirthTimeRecord, judgeBirthPerson, judgeBirthTimes, noonValidationPayload, birthTimeViewOf } from "@/lib/paid/order/birthTime";
-import { BIRTH_TIME_COPY, BIRTH_TIME_COPY_VERSION, isBirthTimeView, isNoonSheet, NOON_LINES } from "@/lib/paid/order/birthTimeCopy";
+import { BIRTH_TIME_COPY, BIRTH_TIME_COPY_VERSION, BIRTH_TIME_VIEW_VERSION, isBirthTimeView, isNoonSheet, NOON_LINES } from "@/lib/paid/order/birthTimeCopy";
 import { normalizePaidV1Input, paidPeopleOf, readPaidV1Input } from "@/lib/paid/order/input";
 import { writerKnowledge } from "@/lib/writer/knowledge";
 import { natalOf } from "@/lib/paid/v2/annualView";
@@ -33,22 +33,19 @@ const AT = new Date("2026-12-11T03:00:00.000Z");
 const A_OK = { branch: "A", copy: BIRTH_TIME_COPY_VERSION, choice: "proceed" }, B_NOON = { branch: "B", copy: BIRTH_TIME_COPY_VERSION, choice: "noon" };
 
 describe("1 · 갈래 판정(엔진만 부름)", () => {
-  it("절기 날 + 시간 모름 = B(시진 12칸 · 엔진이 그 시진으로 정하는지) · 보통 날 = A · 정확한 시각 = known", () => {
+  it("절기 날 + 시간 모름 = B(INT-4.1 — 창 한 번: 시진 칸 없음) · 보통 날 = A · 정확한 시각 = known", () => {
     const b = judgeBirthPerson("A", unknown(TERM_DAY), TERM_DAY, SEOUL);
-    expect(b.view.branch).toBe("B");
-    if (b.view.branch !== "B") throw new Error("B");
-    expect(b.view.slots).toHaveLength(12);
-    expect(b.view.inputSlot).toBeNull();
-    // 서울 경도(126.98°) 태양시 = KST − 32분: 입춘 11:14 KST = 태양시 10:42 → 사시(09~11 태양시)만 못 정한다.
-    expect(b.view.slots.filter(s => !s.decides).map(s => s.value)).toEqual(["SASI"]);
-    expect(b.view.slots.find(s => s.value === "SASI")!.labelKo).toMatch(/^사시 /);
+    expect(b.view).toEqual({ id: "A", branch: "B" });
+    expect(b.dayDecided).toBe(false);
     expect(judgeBirthPerson("A", unknown(PLAIN_DAY), PLAIN_DAY, SEOUL).view).toEqual({ id: "A", branch: "A" });
     expect(judgeBirthPerson("A", exact(TERM_DAY, "10:00"), TERM_DAY, SEOUL).view).toEqual({ id: "A", branch: "known" });
   });
-  it("대략 시진: 정하는 시진 = known · 절기가 바뀌는 시진 = B(입력한 시진을 돌려줌)", () => {
-    expect(judgeBirthPerson("A", approx(TERM_DAY, "JINSI"), TERM_DAY, SEOUL).view.branch).toBe("known");
-    const v = judgeBirthPerson("A", approx(TERM_DAY, "SASI"), TERM_DAY, SEOUL).view;
-    expect(v).toMatchObject({ branch: "B", inputSlot: "SASI" });
+  it("대략 시진 = 시간이 있는 주문 → known(창 없음 — INT-4.1): 정하는 시진 · 절기가 바뀌는 시진 모두(못 정하는 시진은 v5 앞쪽 검사가 시간을 다시 묻는다)", () => {
+    expect(judgeBirthPerson("A", approx(TERM_DAY, "JINSI"), TERM_DAY, SEOUL).view).toEqual({ id: "A", branch: "known" });
+    // 서울 경도(126.98°) 태양시 = KST − 32분: 입춘 11:14 KST = 태양시 10:42 → 사시(09~11 태양시)는 원국을 못 정한다.
+    expect(judgeBirthPerson("A", approx(TERM_DAY, "SASI"), TERM_DAY, SEOUL).view).toEqual({ id: "A", branch: "known" });
+    expect(normalizeReportInputPayload(annual(approx(TERM_DAY, "SASI")))).toMatchObject({ ok: false, error: "BIRTH_TIME_UNCERTAIN" });
+    expect(normalizeReportInputPayload(annual(approx(TERM_DAY, "JINSI")))).toMatchObject({ ok: true });
   });
   it("판정 = 발행 엔진과 같은 답: B ⇔ resolvePaidBirthTime이 원국을 못 정함(던짐) · A는 6자로 정해짐", () => {
     const birth = (date: string) => ({ date, calendar: "solar" as const, time: null, place: SEOUL });
@@ -62,28 +59,27 @@ describe("1 · 갈래 판정(엔진만 부름)", () => {
     expect(await judgeBirthTimes(annual(unknown(TERM_DAY)), { places: { A: { kind: "kr", code: "99" } }, calendars: { A: { calendar: "solar" } } })).toBeNull();
     const view = birthTimeViewOf((await judgeBirthTimes(annual(unknown(PLAIN_DAY)), claim()))!);
     expect(isBirthTimeView(view)).toBe(true);
-    expect(view).toEqual({ version: BIRTH_TIME_COPY_VERSION, people: [{ id: "A", branch: "A" }] });
+    expect(view).toEqual({ version: BIRTH_TIME_VIEW_VERSION, people: [{ id: "A", branch: "A" }] });
   });
 });
 
 describe("4 · 결제 준비 동의 검사(gateBirthTime)", () => {
   const judged = async (p: Record<string, unknown>) => (await judgeBirthTimes(annual(p), claim()))!;
-  it("A: 동의 없음 · 옛 문구 판 · 다른 갈래 답 = 거절(판정 돌려줌) · 「이대로 진행」 = 통과 + 기록(서버 시각)", async () => {
+  it("A: 동의 없음 · 모르는 문구 판 · 다른 갈래 답 = 거절(판정 돌려줌) · 「진행」 = 통과 + 기록(서버 시각)", async () => {
     const j = await judged(unknown(PLAIN_DAY));
     for (const c of [undefined, {}, { A: { ...A_OK, copy: "old" } }, { A: B_NOON }]) expect(gateBirthTime(j, c, AT)).toEqual({ ok: false, view: birthTimeViewOf(j) });
     expect(gateBirthTime(j, { A: { ...A_OK, at: "1999-01-01" } }, AT)).toEqual({ ok: true, record: { v: 1, A: { branch: "A", copy: BIRTH_TIME_COPY_VERSION, choice: "proceed", at: AT.toISOString() } }, noon: [], swap: [] });
   });
-  it("B(시간 모름): 「모르겠어요 → 이대로 진행」(noon)만 통과 → 그 사람은 임의 기준(정오) · v5 앞쪽 검사는 정오 사본", async () => {
+  it("B(시간 모름): 「진행」(noon)만 통과 → 그 사람은 임의 기준(정오) · v5 앞쪽 검사는 정오 사본", async () => {
     const j = await judged(unknown(TERM_DAY));
     for (const c of [undefined, { A: A_OK }, { A: { ...B_NOON, choice: "slot", slot: "JINSI" } }, { A: { ...B_NOON, copy: "old" } }]) expect(gateBirthTime(j, c, AT).ok).toBe(false);
     expect(gateBirthTime(j, { A: B_NOON }, AT)).toEqual({ ok: true, record: { v: 1, A: { branch: "B", copy: BIRTH_TIME_COPY_VERSION, choice: "noon", at: AT.toISOString() } }, noon: ["A"], swap: ["A"] });
   });
-  it("B(고른 시진이 못 정함): 어떤 답이어도 거절 · 정하는 시진을 확인 창에서 골랐으면 known + 고른 시진 기록", async () => {
-    const bad = await judged(approx(TERM_DAY, "SASI"));
-    for (const c of [undefined, { A: B_NOON }, { A: { ...B_NOON, choice: "slot", slot: "SASI" } }]) expect(gateBirthTime(bad, c, AT).ok).toBe(false);
-    const good = await judged(approx(TERM_DAY, "JINSI"));
-    expect(gateBirthTime(good, { A: { ...B_NOON, choice: "slot", slot: "JINSI" } }, AT)).toEqual({ ok: true, record: { v: 1, A: { branch: "B", copy: BIRTH_TIME_COPY_VERSION, choice: "slot", slot: "JINSI", at: AT.toISOString() } }, noon: [], swap: ["A"] });
-    expect(gateBirthTime(good, undefined, AT)).toMatchObject({ ok: true, record: null }); // 폼에서 직접 고른 정하는 시진 = 묻지 않음
+  it("대략 시진(INT-4.1 — 창 없음): 동의 없이 지나고 기록 · 정오 사본도 없다 — 못 정하는 시진은 v5 앞쪽 검사가 막는다 · 옛 slot 답은 무시", async () => {
+    for (const slot of ["SASI", "JINSI"]) {
+      const j = await judged(approx(TERM_DAY, slot));
+      for (const c of [undefined, { A: B_NOON }, { A: { ...B_NOON, choice: "slot", slot } }]) expect(gateBirthTime(j, c, AT)).toEqual({ ok: true, record: null, noon: [], swap: [] });
+    }
   });
   it("정확한 시각(known): 동의가 필요 없고 기록도 없다(보낸 답은 무시)", async () => {
     expect(gateBirthTime(await judged(exact(TERM_DAY, "10:00")), { A: A_OK }, AT)).toEqual({ ok: true, record: null, noon: [], swap: [] });
@@ -105,8 +101,8 @@ describe("1 · validate-input: paid 신년운은 판정을 돌려준다(막지 �
     expect(b.status).toBe(200);
     expect(b.body.ok).toBe(true);
     expect(b.body.birthTime.people[0]).toMatchObject({ id: "A", branch: "B" });
-    expect((await call({ ...annual(unknown(PLAIN_DAY)), paid: claim() })).body).toEqual({ ok: true, birthTime: { version: BIRTH_TIME_COPY_VERSION, people: [{ id: "A", branch: "A" }] } });
-    expect((await call({ ...annual(exact(TERM_DAY, "10:00")), paid: claim() })).body).toEqual({ ok: true, birthTime: { version: BIRTH_TIME_COPY_VERSION, people: [{ id: "A", branch: "known" }] } });
+    expect((await call({ ...annual(unknown(PLAIN_DAY)), paid: claim() })).body).toEqual({ ok: true, birthTime: { version: BIRTH_TIME_VIEW_VERSION, people: [{ id: "A", branch: "A" }] } });
+    expect((await call({ ...annual(exact(TERM_DAY, "10:00")), paid: claim() })).body).toEqual({ ok: true, birthTime: { version: BIRTH_TIME_VIEW_VERSION, people: [{ id: "A", branch: "known" }] } });
   });
   it("paid 없이(v5) · 출생지 없이 보내면 지금과 같다: 절기 날 시간 모름은 결제 전에 막힘(대운 문구)", async () => {
     expect(await call(annual(unknown(TERM_DAY)))).toEqual({ status: 400, body: { ok: false, message: DAYUN_UNCERTAIN_MESSAGE } });
@@ -190,10 +186,12 @@ describe("6 · 시간 있는 길은 그대로", () => {
     for (const l of [NOON_LINES.chart, NOON_LINES.note, NOON_DAYUN_LINE]) expect(sheet.join("\n")).not.toContain(l);
     expect(isNoonSheet(sheet)).toBe(false);
   });
-  it("확인 창 글은 덕짱 문구 그대로", () => {
-    expect(BIRTH_TIME_COPY.a).toBe("출생 시간을 넣지 않으면 태어난 시(시주)와 자미두수의 별 자리 없이 풀어요. 그 부분은 일반적인 설명으로 바뀌어요. 이대로 진행할까요?");
-    expect(BIRTH_TIME_COPY.bSlot).toBe("태어난 날이 절기가 바뀌는 날이에요. 대략 몇 시쯤인지 고르면 더 정확해요.");
-    expect(BIRTH_TIME_COPY.bNoon.join("")).toBe("태어난 날이 절기가 바뀌는 날이라, 출생 시간이 없으면 원국을 임의 기준(그날 정오)으로 정해 계산해요. 실제 원국과 다를 수 있어요. 이대로 진행할까요?");
+  it("확인 창 글은 덕짱 문구 그대로(INT-4.1 · INTERP-01 §25 12-12)", () => {
+    expect(BIRTH_TIME_COPY.a).toBe("출생 시간이 없어 시주와 자미두수 별 자리 없이 풀어요. 진행할까요?");
+    expect(BIRTH_TIME_COPY.bNoon.join("")).toBe("출생 시간이 없어 원국을 임의 기준(그날 정오)으로 계산해요. 실제와 다를 수 있어요. 진행할까요?");
+    expect(BIRTH_TIME_COPY.bNoon[1]).toBe("임의");
+    expect([BIRTH_TIME_COPY.enterTime, BIRTH_TIME_COPY.proceed]).toEqual(["시간 넣기", "진행"]);
+    expect(BIRTH_TIME_COPY).not.toHaveProperty("bSlot");
     expect(NOON_LINES.made).toBe("출생 시간이 없어 그날 정오를 기준으로 원국을 정했습니다. 이날은 절기가 바뀌는 날이라 실제와 다를 수 있습니다.");
   });
 });

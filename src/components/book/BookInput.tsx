@@ -212,20 +212,11 @@ function BookForm({ book, internal, now, initial, authEnabled, ticketShopEnabled
   const birthPaid = (body: unknown) => (birthChecked && body && typeof body === "object" && "paid" in body ? { ...body, paid: { ...(body as { paid: object }).paid, ...paidCheckClaimOf(state, pair) } } : body);
   const onBirthTime = (a: BirthTimeAction) => {
     if (a.kind === "recheck") { setBirthView(null); setBirthRecheck(n => n + 1); return; }
-    const put = (st: BookFormState, time: Pick<PersonInputState, "paidBirthTimeMode" | "birthTime" | "timeBranch" | "birthTimeUnknown">): BookFormState =>
-      (a.id === "A" ? { ...st, person: { ...st.person, ...time } } : { ...st, personB: { ...st.personB, ...time } });
-    if (a.kind === "edit") {
-      // 첫 쪽 출생 시간 칸(정확)으로 — 입력을 고치면 사전 확인부터 다시 지난다.
-      update(put(state, { paidBirthTimeMode: "exact", birthTime: "", timeBranch: "", birthTimeUnknown: false }));
-      setStep(0); window.history.pushState({ ...window.history.state, bookInputProduct: book.id, bookInputPage: 0 }, "", "#page-1");
-      setTimeout(() => document.getElementById(`${a.id === "A" ? "a" : "b"}-birthTime`)?.focus(), 0);
-      return;
-    }
-    // 시진을 고름(엔진이 그 시진으로 정함 → 갈래 known) · 「모르겠어요」(시간 모름 → 임의 기준 정오). 판정은 결제 준비가 다시 한다.
-    const time = a.kind === "slot" ? { paidBirthTimeMode: "approximate" as const, timeBranch: a.slot as PersonInputState["timeBranch"], birthTime: "", birthTimeUnknown: false }
-      : { paidBirthTimeMode: "unknown" as const, timeBranch: "" as PersonInputState["timeBranch"], birthTime: "", birthTimeUnknown: true };
-    setState(st => put(st, time));
-    setBirthView(v => v && { ...v, people: v.people.map(p => (p.id !== a.id ? p : a.kind === "slot" ? { id: p.id, branch: "known" as const } : p.branch === "B" ? { ...p, inputSlot: null } : p)) });
+    // [시간 넣기](INT-4.1 — 창은 한 번): 첫 쪽 출생 시간 칸(정확)으로 돌아가 초점 — 입력을 고치면 사전 확인부터 다시 지난다.
+    const time: Pick<PersonInputState, "paidBirthTimeMode" | "birthTime" | "timeBranch" | "birthTimeUnknown"> = { paidBirthTimeMode: "exact", birthTime: "", timeBranch: "", birthTimeUnknown: false };
+    update(a.id === "A" ? { ...state, person: { ...state.person, ...time } } : { ...state, personB: { ...state.personB, ...time } });
+    setStep(0); window.history.pushState({ ...window.history.state, bookInputProduct: book.id, bookInputPage: 0 }, "", "#page-1");
+    setTimeout(() => document.getElementById(`${a.id === "A" ? "a" : "b"}-birthTime`)?.focus(), 0);
   };
   const birthCheckout = birthChecked && birthView ? paidCheckoutOf(state, pair, now) : null;
   const update = (next: BookFormState) => {

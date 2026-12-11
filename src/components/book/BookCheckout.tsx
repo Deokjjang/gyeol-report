@@ -268,8 +268,8 @@ function BookCheckoutReceipt({ payload, now, internal, onPublishing, onError, se
     if (!result.ok) { birthRefused(result.messageKo); onError(result.messageKo); lock.current = false; setBusy(false); }
   };
   /**
-   * 확인 창 답: 다음 사람에게 묻거나, 다 답했으면 결제수단 시트를 연다(운영 결제하기와 같은 다음 칸). 결제 준비(pay)는 시트에서 수단을 누를 때 — 시진 · 시간 모름으로
-   * 바뀐 입력이 그려진 뒤의 값으로 부른다. 내부 모의(internal)는 수단 시트가 없어 창만 닫는다 — 바뀐 사람 줄을 보고 단추를 다시 누른다.
+   * 확인 창 답: 다음 사람에게 묻거나, 다 답했으면 결제수단 시트를 연다(운영 결제하기와 같은 다음 칸). 결제 준비(pay)는 시트에서 수단을 누를 때.
+   * 내부 모의(internal)는 수단 시트가 없어 창만 닫는다 — 단추를 다시 누른다. INT-4.1: 창은 사람마다 한 번(입력은 바뀌지 않는다 — [시간 넣기]만 주문서로).
    */
   const birthAnswer = (id: "A" | "B", consent: BirthConsentClaim) => {
     birthConsent.current = { ...birthConsent.current, [id]: consent };

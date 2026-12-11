@@ -1,6 +1,6 @@
 /**
- * ORD-1 2(INTERP-01 §23): 주문서 「결제하기」 바로 뒤 · 결제수단 시트(결제 화면) 전의 출생 시간 확인 창.
- * A(6자 안내) · B 시진(정하는 칸만 고름 → 그대로 진행) · B 임의(「임의」 굵게 · 조금 크게) · 닫기 = 결제 없음 · 서버가 답을 받지 않으면 다시 묻기.
+ * ORD-1 2 · INT-4.1(INTERP-01 §23 · §25 12-12 「확인 창은 한 번만」): 주문서 「결제하기」 바로 뒤 · 결제수단 시트(결제 화면) 전의 출생 시간 확인 창.
+ * A(6자 안내) · B 임의(「임의」 굵게 · 조금 크게 — 창 안 시진 고르기 없음) · [시간 넣기] [진행] · 닫기 = 결제 없음 · 서버가 답을 받지 않으면 다시 묻기.
  * 훅 대역은 p4cCheckout.test.tsx와 같은 꼴(useState · useRef는 차례 칸, useEffect는 모아 두기). 호출 0.
  */
 import { isValidElement, type ReactElement, type ReactNode } from "react";
@@ -26,28 +26,27 @@ import { DetailSheet } from "../../../src/app/dev/book-preview/BookLegal";
 import { bookInputPayload, emptyBookForm, type BookFormState } from "../../../src/lib/book/form";
 import { BOOKS } from "../../../src/lib/book/product";
 import { encodePlace, paidCheckoutOf } from "../../../src/lib/paid/order/screen";
-import { BIRTH_TIME_COPY as C, BIRTH_TIME_CONFIRM_MESSAGE, BIRTH_TIME_COPY_VERSION, type BirthConsentClaim, type BirthPersonView, type BirthTimeView } from "../../../src/lib/paid/order/birthTimeCopy";
+import { BIRTH_TIME_COPY as C, BIRTH_TIME_CONFIRM_MESSAGE, BIRTH_TIME_COPY_VERSION, BIRTH_TIME_VIEW_VERSION, type BirthConsentClaim, type BirthPersonView, type BirthTimeView } from "../../../src/lib/paid/order/birthTimeCopy";
 
 type P = Record<string, unknown> & { children?: ReactNode };
 const els = (n: ReactNode): ReactElement<P>[] => Array.isArray(n) ? n.flatMap(els) : isValidElement<P>(n) ? [n, ...els(n.props.children)] : [];
 const label = (el: ReactElement<P>) => ([] as unknown[]).concat(el.props.children).join("");
 const text = (html: string) => html.replace(/<[^>]+>/g, "");
-const SLOTS = [["JINSI", "진시 07:32~09:31", true], ["SASI", "사시 09:32~11:31", false], ["OSI", "오시 11:32~13:31", true]] as const;
 const A_VIEW: BirthPersonView = { id: "A", branch: "A" };
-const B_VIEW: BirthPersonView = { id: "A", branch: "B", slots: SLOTS.map(([value, labelKo, decides]) => ({ value, labelKo, decides })), inputSlot: null };
+const B_VIEW: BirthPersonView = { id: "A", branch: "B" };
 beforeEach(() => { hooks.slots = []; hooks.effects = []; state.session = { status: "member", profile: "complete" } as AccountSession; launch.mockClear(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("확인 창(BirthTimeConfirm)", () => {
   const open = (person: BirthPersonView) => {
     const got = { consent: [] as BirthConsentClaim[], action: [] as BirthTimeAction[], closed: 0 };
-    const props = { person: person as Extract<BirthPersonView, { branch: "A" | "B" }>, onConsent: (c: BirthConsentClaim) => got.consent.push(c), onAction: (a: BirthTimeAction) => got.action.push(a), onClose: () => { got.closed++; } };
+    const props = { person: person as BirthPersonView & { branch: "A" | "B" }, onConsent: (c: BirthConsentClaim) => got.consent.push(c), onAction: (a: BirthTimeAction) => got.action.push(a), onClose: () => { got.closed++; } };
     const tree = () => { hooks.index = 0; const sheet = BirthTimeConfirm(props) as ReactElement<P>; return { sheet, all: els(sheet.props.children) }; };
     const html = () => { hooks.index = 0; return renderToStaticMarkup(<BirthTimeConfirm {...props} />); };
     const button = (name: string) => tree().all.find(el => el.type === "button" && label(el) === name)!;
     return { got, tree, html, button };
   };
-  it("A: 6자 안내 글 그대로 · [출생 시간 넣기] [이대로 진행] · 창 이름(제목) · 본문 함께 읽힘(aria-describedby) · 결제수단 시트와 같은 창(native dialog)", () => {
+  it("A: 6자 안내 글 그대로 · [시간 넣기] [진행] · 창 이름(제목) · 본문 함께 읽힘(aria-describedby) · 결제수단 시트와 같은 창(native dialog)", () => {
     const w = open(A_VIEW), h = w.html();
     expect(text(h)).toContain(C.a);
     expect(h).toMatch(/<dialog[^>]*aria-labelledby="detail-title"[^>]*aria-describedby="birth-confirm-desc"/);
@@ -60,38 +59,24 @@ describe("확인 창(BirthTimeConfirm)", () => {
     (w.button(C.enterTime).props.onClick as () => void)();
     expect(w.got.action).toEqual([{ id: "A", kind: "edit" }]);
   });
-  it("B 시진: 안내 글 그대로 · 엔진이 못 정하는 시진은 고를 수 없고 이름 뒤에 까닭 · 고르기 전에는 진행 단추 잠김 → 고르면 그 시진으로 진행(임의 없음)", () => {
+  it("B: 창 한 번(INT-4.1) — 임의 안내 글 그대로(「임의」만 굵게 · 조금 크게) · 시진 고르기 없음 · [시간 넣기] [진행] → [진행] = noon 동의만(입력은 그대로)", () => {
     const w = open(B_VIEW), h = w.html();
-    expect(text(h)).toContain(C.bSlot);
-    expect(h).toContain(`<option value="SASI" disabled="">사시 09:32~11:31${C.slotBoundary}</option>`);
-    expect(h).toContain(`<option value="JINSI">진시 07:32~09:31</option>`);
-    expect(text(h)).toContain(C.slotHint);
-    expect(w.tree().all.filter(el => el.type === "button").map(label)).toEqual([C.slotProceed, C.unknown, C.enterTime]);
-    expect(w.button(C.slotProceed).props.disabled).toBe(true);
-    const select = w.tree().all.find(el => el.type === "select")!;
-    (select.props.onChange as (e: unknown) => void)({ target: { value: "JINSI" } });
-    expect(w.button(C.slotProceed).props.disabled).toBe(false);
-    (w.button(C.slotProceed).props.onClick as () => void)();
-    expect(w.got.action).toEqual([{ id: "A", kind: "slot", slot: "JINSI" }]);
-    expect(w.got.consent).toEqual([{ branch: "B", copy: BIRTH_TIME_COPY_VERSION, choice: "slot", slot: "JINSI" }]);
-  });
-  it("B 「모르겠어요」 → 임의 안내(「임의」만 굵게 · 조금 크게, 초점 받는 글) → [이대로 진행] = 시간 모름 + noon 동의 · [출생 시간 넣기]", () => {
-    const w = open(B_VIEW);
-    (w.button(C.unknown).props.onClick as () => void)();
-    const h = w.html();
     expect(text(h)).toContain(C.bNoon.join(""));
     expect(h).toMatch(/<strong class="[^"]*arbitrary[^"]*">임의<\/strong>/);
-    expect(h).toMatch(/<p id="birth-confirm-desc" tabindex="-1"/);
+    expect(h).toContain(`<p id="birth-confirm-desc"`);
+    expect(h).not.toMatch(/<select|<option/);
     expect(w.tree().all.filter(el => el.type === "button").map(label)).toEqual([C.enterTime, C.proceed]);
     (w.button(C.proceed).props.onClick as () => void)();
-    expect(w.got.action).toEqual([{ id: "A", kind: "unknown" }]);
+    expect(w.got.action).toEqual([]);
     expect(w.got.consent).toEqual([{ branch: "B", copy: BIRTH_TIME_COPY_VERSION, choice: "noon" }]);
+    (w.button(C.enterTime).props.onClick as () => void)();
+    expect(w.got.action).toEqual([{ id: "A", kind: "edit" }]);
   });
-  it("임의 크기 · 390px 단추 쌓기(css)", async () => {
+  it("임의 크기 · 390px 단추 둘 나란히(css)", async () => {
     const { readFileSync } = await import("node:fs");
     const css = readFileSync("src/components/book/birthTime.module.css", "utf8");
     expect(css).toMatch(/\.arbitrary\.arbitrary \{ font-weight: 800; font-size: 1\.18em; \}/);
-    expect(css).toMatch(/\.actions\.actions \{ display: grid;/);
+    expect(css).toMatch(/\.actions\.actions \{ display: grid; grid-template-columns: 1fr 1fr;/);
   });
 });
 
@@ -116,8 +101,8 @@ describe("주문서: 결제하기 → 확인 창 → 결제수단 시트", () =>
     const payFirst = async () => { await (els(sheet()!.props.children).filter(el => el.type === "button")[0].props.onClick as () => Promise<void>)(); };
     return { p, actions, receipt, cleanups, allBox, order, confirm, sheet, payFirst };
   };
-  const view = (person: BirthPersonView): BirthTimeView => ({ version: BIRTH_TIME_COPY_VERSION, people: [person] });
-  it("A: 결제하기 → 확인 창(결제수단 시트 없음) → 이대로 진행 → 결제수단 시트 → 결제 준비 몸통 paid.birthTime", async () => {
+  const view = (person: BirthPersonView): BirthTimeView => ({ version: BIRTH_TIME_VIEW_VERSION, people: [person] });
+  it("A: 결제하기 → 확인 창(결제수단 시트 없음) → 진행 → 결제수단 시트 → 결제 준비 몸통 paid.birthTime", async () => {
     const w = setup(view(A_VIEW));
     await new Promise(r => setTimeout(r, 0));
     try {
@@ -148,7 +133,7 @@ describe("주문서: 결제하기 → 확인 창 → 결제수단 시트", () =>
       expect(w.confirm()).toBeDefined();
     } finally { for (const c of w.cleanups) if (typeof c === "function") c(); }
   });
-  it("B 시진 · 임의: 창의 바꿈(시진 · 시간 모름 · 출생 시간 넣기)은 입력 폼으로 넘기고, 출생 시간 넣기는 창을 닫는다(결제 없음)", async () => {
+  it("B 임의: [시간 넣기]는 입력 폼으로 넘기고 창을 닫는다(결제 없음) · 다시 결제하기 → [진행] = noon 동의로 결제 준비", async () => {
     const w = setup(view(B_VIEW));
     await new Promise(r => setTimeout(r, 0));
     try {
@@ -158,9 +143,8 @@ describe("주문서: 결제하기 → 확인 창 → 결제수단 시트", () =>
       expect(w.actions).toEqual([{ id: "A", kind: "edit" }]);
       expect([w.confirm(), w.sheet()]).toEqual([undefined, undefined]);
       await (w.order().props.onClick as () => Promise<void>)();
-      (w.confirm()!.props.onAction as (a: BirthTimeAction) => void)({ id: "A", kind: "unknown" });
       (w.confirm()!.props.onConsent as (c: BirthConsentClaim) => void)({ branch: "B", copy: BIRTH_TIME_COPY_VERSION, choice: "noon" });
-      expect(w.actions.at(-1)).toEqual({ id: "A", kind: "unknown" });
+      expect(w.actions).toEqual([{ id: "A", kind: "edit" }]);
       await w.payFirst();
       expect((launch.mock.calls[0][3] as { paid: { birthTime: unknown } }).paid.birthTime).toEqual({ A: { branch: "B", copy: BIRTH_TIME_COPY_VERSION, choice: "noon" } });
     } finally { for (const c of w.cleanups) if (typeof c === "function") c(); }
