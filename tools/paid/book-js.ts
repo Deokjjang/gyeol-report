@@ -9,7 +9,7 @@
  * 실행:
  *   pnpm exec tsx tools/paid/book-js.ts build <로그>                 시험 모드 env(paid-trial과 같은 trialEnv)로 next build
  *   pnpm exec tsx tools/paid/book-js.ts serve <포트> <로그>           그 빌드를 next start(-H 127.0.0.1, 분리 실행 — pid 출력)
- *   pnpm exec tsx tools/paid/book-js.ts measure --host http://127.0.0.1:3476 [--out budget.txt] [--only P1,P2,P1t0,book]
+ *   pnpm exec tsx tools/paid/book-js.ts measure --host http://127.0.0.1:3476 [--out budget.txt] [--only P1,P2,P1t0,P1x,book]
  * env 값은 출력하지 않는다. 로컬 Supabase 주소가 아니면 멈춘다(assertLocal).
  */
 import { spawn, spawnSync } from "node:child_process";
@@ -27,6 +27,7 @@ export const BOOK_JS_PAGES = [
   { key: "P1", name: "신년운 유나(P1)", q: "product=annual" },
   { key: "P2", name: "신년운 민재(P2)", q: "product=annual&person=P2" },
   { key: "P1t0", name: "신년운 유나 시간 모름(P1t0)", q: "product=annual&person=P1t0" },
+  { key: "P1x", name: "신년운 유나 성향 기록 · MBTI 없음(P1x — INT-5)", q: "product=annual&person=P1x" },
   { key: "book", name: "종합(기본)", q: "" },
 ] as const;
 export const BOOK_JS_CAP_KB = 250;

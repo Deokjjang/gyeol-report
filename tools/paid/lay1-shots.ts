@@ -1,5 +1,6 @@
 /**
- * LAY-1 화면 캡처 · 대조 시트(호출 0 · 개발 서버). 덕짱 검토용. INT-2: 유나 − 시간(P1t0) 한 권 · 차례 판 2.2 짝(PAIRS_INT2). INT-3: 판 2.2 그대로 짝(PAIRS).
+ * LAY-1 화면 캡처 · 대조 시트(호출 0 · 개발 서버). 덕짱 검토용. INT-2: 유나 − 시간(P1t0) 한 권 · 차례 판 2.2 짝(PAIRS_INT2). INT-3: 판 2.2 그대로 짝(PAIRS_INT3).
+ * INT-5: 유나 − 성향 기록 · MBTI(P1x) 한 권 · 짝(PAIRS)은 장 번호 그대로 — 바뀐 장 3(시간 없음 네 별 × 내 결) · 9(갈래) · 10(쓰는 법 칸) · 12(결합 쌍) · 13(MBTI 문구).
  *  - shots: /dev/book-v2 신년운 시안(유나 P1 · 민재 P2 · 유나 시간 모름 P1t0)을 390×844(@2x · WebKit · 움직임 줄이기 · ?tier=off)로 열어 장(section[data-ch])마다 한 장(jpeg).
  *           종합 시안(/dev/book-v2 기본)은 한 장 전체(png)와 그 PNG의 sha256 — 전후가 같은지 본다.
  *  - sheet: 전 · 후 캡처 폴더를 받아 사람마다 대조 시트 한 장(왼쪽 = 전 장, 오른쪽 = 후 장 — 옛 장 → 새 장 짝은 PAIRS).
@@ -16,8 +17,8 @@ const require = createRequire(join(process.cwd(), "package.json"));
 const { webkit } = require("playwright-core") as typeof import("playwright-core");
 
 const HIDE = `nav[aria-label="장 목차"], nextjs-portal { visibility: hidden !important; }`;
-const PEOPLE = { P1: "유나", P2: "민재", P1t0: "유나 시간 모름" } as const;
-const QUERY: Readonly<Record<keyof typeof PEOPLE, string>> = { P1: "", P2: "&person=P2", P1t0: "&person=P1t0" };
+const PEOPLE = { P1: "유나", P2: "민재", P1t0: "유나 시간 모름", P1x: "유나 성향 기록 · MBTI 없음" } as const;
+const QUERY: Readonly<Record<keyof typeof PEOPLE, string>> = { P1: "", P2: "&person=P2", P1t0: "&person=P1t0", P1x: "&person=P1x" };
 type Pairs = readonly (readonly [readonly number[], readonly number[], string])[];
 /** 옛 차례(INT-1 · 11장) → 차례 v2(LAY-1 · INTERP-01 §8). 줄마다 [옛 장들, 새 장들, 이름]. */
 export const PAIRS_LAY1: Pairs = [
@@ -48,7 +49,7 @@ export const PAIRS_INT2: Pairs = [
   [[13], [13], "만든 방법(사화 표 · 계산 기준)"],
 ];
 /** INT-3 짝(판 2.2 → 판 2.2 — 장 번호 그대로). 바뀐 장: 1(읽는 법 접기 자미 줄) · 2(해석 사슬) · 3(사화 머리 · 쉬운 이름) · 9(성향 칸 쓰는 법 안 고름 — 시안 글 그대로) · 13(명리 기준 · 자미 기준 ④). */
-export const PAIRS: Pairs = [
+export const PAIRS_INT3: Pairs = [
   [[0], [0], "표지"],
   [[1], [1], "한눈에 (읽는 법 접기에 자미 줄 하나)"],
   [[2], [2], "올해 기운이 내 판에 닿는 법(표 → 단계 다섯 소제목 + 글 → 다리 한 줄 → 근거 접기 안 대운표)"],
@@ -61,6 +62,14 @@ export const PAIRS: Pairs = [
   [[11], [11], "올해 계획"],
   [[12], [12], "답의 카드 · 나의 한 줄"],
   [[13], [13], "만든 방법(명리 기준 줄 · 자미 기준 ④ 문장)"],
+];
+/** INT-5 짝(판 2.2 그대로 — 장 번호 그대로). 바뀐 장만. */
+export const PAIRS: Pairs = [
+  [[3], [3], "올해 네 별(시간 없음: 사화 별마다 「네 별 × 내 결」 한 문장)"],
+  [[9], [9], "나와 올해의 결(갈래 — 나 + 친구 · 나만 · 기록 없음, 비교표는 친구 답 있을 때만)"],
+  [[10], [10], "올해를 쓰는 법(영역마다 쓰는 법 칸 + 까닭 한 마디 · 올해 전체로 · 내 성향으로)"],
+  [[12], [12], "답의 카드 · 나의 한 줄(어떻게 살리고 · 무엇을 조심 · 그 궁 사화)"],
+  [[13], [13], "만든 방법(성향 · MBTI 읽기 줄 — MBTI는 입력했을 때만)"],
 ];
 
 async function shots(host: string, out: string) {
