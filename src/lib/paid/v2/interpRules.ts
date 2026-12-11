@@ -11,6 +11,7 @@
  *  ③ 강조(emphasis.ts 표기): 풀이 · 마무리 장마다 굵게 2~4곳 · 밑줄 0~2곳. 밑줄은 「당신에게는 · {이름}에게는」으로 시작하는 구절만. 문장 전체 굵게 · 짝 없는 표기 금지.
  *     LAY-1: 굵게 수 = 화면이 그리는 굵게(emphasis.chapterBold — 장마다 처음 나오는 운 이름 + 칸의 「**」, 4곳까지)를 화면과 같은 차례(sections annualReadingOrder)로 센다. 시각 자료(목록) 안 칸은 넣지 않는다.
  *  ④ 보조(경고): 「~일 수도 있어요 · ~기 쉬워요」 장마다 상한 HEDGE_CAP · 「~기 쉬워요 · 쉬운」 칸마다 EASY_SLOT_CAP(INT-5.2) · 풀이 장마다 좋은 면 · 그늘이 둘 다(재료 종류 강점 · 조심 + 신호 꼬리표 good · rest — 브리프를 받으면).
+ *     INT-5.3 R-2 전 경고(같은 층 · 관문 아님 — R-2 뒤 승격): 한 문장 「~기보다」 두 번 이상(RATHER_SENTENCE_CAP) · 운 세기 말 「보통으로」(LEVEL_PLAIN_RE) · 결과 단정 「끊기지 않아요」 꼴(RESULT_FIX_RE — 경향 말 「덜 ~」로).
  *  ⑤ 글 / 그림 비율(chapterShare): 화면 측정(tools/paid/int1-ratio.ts)이 넘긴 블록 높이로 장마다 「해설 문단 높이 ÷ 장 높이」 — 목표 60~70%(관문 아님).
  *  ⑥ 길이: LENGTH_RANGE(비어 있음 — R-2 길이 시험 뒤 정함). 넘거나 모자라면 경고만.
  *  ⑦ 시각 자료(LAY-1): 장마다 본문 시각 자료 1개까지(화면 측정 · 렌더 시험이 센 수 — visualProblems, 오류) · 생성 글 안 점 기호(●○) = 경고(작가 규칙은 R-2).
@@ -153,6 +154,22 @@ export const hedgeCount = (t: string): number => HEDGE.reduce((n, h) => n + [...
 export const EASY_SLOT_CAP = 1;
 const EASY_RE = HEDGE.find(h => h.id === "~기 쉬워요")!.re;
 export const easyCount = (t: string): number => [...stripEmphasis(t).matchAll(EASY_RE)].length;
+/** INT-5.3 a: 한 문장에 「~기보다」 상한(두 번이면 비교가 겹쳐 읽힘 — 「키우기보다 … 내기보다」). 넘으면 경고. */
+export const RATHER_SENTENCE_CAP = 1;
+export const ratherCount = (sentence: string): number => [...stripEmphasis(sentence).matchAll(/기보다/g)].length;
+/**
+ * INT-5.3 b: 운 세기 말 「보통으로」(「보통으로 닿 · 들 · 흐르 · 작용」) — 「보통」은 영역 · 운 세기 이름(fortune LEVEL_KO 조용 · 은은 · 보통 · 뚜렷)이지 본문 부사가 아니다.
+ *  운 세기 부사 목록은 아직 없다(INT-5.3 보고 — 지금 쓰이는 말 표). 넘으면 경고.
+ */
+export const LEVEL_PLAIN_RE = /보통으로\s?(?:닿|들|흐르|흘러|흐름|작용|이어|미치|움직|받|와|오)/g;
+export const levelPlainCount = (t: string): number => [...stripEmphasis(t).matchAll(LEVEL_PLAIN_RE)].length;
+/** INT-5.3 c: 결과 단정(보장 말 보충) — 「끊기 · 무너지 · 틀어지 · 어긋나 · 흔들리 · 망가지 + 지 않아요 / 않습니다」. 경향 말(「덜 ~」)로. 경고. */
+export const RESULT_FIX_RE = /(?:끊기|무너지|틀어지|어긋나|흔들리|망가지)지\s?않(?:아요|습니다)/g;
+export const resultFixHits = (t: string): string[] => [...stripEmphasis(t).matchAll(RESULT_FIX_RE)].map(m => m[0]);
+/** 세 경고(한 칸 글) — 1,878권 감사 · 시안 표가 같은 셈을 쓴다. */
+export function r2Warnings(t: string): { readonly rather: readonly string[]; readonly plain: number; readonly fix: readonly string[] } {
+  return { rather: sentencesOf(t).filter(s => ratherCount(s) > RATHER_SENTENCE_CAP), plain: levelPlainCount(t), fix: resultFixHits(t) };
+}
 
 // ───────── ⑥ 길이 ─────────
 type Range = readonly [number, number];
@@ -267,6 +284,14 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
     r.chars += [...stripEmphasis(t.text)].length; r.sentences += sents.length; r.hedge += hedgeCount(t.text);
     const easy = easyCount(t.text);
     if (easy > EASY_SLOT_CAP) add("경고", "보조", "~기 쉬워요 칸 상한", ch.n, t.path, `「~기 쉬워요 · 쉬운」 한 칸에 ${easy}번(칸마다 ${EASY_SLOT_CAP}번까지)`);
+    // INT-5.3 R-2 전 경고 셋(관문 아님).
+    for (const s of sents) {
+      const rc = ratherCount(s);
+      if (rc > RATHER_SENTENCE_CAP) add("경고", "보조", "~기보다 문장 상한", ch.n, t.path, `한 문장에 「~기보다」 ${rc}번(문장마다 ${RATHER_SENTENCE_CAP}번까지)`, s);
+      if (levelPlainCount(s)) add("경고", "보조", "운 세기 말 보통으로", ch.n, t.path, "운 세기 「보통」을 부사 「보통으로」로 씀(세기 이름 · 다른 세기 말로)", s);
+      const fx = resultFixHits(s);
+      if (fx.length) add("경고", "보조", "결과 단정", ch.n, t.path, `결과 단정 ${fx.map(f => `「${f}」`).join(" ")} — 경향 말(「덜 ~」)로`, s);
+    }
     const tones = sents.map(toneOf);
     for (const tn of tones) { if (tn === "니다") r.nida++; else if (tn === "해요") r.haeyo++; else r.other++; }
     // 문단 말투(니다 상한 · 니다는 앞쪽 · 해설 니다 없음)는 문단 단위로 — 아래 paras에서(2장 단계 · 3장 별은 원리 한 줄 + 결론 + 해설이 한 문단).

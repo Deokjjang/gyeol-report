@@ -4,6 +4,8 @@
  *  - src/data/paid(재료): 「기존 파일 sha 불변 + 새 파일은 설계서 허용 목록」 — 기준 커밋(abff28ae)에 있던 파일은 작업 트리 blob sha가 같아야 하고(지워지면 문제),
  *    새 파일은 ALLOWED_NEW(INT-2 v2/ziwei/principle.json · INT-3 v2/myeongri/*.json · INT-5.2 v2/how/tags.json)만. 그래서 트리 해시는 새 파일만큼 바뀐다(검사하지 않음 — 보고에만).
  *    INT-5.2 예외(INTERP-01 §28 덕짱 결정): 「좇다」 뜻의 「쫓」 철자 고침만 허용하는 기존 파일(SPELLING_FIX) — 고친 구절을 되돌리면 기준 blob과 같아야 하고(다른 바뀜 0), 고친 곳이 하나 이상.
+ *  - INT-5.3 예외(INTERP-01 §29 덕짱 승인): knowledge-v5는 ESTP WEALTH 둘째 줄 「쫓기」 → 「좇기」 한 글자만(KNOWLEDGE_FIX) — 트리 해시가 달라도
+ *    기준 트리와 다른 파일이 그 파일 하나 · 새 파일 0 · 그 구절을 되돌리면 기준 blob과 같고 고친 곳이 정확히 하나면 통과. knowledge-v5에 다른 변경이 있으면 실패.
  *  - 엔진(사주 · 자미 · fortune · 시간 · 대운): --since 커밋(기본 INT-3 시작 170e2277)부터 HEAD + 작업 트리 변경 0.
  * 실행: pnpm exec tsx tools/paid/protected-paths.ts [--since <커밋>] [--json <파일>]  → 문제가 있으면 종료 코드 1.
  */
@@ -32,7 +34,13 @@ export const ALLOWED_NEW: readonly { readonly re: RegExp; readonly why: string }
   { re: /^src\/data\/paid\/v2\/ziwei\/principle\.json$/, why: "INT-2 자미 원리 사전 보충(INTERP-01 §20)" },
   { re: /^src\/data\/paid\/v2\/myeongri\/[^/]+\.json$/, why: "INT-3 명리 사전(이미지 2027 · 원리 보충)" },
   { re: /^src\/data\/paid\/v2\/how\/tags\.json$/, why: "INT-5.2 성격 꼬리표 보충(INTERP-01 §28 — 꼬리표만, 재료 글 그대로)" },
+  { re: /^src\/data\/paid\/v2\/how\/looks\.json$/, why: "INT-5.3 9장 모습 줄(INTERP-01 §29 — 9장 모습 칸에만)" },
 ];
+/** INT-5.3 knowledge-v5 한 줄 예외(덕짱 승인): [지금 구절, 기준 구절] · 고친 곳은 정확히 fixes개. */
+export const KNOWLEDGE_FIX = {
+  tree: "src/data/knowledge-v5", path: "src/data/knowledge-v5/deep/annual-mbti.json",
+  pairs: [["긴 계획 없이 눈앞 기회만 좇기 쉬움", "긴 계획 없이 눈앞 기회만 쫓기 쉬움"]] as readonly (readonly [string, string])[], fixes: 1,
+} as const;
 /** INT-5.2 철자 고침만 허용(INTERP-01 §28): [지금 구절, 기준 구절] — 지금 파일에서 지금 구절을 기준 구절로 되돌리면 기준 blob과 같아야 한다. 「마감에 쫓기며 · 쫓기는」(쫓기다)은 그대로라 목록에 없다. */
 export const SPELLING_FIX: readonly { readonly path: string; readonly pairs: readonly (readonly [string, string])[] }[] = [
   { path: "src/data/paid/measure-lines.json", pairs: [["더 나아질 기회를 좇음", "더 나아질 기회를 쫓음"], ["더 나아질 기회를 좇는", "더 나아질 기회를 쫓는"]] },
@@ -51,20 +59,43 @@ const blobOf = (path: string): string => {
 
 export type ProtectedReport = {
   readonly head: string; readonly since: string;
-  readonly trees: readonly { readonly path: string; readonly want: string; readonly got: string; readonly dirty: number; readonly ok: boolean }[];
+  readonly trees: readonly { readonly path: string; readonly want: string; readonly got: string; readonly dirty: number; readonly ok: boolean; readonly fix?: string }[];
+  /** INT-5.3 knowledge-v5 한 줄 예외 판정(트리 해시가 기준과 다를 때만). */
+  readonly knowledge: { readonly files: readonly string[]; readonly untracked: readonly string[]; readonly fixes: number; readonly back: boolean; readonly ok: boolean } | null;
   readonly data: { readonly base: string; readonly existing: number; readonly changed: readonly string[]; readonly deleted: readonly string[]; readonly added: readonly { readonly path: string; readonly allowed: string | null }[]; readonly spelling: readonly { readonly path: string; readonly fixes: number; readonly ok: boolean }[]; readonly treeNow: string; readonly treeBase: string };
   readonly engine: readonly { readonly path: string; readonly committed: readonly string[]; readonly dirty: readonly string[] }[];
   readonly problems: readonly string[];
 };
 
+/** knowledge-v5 한 줄 예외: 기준 트리(TREE_BASE)와 작업 트리가 다른 파일이 KNOWLEDGE_FIX.path 하나 · 새 파일 0 · 되돌리면 기준 blob · 고친 곳 = fixes. */
+/** 판정만(시험용 — git 없이): 다른 파일 · 새 파일 · 지금 글 · 기준 blob sha. */
+export function judgeKnowledgeFix(x: { readonly files: readonly string[]; readonly untracked: readonly string[]; readonly text: string; readonly baseSha: string }, F: { readonly path: string; readonly pairs: readonly (readonly [string, string])[]; readonly fixes: number } = KNOWLEDGE_FIX): NonNullable<ProtectedReport["knowledge"]> {
+  let txt = x.text, fixes = 0;
+  for (const [now, was] of F.pairs) { fixes += txt.split(now).length - 1; txt = txt.split(now).join(was); }
+  const b = Buffer.from(txt, "utf8"), back = createHash("sha1").update(`blob ${b.length}\0`).update(b).digest("hex") === x.baseSha;
+  return { files: x.files, untracked: x.untracked, fixes, back, ok: x.files.length === 1 && x.files[0] === F.path && !x.untracked.length && fixes === F.fixes && back };
+}
+export function knowledgeFix(): NonNullable<ProtectedReport["knowledge"]> {
+  const F = KNOWLEDGE_FIX;
+  return judgeKnowledgeFix({
+    files: lines(git("diff", "--name-only", TREE_BASE, "--", F.tree)), untracked: lines(git("ls-files", "--others", "--exclude-standard", "--", F.tree)),
+    text: existsSync(F.path) ? readFileSync(F.path, "utf8") : "", baseSha: git("rev-parse", `${TREE_BASE}:${F.path}`),
+  });
+}
 export function checkProtected(since = "170e2277"): ProtectedReport {
   const problems: string[] = [];
+  let knowledge: ProtectedReport["knowledge"] = null;
   const trees = Object.entries(TREE_TABLE).map(([path, want]) => {
     const got = git("rev-parse", `HEAD:${path}`).slice(0, 12);
     const dirty = lines(git("status", "--porcelain", "--", path)).length;
-    const ok = got === want && dirty === 0;
-    if (!ok) problems.push(`트리 ${path}: ${got} ≠ ${want}${dirty ? ` · 작업 트리 변경 ${dirty}` : ""}`);
-    return { path, want, got, dirty, ok };
+    let ok = got === want && dirty === 0, fix: string | undefined;
+    if (!ok && path === KNOWLEDGE_FIX.tree) {
+      knowledge = knowledgeFix();
+      if (knowledge.ok) { ok = true; fix = `INT-5.3 한 줄 예외(${KNOWLEDGE_FIX.path} 고친 곳 ${knowledge.fixes} · 되돌리면 기준과 같음)`; }
+      else problems.push(`knowledge-v5 한 줄 예외 밖의 변경: 다른 파일 ${knowledge.files.filter(f => f !== KNOWLEDGE_FIX.path).join(", ") || "0"} · 새 파일 ${knowledge.untracked.length} · 고친 곳 ${knowledge.fixes} · 되돌리면 기준과 같음 ${knowledge.back ? "예" : "아니요"}`);
+    }
+    if (!ok && path !== KNOWLEDGE_FIX.tree) problems.push(`트리 ${path}: ${got} ≠ ${want}${dirty ? ` · 작업 트리 변경 ${dirty}` : ""}`);
+    return { path, want, got, dirty, ok, ...(fix ? { fix } : {}) };
   });
   const baseFiles = lines(git("ls-tree", "-r", TREE_BASE, "--", DATA_DIR)).map(l => { const [meta, path] = l.split("\t"); return { path, sha: meta.split(/\s+/)[2] }; });
   const changed: string[] = [], deleted: string[] = [];
@@ -94,7 +125,7 @@ export function checkProtected(since = "170e2277"): ProtectedReport {
     return { path, committed, dirty };
   });
   return {
-    head: git("rev-parse", "HEAD"), since, trees,
+    head: git("rev-parse", "HEAD"), since, trees, knowledge,
     data: { base: TREE_BASE, existing: baseFiles.length, changed, deleted, added, spelling, treeNow: git("rev-parse", `HEAD:${DATA_DIR}`).slice(0, 12), treeBase: git("rev-parse", `${TREE_BASE}:${DATA_DIR}`).slice(0, 12) },
     engine, problems,
   };
@@ -102,7 +133,8 @@ export function checkProtected(since = "170e2277"): ProtectedReport {
 
 export function protectedMarkdown(r: ProtectedReport): string {
   const L = [`# 보호 경로 — HEAD ${r.head.slice(0, 8)} + 작업 트리 · 엔진 기준 ${r.since}`, "", "| 경로 | 기대(INT-1) | 지금 | 작업 트리 변경 | 판정 |", "| --- | --- | --- | --- | --- |"];
-  for (const t of r.trees) L.push(`| ${t.path} | ${t.want} | ${t.got} | ${t.dirty} | ${t.ok ? "같음" : "**다름**"} |`);
+  for (const t of r.trees) L.push(`| ${t.path} | ${t.want} | ${t.got} | ${t.dirty} | ${t.fix ? `예외 통과 — ${t.fix}` : t.ok ? "같음" : "**다름**"} |`);
+  if (r.knowledge) L.push("", `knowledge-v5 한 줄 예외(INT-5.3): 기준 ${TREE_BASE}와 다른 파일 ${r.knowledge.files.length}(${r.knowledge.files.join(", ")}) · 새 파일 ${r.knowledge.untracked.length} · 고친 곳 ${r.knowledge.fixes}/${KNOWLEDGE_FIX.fixes} · 되돌리면 기준 blob과 같음 ${r.knowledge.back ? "예" : "**아니요**"} → ${r.knowledge.ok ? "통과" : "**실패**"}`);
   L.push("", `## ${DATA_DIR}(재료) — 기존 파일 sha 불변 + 새 파일 허용 목록`, "",
     `- 기준 ${r.data.base}의 기존 파일 ${r.data.existing}개: 바뀜 ${r.data.changed.length}(철자 고침만 ${r.data.spelling.filter(x => x.ok).length}) · 지워짐 ${r.data.deleted.length}`,
     ...r.data.spelling.map(x => `  - 철자 고침(INT-5.2 예외) ${x.path}: 고친 곳 ${x.fixes} · 되돌리면 기준과 같음 ${x.ok ? "예" : "**아니요**"}`),

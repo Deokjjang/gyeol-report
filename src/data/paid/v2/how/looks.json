@@ -1,0 +1,1350 @@
+{
+ "version": "how-looks-1",
+ "note": "INT-5.3 9장 모습 줄(INTERP-01 §29 · tools/paid/how-tags.ts가 검사). 9장 「기록 없음」 모습 칸에서 맞는 기존 재료가 없거나 10 · 12장이 먼저 썼을 때만 쓴다(how.ts howLooks — 10 · 12장 재료 풀에는 넣지 않음). 줄마다 출처(mbti 유형 · dayMaster 일간 · star 명궁 별) · 주 꼬리표 하나(tag = [정답지 차원, 쪽]) · 묶음(common) · 글(직접 씀 — 외부 호출 0) · 근거(그 줄을 받치는 지식 DB 원문: path 파일 · key 열쇠 · head 받치는 문장 앞 40자). 열쇠(출처 · 주인 · 차원 · 쪽)마다 한 줄 — 9장 빈칸이 많은 열쇠부터 누적 80% 넘게.",
+ "items": [
+  {
+   "id": "look.dm.己.detailFocus.p",
+   "src": "dayMaster",
+   "owner": "己",
+   "tag": [
+    "detailFocus",
+    1
+   ],
+   "group": "common",
+   "text": "카드 내역에서 작은 금액 하나가 안 맞아도 어디서 생겼는지 찾아 맞춰 두곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:己.forYou.base",
+    "head": "적은 돈과 작은 기술도 꼼꼼한 반복으로 키워 시간이 갈수록 결과가 두꺼워"
+   }
+  },
+  {
+   "id": "look.dm.癸.intimacyPace.m",
+   "src": "dayMaster",
+   "owner": "癸",
+   "tag": [
+    "intimacyPace",
+    -1
+   ],
+   "group": "common",
+   "text": "새로 알게 된 사람에게는 작은 신호를 한동안 모아 본 뒤에야 속마음을 꺼내는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:癸.strengths[2]",
+    "head": "작은 신호를 모아 판단합니다. 남들이 놓친 변화를 먼저 읽어 일이 커지기"
+   }
+  },
+  {
+   "id": "look.dm.丁.attentionSeeking.m",
+   "src": "dayMaster",
+   "owner": "丁",
+   "tag": [
+    "attentionSeeking",
+    -1
+   ],
+   "group": "common",
+   "text": "여럿이 준비하는 일에서는 앞에서 말하는 역할보다 빠진 것을 조용히 채우는 쪽을 맡곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-01.json",
+    "key": "dayMaster:丁.life",
+    "head": "단체 자리에서는 말수가 줄다가 가까운 친구의 한마디에 금세 표정이 풀립니"
+   }
+  },
+  {
+   "id": "look.dm.庚.conflictApproach.p",
+   "src": "dayMaster",
+   "owner": "庚",
+   "tag": [
+    "conflictApproach",
+    1
+   ],
+   "group": "common",
+   "text": "정해 둔 약속이 어긋나면 나중으로 미루지 않고 그 자리에서 짚는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:庚.scenes.relationships[1].text",
+    "head": "내 사람이 욕먹는 자리에서는 분위기 상관없이 '그건 아니죠' 하고 대신 "
+   }
+  },
+  {
+   "id": "look.dm.辛.intimacyPace.m",
+   "src": "dayMaster",
+   "owner": "辛",
+   "tag": [
+    "intimacyPace",
+    -1
+   ],
+   "group": "common",
+   "text": "처음 만난 사람은 약속을 지키는지 한동안 살펴본 뒤에야 가까이 두는 쪽이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:辛.scenes.relationships[0].text",
+    "head": "친한 사이여도 약속에 10분 늦는 사람은 마음속 점수가 깎입니다. 겉으론"
+   }
+  },
+  {
+   "id": "look.dm.丁.emotionalExpression.p",
+   "src": "dayMaster",
+   "owner": "丁",
+   "tag": [
+    "emotionalExpression",
+    1
+   ],
+   "group": "common",
+   "text": "좋아하는 음식 앞이나 편한 사람 곁에서는 기분이 얼굴에 그대로 떠오르곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-01.json",
+    "key": "dayMaster:丁.life",
+    "head": "단체 자리에서는 말수가 줄다가 가까운 친구의 한마디에 금세 표정이 풀립니"
+   }
+  },
+  {
+   "id": "look.dm.庚.independence.p",
+   "src": "dayMaster",
+   "owner": "庚",
+   "tag": [
+    "independence",
+    1
+   ],
+   "group": "common",
+   "text": "꼬인 신청 절차나 고장 난 물건은 남에게 부탁하기 전에 직접 전화를 돌려 끝내 두는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:庚.scenes.marriage[0].text",
+    "head": "집 수리, 차 고장, 보험 처리처럼 몸으로 부딪칠 일은 배우자가 말하기 "
+   }
+  },
+  {
+   "id": "look.dm.壬.detailFocus.m",
+   "src": "dayMaster",
+   "owner": "壬",
+   "tag": [
+    "detailFocus",
+    -1
+   ],
+   "group": "common",
+   "text": "일을 시작할 때 자잘한 칸보다 이 일이 어디로 가는지 큰 그림부터 그리는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:壬.forYou.base",
+    "head": "따로 떨어진 정보와 사람을 한 흐름으로 이어 판 전체가 어디로 가는지 먼"
+   }
+  },
+  {
+   "id": "look.dm.己.planning.p",
+   "src": "dayMaster",
+   "owner": "己",
+   "tag": [
+    "planning",
+    1
+   ],
+   "group": "common",
+   "text": "예약이나 낼 돈의 날짜를 미리 달력에 적어 두고 하루 전에 챙기는 때가 많아요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:己.scenes.marriage[0].text",
+    "head": "가족 생일, 병원 예약, 관리비 날짜가 전부 머릿속 달력에 있어서 배우자"
+   }
+  },
+  {
+   "id": "look.dm.癸.detailFocus.p",
+   "src": "dayMaster",
+   "owner": "癸",
+   "tag": [
+    "detailFocus",
+    1
+   ],
+   "group": "common",
+   "text": "메시지 하나도 말투와 맞춤법이 마음에 들 때까지 몇 번이고 고쳐 쓰곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:癸.life",
+    "head": "답장을 보내기 전에 문장을 여러 번 고쳐 쓰다 보면 어느새 한참이 지나 "
+   }
+  },
+  {
+   "id": "look.dm.丙.attentionSeeking.p",
+   "src": "dayMaster",
+   "owner": "丙",
+   "tag": [
+    "attentionSeeking",
+    1
+   ],
+   "group": "common",
+   "text": "여럿이 무언가를 정할 때 먼저 의견을 꺼내고 진행을 맡는 쪽이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:丙.scenes.study[1].text",
+    "head": "스터디 첫날 단톡방을 만들고 규칙을 공지하지만, 3주째 출석 체크는 다른"
+   }
+  },
+  {
+   "id": "look.dm.壬.planning.m",
+   "src": "dayMaster",
+   "owner": "壬",
+   "tag": [
+    "planning",
+    -1
+   ],
+   "group": "common",
+   "text": "주말에는 정해 둔 일정보다 그날 들은 소식이나 들른 곳을 따라 하루가 흘러가곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:壬.shadow",
+    "head": "새 정보마다 계획을 다시 짭니다. 흙의 글자가 하나도 없으면 하고 싶은 "
+   }
+  },
+  {
+   "id": "look.dm.甲.planning.p",
+   "src": "dayMaster",
+   "owner": "甲",
+   "tag": [
+    "planning",
+    1
+   ],
+   "group": "common",
+   "text": "새로운 걸 배우기 시작하면 끝낼 때까지의 순서부터 그려 두는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:甲.life",
+    "head": "여행 일정을 짤 때 목적지와 동선을 먼저 정해 단톡방에 올리고 의견을 받"
+   }
+  },
+  {
+   "id": "look.dm.癸.attentionSeeking.m",
+   "src": "dayMaster",
+   "owner": "癸",
+   "tag": [
+    "attentionSeeking",
+    -1
+   ],
+   "group": "common",
+   "text": "함께 하는 일에서는 이름이 드러나는 자리보다 자료를 찾고 빈 곳을 채우는 뒷일이 편한 쪽이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:癸.meaning",
+    "head": "조용히 스며들어 눈에 띄지 않게 생기를 주고 작은 신호를 모아 판단하는 "
+   }
+  },
+  {
+   "id": "look.dm.甲.independence.p",
+   "src": "dayMaster",
+   "owner": "甲",
+   "tag": [
+    "independence",
+    1
+   ],
+   "group": "common",
+   "text": "배우다 막히면 남에게 묻기 전에 혼자 자료를 찾아 길을 내 보는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:甲.scenes.study[0].text",
+    "head": "'이걸 왜 배워야 하지?'에 스스로 답이 나오면 그날부터 누가 안 시켜도"
+   }
+  },
+  {
+   "id": "look.dm.乙.conflictApproach.m",
+   "src": "dayMaster",
+   "owner": "乙",
+   "tag": [
+    "conflictApproach",
+    -1
+   ],
+   "group": "common",
+   "text": "의견이 갈리면 그 자리에서 맞서기보다 분위기가 풀린 뒤에 부드럽게 다시 꺼내곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:乙.scenes.marriage[0].text",
+    "head": "배우자와 의견이 갈리면 그 자리에서 맞서지 않고, 며칠 뒤 저녁 식탁에서"
+   }
+  },
+  {
+   "id": "look.dm.甲.persistence.p",
+   "src": "dayMaster",
+   "owner": "甲",
+   "tag": [
+    "persistence",
+    1
+   ],
+   "group": "common",
+   "text": "적금이든 공부든 한번 정한 목표는 흥이 떨어진 날에도 그날 몫은 채우는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:甲.forYou.base",
+    "head": "정한 목표를 오래 붙들어 끝까지 밀고 가는 힘이 있습니다. 후배와 동료가"
+   }
+  },
+  {
+   "id": "look.mb.ENTP.conflictApproach.p",
+   "src": "mbti",
+   "owner": "ENTP",
+   "tag": [
+    "conflictApproach",
+    1
+   ],
+   "group": "common",
+   "text": "이야기하다 말이 안 맞는 부분이 보이면 그 자리에서 '그건 왜요?' 하고 묻는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ENTP.json",
+    "key": "mbti:ENTP.oneLiner",
+    "head": "'근데 반대로 하면요?' 한마디로 판을 흔들고 새 아이디어를 던지는 사람"
+   }
+  },
+  {
+   "id": "look.mb.ISFP.conflictApproach.m",
+   "src": "mbti",
+   "owner": "ISFP",
+   "tag": [
+    "conflictApproach",
+    -1
+   ],
+   "group": "common",
+   "text": "부딪칠 것 같은 자리에서는 일단 웃으며 넘기고, 혼자 있을 때 천천히 곱씹곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ISFP.json",
+    "key": "mbti:ISFP.signals.love[2].text",
+    "head": "연인이 선을 넘어도 그 자리에서는 웃습니다. 몇 번 쌓이면 어느 날 조용"
+   }
+  },
+  {
+   "id": "look.dm.壬.socialEnergy.p",
+   "src": "dayMaster",
+   "owner": "壬",
+   "tag": [
+    "socialEnergy",
+    1
+   ],
+   "group": "common",
+   "text": "여러 사람과 이야기를 주고받고 온 날은 새 생각이 차올라 오히려 기운이 나는 때가 많아요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:壬.strengths[0]",
+    "head": "당신에게는 따로 떨어진 정보와 사람을 한 물길로 잇는 힘이 있습니다. 판"
+   }
+  },
+  {
+   "id": "look.mb.ENFP.emotionalExpression.p",
+   "src": "mbti",
+   "owner": "ENFP",
+   "tag": [
+    "emotionalExpression",
+    1
+   ],
+   "group": "common",
+   "text": "마음에 드는 걸 발견하는 순간 감탄이 표정과 목소리에 먼저 나오는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ENFP.json",
+    "key": "mbti:ENFP.image.visual",
+    "head": "혼자 '와, 이거다' 하며 이불을 걷어차는 얼굴"
+   }
+  },
+  {
+   "id": "look.dm.戊.intimacyPace.m",
+   "src": "dayMaster",
+   "owner": "戊",
+   "tag": [
+    "intimacyPace",
+    -1
+   ],
+   "group": "common",
+   "text": "좋은 기회라며 함께하자는 사람이 있어도 한동안 지켜본 뒤에 답을 주는 쪽이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:戊.scenes.love[1].text",
+    "head": "처음엔 반응이 미지근해 보여 상대가 애를 태우지만, 한번 마음을 주면 몇"
+   }
+  },
+  {
+   "id": "look.mb.INFP.planning.m",
+   "src": "mbti",
+   "owner": "INFP",
+   "tag": [
+    "planning",
+    -1
+   ],
+   "group": "common",
+   "text": "할 일은 순서를 짜기보다 마음이 먼저 가는 것부터 손대는 때가 많아요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/INFP.json",
+    "key": "mbti:INFP.cognitiveFunctions[3].easy",
+    "head": "일을 되게 하는 순서, 숫자, 마감이 가장 늦게 옵니다. 급하면 아예 멈"
+   }
+  },
+  {
+   "id": "look.mb.INFP.socialEnergy.m",
+   "src": "mbti",
+   "owner": "INFP",
+   "tag": [
+    "socialEnergy",
+    -1
+   ],
+   "group": "common",
+   "text": "약속이 며칠 이어지면 다음 날은 일부러 비워 두고 혼자 기운을 되찾는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/INFP.json",
+    "key": "mbti:INFP.signals.alone[0].text",
+    "head": "혼자 있는 시간이 밥입니다. 하루 몇 시간 아무도 없는 방에서 음악과 글"
+   }
+  },
+  {
+   "id": "look.mb.ISTJ.planning.p",
+   "src": "mbti",
+   "owner": "ISTJ",
+   "tag": [
+    "planning",
+    1
+   ],
+   "group": "common",
+   "text": "약속이 잡히면 시간과 장소를 미리 확인하고 전날 한 번 더 챙겨 보는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ISTJ.json",
+    "key": "mbti:ISTJ.signals.love[0].text",
+    "head": "고백은 늦지만 사귀고 나면 약속 시간에 늦는 법이 없습니다. 첫 데이트 "
+   }
+  },
+  {
+   "id": "look.zm.geomun.intimacyPace.m",
+   "src": "star",
+   "owner": "geomun",
+   "tag": [
+    "intimacyPace",
+    -1
+   ],
+   "group": "common",
+   "text": "새로 사귄 사람과는 말의 앞뒤가 맞는지 여러 번 확인한 뒤에야 속을 터놓는 쪽이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/ziwei/stars-major-a2.json",
+    "key": "zw:star:geomun.palaceNuance.myeong",
+    "head": "처음에는 까다롭게 보여도 알수록 믿을 만한 사람으로 남아요."
+   }
+  },
+  {
+   "id": "look.dm.辛.emotionalExpression.m",
+   "src": "dayMaster",
+   "owner": "辛",
+   "tag": [
+    "emotionalExpression",
+    -1
+   ],
+   "group": "common",
+   "text": "아쉬운 결과를 받아도 그 자리에서는 담담한 얼굴로 넘기곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:辛.scenes.relationships[0].text",
+    "head": "겉으론 웃으며 '괜찮아'라고 합니다."
+   }
+  },
+  {
+   "id": "look.mb.ENTP.socialEnergy.p",
+   "src": "mbti",
+   "owner": "ENTP",
+   "tag": [
+    "socialEnergy",
+    1
+   ],
+   "group": "common",
+   "text": "모임이 끝나 갈 즈음이면 아쉬워서 '한 군데만 더' 하고 다음 자리를 찾곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ENTP.json",
+    "key": "mbti:ENTP.signals.relationships[2].text",
+    "head": "약속을 많이 잡아 두고, 막판에 더 재미있는 일이 생기면 일정을 바꾸려다"
+   }
+  },
+  {
+   "id": "look.mb.ESTP.planning.m",
+   "src": "mbti",
+   "owner": "ESTP",
+   "tag": [
+    "planning",
+    -1
+   ],
+   "group": "common",
+   "text": "쉬는 날은 계획 없이 아침 기분대로 갈 곳을 정해 바로 나서는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ESTP.json",
+    "key": "mbti:ESTP.cognitiveFunctions[3].easy",
+    "head": "3년 뒤보다 이번 주가 선명해서, 긴 계획은 일부러 짧은 구간으로 쪼개야"
+   }
+  },
+  {
+   "id": "look.mb.ESTP.socialEnergy.p",
+   "src": "mbti",
+   "owner": "ESTP",
+   "tag": [
+    "socialEnergy",
+    1
+   ],
+   "group": "common",
+   "text": "놀이든 취미든 여럿이 붙어서 할 때 훨씬 신이 나는 편이에요.",
+   "basis": {
+    "path": "src/data/paid/knowledge/mbti-strengths.json",
+    "key": "mbti-strengths:ESTP[3]",
+    "head": "처음 가는 장소, 낯선 사람 앞에서도 주눅 들지 않아서 새로운 만남과 기"
+   }
+  },
+  {
+   "id": "look.mb.INTP.independence.p",
+   "src": "mbti",
+   "owner": "INTP",
+   "tag": [
+    "independence",
+    1
+   ],
+   "group": "common",
+   "text": "고민이 생기면 털어놓기 전에 혼자 따져 정리하고, 답이 나온 뒤에야 이야기를 꺼내곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/INTP.json",
+    "key": "mbti:INTP.signals.love[0].text",
+    "head": "좋아하는 마음을 스스로 분석합니다. '이게 호감인가, 그냥 흥미인가'를 "
+   }
+  },
+  {
+   "id": "look.dm.丙.socialEnergy.p",
+   "src": "dayMaster",
+   "owner": "丙",
+   "tag": [
+    "socialEnergy",
+    1
+   ],
+   "group": "common",
+   "text": "여럿이 함께 하는 일에 끼면 손이 빨라지고 목소리에도 힘이 붙는 쪽이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:丙.oneLiner",
+    "head": "켜지는 순간 넓은 판 전체를 환하게 만들고 사람을 불러 모으는 불"
+   }
+  },
+  {
+   "id": "look.mb.ISFP.planning.m",
+   "src": "mbti",
+   "owner": "ISFP",
+   "tag": [
+    "planning",
+    -1
+   ],
+   "group": "common",
+   "text": "계획표를 만들어 두어도 막상 하루는 그날 기분과 날씨를 따라 바뀌곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ISFP.json",
+    "key": "mbti:ISFP.signals.study[2].text",
+    "head": "시험 계획표를 예쁘게 꾸며 놓고 정작 그대로는 잘 안 갑니다. 마지막 사"
+   }
+  },
+  {
+   "id": "look.zm.jami.persistence.p",
+   "src": "star",
+   "owner": "jami",
+   "tag": [
+    "persistence",
+    1
+   ],
+   "group": "common",
+   "text": "한번 맡겠다고 한 모임 일은 귀찮은 날에도 마지막 정산까지 챙기는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/ziwei/stars-major.json",
+    "key": "zw:star:jami.forYou.bright",
+    "head": "한번 정한 방향을 끝까지 지켜 내요."
+   }
+  },
+  {
+   "id": "look.dm.乙.socialEnergy.p",
+   "src": "dayMaster",
+   "owner": "乙",
+   "tag": [
+    "socialEnergy",
+    1
+   ],
+   "group": "common",
+   "text": "사람들 사이에 섞여 이야기하는 동안 어색함이 풀리면서 기운이 차오르는 때가 많아요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:乙.strengths[2]",
+    "head": "낯선 사람 사이에서 말 걸 자리를 잘 찾습니다. 서로 모르던 두 사람을 "
+   }
+  },
+  {
+   "id": "look.zm.geomun.detailFocus.p",
+   "src": "star",
+   "owner": "geomun",
+   "tag": [
+    "detailFocus",
+    1
+   ],
+   "group": "common",
+   "text": "무언가에 가입할 때 약관을 작은 글씨까지 읽어 본 뒤에 결정하는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/ziwei/stars-major-a2.json",
+    "key": "zw:star:geomun.oneLiner",
+    "head": "작은 글씨까지 키워 보는 돋보기처럼, 그냥 넘기지 않고 따지고 파고드는 "
+   }
+  },
+  {
+   "id": "look.zm.tamrang.socialEnergy.p",
+   "src": "star",
+   "owner": "tamrang",
+   "tag": [
+    "socialEnergy",
+    1
+   ],
+   "group": "common",
+   "text": "여럿이 모인 자리에 다녀온 날은 그날 만난 사람들 이야기로 한참 들떠 있곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/ziwei/stars-major-a2.json",
+    "key": "zw:star:tamrang.meaning",
+    "head": "호기심과 사교성, 사람을 끄는 매력으로 읽으며, 배우고 즐기는 일에 두루"
+   }
+  },
+  {
+   "id": "look.dm.丁.persistence.p",
+   "src": "dayMaster",
+   "owner": "丁",
+   "tag": [
+    "persistence",
+    1
+   ],
+   "group": "common",
+   "text": "읽기 시작한 책은 속도가 느려도 중간에 내려놓지 않고 마지막 장까지 가는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-01.json",
+    "key": "dayMaster:丁.meaning",
+    "head": "크지는 않지만 가까운 곳을 또렷이 밝히고 오래 타는 성질로 풉니다."
+   }
+  },
+  {
+   "id": "look.dm.丙.emotionalExpression.p",
+   "src": "dayMaster",
+   "owner": "丙",
+   "tag": [
+    "emotionalExpression",
+    1
+   ],
+   "group": "common",
+   "text": "기분 좋은 날에는 말투와 걸음걸이까지 들떠서 주변이 먼저 눈치채곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:丙.meaning",
+    "head": "숨김없이 넓게 비추며 표현과 열정을 드러내는 성질로 풉니다."
+   }
+  },
+  {
+   "id": "look.dm.乙.persistence.p",
+   "src": "dayMaster",
+   "owner": "乙",
+   "tag": [
+    "persistence",
+    1
+   ],
+   "group": "common",
+   "text": "연습이 더디게 늘어도 조급해하지 않고 매일 조금씩 이어 가는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:乙.meaning",
+    "head": "부딪치기보다 틈을 찾아 돌아서 끝내 원하는 곳에 닿는 유연함과 끈기를 가"
+   }
+  },
+  {
+   "id": "look.mb.ESFJ.socialEnergy.p",
+   "src": "mbti",
+   "owner": "ESFJ",
+   "tag": [
+    "socialEnergy",
+    1
+   ],
+   "group": "common",
+   "text": "사람들이 모이는 자리를 직접 꾸린 날은 몸은 바빠도 마음이 가득 차는 쪽이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ESFJ.json",
+    "key": "mbti:ESFJ.oneLiner",
+    "head": "방 안의 표정을 먼저 읽고 밥·자리·안부로 사람들을 한데 묶는 사람"
+   }
+  },
+  {
+   "id": "look.mb.ESFP.socialEnergy.p",
+   "src": "mbti",
+   "owner": "ESFP",
+   "tag": [
+    "socialEnergy",
+    1
+   ],
+   "group": "common",
+   "text": "조용한 주말이 길어지면 처지다가도 친구들과 한바탕 웃고 나면 금세 기운이 살아나곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ESFP.json",
+    "key": "mbti:ESFP.oneLiner",
+    "head": "사람이 모인 자리에 온기를 붙이고, 지금 이 순간을 즐거운 장면으로 바꾸"
+   }
+  },
+  {
+   "id": "look.mb.ESTJ.planning.p",
+   "src": "mbti",
+   "owner": "ESTJ",
+   "tag": [
+    "planning",
+    1
+   ],
+   "group": "common",
+   "text": "장을 볼 때도 미리 적어 둔 목록을 들고 나서는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ESTJ.json",
+    "key": "mbti:ESTJ.cognitiveFunctions[0].easy",
+    "head": "누가 맡고 언제까지 끝내는지가 정해져야 마음이 놓입니다."
+   }
+  },
+  {
+   "id": "look.mb.ISFJ.planning.p",
+   "src": "mbti",
+   "owner": "ISFJ",
+   "tag": [
+    "planning",
+    1
+   ],
+   "group": "common",
+   "text": "친구 생일처럼 챙길 날이 다가오면 며칠 전부터 준비할 것을 정해 두는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ISFJ.json",
+    "key": "mbti:ISFJ.signals.marriage[1].text",
+    "head": "양가 어른 생신과 제사 날짜를 먼저 챙겨 선물을 준비합니다. 고맙다는 말"
+   }
+  },
+  {
+   "id": "look.zm.taeyang.attentionSeeking.p",
+   "src": "star",
+   "owner": "taeyang",
+   "tag": [
+    "attentionSeeking",
+    1
+   ],
+   "group": "common",
+   "text": "함께 돈을 모으거나 준비물을 나눌 때 먼저 나서서 제 몫을 내놓곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/ziwei/stars-major-a1.json",
+    "key": "zw:star:taeyang.forYou.base",
+    "head": "다들 머뭇거릴 때 앞으로 한 걸음 나와 제 것을 먼저 내놓고, 있는 자리"
+   }
+  },
+  {
+   "id": "look.mb.ESFJ.persistence.p",
+   "src": "mbti",
+   "owner": "ESFJ",
+   "tag": [
+    "persistence",
+    1
+   ],
+   "group": "common",
+   "text": "한번 맡은 모임 일은 남이 알아주지 않아도 끝까지 해내는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/deep/annual-mbti.json",
+    "key": "annual-mbti:ESFJ.OFFICER[0]",
+    "head": "역할과 규칙이 정해지면 모두가 지키도록 챙기는 사람이 되는 편"
+   }
+  },
+  {
+   "id": "look.mb.ESFJ.planning.p",
+   "src": "mbti",
+   "owner": "ESFJ",
+   "tag": [
+    "planning",
+    1
+   ],
+   "group": "common",
+   "text": "사람들을 초대하는 날이면 메뉴와 자리를 며칠 전부터 정해 두는 때가 많아요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ESFJ.json",
+    "key": "mbti:ESFJ.image.metaphor",
+    "head": "손님이 오기 한 시간 전 식탁에 수저를 사람 수만큼 맞춰 놓는 집주인"
+   }
+  },
+  {
+   "id": "look.mb.ESTJ.detailFocus.p",
+   "src": "mbti",
+   "owner": "ESTJ",
+   "tag": [
+    "detailFocus",
+    1
+   ],
+   "group": "common",
+   "text": "무언가를 마무리하기 전에 빠진 칸이나 틀린 숫자가 없는지 한 번 더 훑어보곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ESTJ.json",
+    "key": "mbti:ESTJ.image.metaphor",
+    "head": "아침에 작업 지시서를 한 장씩 나눠 주고 오후에 하나씩 확인하러 오는 공"
+   }
+  },
+  {
+   "id": "look.mb.ENTJ.independence.p",
+   "src": "mbti",
+   "owner": "ENTJ",
+   "tag": [
+    "independence",
+    1
+   ],
+   "group": "common",
+   "text": "막힌 일이 생기면 위로를 구하기보다 혼자 해결책부터 세우는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ENTJ.json",
+    "key": "mbti:ENTJ.signals.alone[2].text",
+    "head": "처리할 방법을 몰라 일로 덮습니다."
+   }
+  },
+  {
+   "id": "look.mb.ISFJ.persistence.p",
+   "src": "mbti",
+   "owner": "ISFJ",
+   "tag": [
+    "persistence",
+    1
+   ],
+   "group": "common",
+   "text": "한번 하기로 한 일은 귀찮은 날에도 정한 날짜에 꼬박꼬박 해 두는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ISFJ.json",
+    "key": "mbti:ISFJ.signals.money[1].text",
+    "head": "매달 작은 금액이라도 정해진 날 적금에 넣습니다. 서랍 안쪽에 비상금 봉"
+   }
+  },
+  {
+   "id": "look.mb.INFJ.intimacyPace.m",
+   "src": "mbti",
+   "owner": "INFJ",
+   "tag": [
+    "intimacyPace",
+    -1
+   ],
+   "group": "common",
+   "text": "새로 들어간 모임에서는 한동안 듣는 쪽에 있다가, 믿을 만한 사람이 보이면 말을 보태곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/INFJ.json",
+    "key": "mbti:INFJ.signals.love[0].text",
+    "head": "쉽게 마음을 열지 않습니다. 몇 달을 지켜보다가 '이 사람이다' 싶으면 "
+   }
+  },
+  {
+   "id": "look.mb.ISTP.emotionalExpression.m",
+   "src": "mbti",
+   "owner": "ISTP",
+   "tag": [
+    "emotionalExpression",
+    -1
+   ],
+   "group": "common",
+   "text": "좋은 일이 생겨도 짧은 한마디로 넘겨서 기분이 겉으로 잘 드러나지 않는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ISTP.json",
+    "key": "mbti:ISTP.shadows[0]",
+    "head": "흥미 없는 일과 감정 대화를 끝까지 미룹니다. 설명 없이 빠져나가는 모습"
+   }
+  },
+  {
+   "id": "look.mb.ISTP.planning.m",
+   "src": "mbti",
+   "owner": "ISTP",
+   "tag": [
+    "planning",
+    -1
+   ],
+   "group": "common",
+   "text": "나들이를 갈 때 일정은 대충 잡고, 가서 상황을 보며 바로 정하는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ISTP.json",
+    "key": "mbti:ISTP.signals.marriage[2].text",
+    "head": "계획은 귀찮아도 현장에서는 누구보다 빠릅니다."
+   }
+  },
+  {
+   "id": "look.zm.chilsal.independence.p",
+   "src": "star",
+   "owner": "chilsal",
+   "tag": [
+    "independence",
+    1
+   ],
+   "group": "common",
+   "text": "남의 의견을 들어도 중요한 일의 마지막 결정은 스스로 내리는 쪽이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/ziwei/stars-major.json",
+    "key": "zw:star:chilsal.palaceNuance.myeong",
+    "head": "스스로 정해야 직성이 풀립니다. 눈빛과 걸음이 빠르고, 큰 변화 앞에서 "
+   }
+  },
+  {
+   "id": "look.zm.tamrang.attentionSeeking.p",
+   "src": "star",
+   "owner": "tamrang",
+   "tag": [
+    "attentionSeeking",
+    1
+   ],
+   "group": "common",
+   "text": "여럿 앞에서 재주를 보여 줄 기회가 오면 빼지 않고 먼저 나서는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/ziwei/stars-major-a2.json",
+    "key": "zw:star:tamrang.scenes.relationships[2].broad",
+    "head": "칭찬과 관심을 받으면 기운이 솟고 더 잘하게 되는 편"
+   }
+  },
+  {
+   "id": "look.dm.戊.persistence.p",
+   "src": "dayMaster",
+   "owner": "戊",
+   "tag": [
+    "persistence",
+    1
+   ],
+   "group": "common",
+   "text": "남들이 새 방법으로 우르르 옮겨 가도 해 오던 일은 끝까지 붙들고 가는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
+    "key": "dayMaster:戊.oneLiner",
+    "head": "흔들리는 물살 앞에서 꿈쩍 않고 버티며 뒤에 있는 사람들을 지키는 흙"
+   }
+  },
+  {
+   "id": "look.mb.ENFJ.socialEnergy.p",
+   "src": "mbti",
+   "owner": "ENFJ",
+   "tag": [
+    "socialEnergy",
+    1
+   ],
+   "group": "common",
+   "text": "여럿이 모인 자리에서 한 사람씩 안부를 챙기고 나면 지친 날에도 마음이 가벼워지곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ENFJ.json",
+    "key": "mbti:ENFJ.cognitiveFunctions[0].easy",
+    "head": "누가 말을 삼켰는지, 누가 겉돌고 있는지 먼저 보이고 그 사람을 대화 안"
+   }
+  },
+  {
+   "id": "look.mb.ISFJ.conflictApproach.m",
+   "src": "mbti",
+   "owner": "ISFJ",
+   "tag": [
+    "conflictApproach",
+    -1
+   ],
+   "group": "common",
+   "text": "의견이 엇갈릴 것 같으면 상대 말을 먼저 들어 주고 내 생각은 뒤로 미뤄 두는 때가 많아요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/deep/annual-mbti.json",
+    "key": "annual-mbti:ISFJ.OUTPUT[1]",
+    "head": "속에 담아 둔 말을 미루다 서운함이 한꺼번에 쌓이기 쉬움 → 작은 불편은"
+   }
+  },
+  {
+   "id": "look.zm.tamrang.intimacyPace.p",
+   "src": "star",
+   "owner": "tamrang",
+   "tag": [
+    "intimacyPace",
+    1
+   ],
+   "group": "common",
+   "text": "새로 알게 된 사람과도 금세 편한 말로 주고받는 사이가 되는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/ziwei/stars-major-a2.json",
+    "key": "zw:star:tamrang.forYou.base",
+    "head": "처음 보는 사람, 처음 하는 일 앞에서 눈이 반짝이고, 금방 요령을 익혀"
+   }
+  },
+  {
+   "id": "look.mb.ENFJ.planning.p",
+   "src": "mbti",
+   "owner": "ENFJ",
+   "tag": [
+    "planning",
+    1
+   ],
+   "group": "common",
+   "text": "친구들과 만나는 날이면 나눌 이야깃거리와 들를 곳을 미리 메모해 두곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ENFJ.json",
+    "key": "mbti:ENFJ.signals.marriage[3].text",
+    "head": "상견례 자리를 앞두면 양가 부모님이 편하게 나눌 이야깃거리를 미리 메모해"
+   }
+  },
+  {
+   "id": "look.mb.ENTP.planning.m",
+   "src": "mbti",
+   "owner": "ENTP",
+   "tag": [
+    "planning",
+    -1
+   ],
+   "group": "common",
+   "text": "여행을 가면 일정표 없이 현지에서 끌리는 곳을 골라 다니는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ENTP.json",
+    "key": "mbti:ENTP.signals.relationships[2].text",
+    "head": "약속을 많이 잡아 두고, 막판에 더 재미있는 일이 생기면 일정을 바꾸려다"
+   }
+  },
+  {
+   "id": "look.mb.INFJ.emotionalExpression.m",
+   "src": "mbti",
+   "owner": "INFJ",
+   "tag": [
+    "emotionalExpression",
+    -1
+   ],
+   "group": "common",
+   "text": "모두가 들뜬 자리에서도 내 기분은 표정에 크게 올리지 않는 쪽이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/INFJ.json",
+    "key": "mbti:INFJ.signals.marriage[1].text",
+    "head": "배우자 가족의 기분까지 챙기다 정작 자기 마음은 뒤로 밀립니다. 명절이 "
+   }
+  },
+  {
+   "id": "look.mb.INFJ.persistence.p",
+   "src": "mbti",
+   "owner": "INFJ",
+   "tag": [
+    "persistence",
+    1
+   ],
+   "group": "common",
+   "text": "마음을 둔 일은 결과가 늦게 보여도 오래 붙들고 조금씩 다듬어 가는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/deep/annual-mbti.json",
+    "key": "annual-mbti:INFJ.OUTPUT[0]",
+    "head": "오래 품은 생각을 글·상담·기획으로 꺼내고 싶어지는 쪽"
+   }
+  },
+  {
+   "id": "look.mb.INTP.planning.m",
+   "src": "mbti",
+   "owner": "INTP",
+   "tag": [
+    "planning",
+    -1
+   ],
+   "group": "common",
+   "text": "놀러 갈 때 코스 짜기는 남에게 맡기고, 가서 끌리는 대로 움직이곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/INTP.json",
+    "key": "mbti:INTP.signals.love[2].text",
+    "head": "데이트 코스 짜는 건 서툴러도, 연인이 좋아하는 게임은 규칙의 원리까지 "
+   }
+  },
+  {
+   "id": "look.zm.cheondong.conflictApproach.m",
+   "src": "star",
+   "owner": "cheondong",
+   "tag": [
+    "conflictApproach",
+    -1
+   ],
+   "group": "common",
+   "text": "약속 장소나 메뉴로 의견이 갈리면 다투지 않고 남이 원하는 쪽을 따라 주는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/ziwei/stars-major.json",
+    "key": "zw:star:cheondong.meaning",
+    "head": "천동은 남두에 속한 별로, 누림과 화합을 뜻하는 복의 별입니다. 다투기보"
+   }
+  },
+  {
+   "id": "look.zm.cheongi.planning.p",
+   "src": "star",
+   "owner": "cheongi",
+   "tag": [
+    "planning",
+    1
+   ],
+   "group": "common",
+   "text": "큰 물건을 사기 전에 언제 얼마를 모아 살지 순서부터 그려 보는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/ziwei/stars-major-a1.json",
+    "key": "zw:star:cheongi.meaning",
+    "head": "상황을 읽어 꾀를 내고 계획을 짜는 힘으로 읽으며, 움직임과 변화가 많은"
+   }
+  },
+  {
+   "id": "look.zm.mugok.emotionalExpression.m",
+   "src": "star",
+   "owner": "mugok",
+   "tag": [
+    "emotionalExpression",
+    -1
+   ],
+   "group": "common",
+   "text": "속상한 날에도 얼굴빛이 평소와 같아서 가까운 사람도 한참 뒤에 알아채는 때가 많아요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/ziwei/stars-major-a1.json",
+    "key": "zw:star:mugok.scenes.work[1].broad",
+    "head": "힘들어도 내색하지 않고 맡은 몫을 끝까지 채우는 편"
+   }
+  },
+  {
+   "id": "look.zm.mugok.persistence.p",
+   "src": "star",
+   "owner": "mugok",
+   "tag": [
+    "persistence",
+    1
+   ],
+   "group": "common",
+   "text": "다 같이 시작한 일에서 하나둘 빠져도 마지막 정리까지 남아 있는 쪽이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/ziwei/stars-major-a1.json",
+    "key": "zw:star:mugok.image.metaphor",
+    "head": "울지도 서두르지도 않고 무거운 짐을 끝까지 끌어다 놓는 황소"
+   }
+  },
+  {
+   "id": "look.zm.yeomjeong.intimacyPace.m",
+   "src": "star",
+   "owner": "yeomjeong",
+   "tag": [
+    "intimacyPace",
+    -1
+   ],
+   "group": "common",
+   "text": "연락하는 사람은 많아도 속을 터놓는 사람은 오래 지켜본 몇 사람으로 두는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/ziwei/stars-major-a1.json",
+    "key": "zw:star:yeomjeong.image.visual",
+    "head": "바닥에 둥근 선을 긋고 그 안으로 손짓해 마음 맞는 몇 사람만 들이는 모"
+   }
+  },
+  {
+   "id": "look.mb.ENFP.detailFocus.m",
+   "src": "mbti",
+   "owner": "ENFP",
+   "tag": [
+    "detailFocus",
+    -1
+   ],
+   "group": "common",
+   "text": "물건이나 메모를 정리할 때 칸칸이 맞추기보다 한곳에 모아 두고 필요할 때 찾아 쓰곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ENFP.json",
+    "key": "mbti:ENFP.cognitiveFunctions[3].easy",
+    "head": "반복과 정리가 가장 늦게 옵니다. 공과금 날짜와 매일 같은 루틴이 쌓이면"
+   }
+  },
+  {
+   "id": "look.mb.ENFP.planning.m",
+   "src": "mbti",
+   "owner": "ENFP",
+   "tag": [
+    "planning",
+    -1
+   ],
+   "group": "common",
+   "text": "하고 싶은 일이 새로 떠오르면 짜 둔 순서를 미루고 그 일부터 손대는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ENFP.json",
+    "key": "mbti:ENFP.cognitiveFunctions[2].easy",
+    "head": "다만 흥미가 식으면 그 일정표도 같이 서랍으로 들어갑니다."
+   }
+  },
+  {
+   "id": "look.mb.ESFP.planning.m",
+   "src": "mbti",
+   "owner": "ESFP",
+   "tag": [
+    "planning",
+    -1
+   ],
+   "group": "common",
+   "text": "친구가 갑자기 만나자고 하면 하던 일을 미뤄 두고 바로 나가곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/deep/annual-mbti.json",
+    "key": "annual-mbti:ESFP.PEER[1]",
+    "head": "모두와 잘 지내려다 내 일정이 남의 약속으로 차기 쉬움 → 나만의 날 하"
+   }
+  },
+  {
+   "id": "look.mb.INFJ.conflictApproach.m",
+   "src": "mbti",
+   "owner": "INFJ",
+   "tag": [
+    "conflictApproach",
+    -1
+   ],
+   "group": "common",
+   "text": "의견이 크게 엇갈려도 목소리를 높이기보다 한발 물러나 상대 말을 들어 두는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/INFJ.json",
+    "key": "mbti:INFJ.signals.marriage[2].text",
+    "head": "배우자에게 크게 실망하면 소리 내 싸우지 않고 조용히 선을 긋습니다. 그"
+   }
+  },
+  {
+   "id": "look.mb.INTJ.emotionalExpression.m",
+   "src": "mbti",
+   "owner": "INTJ",
+   "tag": [
+    "emotionalExpression",
+    -1
+   ],
+   "group": "common",
+   "text": "선물을 받아 기쁜 날에도 표정이 크게 달라지지 않는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/INTJ.json",
+    "key": "mbti:INTJ.signals.love[0].text",
+    "head": "좋아하는 사람이 생겨도 겉으로는 티가 안 납니다. 대신 그 사람이 지나가"
+   }
+  },
+  {
+   "id": "look.mb.INTJ.independence.p",
+   "src": "mbti",
+   "owner": "INTJ",
+   "tag": [
+    "independence",
+    1
+   ],
+   "group": "common",
+   "text": "힘든 일이 있어도 누구를 부르기보다 혼자 순서를 세워 처리해 나가는 쪽이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/INTJ.json",
+    "key": "mbti:INTJ.shadows[1]",
+    "head": "'말해도 어차피 모를 거야'가 쌓이면, 정작 도움이 필요할 때 부를 사람"
+   }
+  },
+  {
+   "id": "look.mb.ENFP.persistence.m",
+   "src": "mbti",
+   "owner": "ENFP",
+   "tag": [
+    "persistence",
+    -1
+   ],
+   "group": "common",
+   "text": "책을 읽다가 더 끌리는 책이 보이면 그쪽으로 옮겨 가곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ENFP.json",
+    "key": "mbti:ENFP.cognitiveFunctions[2].easy",
+    "head": "다만 흥미가 식으면 그 일정표도 같이 서랍으로 들어갑니다."
+   }
+  },
+  {
+   "id": "look.mb.ENFP.socialEnergy.p",
+   "src": "mbti",
+   "owner": "ENFP",
+   "tag": [
+    "socialEnergy",
+    1
+   ],
+   "group": "common",
+   "text": "친구들과 수다를 떠는 사이 하고 싶은 일이 줄줄이 떠올라 눈이 더 반짝이는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ENFP.json",
+    "key": "mbti:ENFP.oneLiner",
+    "head": "새 생각과 새 사람을 만나면 눈에 불이 켜지고, 일단 판부터 벌이는 사람"
+   }
+  },
+  {
+   "id": "look.mb.ESFJ.emotionalExpression.p",
+   "src": "mbti",
+   "owner": "ESFJ",
+   "tag": [
+    "emotionalExpression",
+    1
+   ],
+   "group": "common",
+   "text": "반가운 소식을 들으면 '와, 잘됐다' 하는 말과 함께 기쁜 마음이 목소리에 실리는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ESFJ.json",
+    "key": "mbti:ESFJ.signals.work[0].text",
+    "head": "회의 분위기가 가라앉으면 '이거 진짜 좋은데요?'라며 먼저 맞장구를 칩니"
+   }
+  },
+  {
+   "id": "look.mb.INFJ.planning.p",
+   "src": "mbti",
+   "owner": "INFJ",
+   "tag": [
+    "planning",
+    1
+   ],
+   "group": "common",
+   "text": "해 보고 싶은 일이 생기면 그날까지 먼저 해 둘 것을 마음속에 차례로 그려 두는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/INFJ.json",
+    "key": "mbti:INFJ.signals.alone[2].text",
+    "head": "혼자 산책하다 몇 년 뒤 하고 싶은 일이 문득 선명해집니다. 그 그림을 "
+   }
+  },
+  {
+   "id": "look.zm.taeyang.socialEnergy.p",
+   "src": "star",
+   "owner": "taeyang",
+   "tag": [
+    "socialEnergy",
+    1
+   ],
+   "group": "common",
+   "text": "약속 없는 주말이 길어지면 처지고, 사람들 틈에서 웃고 떠들 때 기운이 도는 쪽이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/ziwei/stars-major-a1.json",
+    "key": "zw:star:taeyang.scenes.work[0].broad",
+    "head": "눈에 띄는 자리에서 사람을 상대할 때 힘이 나는 편"
+   }
+  },
+  {
+   "id": "look.mb.ENFJ.intimacyPace.p",
+   "src": "mbti",
+   "owner": "ENFJ",
+   "tag": [
+    "intimacyPace",
+    1
+   ],
+   "group": "common",
+   "text": "처음 만난 사람의 이름도 먼저 기억해 불러 주며 금세 말을 트는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ENFJ.json",
+    "key": "mbti:ENFJ.signals.marriage[4].text",
+    "head": "부모가 되면 학부모 모임에서 제일 먼저 인사를 건네고 낯선 사람들끼리 연"
+   }
+  },
+  {
+   "id": "look.mb.ENFJ.persistence.p",
+   "src": "mbti",
+   "owner": "ENFJ",
+   "tag": [
+    "persistence",
+    1
+   ],
+   "group": "common",
+   "text": "누군가를 돕기로 마음먹으면 그 사람이 다시 일어설 때까지 곁에서 챙기는 편이에요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ENFJ.json",
+    "key": "mbti:ENFJ.oneLiner",
+    "head": "그 사람이 일어설 때까지 곁에 서 있는 사람"
+   }
+  },
+  {
+   "id": "look.mb.ENTJ.emotionalExpression.m",
+   "src": "mbti",
+   "owner": "ENTJ",
+   "tag": [
+    "emotionalExpression",
+    -1
+   ],
+   "group": "common",
+   "text": "힘든 일이 겹친 날에도 말투가 평소처럼 차분해서 주변이 기분을 잘 짐작하지 못하곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ENTJ.json",
+    "key": "mbti:ENTJ.shadows[1]",
+    "head": "평소 차분하던 사람이 갑자기 폭발하는 모습에 주변이 더 놀랍니다."
+   }
+  },
+  {
+   "id": "look.mb.ENTP.persistence.m",
+   "src": "mbti",
+   "owner": "ENTP",
+   "tag": [
+    "persistence",
+    -1
+   ],
+   "group": "common",
+   "text": "방 정리를 시작해도 다른 물건에 손이 가서 마무리는 다음으로 넘어가곤 해요.",
+   "basis": {
+    "path": "src/data/knowledge-v5/mbti/ENTP.json",
+    "key": "mbti:ENTP.cognitiveFunctions[3].easy",
+    "head": "매일 같은 일, 몸 관리, 서류 정리를 자꾸 뒤로 미룹니다."
+   }
+  }
+ ]
+}

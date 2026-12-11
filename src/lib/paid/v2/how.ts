@@ -33,7 +33,7 @@ import { MUTAGEN_NAMES, PALACE_NAMES, STAR_NAMES, type MajorStarId, type Mutagen
 import type { HeavenlyStem, TenGod } from "../../saju/types";
 import type { V2Kind } from "../../../data/paid/v2/schema";
 
-export const HOW_VERSION = "how-3" as const;
+export const HOW_VERSION = "how-4" as const;
 /** 정답지 · MBTI 값이 「그 쪽」이라고 볼 최소 크기(writer/safety/persona PERSONA_MIN과 같은 0.3). 측정은 기운 쪽 60% 이상(균형 41 ~ 59 밖). */
 export const HOW_MIN = 0.3;
 /**
@@ -71,10 +71,27 @@ export type HowKnowledge = {
   readonly stars: ReadonlyMap<string, StarRow>;
   /** 재료 문장 꼬리표(persona-tags + INT-5.2 보충 how-tags — 문장 해시 → 정답지 차원 · 방향). */
   readonly tags: ReadonlyMap<string, TagRow>;
+  /** INT-5.3 9장 모습 줄(looks.json — 9장 「기록 없음」 모습 칸에만). */
+  readonly looks: readonly HowLookRow[];
 };
 const K = "src/data/knowledge-v5";
 /** INT-5.2 꼬리표 보충 파일(꼬리표만 — 재료 글은 지식 DB 그대로). */
 export const HOW_TAGS_PATH = "src/data/paid/v2/how/tags.json";
+/**
+ * INT-5.3 9장 모습 줄 파일(tools/paid/how-tags.ts가 검사). 줄마다 출처(MBTI 유형 · 명궁 별 · 일간) · 주 꼬리표 하나(차원 · 쪽) · 묶음 · 글 · 근거(원문 경로 · 열쇠 · 앞 40자).
+ *  9장 모습 칸에만 쓴다(howLooks — 10 · 12장 재료 풀 howMaterials에는 넣지 않는다). 맞는 기존 재료가 있으면 기존 재료 먼저.
+ */
+export const HOW_LOOKS_PATH = "src/data/paid/v2/how/looks.json";
+export type HowLookSrc = "mbti" | "dayMaster" | "star";
+export type HowLookRow = {
+  readonly id: string; readonly src: HowLookSrc; readonly owner: string;
+  /** 주 꼬리표 하나(정답지 차원 · 쪽). */
+  readonly tag: readonly [PersonaId, Side];
+  /** 묶음(annual-mbti 묶음 이름 · 공통이면 common). */
+  readonly group: string; readonly text: string;
+  /** 그 줄을 받치는 원문(지식 DB 파일 경로 · 열쇠 · 받치는 문장 앞 40자). */
+  readonly basis: { readonly path: string; readonly key: string; readonly head: string };
+};
 const readJson = <X>(root: string, p: string): X => JSON.parse(readFileSync(join(root, p), "utf8")) as X;
 let cached: { root: string; k: HowKnowledge } | null = null;
 export function howKnowledge(root = process.cwd()): HowKnowledge {
@@ -91,10 +108,11 @@ export function howKnowledge(root = process.cwd()): HowKnowledge {
   const tagFile = readJson<{ items: Record<string, TagRow> }>(root, `${K}/persona-tags.json`);
   // INT-5.2 꼬리표 보충(tools/paid/how-tags.ts가 만들고 검사) — persona-tags가 먼저(겹치는 열쇠는 persona-tags 그대로).
   const fill = readJson<{ items: Record<string, TagRow> }>(root, HOW_TAGS_PATH);
+  const looks = readJson<{ items: HowLookRow[] }>(root, HOW_LOOKS_PATH).items;
   const k: HowKnowledge = {
     persona: onto.persona.dims, oldDomains: new Map(onto.dimensions.map(d => [d.id, d.domains ?? []] as const)), ontology: { dimensions: onto.dimensions },
     mbti, annualMbti: new Map(am.entries.map(e => [e.key.replace(/^mbti:/, ""), e.items] as const)), mbtiStrengths: new Map(ms.items.map(x => [x.type, x.strengths] as const)),
-    dayMaster: dm, stars, tags: new Map([...Object.entries(fill.items), ...Object.entries(tagFile.items)]),
+    dayMaster: dm, stars, tags: new Map([...Object.entries(fill.items), ...Object.entries(tagFile.items)]), looks,
   };
   cached = { root, k };
   return k;
@@ -275,7 +293,7 @@ export const leans = (h: HowValue | null): h is HowValue => !!h && h.v !== 0 && 
 export const sideOf = (h: HowValue): Side => (h.v > 0 ? 1 : -1);
 
 // ---------- 재료 ----------
-export type HowMaterialSrc = "mbti-signal" | "mbti-shadow" | "mbti-strength" | "mbti-annual" | "dm-strength" | "dm-overuse" | "dm-scene" | "star-strength" | "star-overuse";
+export type HowMaterialSrc = "mbti-signal" | "mbti-shadow" | "mbti-strength" | "mbti-annual" | "dm-strength" | "dm-overuse" | "dm-scene" | "star-strength" | "star-overuse" | "mbti-look" | "dm-look" | "star-look";
 export type HowMaterial = {
   /** 재료 id(같은 문장은 책에서 한 번 — 브리프 단위 id). */
   readonly id: string; readonly src: HowMaterialSrc; readonly kind: V2Kind; readonly domain: string; readonly text: string;
@@ -324,6 +342,13 @@ export function howMaterials(p: HowProfile, k: HowKnowledge = howKnowledge()): H
     st.overuse.forEach((x, i) => add(`zm.${s}.overuse.${i}`, "star-overuse", "조심", "common", x, STAR_NAMES[s].ko));
   }
   return out;
+}
+const LOOK_SRC: Readonly<Record<HowLookSrc, HowMaterialSrc>> = { mbti: "mbti-look", dayMaster: "dm-look", star: "star-look" };
+/** INT-5.3 9장 모습 줄(그 사람 MBTI · 일간 · 명궁 주성 줄만 · 장면 · 공통). 10 · 12장 재료 풀(howMaterials)과 따로 — 9장 모습 칸에서 기존 재료가 없을 때만 쓴다. */
+export function howLooks(p: HowProfile, k: HowKnowledge = howKnowledge()): HowMaterial[] {
+  const mine = (r: HowLookRow) => (r.src === "mbti" ? r.owner === p.mbti : r.src === "dayMaster" ? r.owner === p.dayMaster : p.stars.includes(r.owner as MajorStarId));
+  const ownerOf = (r: HowLookRow) => (r.src === "mbti" ? r.owner : r.src === "dayMaster" ? dayMasterName(p.dayMaster) : STAR_NAMES[r.owner as MajorStarId].ko);
+  return k.looks.filter(mine).map(r => ({ id: r.id, src: LOOK_SRC[r.src], kind: "장면" as V2Kind, domain: r.group, text: r.text, dims: [r.tag], main: [r.tag], owner: ownerOf(r) }));
 }
 /** 재료가 그 사람 값과 부딪히지 않는가(꼬리표 차원 가운데 그 사람 값이 반대 쪽으로 센 것이 없음 — persona_mismatch를 미리 막는다). */
 export const fitsProfile = (m: HowMaterial, p: HowProfile): boolean => m.dims.every(([d, s]) => { const h = p.dims[d]; return !leans(h) || sideOf(h) === s; });
@@ -424,7 +449,7 @@ const SRC_RANK: Readonly<Record<HowSource, number>> = { self: 0, friend: 1, mbti
  *  12장: 한 줄 영역의 결합 쌍 축 먼저(그 축에 살리는 재료가 남지 않았으면 그 영역의 다음 축) · 살리고(강점 · 장면) · 조심(조심 · 그늘) — 10장과 다른 재료.
  */
 export function howPlanOf(x: HowInput, k: HowKnowledge = howKnowledge()): HowPlan {
-  const p = howProfileOf(x, k), mats = howMaterials(p, k).filter(m => fitsProfile(m, p));
+  const p = howProfileOf(x, k), mats = howMaterials(p, k).filter(m => fitsProfile(m, p)), looks = howLooks(p, k).filter(m => fitsProfile(m, p));
   const used = new Set<string>(), dimUse: Partial<Record<PersonaId, number>> = {};
   const countDim = (d: PersonaId) => { dimUse[d] = (dimUse[d] ?? 0) + 1; };
   /** groups = annual-mbti 묶음(올해 십성 묶음 — 그 묶음 줄만). 영역 쌍은 묶음 줄을 쓰지 않는다(영역 장면 · 공통 강점만). */
@@ -478,10 +503,13 @@ export function howPlanOf(x: HowInput, k: HowKnowledge = howKnowledge()): HowPla
     }
   }
   // 9장 성향 — 기록 없음 갈래는 그 차원 · 쪽을 말하는 모습 재료 하나(그 성향 묶음의 annual-mbti 첫 줄 · 장면 · 강점).
+  //  기존 재료가 없거나 10 · 12장이 먼저 썼으면 INT-5.3 모습 줄(looks.json — 같은 판정 materialFits · 묶음 common 또는 그 성향 묶음).
+  const lookOf = (h: HowValue, group: string): HowMaterial | null =>
+    looks.filter(m => !used.has(m.id) && (m.domain === "common" || m.domain === group) && materialFits(m, h, p)).sort((a, b) => a.id.localeCompare(b.id))[0] ?? null;
   const Y = x.fortune.yearUnit, traits = howTraitsOf(p, Y.stemGod, Y.branchGod, x.lens, k).map(t => {
     if (t.branch !== "none") return t;
     const d = FACET_DIM[t.facet].dim, h = d ? p.dims[d] : null;
-    const look = h ? pick(h, ["장면", "강점"], ["common"], [t.group]) : null;
+    const look = h ? pick(h, ["장면", "강점"], ["common"], [t.group]) ?? lookOf(h, t.group) : null;
     if (look) { used.add(look.id); countDim(h!.dim); }
     return { ...t, look };
   });

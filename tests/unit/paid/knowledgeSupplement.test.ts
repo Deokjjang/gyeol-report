@@ -12,8 +12,8 @@ const k = loadKnowledge(), p = loadPaidKnowledge();
 const clean = (t: string) => splitSentences(t).filter(s => sentenceViolation(s, { birthTimeKnown: true, mbti: "ENFP", relationship: "married", children: "has", job: "employed" }) !== null);
 
 describe("paid 지식 보충", () => {
-  it("v5 지식 해시는 그대로(보충은 knowledge-v5 밖)", () => {
-    expect(writerKnowledge().version).toBe("knowledge-v5:4db8ffa7dd72");
+  it("v5 지식 해시는 그대로(보충은 knowledge-v5 밖 — INT-5.3 ESTP 철자 한 줄 예외 값 2a5cf7d0820b, tests/unit/ziwei/protect.test.ts가 되돌림 값 4db8ffa7dd72를 본다)", () => {
+    expect(writerKnowledge().version).toBe("knowledge-v5:2a5cf7d0820b");
     expect(existsSync("src/data/knowledge-v5/paid")).toBe(false);
     expect(readdirSync("src/data/paid/knowledge").sort()).toEqual(["mbti-strengths.json", "period.json", "relation-pairs.json", "ten-god-group-none.json"]);
   });

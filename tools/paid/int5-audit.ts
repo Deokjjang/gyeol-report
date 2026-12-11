@@ -24,6 +24,7 @@ import { lensOfRows, LENS_BRANCH_KO, type AnnualLens, type LensBranch } from "@/
 import { AREA_SCENE_DOMAINS, FACET_DIM, fitsProfile, howKnowledge, howMaterials, howPlanOf, howProfileOf, howWord, leans, PERSONA_IDS, personaRow, sideOf, sourceOk, tagged as taggedMain, tooStrong, type HowMaterial, type HowPlan, type HowValue, type PersonaId } from "@/lib/paid/v2/how";
 import { isLifeRx, IF_FORM_MAX, USE_OPENING_MAX } from "@/lib/paid/v2/useRules";
 import { EMPTY_TALK, howPersonaCtx } from "@/lib/paid/v2/howCheck";
+import { r2Warnings } from "@/lib/paid/v2/interpRules";
 import { personaHit } from "@/lib/writer/safety/persona";
 import { FACET_IDS, HIDDEN_FACETS, MBTI_TYPES, type Mbti } from "@/lib/paid/measure/snapshot";
 import type { HeavenlyStem } from "@/lib/saju/types";
@@ -113,6 +114,8 @@ type BookRow = {
   readonly rx: readonly string[]; readonly openOver: readonly string[]; readonly ifOver: readonly string[];
   /** 영역 칸 첫 문장 열쇠(첫머리 틀 · 영역 · 틀 값 · 첫 운 쓰는 법 재료) — 고객 간 같은 첫 문장 비율. */
   readonly firstKeys: readonly string[];
+  /** INT-5.3 R-2 전 경고 셋(관문 아님 — interpRules r2Warnings): 브리프 단위 글(작가가 받는 재료 글)에서 「~기보다」 한 문장 두 번 · 운 세기 말 「보통으로」 · 결과 단정. 「칸 경로 단위 id」. */
+  readonly r2: { readonly rather: readonly string[]; readonly plain: readonly string[]; readonly fix: readonly string[] };
   readonly sample: readonly string[];
 };
 /** 10장 영역 칸 첫 문장 열쇠(INT-5.1 — 브리프가 정하는 첫 문장 꼴): 틀 × 영역 × 틀 값(영역 먼저 = 세기 · 운 먼저 = 운 이름 · 달 먼저 = 좋은 달 · 할 일 먼저 = 없음) × 첫 운 쓰는 법 재료 id.
@@ -176,13 +179,20 @@ function bookOf(p: Person, i: number, b: Branch, seed: number, mbti: Mbti | null
   for (const f of br.forms) oc.set(f.opening, (oc.get(f.opening) ?? 0) + 1);
   const openOver = [...oc.entries()].filter(([, n]) => n > USE_OPENING_MAX).map(([o, n]) => `${o} ${n}칸`);
   const ifN = br.forms.filter(f => f.tendency === "if").length, ifOver = ifN > IF_FORM_MAX ? [`쪽이라면 ${ifN}칸`] : [];
+  const r2 = { rather: [] as string[], plain: [] as string[], fix: [] as string[] };
+  for (const s of br.slots) for (const u of s.units) {
+    const w = r2Warnings(u.text);
+    if (w.rather.length) r2.rather.push(`${s.path} ${u.id}`);
+    if (w.plain) r2.plain.push(`${s.path} ${u.id}`);
+    if (w.fix.length) r2.fix.push(`${s.path} ${u.id} ${w.fix.join(" · ")}`);
+  }
   const sample = Object.values(plan.pairs).map(x => `${areaKo(x!.area)}: ${x!.what.word}(${x!.what.level}) × ${x!.how.basis} — ${x!.how.name} 「${x!.how.pole}」 · 재료 ${x!.material.id} 「${x!.material.text.slice(0, 60)}${x!.material.text.length > 60 ? "…" : ""}」`);
   return {
     key: branchKey(b), i, mbti, dayMaster: myeongri.dayMaster, lineArea: line.area,
     blank: probs.filter(x => x.kind === "빈 칸").map(x => `${x.path} — ${x.detail.slice(0, 80)}`), briefOther,
     pairs: Object.keys(plan.pairs).length, single: plan.single.map(s => `${areaKo(s.area)} — ${s.why}`), collapsed: collapsedOf(plan), repeat, dims, persona, empty,
     traits: plan.traits.length, noneNoLook: plan.traits.filter(t => t.branch === "none" && !t.look).length, self: !!plan.self, line: !!plan.line, lineMind: !!plan.line?.mind, mine: plan.mine.length,
-    gapTalk, pctSay, weakStrong: mm.weak, dimMiss: mm.dim, srcMiss: mm.src, rx, openOver, ifOver, firstKeys: firstKeysOf(br), sample,
+    gapTalk, pctSay, weakStrong: mm.weak, dimMiss: mm.dim, srcMiss: mm.src, rx, openOver, ifOver, firstKeys: firstKeysOf(br), r2, sample,
   };
 }
 
@@ -288,6 +298,19 @@ export function int5Markdown(n: number, seed: number, rows: readonly BookRow[], 
     const k = branchKey(b), rs = rows.filter(r => r.key === k), N = rs.length, sum = (f: (r: BookRow) => number) => rs.reduce((s0, r) => s0 + f(r), 0);
     L.push(`| ${k} | ${N} | ${sum(r => r.gapTalk.length)} | ${sum(r => r.pctSay.length)} | ${sum(r => r.weakStrong.length)} | ${sum(r => r.dimMiss.length)} | ${sum(r => r.srcMiss.length)} | ${sum(r => r.rx.length)} | ${sum(r => r.openOver.length)} | ${sum(r => r.ifOver.length)} | ${N ? Math.round((sum(r => r.pairs) / N) * 100) / 100 : 0} | ${sum(r => (r.lineMind ? 1 : 0))}/${sum(r => (r.line ? 1 : 0))} |`);
   }
+  L.push("", "## 1c INT-5.3 R-2 전 경고 셋(관문 아님 — 건수만: 브리프 단위 글 · 작가가 받는 재료 글)", "");
+  L.push("합성 책에는 작가 글이 없다 — 세 경고(interpRules r2Warnings)는 브리프 단위 글(재료 · 사전 문장)에서 잰다. 실제 글은 시안 네 권(interpRules 검사)에서.", "");
+  L.push("| 갈래 | 책 | 「~기보다」 한 문장 두 번(단위) | 운 세기 말 「보통으로」(단위) | 결과 단정 「~지 않아요」(단위) | 셋 중 하나라도 걸린 책 |", "|---|---|---|---|---|---|");
+  for (const b of BRANCHES) {
+    const k = branchKey(b), rs = rows.filter(r => r.key === k), N = rs.length, sum = (f: (r: BookRow) => number) => rs.reduce((s0, r) => s0 + f(r), 0);
+    L.push(`| ${k} | ${N} | ${sum(r => r.r2.rather.length)} | ${sum(r => r.r2.plain.length)} | ${sum(r => r.r2.fix.length)} | ${sum(r => (r.r2.rather.length + r.r2.plain.length + r.r2.fix.length ? 1 : 0))} |`);
+  }
+  const r2Ids = (f: (r: BookRow) => readonly string[]) => { const c = new Map<string, number>(); for (const r of rows) for (const x of f(r)) { const id = x.split(" ")[1] ?? x; c.set(id, (c.get(id) ?? 0) + 1); } return [...c.entries()].sort((a, b) => b[1] - a[1]); };
+  for (const [t, f] of [["「~기보다」 두 번", (r: BookRow) => r.r2.rather], ["「보통으로」", (r: BookRow) => r.r2.plain], ["결과 단정", (r: BookRow) => r.r2.fix]] as const) {
+    const xs = r2Ids(f);
+    L.push("", `- ${t}: 단위 ${xs.length}종${xs.length ? ` — ${xs.slice(0, 20).map(([id, n0]) => `\`${id}\` ${n0}`).join(" · ")}${xs.length > 20 ? ` … 외 ${xs.length - 20}` : ""}` : ""}`);
+  }
+  L.push("");
   const fl = firstLineStats(firstKeysPerPerson(rows));
   L.push("", `고객 간 같은 첫 문장(10장 영역 칸 — 사람 ${fl.people}명 × 영역 6 = ${fl.slots}칸): 다른 사람 칸과 첫 문장 열쇠가 같은 칸 **${fl.sharedPct}**(${fl.shared}) · 같은 영역 · 같은 첫 재료를 쓴 두 사람 짝 ${fl.pairs} 가운데 첫 문장까지 같은 짝 **${fl.sameGivenUnit}**(${fl.samePairs}). 전(INT-5 a9359719)은 \`int51-firstline.md\`.`, "");
 
@@ -365,7 +388,8 @@ function main() {
   const fails = { 빈칸: must(r => r.blank.length), 브리프: must(r => r.briefOther.length), 무너진쌍: must(r => r.collapsed.length), 되풀이: must(r => r.repeat.length), persona: must(r => r.persona.length), 빈말: must(r => r.empty.length),
     차이풀이: must(r => r.gapTalk.length), 본문숫자: must(r => r.pctSay.length), 약한값장면: must(r => r.weakStrong.length), 재료차원: must(r => r.dimMiss.length), 출처: must(r => r.srcMiss.length), 처방: must(r => r.rx.length), 첫머리: must(r => r.openOver.length), 쪽이라면: must(r => r.ifOver.length) };
   const fk = arg("--first-keys"); if (fk) writeFileSync(fk, JSON.stringify(firstKeysPerPerson(rows)) + "\n");
-  console.log(`int5-audit: 책 ${rows.length} · ${Object.entries(fails).map(([k, v]) => `${k} ${v}`).join(" · ")} → ${out}`);
+  const warn = { 기보다두번: must(r => r.r2.rather.length), 보통으로: must(r => r.r2.plain.length), 결과단정: must(r => r.r2.fix.length) };
+  console.log(`int5-audit: 책 ${rows.length} · ${Object.entries(fails).map(([k, v]) => `${k} ${v}`).join(" · ")} · 경고(관문 아님) ${Object.entries(warn).map(([k, v]) => `${k} ${v}`).join(" · ")} → ${out}`);
   if (Object.values(fails).some(v => v > 0)) process.exitCode = 1;
 }
 if (process.argv[1]?.endsWith("int5-audit.ts")) main();
