@@ -42,7 +42,7 @@ const N = { one: [1, 1], area: [2, 4], month: [2, 2], fate: [3, 3], line: [2, 4]
 export function checkAnnualLengths(s: AnnualSlots): SlotProblem[] {
   const out: SlotProblem[] = [];
   const chk = (card: string, field: string, text: string, [lo, hi]: readonly [number, number]) => {
-    const n = sentenceCount(text.replace(/\*\*/g, ""));
+    const n = sentenceCount(text.replace(/\*\*|__/g, ""));
     if (!text.trim()) out.push({ card, field, why: "비어 있음" });
     else if (n < lo || n > hi) out.push({ card, field, why: `${n}문장(${lo === hi ? lo : `${lo}~${hi}`}문장)` });
   };
@@ -113,7 +113,7 @@ export function checkProphecy(texts: readonly { readonly path: string; readonly 
 const TERMS = "입춘|경칩|청명|입하|망종|소서|입추|백로|한로|입동|대설|소한";
 export function maskMonth(sentence: string): string {
   return sentence
-    .replace(/\*\*/g, "")
+    .replace(/\*\*|__/g, "")
     .replace(/\d{4}년\s?/g, "")
     .replace(/\d{1,2}월/g, "□월")
     .replace(new RegExp(`(${TERMS})`, "g"), "□절기")
@@ -122,7 +122,7 @@ export function maskMonth(sentence: string): string {
     .replace(/[甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥]/g, "□")
     .replace(/\s+/g, " ").trim();
 }
-const sentencesOf = (t: string): string[] => t.replace(/\*\*/g, "").split(/(?<=[.?!…])\s+/).map(x => x.trim()).filter(Boolean);
+const sentencesOf = (t: string): string[] => t.replace(/\*\*|__/g, "").split(/(?<=[.?!…])\s+/).map(x => x.trim()).filter(Boolean);
 /** 달 카드끼리 같은 문장(가린 뒤 같음) — 한 줄 · 해설 · 해 볼 것 모두. */
 export function checkMonthRepeat(cards: Readonly<Record<string, { readonly line: string; readonly body: string; readonly tip: string }>>): SlotProblem[] {
   const seen = new Map<string, string>(), out: SlotProblem[] = [];

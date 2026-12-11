@@ -24,6 +24,9 @@ import { READING_GUIDE } from "../../../lib/paid/v2/guide";
 import { CRISIS_TEL } from "../../../lib/paid/v2/lineText";
 import type { AnnualView, MonthView } from "../../../lib/paid/v2/annualView";
 import type { AnnualSource } from "../../../lib/paid/v2/annualSlots";
+import { emphasisParts } from "../../../lib/paid/v2/emphasis";
+import { annualMade, CODE_LINES, NOTICE_LINES, TOUCH_KEYS } from "../../../lib/paid/v2/annualFixed";
+import { ANNUAL_CHAPTERS } from "../../../lib/paid/v2/sections";
 
 const css = (o: Record<string, string | number>) => o as CSSProperties;
 const DRAFT_NOTE: Readonly<Record<AnnualSource, string>> = {
@@ -34,8 +37,8 @@ const DRAFT_NOTE: Readonly<Record<AnnualSource, string>> = {
 /** 「시안 글」 표시. 예시 칸(고객이 넣는 자리)은 폰에서도 보이게 표시 글자에 「예시 고민」을 붙인다(title은 폰에서 안 보인다). */
 const Draft = ({ sources }: { sources: readonly AnnualSource[] }) => <span className={s.draft} title={[...new Set(sources)].map(x => DRAFT_NOTE[x]).join(" / ")}>{sources.includes("example") ? "시안 글 · 예시 고민" : "시안 글"}</span>;
 const Down = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
-/** 「**굵게**」만 살린다. */
-const rich = (t: string): ReactNode => t.split("**").map((x, i) => (i % 2 ? <strong key={i}>{x}</strong> : <Fragment key={i}>{x}</Fragment>));
+/** 「**굵게**」 · 「__밑줄__」만 살린다(INT-1 — emphasis.ts). React 글자로만 그린다(HTML로 해석하지 않는다). */
+export const rich = (t: string): ReactNode => emphasisParts(t).map((x, i) => (x.k === "bold" ? <strong key={i}>{x.s}</strong> : x.k === "under" ? <u key={i}>{x.s}</u> : <Fragment key={i}>{x.s}</Fragment>));
 
 const Lead = ({ t, pre }: { t: string; pre?: ReactNode }) => <p className={`${s.lead} ${s.rv}`} data-block="lead">{pre}{rich(t)}</p>;
 /** 6장 성향마다 작은 고리(SELECT §8): 나 % 호 + 친구들 점. 위 고리 패널과 따로인 작은 그림이라 결론 줄 안에 둔다(그림 연속 0). */
@@ -63,13 +66,14 @@ const Why = ({ lines, extra }: { lines: readonly string[]; extra?: ReactNode }) 
   </details>
 );
 
-const CHAPTERS = ["표지", "한눈에", "읽는 법", "큰 흐름", "영역별 운", "열두 달", "내 결로", "나의 한 줄", "운명 카드", "올해 계획", "만든 방법"] as const;
+/** 장 목차 · 구간(INT-1 — sections.ts 한 곳). data-section = 풀이 · 마무리 · 고정(글/그림 비율 측정기가 읽는다). */
+const CHAPTERS = ANNUAL_CHAPTERS.map(c => c.name);
 const TOUCH_SHORT = { hap: "합", chung: "충", hyeong: "형" } as const;
 const AREA_SHORT: Readonly<Record<string, string>> = { work: "일", money: "돈", love: "사랑", people: "사람", condition: "컨디션", change: "변화" };
 
 function Chapter({ n, title, q, children }: { n: number; title: string; q: string; children: ReactNode }) {
   return (
-    <section id={`ch${n}`} className={s.chapter} data-ch={n}>
+    <section id={`ch${n}`} className={s.chapter} data-ch={n} data-section={ANNUAL_CHAPTERS[n]?.section}>
       <header className={`${s.chHead} ${s.rv}`}><span className={s.kicker}>{String(n).padStart(2, "0")}</span><h2 className={s.chTitle}>{title}</h2><p className={s.chLead}>{q}</p></header>
       <div className={s.stack}>{children}</div>
     </section>
@@ -102,7 +106,7 @@ function PairTile({ k, title, ms }: { k: "best" | "rest"; title: string; ms: rea
       <span className={s.pairKey}>{title}</span><b className={s.pairMonth}>{ms.map(m => m.label).join(" · ")}</b>
       <span className={s.pairSub}>
         {ms.map((m, i) => <Fragment key={m.key}>{i ? <br /> : null}{ms.length > 1 ? `${m.label} ` : ""}{m.termLine} · {m.ganjiLine}<br />{k === "best" ? `좋은 신호 ${m.good} · 쉬어 갈 신호 ${m.rest}` : `쉬어 갈 신호 ${m.rest} · 좋은 신호 ${m.good}`}</Fragment>)}
-        {ms.length > 1 ? <><br />점수가 같아 모두 적었어요</> : null}
+        {ms.length > 1 ? <><br />{CODE_LINES.tied}</> : null}
       </span>
     </div>
   );
@@ -113,13 +117,14 @@ export function AnnualV2({ v }: { v: AnnualView }) {
   /** 8 · 9장이 한 줄에 이어지는가(위기 한 줄이면 잇지 않는다). */
   const linked = L !== null && !L.crisis;
   const fateNumeral = `${v.tarot.card.roman} · ${v.tarot.card.en}`;
+  const made = annualMade(v);
   return (
     <div className={s.book} style={rootStyleOf("annual") as CSSProperties} data-book={v.id} data-product="annual">
       <div className={s.grain} aria-hidden="true" />
       <div className={s.page}>
         {/* 0 표지(SELECT-03 §5-1): 메인 2027 살아 있는 표지 + 「2027」 깃발 글자(표지 컴포넌트 안). 예전 노란 카드의 정보(이름의 신년운 · 발행일 · PERSONAL EDITION)는 표지 아래 작게,
             표지 아래 오른쪽에 「*AI 생성 이미지 · 가상인물」. 움직임 줄이기 · WebGL 없음이면 정지 그림(static.webp). */}
-        <section id="ch0" data-ch={0}>
+        <section id="ch0" data-ch={0} data-section={ANNUAL_CHAPTERS[0].section}>
           <header className={s.bar}>
             <div className={`${m.wordmark} ${m.sm}`}><b>결리포트</b><span>GYEOL REPORT</span></div>
             <span className={s.barTitle}>{S.cover.title}</span>
@@ -156,7 +161,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
               {v.top3.map((l, i) => (
                 <div key={l.id} className={`${s.luck} ${s.tile}`}>
                   <span className={s.luckRank}>{i + 1}</span><b className={s.luckName}>{l.name}</b><span><Dots l={l.level} /><span className={s.lvl}>{LEVEL_KO[l.level]}</span></span>
-                  {S.glance.lucks[l.id] ? <p className={s.luckLine}>{S.glance.lucks[l.id]!.text}</p> : null}
+                  {S.glance.lucks[l.id] ? <p className={s.luckLine} data-text-in-figure="">{S.glance.lucks[l.id]!.text}</p> : null}
                 </div>
               ))}
             </div>
@@ -219,7 +224,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
                 </div>
               ))}
             </div>
-            <p className={s.foot}>아래 표시는 올해 글자가 그 자리와 이루는 관계예요 · 합 = 묶임 · 충 = 부딪힘 · 형 = 엇걸림</p>
+            <p className={s.foot}>{CODE_LINES.touchLegend} {TOUCH_KEYS}</p>
           </section>
           <Lead t={S.flow.lead.text} />
           {S.flow.paras.map((p, i) => <Text key={i} t={p.text} />)}
@@ -245,7 +250,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
                   </div>
                 </div>
                 {t ? <><Lead t={t.lead} /><Text t={t.body} /><Tip t={t.tip} /></> : null}
-                <Why lines={a.lines.length ? a.lines : ["올해 기둥에는 이 영역을 가리키는 신호가 없어요"]} extra={a.bests.length ? <>{a.bests.map(b => <p key={b.month.key}>{a.bestLabel} {b.month.label}({b.month.term}부터) · {b.lines.join(" · ")}</p>)}{a.bests.length > 1 ? <p>점수가 같아 모두 적었어요</p> : null}</> : null} />
+                <Why lines={a.lines.length ? a.lines : [CODE_LINES.noSignal]} extra={a.bests.length ? <>{a.bests.map(b => <p key={b.month.key}>{a.bestLabel} {b.month.label}({b.month.term}부터) · {b.lines.join(" · ")}</p>)}{a.bests.length > 1 ? <p>{CODE_LINES.tied}</p> : null}</> : null} />
                 {t ? <Draft sources={[t.source]} /> : null}
               </article>
             );
@@ -311,7 +316,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
               <span className={s.worryKicker}>나의 한 줄 · {L.kind}</span>
               <blockquote data-block="quote" data-customer="">{L.text}</blockquote>
             </section>
-          ) : <p className={s.para} data-block="text">주문서에 나의 한 줄이 없어 이 장은 비워 두었어요.</p>}
+          ) : <p className={s.para} data-block="text">{NOTICE_LINES.noLine}</p>}
           {/* 위기 안전망(SELECT-03 §1): 주문서와 같은 안내 글. 번호는 누르면 바로 걸리게(글자는 CRISIS_GUIDE 그대로). */}
           {L?.guide ? <><Lead t={L.guide[0]} /><p className={`${s.para} ${s.rv}`} data-block="text" data-crisis-guide="">{L.guide.slice(1).map(g => <span key={g} className={s.guideLine}>{telLinked(g)}</span>)}</p></> : null}
           {L && linked ? (
@@ -326,7 +331,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
               </div>
               {S.line ? <><Lead t={S.line.lead} /><Text t={S.line.body} /><Tip t={S.line.tip} /></> : null}
               {L.note ? <p className={s.foot} data-line-note="">{L.note}</p> : null}
-              <Why lines={L.area.lines.length ? L.area.lines : ["올해 기둥에는 이 영역을 가리키는 신호가 없어요"]} />
+              <Why lines={L.area.lines.length ? L.area.lines : [CODE_LINES.noSignal]} />
               {S.line ? <Draft sources={[S.line.source]} /> : null}
             </article>
           ) : null}
@@ -370,10 +375,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
         {/* 10 만든 방법 · 뒷장 (니다체) */}
         <Chapter n={10} title="만든 방법" q="어떻게 믿어?">
           <section className={`${s.made} ${s.rv}`} data-block="list">
-            <div className={s.madeRow}><span>재료</span><p>태어난 날 · 시각 · 곳, 내가 답한 성향 {v.made.facets}가지{v.made.friends ? ` · ${v.made.friends}의 답` : ""}{L ? " · 주문서에 적은 나의 한 줄" : ""}입니다.</p></div>
-            <div className={s.madeRow}><span>계산 기준</span><p>{v.made.chartLine?.replace(/^계산 기준: /, "")}</p></div>
-            <div className={s.madeRow}><span>운의 세기</span><p>이 책의 운의 세기는 세운 · 월운의 십성, 원국과의 합 · 충 · 형, 신살, 12운성을 정해진 규칙표로 계산한 값입니다. 달은 절기 기준이며 {v.year}년 입춘부터 셉니다.</p></div>
-            <div className={s.madeRow}><span>영역 세기</span><p>영역마다 신호가 모이는 길의 수가 달라, 같은 영역 안에서 견줘 세기를 정합니다. 영역마다 기준선을 따로 두고, 첫 기준선 아래는 「조용」으로 적습니다. 조용은 나쁘다는 뜻이 아닙니다.</p></div>
+            {made.before.map(r => <div key={r.key} className={s.madeRow}><span>{r.label}</span><p>{r.text}</p></div>)}
             <details className={s.more}>
                 <summary><span>규칙표 · 신호 → 운 이름 · 영역 · 좋은 달</span><b>펼치기</b></summary>
                 <div className={s.moreBody}>
@@ -390,15 +392,13 @@ export function AnnualV2({ v }: { v: AnnualView }) {
                   </div>
                 </div>
               </details>
-            <div className={s.madeRow}><span>그림</span><p>숫자 · 점 · 표 · 히트맵은 모두 계산값 그대로입니다. 운의 세기는 좋고 나쁨이 아니라 그 운을 가리키는 신호의 무게(점수)입니다. 영역 세기와 히트맵은 영역마다 정한 기준선으로 나눈 단계입니다.</p></div>
-            <div className={s.madeRow}><span>기준일</span><p>{v.asOf} 기준으로 만들었습니다. 같은 입력이면 언제 열어도 같은 값이 나옵니다.</p></div>
-            <div className={s.madeRow}><span>알림</span><p>운세는 참고용 해석이며, 투자 · 의료 · 법률 판단을 대신하지 않습니다.</p></div>
+            {made.after.map(r => <div key={r.key} className={s.madeRow}><span>{r.label}</span><p>{r.text}</p></div>)}
           </section>
           <footer className={`${s.back} ${s.rv}`}>
             <span>{S.back.end}</span>
             <h2>{S.back.title}</h2>
             <button type="button" className={`${s.backBtn} ${m.press}`} data-block="share" data-share="back" popoverTarget={SHARE_SHEET_ID.back}>대표 카드 공유하기</button>
-            <p>사주 · 올해 운 · 20가지 성향과 나의 한 줄을 바탕으로 AI가 작성했습니다.<br />{v.asOf} 발행 · 결리포트</p>
+            <p>{made.back}<br />{v.asOf} 발행 · 결리포트</p>
           </footer>
         </Chapter>
       </div>

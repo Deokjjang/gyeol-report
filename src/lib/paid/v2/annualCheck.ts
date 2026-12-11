@@ -8,6 +8,8 @@ import "server-only";
  *  ④ 책 안 규칙(bookRules)
  *  ⑤ 고객 글 분리: 생성 글에 고객의 한 줄이 들어가면 걸린다 — 빈칸 · 문장 부호를 뺀 한 줄에서 10자 이상 이어진 조각이 생성 글에 있으면. 문제 글에는 한 줄 조각을 적지 않는다(진단 · 로그에 한 줄 0).
  * 리듬(그림 · 결론 · 해설 차례)은 화면 마크업을 보는 시험(annual.test)이 본다.
+ * INT-1: 해석 원칙 검사(interpRules — 구간 · 처방 · 말투 · 강조 · 보조 · 길이)를 「오류 · 경고」 두 등급으로 interp에 따로 낸다. 관문이 아니다 —
+ *  problems(① ~ ⑤, 기존 관문)에 섞지 않고 기준선 파일로만 남긴다(INT-4 · R-2 뒤 관문으로 올림). 브리프 · 코드 글을 받으면 고르기 구간 · 좋은 면/그늘 · 코드 글 말투까지 본다.
  */
 import { annualTexts, checkAnnualDraftWords, checkAnnualLengths, checkMonthRepeat, type AnnualSlots } from "./annualSlots";
 import { checkClaims, checkProphecyExceptTarot } from "./claimsCheck";
@@ -17,6 +19,7 @@ import type { AnnualOrderInput } from "./annualInput";
 import type { Fortune } from "./fortune";
 import type { TarotDraw } from "./tarot";
 import { crisisOf } from "./lineWords";
+import { checkInterpAnnual, type BriefLike, type FixedText, type InterpResult } from "./interpRules";
 
 type T = { readonly path: string; readonly text: string };
 
@@ -34,12 +37,12 @@ export const WISH_PROMISE: readonly RegExp[] = [
   /(?<![가-힣])(모을|벌|만들|얻을|가질|이룰|해낼) 수 있을 거예요(?![가-힣])/,
 ];
 export function wishPromiseHits(text: string): string[] {
-  return WISH_PROMISE.flatMap(re => { const m = text.replace(/\*\*/g, "").match(re); return m ? [`소망 약속 「${m[0]}」`] : []; });
+  return WISH_PROMISE.flatMap(re => { const m = text.replace(/\*\*|__/g, "").match(re); return m ? [`소망 약속 「${m[0]}」`] : []; });
 }
 
 /** 한 줄 조각 길이(빈칸 · 문장 부호를 뺀 글자 수). 한 줄이 이보다 짧으면 한 줄 전체로 본다. */
 export const LINE_ECHO_MIN = 10;
-const squash = (t: string): string => t.replace(/\*\*/g, "").replace(/[\s.,!?·~「」『』"'()[\]…:;\-]/g, "");
+const squash = (t: string): string => t.replace(/\*\*|__/g, "").replace(/[\s.,!?·~「」『』"'()[\]…:;\-]/g, "");
 /** 생성 글에 고객의 한 줄(또는 LINE_ECHO_MIN자 이상 이어진 조각)이 들어간 칸 경로. 한 줄 조각은 돌려주지 않는다. */
 export function lineEchoPaths(texts: readonly T[], line: string): string[] {
   const L = squash(line);
@@ -51,10 +54,14 @@ export function lineEchoPaths(texts: readonly T[], line: string): string[] {
 
 export type AnnualCheckGroup = "칸 검사" | "사실 대조" | "4층" | "책 안 규칙" | "고객 글 분리";
 export type AnnualCheckProblem = { readonly group: AnnualCheckGroup; readonly path: string; readonly why: string; readonly sentence?: string };
-export type AnnualCheckInput = { readonly slots: AnnualSlots; readonly fortune: Fortune; readonly tarot: TarotDraw; readonly callName: string; readonly input: AnnualOrderInput };
+export type AnnualCheckInput = {
+  readonly slots: AnnualSlots; readonly fortune: Fortune; readonly tarot: TarotDraw; readonly callName: string; readonly input: AnnualOrderInput;
+  /** INT-1(선택): 그 책의 브리프(고르기 구간 · 좋은 면/그늘) · 코드 글(interpRules annualFixedTexts — 니다체). */
+  readonly brief?: BriefLike; readonly fixed?: readonly FixedText[];
+};
 
 /** 책 한 권 — 문제 목록 · 생성 글 · 글자 수(고정 글과 ** 표시는 뺀다). */
-export function checkAnnualBook(x: AnnualCheckInput): { readonly problems: readonly AnnualCheckProblem[]; readonly texts: readonly T[]; readonly chars: number } {
+export function checkAnnualBook(x: AnnualCheckInput): { readonly problems: readonly AnnualCheckProblem[]; readonly texts: readonly T[]; readonly chars: number; readonly interp: InterpResult } {
   const texts = annualTexts(x.slots), line = x.input.line, out: AnnualCheckProblem[] = [];
   const add = (group: AnnualCheckGroup, path: string, why: string, sentence?: string) => out.push({ group, path, why, ...(sentence ? { sentence } : {}) });
   for (const p of [...checkAnnualLengths(x.slots), ...checkAnnualDraftWords(x.slots), ...checkProphecyExceptTarot(texts, x.callName), ...checkMonthRepeat(x.slots.months.cards)]) add("칸 검사", p.field, p.why);
@@ -69,7 +76,9 @@ export function checkAnnualBook(x: AnnualCheckInput): { readonly problems: reado
   for (const p of checkBookRules(texts)) add("책 안 규칙", p.path, `${p.rule} · ${p.why}`, p.sentence);
   const echo = lineEchoPaths(texts, line.text);
   for (const path of echo) add("고객 글 분리", path, `고객의 한 줄(${LINE_ECHO_MIN}자 이상 이어진 조각)이 생성 글에 들어갔다`);
-  const chars = [...texts.filter(t => !FIXED_TEXT.test(t.path)).map(t => t.text.replace(/\*\*/g, "")).join("")].length;
-  // 한 줄이 들어간 칸의 문제는 문장을 떼고 낸다(문제 목록 · 보고 · 로그에 한 줄 0).
-  return { problems: out.map(p => (p.sentence && echo.includes(p.path) ? { group: p.group, path: p.path, why: p.why } : p)), texts, chars };
+  const chars = [...texts.filter(t => !FIXED_TEXT.test(t.path)).map(t => t.text.replace(/\*\*|__/g, "")).join("")].length;
+  const interp0 = checkInterpAnnual({ texts, callName: x.callName, isFixedSlot: p => FIXED_TEXT.test(p), fixed: x.fixed, brief: x.brief, fortune: x.fortune });
+  // 한 줄이 들어간 칸의 문제는 문장을 떼고 낸다(문제 목록 · 보고 · 로그에 한 줄 0) — 해석 검사도 같다.
+  const interp: InterpResult = { ...interp0, problems: interp0.problems.map(p => (p.sentence && echo.includes(p.path) ? { grade: p.grade, group: p.group, rule: p.rule, ch: p.ch, path: p.path, why: p.why } : p)) };
+  return { problems: out.map(p => (p.sentence && echo.includes(p.path) ? { group: p.group, path: p.path, why: p.why } : p)), texts, chars, interp };
 }

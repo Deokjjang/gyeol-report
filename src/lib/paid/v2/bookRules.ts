@@ -14,7 +14,7 @@ export const SIMILAR_CROSS_BOOK = 0.6;
 export type BookRuleProblem = { readonly rule: "첫 두 어절" | "끝 어절 셋" | "두 책 같은 문장"; readonly path: string; readonly sentence: string; readonly why: string };
 type T = { readonly path: string; readonly text: string };
 
-export const sentencesOfText = (t: string): string[] => t.replace(/\*\*/g, "").split(/(?<=[.?!])\s+/).map(s => s.trim()).filter(Boolean);
+export const sentencesOfText = (t: string): string[] => t.replace(/\*\*|__/g, "").split(/(?<=[.?!])\s+/).map(s => s.trim()).filter(Boolean);
 const words = (s: string): string[] => s.replace(/[「」『』"“”‘’]/g, "").split(/\s+/).map(w => w.replace(/[,.!?…—]+$/, "")).filter(Boolean);
 const sentencesOf = (texts: readonly T[]) => texts.filter(t => !FIXED_TEXT.test(t.path)).flatMap(t => sentencesOfText(t.text).map(sentence => ({ path: t.path, sentence })));
 

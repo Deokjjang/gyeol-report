@@ -50,7 +50,8 @@ describe("규칙 2 · 운 세기 표기(그대로): 1점 = 은은 · 2~3점 = �
     for (const u of ALL) for (const l of u.lucks) expect(l.level).toBe(levelOf(l.n));
   });
   it("화면 고정 글(이 책 읽는 법 · 만든 방법)도 세기를 「신호의 수」가 아닌 무게(점수)로 설명한다", () => {
-    for (const f of ["src/lib/paid/v2/guide.ts", "src/components/paid/v2/AnnualV2.tsx"]) {
+    // INT-1: 만든 방법 글은 annualFixed.ts로 옮겼다(화면 AnnualV2가 그대로 찍는다).
+    for (const f of ["src/lib/paid/v2/guide.ts", "src/lib/paid/v2/annualFixed.ts"]) {
       const t = readFileSync(f, "utf8");
       expect(t, f).not.toMatch(/신호의 수/);
       expect(t, f).toMatch(/신호의 무게/);

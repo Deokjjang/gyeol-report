@@ -184,7 +184,7 @@ describe.skipIf(![BOOK, SLOTS, INPUT].every(f => existsSync(f)))("그린 신년�
     expect(count(/aria-label="[^"]* 조용"/g)).toBe(quiet);
     const tied = v!.areas.filter(a => a.bests.length > 1).length + (v!.best.length > 1 ? 1 : 0) + (v!.rest.length > 1 ? 1 : 0);
     expect(tied).toBeGreaterThan(0);
-    expect(count(/점수가 같아 모두 적었어요/g)).toBe(tied);
+    expect(count(/점수가 같아 모두 적었습니다/g)).toBe(tied); // INT-1: 코드 값 선언은 니다체(annualFixed CODE_LINES)
   });
   it("달 표 대조 0건 · 6장 성향 = 상상 · 분위기 · 얻기", () => {
     expect(v!.factsProblems).toEqual([]);

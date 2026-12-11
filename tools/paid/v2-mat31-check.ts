@@ -3,6 +3,7 @@
  *  책: annualCheck.checkAnnualBook(칸 검사 · 사실 대조 · 4층 + 소망 약속 · 책 안 규칙 · 고객 글 분리) + 브리프 검사(briefProblems) 0, 분량 6,000자 이하, 두 책 같은 문장 0(비슷한 문장은 목록만).
  *  표본(7장 글만): 민재 돈(조용) 소망 · 위기 한 줄 — 같은 검사를 7장 칸에만 돌린다. 위기 표본은 칸이 null(고정 안내 글)이어야 한다.
  * 문제 글에는 고객의 한 줄을 적지 않는다(annualCheck). 이 도구도 한 줄을 출력하지 않는다.
+ * INT-1: 해석 원칙 검사(interpRules — 오류 · 경고)를 책마다 따로 찍는다. 관문이 아니다(위 문제 수에 섞지 않음). 기준선 파일은 tools/paid/int1-baseline.ts.
  * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/v2-mat31-check.ts [--out <md 경로>]
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -11,7 +12,8 @@ import type { AnnualSlots } from "@/lib/paid/v2/annualSlots";
 import { briefProblems } from "@/lib/paid/v2/annualBrief";
 import { crossBook } from "@/lib/paid/v2/bookRules";
 import { computeFortune, fortuneInputOf } from "@/lib/paid/v2/fortune";
-import { natalOf, type AnnualBookLike } from "@/lib/paid/v2/annualView";
+import { buildAnnualView, natalOf, type AnnualBookLike } from "@/lib/paid/v2/annualView";
+import { annualFixedTexts } from "@/lib/paid/v2/interpRules";
 import type { TarotDraw } from "@/lib/paid/v2/tarot";
 import { briefOfFixture, MAT31_BOOKS, readAnnualInput, readSafetyNetInput } from "./v2-brief";
 
@@ -30,8 +32,9 @@ function load(person: keyof typeof MAT31_BOOKS) {
 
 export function mat31Book(person: keyof typeof MAT31_BOOKS) {
   const b = load(person), input = readAnnualInput(MAT31_BOOKS[person].input), slots = readJson<AnnualSlots>(MAT31_BOOKS[person].slots);
-  const r = checkAnnualBook({ slots, fortune: b.fortune, tarot: b.tarot, callName: b.callName, input });
-  const brief = briefProblems(briefOfFixture(person, input));
+  const br = briefOfFixture(person, input), view = buildAnnualView(b.book, slots, b.tarot, input.line);
+  const r = checkAnnualBook({ slots, fortune: b.fortune, tarot: b.tarot, callName: b.callName, input, brief: br, fixed: annualFixedTexts(view) });
+  const brief = briefProblems(br);
   const over = r.chars > MAT31_MAX_CHARS ? [{ group: "칸 검사", path: "(책)", why: `분량 ${r.chars}자 > ${MAT31_MAX_CHARS}자` } as AnnualCheckProblem] : [];
   return { ...r, problems: [...r.problems, ...over], brief, slots, input };
 }
@@ -56,6 +59,9 @@ function main() {
     L.push(`## ${p} — 글자 ${x.chars} · 칸 검사 ${by("칸 검사")} · 사실 대조 ${by("사실 대조")} · 4층 ${by("4층")} · 책 안 규칙 ${by("책 안 규칙")} · 고객 글 분리 ${by("고객 글 분리")} · 브리프 검사 ${x.brief.length}`, "");
     for (const q of x.problems) L.push(`- ${q.group} · ${q.path} · ${q.why}${q.sentence ? ` | ${q.sentence}` : ""}`);
     for (const q of x.brief) L.push(`- 브리프 · ${q.kind} · ${q.path} · ${q.detail}`);
+    const ip = x.interp.problems, g = (k: string) => ip.filter(q => q.grade === k).length;
+    const groups = [...new Set(ip.map(q => q.group))].map(k => `${k} ${ip.filter(q => q.group === k).length}`).join(" · ");
+    L.push("", `### ${p} 해석 원칙(INT-1 — 기준선, 관문 아님) — 오류 ${g("오류")} · 경고 ${g("경고")}${groups ? ` (${groups})` : ""}`, "");
     L.push("");
   }
   const cb = crossBook(r.P1.texts, r.P2.texts);

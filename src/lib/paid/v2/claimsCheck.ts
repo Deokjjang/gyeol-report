@@ -43,7 +43,7 @@ type Ent = { readonly t: "luck"; readonly id: LuckId; readonly at: number } | { 
 type Ctx = { readonly month?: string; readonly area?: AreaId; readonly luck?: LuckId; readonly fate: boolean };
 
 /** 「·」 앞뒤 빈칸을 없애 이름 꼴을 하나로(「인연 · 계약운」 = 「인연·계약운」), 굵게 표시는 뺀다. */
-export const normalizeClaimText = (s: string): string => s.replace(/\*\*/g, "").replace(/\s*·\s*/g, "·");
+export const normalizeClaimText = (s: string): string => s.replace(/\*\*|__/g, "").replace(/\s*·\s*/g, "·");
 const sentencesOf = (s: string): string[] => normalizeClaimText(s).split(/(?<=[.?!])\s+/).map(x => x.trim()).filter(Boolean);
 /** 마디: 쉼표로 가른다(「8월에 힘을 모으고, 9월에는 쉬어 가요」). */
 const clausesOf = (s: string): { readonly text: string; readonly from: number }[] => {
