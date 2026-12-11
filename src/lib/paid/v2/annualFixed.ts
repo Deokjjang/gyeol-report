@@ -25,13 +25,15 @@ export const NOTICE_LINES = {
   noLine: "주문서에 나의 한 줄이 없어 한 줄 답은 비워 두었어요.",
   /** INT-2 3장(출생 시간 없음): 명반이 필요한 자리(장 끝 명반 접기 자리)에만 한 줄 — 궁 · 명반 낱말 없이. */
   noTime: "출생 시간을 알면 내 자리가 보여요.",
+  /** INT-5 9장: 「기록 없음」 갈래 성향이 하나라도 보이면 장 끝에 작게 한 줄(빈칸 · 「테스트를 안 해서」 같은 말 없이 — 그 성향은 MBTI · 일간 · 명궁으로 읽었다). */
+  lensDeeper: "무료 성향 테스트를 하면 이 장이 더 깊어져요.",
 } as const;
-/** 10장 「올해를 쓰는 법」 머리 글 한 줄(해요체). 넘침 · 빈칸 · 흔들림 재료는 INT-2 ~ 3에서 더한다. */
-export const USE_LINES = { head: "앞에서 읽은 올해의 모습을, 영역마다 하루에 해 볼 수 있는 일 하나로 모았어요." } as const;
+/** 10장 「올해를 쓰는 법」 머리 글 한 줄(해요체 — INT-5: 영역마다 무엇(운) × 어떻게(성향 · MBTI)). */
+export const USE_LINES = { head: "앞에서 읽은 올해의 운과 내 결을 맞대어, 영역마다 쓰는 법 하나로 모았어요." } as const;
 /** 소제목 · 표 머리 낱말(LAY-1). */
 export const LABELS = {
-  /** 10장: 영역 목록 뒤 두 칸(큰 흐름 · 성향 tip)의 소제목. */
-  flowTip: "올해 전체로", traitsTip: "내 성향으로",
+  /** 10장: 영역 목록 뒤 두 칸(INT-5 use.year · use.self)의 소제목. */
+  useYear: "올해 전체로", useSelf: "내 성향으로",
   /** 1장 요약 상자 · 5장 영역 요약표 · 9장 비교표 머리. */
   useList: "영역별 쓰는 법", areaTable: ["영역", "세기", "좋은 달"], traitTable: ["성향", "나", "친구들"],
   /** 근거 접기(장 끝 하나). */
@@ -70,19 +72,27 @@ export function crossMadeText(hasChart: boolean): string {
     : "출생 시간이 없어 명리와 자미를 영역마다 맞춰 보지 않았습니다.";
 }
 /**
+ * 13장 성향 · MBTI 읽기 줄(INT-5 · INTERP-01 §5.3 · §6 — 니다체): 쓰는 법의 「어떻게」는 성격 정답지 20가지 결로 읽고, 값을 찾는 차례를 적는다(how.ts howProfileOf와 같은 차례).
+ *  출생 시간 없음: 명궁 주성은 시각이 있어야 정해져 차례에서 뺀다. MBTI 입력 없음: MBTI 단계 · 어긋남 문장을 뺀다(MBTI 낱말 0 — 쓰지 않은 재료는 적지 않는다, MAT-3 #12).
+ */
+export function howMadeText(hasHour: boolean, hasMbti: boolean): string {
+  return `쓰는 법의 「어떻게」는 성격 정답지 20가지 결로 읽습니다. 결마다 값은 친구가 본 나 → 내가 답한 성향 → ${hasMbti ? "입력한 MBTI → " : ""}${hasHour ? "명궁 주성 → " : ""}일간 차례로 찾${hasMbti ? "고, 내 답과 MBTI가 어긋나면 내 답을 앞에 둡" : "습"}니다. 운과 성향의 근거가 둘 다 있을 때만 한 칸에 잇고, 성향 근거가 없는 칸은 운의 쓰는 법만 적습니다.`;
+}
+/**
  * 13장 만든 방법 줄(규칙표 접기 앞 · 뒤) · 뒷장 고지. 계산 기준 줄은 원국 표의 값(라벨 꼴)이라 말투 검사에서 뺀다(role label).
  * ORD-1 5: 임의 기준(정오) 책(assumed)은 계산 기준 줄 = 정오 기준 문장(니다체 — 덕짱 문구 그대로), 명리 기준 끝에 대운 · 채움이 가정이라는 한 문장.
  */
 export function annualMade(v: Pick<AnnualView, "made" | "year" | "asOf" | "line" | "hasHour" | "ziwei"> & { readonly assumed?: boolean }): { readonly before: readonly MadeRow[]; readonly after: readonly MadeRow[]; readonly back: string } {
   return {
     before: [
-      { key: "input", label: "재료", text: `태어난 날 · ${v.hasHour ? "시각 · " : ""}곳, 내가 답한 성향 ${v.made.facets}가지${v.made.friends ? ` · ${v.made.friends}의 답` : ""}${v.line ? " · 주문서에 적은 나의 한 줄" : ""}입니다.` },
+      { key: "input", label: "재료", text: `태어난 날 · ${v.hasHour ? "시각 · " : ""}곳${v.made.facets ? `, 내가 답한 성향 ${v.made.facets}가지` : ""}${v.made.facets && v.made.friends ? ` · ${v.made.friends}의 답` : ""}${v.made.mbtiInput ? ` · 입력한 MBTI ${v.made.mbtiInput}` : ""}${v.line ? " · 주문서에 적은 나의 한 줄" : ""}입니다.` },
       { key: "chart", label: "계산 기준", text: v.assumed ? NOON_LINES.made : v.made.chartLine?.replace(/^계산 기준: /, "") ?? "" },
       { key: "luck", label: "운의 세기", text: `이 책의 운의 세기는 세운 · 월운의 십성, 원국과의 합 · 충 · 형, 신살, 12운성을 정해진 규칙표로 계산한 값입니다. 달은 절기 기준이며 ${v.year}년 입춘부터 셉니다.` },
       { key: "area", label: "영역 세기", text: "영역마다 신호가 모이는 길의 수가 달라, 같은 영역 안에서 견줘 세기를 정합니다. 영역마다 기준선을 따로 두고, 첫 기준선 아래는 「조용」으로 적습니다. 조용은 나쁘다는 뜻이 아닙니다." },
       { key: "myeongri", label: "명리 기준", text: v.assumed ? `${MYEONGRI_MADE} ${NOON_LINES.madeMyeongri}` : MYEONGRI_MADE },
       { key: "ziwei", label: "자미 기준", text: ziweiMadeText(v.ziwei) },
       { key: "cross", label: "두 풀이 맞춰 보기", text: crossMadeText(v.ziwei.hasChart) },
+      { key: "how", label: v.made.mbtiInput ? "성향 · MBTI 읽기" : "성향 읽기", text: howMadeText(v.hasHour, !!v.made.mbtiInput) },
     ],
     after: [
       { key: "figure", label: "그림", text: "숫자 · 점 · 표 · 히트맵은 모두 계산값 그대로입니다. 운의 세기는 좋고 나쁨이 아니라 그 운을 가리키는 신호의 무게(점수)입니다. 영역 세기와 히트맵은 영역마다 정한 기준선으로 나눈 단계입니다." },

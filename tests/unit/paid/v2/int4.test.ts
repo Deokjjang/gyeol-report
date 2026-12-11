@@ -273,7 +273,7 @@ describe.skipIf(!haveAll)("4 브리프 결합 칸 · 13장 맞춰 보기 줄", (
   it("칸 = 판정(1장 한 줄은 겹침이 있을 때만 · 5장은 결합 쌍마다) · 1장은 계산 값만 · 5장은 명리 · 자미 모습 하나씩까지 · 검사 0", () => {
     for (const p of books) {
       const br = briefOfFixture(p), c = crossOfBook(p);
-      expect(br.version).toBe("annual-brief-5");
+      expect(br.version).toBe("annual-brief-6");
       const slots = br.slots.filter(s => isCrossPath(s.path));
       expect(slots.map(s => s.path), p).toEqual([...(c.glance ? [CROSS_GLANCE_PATH] : []), ...c.areas.map(a => crossAreaPath(a.area))]);
       expect(br.calc.cross.hasChart).toBe(c.hasChart);
@@ -344,11 +344,11 @@ describe.skipIf(!haveAll)("2 · 5 화면 · 시안: 1장 한 줄 · 5장 결합 
     expect(t.ch(5)).not.toContain("두 풀이:");
     expect(t.html).toContain(crossMadeText(false));
   });
-  it("결합 칸 글자는 분량 상한 밖에 따로 센다(상한 6,000 그대로)", () => {
+  it("결합 칸 글자는 분량 상한 밖에 따로 센다(상한 6,000 그대로 — INT-5: 10장 쓰는 법 · 12장 결합 쌍 칸도 따로)", () => {
     for (const p of books) {
       const r = mat31Book(p);
       expect(r.crossChars, p).toBe(p === "P1t0" ? 0 : [...annualTexts(r.slots).filter(t => isCrossPath(t.path)).map(t => plain(t.text)).join("")].length);
-      expect(r.charsV21 + r.zwChars + r.chainChars + r.crossChars).toBe(r.chars);
+      expect(r.charsV21 + r.zwChars + r.chainChars + r.crossChars + r.howChars).toBe(r.chars);
     }
     expect(MAT31_MAX_CHARS).toBe(6000);
   });

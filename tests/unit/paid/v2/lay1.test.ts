@@ -23,20 +23,22 @@ import { MAT31_SAMPLES } from "../../../../tools/paid/v2-mat31-check";
 
 describe("장 표 · 칸 자리(sections.ts 판 2.2 — INT-2)", () => {
   it("마디가 가장 긴 꼴이 이긴다: 해 볼 것은 마무리 장으로, 나머지는 풀이 장에", () => {
-    expect([annualChapterOf("areas.money.lead")?.n, annualChapterOf("areas.money.tip")?.n]).toEqual([5, 10]);
+    // INT-5: 10장 해 볼 것(옛 areas.*.tip · flow.tip · traits.tip)은 쓰는 법 칸(use.*)으로 — 같은 풀이 칸 → 마무리 칸 짝.
+    expect([annualChapterOf("areas.money.lead")?.n, annualChapterOf("use.areas.money.text")?.n]).toEqual([5, 10]);
     expect([annualChapterOf("ziwei.lead.text")?.n, annualChapterOf("ziwei.stars.gi.body")?.n]).toEqual([3, 3]);
     expect([annualChapterOf("months.cards.m2.line")?.n, annualChapterOf("months.cards.m2.tip")?.n]).toEqual([6, 11]);
     expect([annualChapterOf("months.cards.m9.body")?.n, annualChapterOf("months.cards.m9.tip")?.n]).toEqual([8, 11]);
-    expect([annualChapterOf("flow.steps.fill.body")?.n, annualChapterOf("flow.tip.text")?.n]).toEqual([2, 10]); // INT-3: 2장 칸 = 해석 사슬 단계(flow.steps.*)
-    expect([annualChapterOf("traits.items.imag.body")?.n, annualChapterOf("traits.tip.text")?.n]).toEqual([9, 10]);
+    expect([annualChapterOf("flow.steps.fill.body")?.n, annualChapterOf("use.year.text")?.n]).toEqual([2, 10]); // INT-3: 2장 칸 = 해석 사슬 단계(flow.steps.*)
+    expect([annualChapterOf("traits.items.imag.body")?.n, annualChapterOf("use.self.text")?.n]).toEqual([9, 10]);
+    expect([annualChapterOf("ziwei.stars.gi.mine")?.n, annualChapterOf("line.how")?.n, annualChapterOf("line.star")?.n]).toEqual([3, 12, 12]);
   });
   it("그리는 장 번호(kicker · 목차)는 1부터 차례대로 — 표지 · 그리지 않는 장(4 · 7 타로 자리)은 번호 없음", () => {
     expect(ANNUAL_NAV.map(c => [c.n, visibleNo(c.n)])).toEqual([[1, 1], [2, 2], [3, 3], [5, 4], [6, 5], [8, 6], [9, 7], [10, 8], [11, 9], [12, 10], [13, 11]]);
     for (const n of [0, 4, 7, 14]) expect(visibleNo(n), `ch${n}`).toBeNull();
   });
-  it("시각 자료(목록) 안 칸 = 영역 해 볼 것 · 달 해 볼 것 · 분기 계획 — 굵게 자리를 두지 않는다", () => {
-    for (const p of ["areas.work.tip", "months.cards.m0.tip", "plan.quarters.2.text"]) expect(isAnnualInVisual(p), p).toBe(true);
-    for (const p of ["flow.tip.text", "traits.tip.text", "line.tip", "plan.lead.text", "areas.work.body"]) expect(isAnnualInVisual(p), p).toBe(false);
+  it("시각 자료(목록) 안 칸 = 영역 쓰는 법(INT-5 use.areas — 옛 영역 해 볼 것) · 달 해 볼 것 · 분기 계획 — 굵게 자리를 두지 않는다", () => {
+    for (const p of ["use.areas.work.text", "months.cards.m0.tip", "plan.quarters.2.text"]) expect(isAnnualInVisual(p), p).toBe(true);
+    for (const p of ["use.year.text", "use.self.text", "line.tip", "line.how", "plan.lead.text", "areas.work.body"]) expect(isAnnualInVisual(p), p).toBe(false);
   });
 });
 
@@ -64,7 +66,7 @@ describe("굵게 자리(chapterBold — 화면과 검사가 같은 함수)", () 
   });
   it("annualBoldPlan(화면 · 검사 한 함수): 표지 · 만든 방법 · 시각 자료 안 칸 · 그리지 않는 칸 · 무리 차례 밖 칸은 굵게 자리가 아니다", () => {
     const plan = annualBoldPlan([
-      { path: "cover.line", text: "재능·표현운의 해" }, { path: "back.title", text: "기회 재물운" }, { path: "areas.work.tip", text: "귀인운에 기대요." },
+      { path: "cover.line", text: "재능·표현운의 해" }, { path: "back.title", text: "기회 재물운" }, { path: "use.areas.work.text", text: "귀인운에 기대요." },
       { path: "glance.lead.text", text: "인연·계약운이 와요." }, { path: "glance.lucks.zzz.text", text: "이동운이 와요." },
       { path: "glance.lucks.talent.text", text: "재능·표현운이 와요." }, { path: "glance.comfort.text", text: "재능·표현운은 또 와요." },
     ], { "glance.lucks": ["talent"], areas: ["work"], "traits.items": [], "months.cards": [] });
@@ -73,7 +75,7 @@ describe("굵게 자리(chapterBold — 화면과 검사가 같은 함수)", () 
   });
   it("검사 굵게 수 = 화면 굵게(같은 차례 · 시각 자료 안 칸 뺌)", () => {
     const r = checkInterpAnnual({ texts: [
-      { path: "areas.work.lead", text: "재능·표현운이 와요." }, { path: "areas.work.tip", text: "기회 재물운으로 적어 두세요." },
+      { path: "areas.work.lead", text: "재능·표현운이 와요." }, { path: "use.areas.work.text", text: "기회 재물운으로 적어 두세요." },
       { path: "areas.money.lead", text: "재능·표현운 · 안정 재물운이 와요." },
     ], callName: "유나", isFixedSlot: () => false, order: { "glance.lucks": [], areas: ["work", "money"], "traits.items": [], "months.cards": [] } });
     expect(r.chapters.find(c => c.n === 5)!.bold).toBe(2);

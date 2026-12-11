@@ -113,8 +113,8 @@ export function prescriptionMatch(p: PrescriptionPattern, sentence: string): str
 export function prescriptionHits(sentence: string): { readonly id: string; readonly grade: Grade; readonly at: string }[] {
   return PRESCRIPTION.flatMap(p => { const at = prescriptionMatch(p, sentence); return at ? [{ id: p.id, grade: p.grade, at }] : []; });
 }
-/** 풀이 구간의 처방 칸(해 볼 것). */
-export const isTipPath = (path: string): boolean => /(^|\.)tip(\.text)?$/.test(path);
+/** 처방 칸(해 볼 것): *.tip · INT-5 10장 쓰는 법 칸(use.areas.* · use.year · use.self — 옛 areas.*.tip · flow.tip · traits.tip 자리, 칸 자체가 쓰는 법). */
+export const isTipPath = (path: string): boolean => /(^|\.)tip(\.text)?$/.test(path) || /^use\./.test(path);
 
 // ───────── ② 말투 ─────────
 export type Tone = "니다" | "해요" | "그 밖";
@@ -175,7 +175,8 @@ export function annualFixedTexts(v: Pick<AnnualView, "made" | "year" | "asOf" | 
 }
 
 // ───────── 묶음 ─────────
-export type InterpGroup = "처방 문장" | "처방 칸" | "고르기 구간" | "말투" | "강조" | "보조" | "길이" | "시각 자료";
+/** 성향(INT-5): MBTI · 성향 문장의 경향 말(howCheck ⑤ — 경고만). */
+export type InterpGroup = "처방 문장" | "처방 칸" | "고르기 구간" | "말투" | "강조" | "보조" | "길이" | "시각 자료" | "성향";
 export type InterpProblem = { readonly grade: Grade; readonly group: InterpGroup; readonly rule: string; readonly ch: number; readonly path: string; readonly why: string; readonly sentence?: string };
 export type ChapterMetrics = {
   readonly n: number; readonly name: string; readonly section: Section; readonly drawn: boolean;

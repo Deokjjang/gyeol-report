@@ -5,6 +5,9 @@
  *    · "example" = 고객이 넣는 자리(고민 한 줄)의 예시. 셋 다 화면에 「시안 글」 표시가 붙는다.
  * 검사(이 파일): 칸 길이(문장 수) · 시안 설명 말 · 예언 금지(02 §3.3) · 달 카드 되풀이(달 이름만 바뀐 문장 0) · 리듬(그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 글 · 소제목 뒤 글 — LAY-1).
  * v2(MAT-3.1 · SELECT-02 §2): 7장 「고민 한 줄 답」(worry — 고객 고민을 칸에 예시로 넣던 꼴)을 「나의 한 줄」(line)로 바꾼다.
+ * INT-5(작가 칸 계약 바꿈 — R-2 전): 10장 해 볼 것 목록(areas.*.tip · flow.tip · traits.tip)을 「쓰는 법」 칸(use — 영역마다 무엇 × 어떻게 · 올해 전체로 · 내 성향으로)으로 바꾸고,
+ *  12장 나의 한 줄 답에 어떻게 살리고 · 무엇을 조심(line.how — 결합 쌍) · 자미 한 문장(line.star — 그 영역 궁에 사화가 있을 때), 3장 시간 없음 별마다 「네 별 × 내 결」(ziwei.stars.*.mine)을 더한다.
+ *  새 칸은 빈 칸만 오류(문장 수 관문 없음 — 「있어야 하는데 빔」 · 「없어야 하는데 있음」은 판정을 아는 annualCheck가 how.ts 계획으로 본다). 「어느 운 · 어떤 성향 때문에」 한 마디는 코드 글(화면이 찍는다).
  *  고객의 한 줄은 칸에 넣지 않는다 — 입력(주문 값 · 시안 입력 json)에만 있고 화면이 자기 자리에 글자 그대로 찍는다. 그래서 칸 검사 · 사실 대조 · 4층 · 금지어는 생성 글에만 돈다.
  */
 import { DRAFT_WORDS, sentenceCount, type SlotProblem } from "./slots";
@@ -21,6 +24,15 @@ export type AnnualStepId = (typeof ANNUAL_STEPS)[number];
 export const ANNUAL_STEP_KO: Readonly<Record<AnnualStepId, string>> = { natal: "타고난 판", decade: "지금 10년", year: "올해 기운", touch: "닿는 자리", fill: "올해 기운이 내 판에 하는 일" };
 /** 절 하나(2장 단계 · 3장 별): 원리 한 줄(why — 있으면) → 결론(lead — 「당신에게는」 밑줄 자리) → 해설(body — 모습 · 그늘). 화면은 한 문단으로 잇는다. */
 export type AStep = { readonly source: AnnualSource; readonly why?: APrinciple; readonly lead: string; readonly body: string };
+/** 3장 별 절(INT-5): 출생 시간 없음 책에만 mine = 「네 별 × 내 결」 한 문장(별 dimensionTags × 그 사람 값이 같은 쪽으로 센 차원 — how.ts mine에 그 사화가 있을 때만). */
+export type AStar = AStep & { readonly mine?: string };
+/** 10장 쓰는 법 칸(INT-5): 영역마다 무엇 × 어떻게(결합 쌍이면 두 근거를 한 칸에 — 운 이름 · 성향 값) · 올해 전체로(채움 고리) · 내 성향으로(9장 첫 성향 × 올해 운). */
+export type AnnualUse = {
+  readonly areas: Readonly<Record<AreaId, AText>>;
+  readonly year: AText;
+  /** 9장 성향이 하나도 없으면 칸이 없다(how.ts self null). */
+  readonly self?: AText;
+};
 
 export type AnnualSlots = {
   readonly v: 2; readonly book: string; readonly note?: string;
@@ -32,20 +44,23 @@ export type AnnualSlots = {
     /** INT-4 「두 풀이가 함께 가리키는 곳」 한 줄(cross.ts 판정에 겹침 영역이 있을 때만 — 없으면 칸이 없다). 빈 칸이 정상인 칸: 「있어야 하는데 빔」만 오류(annualCheck). */
     readonly cross?: AText;
   };
-  /** 2 해석 사슬(INT-3): 단계 다섯(타고난 판 · 지금 10년 · 올해 기운 · 닿는 자리 · 채움)마다 원리 한 줄 · 결론 · 해설, 들어오는 운 다리 한 줄, 해 볼 것(10장). */
-  readonly flow: { readonly steps: Readonly<Record<AnnualStepId, AStep>>; readonly bridge: AText; readonly tip: AText };
+  /** 2 해석 사슬(INT-3): 단계 다섯(타고난 판 · 지금 10년 · 올해 기운 · 닿는 자리 · 채움)마다 원리 한 줄 · 결론 · 해설, 들어오는 운 다리 한 줄. (INT-5: 10장 해 볼 것 flow.tip → use.year) */
+  readonly flow: { readonly steps: Readonly<Record<AnnualStepId, AStep>>; readonly bridge: AText };
   /** 3 올해 네 별(INT-2 · INTERP-01 판 2.2 §7): 장 머리 한 줄 + 사화 넷(rok 화록 · gwon 화권 · gwa 화과 · gi 화기)마다 결론 한 줄 · 해설.
    *  출생 시간 없음 책도 같은 칸(궁 · 명반 낱말 없이 「올해 네 별이 하는 일」 — 사실 대조 claimsCheck 자미가 막는다). 칸 검사는 빈 칸만(문장 수 관문 없음 — 판 2.2 §3 · §17). */
-  readonly ziwei: { readonly lead: AText; readonly stars: Readonly<Record<MutagenId, AStep>> };
-  /** 4 영역 카드 여섯: 결론 한 줄 · 해설 2~3문장 · 해 볼 것 1문장.
+  readonly ziwei: { readonly lead: AText; readonly stars: Readonly<Record<MutagenId, AStar>> };
+  /** 4 영역 카드 여섯: 결론 한 줄 · 해설 2~3문장(INT-5: 해 볼 것 tip → 10장 use.areas).
    *  cross(INT-4) = 5장 결합 문장 — 결합 있는 영역만(cross.ts). 관계(겹침 · 엇갈림)와 그 영역에서 보이는 모습만(사화 뜻 · 궁 설명은 3장 몫). 문장 수 관문 없음(3장처럼 분량 범위 밖으로 따로 센다). */
-  readonly areas: Readonly<Record<AreaId, { readonly source: AnnualSource; readonly lead: string; readonly body: string; readonly tip: string; readonly cross?: string }>>;
+  readonly areas: Readonly<Record<AreaId, { readonly source: AnnualSource; readonly lead: string; readonly body: string; readonly cross?: string }>>;
   /** 5 열두 달: 히트맵 뒤 결론 · 해설, 달 카드(m0 … m12 — fortune.ts 달 key): 한 줄 · 해설 2문장 · 해 볼 것. */
   readonly months: { readonly lead: AText; readonly body: AText; readonly cards: Readonly<Record<string, { readonly source: AnnualSource; readonly line: string; readonly body: string; readonly tip: string }>> };
-  /** 6 내 결로 쓰는 법: 성향 셋(측정 면 id)마다 결론 · 해설, 해 볼 것. */
-  readonly traits: { readonly items: Readonly<Record<string, { readonly source: AnnualSource; readonly lead: string; readonly body: string }>>; readonly tip: AText };
-  /** 7 나의 한 줄: 결론 한 줄 · 해설 2~4문장 · 해 볼 것 1문장(고객의 한 줄은 여기 없다). 위기 한 줄이면 null — 화면은 운세 답 대신 고정 안내 글(annualInput CRISIS_GUIDE). */
-  readonly line: { readonly source: AnnualSource; readonly lead: string; readonly body: string; readonly tip: string } | null;
+  /** 6(9장) 나와 올해의 결: 성향(렌즈 성향 id — 갈래마다: 나 + 친구 · 나만 · 기록 없음)마다 결론 · 해설. (INT-5: 해 볼 것 tip → 10장 use.self) */
+  readonly traits: { readonly items: Readonly<Record<string, { readonly source: AnnualSource; readonly lead: string; readonly body: string }>> };
+  /** 10 올해를 쓰는 법(INT-5). */
+  readonly use: AnnualUse;
+  /** 7(12장) 나의 한 줄: 결론 한 줄 · 해설 2~4문장 · 해 볼 것 1문장(고객의 한 줄은 여기 없다). 위기 한 줄이면 null — 화면은 운세 답 대신 고정 안내 글(annualInput CRISIS_GUIDE).
+   *  INT-5: how = 어떻게 살리고 · 무엇을 조심(한 줄 영역의 결합 쌍 — how.ts line이 있을 때만) · star = 그 영역 궁의 사화 한 문장(출생 시간 있음 · 그 궁에 사화가 있을 때만). */
+  readonly line: { readonly source: AnnualSource; readonly lead: string; readonly body: string; readonly tip: string; readonly how?: string; readonly star?: string } | null;
   /** 8 운명 카드: 첫 줄(카드 이름) · 해설 3문장(카드 뜻 → 한 줄 영역의 칸 → 7장 좋은 달로 잇기). */
   readonly fate: { readonly source: AnnualSource; readonly lead: string; readonly body: string };
   /** 9 올해 계획: 분기 이름(「1월 ~ 3월」)은 코드가 달 카드에서 만들고, 칸에는 분기마다 한 줄만. */
@@ -76,21 +91,27 @@ export function checkAnnualLengths(s: AnnualSlots): SlotProblem[] {
     filled(`flow.${k}`, "lead", x.lead); filled(`flow.${k}`, "body", x.body);
     if (x.why) filled(`flow.${k}`, "why", x.why.text);
   }
-  if (s.flow) { chk("flow", "bridge", s.flow.bridge?.text ?? "", N.one); chk("flow", "tip", s.flow.tip?.text ?? "", N.one); }
+  if (s.flow) chk("flow", "bridge", s.flow.bridge?.text ?? "", N.one);
   // 3 올해 네 별(INT-2): 빈 칸만 오류(문장 수는 보지 않는다).
   if (!s.ziwei) out.push({ card: "ziwei", field: "ziwei", why: "비어 있음(3장 칸 없음)" });
   else {
     filled("ziwei", "lead", s.ziwei.lead?.text);
-    for (const m of MUTAGENS) { const x = s.ziwei.stars?.[m]; if (!x) out.push({ card: `ziwei.${m}`, field: "stars", why: "비어 있음" }); else { filled(`ziwei.${m}`, "lead", x.lead); filled(`ziwei.${m}`, "body", x.body); if (x.why) filled(`ziwei.${m}`, "why", x.why.text); } }
+    for (const m of MUTAGENS) { const x = s.ziwei.stars?.[m]; if (!x) out.push({ card: `ziwei.${m}`, field: "stars", why: "비어 있음" }); else { filled(`ziwei.${m}`, "lead", x.lead); filled(`ziwei.${m}`, "body", x.body); if (x.why) filled(`ziwei.${m}`, "why", x.why.text); if (x.mine !== undefined) filled(`ziwei.${m}`, "mine", x.mine); } }
   }
-  for (const [k, a] of Object.entries(s.areas)) { chk(`area.${k}`, "lead", a.lead, N.one); chk(`area.${k}`, "body", a.body, N.area); chk(`area.${k}`, "tip", a.tip, N.one); if (a.cross !== undefined) filled(`area.${k}`, "cross", a.cross); }
+  for (const [k, a] of Object.entries(s.areas)) { chk(`area.${k}`, "lead", a.lead, N.one); chk(`area.${k}`, "body", a.body, N.area); if (a.cross !== undefined) filled(`area.${k}`, "cross", a.cross); }
+  // INT-5 10장 쓰는 법: 영역마다 한 칸(영역 카드가 있는 영역 모두) · 올해 전체로 · 내 성향으로(있으면) — 빈 칸만 오류(문장 수 관문 없음).
+  if (!s.use) out.push({ card: "use", field: "use", why: "비어 있음(10장 칸 없음)" });
+  else {
+    for (const k of Object.keys(s.areas)) filled(`use.${k}`, "areas", s.use.areas?.[k as AreaId]?.text);
+    filled("use", "year", s.use.year?.text);
+    if (s.use.self !== undefined) filled("use", "self", s.use.self?.text);
+  }
   // INT-4 결합 칸: 있으면 비지 않아야 한다(있어야 하는지는 판정을 아는 annualCheck가 본다).
   if (s.glance.cross !== undefined) filled("glance", "cross", s.glance.cross?.text);
   chk("months", "lead", s.months.lead.text, N.one); chk("months", "body", s.months.body.text, [2, 3]);
   for (const [k, m] of Object.entries(s.months.cards)) { chk(`month.${k}`, "line", m.line, N.one); chk(`month.${k}`, "body", m.body, N.month); chk(`month.${k}`, "tip", m.tip, N.one); }
   for (const [k, t] of Object.entries(s.traits.items)) { chk(`trait.${k}`, "lead", t.lead, N.one); chk(`trait.${k}`, "body", t.body, N.trait); }
-  chk("traits", "tip", s.traits.tip.text, N.one);
-  if (s.line) { chk("line", "lead", s.line.lead, N.one); chk("line", "body", s.line.body, N.line); chk("line", "tip", s.line.tip, N.one); }
+  if (s.line) { chk("line", "lead", s.line.lead, N.one); chk("line", "body", s.line.body, N.line); chk("line", "tip", s.line.tip, N.one); if (s.line.how !== undefined) filled("line", "how", s.line.how); if (s.line.star !== undefined) filled("line", "star", s.line.star); }
   chk("fate", "lead", s.fate.lead, N.one); chk("fate", "body", s.fate.body, N.fate);
   chk("plan", "lead", s.plan.lead.text, N.one); chk("plan", "note", s.plan.note.text, N.one);
   s.plan.quarters.forEach((q, i) => chk("plan", `quarters.${i}`, q.text, N.one));

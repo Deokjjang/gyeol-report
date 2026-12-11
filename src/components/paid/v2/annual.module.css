@@ -24,6 +24,8 @@
 .yrUse { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .yrUseItem { display: grid; gap: 2px; font-size: var(--t-15); line-height: 1.55; color: var(--mist); }
 .yrUseName { font-size: var(--t-13); font-weight: 700; color: var(--accent); }
+/* INT-5 10장: 칸 위 「어느 운 · 어떤 성향 때문에」 낱말 줄(코드 글 — 작은 글자 한 줄). */
+.yrUseWhy { display: block; margin: 0 0 2px; font-size: var(--t-13); line-height: 1.45; color: var(--mist); }
 .yrPlanRow { display: grid; gap: 8px; padding: 14px 0 0; border-top: 1px solid var(--line); }
 .yrPlanRow:first-child { padding-top: 0; border-top: 0; }
 .yrTips { display: grid; gap: 4px; margin: 0; padding: 0 0 0 34px; list-style: none; font-size: var(--t-13); line-height: 1.55; color: var(--mist); }

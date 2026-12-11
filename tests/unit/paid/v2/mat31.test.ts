@@ -70,8 +70,8 @@ describe.skipIf(!have("P1"))("고객 글 분리(SELECT-02 §2.2 — 로컬 .cach
       expect(r.texts.some(x => x.text.includes(t)), t).toBe(false);
     }
   });
-  it("칸에는 고객의 한 줄이 없다(7장 칸 = 결론 · 해설 · 해 볼 것뿐)", () => {
-    expect(Object.keys(b!.slots.line ?? {}).sort()).toEqual(["body", "lead", "source", "tip"]);
+  it("칸에는 고객의 한 줄이 없다(7장 칸 = 결론 · 해설 · 해 볼 것뿐 — INT-5: + 결합 쌍 how(유나 돈 — 돈 궁에 사화가 없어 star 없음))", () => {
+    expect(Object.keys(b!.slots.line ?? {}).sort()).toEqual(["body", "how", "lead", "source", "tip"]);
     expect(lineEchoPaths(checkAnnualBook({ slots: b!.slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: b!.input, ziwei: b!.ziwei, myeongri: b!.myeongri }).texts, b!.input.line.text)).toEqual([]);
   });
   it("생성 글이 소망을 약속하면 걸린다(4층 소망 약속)", () => {
@@ -165,9 +165,11 @@ for (const p of ["P1", "P2"] as const) {
       // INT-2 판 2.2: 목차 칩 11(3장 더함) — 9장부터 끝까지는 그대로.
       expect([...r!.html.matchAll(/data-nav="(\d+)">([^<]+)</g)].filter(m => Number(m[1]) >= 9).map(m => `${m[1]} ${m[2]}`)).toEqual(["9 나와 올해의 결", "10 올해를 쓰는 법", "11 올해 계획", "12 답의 카드 · 나의 한 줄", "13 만든 방법"]);
     });
-    it("12장: 운명 카드(그림 → 결론 → 해설 → 공유) → 한 줄 → 결론 → 해설 → 해 볼 것, 영역 = 낱말 표가 고른 값(영역 칩 상자 없음 — 근거 보기 영역 묶음)", () => {
+    it("12장: 운명 카드(그림 → 결론 → 해설 → 공유) → 한 줄 → 결론 → 해설 → (INT-5) 어떻게 살리고 · 무엇을 조심(결합 쌍) → 해 볼 것, 영역 = 낱말 표가 고른 값(영역 칩 상자 없음 — 근거 보기 영역 묶음)", () => {
       const ch12 = chapterOf(r!.html, 12);
-      expect(blocks(ch12)).toEqual(["figure", "lead", "text", "share", "quote", "lead", "text", "tip"]);
+      expect(blocks(ch12)).toEqual(["figure", "lead", "text", "share", "quote", "lead", "text", "text", "tip"]);
+      expect(ch12).toContain("data-line-how=\"\"");
+      expect(ch12.indexOf("data-line-how")).toBeLessThan(ch12.indexOf("data-block=\"tip\""));
       expect(ch12.indexOf("data-tarot")).toBeLessThan(ch12.indexOf("data-customer"));
       expect(b!.input.line.areaFrom).toBe("낱말 표");
       expect(ch12).toContain(`data-line-area="${b!.input.line.area}"`);
@@ -190,9 +192,11 @@ for (const p of ["P1", "P2"] as const) {
       expect(items.map((x, i) => (x ? i : -1)).filter(i => i >= 0)).toEqual([q]);
       expect(b!.slots.plan.quarters[q!].text).toContain("나의 한 줄");
     });
-    it("만든 방법 · 뒷장: MBTI 문구 없음 · 신년운 재료(올해 운 · 성향 · 나의 한 줄 — INT-2: 자미두수 더함)", () => {
-      const ch13 = chapterOf(r!.html, 13);
-      expect(ch13).not.toMatch(/MBTI/);
+    it("만든 방법 · 뒷장: MBTI 문구는 입력한 MBTI가 있을 때만 그 유형으로(INT-5 — 쓰는 법이 MBTI를 쓴다 · MAT-3 #12 「시안은 MBTI를 쓰지 않음」 전제가 바뀜, 입력 없음은 int5.test) · 신년운 재료(올해 운 · 성향 · 나의 한 줄 — INT-2: 자미두수 더함)", () => {
+      const ch13 = chapterOf(r!.html, 13), type = r!.v.how.lens.mbti.type!;
+      expect(type).toBe(p === "P1" ? "ENFP" : "ISTJ");
+      expect(ch13).toContain(`입력한 MBTI ${type}`);
+      expect([...new Set([...ch13.matchAll(/(?<![A-Za-z])[EI][NS][FT][JP](?![A-Za-z])/g)].map(m => m[0]))]).toEqual([type]);
       expect(ch13).toContain("사주 · 자미두수 · 올해 운 · 20가지 성향과 나의 한 줄을 바탕으로 AI가 작성했습니다.");
     });
   });

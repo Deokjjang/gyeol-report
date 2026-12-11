@@ -5,6 +5,8 @@
  * 운명 카드는 저장된 뽑기(TarotDraw)만 읽는다(MAT-2a — 책 id 해시 씨앗은 뺐다).
  * MAT-3.1(SELECT-02 §2.2): 나의 한 줄(검증된 입력 — annualInput)을 받아 7장 그림(한 줄 영역의 세기 · 좋은 달 · 쉬어 갈 달 · 닿는 운) · 8장 카드 칸 · 9장 다시 부를 분기를 만든다.
  *  고객의 한 줄 글자는 그대로 넘긴다(화면이 React 글자로 찍는다 — HTML로 해석하지 않음). 위기 한 줄이면 7장은 고정 안내 글(lineText), 8 · 9장은 한 줄과 잇지 않는다.
+ * INT-5: 성향 기록은 발행 때 고정한 렌즈(lens.ts AnnualLens — 결과지 측정 줄에서)로 읽고, 「어떻게」 값 · 결합 쌍은 how.ts howPlanOf(브리프 · 검사와 같은 함수)로 —
+ *  9장 성향(갈래마다) · 10장 「어느 운 · 어떤 성향 때문에」 한 마디 · 12장 결합 쌍 · 3장 시간 없음 「네 별 × 내 결」 자리.
  */
 import { computeFortune, fortuneInputOf, rulesTable, areaLevelOf, LUCK_OF, AREAS, TEN_GOD_KO, TEN_GOD_LUCK, charKo, type Fortune, type FortuneUnit, type UnitLuck, type NatalPillars, type AreaId, type Level } from "./fortune";
 import { isNoonSheet, NOON_LINES } from "../order/birthTimeCopy";
@@ -28,6 +30,8 @@ import { ELEMENT_KO, cycleLine, hanKo, myeongriMismatch, myeongriViewOf, type An
 import type { AnnualStepId } from "./annualSlots";
 import { ELEMENT_ORDER } from "../../saju/detections/elementBalance";
 import type { Element } from "./tokens";
+import { annualLensOf, lensEmpty, lensMismatch, type AnnualLens } from "./lens";
+import { HOW_GROUP_FACETS, HOW_SOURCES, howPlanOf, type HowPlan, type HowSource, type HowTrait } from "./how";
 
 /** 저장된 세운 책에서 읽는 것만. */
 export type AnnualBookLike = {
@@ -89,7 +93,7 @@ export function factsCheck(facts: readonly string[], f: Fortune): string[] {
 
 // ---------- 6장: 올해와 맞물리는 성향 셋 ----------
 /** timeline.ts GROUP_FACETS와 같은 표(십성 묶음 → 측정 면). 같은지는 시험이 timeline.ts 원문과 대조한다. */
-export const GROUP_FACETS: Readonly<Record<string, readonly FacetId[]>> = { PEER: ["lead", "drive", "guard"], OUTPUT: ["emo", "imag", "mood"], WEALTH: ["gain", "guard", "plan"], OFFICER: ["worry", "plan", "trust"], RESOURCE: ["inq", "sense"] };
+export const GROUP_FACETS: Readonly<Record<string, readonly FacetId[]>> = HOW_GROUP_FACETS;
 const groupOf = (tg: TenGod) => Object.entries(GROUP_GODS).find(([, gs]) => gs.includes(tg))![0];
 export type Trait = { readonly facet: FacetId; readonly name: string; readonly desc: string; readonly me: number; readonly friend: number | null; readonly from: string };
 /**
@@ -133,11 +137,14 @@ export type AnnualView = {
   readonly heat: { readonly cols: readonly { readonly id: AreaId; readonly name: string }[]; readonly rows: readonly { readonly key: string; readonly label: string; readonly cells: readonly { readonly n: number; readonly level: Level }[]; readonly best: boolean; readonly rest: boolean }[] };
   /** bests = 영역의 좋은 달(변화는 움직임이 큰 달) — 비기면 모두(최대 3), 달마다 그 영역 근거 줄. */
   readonly areas: readonly (Fortune["areas"][number] & { readonly bests: readonly { readonly month: MonthView; readonly lines: readonly string[] }[]; readonly lines: readonly string[] })[];
-  readonly traits: readonly Trait[];
+  /** 9장 성향(INT-5 — how.ts howTraitsOf: 갈래마다 · 기록 없음이면 MBTI · 명궁 · 일간 값). 측정만 있던 traitsOf와 같은 차례 · 같은 값(측정 책 — 시험이 맞춰 본다). */
+  readonly traits: readonly HowTrait[];
+  /** INT-5 「어떻게」: 발행 때 고정한 렌즈 · 계획(how.ts — 브리프 · 검사와 같은 계획). */
+  readonly how: HowView;
   readonly tarot: TarotShown;
   readonly quarters: readonly { readonly label: string; readonly keys: readonly string[] }[];
   readonly rules: ReturnType<typeof rulesTable>;
-  readonly made: { readonly mbti: string | null; readonly friends: string | null; readonly chartLine: string | null; readonly facets: number };
+  readonly made: { readonly mbti: string | null; readonly friends: string | null; readonly chartLine: string | null; readonly facets: number; readonly mbtiInput: string | null };
   readonly factsProblems: readonly string[];
   /** 7 · 8 · 9장 나의 한 줄(입력이 없으면 null — 그때 7장은 비운다). */
   readonly line: LineView | null;
@@ -154,6 +161,19 @@ export type AnnualView = {
    * 화면은 2장 원국 · 지금 10년 · 채움에 「정오 가정」, 13장 만든 방법에 정오 기준 문장을 단다. 사실 대조(claimsCheck 규칙 10)는 시주 · 확정 말을 막는다.
    */
   readonly assumed: boolean;
+};
+export type HowView = {
+  readonly lens: AnnualLens;
+  readonly plan: HowPlan;
+  /** 영역마다 「어느 운 · 어떤 성향 때문에」 한 마디(결합 쌍이 없으면 운만 — 「재물운 뚜렷」). */
+  readonly because: Readonly<Record<AreaId, string>>;
+  /** 10장 올해 전체로 · 내 성향으로 소제목 옆 낱말(없으면 null). */
+  readonly yearBecause: string | null; readonly selfBecause: string | null;
+  /** 9장 끝 「무료 성향 테스트를 하면 …」 한 줄(보이는 성향에 기록 없음 갈래가 있을 때). */
+  readonly deeper: boolean;
+  /** 이 책 「어떻게」 값이 기댄 근거 종류(만든 방법 · 보고). */
+  readonly sources: readonly HowSource[];
+  readonly empty: boolean;
 };
 export type ChainView = {
   /** 단계 소제목 옆 작은 글자(낱말 줄 — 문장이 아님). */
@@ -230,9 +250,23 @@ const ziweiMismatch = (z: AnnualZiwei, year: number, hasHour: boolean): string[]
 const POS_LABEL: Readonly<Record<ChartPosition, string>> = { hour: "시주", day: "일주 · 나", month: "월주", year: "연주" };
 const kstDate = (iso: string) => `${iso.slice(0, 4)}.${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
 
+/** 10장 올해 전체로 낱말(채움 본문 고리 첫째 — 2장 낱말 줄과 같은 말: 「넘침 화(올해)」). 고리 없음이면 세운 1위 운. */
+function yearBecauseOf(f: Fortune, z: MyeongriView): string {
+  const SRC = { 세운: "올해", 대운: "대운", "전환 전 대운": "전환 전 대운" } as const;
+  const i = z.plan.body[0];
+  if (i === undefined) return `판의 결이 크게 바뀌지 않는 해 · 올해 ${f.lucks[0]?.name ?? ""}`.trim();
+  const r = z.plan.rings[i], main = r.body === "over" ? "넘침" : r.kinds[0], row = r.rows.map(j => z.fill[j]).find(x => x.kind === main)!;
+  return `${main} ${row.flow ? `${ELEMENT_KO[row.flow.from]}→${ELEMENT_KO[row.element]}` : ELEMENT_KO[row.element]}(${SRC[r.source]})`;
+}
+function howViewOf(lens: AnnualLens, plan: HowPlan, f: Fortune, z: MyeongriView): HowView {
+  const because = Object.fromEntries(f.areas.map(a => [a.id, plan.pairs[a.id]?.because ?? plan.single.find(x => x.area === a.id)?.because ?? a.name])) as Record<AreaId, string>;
+  const used = new Set<HowSource>([...Object.values(plan.pairs).map(p => p!.how.source), ...(plan.line ? [plan.line.how.source] : []), ...plan.traits.map(t => t.source), ...plan.mine.map(m => m.how.source)]);
+  return { lens, plan, because, yearBecause: yearBecauseOf(f, z), selfBecause: plan.self?.because ?? null, deeper: plan.traits.some(t => t.branch === "none"), sources: HOW_SOURCES.filter(x => used.has(x)), empty: lensEmpty(lens) };
+}
+
 /** ziwei = 발행 때 고정한 자미 값(v2-ziwei-fix — 화면은 다시 계산하지 않는다). 책 해 · 출생 시간 유무와 어긋나면 factsProblems에 남긴다.
  *  myeongri = 발행 때 고정한 명리 값(INT-3 v2-myeongri-fix — 대운은 결과지와 엔진이 같을 때만 고정). 책 해 · 원국과 어긋나면 factsProblems에 남긴다. */
-export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot: TarotDraw, line: AnnualLine | null, ziwei: AnnualZiwei, myeongri: AnnualMyeongri): AnnualView {
+export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot: TarotDraw, line: AnnualLine | null, ziwei: AnnualZiwei, myeongri: AnnualMyeongri, lens?: AnnualLens): AnnualView {
   const sheet = book.draft.sheet, natal = natalOf(sheet), spec = book.evidencePacket.fixture?.spec ?? "";
   const year = Number(/:(\d{4})$/.exec(spec)?.[1] ?? /(\d{4})/.exec(book.draft.title)?.[1]);
   const fortune = computeFortune(fortuneInputOf(natal, year)), y = fortune.yearUnit, dm = natal.day.stem, mv = myeongriViewOf(myeongri), assumed = isNoonSheet(sheet);
@@ -260,6 +294,10 @@ export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot:
   });
 
   const rows = measureOf(sheet);
+  // INT-5: 렌즈 = 발행 때 고정한 값(없으면 결과지에서 읽은 값 — 시안 도구 · 시험). 결과지와 어긋나면 factsProblems.
+  const L0 = lens ?? annualLensOf(sheet, "view", () => new Date(0));
+  const crisis0 = line ? crisisOf(line) : false;
+  const plan = howPlanOf({ lens: L0, dayMaster: dm, ziwei, fortune, lineArea: line && !crisis0 ? line.area : null });
   const areas = fortune.areas.map(a => {
     const inArea = (u: FortuneUnit) => u.signals.filter(s => (s.areas[a.id] ?? 0) > 0).map(s => s.text);
     return { ...a, bests: a.bestMonths.map(k => { const month = byKey.get(k)!; return { month, lines: inArea(month) }; }), lines: inArea(y) };
@@ -282,10 +320,11 @@ export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot:
     best: fortune.best.map(k => byKey.get(k)!), rest: fortune.rest.map(k => byKey.get(k)!), months,
     heat: { cols: AREAS.map(a => ({ id: a.id, name: a.name })), rows: months.map(m => ({ key: m.key, label: m.label, cells: AREAS.map(a => ({ n: m.areas[a.id], level: areaLevelOf(a.id, m.areas[a.id]) })), best: m.isBest, rest: m.isRest })) },
     areas,
-    traits: traitsOf(rows, y.stemGod, y.branchGod),
+    traits: plan.traits,
+    how: howViewOf(L0, plan, fortune, mv),
     tarot: shownTarot(tarot), quarters, rules: rulesTable(),
-    made: { mbti: summaryCell(sheet, "MBTI"), friends: summaryCell(sheet, "남이 본 나"), chartLine: sheet.find(l => l.startsWith("> 계산 기준: "))?.slice(2) ?? null, facets: rows.length },
-    factsProblems: [...factsCheck(book.draft.facts, fortune), ...ziweiMismatch(ziwei, year, !!natal.hour), ...myeongriMismatch(myeongri, year, natal)],
+    made: { mbti: summaryCell(sheet, "MBTI"), friends: summaryCell(sheet, "남이 본 나"), chartLine: sheet.find(l => l.startsWith("> 계산 기준: "))?.slice(2) ?? null, facets: rows.length, mbtiInput: L0.mbti.type },
+    factsProblems: [...factsCheck(book.draft.facts, fortune), ...ziweiMismatch(ziwei, year, !!natal.hour), ...myeongriMismatch(myeongri, year, natal), ...(lens ? lensMismatch(lens, sheet) : [])],
     line: lineView,
     ziwei: ziweiViewOf(ziwei),
     myeongri: mv,

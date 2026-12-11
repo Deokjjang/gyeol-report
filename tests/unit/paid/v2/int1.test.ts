@@ -52,9 +52,11 @@ describe("구간 표(sections.ts)", () => {
       "flow.steps.natal.lead": 2, "flow.steps.touch.body": 2, "flow.steps.fill.why.text": 2, "flow.steps.year": 2, "flow.bridge.text": 2, "ziwei.lead.text": 3, "ziwei.lead": 3, "ziwei.stars.rok.lead": 3, "ziwei.stars.gi.body": 3, "ziwei.stars.gwa": 3,
       "areas.work.lead": 5, "areas.work.body": 5, "areas.work": 5,
       "months.lead.text": 6, "months.body.text": 6, "months.cards.m0": 6, "months.cards.m5.line": 6, "months.cards.m6.body": 8, "months.cards.m12": 8,
-      "traits.items.plan.lead": 9, "areas.work.tip": 10, "flow.tip.text": 10, "traits.tip.text": 10,
+      "traits.items.plan.lead": 9, "traits.items.emo.body": 9, "ziwei.stars.gi.mine": 3,
+      // INT-5: 10장 해 볼 것(areas.*.tip · flow.tip · traits.tip)은 쓰는 법 칸(use.*)으로 — 옛 tip 경로는 칸이 없다(areas.work.tip은 이제 5장 영역 칸 밑 경로).
+      "use.areas.work.text": 10, "use.year.text": 10, "use.self.text": 10, "areas.work.tip": 5,
       "plan.lead.text": 11, "plan.quarters.0.text": 11, "months.cards.m3.tip": 11, "months.cards.m12.tip": 11, "plan.note.text": 11,
-      "fate.lead": 12, "fate.body": 12, "fate": 12, "line": 12, "line.tip": 12, "back.end": 13,
+      "fate.lead": 12, "fate.body": 12, "fate": 12, "line": 12, "line.tip": 12, "line.how": 12, "line.star": 12, "back.end": 13,
     };
     expect(Object.fromEntries(Object.keys(at).map(p => [p, annualChapterOf(p)?.n]))).toEqual(at);
     expect(annualChapterOf("fate.body")?.section).toBe("마무리");
@@ -136,8 +138,12 @@ describe("코드 글 니다체(값 선언 · 만든 방법)", () => {
   });
   it("만든 방법 · 뒷장 고지 · 이 책 읽는 법(LAY-1: 1장 위 접기)은 모두 니다, 10장 머리 글은 해요 — 코드 글 문제 0", () => {
     // INT-2: 만든 방법에 자미 기준 줄(시간 있음 · 없음 꼴) — 명반 없는 그해 사화 표로 본다(시간 있음 꼴은 int2.test).
-    const v = { made: { mbti: null, friends: "친구 3명", chartLine: "계산 기준: 양력 · 진태양시", facets: 20 }, year: 2027, asOf: "2026-12-11", line: null, hasHour: false, ziwei: ziweiViewOf(annualZiweiOf(null, 2027, "test")) };
+    const v = { made: { mbti: null, friends: "친구 3명", chartLine: "계산 기준: 양력 · 진태양시", facets: 20, mbtiInput: null }, year: 2027, asOf: "2026-12-11", line: null, hasHour: false, ziwei: ziweiViewOf(annualZiweiOf(null, 2027, "test")) };
     const m = annualMade(v);
+    // INT-5: MBTI 입력이 없으면 성향 읽기 줄에 MBTI 단계 · 낱말 0(쓰지 않은 재료는 적지 않는다).
+    expect(m.before.find(r => r.key === "how")!.label).toBe("성향 읽기");
+    expect([...m.before, ...m.after].map(r => `${r.label} ${r.text}`).join(" ")).not.toMatch(/MBTI/);
+    expect(annualMade({ ...v, made: { ...v.made, mbtiInput: "ENFP" } }).before.map(r => `${r.label} ${r.text}`).join(" ")).toContain("입력한 MBTI ENFP");
     for (const r of [...m.before, ...m.after].filter(r => r.key !== "chart")) for (const s of sentencesOf(r.text)) expect(toneOf(s), s).toBe("니다");
     const fixed = annualFixedTexts(v);
     expect(fixed.filter(f => f.role === "guide").length).toBeGreaterThanOrEqual(3);
@@ -189,7 +195,7 @@ describe("강조 — 밑줄 표기 · 렌더 · 검사", () => {
 describe("처방 · 고르기 구간 · 보조 · 길이", () => {
   it("처방 문장 · 해 볼 것 칸은 풀이 구간에서만 문제(마무리 구간은 그대로) — LAY-1: 해 볼 것 칸은 모두 마무리(10 · 11 · 12)에 놓인다", () => {
     const r = base([
-      { path: "areas.work.tip", text: "십 분을 넣어 보세요." },
+      { path: "use.areas.work.text", text: "십 분을 넣어 보세요." },
       { path: "months.cards.m3.tip", text: "사내 교육으로 먼저 맛봐요." },
       { path: "areas.work.body", text: "식신은 만드는 힘이라 손이 바빠져요." },
       { path: "areas.money.body", text: "돈은 통장을 나눠 두세요." },
@@ -207,7 +213,7 @@ describe("처방 · 고르기 구간 · 보조 · 길이", () => {
   it("재료 종류 「쓰는 법」(타로 조언 포함)은 마무리 구간에서만 고른다", () => {
     const u = (id: string, kind: string) => ({ id, kind, why: { signal: "천간 정(丁) · 식신" } });
     const r = base([], { brief: { slots: [
-      { path: "areas.work", units: [u("a", "장면"), u("b", "쓰는 법")] }, { path: "months.cards.m7", units: [u("m", "쓰는 법")] },
+      { path: "areas.work", units: [u("a", "장면")] }, { path: "use.areas.work", units: [u("b", "쓰는 법")] }, { path: "months.cards.m7", units: [u("m", "쓰는 법")] },
       { path: "traits.items.imag", units: [u("i", "쓰는 법")] }, { path: "flow.steps.year", units: [u("f", "쓰는 법")] },
       { path: "fate", units: [u("t", "쓰는 법")] }, { path: "line", units: [u("c", "쓰는 법")] },
     ] } });
@@ -216,6 +222,8 @@ describe("처방 · 고르기 구간 · 보조 · 길이", () => {
     expect(r.problems.filter(p => p.group === "고르기 구간").map(p => [p.ch, p.path])).toEqual([[9, "traits.items.imag"], [2, "flow.steps.year"]]);
     expect(Object.fromEntries(r.chapters.filter(c => c.pickedUse).map(c => [c.n, c.pickedUse]))).toEqual({ 2: 1, 9: 1, 10: 1, 11: 1, 12: 2 });
     expect(r.chapters.find(c => c.n === 5)!.pickedUse).toBe(0);
+    // INT-5: 영역 카드(5장 — 풀이)에는 해 볼 것 자리가 없다 — 영역 카드 칸에서 고른 쓰는 법은 풀이 구간 오류(쓰는 법은 10장 use.areas).
+    expect(base([], { brief: { slots: [{ path: "areas.work", units: [u("b", "쓰는 법")] }] } }).problems.filter(p => p.group === "고르기 구간").map(p => [p.ch, p.path])).toEqual([[5, "areas.work"]]);
   });
   it("좋은 면 · 그늘: 재료 종류(강점 · 조심) · 신호 꼬리표(good · rest)", () => {
     const F = computeFortune(fortuneInputOf(YUNA, 2027));

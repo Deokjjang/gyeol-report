@@ -8,6 +8,8 @@ import "server-only";
  *  ④ 책 안 규칙(bookRules) · INT-3 G1: 3장 사화 뜻은 장 머리에서 한 번(mutagenRepeats — 별 절이 사화 사전 문장에 기대거나 그 문장과 비슷하면)
  *  ⑤ 고객 글 분리: 생성 글에 고객의 한 줄이 들어가면 걸린다 — 빈칸 · 문장 부호를 뺀 한 줄에서 10자 이상 이어진 조각이 생성 글에 있으면. 문제 글에는 한 줄 조각을 적지 않는다(진단 · 로그에 한 줄 0).
  * 리듬(그림 · 결론 · 해설 차례)은 화면 마크업을 보는 시험(annual.test)이 본다.
+ * INT-5: ⑥ 성향(howCheck — 칸 있음/없음 · 사실 대조 규칙 11 성향 · 근거 둘 · persona_mismatch · 기록 없음 빈말)은 how(발행 때 고정한 렌즈 + how.ts 계획)를 받을 때 돈다.
+ *  경향 말(MBTI · 성향 단정 꼴)은 경고라 interp(그룹 「성향」)에만 낸다. 시안 도구(v2-mat31-check) · int5 시험은 늘 how를 넘긴다.
  * INT-1: 해석 원칙 검사(interpRules — 구간 · 처방 · 말투 · 강조 · 보조 · 길이)를 「오류 · 경고」 두 등급으로 interp에 따로 낸다. 관문이 아니다 —
  *  problems(① ~ ⑤, 기존 관문)에 섞지 않고 기준선 파일로만 남긴다(INT-4 · R-2 뒤 관문으로 올림). 브리프 · 코드 글을 받으면 고르기 구간 · 좋은 면/그늘 · 코드 글 말투까지 본다.
  */
@@ -27,6 +29,9 @@ import { bigrams, dice } from "./textSim";
 import type { AnnualOrder } from "./sections";
 import { myeongriDict } from "./myeongriDict";
 import { ziweiDict } from "./ziweiDict";
+import { checkHow } from "./howCheck";
+import type { HowPlan } from "./how";
+import type { AnnualLens } from "./lens";
 
 /** 사전 원리 문장(명리 · 자미 사전의 왜 — 니다): 해석 검사가 절마다 원리 한 줄 수를 센다(INT-3 G1). */
 export function principleWhyLines(): string[] {
@@ -84,7 +89,7 @@ export function lineEchoPaths(texts: readonly T[], line: string): string[] {
   return texts.filter(t => { const s = squash(t.text); return [...pieces].some(p => s.includes(p)); }).map(t => t.path);
 }
 
-export type AnnualCheckGroup = "칸 검사" | "사실 대조" | "4층" | "책 안 규칙" | "고객 글 분리";
+export type AnnualCheckGroup = "칸 검사" | "사실 대조" | "4층" | "책 안 규칙" | "고객 글 분리" | "성향";
 export type AnnualCheckProblem = { readonly group: AnnualCheckGroup; readonly path: string; readonly why: string; readonly sentence?: string };
 export type AnnualCheckInput = {
   readonly slots: AnnualSlots; readonly fortune: Fortune; readonly tarot: TarotDraw; readonly callName: string; readonly input: AnnualOrderInput;
@@ -98,6 +103,8 @@ export type AnnualCheckInput = {
   readonly order?: AnnualOrder; readonly visuals?: Readonly<Record<number, number>>;
   /** ORD-1(선택): 임의 기준(정오) 책(AnnualView.assumed) — 사실 대조 규칙 10(시주 · 확정 말). */
   readonly assumed?: boolean;
+  /** INT-5(선택): 발행 때 고정한 렌즈 + 「어떻게」 계획(how.ts — 화면 AnnualView.how와 같은 값). */
+  readonly how?: { readonly plan: HowPlan; readonly lens: AnnualLens };
 };
 
 /** 책 한 권 — 문제 목록 · 생성 글 · 글자 수(고정 글과 ** 표시는 뺀다). */
@@ -120,9 +127,12 @@ export function checkAnnualBook(x: AnnualCheckInput): { readonly problems: reado
   for (const p of mutagenRepeats(x.slots)) add("책 안 규칙", p.path, p.why, p.sentence);
   const echo = lineEchoPaths(texts, line.text);
   for (const path of echo) add("고객 글 분리", path, `고객의 한 줄(${LINE_ECHO_MIN}자 이상 이어진 조각)이 생성 글에 들어갔다`);
+  const hc = x.how ? checkHow({ slots: x.slots, texts, plan: x.how.plan, lens: x.how.lens, callName: x.callName, hasChart: x.ziwei.hasChart, crisis }) : null;
+  for (const p of hc?.problems ?? []) add(p.rule === "칸" ? "칸 검사" : p.rule === "11 성향" ? "사실 대조" : "성향", p.path, `${p.rule} · ${p.why}`, p.sentence);
   const chars = [...texts.filter(t => !FIXED_TEXT.test(t.path)).map(t => t.text.replace(/\*\*|__/g, "")).join("")].length;
   const interp0 = checkInterpAnnual({ texts, callName: x.callName, isFixedSlot: p => FIXED_TEXT.test(p), fixed: x.fixed, brief: x.brief, fortune: x.fortune, order: x.order, visuals: x.visuals, principleLines: principleWhyLines() });
   // 한 줄이 들어간 칸의 문제는 문장을 떼고 낸다(문제 목록 · 보고 · 로그에 한 줄 0) — 해석 검사도 같다.
-  const interp: InterpResult = { ...interp0, problems: interp0.problems.map(p => (p.sentence && echo.includes(p.path) ? { grade: p.grade, group: p.group, rule: p.rule, ch: p.ch, path: p.path, why: p.why } : p)) };
+  const howWarn = (hc?.warnings ?? []).map(w => ({ grade: "경고" as const, group: "성향" as const, rule: w.rule, ch: w.ch, path: w.path, why: w.why, sentence: w.sentence }));
+  const interp: InterpResult = { ...interp0, problems: [...interp0.problems, ...howWarn].map(p => (p.sentence && echo.includes(p.path) ? { grade: p.grade, group: p.group, rule: p.rule, ch: p.ch, path: p.path, why: p.why } : p)) };
   return { problems: out.map(p => (p.sentence && echo.includes(p.path) ? { group: p.group, path: p.path, why: p.why } : p)), texts, chars, interp };
 }

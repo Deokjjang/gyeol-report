@@ -6,7 +6,7 @@
  * LAY-1: 신년 차례 = 판 2(INTERP-01 §8). INT-2: 판 2.2 — 자미 장(올해 네 별)을 명리 장 바로 뒤 3장으로(늘 그린다 — 출생 시간 없음도 「올해 네 별이 하는 일」로).
  *  4 · 7(타로 ① · 타로 ②)은 표에 자리만 두고 그리지 않는다(drawn false — 재료가 생기는 TAROT-02 · INT-6 때 그린다).
  *  data-ch = 표의 n. 화면에 보이는 장 번호(kicker) · 목차는 그리는 장만 1부터 차례대로(visibleNo).
- * slots = 그 장에 놓이는 글 칸 경로 꼴(읽는 차례대로). 「*」는 마디 하나. 경로 하나에 꼴이 여럿 맞으면 마디가 가장 긴 꼴이 이긴다(「areas.*.tip」 > 「areas」).
+ * slots = 그 장에 놓이는 글 칸 경로 꼴(읽는 차례대로). 「*」는 마디 하나. 경로 하나에 꼴이 여럿 맞으면 마디가 가장 긴 꼴이 이긴다(「months.cards.*.tip」 > 「months.cards」).
  *  브리프 칸 경로(「months.cards.m3」 · 「flow.steps.natal」)도 같은 표로 장을 찾는다. INT-3: 2장 = 해석 사슬 다섯 단계 + 들어오는 운 다리 한 줄(INTERP-01 §4).
  * inVisual = 시각 자료(목록) 안에 찍히는 칸(굵게 자리를 두지 않는다 — emphasis.chapterBold). unshown = 칸은 있지만 지금 화면이 그리지 않는 칸(R-2에서 정리).
  * 다른 상품(대운 · 종합 · 궁합 …)은 해석 방향(INTERP-01 §12)이 차례로 정해질 때 이 표에 더한다.
@@ -39,7 +39,7 @@ export const SECTION_TABLE = {
       { n: 7, name: "하반기의 카드", section: "풀이", q: "", drawn: false, slots: [] },
       { n: 8, name: "열두 달 하반기", section: "풀이", q: "남은 반년은?", drawn: true, slots: monthCards(ANNUAL_HALF, MONTHS_N) },
       { n: 9, name: "나와 올해의 결", section: "풀이", q: "올해와 내 성향은 어떻게 맞물려?", drawn: true, slots: ["traits"] },
-      { n: 10, name: "올해를 쓰는 법", section: "마무리", q: "그래서 어떻게 써?", drawn: true, slots: ["areas.*.tip", "flow.tip", "traits.tip"] },
+      { n: 10, name: "올해를 쓰는 법", section: "마무리", q: "그래서 어떻게 써?", drawn: true, slots: ["use.areas", "use.year", "use.self"] },
       { n: 11, name: "올해 계획", section: "마무리", q: "뭐부터 해?", drawn: true, slots: ["plan.lead", "plan.quarters", "months.cards.*.tip", "plan.note"] },
       { n: 12, name: "답의 카드 · 나의 한 줄", section: "마무리", q: "나의 한 줄은?", drawn: true, slots: ["fate", "line"] },
       { n: 13, name: "만든 방법", section: "고정", q: "어떻게 믿어?", drawn: true, slots: ["back"] },
@@ -49,8 +49,8 @@ export const SECTION_TABLE = {
 
 /** 신년 차례(판 2.2 — INTERP-01 §8). 배열 자리 = n. */
 export const ANNUAL_CHAPTERS: readonly ChapterRow[] = SECTION_TABLE.annual.v2;
-/** 시각 자료(목록) 안에 찍히는 칸 — 10장 「영역별 쓰는 법」 목록 · 11장 분기 체크 목록. */
-export const ANNUAL_IN_VISUAL: readonly string[] = ["areas.*.tip", "months.cards.*.tip", "plan.quarters"];
+/** 시각 자료(목록) 안에 찍히는 칸 — 10장 「영역별 쓰는 법」 목록(INT-5 use.areas — 영역마다 무엇 × 어떻게) · 11장 분기 체크 목록. */
+export const ANNUAL_IN_VISUAL: readonly string[] = ["use.areas", "months.cards.*.tip", "plan.quarters"];
 /** 칸은 있지만 화면이 그리지 않는 칸 — 1장 요약 상자 값을 되풀이하는 결론 줄(LAY-1 · R-2에서 칸 정리). */
 export const ANNUAL_UNSHOWN: readonly string[] = ["glance.lead", "glance.monthLead"];
 

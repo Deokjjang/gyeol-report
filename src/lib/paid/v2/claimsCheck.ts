@@ -3,7 +3,7 @@ import "server-only";
  * 사실 대조(MAT-3 3 · SELECT-01 §5) — 서버 · 시험 전용. 신년운 글 칸 전부를 계산 값(fortune.ts · 영역 기준선 · 타로 배정)과 문장 단위로 대조한다.
  * 원칙: 「오류 없이 계산된 값을 근거로 제시하고 재미있게 풀어 준다」(MATERIALS-03 §0). MAT-2a · MAT-2a.1에서 손으로 찾은 칸 글 어긋남(23건)이 다시 생기지 않게 막는 기계 검사다.
  *
- * 문장의 자리(scope): months.cards.mK.* = 그 달, areas.<영역>.* = 그 영역(올해), line.* = 나의 한 줄의 영역(올해 — lineArea, MAT-3.1), glance.lucks.<운> = 그 운(올해), fate.* = 운명 카드, 나머지 = 올해.
+ * 문장의 자리(scope): months.cards.mK.* = 그 달, areas.<영역>.* · use.areas.<영역>.*(INT-5 10장) = 그 영역(올해), line.* = 나의 한 줄의 영역(올해 — lineArea, MAT-3.1), glance.lucks.<운> = 그 운(올해), fate.* = 운명 카드, 나머지 = 올해.
  * 규칙
  *  1 순위 — 「가장 센 · 가장 큰 · 1위 · 가장 자주」가 운 · 영역 이름과 같은 문장에 있으면 그 운 · 영역이 그 자리에서 1위(비김 포함)여야 한다.
  *  2 세기 — 세기 낱말(조용 · 은은 · 보통 · 뚜렷)이나 점(●○)이 운 · 영역 이름과 같은 문장에 있으면 계산 값과 같아야 한다(가장 가까운 앞 이름 → 칸의 이름 → 가장 가까운 뒤 이름에 붙인다).
@@ -95,7 +95,8 @@ function ctxOf(path: string, lineArea?: AreaId): Ctx {
   if (lineArea && path.startsWith("line.")) return { area: lineArea, fate: false };
   const m = /^months\.cards\.(m\d+)\./.exec(path);
   if (m) return { month: m[1], fate: false };
-  const a = /^areas\.(work|money|love|people|condition|change)\./.exec(path);
+  // INT-5: 10장 영역 쓰는 법 칸(use.areas.<영역>)도 그 영역 자리(옛 areas.<영역>.tip 자리와 같다).
+  const a = /^(?:use\.)?areas\.(work|money|love|people|condition|change)\./.exec(path);
   if (a) return { area: a[1] as AreaId, fate: false };
   const l = /^glance\.lucks\.([a-zA-Z]+)\./.exec(path);
   if (l) return { luck: l[1] as LuckId, fate: false };

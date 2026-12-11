@@ -285,18 +285,24 @@ describe.each(PEOPLE.filter(have))("3장 올해 네 별 화면 · 검사(%s — 
 describe.each(PEOPLE.filter(have))("3장 브리프 재료(%s — 로컬 .cache)", p => {
   const br = briefOfFixture(p), z = readZiwei(MAT31_BOOKS[p].ziwei);
   const zw = br.slots.filter(s => s.path.startsWith("ziwei."));
-  it("3장 칸 = 장 머리 + 사화 넷 · 자미 사전 재료만 · 같은 재료 id는 책에서 한 번", () => {
-    expect(zw.map(s => s.path)).toEqual(["ziwei.lead", "ziwei.stars.rok", "ziwei.stars.gwon", "ziwei.stars.gwa", "ziwei.stars.gi"]);
+  it("3장 칸 = 장 머리 + 사화 넷(INT-5: 시간 없음이면 + 「네 별 × 내 결」 칸 — how.ts mine 그대로 · 계산 값만) · 자미 사전 재료만 · 같은 재료 id는 책에서 한 번", () => {
+    const mine = br.calc.how.mine.map(m => `ziwei.stars.${m.mutagen}.mine`);
+    expect(mine.length > 0).toBe(!z.hasChart);
+    expect(zw.map(s => s.path)).toEqual(["ziwei.lead", "ziwei.stars.rok", "ziwei.stars.gwon", "ziwei.stars.gwa", "ziwei.stars.gi", ...mine]);
+    for (const p0 of mine) expect(zw.find(s => s.path === p0)!.units, p0).toEqual([]);
     for (const s of zw) for (const u of s.units) expect(u.row, `${s.path} ${u.id}`).toBe("ZW");
     const ids = zw.flatMap(s => s.units.map(u => u.id));
     expect(new Set(ids).size).toBe(ids.length);
     expect(briefProblems(br).filter(x => x.kind === "3장 칸")).toEqual([]);
   });
-  it("마무리 재료(시키는 문장)는 고르지 않는다 · 자미 재료는 3장과 결합 칸(INT-4 — 1장 · 5장) 밖에 없다", () => {
+  it("마무리 재료(시키는 문장)는 고르지 않는다 · 자미 재료는 3장과 결합 칸(INT-4 — 1장 · 5장) 밖에 없다 — INT-5: 12장 자미 한 문장(line.star — 마무리 구간)만 그 사화 · 별의 마무리 문장", () => {
     const d = ziweiDict(), closing = new Set([...d.mutagens.values(), ...d.stars.values(), ...d.palaces.values()].flatMap(e => e.closing.map(l => l.src)));
     const cross = br.slots.filter(x => isCrossPath(x.path));
     for (const s of [...zw, ...cross]) for (const u of s.units) { expect(closing.has(u.id), u.id).toBe(false); expect(isDirective(u.text), u.id).toBe(false); }
-    for (const s of br.slots.filter(x => !x.path.startsWith("ziwei.") && !isCrossPath(x.path))) for (const u of s.units) expect(u.row, `${s.path} ${u.id}`).not.toBe("ZW");
+    for (const s of br.slots.filter(x => !x.path.startsWith("ziwei.") && !isCrossPath(x.path) && x.path !== "line.star")) for (const u of s.units) expect(u.row, `${s.path} ${u.id}`).not.toBe("ZW");
+    const ls = br.slots.find(x => x.path === "line.star");
+    expect(!!ls).toBe(!!br.calc.how.line?.stars.length);
+    for (const u of ls?.units ?? []) { expect(u.row).toBe("ZW"); expect(closing.has(u.id), u.id).toBe(true); }
   });
   it(z.hasChart ? "시간 있음: 사화마다 「당신에게는」 틀(그 사람 궁 이름)" : "시간 없음: 궁 · 명반 · 칸 낱말 재료 0 · 틀 0", () => {
     for (const s of zw.filter(x => x.path !== "ziwei.lead")) {

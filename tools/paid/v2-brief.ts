@@ -4,7 +4,8 @@
  * 출력: <out>.json(R-2 작가가 받을 꼴) · <out>.md(검수용 — 칸마다 고른 단위 id · 글 · 까닭).
  * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx tools/paid/v2-brief.ts --person P1|P2 [--input <입력 json>] --out <경로(확장자 없이)>
  */
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { annualLensOf, isAnnualLens, lensMismatch, type AnnualLens } from "@/lib/paid/v2/lens";
 import { isNoonSheet } from "@/lib/paid/order/birthTimeCopy";
 import { dirname } from "node:path";
 import { buildAnnualBrief, briefProblems, MR_QUIET, type AnnualBrief } from "@/lib/paid/v2/annualBrief";
@@ -21,7 +22,19 @@ export const MAT31_BOOKS = {
   P1: { book: ".cache/paid/reader/r13-annual-P1-2027.json", tarot: ".cache/paid/v2/r13-annual-P1-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P1-2027-input.json", slots: ".cache/paid/v2/mat31-annual-P1-2027-slots.json", ziwei: ".cache/paid/v2/r13-annual-P1-2027-ziwei.json", myeongri: ".cache/paid/v2/r13-annual-P1-2027-myeongri.json" },
   P2: { book: ".cache/paid/reader/c3-annual-P2-2027.json", tarot: ".cache/paid/v2/mat3-annual-P2-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P2-2027-input.json", slots: ".cache/paid/v2/mat31-annual-P2-2027-slots.json", ziwei: ".cache/paid/v2/c3-annual-P2-2027-ziwei.json", myeongri: ".cache/paid/v2/c3-annual-P2-2027-myeongri.json" },
   P1t0: { book: ".cache/paid/reader/int2-annual-P1t0-2027.json", tarot: ".cache/paid/v2/r13-annual-P1-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P1-2027-input.json", slots: ".cache/paid/v2/int2-annual-P1t0-2027-slots.json", ziwei: ".cache/paid/v2/int2-annual-P1t0-2027-ziwei.json", myeongri: ".cache/paid/v2/int2-annual-P1t0-2027-myeongri.json" },
+  /** INT-5 갈래 표본: 유나에서 성향 기록 · MBTI만 뺀 한 권(「기록 없음 · MBTI 없음」 — 시간 · 원국 · 자미 · 명리 · 입력 · 운명 카드는 유나 것). */
+  P1x: { book: ".cache/paid/reader/int5-annual-P1x-2027.json", tarot: ".cache/paid/v2/r13-annual-P1-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P1-2027-input.json", slots: ".cache/paid/v2/int5-annual-P1x-2027-slots.json", ziwei: ".cache/paid/v2/r13-annual-P1-2027-ziwei.json", myeongri: ".cache/paid/v2/r13-annual-P1-2027-myeongri.json" },
 } as const;
+/** INT-5 발행 때 고정한 렌즈(tools/paid/v2-lens-fix.ts가 결과지에서 한 번 씀). */
+export const LENS_FILES: Readonly<Record<keyof typeof MAT31_BOOKS, string>> = {
+  P1: ".cache/paid/v2/r13-annual-P1-2027-lens.json", P2: ".cache/paid/v2/c3-annual-P2-2027-lens.json", P1t0: ".cache/paid/v2/int2-annual-P1t0-2027-lens.json", P1x: ".cache/paid/v2/int5-annual-P1x-2027-lens.json",
+};
+/** 저장된 렌즈(꼴이 아니면 멈춘다 — 다시 읽지 않는다). */
+export function readLens(path: string): AnnualLens {
+  const z = JSON.parse(readFileSync(path, "utf8")) as unknown;
+  if (!isAnnualLens(z)) throw new Error(`렌즈 꼴이 아님: ${path}`);
+  return z;
+}
 /** 저장된 자미 값(꼴이 아니면 멈춘다 — 다시 계산하지 않는다). */
 export function readZiwei(path: string): AnnualZiwei {
   const z = JSON.parse(readFileSync(path, "utf8")) as unknown;
@@ -62,7 +75,15 @@ export function briefOfFixture(person: keyof typeof MAT31_BOOKS, input: AnnualOr
   if (!isTarotDraw(tarot)) throw new Error(`운명 카드 꼴이 아님: ${f.tarot}`);
   const spec = book.evidencePacket.fixture?.spec ?? `annual:${person}:2027`, year = Number(/:(\d{4})$/.exec(spec)?.[1]);
   const natal = natalOf(book.draft.sheet);
-  return buildAnnualBrief({ key: spec, callName: book.draft.callName, fortune: computeFortune(fortuneInputOf(natal, year)), situation: input.situation, measure: measureOf(book.draft.sheet), tarot, line: input.line, ziwei: readZiwei(f.ziwei), myeongri: readMyeongri(f.myeongri), assumed: isNoonSheet(book.draft.sheet) });
+  return buildAnnualBrief({ key: spec, callName: book.draft.callName, fortune: computeFortune(fortuneInputOf(natal, year)), situation: input.situation, measure: measureOf(book.draft.sheet), lens: lensOfFixture(person, book), tarot, line: input.line, ziwei: readZiwei(f.ziwei), myeongri: readMyeongri(f.myeongri), assumed: isNoonSheet(book.draft.sheet) });
+}
+/** 시안 책의 렌즈: 고정한 파일이 있으면 그 값(결과지와 어긋나면 멈춘다), 없으면 결과지에서 읽은 값. */
+export function lensOfFixture(person: keyof typeof MAT31_BOOKS, book: AnnualBookLike): AnnualLens {
+  const p = LENS_FILES[person];
+  if (!existsSync(p)) return annualLensOf(book.draft.sheet, "fixture", () => new Date(0));
+  const l = readLens(p), bad = lensMismatch(l, book.draft.sheet);
+  if (bad.length) throw new Error(`렌즈가 결과지와 다름(${p}): ${bad.join(" / ")}`);
+  return l;
 }
 
 export function briefMarkdown(br: AnnualBrief): string {
@@ -73,7 +94,7 @@ export function briefMarkdown(br: AnnualBrief): string {
     ...c.areas.map(a => `| ${a.name} | ${a.level} | ${a.n} | ${a.bestLabel} ${a.bestMonths.join(" · ") || "없음"} | ${a.lucks.join(" · ")} | ${a.signals.join(" / ")} |`), "",
     "| 달 | 절기 · 간지 | 운(세기) | 좋은/쉬어 갈 | 영역 세기(일 · 돈 · 사랑 · 사람 · 컨디션 · 변화) |", "| --- | --- | --- | --- | --- |",
     ...c.months.map(m => `| ${m.label}${m.best ? " ★좋은 달" : ""}${m.restMonth ? " ☾쉬어 갈 달" : ""} | ${m.term} · ${m.ganjiKo} | ${m.lucks.map(l => `${l.name} ${l.level}`).join(" · ")} | ${m.good}/${m.rest} | ${Object.values(m.areas).join(" · ")} |`), "",
-    `- 6장 성향: ${c.traits.map(t => `${t.name} ${t.me}%(${t.desc}) · ${t.from}`).join(" / ")}`, `- 운명 카드: ${c.tarot.roman} ${c.tarot.ko} · ${c.tarot.en} · ${c.tarot.reversed ? "역방향" : "정방향"} · ${c.tarot.words.join(" · ")}`,
+    `- 9장 성향(INT-5 갈래): ${c.traits.map(t => `${t.name}(${t.desc}) ${t.branch}${t.me !== null ? ` 나 ${t.me}%` : ""}${t.friend !== null ? ` · 친구 ${t.friend}%` : ""}${t.basis ? ` · ${t.basis}` : ""} · ${t.from}`).join(" / ")}`, `- 운명 카드: ${c.tarot.roman} ${c.tarot.ko} · ${c.tarot.en} · ${c.tarot.reversed ? "역방향" : "정방향"} · ${c.tarot.words.join(" · ")}`,
     `- 위로 한 줄: ${c.restSignal ? `가장 센 쉬어 갈 신호 ${c.restSignal.text}(${c.restSignal.key})` : "쉬어 갈 신호 없음 — 가장 센 운의 뜻"}`, "");
   const z = c.ziwei;
   L.push("## 3장 올해 네 별 — 자미 값(INT-2 · 발행 때 고정)", "", `- ${z.year} ${z.stem}${z.branch}년 · 명반 ${z.hasChart ? "있음" : "없음(출생 시간 없음 — 궁 · 명반 낱말 없이)"} · ${z.basis}`,
@@ -91,6 +112,14 @@ export function briefMarkdown(br: AnnualBrief): string {
     : [`- 1장 「두 풀이가 함께 가리키는 곳」: ${cr.glance ? cr.pairs.find(p => p.area === cr.glance)!.name : "없음(겹침 영역 없음 — 칸을 그리지 않음)"}`,
       ...(cr.pairs.length ? cr.pairs.flatMap(p => [`- ${p.name}: ${p.relation}(「${p.phrase}」) — 명리 ${p.myeongri.level}${p.myeongri.lucks.length ? `(${p.myeongri.lucks.join(" · ")})` : ""}${p.myeongri.bestMonths.length ? ` · ${p.myeongri.bestLabel} ${p.myeongri.bestMonths.join(" · ")}` : ""} × 자미 ${p.ziwei.map(z => `${z.mutagenKo} ${z.starKo}(${z.palaceKo})`).join(" · ")}${p.others.length ? ` · 쓰지 않을 사화 ${p.others.join(" · ")}` : ""}${p.mixed ? " · 엇갈림 감도 있음(겹침으로 봄)" : ""}`,
         ...(["mr", "zw"] as const).map(k => { const f = p.looks[k]; return `  - ${k === "mr" ? "명리" : "자미"} 모습: ${f.why}${f.got ? ` ${f.got}` : ""} · 찾은 곳 ${f.tried.map(x => `${x.id} ${x.left}/${x.looks}`).join(" · ") || "없음"}`; })]) : ["- 결합 있는 영역 없음"])]), "");
+  const hw = c.how, ax = (h: { name: string; pole: string; source: string; basis: string; against: string | null }) => `${h.name} ${h.pole}쪽(${h.source} · ${h.basis}${h.against ? ` · 엇갈림 ${h.against}` : ""})`;
+  L.push("## 「어떻게」 — 정답지 값 · 결합 쌍(INT-5 · how.ts)", "", `- MBTI ${hw.mbti ?? "없음"} · 일간 ${hw.dayMaster} · 명궁 주성 ${hw.stars.join(" · ") || "없음(시간 없음)"}`,
+    `- 정답지 값(근거 차례 친구 → 나 → MBTI → 명궁 → 일간): ${hw.values.map(ax).join(" / ") || "없음"}`,
+    ...hw.pairs.map(p => `- 결합 쌍 ${p.area}: 무엇 ${p.what} × 어떻게 ${ax(p.how)} — ${p.because}`),
+    ...hw.single.map(x => `- 쌍 아님 ${x.area}: ${x.why}`),
+    `- 12장 쌍: ${hw.line ? `${hw.line.area} · ${ax(hw.line.how)} · 별 ${hw.line.stars.join(" · ") || "없음"} — ${hw.line.because}` : "없음"}`,
+    `- 3장 네 별 × 내 결: ${hw.mine.map(m => `${m.mutagen} ${m.star} ${m.starPole} × ${ax(m.how)}`).join(" / ") || "없음(시간 있음 또는 맞는 차원 없음)"}`,
+    `- 내 성향으로: ${hw.self ?? "없음"}`, "");
   const ln = c.line;
   L.push("## 7장 나의 한 줄 — 계산 값", "", `- 한 줄(${ln.kind} · 고객 글 — 자기 칸에 글자 그대로, 생성 문장 안에 넣지 않음): 「${ln.text}」${ln.masked.length ? ` · 가림 ${ln.masked.join(" · ")}` : ""}`,
     `- 영역 ${ln.areaName}(${ln.areaFrom}) · ${ln.level} ${ln.n}점${ln.quiet ? " · 조용 — 「크게 움직이는 해는 아니에요」" : ""} · ${ln.bestLabel} ${ln.bestMonths.join(" · ") || "없음"} · 쉬어 갈 달 ${ln.restMonths.join(" · ") || "없음"}`,

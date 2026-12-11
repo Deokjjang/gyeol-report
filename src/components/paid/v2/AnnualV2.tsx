@@ -15,6 +15,9 @@
  *  - 「이 책 읽는 법」은 장이 아니라 1장 위 작은 접기(니다체 — guide.ts).
  * INT-2(판 2.2 §7): 3장 자미 값은 발행 때 고정한 책 값(v.ziwei — 화면은 다시 계산하지 않는다). 출생 시간이 없으면 표 · 명반 접기 · 궁 낱말 없이 별 넷만.
  *  1장 운 한 줄은 운마다 한 문단(앞에 운 이름 — 코드 값 · 굵게, 칸 글은 그대로 — emphasis.annualBoldPlan이 붙이고 센다).
+ * INT-5(무엇 × 어떻게): 10장 = 영역마다 쓰는 법 한 칸(목록 — 칸 위 작은 글자 「어느 운 · 어떤 성향 때문에」는 how.ts 낱말 줄) + 올해 전체로 + 내 성향으로 ·
+ *  12장 = 한 줄 답(결론 · 해설) 뒤 어떻게 살리고 · 무엇을 조심(+ 그 궁의 사화 한 문장)을 한 문단 · 9장 = 성향마다 갈래(기록 없음이면 % 없이 · 장 끝 작게 무료 테스트 한 줄) ·
+ *  3장 시간 없음 = 별 절 끝에 「네 별 × 내 결」 한 문장(같은 문단).
  */
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import m from "../../mirror/mirror.module.css";
@@ -92,8 +95,8 @@ const Why = ({ groups, children }: { groups: readonly WhyGroup[]; children?: Rea
   </details>
 );
 /** 절 하나(INT-3 — 2장 단계 · 3장 별): 원리 한 줄 → 결론(「당신에게는」) → 해설을 한 문단으로. 굵게 · 밑줄 자리는 칸마다 그대로(boldOf). */
-const stepNodes = (B: (path: string, text: string) => ReactNode, p: string, t: AStep): ReactNode => (
-  <>{t.why ? <>{B(`${p}.why.text`, t.why.text)} </> : null}{B(`${p}.lead`, t.lead)} {B(`${p}.body`, t.body)}</>
+const stepNodes = (B: (path: string, text: string) => ReactNode, p: string, t: AStep & { readonly mine?: string }): ReactNode => (
+  <>{t.why ? <>{B(`${p}.why.text`, t.why.text)} </> : null}{B(`${p}.lead`, t.lead)} {B(`${p}.body`, t.body)}{t.mine ? <> {B(`${p}.mine`, t.mine)}</> : null}</>
 );
 /** 점 범례 한 줄(그 그림 옆 — 낱말 줄). */
 const dotLegend = (what: string, levels: readonly Level[]) => `점 = ${what} · ${levels.map(l => `${dotsOf(l)} ${LEVEL_KO[l]}`).join(" · ")}`;
@@ -143,7 +146,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
   /** 칸이 놓이는 장(sections 표) — 달은 상반기 6 · 하반기 8, 해 볼 것은 10 · 11. */
   const monthsIn = (n: number) => v.months.filter(mo => annualChapterOf(`months.cards.${mo.key}`)?.n === n);
   const half1 = monthsIn(6), half2 = monthsIn(8);
-  const useAreas = v.areas.filter(a => S.areas[a.id] && annualChapterOf(`areas.${a.id}.tip`)?.n === 10);
+  const useAreas = v.areas.filter(a => S.use?.areas?.[a.id] && annualChapterOf(`use.areas.${a.id}.text`)?.n === 10);
   /** 11장 분기 아래 그 분기 달의 해 볼 것 — 똑같은 문장은 하나로(달 이름을 모은다). */
   const tipsOf = (keys: readonly string[]) => {
     const out: { labels: string[]; tip: string }[] = [];
@@ -164,6 +167,8 @@ export function AnnualV2({ v }: { v: AnnualView }) {
   const gCross = v.cross.glance ? crossOf(v.cross.glance) : null, gCrossText = gCross ? S.glance.cross : undefined;
   const crossWords = (c: CrossArea) => `${c.name} · 명리 ${c.myeongri.levelKo} × ${c.stars.map(x => `${x.mutagenKo} ${x.starKo}`).join(" · ")}`;
   const hasFriend = v.traits.some(t => t.friend !== null);
+  /** 3장 시간 없음 「네 별 × 내 결」: 계획(how.ts mine)에 그 사화가 있을 때만 그 칸을 잇는다(시간 있음 책은 칸이 있어도 그리지 않는다 — 검사가 오류로 잡는다). */
+  const mineOf = (m: string) => (!Z.hasChart && v.how.plan.mine.some(x => x.mutagen === m) ? ZS?.stars[m as keyof NonNullable<typeof ZS>["stars"]]?.mine : undefined);
   const fate = (
     <section className={`${s.fate} ${s.rv}`}>
       <span className={s.fateKicker}>{linked ? "운명 카드 · 이 한 줄을 떠올리며 뽑은 카드" : "운명 카드 · 기다리는 동안 고른 한 장"}</span>
@@ -320,7 +325,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
             return (
               <div key={r.mutagen} className={ys.yrItem} data-ziwei-star={r.mutagen}>
                 <Sub title={`${r.mutagenKo} · ${r.starKo}`} meta={Z.hasChart ? `${r.palaceKo} · ${areaName(r.area) ?? r.palaceEasy}` : `${r.mutagenEasy} · ${STAR_NAMES[r.star].easy}`} />
-                {t ? <Text c={stepNodes(B, p, t)} /> : null}
+                {t ? <Text c={stepNodes(B, p, { ...t, mine: mineOf(r.mutagen) })} /> : null}
               </div>
             );
           })}
@@ -418,7 +423,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
                 {v.traits.map(t => (
                   <Fragment key={t.facet}>
                     <span><b className={ys.yrTableName}>{t.name}</b> <small className={ys.yrTableNote}>{t.desc}</small></span>
-                    <span>{t.me}%</span>
+                    <span>{t.me !== null ? `${t.me}%` : "—"}</span>
                     <span>{t.friend !== null ? `${t.friend}%` : "—"}</span>
                   </Fragment>
                 ))}
@@ -434,19 +439,20 @@ export function AnnualV2({ v }: { v: AnnualView }) {
               </div>
             ) : null;
           })}
+          {v.how.deeper ? <p className={s.foot} data-lens-deeper="">{NOTICE_LINES.lensDeeper}</p> : null}
           <Draft sources={v.traits.flatMap(t => (S.traits.items[t.facet] ? [S.traits.items[t.facet].source] : []))} />
         </Chapter>
 
-        {/* 10 올해를 쓰는 법(마무리) — 머리 글 한 줄(고정) + 영역별 쓰는 법 목록 + 큰 흐름 · 성향 tip. 넘침 · 빈칸 · 흔들림은 INT-2 ~ 3 재료로 더한다. */}
+        {/* 10 올해를 쓰는 법(마무리 · INT-5) — 머리 글 한 줄(고정) + 영역별 쓰는 법 목록(영역 이름 · 「어느 운 · 어떤 성향 때문에」 낱말 줄 · 칸 글) + 올해 전체로(채움 고리) + 내 성향으로. */}
         <Chapter n={10}>
           <Lead c={USE_LINES.head} />
           <section className={`${s.panel} ${s.rv}`} data-block="list" data-use="">
             <h3 className={s.panelTitle}>{LABELS.useList}</h3>
-            <ul className={ys.yrUse}>{useAreas.map(a => <li key={a.id} className={ys.yrUseItem}><b className={ys.yrUseName}>{a.name}</b><span>{rich(S.areas[a.id].tip)}</span></li>)}</ul>
+            <ul className={ys.yrUse}>{useAreas.map(a => <li key={a.id} className={ys.yrUseItem} data-use-area={a.id} data-pair={v.how.plan.pairs[a.id] ? "" : undefined}><b className={ys.yrUseName}>{a.name}</b><span><small className={ys.yrUseWhy}>{v.how.because[a.id]}</small>{rich(S.use.areas[a.id].text)}</span></li>)}</ul>
           </section>
-          {annualChapterOf("flow.tip.text")?.n === 10 ? <><Sub title={LABELS.flowTip} /><Text c={B("flow.tip.text", S.flow.tip.text)} /></> : null}
-          {annualChapterOf("traits.tip.text")?.n === 10 ? <><Sub title={LABELS.traitsTip} /><Text c={B("traits.tip.text", S.traits.tip.text)} /></> : null}
-          <Draft sources={[...useAreas.map(a => S.areas[a.id].source), S.flow.tip.source, S.traits.tip.source]} />
+          {S.use?.year ? <><Sub title={LABELS.useYear} meta={v.how.yearBecause ?? undefined} /><Text c={B("use.year.text", S.use.year.text)} /></> : null}
+          {S.use?.self && v.how.selfBecause ? <><Sub title={LABELS.useSelf} meta={v.how.selfBecause} /><Text c={B("use.self.text", S.use.self.text)} /></> : null}
+          <Draft sources={[...useAreas.map(a => S.use.areas[a.id].source), ...(S.use?.year ? [S.use.year.source] : []), ...(S.use?.self ? [S.use.self.source] : [])]} />
         </Chapter>
 
         {/* 11 올해 계획 — 분기마다 지금 줄 + 그 분기 달의 해 볼 것(작은 목록 · 같은 문장은 하나로) · 한 줄 다시 부르기. */}
@@ -485,11 +491,13 @@ export function AnnualV2({ v }: { v: AnnualView }) {
           {L && linked ? (
             <div className={ys.yrItem} data-line-area={L.area.id}>
               {quote}
-              {S.line ? <><Lead c={B("line.lead", S.line.lead)} /><Text c={B("line.body", S.line.body)} /><Tip c={B("line.tip", S.line.tip)} /></> : null}
+              {S.line ? <><Lead c={B("line.lead", S.line.lead)} /><Text c={B("line.body", S.line.body)} />
+                {S.line.how && v.how.plan.line ? <p className={`${s.para} ${s.rv}`} data-block="text" data-line-how="">{B("line.how", S.line.how)}{S.line.star && v.how.plan.line.stars.length ? <> {B("line.star", S.line.star)}</> : null}</p> : null}
+                <Tip c={B("line.tip", S.line.tip)} /></> : null}
             </div>
           ) : null}
           {L && linked && L.note ? <p className={s.foot} data-line-note="">{L.note}</p> : null}
-          {L && linked ? <Why groups={[{ name: L.area.name, lines: L.area.lines.length ? L.area.lines : [CODE_LINES.noSignal], extra: [...L.area.bests.map(b => `${L.area.bestLabel} ${b.month.label}(${b.month.term}부터)`), ...L.rest.map(r => `쉬어 갈 달 ${r.label}(${r.term}부터)`)] }]} /> : null}
+          {L && linked ? <Why groups={[{ name: L.area.name, lines: L.area.lines.length ? L.area.lines : [CODE_LINES.noSignal], extra: [...L.area.bests.map(b => `${L.area.bestLabel} ${b.month.label}(${b.month.term}부터)`), ...L.rest.map(r => `쉬어 갈 달 ${r.label}(${r.term}부터)`), ...(v.how.plan.line ? [`무엇 × 어떻게 · ${v.how.plan.line.because}`] : [])] }]} /> : null}
           {L && linked && S.line ? <Draft sources={[S.line.source]} /> : null}
         </Chapter>
 
