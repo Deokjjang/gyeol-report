@@ -1,4 +1,4 @@
-import { META_NOTICE_FROM_KO } from "../analytics/metaConsent";
+import { AD_CHANGE_FROM_KO, AD_NOTICE_FROM_KO, META_NOTICE_FROM_KO, X_RECIPIENTS_KO } from "../analytics/metaConsent";
 // Version identifiers for the current text, not effective dates.
 // Increment the relevant identifier whenever its canonical policy text changes.
 // terms·privacy를 올리면 회원은 다음 로그인 때 다시 동의한다(account/policy ACCOUNT_POLICY_VERSIONS). 결제 전 동의 기록(consentEvidence.policyVersions)에도 새 값이 남는다.
@@ -16,6 +16,9 @@ import { META_NOTICE_FROM_KO } from "../analytics/metaConsent";
 // 결정 A(2026-11-09): 광고 측정 기본 허용(거부할 수 있음)·개인 식별 정보는 선택 동의만 — 처리방침 13번 등 문서 개정 공지만, 동의 버전 그대로.
 // 2026-12-03.1(「남이 본 나」 출시 R5, REDESIGN-01 16.1): 약관·방침에 무료 「남이 본 나」(새 수집 항목·공개 링크·친구 답 표시·탈퇴)를 더해 두 버전을 올린다.
 // 회원은 다음에 열 때 다시 동의한다(「남이 본 나」 = 「약관이 바뀌었어요」 한 화면, 유료 쪽 = 기존 동의 화면). 재동의 전에도 산 책 열람·공유는 그대로(mayReadOwnedBooks).
+// ads-01(2026-12-10 결정): X 픽셀·무료 이벤트·광고 클릭 식별자 — 처리방침 5·7·10·13·16번 문서 개정 공지만(30일 공지 뒤 시행), 동의 버전 그대로.
+//   ads-01.1(2026-12-10 결정): 새 방침 게시 뒤 처음 이용하는 분은 게시일부터, 그 전부터 이용하던 분은 시행일부터. X 받는 자는 X Corp.(미국)·X Asia Pacific Internet Pte. Ltd.(싱가포르).
+//   시행일·공지일은 analytics/metaConsent AD_CHANGE_FROM·AD_NOTICE_FROM 두 줄에서만 고친다(변경 이력 첫 줄이 그 값을 읽는다).
 export const CHECKOUT_POLICY_VERSIONS = {
   terms: "2026-12-03.1",
   privacy: "2026-12-03.1",
@@ -82,6 +85,7 @@ export const POLICY_HISTORY = {
     "이전 약관(2026년 9월 24일 시행, 문서 버전 2026-06-14.1)",
   ],
   privacy: [
+    `${AD_CHANGE_FROM_KO} 시행(${AD_NOTICE_FROM_KO}부터 공지, 문서 개정 — 동의 버전 2026-11-06.1 그대로라 다시 동의하지 않아도 됩니다. 새 방침 게시 뒤 처음 이용하는 분에게는 게시일(${AD_NOTICE_FROM_KO})부터, 그 전부터 이용하던 분(게시 전에 방문했거나 가입한 적이 있는 이용자)에게는 시행일부터 적용): 광고 성과 측정의 받는 자에 ${X_RECIPIENTS_KO}를 더함(X 픽셀 — Meta와 같은 격리된 창, 같은 「광고 설정」 거부, 이메일·휴대폰 번호 해시값은 X에 보내지 않음), 보내는 항목에 심리·성향 테스트 시작·필수 완료·공유 여부와 시각, 광고 클릭 식별자(광고를 눌러 들어온 주소의 fbclid·twclid 값, 브라우저 7일 보관)를 더함, 보내지 않는 정보에 심리·성향 테스트의 답·결과·애착 이름을 적음, 13번에 X 제공·국외 이전 안내를, 10번에 광고 클릭 식별자 쿠키(7일)와 새 방침 게시 뒤 처음 온 브라우저인지의 기록(광고 설정 기록, 1년)을 적음`,
     `${POLICY_EFFECTIVE_DATES_KO.privacy} 시행(문서 버전 2026-12-03.1 — 회원은 다음에 서비스를 열 때 다시 동의합니다): 「남이 본 나」에서 처리하는 정보를 더함 — 프로필(이름·아이디·MBTI(선택)·만 14세 이상 확인 일시), 내 답(60·25·15)과 다시 하기 이력, 단어, 친구 답(익명·브라우저 식별값·친밀도), 공개 링크와 답 받기, 요청 수를 세는 값(IP 주소 원래 값은 저장하지 않음)과 그 처리 목적·보유 기간·쿠키, 친구 답을 결과에 보여 주는 방식(3명 규칙·반영 규칙), 탈퇴할 때 지우는 것과 익명으로 남는 것을 16번에 적음, 방침의 변경과 시행일을 17번으로 옮김`,
     `${AM_POLICY_DATE_KO} 개정(문서 개정 — 동의 버전 2026-11-06.1 그대로): 리포트 입력 항목에 세운 리포트의 「이루고 싶은 것이나 요즘 고민」(선택, 200자 이내)을 더함 — 리포트를 쓰는 자료로만 쓰고 다른 입력값과 같은 기간 보관·삭제, 민감한 내용은 적지 않아도 된다는 안내`,
     `${FREE_BOOK_POLICY_DATE_KO} 개정(문서 개정 — 동의 버전 2026-11-06.1 그대로): 가입 이용권 중복 지급을 막는 기록(로그인 제공자와 회원번호를 되돌릴 수 없게 바꾼 값, 이용권·선물 기록과 같은 기간 보관), 개인을 알아볼 수 없는 방문 통계(날짜·방문 단계·처음 들어온 광고 주소의 유입 표시별 횟수만, 회원 식별자·IP 주소·쿠키 식별자 저장 없음)와 유입 표시 쿠키(30일)·브라우저 저장소 항목을 적음`,
