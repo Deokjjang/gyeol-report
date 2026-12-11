@@ -11,7 +11,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { briefProblems, type AnnualBrief, type BriefUnit } from "@/lib/paid/v2/annualBrief";
+import { briefProblems, MR_QUIET, type AnnualBrief, type BriefUnit } from "@/lib/paid/v2/annualBrief";
 import { ANNUAL_CHAPTERS, annualChapterOf } from "@/lib/paid/v2/sections";
 import { adviceHits, PRINCIPLE_STEP_KO, PRINCIPLE_STEPS } from "@/lib/paid/v2/principle";
 import { ZIWEI_DICT_VERSION, ZIWEI_SUPPLEMENT_FILE, ziweiAudit, ziweiDict, ziweiSupplement } from "@/lib/paid/v2/ziweiDict";
@@ -74,6 +74,7 @@ export function briefPreview(person: keyof typeof MAT31_BOOKS, br: AnnualBrief =
     `- 올해 기운: 천간 ${m.year.stemGod} · 지지 ${m.year.branchGod}`,
     `- 닿는 자리: ${m.touches.join(" / ") || "없음"} · 세운 × 대운: ${m.yearDayun.join(" · ") || "없음"}`,
     `- 채움 판정(엔진): ${m.fill.map(f => `${f.kind} ${f.element} ← ${f.by} ${f.char}`).join(" / ") || "채움 · 넘침 없음"}`,
+    `- 고리(판 2.3 — 같은 글자 = 한 고리 · 본문 좋은 쪽 2 + 넘침 1): ${m.quiet ? `고리 없음 — 「${MR_QUIET}」` : m.rings.map(r => `${r.source} ${r.char}[${r.kinds.join("·")}]${r.body ? ` 본문 ${r.body}` : " 근거에만"}`).join(" / ")}`,
     `- 개수 규칙과 다른 곳(엔진을 따름): ${m.countDiffs.join(" / ") || "0"}`, "");
   const byCh = new Map<number | null, typeof br.slots[number][]>();
   for (const s of br.slots) { const n = annualChapterOf(s.path)?.n ?? null; byCh.set(n, [...(byCh.get(n) ?? []), s]); }

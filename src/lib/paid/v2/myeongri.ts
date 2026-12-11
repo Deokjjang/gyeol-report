@@ -7,6 +7,10 @@
  *  - 채움 판정(§4 — 새 계산, 엔진 값만, 억부 용신 안 씀):
  *    조후(analyzeClimate · CLIMATE_TABLE 그 사람 칸)의 필요 기운이 세운 · 대운 기둥에 있으면(엔진 규칙 그대로 — 천간 드러남 또는 규칙표 지지) 원국에서 못 찾은 기운이면 「채움」, 이미 있으면 「더함」.
  *    오행 판정(judgeElementBalance — 시간 모름이면 6자)에서 「없음」인 기운을 세운 · 대운이 주면 「빈칸 채움」, 「많음」인 기운을 주면 「넘침」. 기둥이 주는 기운 = 천간 오행 · 지지 본기 오행.
+ *    판 2.3(INT-3.1 · 덕짱 12-11 확정): 「부족」인 기운을 주면 ④ 「보탬」, 「많음」인 기운이 낳는(생하는) 기운을 주면 ⑤ 「흘림」(많은 기운이 그쪽으로 빠져나감 — 받는 기운이 이미 많음이면
+ *    흘림이 아니라 넘침 ③). 억부 용신 고르기가 아니라 엔진 판정 위의 오행 흐름 묘사다.
+ *    고리: 같은 글자(같은 출처 · 같은 자리)에 걸린 줄은 한 고리로 묶는다. 본문 고리 = 좋은 쪽 2개(우선 채움 · 빈칸 채움 · 흘림 · 보탬 · 더함) + 넘침 1개까지. 세운(올해) · 대운(지금 10년 바탕)은
+ *    고리마다 출처를 나눠 둔다. 고리가 하나도 없으면 quiet(「판의 결이 크게 바뀌지 않는 해」 꼴 — 같은 장 앞 단계와 어긋나지 않게).
  *    INTERP-01의 개수 규칙(원국 드러난 글자 0개 → 빈칸 · 3개 이상 → 넘침)도 같은 자리에서 세어 엔진 판정과 다른 곳을 남긴다(책 글은 엔진 판정을 따른다 — 보고용).
  */
 import { analyzeClimate } from "../../saju/detections/climate";
@@ -21,7 +25,9 @@ import type { EarthlyBranch, FiveElement, HeavenlyStem, Pillar, TenGod } from ".
 import type { DayunSelection } from "../../saju/customerDayun";
 import type { NatalPillars } from "./fortune";
 
-export const ANNUAL_MYEONGRI_VERSION = "annual-myeongri-1" as const;
+/** 판 2(INT-3.1): 채움 판정 판 2.3(④ 보탬 · ⑤ 흘림 · 고리). 판 1(INT-3) 값은 꼴이 아니다 — 발행 도구가 채움 밖 칸이 같은지 보고 다시 고정한다(v2-myeongri-fix --upgrade). */
+export const ANNUAL_MYEONGRI_VERSION = "annual-myeongri-2" as const;
+export const ANNUAL_MYEONGRI_V1 = "annual-myeongri-1" as const;
 export const ELEMENT_KO: Readonly<Record<FiveElement, string>> = { WOOD: "목", FIRE: "화", EARTH: "토", METAL: "금", WATER: "수" };
 export const ELEMENT_EASY: Readonly<Record<FiveElement, string>> = { WOOD: "나무", FIRE: "불", EARTH: "흙", METAL: "쇠", WATER: "물" };
 const STEMS = "甲乙丙丁戊己庚辛壬癸", BRANCHES = "子丑寅卯辰巳午未申酉戌亥";
@@ -52,16 +58,40 @@ export type AnnualDayun = {
   readonly table: readonly { readonly ganji: string; readonly span: string; readonly current: boolean }[];
 };
 export type MyeongriTouch = { readonly kind: RelationKind; readonly key: string; readonly name: string; readonly layer: "stem" | "branch"; readonly chars: string };
-export type FillKind = "채움" | "더함" | "빈칸 채움" | "넘침";
+export type FillKind = "채움" | "더함" | "빈칸 채움" | "넘침" | "보탬" | "흘림";
+/** 판 2.2(INT-3) 규칙의 줄 갈래 — 이전 규칙 대조(empty-rate · fill.md)용. 판 2.3은 여기에 보탬 · 흘림을 더한다. */
+export const FILL_KINDS_V22: readonly FillKind[] = ["채움", "더함", "빈칸 채움", "넘침"];
+/** 좋은 쪽 고리의 우선 차례(INTERP-01 §4 판 2.3). 넘침은 따로 1개까지. */
+export const FILL_GOOD_ORDER: readonly FillKind[] = ["채움", "빈칸 채움", "흘림", "보탬", "더함"];
+/** 오행 상생(목 → 화 → 토 → 금 → 수 → 목): 많은 기운이 낳는 기운(흘림). 엔진 십성(식신 · 상관 = 일간이 낳는 기운)과 같은 표 — 시험이 맞춘다. */
+export const ELEMENT_PRODUCES: Readonly<Record<FiveElement, FiveElement>> = { WOOD: "FIRE", FIRE: "EARTH", EARTH: "METAL", METAL: "WATER", WATER: "WOOD" };
 export type FillBy = "세운 천간" | "세운 지지" | "대운 천간" | "대운 지지" | "전환 전 대운 천간" | "전환 전 대운 지지";
 export type FillRow = {
   readonly kind: FillKind; readonly element: FiveElement; readonly by: FillBy; readonly char: string;
   /** 조후 줄만: 필요 천간 · 자리(primary 필요 · secondary 보조 필요 · support 도움) · 원국에서 찾은 자리. */
   readonly need?: { readonly stem: HeavenlyStem; readonly role: "primary" | "secondary" | "support"; readonly natalAt: readonly ChartPosition[] };
-  /** 오행 줄만: 엔진 판정(많음 · 없음)과 점유율. */
+  /** 오행 줄만: 엔진 판정(많음 · 없음 · 부족)과 점유율. 흘림은 받는 기운의 판정 · 점유율. */
   readonly level?: ElementLevel; readonly share?: number;
+  /** 흘림 줄만: 빠져나가는 많은 기운(엔진 판정 많음)과 그 점유율. */
+  readonly flow?: { readonly from: FiveElement; readonly share: number };
   /** 근거 한 줄(만든 방법 · 근거 접기 · 브리프 계산 값). */
   readonly basis: string;
+};
+/** 고리의 출처(세운 = 올해 · 대운 = 지금 10년 바탕 · 전환 전 대운). */
+export type FillSource = "세운" | "대운" | "전환 전 대운";
+export type FillRing = {
+  readonly source: FillSource; readonly by: FillBy; readonly char: string; readonly layer: "stem" | "branch";
+  /** 그 글자에 걸린 판정(좋은 쪽 우선 차례 → 넘침) · 그 줄들(fill 칸 번호). */
+  readonly kinds: readonly FillKind[]; readonly rows: readonly number[];
+  /** 본문 자리: good = 좋은 쪽 2개 안 · over = 넘침 1개 · both = 좋은 쪽이면서 그 고리의 넘침이 넘침 자리 · null = 근거에만. */
+  readonly body: "good" | "over" | "both" | null;
+};
+export type FillPlan = {
+  readonly rings: readonly FillRing[];
+  /** 본문 고리(rings 칸 번호) — 좋은 쪽(우선 차례) → 넘침. */
+  readonly body: readonly number[];
+  /** 고리가 하나도 없음 → 「판의 결이 크게 바뀌지 않는 해」 꼴. */
+  readonly quiet: boolean;
 };
 export type CountRow = { readonly kind: "빈칸 채움" | "넘침"; readonly element: FiveElement; readonly by: FillBy; readonly char: string; readonly visible: number };
 export type AnnualMyeongri = {
@@ -77,6 +107,8 @@ export type AnnualMyeongri = {
   readonly yearDayun: readonly MyeongriTouch[];
   /** 채움 판정(엔진 값만 — 책 글이 따르는 것). */
   readonly fill: readonly FillRow[];
+  /** 고리(같은 글자 묶음) · 본문 고리(좋은 쪽 2 + 넘침 1) · 고리 없음(판 2.3). */
+  readonly plan: FillPlan;
   /** INTERP-01 개수 규칙으로 센 줄 · 엔진 판정과 다른 곳(보고용). */
   readonly countRule: { readonly rows: readonly CountRow[]; readonly diffs: readonly string[] };
   readonly computedAt: string; readonly by: string;
@@ -130,6 +162,29 @@ const sourcesOf = (yp: Pillar, d: AnnualDayun): Source[] => {
 const POS_KO: Readonly<Record<ChartPosition, string>> = { year: "연주", month: "월주", day: "일주", hour: "시주" };
 const ROLE_KO = { primary: "필요 기운", secondary: "보조 기운", support: "도움 기운" } as const;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+/** 오행 한 글자 주격 토씨(목이 · 화가 · 토가 · 금이 · 수가). */
+const SUBJ: Readonly<Record<FiveElement, string>> = { WOOD: "이", FIRE: "가", EARTH: "가", METAL: "이", WATER: "가" };
+const BY_ORDER: readonly FillBy[] = ["세운 천간", "세운 지지", "대운 천간", "대운 지지", "전환 전 대운 천간", "전환 전 대운 지지"];
+export const fillSourceOf = (by: FillBy): FillSource => (by.startsWith("세운") ? "세운" : by.startsWith("전환 전") ? "전환 전 대운" : "대운");
+const kindRank = (k: FillKind): number => (k === "넘침" ? FILL_GOOD_ORDER.length : FILL_GOOD_ORDER.indexOf(k));
+/**
+ * 고리 묶기 · 본문 고르기(INTERP-01 §4 판 2.3): 같은 글자(같은 by)에 걸린 줄 = 한 고리. 좋은 쪽 고리는 가장 앞선 판정 차례(채움 → 빈칸 채움 → 흘림 → 보탬 → 더함) → 출처 차례(세운 천간 → … )로 2개,
+ *  넘침은 1개까지 — 좋은 쪽으로 뽑힌 고리에 넘침이 있으면 그 고리가 넘침 자리도 맡는다(both). kinds = 허락한 갈래만(판 2.2 대조는 FILL_KINDS_V22).
+ */
+export function fillPlanOf(fill: readonly FillRow[], kinds: readonly FillKind[] = [...FILL_GOOD_ORDER, "넘침"]): FillPlan {
+  const groups = new Map<FillBy, number[]>();
+  fill.forEach((f, i) => { if (kinds.includes(f.kind)) groups.set(f.by, [...(groups.get(f.by) ?? []), i]); });
+  const base = BY_ORDER.filter(b => groups.has(b)).map(by => {
+    const rows = groups.get(by)!, ks = [...new Set(rows.map(i => fill[i].kind))].sort((a, b) => kindRank(a) - kindRank(b));
+    return { source: fillSourceOf(by), by, char: fill[rows[0]].char, layer: by.endsWith("천간") ? "stem" as const : "branch" as const, kinds: ks, rows };
+  });
+  const goodRank = (r: (typeof base)[number]) => Math.min(...r.kinds.filter(k => k !== "넘침").map(kindRank), Infinity);
+  const good = base.map((r, i) => ({ r, i })).filter(x => goodRank(x.r) < Infinity).sort((x, y) => goodRank(x.r) - goodRank(y.r) || x.i - y.i).slice(0, 2).map(x => x.i);
+  const bothAt = good.find(i => base[i].kinds.includes("넘침"));
+  const overAt = bothAt === undefined ? base.findIndex((r, i) => !good.includes(i) && r.kinds.includes("넘침")) : -1;
+  const rings: FillRing[] = base.map((r, i) => ({ ...r, body: i === bothAt ? "both" : good.includes(i) ? "good" : i === overAt ? "over" : null }));
+  return { rings, body: [...good, ...(overAt >= 0 ? [overAt] : [])], quiet: rings.length === 0 };
+}
 
 /** 원국(시간 모름이면 hour null — 6자) · 그해 · 엔진 대운 결과 → 책 값. */
 export function annualMyeongriOf(natal: NatalPillars, year: number, dayun: AnnualDayun, by: string, now: () => Date = () => new Date()): AnnualMyeongri {
@@ -148,12 +203,19 @@ export function annualMyeongriOf(natal: NatalPillars, year: number, dayun: Annua
         basis: `조후 ${cl.featureKey}(${rule.rule}) — ${ROLE_KO[row.role]} ${row.stem}${row.branches.length ? `(지지 ${row.branches.join("·")})` : ""}: ${s.by} ${s.char}${natalAt.length ? ` · 원국 ${natalAt.map(p => POS_KO[p]).join(" · ")}에 이미 있음 → 더함` : " · 원국에 없음 → 채움"}` });
     }
   });
-  // 오행 판정: 없음 → 빈칸 채움 · 많음 → 넘침.
+  // 오행 판정: 없음 → 빈칸 채움 · 많음 → 넘침 · 부족 → 보탬(④). 많음이 낳는 기운 → 흘림(⑤ — 받는 기운이 많음이면 넘침만).
+  const many = ELEMENT_ORDER.find(e => bal.status[e] === "많음") ?? null;
   for (const s of srcs) {
     const lv = bal.status[s.element];
-    if (lv !== "없음" && lv !== "많음") continue;
-    fill.push({ kind: lv === "없음" ? "빈칸 채움" : "넘침", element: s.element, by: s.by, char: s.char, level: lv, share: bal.shares[s.element],
-      basis: `오행 판정 ${ELEMENT_KO[s.element]} ${lv}(점유율 ${pct(bal.shares[s.element])}${lv === "많음" ? " — 가장 센 기운 · 30% 이상" : " — 지장간까지 0"}) — ${s.by} ${s.char}(${ELEMENT_KO[s.element]})` });
+    if (lv === "없음" || lv === "많음" || lv === "부족") {
+      const kind: FillKind = lv === "없음" ? "빈칸 채움" : lv === "많음" ? "넘침" : "보탬";
+      fill.push({ kind, element: s.element, by: s.by, char: s.char, level: lv, share: bal.shares[s.element],
+        basis: `오행 판정 ${ELEMENT_KO[s.element]} ${lv}(점유율 ${pct(bal.shares[s.element])}${lv === "많음" ? " — 가장 센 기운 · 30% 이상" : lv === "없음" ? " — 지장간까지 0" : " — 10% 아래"}) — ${s.by} ${s.char}(${ELEMENT_KO[s.element]})${kind === "보탬" ? " → 보탬" : ""}` });
+    }
+    if (many && ELEMENT_PRODUCES[many] === s.element && lv !== "많음") {
+      fill.push({ kind: "흘림", element: s.element, by: s.by, char: s.char, level: lv, share: bal.shares[s.element], flow: { from: many, share: bal.shares[many] },
+        basis: `오행 판정 ${ELEMENT_KO[many]} 많음(점유율 ${pct(bal.shares[many])} — 가장 센 기운 · 30% 이상) — ${ELEMENT_KO[many]}${SUBJ[many]} 낳는 ${ELEMENT_KO[s.element]}(${lv}): ${s.by} ${s.char}(${ELEMENT_KO[s.element]}) → 흘림` });
+    }
   }
   // 개수 규칙(INTERP-01 §4 글): 원국 드러난 글자(천간 + 지지 본기) 0개 → 빈칸 채움 · 3개 이상 → 넘침.
   const visible = Object.fromEntries(ELEMENT_ORDER.map(e => [e, bal.parts[e].visible])) as Record<FiveElement, number>;
@@ -168,7 +230,7 @@ export function annualMyeongriOf(natal: NatalPillars, year: number, dayun: Annua
     version: ANNUAL_MYEONGRI_VERSION, year, yearPillar: yp, hasHour: !!natal.hour, natal, dayMaster: dm,
     climate: { season: cl.season, featureKey: cl.featureKey, level: cl.level, rule: rule.rule, needs: rule.needs.map((r, i) => ({ stem: r.stem, element: STEM_ELEMENT[r.stem], role: r.role, natalAt: cl.needs[i].foundAt })), lacking: cl.lackingElements },
     balance: { status: bal.status, shares: bal.shares, visible, strongest: bal.strongest.element, weakest: bal.weakest.element },
-    dayun, yearDayun: yd, fill, countRule: { rows, diffs }, computedAt: now().toISOString(), by,
+    dayun, yearDayun: yd, fill, plan: fillPlanOf(fill), countRule: { rows, diffs }, computedAt: now().toISOString(), by,
   };
 }
 
@@ -176,7 +238,7 @@ export function annualMyeongriOf(natal: NatalPillars, year: number, dayun: Annua
 export function annualMyeongriDiff(stored: AnnualMyeongri, fresh: AnnualMyeongri): string[] {
   const strip = (z: AnnualMyeongri) => JSON.stringify({ ...z, computedAt: "", by: "" });
   if (strip(stored) === strip(fresh)) return [];
-  return (["year", "yearPillar", "hasHour", "natal", "climate", "balance", "dayun", "yearDayun", "fill", "countRule"] as const).filter(k => JSON.stringify(stored[k]) !== JSON.stringify(fresh[k]));
+  return (["year", "yearPillar", "hasHour", "natal", "climate", "balance", "dayun", "yearDayun", "fill", "plan", "countRule"] as const).filter(k => JSON.stringify(stored[k]) !== JSON.stringify(fresh[k]));
 }
 const isPillar = (p: unknown): p is Pillar => !!p && STEMS.includes((p as Pillar).stem) && BRANCHES.includes((p as Pillar).branch);
 /** 저장된 책 값 꼴(화면 · 브리프가 읽기 전에 본다). */
@@ -186,7 +248,20 @@ export function isAnnualMyeongri(x: unknown): x is AnnualMyeongri {
   if (!z.natal || !isPillar(z.natal.year) || !isPillar(z.natal.month) || !isPillar(z.natal.day) || (z.natal.hour !== null && !isPillar(z.natal.hour)) || (z.natal.hour !== null) !== z.hasHour) return false;
   const d = z.dayun;
   if (!d || !["known", "transition", "uncertain"].includes(d.state) || (d.state === "uncertain") !== (d.cycle === null) || !Array.isArray(d.table)) return false;
-  return Array.isArray(z.fill) && Array.isArray(z.yearDayun) && !!z.climate && !!z.balance && !!z.countRule;
+  return Array.isArray(z.fill) && Array.isArray(z.yearDayun) && !!z.climate && !!z.balance && !!z.countRule && !!z.plan && Array.isArray(z.plan.rings) && Array.isArray(z.plan.body)
+    && z.plan.quiet === (z.plan.rings.length === 0) && z.plan.rings.every(r => r.rows.every((i: number) => Number.isInteger(i) && i >= 0 && i < z.fill!.length));
+}
+/**
+ * 판 1(INT-3) 값 → 판 2로 다시 고정해도 되는가: 채움 밖 칸(해 · 원국 · 조후 · 오행 판정 · 대운 · 세운 × 대운 · 개수 규칙)이 재계산과 같아야 한다.
+ *  같으면 빈 목록 — 판 1의 채움 줄이 판 2 줄의 판 2.2 갈래와 같은지도 본다(규칙만 넓혔지 엔진 값은 같음). 다른 칸 목록을 돌려준다.
+ */
+export function myeongriUpgradeDiff(old: unknown, fresh: AnnualMyeongri): string[] {
+  const o = old as (Omit<Partial<AnnualMyeongri>, "version"> & { version?: string }) | null;
+  if (!o || o.version !== ANNUAL_MYEONGRI_V1) return [`판 1 값이 아님(${o?.version ?? "꼴 없음"})`];
+  const out: string[] = (["year", "yearPillar", "hasHour", "natal", "climate", "balance", "dayun", "yearDayun", "countRule"] as const).filter(k => JSON.stringify(o[k]) !== JSON.stringify(fresh[k]));
+  const v22 = fresh.fill.filter(f => FILL_KINDS_V22.includes(f.kind)).map(f => JSON.stringify(f));
+  if (JSON.stringify((o.fill ?? []).map(f => JSON.stringify(f))) !== JSON.stringify(v22)) out.push("fill(판 2.2 갈래)");
+  return out;
 }
 /** 저장된 값이 이 책 것인지(해 · 원국 · 출생 시간 유무). */
 export function myeongriMismatch(z: AnnualMyeongri, year: number, natal: NatalPillars): string[] {
@@ -213,12 +288,13 @@ export type MyeongriView = {
   readonly dayun: AnnualDayun;
   readonly yearDayun: readonly MyeongriTouch[];
   readonly fill: readonly FillRow[];
+  readonly plan: FillPlan;
   readonly climate: AnnualMyeongri["climate"];
   readonly balance: AnnualMyeongri["balance"];
 };
 export function myeongriViewOf(z: AnnualMyeongri): MyeongriView {
   if (!isAnnualMyeongri(z)) throw new Error("저장된 명리 값 꼴이 아님");
-  return { dayun: z.dayun, yearDayun: z.yearDayun, fill: z.fill, climate: z.climate, balance: z.balance };
+  return { dayun: z.dayun, yearDayun: z.yearDayun, fill: z.fill, plan: z.plan, climate: z.climate, balance: z.balance };
 }
 /** 대운 한 줄(근거 · 브리프 계산 값): 「경오(庚午) 대운 2026~2035 · 천간 정관 · 지지 본기 식신」. */
 export const cycleLine = (c: MyeongriCycle, ko: (g: TenGod) => string): string => `${hanKo(c.stem)}${hanKo(c.branch)}(${c.ganji}) 대운 ${c.startYear}~${c.endYear} · 천간 ${ko(c.stemGod)} · 지지 본기 ${ko(c.branchGod)}`;

@@ -65,23 +65,23 @@ describe.skipIf(!have("P1"))("고객 글 분리(SELECT-02 §2.2 — 로컬 .cach
     // 맨 한 줄을 검사기에 넣으면 걸리는 것도 있다 — 그래서 한 줄은 검사 길에 넣지 않는다.
     expect(checkProphecy([{ path: "x", text: "8월에 결혼해요" }], b!.callName).length + layer4Hits("8월에 결혼해요", { relationship: "single" }).length).toBeGreaterThan(0);
     for (const t of ["합격하고 싶어요", "8월에 결혼해요", "가장 큰 꿈"]) {
-      const r = checkAnnualBook({ slots: b!.slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: withText(b!.input, t), ziwei: b!.ziwei });
+      const r = checkAnnualBook({ slots: b!.slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: withText(b!.input, t), ziwei: b!.ziwei, myeongri: b!.myeongri });
       expect(r.problems, t).toEqual([]);
       expect(r.texts.some(x => x.text.includes(t)), t).toBe(false);
     }
   });
   it("칸에는 고객의 한 줄이 없다(7장 칸 = 결론 · 해설 · 해 볼 것뿐)", () => {
     expect(Object.keys(b!.slots.line ?? {}).sort()).toEqual(["body", "lead", "source", "tip"]);
-    expect(lineEchoPaths(checkAnnualBook({ slots: b!.slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: b!.input, ziwei: b!.ziwei }).texts, b!.input.line.text)).toEqual([]);
+    expect(lineEchoPaths(checkAnnualBook({ slots: b!.slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: b!.input, ziwei: b!.ziwei, myeongri: b!.myeongri }).texts, b!.input.line.text)).toEqual([]);
   });
   it("생성 글이 소망을 약속하면 걸린다(4층 소망 약속)", () => {
     const slots: AnnualSlots = { ...b!.slots, line: { ...b!.slots.line!, body: `${b!.slots.line!.body} 올해 그 소망은 이뤄져요.` } };
-    const r = checkAnnualBook({ slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: b!.input, ziwei: b!.ziwei });
+    const r = checkAnnualBook({ slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: b!.input, ziwei: b!.ziwei, myeongri: b!.myeongri });
     expect(r.problems.filter(p => p.group === "4층" && p.path === "line.body" && /소망 약속/.test(p.why)).length).toBeGreaterThan(0);
   });
   it("생성 글에 한 줄을 옮겨 적으면 걸리고, 문제 목록에는 한 줄이 없다(문장도 떼고 낸다)", () => {
     const slots: AnnualSlots = { ...b!.slots, line: { ...b!.slots.line!, lead: `「${b!.input.line.text}」라는 소망은 올해 흐름과 같은 쪽을 보고 있어요.` } };
-    const r = checkAnnualBook({ slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: b!.input, ziwei: b!.ziwei });
+    const r = checkAnnualBook({ slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: b!.input, ziwei: b!.ziwei, myeongri: b!.myeongri });
     expect(r.problems.filter(p => p.group === "고객 글 분리").map(p => p.path)).toEqual(["line.lead"]);
     expect(JSON.stringify(r.problems)).not.toContain(b!.input.line.text);
     expect(JSON.stringify(r.problems)).not.toContain("작업으로부수입");
@@ -126,7 +126,7 @@ describe.skipIf(!have("P1"))("보관 — 분석 이벤트 · 로그 · 진단 �
     const t = b!.input.line.text;
     const input = parseAnnualInput(readJson(MAT31_BOOKS.P1.input));
     briefProblems(briefOfFixture("P1"));
-    checkAnnualBook({ slots: b!.slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: b!.input, ziwei: b!.ziwei });
+    checkAnnualBook({ slots: b!.slots, fortune: b!.fortune, tarot: b!.tarot, callName: b!.callName, input: b!.input, ziwei: b!.ziwei, myeongri: b!.myeongri });
     render(b!, input.ok ? input.input.line : null);
     const calls = spies.flatMap(s => s.mock.calls).map(c => c.map(String).join(" "));
     expect(calls.filter(c => c.includes(t))).toEqual([]);

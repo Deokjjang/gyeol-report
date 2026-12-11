@@ -30,6 +30,8 @@ export type PrincipleEntry = {
   readonly easy: PrincipleLine | null;
   readonly why: PrincipleLine | null;
   readonly forYou: PrincipleFrame | null;
+  /** 그 항목만의 「당신에게는」 문장(해요체 · 값 자리 없음) — 원문이 「당신에게는」으로 시작하는 문장을 해요체로 옮긴 것(from = 원문 자리). 틀(forYou)과 따로 브리프 「지금 맥락」에 낸다. INT-3.1. */
+  readonly forYouLines?: readonly PrincipleLine[];
   readonly looks: readonly PrincipleLine[];
   readonly shade: readonly PrincipleLine[];
   /** 마무리 재료(시키는 문장) — 풀이 칸에서 고르지 않는다. */
@@ -95,6 +97,11 @@ export function principleFormProblems(entries: readonly PrincipleEntry[]): strin
     for (const l of e.looks) if (toneOf(l.text) !== "해요") out.push(`${e.id} 모습이 해요체 아님: ${l.src}`);
     if (e.why && toneOf(e.why.text) !== "니다") out.push(`${e.id} 왜가 니다체 아님: ${e.why.src}`);
     for (const l of e.closing) if (!isDirective(l.text)) out.push(`${e.id} 마무리 재료인데 시키는 문장 아님: ${l.src}`);
+    for (const l of e.forYouLines ?? []) {
+      if (!/^당신에게는/.test(l.text)) out.push(`${e.id} 당신에게는 문장이 「당신에게는」으로 시작하지 않음: ${l.src}`);
+      if (toneOf(l.text) !== "해요") out.push(`${e.id} 당신에게는 문장이 해요체 아님: ${l.src}`);
+      if (isDirective(l.text)) out.push(`${e.id} 당신에게는 문장에 시키는 꼴: ${l.src}`);
+    }
   }
   return out;
 }

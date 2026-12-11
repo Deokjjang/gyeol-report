@@ -3,7 +3,7 @@ import "server-only";
  * 신년운 책 한 권의 글 검사 묶음(MAT-3.1 · SELECT-02 §2 「고객 글 분리」) — 서버 · 시험 전용. 시안 도구(tools/paid/v2-mat31-check.ts)와 시험(mat31.test)이 같은 함수를 쓴다.
  * 검사는 생성 글(칸 — annualTexts)에만 돈다. 고객의 한 줄은 입력(주문 값 · 시안 입력 json)에만 있고 칸에 없으므로 사실 대조 · 4층 · 금지어에 들어가지 않는다.
  *  ① 칸 검사: 길이 · 시안 설명 말 · 예언 금지(운명 카드 이름은 뺌) · 달 카드 되풀이 · 7장 칸 있음(위기 한 줄이면 null, 아니면 있어야 한다)
- *  ② 사실 대조(claimsCheck — 7장 칸 line.*은 한 줄의 영역 자리 · INT-2 규칙 6 자미: 책에 고정한 자미 값과 대조, 코드 글(fixed)도 자미 대조를 받는다)
+ *  ② 사실 대조(claimsCheck — 7장 칸 line.*은 한 줄의 영역 자리 · INT-2 규칙 6 자미: 책에 고정한 자미 값과 대조, 코드 글(fixed)도 자미 대조를 받는다 · INT-3.1 규칙 8 채움: 책에 고정한 명리 값과 대조)
  *  ③ 4층: materialsCheck layer4Hits(입력 연애 상태 전제 포함) + 소망 약속(이 파일 — 생성 글이 소망 · 고민이 이뤄진다고 약속하면 걸린다)
  *  ④ 책 안 규칙(bookRules) · INT-3 G1: 3장 사화 뜻은 장 머리에서 한 번(mutagenRepeats — 별 절이 사화 사전 문장에 기대거나 그 문장과 비슷하면)
  *  ⑤ 고객 글 분리: 생성 글에 고객의 한 줄이 들어가면 걸린다 — 빈칸 · 문장 부호를 뺀 한 줄에서 10자 이상 이어진 조각이 생성 글에 있으면. 문제 글에는 한 줄 조각을 적지 않는다(진단 · 로그에 한 줄 0).
@@ -14,6 +14,7 @@ import "server-only";
 import { annualTexts, checkAnnualDraftWords, checkAnnualLengths, checkMonthRepeat, type AnnualSlots } from "./annualSlots";
 import { checkClaims, checkProphecyExceptTarot, checkZiweiClaims } from "./claimsCheck";
 import type { AnnualZiwei } from "./ziwei";
+import type { AnnualMyeongri } from "./myeongri";
 import { checkBookRules, FIXED_TEXT } from "./bookRules";
 import { layer4Hits } from "./materialsCheck";
 import type { AnnualOrderInput } from "./annualInput";
@@ -88,6 +89,8 @@ export type AnnualCheckInput = {
   readonly slots: AnnualSlots; readonly fortune: Fortune; readonly tarot: TarotDraw; readonly callName: string; readonly input: AnnualOrderInput;
   /** INT-2: 발행 때 고정한 자미 값(3장 · 사실 대조 규칙 6). */
   readonly ziwei: AnnualZiwei;
+  /** INT-3.1: 발행 때 고정한 명리 값(2장 · 사실 대조 규칙 8 채움). */
+  readonly myeongri: AnnualMyeongri;
   /** INT-1(선택): 그 책의 브리프(고르기 구간 · 좋은 면/그늘) · 코드 글(interpRules annualFixedTexts — 니다체). */
   readonly brief?: BriefLike; readonly fixed?: readonly FixedText[];
   /** LAY-1(선택): 화면이 그리는 차례(sections annualOrderOf(view)) · 화면이 센 장마다 시각 자료 수. */
@@ -102,7 +105,7 @@ export function checkAnnualBook(x: AnnualCheckInput): { readonly problems: reado
   const crisis = crisisOf(line);
   if (crisis && x.slots.line) add("칸 검사", "line", "위기 한 줄인데 7장 칸에 운세 답이 있다(고정 안내 글만)");
   if (!crisis && !x.slots.line) add("칸 검사", "line", "7장 칸이 비어 있다");
-  for (const p of checkClaims(texts, { fortune: x.fortune, tarot: x.tarot, lineArea: line.area, ziwei: x.ziwei })) add("사실 대조", p.path, `${p.rule} · ${p.why}`, p.sentence);
+  for (const p of checkClaims(texts, { fortune: x.fortune, tarot: x.tarot, lineArea: line.area, ziwei: x.ziwei, myeongri: x.myeongri })) add("사실 대조", p.path, `${p.rule} · ${p.why}`, p.sentence);
   for (const p of checkZiweiClaims(x.fixed ?? [], x.ziwei)) add("사실 대조", p.path, `${p.rule} · ${p.why}`, p.sentence);
   for (const t of texts.filter(t => !FIXED_TEXT.test(t.path))) {
     for (const h of layer4Hits(t.text, { relationship: x.input.situation.love })) add("4층", t.path, `${h.rule} · ${h.why}`);

@@ -40,7 +40,7 @@ export type MyeongriSupplement = {
   /** 엔진이 내는데 knowledge-v5에 항목이 없는 것(천간충 STEM_CHUNG). */
   readonly extra: readonly SuppExtra[];
   /** knowledge-v5 항목의 빈칸(왜 · 모습)을 메운 문장 — 원문을 고쳐 쓴 문장은 from에 원문 자리. */
-  readonly entries: Readonly<Record<string, { readonly why?: SuppLine; readonly looks?: readonly SuppLine[] }>>;
+  readonly entries: Readonly<Record<string, { readonly why?: SuppLine; readonly looks?: readonly SuppLine[]; readonly forYou?: readonly SuppLine[] }>>;
   /** 관계 × 자리 칸(P2 뜻 자리 단위)의 빈칸: `${관계}@${자리}`. */
   readonly cells: Readonly<Record<string, { readonly looks?: readonly SuppLine[] }>>;
 };
@@ -169,6 +169,7 @@ function entryOf(f: Feature, kind: MyeongriKind, key: string, supp: MyeongriSupp
     easy: line(`${f.easyName} — ${f.oneLiner}`, `${f.id}#easyName · oneLiner`),
     why: whyOf(f, supp, out.left),
     forYou: { text: fr.text, src: fr.id },
+    forYouLines: (supp.entries[f.id]?.forYou ?? []).map(l => line(l.text, l.id, l.from)),
     looks: out.looks, shade: out.shade, closing: out.closing, left: out.left,
   };
 }

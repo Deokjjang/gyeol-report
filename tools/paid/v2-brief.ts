@@ -6,7 +6,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { buildAnnualBrief, briefProblems, type AnnualBrief } from "@/lib/paid/v2/annualBrief";
+import { buildAnnualBrief, briefProblems, MR_QUIET, type AnnualBrief } from "@/lib/paid/v2/annualBrief";
 import { maskLine, normalizeLine, parseAnnualInput, type AnnualOrderInput } from "@/lib/paid/v2/annualInput";
 import { computeFortune, fortuneInputOf } from "@/lib/paid/v2/fortune";
 import { measureOf, natalOf, type AnnualBookLike } from "@/lib/paid/v2/annualView";
@@ -83,6 +83,7 @@ export function briefMarkdown(br: AnnualBrief): string {
     `- 지금 10년(${mr.decade.state}): ${mr.decade.lines.join(" / ")}${mr.decade.notice ? ` · 엔진 안내: ${mr.decade.notice}` : ""}`, `- 올해 기운: 천간 ${mr.year.stemGod} · 지지 본기 ${mr.year.branchGod}`,
     `- 닿는 자리: ${mr.touches.join(" / ") || "없음"} · 세운 × 대운: ${mr.yearDayun.join(" · ") || "없음"}`,
     `- 채움 판정(엔진 값만 · 억부 안 씀): ${mr.fill.map(f => `${f.kind} ${f.element}(${f.by} ${f.char}) — ${f.basis}`).join(" / ") || "채움 · 넘침 없음"}`,
+    `- 고리(판 2.3 — 같은 글자 = 한 고리 · 본문 좋은 쪽 2 + 넘침 1): ${mr.quiet ? `고리 없음 — 「${MR_QUIET}」` : mr.rings.map(r => `${r.source} ${r.char}[${r.kinds.join("·")}]${r.body ? ` 본문 ${r.body}` : " 근거에만"}`).join(" / ")}`,
     ...(mr.countDiffs.length ? [`- 개수 규칙과 다른 곳(보고용 — 책은 엔진을 따름): ${mr.countDiffs.join(" / ")}`] : []), "");
   const ln = c.line;
   L.push("## 7장 나의 한 줄 — 계산 값", "", `- 한 줄(${ln.kind} · 고객 글 — 자기 칸에 글자 그대로, 생성 문장 안에 넣지 않음): 「${ln.text}」${ln.masked.length ? ` · 가림 ${ln.masked.join(" · ")}` : ""}`,

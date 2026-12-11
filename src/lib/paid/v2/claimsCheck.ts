@@ -17,17 +17,23 @@ import "server-only";
  *     출생 시간 없음(명반 없음): 궁 이름 · 명반 · 유년 명궁 낱말 자체가 오류(값이 없는 것을 말함). 「궁리 · 궁금 · 궁합 · 궁전 · 궁극」은 궁이 아니다.
  *     코드 글(만든 방법 · 안내 — annualCheck가 fixed로 넘김)도 같은 대조를 받는다.
  *  7 자녀(INT-3) — 자녀가 있다고 읽히는 문장(CHILD_CLAIM). 낱말: 「남두 · 북두」(ZIWEI_CLASS_BAN).
+ *  8 채움(INT-3.1 · INTERP-01 §4 판 2.3) — 2장 글(flow.steps.*)의 채움 · 빈칸 채움 · 보탬 · 흘림 · 넘침 · 더함 주장을 책에 고정한 명리 값(AnnualMyeongri 채움 줄 · 고리)과 마디마다 대조한다:
+ *     판정 낱말이 있는 마디의 기운(「목(나무)」 · 「나무 기운」 · 「불로」) · 출처(올해 · 세운 · 정미 · 그해 글자 / 대운 · 지금 10년 · 대운 글자)가 그 판정의 줄과 하나도 맞지 않으면 오류.
+ *     부정(판정 낱말 바로 뒤 「~지 않 · ~기보다」)인데 값에 그 줄이 있으면 오류. 채움 단계(flow.steps.fill.*)에서 「판의 결이 크게 바뀌지 않는 · 아무 일 없음」 꼴인데 값에 고리가 있으면 오류.
+ *     채움 단계 밖 단계는 기운 낱말이 같은 마디에 있을 때만 본다(「바탕에 더해져」 같은 맨 동사는 판정이 아니다). 원리 한 줄 칸(*.why.text) · 니다체 문장(규칙 설명)은 보지 않는다.
  * 일부러 보지 않는 것(MAT-3 보고 §4): 운을 다 말하지 않은 문장(빠진 운) · 맨 「합 · 충 · 형」 낱말과 그 횟수(엔진 관계 수는 factsCheck가 본다) · 측정 % 값.
  */
 import { AREAS, LUCKS, TEN_GOD_LUCK, areaLevelOf, type AreaId, type Fortune, type FortuneUnit, type LuckId } from "./fortune";
 import { TAROT, type TarotDraw } from "./tarot";
 import type { AnnualZiwei } from "./ziwei";
+import { fillSourceOf, type AnnualMyeongri, type FillKind, type FillSource } from "./myeongri";
+import type { FiveElement } from "../../saju/types";
 import { MAJOR_STARS, MUTAGEN_NAMES, MUTAGENS, PALACE_NAMES, PALACES, STAR_NAMES, type MajorStarId, type MutagenId, type PalaceId } from "../../ziwei/ids";
 import { checkProphecy } from "./annualSlots";
 import type { SlotProblem } from "./slots";
 import type { TenGod } from "../../saju/types";
 
-export type ClaimRule = "1 순위" | "2 세기" | "3 달 목록" | "4 운 있음" | "5 운명 카드" | "6 자미" | "7 자녀" | "낱말";
+export type ClaimRule = "1 순위" | "2 세기" | "3 달 목록" | "4 운 있음" | "5 운명 카드" | "6 자미" | "7 자녀" | "8 채움" | "낱말";
 /**
  * 7 자녀(INT-3 · INTERP-01 §20 G2): 신년 책에는 자녀 정보가 없다(주문서는 일 · 연애 상태만) — 자녀가 있다고 읽히는 문장은 오류.
  *  낱말 앞이 한글이 아닐 때(「받아들이」는 아님) 자녀 · 자식 · 아들 · 딸 + 토씨, 「내 · 우리 · 제 아이」, 육아 · 양육 · 출산 · 임신, 「아이를 · 자녀를 키우 · 낳」. 「자녀궁」(궁 이름) · 「딸기」 · 「아이디어 · 아이돌 · 아이콘」은 아니다.
@@ -37,7 +43,7 @@ export const CHILD_CLAIM = /(?<![가-힣])(?:자녀(?!궁)|자식|아들|딸(?!�
 export const ZIWEI_CLASS_BAN = /남두|북두/g;
 export type ClaimProblem = { readonly rule: ClaimRule; readonly path: string; readonly sentence: string; readonly why: string };
 /** lineArea: 나의 한 줄의 영역(7장 칸 line.*의 자리). 없으면 line.*은 올해 자리. */
-export type ClaimsInput = { readonly fortune: Fortune; readonly tarot: TarotDraw; readonly lineArea?: AreaId; readonly ziwei?: AnnualZiwei };
+export type ClaimsInput = { readonly fortune: Fortune; readonly tarot: TarotDraw; readonly lineArea?: AreaId; readonly ziwei?: AnnualZiwei; readonly myeongri?: AnnualMyeongri };
 
 const LEVEL_WORD: Readonly<Record<string, number>> = { 조용: 0, 은은: 1, 보통: 2, 뚜렷: 3 };
 const LEVEL_NAME = ["조용", "은은", "보통", "뚜렷"] as const;
@@ -242,6 +248,64 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
     }
   }
   if (input.ziwei) out.push(...checkZiweiClaims(texts, input.ziwei));
+  if (input.myeongri) out.push(...checkFillClaims(texts, input.myeongri));
+  return out;
+}
+
+// ---------- 8 채움 ----------
+/** 판정 낱말(마디 안). 빈칸 채움을 먼저 본다 — 빈칸 낱말이 있으면 그 마디의 「채우 · 채워」는 빈칸 채움 주장이다. */
+const FILL_WORDS: readonly { readonly kind: FillKind; readonly re: RegExp }[] = [
+  { kind: "빈칸 채움", re: /빈칸|비어 있던|처음 들여|없던 [가-힣()]+ 기운/ },
+  { kind: "채움", re: /채워|채우|채움|채운/ },
+  { kind: "보탬", re: /보태|보탬|보탠/ },
+  { kind: "흘림", re: /흘려|흘러|흘림|흘리|빠져나가|빠져나와/ },
+  { kind: "넘침", re: /넘쳐|넘치|넘침|더 짙(?:게|어|은|고)/ },
+  { kind: "더함", re: /더해|더함|더하|더한/ },
+];
+const EL_WORD: Readonly<Record<string, FiveElement>> = { 목: "WOOD", 나무: "WOOD", 화: "FIRE", 불: "FIRE", 토: "EARTH", 흙: "EARTH", 금: "METAL", 쇠: "METAL", 수: "WATER", 물: "WATER" };
+/** 기운 낱말: 「목(나무)」 · 「나무 기운 · 목 기운」 · 「불로 · 물 쪽으로」(흘림의 받는 쪽). 맨 「불꽃 · 나무처럼」 같은 비유는 기운이 아니다. */
+const EL_RES: readonly RegExp[] = [/(?<![가-힣])(목|화|토|금|수)\((?:나무|불|흙|쇠|물)\)/g, /(?<![가-힣])(나무|불|흙|쇠|물|목|화|토|금|수) ?기운/g, /(?<![가-힣])(나무|불|흙|쇠|물)(?:로|으로|쪽)(?![가-힣])/g];
+const NEGATED = /기보다|않|아니/;
+const QUIET_CLAIM = /크게 바뀌지 않|결이 (?:한쪽으로 )?쏠리지 않|아무 (?:일|변화)|건드리지 않|채우거나 [^,.]*않|타고난 결 그대로/;
+const FILL_KO: Readonly<Record<FiveElement, string>> = { WOOD: "목", FIRE: "화", EARTH: "토", METAL: "금", WATER: "수" };
+
+/** 채움 주장 대조(규칙 8). texts = 생성 글(2장 단계 칸만 본다). */
+export function checkFillClaims(texts: readonly { readonly path: string; readonly text: string }[], m: AnnualMyeongri): ClaimProblem[] {
+  const out: ClaimProblem[] = [];
+  const yp = m.yearPillar, c = m.dayun.cycle, bf = m.dayun.state === "transition" ? m.dayun.before : null;
+  const srcOfChar = (ch: string): FillSource[] => [...(ch === yp.stem || ch === yp.branch ? ["세운" as const] : []), ...(c && (ch === c.stem || ch === c.branch) ? ["대운" as const] : []), ...(bf && (ch === bf.stem || ch === bf.branch) ? ["전환 전 대운" as const] : [])];
+  const rows = m.fill.map(f => ({ ...f, source: fillSourceOf(f.by) }));
+  const has = (k: FillKind, els: ReadonlySet<FiveElement>, srcs: ReadonlySet<FillSource>) => rows.some(r => r.kind === k && (!els.size || els.has(r.element) || (!!r.flow && els.has(r.flow.from))) && (!srcs.size || srcs.has(r.source)));
+  for (const { path, text } of texts) {
+    if (!path.startsWith("flow.steps.") || /\.why\./.test(path)) continue;
+    const inFill = path.startsWith("flow.steps.fill.");
+    for (const S of sentencesOf(text)) {
+      if (/니다\.?$/.test(S)) continue;
+      const bad = (why: string) => out.push({ rule: "8 채움", path, sentence: S, why });
+      if (inFill && QUIET_CLAIM.test(S) && m.plan.rings.length) bad(`「${QUIET_CLAIM.exec(S)![0]}」 꼴인데 책 값에 고리 ${m.plan.rings.length}개(${m.plan.rings.map(r => `${r.source} ${r.char} ${r.kinds.join("·")}`).join(" / ")})`);
+      for (const cl of clausesOf(S)) {
+        const t = cl.text, kinds: { k: FillKind; neg: boolean }[] = [];
+        for (const w of FILL_WORDS) {
+          const hit = w.re.exec(t);
+          if (!hit || (w.kind === "채움" && kinds.some(x => x.k === "빈칸 채움"))) continue;
+          // 부정은 그 판정 낱말 바로 뒤에서 본다(「채우기보다 더하는 쪽」 = 채움 부정 · 더함 긍정, 「더해지지도 않아서」 = 더함 부정).
+          kinds.push({ k: w.kind, neg: NEGATED.test(t.slice(hit.index, hit.index + hit[0].length + 10)) });
+        }
+        if (!kinds.length) continue;
+        const els = new Set<FiveElement>(EL_RES.flatMap(re => [...t.matchAll(re)].map(x => EL_WORD[x[1]])));
+        if (!inFill && !els.size) continue;
+        const srcs = new Set<FillSource>([
+          ...(/올해|세운|정미|그해/.test(t) ? ["세운" as const] : []), ...(/대운|지금 10년|십 년/.test(t) ? (m.dayun.state === "transition" && /전환 전/.test(t) ? ["전환 전 대운" as const] : ["대운" as const]) : []),
+          ...[...t.matchAll(/\(([甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥])\)/g)].flatMap(x => srcOfChar(x[1])),
+        ]);
+        for (const { k, neg } of kinds) {
+          const ok = has(k, els, srcs), elKo = [...els].map(e => FILL_KO[e]).join("·") || "기운 낱말 없음", srcKo = [...srcs].join("·") || "출처 낱말 없음";
+          if (!neg && !ok) bad(`${k} 주장(${elKo} · ${srcKo}) — 책 값 채움 줄: ${rows.filter(r => r.kind === k).map(r => `${r.source} ${r.char} ${FILL_KO[r.element]}${r.flow ? `(${FILL_KO[r.flow.from]}→)` : ""}`).join(" / ") || "없음"}`);
+          if (neg && ok && els.size) bad(`${k}이 없다고 함(${elKo} · ${srcKo}) — 책 값에는 있음`);
+        }
+      }
+    }
+  }
   return out;
 }
 

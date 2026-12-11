@@ -163,18 +163,27 @@ export function chainOf(y: FortuneUnit, z: MyeongriView, dm: HeavenlyStem): Chai
   const b = z.balance, d = z.dayun, c = d.cycle;
   const marks = ELEMENT_ORDER.filter(e => b.status[e] === "많음" || b.status[e] === "없음").map(e => `${ELEMENT_KO[e]} ${b.status[e]}`);
   const touched = [...new Set(y.signals.filter(s => s.kind === "hap" || s.kind === "chung" || s.kind === "hyeong").flatMap(s => s.at))].sort((a, b2) => POS_ORDER.indexOf(a) - POS_ORDER.indexOf(b2)).map(p => POS_SHORT[p]);
-  const fills = [...new Set(z.fill.map(f => `${f.kind} ${ELEMENT_KO[f.element]}`))];
+  // 판 2.3 고리(본문 고리만 — 같은 판정은 출처를 모아 한 낱말: 「흘림 목→화(올해 · 대운)」). 고리가 없으면 「판의 결이 크게 바뀌지 않음」.
+  const SRC_SHORT = { 세운: "올해", 대운: "대운", "전환 전 대운": "전환 전 대운" } as const;
+  const fillWords = new Map<string, string[]>();
+  for (const i of z.plan.body) {
+    const r = z.plan.rings[i], main = r.body === "over" ? "넘침" : r.kinds[0], f = r.rows.map(j => z.fill[j]).find(x => x.kind === main)!;
+    const w = `${main} ${f.flow ? `${ELEMENT_KO[f.flow.from]}→${ELEMENT_KO[f.element]}` : ELEMENT_KO[f.element]}`;
+    fillWords.set(w, [...(fillWords.get(w) ?? []), SRC_SHORT[r.source]]);
+  }
+  const fills = [...fillWords].map(([w, src]) => `${w}(${[...new Set(src)].join(" · ")})`);
   const meta: Record<AnnualStepId, string> = {
     natal: [`${hanKo(dm)}${ELEMENT_KO[STEM_ELEMENT[dm]]}(${dm}) 일간`, `${SEASON_KO[z.climate.season] ?? z.climate.season}에 태어남`, ...marks].join(" · "),
     decade: d.state === "uncertain" || !c ? "출생 시간이 있어야 정해짐" : d.state === "transition" ? `${d.before ? `${ganjiKo(d.before.ganji)} → ` : ""}${ganjiKo(c.ganji)} · ${c.startYear}년 안에 바뀜` : `${ganjiKo(c.ganji)} 대운 · ${c.startYear}~${c.endYear}`,
     year: `${y.ganjiKo}(${y.ganji}) · ${TEN_GOD_KO[y.stemGod]} · ${TEN_GOD_KO[y.branchGod]}`,
     touch: [...(touched.length ? touched : ["원국에 닿는 곳 없음"]), ...(z.yearDayun.length ? [`대운과 ${z.yearDayun.map(t => t.name).join(" · ")}`] : [])].join(" · "),
-    fill: fills.length ? fills.join(" · ") : "채움 · 넘침 없음",
+    fill: fills.length ? fills.join(" · ") : "판의 결이 크게 바뀌지 않음",
   };
   const dayunLines = d.state === "uncertain" || !c ? [`엔진이 지금 대운을 하나로 정하지 못함(${d.error ?? "출생 시간 범위"}) — 출생 시간을 알면 정해집니다`]
     : [cycleLine(c, tg => TEN_GOD_KO[tg]), ...(d.state === "transition" && d.before ? [`그해 안에 전환 — 전 ${cycleLine(d.before, tg => TEN_GOD_KO[tg])}`] : []), ...(z.yearDayun.length ? [`세운 ${y.ganjiKo}(${y.ganji}) × 대운: ${z.yearDayun.map(t => `${t.name}(${[...t.chars].map(hanKo).join("")})`).join(" · ")}`] : [`세운 ${y.ganjiKo}(${y.ganji}) × 대운: 합 · 충 · 형 없음`]), ...(d.notice ? [d.notice] : [])];
   const need = z.climate.needs.map(n => `${n.stem}(${n.role === "primary" ? "필요" : n.role === "secondary" ? "보조" : "도움"} · 원국 ${n.natalAt.length ? n.natalAt.map(p => POS_SHORT[p].replace("지", "주")).join(" · ") : "없음"})`).join(" · ");
-  const fillLines = [`조후 ${z.climate.featureKey} — ${need}`, `오행 판정: ${ELEMENT_ORDER.map(e => `${ELEMENT_KO[e]} ${b.status[e]}`).join(" · ")}`, ...(z.fill.length ? z.fill.map(f => f.basis) : ["세운 · 대운 글자가 필요 기운을 주지도, 없는 기운 · 많은 기운을 건드리지도 않음"])];
+  const fillLines = [`조후 ${z.climate.featureKey} — ${need}`, `오행 판정: ${ELEMENT_ORDER.map(e => `${ELEMENT_KO[e]} ${b.status[e]}`).join(" · ")}`, ...(z.plan.rings.length ? z.plan.rings.map(r => `${SRC_SHORT[r.source]} ${r.by.replace(/^(세운|대운|전환 전 대운) /, "")} ${hanKo(r.char)}(${r.char}) — ${r.kinds.join(" · ")}${r.body ? "" : "(근거에만 — 본문은 좋은 쪽 2 · 넘침 1까지)"}: ${r.rows.map(j => z.fill[j].basis).join(" / ")}`)
+    : ["세운 · 대운 글자가 필요 기운 · 없는 기운 · 적은 기운 · 많은 기운이 낳는 기운을 주지도, 많은 기운을 더 짙게 하지도 않음(고리 없음)"])];
   return {
     meta,
     dayunRows: d.table.map(r => ({ ganji: ganjiKo(r.ganji), span: r.span, current: r.current })),

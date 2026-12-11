@@ -1,6 +1,6 @@
 {
-  "version": "int2-ziwei-principle-1",
-  "note": "INT-2 자미 원리 사전 보충(INTERP-01 판 2.2 §5.2 · §7). knowledge-v5/ziwei는 고치지 않고 읽고, 거기 없는 칸만 여기 둔다. 문장마다 id, 고쳐 쓴 문장은 from(원문 자리 = 재료 id#필드.자리). 처방 문장 0 · 모습은 해요체 · 왜는 니다체. 2027 丁年 신년 시안(유나 · 민재)에 필요한 칸부터 — 나머지 빈칸은 감사(INT-2/gap-audit.md)에 남긴다.",
+  "version": "int31-ziwei-principle-2",
+  "note": "INT-2 자미 원리 사전 보충(INTERP-01 판 2.2 §5.2 · §7). knowledge-v5/ziwei는 고치지 않고 읽고, 거기 없는 칸만 여기 둔다. 문장마다 id, 고쳐 쓴 문장은 from(원문 자리 = 재료 id#필드.자리). 처방 문장 0 · 모습은 해요체 · 왜는 니다체. 2027 丁年 신년 시안(유나 · 민재)에 필요한 칸부터 — 나머지 빈칸은 감사(INT-2/gap-audit.md)에 남긴다. INT-3.1: 주성 「왜」 11줄(knowledge-v5 meaning.0의 「남두 · 북두」 분류 구절만 뺌 — 뜻 그대로 · 니다체)과 화기 쉬운 뜻(「마음이 오래 머묾」 — INT-2 결정 ⑨)을 덮어쓰기 층에 둔다(int31: id · from).",
   "frames": {
     "mutagen": { "id": "int2:zw:frame:mutagen", "text": "당신에게는 {별:이} {궁}에 있어" },
     "star": { "id": "int2:zw:frame:star", "text": "당신에게는 {별:이} {궁}에 있어" },
@@ -9,7 +9,7 @@
   "rules": [
     {
       "id": "int2:zw:rule:annual-mutagen", "key": "annual-mutagen", "term": "그해 사화",
-      "easy": "한 해 동안 네 별에 하나씩 붙는 네 표시 — 술술 풀림 · 힘이 붙음 · 이름이 남 · 공들이는 칸",
+      "easy": "한 해 동안 네 별에 하나씩 붙는 네 표시 — 술술 풀림 · 힘이 붙음 · 이름이 남 · 마음이 오래 머묾",
       "why": "그해 사화는 그해 천간이 정하는 네 표시로, 한 해 동안 네 별에 하나씩 붙습니다.",
       "frame": "당신에게는 네 별이 {궁들}에 있어",
       "looks": ["올해는 네 별이 맡은 일 쪽으로 한 해의 결이 기울어요."],
@@ -43,8 +43,19 @@
   "entries": {
     "zw:mutagen:rok": { "why": { "id": "int2:zw:mutagen:rok#why", "text": "화록은 붙은 별이 맡은 일에 재물과 인연, 순조로움을 실어 주는 표시입니다.", "from": "zw:mutagen:rok#meaning.1" } },
     "zw:mutagen:gwa": { "why": { "id": "int2:zw:mutagen:gwa#why", "text": "화과는 붙은 별의 일에 배움과 단정함, 평판을 실어 주는 표시입니다.", "from": "zw:mutagen:gwa#meaning.1" } },
-    "zw:mutagen:gi": { "why": { "id": "int2:zw:mutagen:gi#why", "text": "화기는 붙은 별의 일에 마음이 묶여 쉽게 놓지 못하게 하는 표시입니다.", "from": "zw:mutagen:gi#meaning.0" } },
-    "zw:star:taeeum": { "why": { "id": "int2:zw:star:taeeum#why", "text": "태음은 달의 별로, 섬세한 감수성과 안을 살피는 마음, 조금씩 모아 간직하는 힘을 뜻합니다.", "from": "zw:star:taeeum#meaning.0-1" } }
+    "zw:mutagen:gi": { "why": { "id": "int2:zw:mutagen:gi#why", "text": "화기는 붙은 별의 일에 마음이 묶여 쉽게 놓지 못하게 하는 표시입니다.", "from": "zw:mutagen:gi#meaning.0" }, "easy": { "id": "int31:zw:mutagen:gi#easy", "text": "마음이 오래 머묾 — 자꾸 마음이 가고 신경이 쓰여서 남보다 더 공을 들이게 되는 표시", "from": "zw:mutagen:gi#easyName · oneLiner(쉬운 이름 「공들이는 칸」 → INT-2 결정 ⑨ 「마음이 오래 머묾」)" } },
+    "zw:star:taeeum": { "why": { "id": "int2:zw:star:taeeum#why", "text": "태음은 달의 별로, 섬세한 감수성과 안을 살피는 마음, 조금씩 모아 간직하는 힘을 뜻합니다.", "from": "zw:star:taeeum#meaning.0-1" } },
+    "zw:star:cheongi": { "why": { "id": "int31:zw:star:cheongi#why", "text": "천기는 지혜와 헤아림을 뜻합니다.", "from": "zw:star:cheongi#meaning.0(분류 구절만 뺌)" } },
+    "zw:star:mugok": { "why": { "id": "int31:zw:star:mugok#why", "text": "무곡은 재물을 맡는 별입니다.", "from": "zw:star:mugok#meaning.0(분류 구절만 뺌)" } },
+    "zw:star:yeomjeong": { "why": { "id": "int31:zw:star:yeomjeong#why", "text": "염정은 규율과 절제를 뜻합니다.", "from": "zw:star:yeomjeong#meaning.0(분류 구절만 뺌)" } },
+    "zw:star:cheonbu": { "why": { "id": "int31:zw:star:cheonbu#why", "text": "천부는 재물과 살림을 맡아 두는 창고를 뜻합니다.", "from": "zw:star:cheonbu#meaning.0(분류 구절만 뺌)" } },
+    "zw:star:tamrang": { "why": { "id": "int31:zw:star:tamrang#why", "text": "탐랑은 바라는 마음과 그것을 이루는 재주를 뜻합니다.", "from": "zw:star:tamrang#meaning.0(분류 구절만 뺌)" } },
+    "zw:star:geomun": { "why": { "id": "int31:zw:star:geomun#why", "text": "거문은 말과 따져 묻는 힘을 뜻합니다.", "from": "zw:star:geomun#meaning.0(분류 구절만 뺌)" } },
+    "zw:star:cheonsang": { "why": { "id": "int31:zw:star:cheonsang#why", "text": "천상은 재상처럼 곁에서 받치며 일을 확인하고 매듭짓는 기질을 뜻합니다.", "from": "zw:star:cheonsang#meaning.0(분류 구절만 뺌)" } },
+    "zw:star:cheonryang": { "why": { "id": "int31:zw:star:cheonryang#why", "text": "천량은 그늘을 드리워 감싸고 보살피는 덕을 뜻합니다.", "from": "zw:star:cheonryang#meaning.0(분류 구절만 뺌)" } },
+    "zw:star:pagun": { "why": { "id": "int31:zw:star:pagun#why", "text": "파군은 묵은 것을 허물고 새것을 세우는 개척의 기질을 뜻합니다.", "from": "zw:star:pagun#meaning.0(분류 구절만 뺌)" } },
+    "zw:star:chilsal": { "why": { "id": "int31:zw:star:chilsal#why", "text": "칠살은 장수의 기질을 뜻합니다.", "from": "zw:star:chilsal#meaning.0(분류 구절만 뺌)" } },
+    "zw:star:cheondong": { "why": { "id": "int31:zw:star:cheondong#why", "text": "천동은 누림과 화합을 뜻하는 복의 별입니다.", "from": "zw:star:cheondong#meaning.0(분류 구절만 뺌)" } }
   },
   "cells": {
     "cheondong@myeong": { "looks": [{ "id": "int2:zw:cell:cheondong@myeong#0", "text": "욕심을 앞세우지 않아 사람이 붙고, 해가 갈수록 사는 재미를 아는 얼굴이 돼요.", "from": "zw:star:cheondong#palaceNuance.myeong.1" }] },

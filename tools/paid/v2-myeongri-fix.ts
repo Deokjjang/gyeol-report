@@ -5,7 +5,9 @@
  *  2. 같으면 엔진 selectCustomerDayun(그해)로 그해 대운을 고르고(그해 안 전환이면 전환 전 · 뒤 · 엔진이 못 정하면 uncertain), 원국(결과지 만세력 — 시간 모름이면 6자)으로
  *     조후 · 오행 판정 · 채움 판정 · 개수 규칙 대조 → .cache/paid/v2/<책>-myeongri.json(자미 값 · 운명 카드 뽑기와 같은 자리).
  *     이미 파일이 있으면 다시 쓰지 않는다 — 재계산 값과 같은지만 본다(다르면 종료 코드 3).
- * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/v2-myeongri-fix.ts [--check] [P1 P2 P1t0]
+ *  3. INT-3.1(판 2 — 채움 판정 판 2.3 · 고리): --upgrade면 판 1 파일을 다시 고정한다. 채움 밖 칸(해 · 원국 · 조후 · 오행 판정 · 대운 · 세운 × 대운 · 개수 규칙)이 재계산과 같고
+ *     판 1 채움 줄 = 판 2 줄의 판 2.2 갈래일 때만(myeongriUpgradeDiff — 엔진 값은 그대로, 규칙만 넓힘). 판 1 파일은 <책>-myeongri.v1.json으로 남긴다(전후 대조). 다르면 쓰지 않고 종료 코드 3.
+ * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/v2-myeongri-fix.ts [--check | --upgrade] [P1 P2 P1t0]
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { calculateCustomerDayun, selectCustomerDayun } from "@/lib/saju/customerDayun";
@@ -13,7 +15,7 @@ import { resolvePaidBirthTime } from "@/lib/paid/time/resolve";
 import { cycleSpanSheet, dayunOf, type DayunCycleLite } from "@/lib/paid/sheet";
 import type { PersonMaterial } from "@/lib/paid/assemble";
 import { natalOf, type AnnualBookLike } from "@/lib/paid/v2/annualView";
-import { annualDayunOf, annualMyeongriDiff, annualMyeongriOf, isAnnualMyeongri, sheetDayunRows, ELEMENT_KO, type AnnualMyeongri, type DayunPick } from "@/lib/paid/v2/myeongri";
+import { annualDayunOf, annualMyeongriDiff, annualMyeongriOf, isAnnualMyeongri, myeongriUpgradeDiff, sheetDayunRows, ANNUAL_MYEONGRI_V1, ELEMENT_KO, type AnnualMyeongri, type DayunPick } from "@/lib/paid/v2/myeongri";
 import { ANNUAL_FIXTURES, personOf, type AnnualFixtureId } from "./v2-annual-fixtures";
 
 export const MYEONGRI_FIX_BY = "tools/paid/v2-myeongri-fix.ts(엔진 calculateCustomerDayun · selectCustomerDayun · analyzeClimate · judgeElementBalance · detectRelations)";
@@ -68,7 +70,9 @@ export function sheetDayunProblems(sheet: readonly string[], e: EngineDayun): st
   return out;
 }
 
-export function fixAnnualMyeongri(id: AnnualFixtureId, check: boolean): { readonly sheet: readonly string[]; readonly value: AnnualMyeongri | null; readonly wrote: boolean; readonly diff: readonly string[] } {
+/** 판 1 파일을 남기는 자리(전후 대조 · fill.md 「이전」). */
+export const v1PathOf = (p: string): string => p.replace(/\.json$/, ".v1.json");
+export function fixAnnualMyeongri(id: AnnualFixtureId, check: boolean, upgrade = false): { readonly sheet: readonly string[]; readonly value: AnnualMyeongri | null; readonly wrote: boolean; readonly diff: readonly string[]; readonly upgraded?: boolean } {
   const f = ANNUAL_FIXTURES[id], book = JSON.parse(readFileSync(f.book, "utf8")) as AnnualBookLike;
   const year = Number(/:(\d{4})$/.exec(book.evidencePacket.fixture?.spec ?? "")?.[1]);
   const e = engineDayunOf(id, year), sheet = sheetDayunProblems(book.draft.sheet, e);
@@ -78,6 +82,13 @@ export function fixAnnualMyeongri(id: AnnualFixtureId, check: boolean): { readon
   const fresh = annualMyeongriOf(natal, year, annualDayunOf(natal.day.stem, e.pick, table), MYEONGRI_FIX_BY);
   if (existsSync(f.myeongri)) {
     const stored = JSON.parse(readFileSync(f.myeongri, "utf8")) as unknown;
+    if ((stored as { version?: string } | null)?.version === ANNUAL_MYEONGRI_V1) {
+      if (!upgrade) return { sheet, value: fresh, wrote: false, diff: ["저장된 파일이 판 1(INT-3) — --upgrade로 다시 고정"] };
+      const d = myeongriUpgradeDiff(stored, fresh);
+      if (d.length) return { sheet, value: fresh, wrote: false, diff: d.map(x => `판 1 → 판 2 다시 고정 안 됨: ${x}`) };
+      if (!check) { writeFileSync(v1PathOf(f.myeongri), readFileSync(f.myeongri, "utf8")); writeFileSync(f.myeongri, `${JSON.stringify(fresh, null, 1)}\n`); }
+      return { sheet, value: fresh, wrote: !check, diff: [], upgraded: true };
+    }
     if (!isAnnualMyeongri(stored)) return { sheet, value: fresh, wrote: false, diff: ["저장된 파일 꼴이 아님"] };
     return { sheet, value: stored, wrote: false, diff: annualMyeongriDiff(stored, fresh) };
   }
@@ -88,20 +99,21 @@ export function fixAnnualMyeongri(id: AnnualFixtureId, check: boolean): { readon
 export function myeongriSummary(id: AnnualFixtureId, v: AnnualMyeongri): string {
   const d = v.dayun, c = d.cycle;
   const dy = d.state === "uncertain" ? `대운 하나로 안 정해짐(${d.error})` : `${d.state === "transition" ? `전환(${d.before?.ganji ?? "첫 대운 전"} → ` : ""}${c!.ganji} ${c!.startYear}~${c!.endYear}${d.state === "transition" ? `, ${d.at ?? `${d.range!.earliestKst.slice(0, 10)}~${d.range!.latestKst.slice(0, 10)}`})` : ""} · ${c!.stemGod}/${c!.branchGod}`;
-  const fill = v.fill.map(x => `${x.kind} ${ELEMENT_KO[x.element]}(${x.by} ${x.char})`).join(" · ") || "없음";
-  return `${id}: 결과지 대운 = 엔진 · ${v.year} ${v.yearPillar.stem}${v.yearPillar.branch} · 원국 ${v.hasHour ? "8자" : "6자(시간 모름)"} · 대운 ${dy} · 세운×대운 ${v.yearDayun.map(t => t.name).join(" · ") || "없음"} · 조후 ${v.climate.featureKey} ${v.climate.level} · 채움 판정 ${fill} · 개수 규칙과 다름 ${v.countRule.diffs.length}`;
+  const fill = v.fill.map(x => `${x.kind} ${ELEMENT_KO[x.element]}${x.flow ? `(${ELEMENT_KO[x.flow.from]}→)` : ""}(${x.by} ${x.char})`).join(" · ") || "없음";
+  const rings = v.plan.rings.map(r => `${r.source} ${r.char}[${r.kinds.join("·")}]${r.body ? `(본문 ${r.body})` : ""}`).join(" · ") || "없음(판의 결이 크게 바뀌지 않는 해)";
+  return `${id}: 결과지 대운 = 엔진 · ${v.year} ${v.yearPillar.stem}${v.yearPillar.branch} · 원국 ${v.hasHour ? "8자" : "6자(시간 모름)"} · 대운 ${dy} · 세운×대운 ${v.yearDayun.map(t => t.name).join(" · ") || "없음"} · 조후 ${v.climate.featureKey} ${v.climate.level} · 채움 판정 ${fill} · 고리 ${rings} · 개수 규칙과 다름 ${v.countRule.diffs.length}`;
 }
 
 if (process.argv[1]?.endsWith("v2-myeongri-fix.ts")) {
-  const args = process.argv.slice(2), check = args.includes("--check");
+  const args = process.argv.slice(2), check = args.includes("--check"), upgrade = args.includes("--upgrade");
   const ids = args.filter(a => !a.startsWith("--")) as AnnualFixtureId[];
   let code = 0;
   for (const id of ids.length ? ids : (Object.keys(ANNUAL_FIXTURES) as AnnualFixtureId[])) {
     if (!existsSync(ANNUAL_FIXTURES[id].book)) { console.log(`${id}: 책 없음 ${ANNUAL_FIXTURES[id].book}`); code = Math.max(code, 1); continue; }
-    const r = fixAnnualMyeongri(id, check);
+    const r = fixAnnualMyeongri(id, check, upgrade);
     if (r.sheet.length) { console.log(`${id}: 결과지 대운 ≠ 엔진 — 멈춤\n  ${r.sheet.join("\n  ")}`); code = 2; continue; }
     if (r.diff.length) { console.log(`${id}: 저장된 값 ≠ 재계산 — ${r.diff.join(" · ")}`); code = Math.max(code, 3); continue; }
-    console.log(`${myeongriSummary(id, r.value!)} · ${r.wrote ? "썼음" : check ? "확인만" : "있던 값과 같음"} ${ANNUAL_FIXTURES[id].myeongri}`);
+    console.log(`${myeongriSummary(id, r.value!)} · ${r.upgraded ? (r.wrote ? `판 1 → 판 2 다시 고정(판 1은 ${v1PathOf(ANNUAL_FIXTURES[id].myeongri)})` : "판 1 → 판 2 다시 고정 가능(확인만)") : r.wrote ? "썼음" : check ? "확인만" : "있던 값과 같음"} ${ANNUAL_FIXTURES[id].myeongri}`);
     for (const x of r.value!.countRule.diffs) console.log(`    개수 규칙 ↔ 엔진: ${x}`);
   }
   process.exit(code);

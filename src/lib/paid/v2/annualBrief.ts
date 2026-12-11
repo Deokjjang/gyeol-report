@@ -34,7 +34,7 @@ import tgpFile from "../../../data/knowledge-v5/timeline/ten-god-period.json";
 import { ziweiViewOf, type AnnualZiwei } from "./ziwei";
 import { fillZiweiFrame, ziweiDict, type ZiweiDict } from "./ziweiDict";
 import { isDirective, type PrincipleEntry, type PrincipleFrame, type PrincipleLine } from "./principle";
-import { ELEMENT_EASY, ELEMENT_KO, cycleLine, hanKo, type AnnualMyeongri, type DayunState, type FillKind, type MyeongriCycle } from "./myeongri";
+import { ELEMENT_EASY, ELEMENT_KO, cycleLine, hanKo, type AnnualMyeongri, type DayunState, type FillKind, type FillRow, type FillSource, type MyeongriCycle } from "./myeongri";
 import { baseIdOf, elementKey, fillMyeongriFrame, myeongriDict, myeongriSupplement, type ImageCell, type MyeongriDict, type MyeongriKind } from "./myeongriDict";
 import { ANNUAL_STEPS, type AnnualStepId } from "./annualSlots";
 import { PALACE_NAMES, STAR_NAMES, type MajorStarId } from "../../ziwei/ids";
@@ -443,7 +443,11 @@ function pickZiwei(b: Book, z: AnnualZiwei, d: ZiweiDict, put: (path: string, se
 export const MR_SEASON_KO: Readonly<Record<string, string>> = { spring: "봄", summer: "여름", autumn: "가을", winter: "겨울" };
 const MR_POS_KO: Readonly<Record<ChartPosition, string>> = { year: "연지", month: "월지", day: "일지", hour: "시지" };
 const MR_ELEMENT_WORD: Readonly<Record<string, string>> = { 없음: "없어", 부족: "적어", 보통: "고르게 있어", 많음: "많아" };
-const MR_FILL_WORD: Readonly<Record<FillKind, string>> = { 채움: "채워", 더함: "더해", "빈칸 채움": "처음 들여와", 넘침: "더 짙게 해" };
+const MR_FILL_WORD: Readonly<Record<FillKind, string>> = { 채움: "채워", 더함: "더해", "빈칸 채움": "처음 들여와", 넘침: "더 짙게 해", 보탬: "보태", 흘림: "흘려" };
+/** 채움 틀의 {출처}(판 2.3 — 세운 = 올해 · 대운 = 지금 10년 바탕, 고리마다 나눠 말한다). */
+export const MR_FILL_SOURCE: Readonly<Record<FillSource, string>> = { 세운: "올해", 대운: "지금 대운의", "전환 전 대운": "전환 전 대운의" };
+const MR_SOURCE_SIG: Readonly<Record<FillSource, string>> = { 세운: "올해(세운)", 대운: "지금 10년 바탕(대운)", "전환 전 대운": "전환 전 대운" };
+export const MR_QUIET = "판의 결이 크게 바뀌지 않는 해";
 /** 「을목(乙)」 — 일간 이름. */
 export const dayMasterKo = (dm: HeavenlyStem): string => `${hanKo(dm)}${ELEMENT_KO[STEM_ELEMENT[dm]]}(${dm})`;
 const charName = (c: string): string => `${hanKo(c)}(${c})`;
@@ -460,6 +464,9 @@ export type BriefMyeongriCalc = {
   readonly year: { readonly stemGod: string; readonly branchGod: string };
   readonly touches: readonly string[]; readonly yearDayun: readonly string[];
   readonly fill: readonly { readonly kind: FillKind; readonly element: string; readonly by: string; readonly char: string; readonly basis: string }[];
+  /** 판 2.3 고리(같은 글자 묶음): 출처 · 글자 · 판정 · 본문 자리(좋은 쪽 2 + 넘침 1 — 없으면 근거에만). */
+  readonly rings: readonly { readonly source: FillSource; readonly by: string; readonly char: string; readonly kinds: readonly FillKind[]; readonly body: "good" | "over" | "both" | null }[];
+  readonly quiet: boolean;
   readonly countDiffs: readonly string[];
 };
 /**
@@ -486,6 +493,12 @@ function pickMyeongri(b: Book, m: AnnualMyeongri, Y: FortuneUnit, d: MyeongriDic
     for (const u of us) b.used.add(u.id);
     return us;
   };
+  /** 항목만의 「당신에게는」 문장(INT-3.1 — 원문을 해요체로 옮긴 것) 하나: 타고난 판 칸에서만 낸다. */
+  const youOf = (sig: string, e: PrincipleEntry | null): BriefUnit[] => {
+    const us = e ? pick(e.forYouLines ?? [], 1).map(l => mrUnit(l, "지금 맥락", sig)) : [];
+    for (const u of us) b.used.add(u.id);
+    return us;
+  };
   const rule = (k: string) => d.rules.get(k)!;
   const fr = (kind: MyeongriKind): PrincipleFrame => { const f = myeongriSupplement().frames[kind]; return { text: f.text, src: f.id }; };
   const out = new Map<AnnualStepId, { need: string; units: BriefUnit[] }>();
@@ -493,10 +506,14 @@ function pickMyeongri(b: Book, m: AnnualMyeongri, Y: FortuneUnit, d: MyeongriDic
 
   // 타고난 판: 일간(뜻 · 틀 · 이미지 · 모습) · 조후(태어난 계절) · 오행 판정 많음 · 없음.
   const marks = ELEMENT_ORDER.filter(e => m.balance.status[e] === "많음" || m.balance.status[e] === "없음");
+  const eDm = d.get("dayMaster", dm), eCl = d.get("climate", `${dm}:${m.climate.season}`);
   const natal = [
-    ...unitOf(`일간 ${dmKo}`, d.get("dayMaster", dm), frame(fr("dayMaster"), { 일간: dmKo }), 1, 0, [img(d.image("dayMaster", dm))]),
-    ...unitOf(`${season}에 태어난 ${dmKo}`, d.get("climate", `${dm}:${m.climate.season}`), frame(fr("climate"), { 계절: season, 일간: dmKo }), 1),
-    ...marks.flatMap(e => unitOf(`오행 ${ELEMENT_KO[e]} ${m.balance.status[e]}`, d.get("element", elementKey(e, m.balance.status[e])), frame(fr("element"), { 기운: `${ELEMENT_KO[e]}(${ELEMENT_EASY[e]})`, 판정말: MR_ELEMENT_WORD[m.balance.status[e]] }), 1, 1)),
+    ...unitOf(`일간 ${dmKo}`, eDm, frame(fr("dayMaster"), { 일간: dmKo }), 1, 0, [img(d.image("dayMaster", dm))]), ...youOf(`일간 ${dmKo}`, eDm),
+    ...unitOf(`${season}에 태어난 ${dmKo}`, eCl, frame(fr("climate"), { 계절: season, 일간: dmKo }), 1), ...youOf(`${season}에 태어난 ${dmKo}`, eCl),
+    ...marks.flatMap(e => {
+      const sig = `오행 ${ELEMENT_KO[e]} ${m.balance.status[e]}`, en = d.get("element", elementKey(e, m.balance.status[e]));
+      return [...unitOf(sig, en, frame(fr("element"), { 기운: `${ELEMENT_KO[e]}(${ELEMENT_EASY[e]})`, 판정말: MR_ELEMENT_WORD[m.balance.status[e]] }), 1, 1), ...youOf(sig, en)];
+    }),
   ];
   out.set("natal", { need: `일간 ${dmKo} · ${season} · 오행 ${marks.map(e => `${ELEMENT_KO[e]} ${m.balance.status[e]}`).join(" · ") || "많음 · 없음 없음"} — 원리 한 줄 1 · 당신에게는 · 모습`, units: natal });
 
@@ -539,16 +556,35 @@ function pickMyeongri(b: Book, m: AnnualMyeongri, Y: FortuneUnit, d: MyeongriDic
   ];
   out.set("touch", rels.length || m.yearDayun.length ? { need: `${rels.map(s => s.text).join(" / ")}${m.yearDayun.length ? ` / 대운과 ${m.yearDayun.map(t => t.name).join(" · ")}` : ""} — 원리 한 줄 1 · 당신에게는(자리) · 모습`, units: touch } : { need: `${NEED.calc}(세운이 원국 · 대운에 합 · 충 · 형으로 닿지 않음)`, units: touch });
 
-  // 채움: 채움 규칙 · 조후 규칙 뜻 · 판정 줄마다(조후 = 그 계절 칸 모습, 오행 = 그 판정 항목 모습 · 그늘).
+  // 채움(판 2.3 — INTERP-01 §4): 채움 규칙 · 조후 규칙 뜻 → 본문 고리마다(같은 글자 = 한 고리 · 좋은 쪽 2 + 넘침 1 · 출처를 나눠 — 올해 세운 / 지금 10년 바탕 대운)
+  //  그 고리 첫 판정의 규칙 뜻 · 모습(보탬 · 흘림) · 틀(출처 · 글자 · 기운) · 모습(조후 = 그 계절 칸 · 흘림 = 많은 기운 항목 · 그 밖 = 그 판정 항목) · 넘침 자리면 그늘(많은 기운 항목).
+  //  고리가 없으면 계산 값 + 규칙 뜻만(「판의 결이 크게 바뀌지 않는 해」 — 같은 장 앞 단계와 어긋나지 않게).
+  const plan = m.plan, ek = (e: FillRow["element"]) => `${ELEMENT_KO[e]}(${ELEMENT_EASY[e]})`;
+  const entryOfRow = (x: FillRow) => (x.need ? d.get("climate", `${dm}:${m.climate.season}`) : x.kind === "흘림" ? d.get("element", elementKey(x.flow!.from, "많음")) : d.get("element", elementKey(x.element, x.level ?? "")));
+  const ringText = (i: number) => { const r = plan.rings[i]; return `${MR_SOURCE_SIG[r.source]} ${r.by} ${charName(r.char)} [${r.kinds.join(" · ")}]`; };
   const fills = [
     ...unitOf("채움 판정(조후 · 오행 판정 — 억부 안 씀)", rule("fill"), null, 1),
     ...unitOf(`조후 ${m.climate.featureKey}`, rule("johu"), m.climate.needs[0] ? frame(rule("johu").forYou, { 계절: season, 일간: dmKo, 필요: charName(m.climate.needs[0].stem) }) : null, 0),
-    ...m.fill.flatMap(f => {
-      const e = f.need ? d.get("climate", `${dm}:${m.climate.season}`) : d.get("element", elementKey(f.element, f.level ?? ""));
-      return unitOf(`${f.kind} ${ELEMENT_KO[f.element]} — ${f.by} ${charName(f.char)}`, e, frame(rule("fill").forYou, { 글자: charName(f.char), 기운: `${ELEMENT_KO[f.element]}(${ELEMENT_EASY[f.element]})`, 판정말: MR_FILL_WORD[f.kind] }), 1, f.kind === "넘침" ? 1 : 0);
+    ...plan.body.flatMap(i => {
+      const r = plan.rings[i], rows = r.rows.map(j => m.fill[j]);
+      const main: FillKind = r.body === "over" ? "넘침" : r.kinds[0], f = rows.find(x => x.kind === main)!;
+      const sig = `${MR_SOURCE_SIG[r.source]} ${r.by} ${charName(r.char)} — ${r.kinds.join(" · ")}`, 출처 = MR_FILL_SOURCE[r.source], 글자 = charName(r.char);
+      const fl = main === "흘림" ? frame(rule("fill-flow").forYou, { 출처, 글자, 많은기운: ek(f.flow!.from), 받는기운: ek(f.element) })
+        : main === "보탬" ? frame(rule("fill-add").forYou, { 출처, 글자, 기운: ek(f.element) })
+        : frame(rule("fill").forYou, { 출처, 글자, 기운: ek(f.element), 판정말: MR_FILL_WORD[main] });
+      const head = main === "흘림" ? rule("fill-flow") : main === "보탬" ? rule("fill-add") : null;
+      const over = r.body === "over" || r.body === "both" ? rows.find(x => x.kind === "넘침") ?? null : null;
+      return [
+        // 보탬 · 흘림 고리: 규칙 뜻 + 규칙 모습(책에 한 번 — 같은 판정 둘째 고리는 틀만) → 그 판정 항목 모습.
+        ...unitOf(sig, head ?? entryOfRow(f), fl, 1, !head && main === "넘침" ? 1 : 0),
+        ...(head ? unitOf(sig, entryOfRow(f), null, 1) : []),
+        ...(over && r.body === "both" ? unitOf(`${sig} — 넘침 ${ELEMENT_KO[over.element]}`, entryOfRow(over), null, 0, 1) : []),
+      ];
     }),
   ];
-  out.set("fill", m.fill.length ? { need: `${m.fill.map(f => `${f.kind} ${ELEMENT_KO[f.element]}(${f.by} ${f.char})`).join(" · ")} — 원리 한 줄 1 · 당신에게는 · 모습 · 그늘(넘침)`, units: fills } : { need: `${NEED.calc}(채움 · 넘침 없음 — 조후 · 오행 판정 규칙 뜻만)`, units: fills });
+  const off = plan.rings.map((_, i) => i).filter(i => !plan.body.includes(i));
+  out.set("fill", plan.quiet ? { need: `${NEED.calc}(고리 없음 — 「${MR_QUIET}」 꼴: 같은 장 앞 단계(올해 기운 · 닿는 자리)와 어긋나지 않게, 아무 일도 없다고 쓰지 않음 · 조후 · 오행 판정 규칙 뜻만)`, units: fills }
+    : { need: `본문 고리 ${plan.body.map(ringText).join(" / ")} — 고리마다 원리 한 줄 1(그 판정 규칙) · 당신에게는(출처 — 올해 / 지금 대운) · 모습 · 그늘(넘침 자리만) · 세운과 대운은 나눠 말함${off.length ? ` · 근거에만(본문에 안 씀): ${off.map(ringText).join(" / ")}` : ""}`, units: fills });
 
   for (const k of ANNUAL_STEPS) { const x = out.get(k)!; put(STEP_PATHS[k], "flow", x.need, x.units); }
   return {
@@ -559,6 +595,7 @@ function pickMyeongri(b: Book, m: AnnualMyeongri, Y: FortuneUnit, d: MyeongriDic
     year: { stemGod: tg(Y.stemGod), branchGod: tg(Y.branchGod) },
     touches: rels.map(s => s.text), yearDayun: m.yearDayun.map(t => `${t.name}(${t.chars})`),
     fill: m.fill.map(f => ({ kind: f.kind, element: ELEMENT_KO[f.element], by: f.by, char: f.char, basis: f.basis })),
+    rings: plan.rings.map(r => ({ source: r.source, by: r.by, char: r.char, kinds: r.kinds, body: r.body })), quiet: plan.quiet,
     countDiffs: m.countRule.diffs,
   };
 }

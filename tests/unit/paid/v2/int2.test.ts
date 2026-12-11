@@ -23,7 +23,7 @@ import { ANNUAL_CHAPTERS, ANNUAL_NAV, annualOrderOf } from "../../../../src/lib/
 import { annualBoldPlan, glanceLuckPrefix } from "../../../../src/lib/paid/v2/emphasis";
 import { LUCK_OF } from "../../../../src/lib/paid/v2/fortune";
 import { briefProblems } from "../../../../src/lib/paid/v2/annualBrief";
-import { briefOfFixture, MAT31_BOOKS, readZiwei } from "../../../../tools/paid/v2-brief";
+import { briefOfFixture, MAT31_BOOKS, readMyeongri, readZiwei } from "../../../../tools/paid/v2-brief";
 import { mat31Book } from "../../../../tools/paid/v2-mat31-check";
 import { engineChartOf, fixAnnualZiwei } from "../../../../tools/paid/v2-ziwei-fix";
 import { sentencesOf } from "../../../../src/lib/paid/v2/principle";
@@ -123,9 +123,11 @@ describe("자미 원리 사전(ziweiDict — knowledge-v5/ziwei 읽기만 + 보�
     expect(a.cells.total).toBe(MAJOR_STARS.length * PALACES.length);
     expect(a.cells.withLooks + a.cells.noLooks.length).toBe(a.cells.total);
   });
-  it("보충 · 다시 쓴 문장은 출처 id를 단다(int2: · from 원문 id)", () => {
-    for (const e of all) for (const l of [e.term, e.easy, e.why, ...e.looks, ...e.shade, ...e.closing]) if (l) expect(l.src, `${e.id}`).toMatch(/^(?:zw:|int2:)/);
+  it("보충 · 다시 쓴 문장은 출처 id를 단다(int2: · int31: · from 원문 id)", () => {
+    for (const e of all) for (const l of [e.term, e.easy, e.why, ...e.looks, ...e.shade, ...e.closing]) if (l) expect(l.src, `${e.id}`).toMatch(/^(?:zw:|int2:|int31:)/);
     for (const e of all) for (const l of [e.why, ...e.looks]) if (l?.src.startsWith("int2:") && l.from) expect(l.from, l.src).toMatch(/^zw:/);
+    // INT-3.1 보충(왜 · 쉬운 뜻)은 모두 원문을 고친 문장 — from이 반드시 있다.
+    for (const e of all) for (const l of [e.easy, e.why, ...e.looks]) if (l?.src.startsWith("int31:")) expect(l.from ?? "", l.src).toMatch(/^zw:/);
   });
   it("틀 채우기: 받침에 맞는 토씨 · 값 없는 자리는 오류(지어내지 않음)", () => {
     const f = { text: "당신에게는 {별:이} {궁}에 있어", src: "t" };
@@ -270,7 +272,7 @@ describe.each(PEOPLE.filter(have))("3장 올해 네 별 화면 · 검사(%s — 
     const wrongStar = MAJOR_STARS.find(s => s !== z.mutagens[0].star)!;
     const bad = { ...b.slots, ziwei: { ...b.slots.ziwei, stars: { ...b.slots.ziwei.stars, rok: { ...b.slots.ziwei.stars.rok, body: `화록이 붙은 ${STAR_NAMES[wrongStar].ko}은 한 해 내내 순해요.` } } } };
     const tarot = JSON.parse(readFileSync(MAT31_BOOKS[p].tarot, "utf8")) as Parameters<typeof checkAnnualBook>[0]["tarot"];
-    const inp = { slots: bad, fortune: v.fortune, tarot, callName: v.callName, input: b.input, ziwei: z, fixed: annualFixedTexts(v), order: annualOrderOf(v) } as Parameters<typeof checkAnnualBook>[0];
+    const inp = { slots: bad, fortune: v.fortune, tarot, callName: v.callName, input: b.input, ziwei: z, myeongri: readMyeongri(MAT31_BOOKS[p].myeongri), fixed: annualFixedTexts(v), order: annualOrderOf(v) } as Parameters<typeof checkAnnualBook>[0];
     expect(checkAnnualBook(inp).problems.filter(x => x.group === "사실 대조").length).toBeGreaterThan(0);
     if (!known) {
       const bad2 = { ...b.slots, ziwei: { ...b.slots.ziwei, lead: { ...b.slots.ziwei.lead, text: `${b.slots.ziwei.lead.text} 올해 화록은 관록궁에 떨어져요.` } } };

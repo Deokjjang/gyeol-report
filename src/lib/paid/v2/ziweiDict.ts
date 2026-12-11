@@ -7,7 +7,7 @@ import "server-only";
  *    그해 사화 꼴로 고친 문장을 보충 파일에 둔다(화권은 원문 그대로 맞음).
  *  - 궁(palace) 강점 · 넘침 · 그늘은 「이 칸을 읽는 법」 설명이라 모습 · 그늘에 넣지 않는다(left). 궁의 모습은 그 궁에 든 별 · 사화가 만든다(별 × 궁 칸 — ziweiCell).
  *  - 당신에게는 틀 = 보충 파일 frames(무리마다 하나) — {별:이}처럼 받침에 맞춰 토씨를 고른다.
- *  - 보충 파일: src/data/paid/v2/ziwei/principle.json(규칙 4 · 틀 · 고친 문장 — 문장마다 id · from). v2 재료 열 파일(materials.ts)과 꼴이 달라 하위 폴더에 둔다.
+ *  - 보충 파일: src/data/paid/v2/ziwei/principle.json(규칙 4 · 틀 · 고친 문장 — 문장마다 id · from). INT-3.1: 주성 왜 11줄(「남두 · 북두」 분류 구절만 뺀 원문) · 화기 쉬운 뜻 덮어쓰기(easy). v2 재료 열 파일(materials.ts)과 꼴이 달라 하위 폴더에 둔다.
  * 이 사전의 문장 id가 브리프 재료 id다(같은 값은 책에서 한 번 — annualBrief).
  */
 import { readFileSync } from "node:fs";
@@ -27,7 +27,8 @@ export type ZiweiSupplement = {
   readonly version: string; readonly note: string;
   readonly frames: Readonly<Record<"mutagen" | "star" | "palace", { readonly id: string; readonly text: string }>>;
   readonly rules: readonly SuppRule[];
-  readonly entries: Readonly<Record<string, { readonly why?: SuppLine; readonly looks?: readonly SuppLine[] }>>;
+  /** INT-3.1: easy = 쉬운 뜻 덮어쓰기(화기 「마음이 오래 머묾」 — INT-2 결정 ⑨). */
+  readonly entries: Readonly<Record<string, { readonly why?: SuppLine; readonly looks?: readonly SuppLine[]; readonly easy?: SuppLine }>>;
   readonly cells: Readonly<Record<string, { readonly looks?: readonly SuppLine[] }>>;
 };
 let suppCache: ZiweiSupplement | null = null;
@@ -78,7 +79,7 @@ function entryOf(e: Entryish, kind: "mutagen" | "star" | "palace", key: string, 
   return {
     id: e.id, system: "ziwei", kind, key,
     term: line(e.name, `${e.id}#name`),
-    easy: line(`${e.easyName} — ${e.oneLiner}`, `${e.id}#easyName · oneLiner`),
+    easy: supp.entries[e.id]?.easy ? line(supp.entries[e.id]!.easy!.text, supp.entries[e.id]!.easy!.id, supp.entries[e.id]!.easy!.from) : line(`${e.easyName} — ${e.oneLiner}`, `${e.id}#easyName · oneLiner`),
     why: whyOf(e, supp, out.left),
     forYou: { text: f.text, src: f.id },
     looks: out.looks, shade: out.shade, closing: out.closing, left: out.left,
