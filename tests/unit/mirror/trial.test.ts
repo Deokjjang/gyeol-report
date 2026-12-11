@@ -11,10 +11,10 @@ import { opsOriginAllowed, opsSameOrigin } from "../../../src/lib/ops/origin";
 import { proxy } from "../../../src/proxy";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { MAIN_QUESTIONS } from "../../../src/data/mirror/questions";
+import { FRIEND_TEST_IDS, MAIN_FACETS, MAIN_QUESTIONS, questionsOf, testOf, testQuestions } from "../../../src/data/mirror/questions";
 import { seededRandom } from "../../../src/lib/mirror/hash";
 import type { Level } from "../../../src/lib/mirror/measure";
-import { roundTooFast } from "../../../src/lib/mirror/measure";
+import { friendRounds, validWords } from "../../../src/lib/mirror/measure";
 import { FAKE_PREFIX, fakeFriends, TRIAL_DIAG_PATH, TRIAL_PRESETS, TRIAL_TOOL_PATH } from "../../../scripts/dev/mirror-trial-tools";
 import { appendDiag, diagScript, injectDiag } from "../../../scripts/dev/mirror-trial-diag";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -169,21 +169,36 @@ describe("기기 진단 기록(21.1) — 시험 서버 프록시 · 앱 밖(scri
 });
 
 describe("단계 건너뛰기 도구(16.4) — 앱 밖(scripts/dev)에만", () => {
-  it("버튼 = 혼자 · 20 · 40 · 60 · 85 · 친구 3명 · 친구 9명(숫자 = 친구 1명의 답 수 — 묶음 끝, MAIN-03 8)", () => {
-    expect(TRIAL_PRESETS.map(p => p.label)).toEqual(["혼자", "20", "40", "60", "85", "친구 3명", "친구 9명"]);
+  it("버튼 = 혼자 · 32 · 56 · 104 · 129 · 친구 3명 · 친구 9명(숫자 = 친구 1명의 답 수 — 묶음 끝, MEASURE-01 6)", () => {
+    expect(TRIAL_PRESETS.map(p => p.label)).toEqual(["혼자", "32", "56", "104", "129", "친구 3명", "친구 9명"]);
     expect(TRIAL_PRESETS.map(p => p.counts.length)).toEqual([0, 1, 1, 1, 1, 3, 9]);
+    // 숫자는 모두 묶음 끝: 회피형 32 · 56 → 리더형 더해 80 · 104 → 유머 더해 129(성향 단위 묶음 — 테스트 표에서 센다).
+    const ends = FRIEND_TEST_IDS.flatMap(t => testOf(t).rounds.map(k => k * testOf(t).per)).reduce<number[]>((out, n) => [...out, (out[out.length - 1] ?? 0) + n], []);
+    expect(ends).toEqual([32, 56, 80, 104, 129]);
+    for (const p of TRIAL_PRESETS) for (const n of p.counts) expect(ends, p.key).toContain(n);
   });
-  it("가짜 친구: 표지 기기 해시 · 답 수 그대로 · 주인 답 근처 · 6초 간격(너무 빠른 세션 규칙 밖) · 시드는 서로 다르다", () => {
+  it("가짜 친구: 표지 기기 해시 · 답 수 그대로 · 테스트마다 성향 단위 묶음(회피형 → 리더형 → 유머) · 주인 답 근처 · 6초 간격 · 단어는 받은 테스트마다 그 묶음에서 3개 · 시드는 서로 다르다", () => {
     const self = new Map<string, Level>(MAIN_QUESTIONS.map((q, i) => [q.id, (i % 4) as Level]));
-    const list = fakeFriends({ ownerId: "00000000-0000-4000-8000-000000000001", ownerSeed: 12345, self, seeds: [777], counts: [20, 40, 60, 85], now: Date.parse("2026-12-03T00:00:00Z"), rand: seededRandom(7) });
-    expect(list.map(s => s.answers.length)).toEqual([20, 40, 60, 85]);
-    expect(list.map(s => s.rounds)).toEqual([1, 2, 3, 4]);
+    const now = Date.parse("2026-12-03T00:00:00Z");
+    const list = fakeFriends({ ownerId: "00000000-0000-4000-8000-000000000001", ownerSeed: 12345, self, seeds: [777], counts: [32, 56, 104, 129], now, rand: seededRandom(7) });
+    expect(list.map(s => s.answers.length)).toEqual([32, 56, 104, 129]);
+    expect(list.map(s => s.rounds)).toEqual([1, 2, 4, 5]);
+    expect(list.map(s => s.words.length)).toEqual([3, 3, 6, 9]);
     for (const s of list) {
       expect(s.device).toMatch(new RegExp(`^${FAKE_PREFIX}[0-9a-f]{58}$`));
       expect(new Set(s.answers.map(a => a.questionId)).size).toBe(s.answers.length);
+      // 답 시각: 시작부터 6초씩, 끝(지금 전)까지 답 수 × 6초. 너무 빠른 묶음 규칙(예전 문항당 0.5초)은 없앴다(MEASURE-01).
       expect(s.answers.every((a, i) => i === 0 || a.at - s.answers[i - 1].at === 6000)).toBe(true);
-      expect(roundTooFast(s.answers.map(a => a.at), s.start)).toBe(false);
-      expect(s.words).toHaveLength(3); expect(s.end).toBeLessThan(Date.parse("2026-12-03T00:00:00Z"));
+      expect([s.answers[0].at, s.end - s.start]).toEqual([s.start, s.answers.length * 6000]);
+      expect(s.end).toBeLessThan(now);
+      // 성향 단위: 받은 성향은 문항을 다 받는다 · 저장 칸 rounds = 끝낸 묶음 수(테스트 합).
+      const asked = new Set(s.answers.map(a => a.questionId));
+      expect(friendRounds(asked)).toBe(s.rounds);
+      for (const f of MAIN_FACETS) expect([0, questionsOf(f).length], f).toContain(questionsOf(f).filter(q => asked.has(q.id)).length);
+      // 단어: 받은 테스트마다 그 묶음에서 서로 다른 3개(테스트 차례대로 이어 붙임).
+      const tests = FRIEND_TEST_IDS.filter(t => testQuestions(t).some(q => asked.has(q.id)));
+      expect(s.words).toHaveLength(tests.length * 3);
+      tests.forEach((t, k) => expect(validWords(s.words.slice(k * 3, k * 3 + 3), t), `${t}`).toBe(true));
     }
     const near = list.flatMap(s => s.answers).filter(a => a.level !== null && Math.abs(a.level - self.get(a.questionId)!) <= 1).length / list.flatMap(s => s.answers).filter(a => a.level !== null).length;
     expect(near).toBeGreaterThan(0.6);

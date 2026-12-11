@@ -1,7 +1,7 @@
 import "server-only";
 import { createSupabaseServerClient } from "../db/supabaseServer";
-import { friendCurrent, HIDDEN_FACETS, QUESTION_BY_ID } from "../../data/mirror/questions";
-import type { Answer, Closeness, Level, MeasureSnapshot } from "./measure";
+import { friendCurrent, HIDDEN_FACETS, isTestId, QUESTION_BY_ID } from "../../data/mirror/questions";
+import { mergeDone, type Answer, type AttemptRow, type Closeness, type Level, type MeasureSnapshot } from "./measure";
 import type { BoardSession, FriendRow } from "./friend";
 import type { ReflectedFriend, Stage } from "./report";
 import { GUEST_TTL_SECONDS, type GuestDraft, type MirrorProfile, type MirrorStore, type SaveProfileResult, type SelfState, type StoredIssue } from "./api";
@@ -44,13 +44,14 @@ export async function mirrorCleanup(now = new Date(), db: CleanupDb | null = pro
 export function createMirrorStore(): MirrorStore | null {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
   const db = createSupabaseServerClient();
-  const PROFILE_COLS = "display_name,handle,handle_changed_at,mbti,receiving,share_line,share_show_count,galaxy_seed,report_code,sky_seen_at,birth_date,birth_time,person_seed";
+  // share_test(MEASURE-01 6): 마지막으로 공유한 테스트 — 20261212120000 migration(배포 전 적용).
+  const PROFILE_COLS = "display_name,handle,handle_changed_at,mbti,receiving,share_line,share_show_count,share_test,galaxy_seed,report_code,sky_seen_at,birth_date,birth_time,person_seed";
   const toProfile = (r: Record<string, unknown>): MirrorProfile => ({
     name: String(r.display_name), handle: String(r.handle), handleChangedAt: (r.handle_changed_at as string | null) ?? null,
     mbti: (r.mbti as MirrorProfile["mbti"]) ?? null, receiving: r.receiving !== false, shareLine: (r.share_line as string | null) ?? null,
     shareShowCount: r.share_show_count === true, galaxySeed: Number(r.galaxy_seed), reportCode: String(r.report_code), skySeenAt: (r.sky_seen_at as string | null) ?? null,
     birthDate: (r.birth_date as string | null) ?? null, birthTime: r.birth_time ? String(r.birth_time).slice(0, 5) : null,
-    personSeed: (r.person_seed as string | null) ?? null,
+    personSeed: (r.person_seed as string | null) ?? null, shareTest: isTestId(r.share_test) ? r.share_test : null,
   });
   const hiddenIds = new Set([...QUESTION_BY_ID.values()].filter(q => HIDDEN_FACETS.includes(q.facet)).map(q => q.id));
   return {
@@ -86,30 +87,27 @@ export function createMirrorStore(): MirrorStore | null {
     async selfState(userId): Promise<SelfState> {
       const [att, ans] = await Promise.all([
         db.from("mirror_attempts").select("attempt_no,main_completed_at,words").eq("user_id", userId).order("attempt_no", { ascending: false }),
-        db.from("mirror_self_answers").select("attempt_no,question_id,question_version,level").eq("user_id", userId),
+        db.from("mirror_self_answers").select("attempt_no,question_id,question_version,level,answered_at").eq("user_id", userId),
       ]);
       if (att.error || ans.error) throw new Error("MIRROR_SELF_READ");
       const rows = att.data ?? [];
       if (!rows.length) return { attempt: 0, mainCompletedAt: null, words: null, answers: [], everCompleted: false, done: null };
       const cur = rows[0], attempt = Number(cur.attempt_no);
-      // 비교용 = 85 + 단어까지 끝낸 가장 최근 시도(다시 하기 중에도 일치율 · 하늘 · 호는 이것으로, 감사 F2).
-      const fin = rows.find(r => !!r.main_completed_at && Array.isArray(r.words) && r.words.length === 3) ?? null, finNo = fin ? Number(fin.attempt_no) : null;
-      // 본 측정 85: 그 시도의 답만. 나만 아는 15: 시도와 상관없이 가장 최근 답.
-      const pick = (main: number | null) => {
-        const out = new Map<string, Answer & { at: number }>();
-        for (const r of ans.data ?? []) {
-          const no = Number(r.attempt_no), hidden = hiddenIds.has(r.question_id);
-          if (!hidden && no !== main) continue;
-          const prev = out.get(r.question_id);
-          if (prev && prev.at >= no) continue;
-          out.set(r.question_id, { questionId: r.question_id, version: Number(r.question_version), level: Number(r.level) as Level, at: no });
-        }
-        return [...out.values()].map(a => ({ questionId: a.questionId, version: a.version, level: a.level }));
-      };
+      // ① ② ③: 시도마다 그 시도의 답만. ④(나만 아는 나): 시도와 상관없이 가장 최근 답. at = 답한 시각(가장 최근에 끝낸 테스트를 고르는 데만).
+      const byAttempt = new Map<number, (Answer & { at: number })[]>(), hidden = new Map<string, Answer & { at: number; no: number }>();
+      for (const r of ans.data ?? []) {
+        const no = Number(r.attempt_no), a = { questionId: r.question_id, version: Number(r.question_version), level: Number(r.level) as Level, at: Date.parse(r.answered_at) || 0 };
+        if (hiddenIds.has(r.question_id)) { const prev = hidden.get(r.question_id); if (!prev || prev.no < no) hidden.set(r.question_id, { ...a, no }); continue; }
+        byAttempt.set(no, [...(byAttempt.get(no) ?? []), a]);
+      }
+      const hiddenList = [...hidden.values()].map(x => ({ questionId: x.questionId, version: x.version, level: x.level, at: x.at }));
+      const strip = (list: readonly (Answer & { at?: number })[]): Answer[] => list.map(a => ({ questionId: a.questionId, version: a.version, level: a.level }));
+      // 비교용 = 테스트마다 그 테스트를 끝낸(답 + 단어) 가장 최근 시도(다시 하기 중에도 일치율 · 기록은 이것으로, 감사 F2 — measure.ts mergeDone).
+      const attempts: AttemptRow[] = rows.map(r => ({ attempt: Number(r.attempt_no), words: (r.words as number[] | null) ?? null, answers: byAttempt.get(Number(r.attempt_no)) ?? [] }));
       return {
         attempt, mainCompletedAt: (cur.main_completed_at as string | null) ?? null, words: (cur.words as number[] | null) ?? null,
-        answers: pick(attempt), everCompleted: rows.some(r => !!r.main_completed_at),
-        done: fin && finNo !== null ? { attempt: finNo, words: fin.words as number[], answers: pick(finNo) } : null,
+        answers: strip([...(byAttempt.get(attempt) ?? []), ...hiddenList]), everCompleted: rows.some(r => !!r.main_completed_at),
+        done: mergeDone(attempts, hiddenList),
       };
     },
     async saveSelfAnswer(userId, attemptNo, questionId, version, level) {
@@ -226,16 +224,16 @@ export function createMirrorStore(): MirrorStore | null {
       const { error } = await db.from("mirror_profiles").update({ receiving: on }).eq("user_id", userId);
       return !error;
     },
-    async saveShare(userId, line, showCount) {
-      const { error } = await db.from("mirror_profiles").update({ share_line: line, share_show_count: showCount }).eq("user_id", userId);
+    async saveShare(userId, line, showCount, test) {
+      const { error } = await db.from("mirror_profiles").update({ share_line: line, share_show_count: showCount, ...(test ? { share_test: test } : null) }).eq("user_id", userId);
       return !error;
     },
 
     // ---------- 친구 흐름 ----------
     async ownerByHandle(handle) {
-      const { data, error } = await db.from("mirror_profiles").select("user_id,display_name,handle,receiving,galaxy_seed").eq("handle", handle).maybeSingle();
+      const { data, error } = await db.from("mirror_profiles").select("user_id,display_name,handle,receiving,galaxy_seed,share_test").eq("handle", handle).maybeSingle();
       if (error) throw new Error("MIRROR_OWNER_READ");
-      return data ? { userId: String(data.user_id), name: String(data.display_name), handle: String(data.handle), receiving: data.receiving !== false, galaxySeed: Number(data.galaxy_seed) } : null;
+      return data ? { userId: String(data.user_id), name: String(data.display_name), handle: String(data.handle), receiving: data.receiving !== false, galaxySeed: Number(data.galaxy_seed), shareTest: isTestId(data.share_test) ? data.share_test : null } : null;
     },
     async deviceOwnedBy(deviceHash, userId) {
       const { data } = await db.from("mirror_devices").select("user_id").eq("device_hash", deviceHash).eq("user_id", userId).maybeSingle();
@@ -268,13 +266,11 @@ export function createMirrorStore(): MirrorStore | null {
       const { error } = await db.from("mirror_friend_sessions").update({ round_ids: questionIds, updated_at: new Date().toISOString() }).eq("id", sessionId);
       return !error;
     },
-    async saveFriendRound(sessionId, answers, voided) {
+    async saveFriendRound(sessionId, answers) {
       // 끝낸 한 묶음을 한꺼번에(R4 답 3). 세션 updated_at은 끝내기(finishFriendSession)가 바꾼다.
-      // 무효 묶음만 voided 칸을 쓴다(MAIN-03 9 — 20261211120000 전에도 정상 묶음은 그대로 저장된다).
+      // 너무 빠른 묶음 무효(voided 칸)는 MEASURE-01에서 없앴다 — 칸과 옛 무효 행은 그대로 두고(board_v2가 계속 뺀다) 새 묶음은 쓰지 않는다.
       if (!answers.length) return true;
-      const rows = answers.map(a => ({
-        session_id: sessionId, question_id: a.questionId, question_version: a.version, level: a.level, answered_at: new Date(a.at).toISOString(), ...(voided ? { voided: true } : null),
-      }));
+      const rows = answers.map(a => ({ session_id: sessionId, question_id: a.questionId, question_version: a.version, level: a.level, answered_at: new Date(a.at).toISOString() }));
       const { error } = await db.from("mirror_friend_answers").upsert(rows, { onConflict: "session_id,question_id" });
       return !error;
     },
@@ -291,7 +287,7 @@ export function createMirrorStore(): MirrorStore | null {
       return !error;
     },
     async board(ownerId): Promise<BoardSession[]> {
-      // 너무 빠른 답은 묶음 단위로 저장할 때 판정한다(MAIN-03 9) — v2가 무효 묶음의 답을 뺀다(20261211120000).
+      // 옛 무효 묶음(MAIN-03 9 — MEASURE-01에서 새로 만들지 않음)의 답은 v2가 뺀다(20261211120000).
       // v2가 없는 DB(그 migration 전)는 옛 함수를 17개 창 없이(p_fast_ms 0) — 그때는 무효 묶음 저장이 실패하므로 뺄 답도 없다.
       let res = await db.rpc("mirror_owner_board_v2", { p_owner: ownerId });
       if (res.error && (res.error.code === "PGRST202" || /could not find the function|does not exist/i.test(res.error.message ?? ""))) res = await db.rpc("mirror_owner_board", { p_owner: ownerId, p_fast_ms: 0 });

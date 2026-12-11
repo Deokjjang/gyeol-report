@@ -15,6 +15,9 @@ const MIGRATION = "supabase/migrations/20261127120000_mirror_core.sql";
 const RECORD_LINKS = "supabase/migrations/20261208120000_mirror_record_links.sql";
 /** 로그인 전 답(R9 24.3): 기록 링크 뒤에 적용하는 새 파일. */
 const GUEST_DRAFTS = "supabase/migrations/20261208140000_mirror_guest_drafts.sql";
+/** 묶음 무효(MAIN-03 9) · 테스트 넷(MEASURE-01): 아래 「테스트 넷 저장 칸」 묶음이 따로 만든 DB에만 적용한다(위 DB는 그대로). */
+const ROUND_VOIDS = "supabase/migrations/20261211120000_mirror_round_voids.sql";
+const MEASURE01 = "supabase/migrations/20261212120000_mirror_measure01.sql";
 const G1 = "00000000-0000-4000-8000-000000000011", G2 = "00000000-0000-4000-8000-000000000012", G3 = "00000000-0000-4000-8000-000000000013", G4 = "00000000-0000-4000-8000-000000000014";
 const A = "00000000-0000-4000-8000-00000000000a", B = "00000000-0000-4000-8000-00000000000b", C = "00000000-0000-4000-8000-00000000000c";
 const dev = (c: string) => c.repeat(64);
@@ -332,5 +335,62 @@ describe("로그인 전 답(R9 24.3) — 실제 SQL", () => {
     expect(await claim(G4, dev("5"))).toEqual({ ok: false, code: "NO_PROFILE" });
     expect((await db.query("select 1 from public.mirror_guest_drafts where device_hash=$1", [dev("5")])).rows).toHaveLength(1);
     await db.query("delete from public.mirror_guest_drafts where device_hash=$1", [dev("5")]);
+  });
+});
+
+describe("테스트 넷 저장 칸(MEASURE-01) — 실제 SQL(메모리 DB에만)", () => {
+  // 앞 migration 넷을 적용하고 옛 꼴 행을 넣은 뒤 이 파일을 적용한다: 옛 행은 그대로 남고, 넓어진 값만 새로 들어간다.
+  let m: PGlite;
+  const U = "00000000-0000-4000-8000-0000000000e1";
+  const q = (sql: string, args: unknown[] = []) => m.query(sql, args);
+  beforeAll(async () => {
+    m = new PGlite();
+    await m.exec("create role anon; create role authenticated; create role service_role; alter role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key); grant usage on schema public, auth to anon, authenticated, service_role;");
+    await m.exec(`insert into auth.users values ('${U}');`);
+    for (const f of [MIGRATION, RECORD_LINKS, GUEST_DRAFTS, ROUND_VOIDS]) await m.exec(readFileSync(f, "utf8"));
+    await q("select public.mirror_save_profile($1,'시험','trial.m01',null,true)", [U]);
+    // 옛 꼴(문항 1~5 · 단어 3개 0~39 · 한 번 25문항)
+    await q("insert into public.mirror_self_answers(user_id,attempt_no,question_id,question_version,level) values ($1,1,'soc-5',1,2)", [U]);
+    await q("update public.mirror_attempts set words='{0,20,39}' where user_id=$1 and attempt_no=1", [U]);
+    await q("insert into public.mirror_friend_sessions(id,owner_id,closeness,device_hash,galaxy_seed,words,round_ids) values ('00000000-0000-4000-8000-0000000000f1',$1,2,$2,7,'{1,2,3}',$3)", [U, dev("e"), Array.from({ length: 25 }, (_, i) => `soc-${(i % 5) + 1}`)]);
+    await q("insert into public.mirror_friend_answers(session_id,question_id,question_version,level) values ('00000000-0000-4000-8000-0000000000f1','soc-5',1,1)");
+    await q("insert into public.mirror_guest_drafts(device_hash,person_seed,galaxy_seed,words) values ($1,'abc12',42,'{4,5,6}')", [dev("d")]);
+    await q("insert into public.mirror_guest_answers(device_hash,question_id,question_version,level) values ($1,'emo-5',1,0)", [dev("d")]);
+    // 적용 전에는 새 값이 막힌다(넓히기가 실제로 필요하다).
+    await expect(q("insert into public.mirror_self_answers(user_id,attempt_no,question_id,question_version,level) values ($1,1,'clash-8',1,1)", [U])).rejects.toThrow(/check/);
+    await m.exec(readFileSync(MEASURE01, "utf8"));
+  });
+
+  it("옛 행은 그대로 남는다(데이터를 바꾸지 않는다) · share_test는 빈 칸으로 시작", async () => {
+    expect((await q("select question_id from public.mirror_self_answers where user_id=$1", [U])).rows).toEqual([{ question_id: "soc-5" }]);
+    expect((await q("select words from public.mirror_attempts where user_id=$1", [U])).rows).toEqual([{ words: [0, 20, 39] }]);
+    expect((await q("select cardinality(round_ids) n from public.mirror_friend_sessions where owner_id=$1", [U])).rows).toEqual([{ n: 25 }]);
+    expect((await q("select words from public.mirror_guest_drafts where device_hash=$1", [dev("d")])).rows).toEqual([{ words: [4, 5, 6] }]);
+    expect((await q("select share_test from public.mirror_profiles where user_id=$1", [U])).rows).toEqual([{ share_test: null }]);
+  });
+  it("문항 번호 1~8(새 성향 id 포함)만 — 0 · 9 · 두 자리 · 7자 성향 id는 거절, 세 답 표 모두", async () => {
+    await q("insert into public.mirror_self_answers(user_id,attempt_no,question_id,question_version,level) values ($1,1,'clash-8',1,1),($1,1,'strict-5',1,0),($1,1,'gaze-1',1,3),($1,1,'emo-6',1,2)", [U]);
+    for (const bad of ["clash-9", "clash-0", "soc-10", "abcdefg-1"]) await expect(q("insert into public.mirror_self_answers(user_id,attempt_no,question_id,question_version,level) values ($1,1,$2,1,1)", [U, bad])).rejects.toThrow(/check/);
+    await q("insert into public.mirror_friend_answers(session_id,question_id,question_version,level) values ('00000000-0000-4000-8000-0000000000f1','dist-8',1,2)");
+    await expect(q("insert into public.mirror_friend_answers(session_id,question_id,question_version,level) values ('00000000-0000-4000-8000-0000000000f1','dist-9',1,2)")).rejects.toThrow(/check/);
+    await q("insert into public.mirror_guest_answers(device_hash,question_id,question_version,level) values ($1,'lead-7',1,1)", [dev("d")]);
+    await expect(q("insert into public.mirror_guest_answers(device_hash,question_id,question_version,level) values ($1,'lead-9',1,1)", [dev("d")])).rejects.toThrow(/check/);
+  });
+  it("단어: 3 · 6 · 9개 · 번호 0~46만 — 2 · 4 · 10개 · 47번 · 음수는 거절, 세 표 모두", async () => {
+    for (const ok of ["{0,1,46}", "{0,1,2,16,17,18}", "{0,1,2,16,17,18,40,41,46}"]) await q("update public.mirror_attempts set words=$2 where user_id=$1 and attempt_no=1", [U, ok]);
+    for (const bad of ["{1,2}", "{1,2,3,4}", "{0,1,2,3,4,5,6,7,8,9}", "{1,2,47}", "{-1,2,3}"]) await expect(q("update public.mirror_attempts set words=$2 where user_id=$1 and attempt_no=1", [U, bad])).rejects.toThrow(/check/);
+    await q("update public.mirror_friend_sessions set words='{1,2,3,40,41,42}' where owner_id=$1", [U]);
+    await expect(q("update public.mirror_friend_sessions set words='{1,2,3,47}' where owner_id=$1", [U])).rejects.toThrow(/check/);
+    await q("update public.mirror_guest_drafts set words='{4,5,6,20,21,22,44,45,46}' where device_hash=$1", [dev("d")]);
+    await expect(q("update public.mirror_guest_drafts set words='{4,5,6,7}' where device_hash=$1", [dev("d")])).rejects.toThrow(/check/);
+  });
+  it("친구 한 번(round_ids): 32문항까지(① 첫 묶음 4성향 × 8) · 33은 거절", async () => {
+    const ids = (n: number) => Array.from({ length: n }, (_, i) => `emo-${(i % 8) + 1}`);
+    await q("update public.mirror_friend_sessions set round_ids=$2 where owner_id=$1", [U, ids(32)]);
+    await expect(q("update public.mirror_friend_sessions set round_ids=$2 where owner_id=$1", [U, ids(33)])).rejects.toThrow(/check/);
+  });
+  it("share_test: 1 · 2 · 3 · 빈 칸만 — 0 · 4(나만 아는 나는 친구에게 묻지 않는다)는 거절", async () => {
+    for (const ok of [1, 2, 3, null]) await q("update public.mirror_profiles set share_test=$2 where user_id=$1", [U, ok]);
+    for (const bad of [0, 4]) await expect(q("update public.mirror_profiles set share_test=$2 where user_id=$1", [U, bad])).rejects.toThrow(/check/);
   });
 });

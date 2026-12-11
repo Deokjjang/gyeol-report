@@ -1,9 +1,10 @@
 "use client";
 /**
  * 친구 흐름(SPEC 「친구 흐름」 · REDESIGN-01 4장 · 19.5 · MAIN-02): 첫 화면(ANSWER ME 표지 띠 · 「{이름:은는} 어떤 사람일까?」 · 「시작하기」)
- * → 관계(가까운 사이 · 친구 · 아는 사이 + 작은 예시, 고르면 바로) → 한 묶음(MAIN-03 8 — 20 · 20 · 20, 주인이 25를 했으면 마지막 25. 한 화면 5문항, 「5 / 20」,
- * 이번 묶음 안에서 앞 화면 · 「다음」) → 그 묶음을 서버로 보내 센다 → 첫 묶음 뒤에만 단어 3개(한 번) → 선택 화면(싱크로율 + 「20개 더 답하기」 · 「여기까지 할게요」).
- * 「여기까지」 또는 더 낼 문항 없음 → 마지막 화면(「나도 해 보기」 — 퍼널 m_friend_try). 단어를 아직 안 골랐으면(옛 세션) 그 전에 단어.
+ * → 관계(가까운 사이 · 친구 · 아는 사이 + 작은 예시, 고르면 바로) → 한 묶음 → 그 묶음을 서버로 보내 센다 → 그 테스트 첫 묶음 뒤에만 단어 3개(한 번)
+ * → 선택 화면(싱크로율 + 「24개 더 답하기」 · 「여기까지 할게요」). 「여기까지」 또는 더 낼 문항 없음 → 마지막 화면(「나도 해 보기」 — 퍼널 m_friend_try).
+ * MEASURE-01 6(FREE-01 §4): 테스트 = 주소(/@아이디/1 · 2 · 3) → 주인이 마지막으로 공유한 테스트 → ①(서버가 주인이 끝낸 것 중에서 고른다).
+ *   묶음 = 성향 단위(① 4성향 32 + 3성향 24 · ② 24 + 24 · ③ 25 한 번에), 한 화면 = 성향 하나. 그 테스트를 다 답했으면 「○○님의 다른 질문도 답해 볼래요?」(주인이 끝낸 테스트만).
  * 인앱 그대로 · 로그인 없음. 은하 · 하늘 그림과 단계 이름은 없다(MAIN-02 — 검정 바탕 집 스타일).
  * 답(R4 답 3): 끝내지 않은 묶음의 답은 이 기기(localStorage)에만 — 중간에 나갔다가 같은 브라우저로 돌아오면 「이어서 하기」로 그 자리부터. 묶음을 마치고 나갔다 오면 선택 화면부터.
  * 주인 기기 · 답 받기 꺼짐은 안내 한 줄만. 순위 · 다른 친구 점수 · 시각은 어디에도 없다.
@@ -16,15 +17,17 @@ import { fillName } from "../../../lib/mirror/text";
 import { mirrorApi, useHideSiteFooter, useKeyboardFocus } from "../client";
 import { FriendPage, FriendStartNote, StateView, WordsScreen } from "../screens";
 import { Footer } from "../Footer";
-import { QUESTION_BY_ID, type Question } from "../../../data/mirror/questions";
+import { FACET_TEST, QUESTION_BY_ID, testOf, type FacetId, type Question, type TestId } from "../../../data/mirror/questions";
+import type { TraitCell } from "../screens";
 import s from "../mirror.module.css";
 import { webEvent } from "../../../lib/analytics/web";
 import { funnel } from "../../../lib/analytics/funnel";
-/** stage = 끝낸 묶음 수, next = 다음 묶음 크기(0이면 더 없음). */
-type Mine = { closeness: Closeness; galaxySeed: number; asked: number; stage: number; next: number; words: number[] | null; ended: boolean; canMore: boolean };
-type State = { name: string; ownerDevice: boolean; receiving: boolean; remaining: number; full: boolean; session: Mine | null; agreement?: number | null };
+/** asked = 이 테스트에서 답한 수, stage = 끝낸 묶음 수(모든 테스트), next = 다음 묶음 크기(0이면 더 없음), words = 이 테스트 단어, finished = 이 친구가 다 답한 테스트. */
+type Mine = { closeness: Closeness; galaxySeed: number; asked: number; stage: number; next: number; words: number[] | null; ended: boolean; canMore: boolean; rounds?: number; finished?: TestId[] };
+/** test = 지금 답하는 테스트(주인이 끝낸 것 — 없으면 null), tests = 주인이 끝낸 친구 테스트. */
+type State = { name: string; ownerDevice: boolean; receiving: boolean; remaining: number; full: boolean; session: Mine | null; agreement?: number | null; test?: TestId | null; tests?: TestId[] };
 type RoundQ = { id: string; version: number; situation: string; a: string; b: string };
-type Phase = "boot" | "landing" | "again" | "close" | "quiz" | "words" | "result" | "final" | "owner" | "off" | "gone";
+type Phase = "boot" | "landing" | "again" | "close" | "quiz" | "words" | "result" | "final" | "owner" | "off" | "wait" | "gone";
 type Finished = State & { agreement: number | null };
 /** 관계 고르기(15.5 · 19.8): 쉬운 말 + 칸 아래 작고 흐린 예시 — 값 · 저장 · 순서는 그대로(1 아는 사이 · 2 친구 · 3 가까운 사이). */
 export const CLOSE: readonly { v: Closeness; label: string; ex: string }[] = [
@@ -41,20 +44,32 @@ const drafts = {
 const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch { /* 없음 */ } };
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 const nowMs = () => Date.now(); // 이벤트에서만 부른다(렌더 중 아님)
-/** 한 화면 문항 수(주인 화면과 같은 5) · 한 화면을 다 답한 뒤 다음 화면까지(초). */
-const PER_PAGE = 5, NEXT_MS = 220;
+/** 한 화면을 다 답한 뒤 다음 화면까지(ms). 한 화면 = 성향 하나(주인 화면과 같다). */
+const NEXT_MS = 220;
+/** 한 묶음을 성향마다 화면으로(묶음은 서버가 성향 차례대로 낸다). */
+const facetOf = (id: string): FacetId | undefined => QUESTION_BY_ID.get(id)?.facet;
+function pagesOf<T extends { id: string }>(list: readonly T[]): T[][] {
+  const out: T[][] = [];
+  for (const q of list) { const last = out.at(-1); if (last && facetOf(last[0].id) === facetOf(q.id)) last.push(q); else out.push([q]); }
+  return out;
+}
+const inTest = (t: TestId | null | undefined) => (id: string) => { const f = facetOf(id); return !!t && !!f && FACET_TEST[f] === t; };
 
-export default function FriendApp({ data, appPath }: { data: LandingData; appPath: "/mind" }) {
+export default function FriendApp({ data, appPath, test: want = null }: { data: LandingData; appPath: "/mind"; /** 주소의 테스트(/@아이디/1 · 2 · 3). */ test?: 1 | 2 | 3 | null }) {
   const t = useCallback((tpl: string) => fillName(tpl, data.name), [data.name]);
   const [st, setSt] = useState<State | null>(null), [phase, setPhase] = useState<Phase>("boot");
   const [round, setRound] = useState<RoundQ[]>([]), [pi, setPi] = useState(0), [moving, setMoving] = useState(false), [picked, setPicked] = useState<Record<string, Level>>({});
   /** 한 묶음을 다 답함(보내는 중) · 다시 열었을 때 이 기기에만 있는 답(묶음 중간에 나감, R4 답 3). */
   const [ending, setEnding] = useState(false);
   const [busy, setBusy] = useState(false), [toast, setToast] = useState<string | null>(null), [agree, setAgree] = useState<number | null>(null), [mode, setMode] = useState<"new" | "reset">("new");
-  const timer = useRef(0), draft = useRef<Draft | null>(null), nextTimer = useRef(0), stopping = useRef(false);
+  const timer = useRef(0), draft = useRef<Draft | null>(null), nextTimer = useRef(0), stopping = useRef(false), testRef = useRef<TestId | null>(want);
   useHideSiteFooter(); useKeyboardFocus();
   const say = useCallback((m: string) => { setToast(m); clearTimeout(timer.current); timer.current = window.setTimeout(() => setToast(null), 2600); }, []);
-  const api = useCallback(<T,>(action: string, body?: object) => mirrorApi<T>(action, body ? { method: "POST", body: { handle: data.handle, ...body } } : { query: `?handle=${encodeURIComponent(data.handle)}` }), [data.handle]);
+  // 모든 친구 요청에 지금 테스트를 붙인다(처음 열 때는 주소의 테스트 — 서버가 주인이 끝낸 테스트로 정해 돌려준다).
+  const api = useCallback(<T,>(action: string, body?: object) => {
+    const t = testRef.current;
+    return mirrorApi<T>(action, body ? { method: "POST", body: { handle: data.handle, ...(t ? { test: t } : null), ...body } } : { query: `?handle=${encodeURIComponent(data.handle)}${t ? `&test=${t}` : ""}` });
+  }, [data.handle]);
   const keep = (d: Draft | null) => { draft.current = d; drafts.set(data.handle, d); };
 
   useEffect(() => {
@@ -62,24 +77,27 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
     void api<State>("friend").then(r => {
       const d = drafts.get(data.handle);
       if (!r.ok) { setPhase("gone"); return; }
-      setSt(r.data);
-      const s0 = r.data.session;
+      setSt(r.data); testRef.current = r.data.test ?? null;
+      const s0 = r.data.session, here = !!d && d.ids.length > 0 && d.ids.every(inTest(r.data.test));
       setAgree(r.data.agreement ?? null);
-      // 묶음 중간에 나감 → 「이어서 하기」. 묶음을 마치고 나갔다 옴 → 단어(첫 묶음 뒤 안 골랐으면) · 선택 화면(19.5) · 다 했으면 마지막 화면.
-      setPhase(r.data.ownerDevice ? "owner" : !r.data.receiving ? "off" : !s0 ? "landing" : d && s0.canMore ? "again"
-        : s0.asked > 0 ? (!s0.words ? "words" : s0.canMore ? "result" : "final") : "landing");
+      // 묶음 중간에 나감(이 테스트) → 「이어서 하기」. 묶음을 마치고 나갔다 옴 → 단어(첫 묶음 뒤 안 골랐으면) · 선택 화면(19.5) · 다 했으면 마지막 화면.
+      // 주인이 끝낸 친구 테스트가 없음(링크만 먼저 보냄) → 「아직 답할 질문이 없어요」.
+      setPhase(r.data.ownerDevice ? "owner" : !r.data.receiving ? "off" : !r.data.test ? "wait" : !s0 ? "landing" : here && s0.canMore ? "again"
+        : s0.asked > 0 ? (!s0.words?.length ? "words" : s0.canMore ? "result" : "final") : "landing");
     });
     return () => { document.documentElement.style.overflow = ""; clearTimeout(nextTimer.current); };
   }, [api, data.handle]);
 
   const mine = st?.session ?? null;
   const inRound = round.filter(q => picked[q.id] !== undefined).length, allDone = round.length > 0 && inRound === round.length;
-  /** 화면(5문항씩) · 친구 문장(주인 이름으로 채운 것). */
-  const pages = useMemo(() => Array.from({ length: Math.ceil(round.length / PER_PAGE) }, (_, i) => round.slice(i * PER_PAGE, (i + 1) * PER_PAGE)), [round]);
+  /** 화면(성향 하나씩) · 친구 문장(주인 이름으로 채운 것). */
+  const pages = useMemo(() => pagesOf(round), [round]);
   const sentences = useMemo(() => new Map(round.map(x => [x.id, { situation: x.situation, a: x.a, b: x.b }])), [round]);
   /** 현재 자리(19.2): 아직 답하지 않은 첫 문항이 있는 화면. 그보다 앞 화면은 고치기만(머문다). */
-  const pageOf = (list: readonly RoundQ[], p: Readonly<Record<string, Level>>) => { const i = list.findIndex(x => p[x.id] === undefined); return i < 0 ? Math.max(0, Math.ceil(list.length / PER_PAGE) - 1) : Math.floor(i / PER_PAGE); };
+  const pageOf = (list: readonly RoundQ[], p: Readonly<Record<string, Level>>) => { const ps = pagesOf(list), i = ps.findIndex(g => g.some(x => p[x.id] === undefined)); return i < 0 ? Math.max(0, ps.length - 1) : i; };
   const frontPage = pageOf(round, picked);
+  /** 이번 묶음 성향 바: 다 답한 성향 · 지금 · 아직. */
+  const cells = useMemo(() => Object.fromEntries(pages.map((g, i) => [facetOf(g[0].id), i === pi ? "now" : g.every(x => picked[x.id] !== undefined) ? "done" : "todo"])) as Partial<Record<FacetId, TraitCell>>, [pages, pi, picked]);
 
   /** 한 묶음을 시작한다: 이 기기에 같은 문항의 임시 답이 있으면 그 화면부터(R4 답 3). 다 답해 둔 채 나갔으면 바로 끝내기로. */
   function begin(list: RoundQ[]) {
@@ -96,7 +114,7 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
     const r = await api<State & { round: RoundQ[] }>("friend-round", {});
     setBusy(false);
     if (!r.ok) { say(r.data.error ?? "잠시 후 다시 시도해 주세요."); return; }
-    setSt(x => ({ ...x!, ...r.data }));
+    setSt(x => ({ ...x!, ...r.data })); testRef.current = r.data.test ?? testRef.current;
     // 더 답할 문항이 없으면: 단어를 이미 골랐으면 마지막 화면, 아니면 단어로(19.5).
     if (!r.data.round.length) { stop(r.data.session); return; }
     begin(r.data.round);
@@ -120,11 +138,11 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
     buzz(12);
     // 고친 답 · 이 화면에 아직 빈 문항: 머문다(19.2). 이 화면을 처음 다 답함 → 다음 빈 화면(마지막이면 보낸다).
     if (!first || !(pages[pi] ?? []).every(x => next.picked[x.id] !== undefined)) return;
-    const open = round.findIndex(x => next.picked[x.id] === undefined);
+    const open = pages.findIndex(g => g.some(x => next.picked[x.id] === undefined));
     clearTimeout(nextTimer.current);
     if (open < 0) { setEnding(true); void complete(round); return; }
     setMoving(true);
-    nextTimer.current = window.setTimeout(() => { setPi(Math.floor(open / PER_PAGE)); setMoving(false); }, NEXT_MS);
+    nextTimer.current = window.setTimeout(() => { setPi(open); setMoving(false); }, NEXT_MS);
   }
   function goBack() { if (pi === 0 || ending) return; clearTimeout(nextTimer.current); setMoving(false); setPi(i => Math.max(0, i - 1)); }
   /** 「다음」: 앞 화면으로 돌아와 있으면 한 화면 앞으로. 다 답했는데 보내기가 실패했으면 다시 보낸다. */
@@ -144,7 +162,7 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
     after(res.session);
   }
   function after(session: Mine | null | undefined) {
-    if (!session?.words) setPhase("words"); else if (session.canMore && !stopping.current) setPhase("result"); else land();
+    if (!session?.words?.length) setPhase("words"); else if (session.canMore && !stopping.current) setPhase("result"); else land();
   }
   async function send(list: RoundQ[], words: number[] | null): Promise<Finished | null> {
     const d = draft.current;
@@ -160,7 +178,7 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
   /** 「여기까지 할게요」 · 더 낼 문항 없음(19.5): 단어를 아직 안 골랐으면(옛 세션) 단어 뒤, 골랐으면 바로 마지막 화면. */
   function stop(session: Mine | null | undefined) {
     stopping.current = true;
-    if (session?.words) land(); else setPhase("words");
+    if (session?.words?.length) land(); else setPhase("words");
   }
   function land() { setEnding(false); setPhase("final"); }
   async function submitWords(words: number[]) {
@@ -171,13 +189,16 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
     after(res.session);
   }
   const pageQs = (pages[pi] ?? []).map(x => QUESTION_BY_ID.get(x.id)).filter((x): x is Question => !!x);
-  const more = mine?.next ? `${mine.next}개 더 답하기` : "더 답하기";
+  const more = mine?.next ? `${mine.next}개 더 답하기` : "더 답하기", test = st?.test ?? null;
+  // 이 테스트를 다 답한 친구: 주인이 끝낸 다른 테스트 중 이 친구가 아직 다 답하지 않은 것(FREE-01 §4 「○○님의 다른 질문도 답해 볼래요?」).
+  const others = mine && !mine.canMore ? (st?.tests ?? []).filter(x => x !== test && !(mine.finished ?? []).includes(x)) : [];
   return <div className={cx(s.root, s.friendRoot)} data-mirror-friend={data.handle} data-friend-phase={phase}>
-    {phase === "landing" ? <Landing title={data.line ?? t("{이름:은는} 어떤 사람일까?")}>
-      <button className={cx(s.cta, s.press)} type="button" onClick={() => { setMode("new"); setPhase("close"); }} data-friend-start>시작하기</button>
+    {phase === "landing" ? <Landing title={data.line ?? t("{이름:은는} 어떤 사람일까?")} test={test}>
+      {/* 이미 관계를 고른 친구(다른 테스트에서 왔음)는 관계를 다시 묻지 않고 바로 이 테스트 첫 묶음. */}
+      <button className={cx(s.cta, s.press)} type="button" disabled={busy} onClick={() => { if (mine) { void nextRound(); return; } setMode("new"); setPhase("close"); }} data-friend-start>시작하기</button>
       <FriendStartNote />
     </Landing> : null}
-    {phase === "again" && mine ? <Landing title={data.line ?? t("{이름:은는} 어떤 사람일까?")} name="again">
+    {phase === "again" && mine ? <Landing title={data.line ?? t("{이름:은는} 어떤 사람일까?")} name="again" test={test}>
       <div className={s.actions}>
         {mine.canMore ? <button className={cx(s.cta, s.press)} type="button" disabled={busy} onClick={() => void nextRound()} data-friend-continue>이어서 하기</button> : null}
         <button className={mine.canMore ? s.link : cx(s.cta, s.press)} type="button" onClick={() => { setMode("reset"); setPhase("close"); }} data-friend-reset>다시 하기</button>
@@ -188,10 +209,10 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
       <div className={s.closeList}>{CLOSE.map(c => <button key={c.v} type="button" className={cx(s.closeOpt, s.press)} disabled={busy} onClick={() => void start(c.v)} data-closeness={c.v}>
         <span>{c.label}</span><small className={s.closeEx} data-closeness-ex>{c.ex}</small></button>)}</div>
     </Scene> : null}
-    {phase === "quiz" && pageQs.length ? <FriendPage key={`page:${pi}`} qs={pageQs} sentences={sentences} seed={`friend:${data.handle}:${mine?.galaxySeed ?? 0}`} answers={picked}
+    {phase === "quiz" && pageQs.length ? <FriendPage key={`page:${pi}`} facet={pageQs[0].facet} cells={cells} qs={pageQs} sentences={sentences} seed={`friend:${data.handle}:${mine?.galaxySeed ?? 0}`} answers={picked}
       done={inRound} total={round.length} head={t("{이름}에 대한 질문")} busy={ending} canBack={pi > 0 && !ending} onBack={goBack}
       canNext={!ending && !moving && (pi < frontPage || allDone)} onNext={goNext} onPick={answer} /> : null}
-    {phase === "words" ? <WordsScreen title={t("{이름:을를} 잘 나타내는 말 3개를 골라 주세요")} seed={`friend:${data.handle}:${mine?.galaxySeed ?? 0}`} initial={mine?.words} button="보내기" busy={busy}
+    {phase === "words" && test && test !== 4 ? <WordsScreen key={test} test={test} title={t("{이름:을를} 잘 나타내는 말 3개를 골라 주세요")} seed={`friend:${data.handle}:${mine?.galaxySeed ?? 0}`} initial={mine?.words} button="보내기" busy={busy}
       onSubmit={w => void submitWords(w)} /> : null}
     {phase === "result" ? <ResultScene name="result" agree={agree} label={t("{이름:과와} 나의 싱크로율")} fallback={t("{이름}에게 답을 보냈어요")}>
       {/* 13.6 · 18.3: 버튼은 큰 「n개 더 답하기」 · 텍스트 「여기까지 할게요」뿐(결과 화면은 더 답할 문항이 있을 때만 온다). */}
@@ -201,9 +222,15 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
     {phase === "final" ? <ResultScene name="final" agree={agree} label={t("{이름:과와} 나의 싱크로율")} lead={t("고마워요, {이름}에게 답이 전해졌어요")}>
       {/* 큰 버튼 「나도 해 보기」 → 인터뷰(/mind): 해 줄 게 더 없을 때만 — 이 화면에만(13.6). 퍼널 m_friend_try(MAIN-02). */}
       <a className={cx(s.cta, s.press)} href={appPath} onClick={() => funnel("m_friend_try")} data-measure-me>나도 해 보기</a>
+      {/* 이 테스트를 다 답했고 주인이 끝낸 다른 테스트가 남음: 그 테스트 주소로(/@아이디/N). */}
+      {others.length ? <div className={s.otherTests} data-friend-others>
+        <p className={s.sub}>{t("{이름}님의 다른 질문도 답해 볼래요?")}</p>
+        {others.map(x => <a key={x} className={cx(s.btn2, s.press)} href={`/@${data.handle}/${x}`} data-friend-other={x}>{testOf(x).title}</a>)}
+      </div> : null}
     </ResultScene> : null}
     {phase === "owner" ? <Scene name="owner"><StateView name="owner" line="내 페이지예요" action={{ label: "물어보기", href: `${appPath}?ask=1` }} /></Scene> : null}
     {phase === "off" ? <Scene name="off"><StateView name="off" line="지금은 답을 받지 않고 있어요" /></Scene> : null}
+    {phase === "wait" ? <Scene name="wait"><StateView name="wait" line="아직 답할 질문이 없어요" /></Scene> : null}
     {phase === "gone" ? <Scene name="gone"><StateView name="gone" line="잠시 후 다시 열어 주세요" action={{ label: "다시 열기", onClick: () => location.reload() }} /></Scene> : null}
     <div className={`${s.toast} ${toast ? s.toastOn : ""}`} role="status" aria-live="polite">{toast}</div>
   </div>;
@@ -213,11 +240,12 @@ export default function FriendApp({ data, appPath }: { data: LandingData; appPat
  * 첫 화면 · 다시 온 화면(MAIN-03 10): ANSWER ME 표지를 크게(세로 그림 전체 — 들어올 때 애시드 한 번) · 제목 · 「약 2분 · 익명」 · 버튼 · 작은 동의 줄을
  * 한 덩어리로 세로 가운데에(위로 몰리지 않게). 화면이 낮으면 표지가 줄어든다(svh).
  */
-function Landing({ title, name = "landing", children }: { title: string; name?: string; children: ReactNode }) {
-  return <section className={cx(s.scene, s.scroll, s.friendLanding)} data-friend-screen={name}><div className={s.wrap}>
+function Landing({ title, name = "landing", test, children }: { title: string; name?: string; test?: TestId | null; children: ReactNode }) {
+  return <section className={cx(s.scene, s.scroll, s.friendLanding)} data-friend-screen={name} data-friend-test={test ?? undefined}><div className={s.wrap}>
     <div className={s.coverBig} aria-hidden="true" data-acid data-friend-cover>
       <picture><source srcSet="/covers/answerme/static.webp" type="image/webp" /><img src="/covers/answerme/static.jpg" alt="" width={880} height={1300} decoding="async" fetchPriority="high" /></picture>
     </div>
+    {test ? <p className={s.friendTest} data-friend-test-title>{testOf(test).title}</p> : null}
     <h1 className={s.title} data-friend-title>{title}</h1>
     <p className={s.sub} data-friend-sub>{SHARE_DESCRIPTION}</p>
     {children}

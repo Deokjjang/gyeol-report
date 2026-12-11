@@ -236,6 +236,10 @@ select.input { appearance: none; -webkit-appearance: none; }
 /* ---------- 친구 흐름(11.9 — 더 얇게): 큰 버튼 48 · 보조 44 · 본문 15 · 질문 제목 20 · 관계 줄 44 ---------- */
 .friendRoot .cta { height: 48px; }
 .friendRoot .btn2 { height: 44px; }
+/* 친구: 이 테스트 이름(첫 화면 제목 위) · 다 답한 뒤 주인이 끝낸 다른 테스트(MEASURE-01 6). */
+.friendTest { margin: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--lime); }
+.otherTests { display: grid; gap: 8px; margin-top: 8px; }
+.otherTests .sub { margin: 0; text-align: center; }
 .friendRoot .qtitle { font-size: 20px; }
 /* MAIN-02: 하늘 배경이 없어 관계 · 결과 · 상태 화면의 글자 묶음은 화면 가운데에. */
 .friendRoot .intro, .friendRoot .resultScene { justify-content: center; }
@@ -330,6 +334,22 @@ select.input { appearance: none; -webkit-appearance: none; }
   56% { filter: saturate(2) contrast(1.3); transform: translateX(-3px); } 70%, 100% { filter: none; transform: none; opacity: 1; }
 }
 .mindTitle { margin: 0; font-weight: 400; font-size: 44px; line-height: 1; letter-spacing: .01em; color: var(--lime); }
+/* MEASURE-01: 「나만 아는 나」 소개 제목(한글 — 시리즈 영문 글꼴 대신 본문 글꼴 굵게). */
+.mindTitleKo { font-size: 36px; font-weight: 700; letter-spacing: -.01em; }
+/* 표지 자리표(② ③ ④ — 표지 그림은 MAIN-05 · 표지 작업 몫): 숫자 하나만. */
+.coverHold { display: grid; place-items: center; width: 100%; height: 100%; background: radial-gradient(120% 90% at 30% 20%, #1d2a12 0%, #0a0a0a 70%); }
+.coverHold b { font-size: 40px; font-weight: 700; letter-spacing: .04em; color: var(--lime); opacity: .8; }
+/* 기록 맨 위 표지 넷 줄(FREE-01 §13): 끝낸 테스트는 색, 안 한 테스트는 흐리게. 숫자 · 「미완성」 말 없음. */
+.covers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; }
+.coverTile { display: grid; gap: 6px; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.coverTile > picture, .coverTile > .coverHold { display: block; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.coverTile > picture img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.coverTile > .coverHold b { font-size: 22px; }
+.coverTile small { font-size: 11px; line-height: 1.3; color: var(--mist); }
+.coverTile[data-done="0"] > picture, .coverTile[data-done="0"] > .coverHold { opacity: .35; filter: grayscale(1); }
+.coverTile[aria-current="true"] > picture, .coverTile[aria-current="true"] > .coverHold { border-color: var(--lime); }
+.coverTile[aria-current="true"] small { color: var(--pearl); }
+.pairLine { margin: 0 0 14px; font-size: 13px; color: var(--mist); }
 .mindSub { margin: 8px 0 24px; font-size: 17px; font-weight: 600; color: var(--pearl); }
 .mindLines { margin: 0 0 16px; padding: 0; list-style: none; display: grid; gap: 12px; }
 .mindLines li { display: grid; gap: 2px; padding-left: 12px; border-left: 2px solid var(--lime); }
@@ -341,7 +361,7 @@ select.input { appearance: none; -webkit-appearance: none; }
 .facetWrap { gap: 0; }
 .facetHead { position: sticky; top: 0; z-index: 2; margin: 0 calc(-1 * var(--side)); padding: calc(8px + env(safe-area-inset-top, 0px)) var(--side) 0; background: var(--ink); border-bottom: 1px solid var(--line); }
 .facetHead .qhead { gap: 12px; }
-.traits { flex: 1; display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; align-items: center; }
+.traits { flex: 1; display: grid; grid-template-columns: repeat(var(--cells, 20), minmax(0, 1fr)); gap: 3px; align-items: center; }
 .traits i { display: block; height: 6px; border-radius: 2px; background: var(--line); transition: background .3s var(--ease); }
 .traits i.traitDone { background: var(--lime); }
 .traits i.traitNow { background: var(--pearl); }
@@ -350,7 +370,6 @@ select.input { appearance: none; -webkit-appearance: none; }
 .fq { display: grid; gap: 8px; padding: 16px 0; scroll-margin-top: 120px; }
 .fq + .fq { border-top: 1px solid var(--line); }
 /* 친구 문항 위 성향 이름(MAIN-04 3): 머리 글(.facetLab)과 같은 꼴 · 문항 제목에 붙여서. */
-.fqFacet { margin: 0 0 -4px; }
 .fqTitle { margin: 0; font-size: 17px; font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
 .fq .ends p { font-size: 14px; color: var(--mist); }
 .fqDone .ends p { color: var(--pearl); }

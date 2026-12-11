@@ -18,6 +18,7 @@ import { cardFace, cardText, kakaoFeed, type CardState } from "../../../lib/mirr
 import { ANSWER_ME_OG } from "../../../lib/mirror/meta";
 import { charCount, LINE_MAX, lineProblem, normalizeLine } from "../../../lib/mirror/profileRules";
 import { onTrialHost } from "../../../lib/mirror/trial";
+import type { TestId } from "../../../data/mirror/questions";
 import { copyText, linkHost, mirrorApi, myLink } from "../client";
 import { CARD_H, CARD_W, drawCard, photoRect, type CardBox, type CardPhoto } from "./drawCard";
 import { archivo } from "../../main/coverFonts";
@@ -45,9 +46,10 @@ const ICON = {
   close: <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M5 5l10 10M15 5 5 15" /></svg>,
   pencil: <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M10.5 2.5l3 3L5.5 13.5H2.5v-3Z" /></svg>,
 };
-export type ShareSettings = { line: string | null; showCount: boolean };
+export type ShareSettings = { line: string | null; showCount: boolean; test?: TestId | null };
 export type ShareSheetProps = {
   handle: string; name: string; state: CardState; share: ShareSettings;
+  /** 공유하는 테스트(MEASURE-01 6): 링크가 /@아이디/1 · 2 · 3으로, 설정 저장에 「마지막 공유 테스트」로 함께. 없으면 /@아이디. */ test?: 1 | 2 | 3;
   /** 테이프 라벨 글(card.ts tapeLabel — 표지 · 사진 카드 둘 다, MAIN-03 7). */ tag: string;
   onSaved?: (x: ShareSettings) => void; onClose: () => void; say: (m: string) => void;
 };
@@ -58,7 +60,7 @@ export function ShareSheet(p: ShareSheetProps) {
   const [line, setLine] = useState(p.share.line ?? ""), [showCount, setShowCount] = useState(p.share.showCount), [editing, setEditing] = useState(false);
   const [mode, setMode] = useState<"cover" | "photo">("cover"), [photo, setPhoto] = useState<CardPhoto | null>(null), [lineBox, setLineBox] = useState<CardBox | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null), fileInput = useRef<HTMLInputElement>(null), blob = useRef<Blob | null>(null), saved = useRef<ShareSettings>(p.share);
-  const url = useMemo(() => myLink(p.handle), [p.handle]);
+  const url = useMemo(() => myLink(p.handle, p.test), [p.handle, p.test]);
   const normalized = normalizeLine(line);
   const lineErr = normalized ? lineProblem(normalized) ?? (charCount(normalized) > LINE_MAX ? `${LINE_MAX}자까지 쓸 수 있어요.` : "") : "";
   const face = useMemo(() => cardFace({ handle: p.handle, state: p.state, showCount, line: lineErr ? null : normalized || null, host: linkHost() }), [p.handle, p.state, showCount, normalized, lineErr]);
@@ -106,12 +108,12 @@ export function ShareSheet(p: ShareSheetProps) {
   useEffect(() => { onSaved.current = p.onSaved; }, [p.onSaved]);
   const persist = useCallback(async () => {
     if (lineErr) return;
-    const next: ShareSettings = { line: normalized || null, showCount };
-    if (next.line === saved.current.line && next.showCount === saved.current.showCount) return;
+    const next: ShareSettings = { line: normalized || null, showCount, ...(p.test ? { test: p.test } : {}) };
+    if (next.line === saved.current.line && next.showCount === saved.current.showCount && (!p.test || p.test === saved.current.test)) return;
     saved.current = next;
     const r = await mirrorApi<{ share: ShareSettings }>("share", { method: "POST", body: next });
     if (r.ok) onSaved.current?.(r.data.share);
-  }, [normalized, showCount, lineErr]);
+  }, [normalized, showCount, lineErr, p.test]);
   // 스위치 · 한마디 고치기를 마친 순간 바로(카카오 미리보기 주소가 저장된 값과 맞게), 입력 중에는 0.7초 뒤.
   useEffect(() => { const t = window.setTimeout(() => void persist(), editing ? 700 : 0); return () => clearTimeout(t); }, [persist, editing]);
   const close = () => { void persist(); p.onClose(); };

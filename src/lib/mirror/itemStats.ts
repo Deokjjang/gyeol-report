@@ -2,24 +2,28 @@
  * 「남이 본 나」 v2 문항 통계(운영자 화면 /admin/mirror-items, docs/mirror/SPEC.md 「믿을 수 있는 정도」 · 「먼저 점검할 겹침」). 순수 함수 — 저장소 · 네트워크 0.
  * 시험 서버 30~50명(출시 전) → 첫 300명(출시 후)에 같은 화면을 쓴다.
  *  ① 한쪽으로 85% 넘게 쏠린 문항: 내 답 · 친구 답(잘 모르겠어요 제외)을 따로. 쏠림 = 그 면 100% 쪽(레벨 2 · 3)과 반대쪽(0 · 1) 중 많은 쪽 비율.
- *  ② 같은 면과 따로 노는 문항: 내 답 레벨(0~3) ↔ 같은 면 나머지 4문항 레벨 합의 피어슨 r(그 면 5문항을 다 답한 사람). 0.2 미만이면 점검.
+ *  ② 같은 면과 따로 노는 문항: 내 답 레벨(0~3) ↔ 같은 면 나머지 문항 레벨 합의 피어슨 r(그 면 문항을 다 답한 사람 — ① ② 8 · ③ ④ 5). 0.2 미만이면 점검.
  *  ③ 친구의 「잘 모르겠어요」가 30% 넘는 문항(그 문항에 들어온 친구 답 전체 중).
- *  ④ 면끼리 상관 .7 초과(면 점수 = 5문항 레벨 평균, 두 면을 다 답한 사람) → 문항을 바꾼다.
- *  ⑤ 면별 신뢰도(크론바흐 α, 5문항을 다 답한 사람). 설계 추정 .65~.80, .60 미만이면 점검.
+ *  ④ 면끼리 상관 .7 초과(면 점수 = 그 면 문항 레벨 평균, 두 면을 다 답한 사람) → 문항을 바꾼다.
+ *  ⑤ 면별 신뢰도(크론바흐 α, 그 면 문항을 다 답한 사람). 설계 추정 .65~.80(8문항 ≈ .79), .60 미만이면 점검.
  *  ⑥ 먼저 점검할 겹침(SPEC): 그 문항 ↔ 겹칠 수 있는 면 점수의 |r|이 자기 면 나머지와의 r보다 크면 섞임 의심. 시험 서버로 먼저 볼 문항(PROGRESS) 2개는 표시만.
- *  ⑦ 필수 60 완주율(첫 시도) · 그만둔 자리(20개씩) · 나만 아는 15 · 친구 첫 묶음(20) 완주(MAIN-03 9).
+ *  ⑦ 테스트마다 완주율(첫 시도 — 그 테스트 문항을 다 답한 사람) · 그만둔 자리(다 답한 성향 수) · 친구 첫 묶음(① 32 · ② 24 · ③ 25) 완주(MEASURE-01).
  * 표본이 30 미만이면 숫자만 보이고 「표본 부족」. 지금 문항 버전 답만 센다.
- * 내 답: 사람마다 끝낸(필수 60) 마지막 시도(없으면 마지막 시도)의 답, 나만 아는 15는 가장 최근 답.
- * 친구 답: 보고서 · 하늘과 같은 기준(mirror_owner_board)으로 뺀다 — 주인 기기(주인 계정에 이은 세션 · 주인이 로그인한 기기) · 무효 세션(표시) · 너무 빠른 묶음의 답(voided, MAIN-03 9).
+ * 내 답: 사람마다 테스트를 하나라도 끝낸 마지막 시도(없으면 마지막 시도)의 답, 나만 아는 나(④)는 가장 최근 답.
+ * 친구 답: 보고서와 같은 기준(mirror_owner_board)으로 뺀다 — 주인 기기(주인 계정에 이은 세션 · 주인이 로그인한 기기) · 무효 세션(표시) · 옛 무효 묶음의 답(voided — MEASURE-01부터 새로 만들지 않음).
  */
-import { FACET_BY_ID, FACETS, friendCurrent, QUESTION_BY_ID, QUESTIONS, questionsOf, selfCurrent, type FacetId, type Question } from "../../data/mirror/questions";
-import { CORE_COUNT, FRIEND_ROUNDS } from "./measure";
+import { FACET_BY_ID, FACET_TEST, FACETS, firstRoundSize, friendCurrent, QUESTION_BY_ID, QUESTIONS, questionsOf, selfCurrent, TESTS, type FacetId, type Question, type TestId } from "../../data/mirror/questions";
 
 export const ITEM_STAT_RULES = { lopsided: 0.85, lowCorrelation: 0.2, skipShare: 0.3, facetCorrelation: 0.7, lowAlpha: 0.6, minN: 30 } as const;
-/** SPEC 「먼저 점검할 겹침」: 문항 번호 → 섞일 수 있는 면. */
+/** MEASURE-01(FREE-01 §2): 새 성향 문항마다 섞일 수 있는 면 — 갈등 ↔ 거리 · 주도 · 공감, 시선 ↔ 걱정 · 확인, 기준 ↔ 계획 · 걱정. */
+const NEW_OVERLAPS: readonly { facet: FacetId; against: readonly FacetId[] }[] = [
+  { facet: "clash", against: ["dist", "lead", "emp"] }, { facet: "gaze", against: ["worry", "check"] }, { facet: "strict", against: ["plan", "worry"] },
+];
+/** SPEC 「먼저 점검할 겹침」: 문항 번호 → 섞일 수 있는 면. 101번부터는 MEASURE-01 새 성향 문항 전부. */
 export const OVERLAP_CHECKS: readonly { no: number; against: readonly FacetId[] }[] = [
   { no: 63, against: ["soc"] }, { no: 65, against: ["soc"] }, { no: 96, against: ["soc"] }, { no: 70, against: ["emo"] }, { no: 83, against: ["lead"] },
   { no: 86, against: ["drive"] }, { no: 89, against: ["drive"] }, { no: 93, against: ["plan", "worry"] }, { no: 95, against: ["plan", "worry"] }, { no: 99, against: ["emp"] },
+  ...NEW_OVERLAPS.flatMap(({ facet, against }) => questionsOf(facet).map(q => ({ no: q.no, against }))),
 ];
 /** PROGRESS 「출시 전 시험 서버 데이터로 먼저 볼 문항」: 다른 개념과 섞일 수 있어 면 상관을 먼저 본다. */
 export const WATCH_ITEMS: readonly { no: number; why: string }[] = [
@@ -48,13 +52,15 @@ export type ItemRow = {
 export type FacetRow = { id: FacetId; name: string; group: string; n: number; alpha: number | null; flag: Flag };
 export type PairRow = { a: FacetId; b: FacetId; n: number; r: number | null; flag: Flag };
 export type OverlapRow = { no: number; item: ItemRow; against: { facet: FacetId; name: string; n: number; r: number | null }[]; flag: Flag };
+/**
+ * 테스트 하나의 완주(첫 시도): started = 그 테스트 문항에 하나라도 답한 사람, completed = 그 테스트 문항을 다 답한 사람(단어는 이 표에 없다).
+ * dropped = 다 답하지 않은 사람이 다 답한 성향 수(한 화면 = 한 성향) → 사람 수. round1 = 그 테스트 첫 묶음(① 32 · ② 24 · ③ 25)을 다 답한 친구 세션(④는 null).
+ */
+export type TestFunnel = { test: TestId; title: string; started: number; completed: number; rate: number | null; dropped: { label: string; people: number }[]; round1: number | null };
 export type Funnel = {
-  profiles: number; started: number; completed: number; rate: number | null;
-  /** 첫 시도에서 그만둔 자리: 답한 개수 구간(20개씩 — 필수 60) → 사람 수. 「60 · 끝내기 전」은 60을 다 답했지만 끝내기를 안 누른 사람. */
-  dropped: { label: string; people: number }[];
-  hiddenDone: number; retakes: number;
-  /** round1 = 첫 묶음(20)을 다 답한 세션, voided = 뺀 세션(무효 표시), voidedAnswers = 너무 빠른 묶음이라 뺀 답 수(셈에 넣는 세션 안). */
-  friend: { sessions: number; round1: number; ended: number; ownerDevice: number; voided: number; voidedAnswers: number; meanAnswers: number | null };
+  profiles: number; started: number; tests: TestFunnel[]; retakes: number;
+  /** voided = 뺀 세션(무효 표시), voidedAnswers = 옛 무효 묶음이라 뺀 답 수(셈에 넣는 세션 안). */
+  friend: { sessions: number; ended: number; ownerDevice: number; voided: number; voidedAnswers: number; meanAnswers: number | null };
 };
 export type ItemStatsResult = { items: ItemRow[]; facets: FacetRow[]; pairs: PairRow[]; overlaps: OverlapRow[]; funnel: Funnel; selfPeople: number; friendAnswers: number };
 
@@ -103,7 +109,7 @@ export function countedSessions(input: Pick<ItemStatsInput, "sessions" | "device
 }
 
 export function computeItemStats(input: ItemStatsInput): ItemStatsResult {
-  // 내 답: 사람 → 문항 → 레벨. 85 문항은 끝낸(필수 60) 마지막 시도(없으면 마지막 시도), 나만 아는 15는 가장 최근 답.
+  // 내 답: 사람 → 문항 → 레벨. ① ② ③ 문항은 테스트를 하나라도 끝낸 마지막 시도(없으면 마지막 시도), ④는 가장 최근 답.
   const attempts = new Map<string, { attemptNo: number; completed: boolean }[]>();
   for (const a of input.attempts) attempts.set(a.userId, [...(attempts.get(a.userId) ?? []), a]);
   const useAttempt = new Map<string, number>();
@@ -123,7 +129,7 @@ export function computeItemStats(input: ItemStatsInput): ItemStatsResult {
   const counted = countedSessions(input);
   const friend = new Map<string, { levels: number[]; skips: number }>();
   let friendAnswers = 0, voidedAnswers = 0;
-  const perSession = new Map<string, number>();
+  const perSession = new Map<string, number>(), perSessionTest = new Map<string, number>();
   for (const a of input.answers) {
     if (!counted.ids.has(a.sessionId)) continue;
     if (a.voided) { voidedAnswers++; continue; }
@@ -132,9 +138,11 @@ export function computeItemStats(input: ItemStatsInput): ItemStatsResult {
     if (a.level === null) t.skips++; else t.levels.push(a.level);
     friend.set(a.questionId, t); friendAnswers++;
     perSession.set(a.sessionId, (perSession.get(a.sessionId) ?? 0) + 1);
+    const tk = `${a.sessionId}|${FACET_TEST[QUESTION_BY_ID.get(a.questionId)!.facet]}`;
+    perSessionTest.set(tk, (perSessionTest.get(tk) ?? 0) + 1);
   }
 
-  // 면 5문항을 다 답한 사람의 점수표(면 → 사람별 [레벨 5개]).
+  // 면 문항을 다 답한 사람의 점수표(면 → 사람별 [레벨 8개 · 5개]).
   const full = new Map<FacetId, Map<number, number[]>>();
   for (const f of FACETS) {
     const ids = questionsOf(f.id).map(q => q.id), rows = new Map<number, number[]>();
@@ -180,27 +188,31 @@ export function computeItemStats(input: ItemStatsInput): ItemStatsResult {
     return { no, item, against: rows, flag };
   });
 
-  // ⑦ 완주: 첫 시도 기준.
-  const first = new Map<string, number>(), firstDone = new Set<string>();
-  for (const a of input.attempts) if (a.attemptNo === 1 && a.completed) firstDone.add(a.userId);
-  for (const r of input.self) { const q = QUESTION_BY_ID.get(r.questionId); if (r.attemptNo === 1 && q?.friend) first.set(r.userId, (first.get(r.userId) ?? 0) + 1); }
-  // 필수 60을 20개씩(친구 묶음과 같은 크기 — MAIN-03 9). 끝내기는 필수 60에서(MAIN-02).
-  const STEP = FRIEND_ROUNDS[0], BUCKETS = ["1~19", "20~39", "40~59", "60 · 끝내기 전"];
-  const dropped = BUCKETS.map(label => ({ label, people: 0 }));
-  for (const [u, n] of first) if (!firstDone.has(u)) dropped[n >= CORE_COUNT ? 3 : Math.min(2, Math.floor(n / STEP))].people++;
-  const started = new Set([...first.keys(), ...firstDone]).size;
-  const hiddenIds = QUESTIONS.filter(q => !q.friend).map(q => q.id);
+  // ⑦ 완주: 테스트마다 첫 시도 기준(④는 시도와 상관없이 — 고정하지 않고 언제든 다시 하는 테스트). 지금 판 답만.
+  const firstAns = new Map<string, Set<string>>();
+  for (const r of input.self) {
+    const q = QUESTION_BY_ID.get(r.questionId);
+    if (!q || !selfCurrent(r.questionId, r.version) || !isLevel(r.level) || (q.friend && r.attemptNo !== 1)) continue;
+    firstAns.set(r.userId, (firstAns.get(r.userId) ?? new Set()).add(q.id));
+  }
   const sessions = input.sessions.filter(s => counted.ids.has(s.id)), counts = sessions.map(s => perSession.get(s.id) ?? 0);
+  const tests = TESTS.map((t): TestFunnel => {
+    const fs = t.facets, dropped = fs.map((_, k) => ({ label: `${k}/${fs.length}성향`, people: 0 }));
+    let started = 0, completed = 0;
+    for (const got of firstAns.values()) {
+      const done = fs.filter(f => questionsOf(f).every(q => got.has(q.id))).length;
+      if (!fs.some(f => questionsOf(f).some(q => got.has(q.id)))) continue;
+      started++;
+      if (done === fs.length) completed++; else dropped[done].people++;
+    }
+    return { test: t.id, title: t.title, started, completed, rate: started ? completed / started : null, dropped, round1: t.friends ? sessions.filter(s => (perSessionTest.get(`${s.id}|${t.id}`) ?? 0) >= firstRoundSize(t.id)).length : null };
+  });
   return {
     items, facets, pairs, overlaps, selfPeople: P.length, friendAnswers,
     funnel: {
-      profiles: input.profiles, started, completed: firstDone.size, rate: started ? firstDone.size / started : null, dropped,
-      hiddenDone: P.filter(m => hiddenIds.every(id => m.has(id))).length,
+      profiles: input.profiles, started: firstAns.size, tests,
       retakes: [...attempts.values()].filter(l => l.length > 1).length,
-      friend: {
-        sessions: sessions.length, round1: counts.filter(n => n >= FRIEND_ROUNDS[0]).length, ended: sessions.filter(s => s.ended).length,
-        ownerDevice: counted.ownerDevice, voided: counted.voided, voidedAnswers, meanAnswers: counts.length ? mean(counts) : null,
-      },
+      friend: { sessions: sessions.length, ended: sessions.filter(s => s.ended).length, ownerDevice: counted.ownerDevice, voided: counted.voided, voidedAnswers, meanAnswers: counts.length ? mean(counts) : null },
     },
   };
 }

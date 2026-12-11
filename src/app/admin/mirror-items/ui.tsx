@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import styles from "../admin.module.css";
-import { FACET_BY_ID, FACETS } from "../../../data/mirror/questions";
+import { FACET_BY_ID, FACETS, QUESTIONS } from "../../../data/mirror/questions";
 import { computeItemStats, ITEM_STAT_RULES, WATCH_ITEMS, type Flag, type ItemRow, type ItemStatsInput, type Lean } from "../../../lib/mirror/itemStats";
 import { Badge } from "../orders/ui";
 
@@ -19,18 +19,21 @@ export function ItemStatsView({ input, capped }: { input: ItemStatsInput; capped
   const weak = s.facets.filter(f => f.flag === "flag");
   const humor = s.items.filter(x => x.facet === "tease" || x.facet === "selfdp");
   const byNo = new Map(s.items.map(x => [x.no, x]));
-  const counts = [["프로필", fu.profiles], ["질문 시작(첫 시도)", fu.started], ["필수 60 끝냄(첫 시도)", fu.completed], ["나만 아는 15 끝냄", fu.hiddenDone], ["다시 하기 한 사람", fu.retakes],
+  const counts = [["프로필", fu.profiles], ["질문 시작(첫 시도)", fu.started], ...fu.tests.map(t => [`${t.test === 4 ? "나만 아는 나" : `${"①②③"[t.test - 1]} ${t.title}`} 다 답함`, t.completed] as const), ["다시 하기 한 사람", fu.retakes],
     ["셈에 넣은 친구 세션", fu.friend.sessions], ["친구 답(건너뜀 포함)", s.friendAnswers], ["뺀 세션 · 주인 기기", fu.friend.ownerDevice], ["뺀 세션 · 무효", fu.friend.voided],
-    ["뺀 답 · 너무 빠른 묶음", fu.friend.voidedAnswers]] as const;
+    ["뺀 답 · 옛 무효 묶음", fu.friend.voidedAnswers]] as const;
   return (
     <>
-      <p className={styles.note}>지금 문항 버전 답만. 내 답은 사람마다 끝낸(필수 60) 마지막 시도(없으면 마지막 시도), 나만 아는 15는 가장 최근 답. 친구 답은 주인 기기 · 무효 세션 · 너무 빠른 묶음의 답을 뺀 값(보고서 · 하늘과 같은 기준). 레벨 0~3 = 그 면 100% 쪽으로 기운 정도. 점검 표시는 표본 {R.minN} 이상일 때만, 그보다 적으면 「표본 부족」.{capped ? " 표가 커서 앞부분(표마다 20만 행)만 읽었어요." : ""}</p>
+      <p className={styles.note}>지금 문항 버전 답만. 내 답은 사람마다 테스트를 하나라도 끝낸 마지막 시도(없으면 마지막 시도), 나만 아는 나는 가장 최근 답. 친구 답은 주인 기기 · 무효 세션 · 옛 무효 묶음의 답을 뺀 값(보고서와 같은 기준). 레벨 0~3 = 그 면 100% 쪽으로 기운 정도. 점검 표시는 표본 {R.minN} 이상일 때만, 그보다 적으면 「표본 부족」.{capped ? " 표가 커서 앞부분(표마다 20만 행)만 읽었어요." : ""}</p>
       <div className={styles.counts}>{counts.map(([k, n]) => <div key={k} className={styles.count}><strong>{n.toLocaleString("ko-KR")}</strong><span>{k}</span></div>)}</div>
 
       <section className={styles.section} data-check="funnel">
-        <h2>⑦ 필수 60 완주율(첫 시도) {pct(fu.rate)} · {fu.completed}/{fu.started}명</h2>
-        <p className={styles.note}>그만둔 자리(필수 60을 끝내지 않은 사람의 첫 시도 답 수): {fu.dropped.map(d => `${d.label} ${d.people}명`).join(" · ")}</p>
-        <p className={styles.note}>친구: 첫 묶음 20문항을 다 답한 세션 {fu.friend.round1}/{fu.friend.sessions} · 끝내기까지 {fu.friend.ended}/{fu.friend.sessions} · 세션당 평균 답 {fu.friend.meanAnswers === null ? "-" : fu.friend.meanAnswers.toFixed(1)}개</p>
+        <h2>⑦ 테스트마다 완주율(첫 시도 — 그 테스트 문항을 다 답한 사람)</h2>
+        <ul className={styles.list}>{fu.tests.map(t => <li key={t.test} className={styles.item} data-funnel-test={t.test}>
+          <div className={styles.itemHead}><span>{t.test === 4 ? "나만 아는 나" : `${"①②③"[t.test - 1]} ${t.title}`} {pct(t.rate)} · {t.completed}/{t.started}명</span>{t.round1 === null ? null : <Badge>친구 첫 묶음 다 답한 세션 {t.round1}/{fu.friend.sessions}</Badge>}</div>
+          <p className={styles.note}>그만둔 자리(다 답한 성향 수): {t.dropped.map(d => `${d.label} ${d.people}명`).join(" · ")}</p>
+        </li>)}</ul>
+        <p className={styles.note}>친구: 끝내기까지 {fu.friend.ended}/{fu.friend.sessions} · 세션당 평균 답 {fu.friend.meanAnswers === null ? "-" : fu.friend.meanAnswers.toFixed(1)}개</p>
       </section>
 
       <section className={styles.section} data-check="lopsided">
@@ -44,12 +47,12 @@ export function ItemStatsView({ input, capped }: { input: ItemStatsInput; capped
       </section>
       <section className={styles.section} data-check="loose">
         <h2>② 같은 면의 다른 문항과 따로 노는 문항 → 교체 후보</h2>
-        <p className={styles.note}>내 답 레벨 ↔ 같은 면 나머지 4문항 레벨 합의 상관 r(그 면 5문항을 다 답한 사람). r {R.lowCorrelation} 미만이면 다른 걸 재고 있다는 뜻.</p>
+        <p className={styles.note}>내 답 레벨 ↔ 같은 면 나머지 문항 레벨 합의 상관 r(그 면 문항을 다 답한 사람 — ① ② 8 · ③ ④ 5). r {R.lowCorrelation} 미만이면 다른 걸 재고 있다는 뜻.</p>
         <FlagList rows={loose} empty="없어요." render={x => <Badge alert>r {r2(x.corr.r)} · {x.corr.n}명</Badge>} />
       </section>
       <section className={styles.section} data-check="facet-pairs">
         <h2>④ 면끼리 상관 {R.facetCorrelation} 초과 → 문항 교체</h2>
-        <p className={styles.note}>면 점수(5문항 레벨 평균)끼리 |r|. 두 면을 다 답한 사람 기준. 아래는 점검 대상과, 표본 {R.minN}명 이상 쌍 중 |r|이 큰 5개.</p>
+        <p className={styles.note}>면 점수(그 면 문항 레벨 평균)끼리 |r|. 두 면을 다 답한 사람 기준. 아래는 점검 대상과, 표본 {R.minN}명 이상 쌍 중 |r|이 큰 5개.</p>
         {!tight.length ? <p className={styles.note}>점검 대상 없어요.{s.pairs.some(p => p.flag === "ok") ? "" : ` 표본 ${R.minN}명 이상인 쌍이 아직 없어요.`}</p> : null}
         <ul className={styles.list}>{[...tight, ...s.pairs.filter(p => p.flag === "ok").slice(0, 5)].map(p => <li key={`${p.a}-${p.b}`} className={styles.item} data-facet-pair={`${p.a}-${p.b}`}>
           <div className={styles.itemHead}><span>{name(p.a)} ↔ {name(p.b)}</span><FlagBadge flag={p.flag} label={`r ${r2(p.r)} · ${p.n}명`} /></div>
@@ -57,7 +60,7 @@ export function ItemStatsView({ input, capped }: { input: ItemStatsInput; capped
       </section>
       <section className={styles.section} data-check="alpha">
         <h2>⑤ 면별 신뢰도(크론바흐 α){weak.length ? ` — ${R.lowAlpha} 미만 ${weak.length}면` : ""}</h2>
-        <p className={styles.note}>설계 추정 .65~.80. 5문항을 다 답한 사람 기준. {R.lowAlpha} 미만이면 그 면의 ② 문항부터 본다.</p>
+        <p className={styles.note}>설계 추정 .65~.80(8문항 ≈ .79). 그 면 문항을 다 답한 사람 기준. {R.lowAlpha} 미만이면 그 면의 ② 문항부터 본다.</p>
         <div className={styles.badges}>{s.facets.map(f => <span key={f.id} data-facet-alpha={f.id}><FlagBadge flag={f.flag} label={`${f.name} α ${r2(f.alpha)} · ${f.n}명`} /></span>)}</div>
       </section>
       <section className={styles.section} data-check="overlaps">
@@ -74,7 +77,7 @@ export function ItemStatsView({ input, capped }: { input: ItemStatsInput; capped
       </section>
 
       <section className={styles.section} data-check="all">
-        <h2>100문항 전체</h2>
+        <h2>{QUESTIONS.length}문항 전체</h2>
         {FACETS.map(f => (
           <div key={f.id} style={{ marginBottom: 14 }}>
             <p className={styles.note} style={{ margin: "0 0 4px" }}><b>{f.group} · {f.name}</b> ({f.low} ↔ {f.high}){f.friend ? "" : " · 나만 답함"}</p>

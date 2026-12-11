@@ -1,7 +1,7 @@
 // 결 리포트 결과지 품질 관문(REDESIGN-03 7장): 답 패턴 20개로 결과지 글 출력 + 자동 점검을 만든다.
 // pnpm exec tsx scripts/dev/mirror-report-samples.ts ~/Desktop/gyeol-review/mirror-01/v2/redesign/R3b/reports-20
 import { mkdirSync, writeFileSync } from "node:fs";
-import { QUESTIONS, questionsOf, type FacetId } from "../../src/data/mirror/questions";
+import { FRIEND_TEST_IDS, QUESTIONS, questionsOf, testOf, type FacetId } from "../../src/data/mirror/questions";
 import { hash32, seededRandom } from "../../src/lib/mirror/hash";
 import { answerCounts, ATTACHMENT_LABEL, attachment, band, FOCUS_LABEL, focusType, humorLabel, leanOf, mapTypeLabel, pickRound, poleOf, type Answer, type Closeness, type FriendSession, type Level, type Mbti } from "../../src/lib/mirror/measure";
 import { band5, buildResultSheet, FACT_MIN_PEOPLE, isMid, lean, reflectFriends, sheetProblems, sheetToText, typeChip, type ReflectedFriend } from "../../src/lib/mirror/report";
@@ -17,11 +17,13 @@ const selfOf = (p: P, seed: string, hidden = true, noise = 1.1) => {
 };
 /** 그 면 5문항의 레벨을 그대로 정한다(경계값 사례). */
 const setFacet = (m: Map<string, Answer>, f: FacetId, levels: readonly Level[]) => { questionsOf(f).forEach((q, i) => m.set(q.id, { questionId: q.id, version: q.version, level: levels[i] })); return m; };
+const ROUND_TESTS = FRIEND_TEST_IDS.flatMap(t => testOf(t).rounds.map(() => t));
 function friends(n: number, rounds: number, truth: P, seed: string, closeness: Closeness | "mix" = 2, skip = 0, prior: (FriendSession & { words: number[] })[] = []) {
   const out = [...prior];
   for (let i = 0; i < n; i++) {
     const r = seededRandom(hash32(`${seed}:${i}`)), id = `${seed}-${i}`, asked = new Set<string>(), answers: Answer[] = [];
-    for (let k = 0; k < rounds; k++) for (const q of pickRound({ asked, counts: answerCounts([...out, { id, closeness: 2, answers }]), seed: id })) {
+    // MEASURE-01 6: 묶음 차례 ① 32 · ① 24 · ② 24 · ② 24 · ③ 25(테스트마다 성향 단위).
+    for (let k = 0; k < rounds; k++) for (const q of pickRound({ test: ROUND_TESTS[Math.min(k, ROUND_TESTS.length - 1)], asked, counts: answerCounts([...out, { id, closeness: 2, answers }]), seed: id })) {
       asked.add(q.id); answers.push({ questionId: q.id, version: q.version, level: r() < skip ? null : lvl(truth[q.facet] ?? 50, r) });
     }
     const c = closeness === "mix" ? ([1, 2, 3][i % 3] as Closeness) : closeness;

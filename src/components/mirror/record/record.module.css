@@ -12,6 +12,9 @@
 /* A. 머리 */
 .head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .title { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -.02em; line-height: 1.4; }
+/* 한 테스트 보기(MEASURE-01 8): 제목 위 테스트 이름 · ①만 끝냈을 때 ② 한 줄(누르면 ② 소개). */
+.kicker { margin: 0 0 2px; font-size: 13px; font-weight: 500; color: var(--lime); }
+.pairGo { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
 /* 애시드 순간(MAIN-02): 기록 첫 화면 머리 제목에서만 짧게(0.7초, 표지 글리치와 같은 계단) — 연두 · 색 어긋남 뒤 보통 글자. */
 .head .title { animation: acidTitle .7s steps(1) both; }
 @keyframes acidTitle {

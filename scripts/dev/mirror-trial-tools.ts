@@ -4,16 +4,17 @@
  * 따로 써 보기(개발 서버 옆): pnpm exec tsx scripts/dev/mirror-trial-tools.ts → 개발 서버(localhost:3100)에서 로그인한 브라우저로 http://localhost:3462/__trial
  * 누구인지: 들어온 쿠키 그대로 앱의 /api/mirror/session을 불러 @아이디를 받는다(로그인 확인은 앱이 한다) → 로컬 DB에서 계정을 찾는다.
  * 가짜 친구: 기기 해시가 fa4e00으로 시작하는 세션. 버튼마다 앞 가짜를 지우고 그 모양으로 다시 넣는다. 진짜 친구 답은 그대로 둔다.
- * 답은 주인 답 근처로(scripts/dev/mirror-seed.ts와 같은 방식), 답 사이 6초 — 너무 빠른 묶음 규칙(문항당 평균 0.5초 미만, MAIN-03 9)에 걸리지 않는다.
- * 묶음은 친구 화면과 같이 20 · 20 · 20 · 25(주인이 유머 · 맞춤 25를 다 했을 때만 — friendFacets).
+ * 답은 주인 답 근처로(scripts/dev/mirror-seed.ts와 같은 방식), 답 사이 6초.
+ * 묶음은 친구 화면과 같이 테스트마다 성향 단위(MEASURE-01 6): ① 32 + 24 → ② 24 + 24 → ③ 25. 주인이 다 답한 친구 테스트만(① → ② → ③ 차례).
  */
 import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { pathToFileURL } from "node:url";
 import { sessionSeed } from "../../src/lib/mirror/friend";
 import { hash32, seededRandom } from "../../src/lib/mirror/hash";
-import { CORE_FACETS, EXTRA_QUESTIONS, MAIN_FACETS } from "../../src/data/mirror/questions";
-import { answerCounts, pickRound, roundsFor, type Answer, type Closeness, type FriendSession, type Level } from "../../src/lib/mirror/measure";
+import { FRIEND_TEST_IDS, testQuestions } from "../../src/data/mirror/questions";
+import { wordsOfTest } from "../../src/data/mirror/names";
+import { answerCounts, friendRounds, pickRound, type Answer, type Closeness, type FriendSession, type Level } from "../../src/lib/mirror/measure";
 import { psql } from "./local";
 import { handleDiag, proxyPage } from "./mirror-trial-diag";
 
@@ -21,24 +22,25 @@ export const TRIAL_TOOL_PATH = "/__trial";
 /** 기기 진단 기록(21.1): 기록기 = {경로}.js, 기록 = POST {경로}. 비밀번호 없이 열린다. */
 export const TRIAL_DIAG_PATH = `${TRIAL_TOOL_PATH}/diag`;
 export const FAKE_PREFIX = "fa4e00";
-/** 버튼(16.4): 숫자 = 친구 1명이 답한 수(MAIN-03 8 — 묶음 끝 20 · 40 · 60 · 85). */
+/** 버튼(16.4): 숫자 = 친구 1명이 답한 수(MEASURE-01 6 — 묶음 끝: ① 32 · 56, ② 더해 80 · 104, ③ 더해 129). */
 export const TRIAL_PRESETS: readonly { key: string; label: string; counts: readonly number[] }[] = [
-  { key: "solo", label: "혼자", counts: [] }, { key: "s20", label: "20", counts: [20] }, { key: "s40", label: "40", counts: [40] }, { key: "s60", label: "60", counts: [60] },
-  { key: "s85", label: "85", counts: [85] }, { key: "f3", label: "친구 3명", counts: [20, 20, 20] }, { key: "f9", label: "친구 9명", counts: [20, 40, 60, 85, 85, 20, 40, 20, 60] },
+  { key: "solo", label: "혼자", counts: [] }, { key: "s32", label: "32", counts: [32] }, { key: "s56", label: "56", counts: [56] }, { key: "s104", label: "104", counts: [104] },
+  { key: "s129", label: "129", counts: [129] }, { key: "f3", label: "친구 3명", counts: [32, 32, 32] }, { key: "f9", label: "친구 9명", counts: [32, 56, 104, 129, 129, 32, 56, 32, 104] },
 ];
 
 export type FakeSession = { id: string; closeness: Closeness; device: string; seed: number; rounds: number; words: number[]; start: number; end: number; answers: (Answer & { at: number })[] };
 /** 가짜 친구 만들기(DB 없이 — 시험용). self = 주인 답(없으면 무작위), seeds = 이미 있는 은하 시드(겹치지 않게 고른다). */
 export function fakeFriends(o: { ownerId: string; ownerSeed: number; self: ReadonlyMap<string, Level>; seeds: readonly number[]; counts: readonly number[]; now: number; rand?: () => number }): FakeSession[] {
   const rand = o.rand ?? seededRandom(hash32(`${o.ownerId}:${o.now}`)), seeds = [...o.seeds], made: FriendSession[] = [], out: FakeSession[] = [];
-  // 친구에게 열린 면(friendFacets와 같은 규칙): 주인이 유머 · 맞춤 25를 다 답했을 때만 17면, 아니면 필수 12면.
-  const facets = EXTRA_QUESTIONS.every(q => o.self.has(q.id)) ? MAIN_FACETS : CORE_FACETS;
+  // 친구에게 열린 테스트(ownerTests와 같은 규칙): 주인이 그 테스트 문항을 다 답한 ① · ② · ③. 단어는 그 테스트마다 3개(그 테스트 묶음에서).
+  const tests = FRIEND_TEST_IDS.filter(t => testQuestions(t).every(q => o.self.has(q.id)));
   o.counts.forEach((count, k) => {
     const id = randomUUID(), device = (FAKE_PREFIX + hash32(`${id}:a`).toString(16).padStart(8, "0") + hash32(`${id}:b`).toString(16).padStart(8, "0")).padEnd(64, "0");
-    const closeness = ([3, 2, 1, 2, 3, 1, 2, 2, 1][k % 9]) as Closeness, asked = new Set<string>(), list: Answer[] = [];
-    while (list.length < count) {
-      const round = pickRound({ asked, counts: answerCounts([...made, { id, closeness, answers: list }]), seed: id, facets });
+    const closeness = ([3, 2, 1, 2, 3, 1, 2, 2, 1][k % 9]) as Closeness, asked = new Set<string>(), list: Answer[] = [], touched: number[] = [];
+    for (const test of tests) while (list.length < count) {
+      const round = pickRound({ test, asked, counts: answerCounts([...made, { id, closeness, answers: list }]), seed: id });
       if (!round.length) break;
+      if (!touched.includes(test)) touched.push(test);
       for (const q of round) {
         asked.add(q.id);
         const mine = o.self.get(q.id);
@@ -52,9 +54,9 @@ export function fakeFriends(o: { ownerId: string; ownerSeed: number; self: Reado
     const seed = sessionSeed(o.ownerId, device);
     seeds.push(seed);
     // 10분 간격 > 가장 긴 세션(85 × 6초) → 시작 순서 = 버튼 순서
-    const end = o.now - (o.counts.length - k) * 600_000, start = end - list.length * 6000, words = new Set<number>();
-    while (words.size < 3) words.add(Math.floor(rand() * 40));
-    out.push({ id, closeness, device, seed, rounds: roundsFor(list.length), words: [...words], start, end, answers: list.map((a, i) => ({ ...a, at: start + i * 6000 })) });
+    const end = o.now - (o.counts.length - k) * 600_000, start = end - list.length * 6000, words: number[] = [];
+    for (const t of touched) { const pool = wordsOfTest(t as 1 | 2 | 3), got = new Set<number>(); while (got.size < 3) got.add(pool[Math.floor(rand() * pool.length)]); words.push(...got); }
+    out.push({ id, closeness, device, seed, rounds: friendRounds(asked), words, start, end, answers: list.map((a, i) => ({ ...a, at: start + i * 6000 })) });
   });
   return out;
 }

@@ -1,7 +1,8 @@
-// 「남이 본 나」 v2 서버 라우트 본체(handleMirror): 관문 · 출처 · 동의 재사용 · 프로필(MBTI) · 85/15 답 · 완료 · 단어 · 스냅샷 · 다시 하기 · 일회용 토큰. 외부 호출 0.
+// 「남이 본 나」 v2 서버 라우트 본체(handleMirror): 관문 · 출처 · 동의 재사용 · 프로필(MBTI) · 테스트 넷 답(MEASURE-01) · 끝내기 · 단어 · 스냅샷 · 다시 하기 · 일회용 토큰. 외부 호출 0.
 import { NextRequest, NextResponse } from "next/server";
 import { describe, expect, it, vi } from "vitest";
-import { CORE_QUESTIONS, EXTRA_QUESTIONS, HIDDEN_QUESTIONS, MAIN_QUESTIONS } from "../../../src/data/mirror/questions";
+import { HIDDEN_QUESTIONS, MAIN_QUESTIONS, questionsOf, testQuestions, type FacetId, type Question, type TestId } from "../../../src/data/mirror/questions";
+import { WORD_TEST } from "../../../src/data/mirror/names";
 import type { AccountPort } from "../../../src/lib/account/handler";
 import { ACCOUNT_POLICY_VERSIONS, type AccountIdentity, type AccountSnapshot } from "../../../src/lib/account/policy";
 import { DEVICE_COOKIE, deviceHash, GUEST_NAME, GUEST_TTL_SECONDS, handleMirror, HANDOFF_FROM_COOKIE, HANDOFF_SECONDS, RECORD_FRIENDS_MIN, safeMirrorNext, type GuestDraft, type MirrorProfile, type MirrorStore, type SelfState } from "../../../src/lib/mirror/api";
@@ -10,7 +11,7 @@ import { RecordSheet, RecordView } from "../../../src/components/mirror/record/R
 import { readFileSync } from "node:fs";
 import { RETURN_PATH_MAX, safeReturnPath } from "../../../src/lib/mirror/returnPath";
 import type { BoardSession } from "../../../src/lib/mirror/friend";
-import type { Answer, MeasureSnapshot } from "../../../src/lib/mirror/measure";
+import { mergeDone, type Answer, type Level, type MeasureSnapshot } from "../../../src/lib/mirror/measure";
 import { entryOf, TERMS_TITLE, SignupScreen } from "../../../src/components/mirror/screens";
 import type { Member } from "../../../src/components/mirror/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -20,15 +21,24 @@ const ORIGIN = "http://localhost:3100";
 const USER: AccountIdentity = { id: "u-1", provider: "kakao", displayName: "카카오 민지" };
 const consented: AccountSnapshot = { profile: { id: "u-1", provider: "kakao", displayName: "민지" }, consents: Object.entries(ACCOUNT_POLICY_VERSIONS).map(([t, v]) => ({ consent_type: t as "terms", document_version: v, is_agreed: true, required: true, recorded_at: "2026-11-01" })), contact: null };
 
+/** 저장된 답 한 줄(mirror_self_answers · mirror_guest_answers와 같은 꼴): at = answered_at(ms). */
+type Row = Answer & { at: number };
+const strip = (list: readonly Row[]): Answer[] => list.map(({ questionId, version, level }) => ({ questionId, version, level }));
+
 function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot; board?: BoardSession[] } = {}) {
   let profile: MirrorProfile | null = null;
-  const attempts: { no: number; done: string | null; words: number[] | null; answers: Map<string, Answer> }[] = [];
+  // 시도마다 답(MEASURE-01): 테스트 넷 모두 한 시도에 · words = 테스트마다 3개씩 이어 붙인 배열(최대 9).
+  const attempts: { no: number; done: string | null; words: number[] | null; answers: Map<string, Row> }[] = [];
+  // 답한 시각(answered_at): 저장소 시계처럼 답 하나마다 1ms씩 민다 — 가장 최근에 끝낸 테스트(mergeDone last)를 고르는 데만 쓴다.
+  let tick = Date.parse("2026-11-30T02:00:00.000Z");
+  const answeredAt = () => ++tick;
   const issues: { issueNo: number; issuedAt: string; stage: string; report: unknown }[] = [];
   const devices: string[] = [], snapshots: MeasureSnapshot[] = [], handoffs = new Map<string, { deviceHash: string; ipKey: string | null; next: string; expiresAt: string }>();
   // 기록 링크(R8 23.1): 주인 → 토큰(mirror_record_links와 같이 주인마다 하나, 탈퇴하면 지움). rate = 폭주 제한 칸이 돌려줄 횟수 · keys = 센 칸.
   const links = new Map<string, string>(), rate = { hits: 1, keys: [] as string[] };
   // 로그인 전 답(R9 24.3): 기기 해시 → 묶음(mirror_guest_drafts + answers와 같은 꼴). clock = 저장소의 now()(요청 시각과 따로 민다). funnel = 서버가 센 단계.
-  const guests = new Map<string, GuestDraft>(), clock = { now: "2026-11-30T03:00:00.000Z" }, funnel = vi.fn();
+  //  답에는 답한 시각을 함께 둔다(저장소 guestDraft는 돌려주지 않고, 붙이기 SQL만 그대로 옮긴다).
+  const guests = new Map<string, Omit<GuestDraft, "answers"> & { answers: Row[] }>(), clock = { now: "2026-11-30T03:00:00.000Z" }, funnel = vi.fn();
   let snapshot = opts.snapshot ?? { profile: null, consents: [], contact: null };
   const account: AccountPort = {
     authorizationOrigin: "http://127.0.0.1:54321",
@@ -42,46 +52,62 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
   const store = {
     profile: async () => profile,
     resolveHandle: async () => null,
-    handleTaken: async h => h === "taken.one",
-    saveProfile: async (_u, input) => {
+    handleTaken: async (h: string) => h === "taken.one",
+    saveProfile: async (_u: string, input: { name: string; handle: string; mbti: MirrorProfile["mbti"]; age14: boolean }) => {
       if (input.handle === "taken.one") return { ok: false, code: "HANDLE_TAKEN" };
       if (!profile && !input.age14) return { ok: false, code: "AGE_REQUIRED" };
-      profile = { name: input.name, handle: input.handle, handleChangedAt: null, mbti: input.mbti, receiving: true, shareLine: null, shareShowCount: false, galaxySeed: 123, reportCode: "7KQ4P", skySeenAt: null, birthDate: null, birthTime: null };
+      profile = { name: input.name, handle: input.handle, handleChangedAt: null, mbti: input.mbti, receiving: true, shareLine: null, shareShowCount: false, shareTest: null, galaxySeed: 123, reportCode: "7KQ4P", skySeenAt: null, birthDate: null, birthTime: null };
       if (!attempts.length) attempts.push({ no: 1, done: null, words: null, answers: new Map() });
       return { ok: true };
     },
+    // store.ts selfState와 같은 규칙: ① ② ③은 시도마다 그 시도의 답, ④(나만 아는 나)는 시도와 상관없이 가장 최근(번호가 큰 시도) 답.
+    //  done = 테스트마다 그 테스트를 끝낸 가장 최근 시도(mergeDone — 저장소가 부르는 함수 그대로, 답한 시각과 함께).
     selfState: async (): Promise<SelfState> => {
-      const cur = attempts.at(-1);
+      const rows = [...attempts].sort((a, b) => b.no - a.no), cur = rows[0];
       if (!cur) return { attempt: 0, mainCompletedAt: null, words: null, answers: [], everCompleted: false, done: null };
-      const pick = (main: typeof cur) => { const answers = new Map<string, Answer>(); for (const a of attempts) for (const [id, v] of a.answers) if (hidden.has(id) || a === main) answers.set(id, v); return [...answers.values()]; };
-      const fin = [...attempts].reverse().find(a => a.done && a.words) ?? null;
-      return { attempt: cur.no, mainCompletedAt: cur.done, words: cur.words, answers: pick(cur), everCompleted: attempts.some(a => !!a.done), done: fin ? { attempt: fin.no, words: fin.words!, answers: pick(fin) } : null };
+      const latest = new Map<string, Row & { no: number }>();
+      for (const a of attempts) for (const [id, v] of a.answers) if (hidden.has(id)) { const p = latest.get(id); if (!p || p.no < a.no) latest.set(id, { ...v, no: a.no }); }
+      const hiddenList: Row[] = [...latest.values()].map(x => { const { no, ...a } = x; void no; return a; });
+      const own = (a: typeof cur) => [...a.answers.values()].filter(x => !hidden.has(x.questionId));
+      return {
+        attempt: cur.no, mainCompletedAt: cur.done, words: cur.words, answers: strip([...own(cur), ...hiddenList]), everCompleted: attempts.some(a => !!a.done),
+        done: mergeDone(rows.map(a => ({ attempt: a.no, words: a.words, answers: own(a) })), hiddenList),
+      };
     },
-    saveSelfAnswer: async (_u, no, id, version, level) => { attempts.find(a => a.no === no)!.answers.set(id, { questionId: id, version, level }); return true; },
-    completeMain: async (_u, no) => { attempts.find(a => a.no === no)!.done = "2026-11-30T00:00:00.000Z"; return true; },
-    saveWords: async (_u, no, w) => { attempts.find(a => a.no === no)!.words = w; return true; },
-    newAttempt: async () => { const no = attempts.length + 1; attempts.push({ no, done: null, words: null, answers: new Map() }); return no; },
-    touchDevice: async h => { devices.push(h); },
+    saveSelfAnswer: async (_u: string, no: number, id: string, version: number, level: Level) => { attempts.find(a => a.no === no)!.answers.set(id, { questionId: id, version, level, at: answeredAt() }); return true; },
+    // 처음 끝낸 때는 비어 있을 때만(store.ts: is("main_completed_at", null)).
+    completeMain: vi.fn(async (_u: string, no: number) => { attempts.find(a => a.no === no)!.done ??= "2026-11-30T00:00:00.000Z"; return true; }),
+    saveWords: async (_u: string, no: number, w: number[]) => { attempts.find(a => a.no === no)!.words = [...w]; return true; },
+    // SQL mirror_new_attempt와 같게: 마지막 시도가 끝낸 것도 답도 없으면 그 번호 그대로.
+    newAttempt: async () => {
+      const last = attempts.at(-1)!;
+      if (!last.done && !last.answers.size) return last.no;
+      attempts.push({ no: last.no + 1, done: null, words: null, answers: new Map() });
+      return last.no + 1;
+    },
+    touchDevice: async (h: string) => { devices.push(h); },
     contactName: async () => "장민지",
-    mintHandoff: async (hash, deviceHash, ipKey, next, expiresAt) => { handoffs.set(hash, { deviceHash, ipKey, next, expiresAt }); return true; },
-    redeemHandoff: async (hash, nowIso) => { const h = handoffs.get(hash); handoffs.delete(hash); return h && h.expiresAt > nowIso ? { deviceHash: h.deviceHash, ipKey: h.ipKey, next: h.next } : null; },
+    mintHandoff: async (hash: string, deviceHash: string, ipKey: string | null, next: string, expiresAt: string) => { handoffs.set(hash, { deviceHash, ipKey, next, expiresAt }); return true; },
+    redeemHandoff: async (hash: string, nowIso: string) => { const h = handoffs.get(hash); handoffs.delete(hash); return h && h.expiresAt > nowIso ? { deviceHash: h.deviceHash, ipKey: h.ipKey, next: h.next } : null; },
     withdraw: async (u: string) => { links.delete(u); profile = null; return true; },
     recordLink: async (u: string, candidate: string) => { if (!profile) return null; if (!links.has(u)) links.set(u, candidate); return links.get(u)!; },
     ownerByRecordToken: async (t: string) => [...links].find(([, v]) => v === t)?.[0] ?? null,
     rateHit: async (key: string) => { rate.keys.push(key); return rate.hits; },
     touchSkySeen: async () => undefined,
-    saveShare: async (_u: string, line: string | null, showCount: boolean) => { profile = profile && { ...profile, shareLine: line, shareShowCount: showCount }; return true; },
+    // share_test(MEASURE-01 6): test가 있을 때만 바꾼다(store.ts와 같게).
+    saveShare: async (_u: string, line: string | null, showCount: boolean, test?: TestId | null) => { profile = profile && { ...profile, shareLine: line, shareShowCount: showCount, ...(test ? { shareTest: test } : null) }; return true; },
     setReceiving: async (_u: string, on: boolean) => { profile = profile && { ...profile, receiving: on }; return true; },
     board: async () => opts.board ?? [],
     lastIssue: async () => issues.at(-1) ?? null,
     publishIssue: async (_u: string, issueNo: number, stage: string, report: unknown, snap: MeasureSnapshot) => { issues.push({ issueNo, issuedAt: "2026-11-30T03:00:00Z", stage, report }); snapshots.push(snap); return true; },
-    guestDraft: async (h: string) => { const d = guests.get(h); return d ? { ...d, answers: [...d.answers] } : null; },
+    // 저장소 guestDraft는 답한 시각을 읽지 않는다(question_id · question_version · level만).
+    guestDraft: async (h: string): Promise<GuestDraft | null> => { const d = guests.get(h); return d ? { ...d, answers: strip(d.answers) } : null; },
     guestStart: async (h: string, personSeed: string, galaxySeed: number, staleBefore: string) => {
       const d = guests.get(h); if (d && d.updatedAt < staleBefore) guests.delete(h);
       if (!guests.has(h)) guests.set(h, { personSeed, galaxySeed, mainCompletedAt: null, words: null, updatedAt: clock.now, answers: [] });
       return true;
     },
-    guestAnswer: async (h: string, questionId: string, version: number, level: Answer["level"]) => { const d = guests.get(h)!; d.answers = [...d.answers.filter(a => a.questionId !== questionId), { questionId, version, level }]; d.updatedAt = clock.now; return true; },
+    guestAnswer: async (h: string, questionId: string, version: number, level: Answer["level"]) => { const d = guests.get(h)!; d.answers = [...d.answers.filter(a => a.questionId !== questionId), { questionId, version, level, at: answeredAt() }]; d.updatedAt = clock.now; return true; },
     guestComplete: async (h: string) => { const d = guests.get(h)!; d.mainCompletedAt ??= clock.now; d.updatedAt = clock.now; return true; },
     guestWords: async (h: string, w: number[]) => { const d = guests.get(h)!; d.words = [...w]; d.updatedAt = clock.now; return true; },
     guestMove: async (from: string, to: string) => { const d = guests.get(from); if (!d || from === to) return false; guests.delete(to); guests.set(to, d); guests.delete(from); return true; },
@@ -94,7 +120,7 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
       const fresh = !attempts.some(a => a.done);
       let target = attempts.at(-1)!;
       if (target.done) { target = { no: target.no + 1, done: null, words: null, answers: new Map() }; attempts.push(target); }
-      for (const a of d.answers) target.answers.set(a.questionId, a);
+      for (const a of d.answers) target.answers.set(a.questionId, { ...a }); // 답한 시각도 그대로(answered_at = excluded.answered_at)
       if (d.mainCompletedAt) { target.done ??= d.mainCompletedAt; target.words = d.words ?? target.words; }
       if (fresh && profile) profile = { ...profile, galaxySeed: d.galaxySeed, personSeed: d.personSeed };
       guests.delete(h);
@@ -116,7 +142,22 @@ const run = (f: ReturnType<typeof fakes>, action: string, init?: Parameters<type
 const post = (f: ReturnType<typeof fakes>, action: string, body: object = {}) => run(f, action, { method: "POST", body });
 const profileBody = (extra: object = {}) => ({ name: "민지", handle: "Minji.K", mbti: "INFP", age14: true, ...extra });
 const consentBody = { requestId: "0b8f8c8e-1d2a-4c3b-9a8b-7c6d5e4f3a2b", terms: true, privacy: true, versions: ACCOUNT_POLICY_VERSIONS };
-const answerAll = async (f: ReturnType<typeof fakes>, list = MAIN_QUESTIONS, level = 2) => { for (const q of list) expect((await post(f, "answer", { questionId: q.id, version: q.version, level })).status).toBe(200); };
+const answerAll = async (f: ReturnType<typeof fakes>, list: readonly Question[] = MAIN_QUESTIONS, level = 2) => { for (const q of list) expect((await post(f, "answer", { questionId: q.id, version: q.version, level })).status, q.id).toBe(200); };
+/** 테스트 넷(MEASURE-01): ① 56 · ② 48 · ③ 25 · ④ 25문항. */
+const T: Readonly<Record<TestId, readonly Question[]>> = { 1: testQuestions(1), 2: testQuestions(2), 3: testQuestions(3), 4: testQuestions(4) };
+/** 테스트마다 그 묶음 단어 3개(names.ts WORD_TEST — ① 1 · 2 · 3, ② 6 · 7 · 11, ③ 0 · 4 · 9). ④는 단어가 없다. */
+const W: Readonly<Record<1 | 2 | 3, number[]>> = { 1: [1, 2, 3], 2: [6, 7, 11], 3: [0, 4, 9] };
+/** 테스트 하나 끝내기: 그 테스트 문항을 다 답함 → 끝내기(test) → (① ② ③) 그 묶음 단어 3개. */
+const finish = async (f: ReturnType<typeof fakes>, t: TestId, level = 2, words: number[] | null = t === 4 ? null : W[t]) => {
+  await answerAll(f, T[t], level);
+  expect((await post(f, "complete", { test: t })).status).toBe(200);
+  if (words) expect((await post(f, "words", { test: t, words })).status).toBe(200);
+};
+/** 친구 한 묶음 = 성향 단위(FREE-01 §4): ① 첫 묶음 4성향 32 · 둘째 3성향 24, ② 3성향 24 + 24, ③ 5성향 25 한 번에. */
+const facetsQ = (...fs: FacetId[]): Question[] => fs.flatMap(f => [...questionsOf(f)]);
+const R1A = facetsQ("emo", "worry", "emp", "trust"), R1B = facetsQ("check", "dist", "clash"), R2A = facetsQ("soc", "lead", "plan"), R2B = facetsQ("drive", "imag", "inq");
+/** 측정 스냅샷 + MEASURE-01 테스트 표시(measure.ts SnapshotTests). */
+type Snap = MeasureSnapshot & { tests: { v: number; done: number[]; words: Record<string, number[]>; friendWords: Record<string, unknown> } };
 
 describe("관문 · 출처", () => {
   it("관문이 닫혀 있으면 모든 주소가 404", async () => {
@@ -210,7 +251,7 @@ describe("세션 · 프로필", () => {
     expect((await (await post(f, "profile", profileBody())).json()).code).toBe("CONSENT_REQUIRED");
     const saved = await (await post(f, "profile", profileBody({ consent: consentBody }))).json();
     expect(f.account.consent).toHaveBeenCalledWith(USER, consentBody.requestId, "first_login");
-    expect(saved).toMatchObject({ account: "member", profile: { name: "민지", handle: "minji.k", mbti: "INFP", reportCode: "7KQ4P", receiving: true }, self: { attempt: 1, mainCompletedAt: null } });
+    expect(saved).toMatchObject({ account: "member", profile: { name: "민지", handle: "minji.k", mbti: "INFP", reportCode: "7KQ4P", receiving: true, share: { line: null, showCount: false, test: null } }, self: { attempt: 1, mainCompletedAt: null, tests: [], current: [], last: null } });
     expect(saved.profile).not.toHaveProperty("birthDate");
   });
   it("만 14세 · 아이디 중복 · MBTI 형식 · 닉네임 길이 · MBTI 모름(null)", async () => {
@@ -231,135 +272,234 @@ describe("세션 · 프로필", () => {
 });
 
 describe("내 측정", () => {
-  it("필수 60(MAIN-02): 4단계 레벨만 · 필수 12면을 다 답해야 완료 · 완료 뒤 필수는 고정, 나머지 25는 그 부분을 다 답하면 고정, 15는 필수를 끝낸 뒤에만", async () => {
+  it("테스트 넷(MEASURE-01): 4단계 레벨만 · 끝내기는 test(1~4)가 있어야 · 그 테스트 문항을 다 답해야 끝 · 순서는 자유(④부터도) · 「처음 끝낸 때」는 처음 끝낸 테스트에 한 번", async () => {
     const f = fakes({ snapshot: consented });
     expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 3 })).status).toBe(409);
     await post(f, "profile", profileBody());
     expect((await post(f, "answer", { questionId: "soc-9", version: 1, level: 3 })).status).toBe(400);
     expect((await post(f, "answer", { questionId: "soc-3", version: 2, level: 3 })).status).toBe(400);
     expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 4 })).status).toBe(400);
-    expect((await post(f, "answer", { questionId: "gain-1", version: 1, level: 3 })).status).toBe(409);
-    expect(CORE_QUESTIONS).toHaveLength(60); expect(EXTRA_QUESTIONS).toHaveLength(25);
-    await answerAll(f, CORE_QUESTIONS.slice(0, 59));
-    await answerAll(f, EXTRA_QUESTIONS); // 나머지 25를 먼저 다 답해도 필수 60이 빠지면 끝낼 수 없다
-    expect((await post(f, "complete")).status).toBe(409);
-    await answerAll(f, CORE_QUESTIONS.slice(59));
-    const done = await (await post(f, "complete")).json();
+    // ① 7성향 × 8 · ② 6성향 × 8 · ③ 5성향 × 5 · ④ 5성향 × 5 = 154문항(친구에게도 묻는 129 + 나만 답하는 25).
+    expect([T[1].length, T[2].length, T[3].length, T[4].length]).toEqual([56, 48, 25, 25]);
+    expect(MAIN_QUESTIONS).toHaveLength(129); expect(HIDDEN_QUESTIONS).toHaveLength(25);
+    // 순서는 자유: ④(나만 아는 나)부터 답해도 된다(예전 「15는 필수를 끝낸 뒤에만」 SELF_ORDER는 없앴다).
+    expect((await post(f, "answer", { questionId: "gain-1", version: 1, level: 3 })).status).toBe(200);
+    for (const bad of [{}, { test: 0 }, { test: 5 }, { test: "1" }, { test: 1.5 }, { test: null }]) {
+      const r = await post(f, "complete", bad);
+      expect(r.status, JSON.stringify(bad)).toBe(400); expect((await r.json()).code).toBe("INPUT_INVALID");
+    }
+    await answerAll(f, T[1].slice(0, 55));
+    await answerAll(f, T[2]); // ②를 먼저 다 답해도 ①이 하나 빠지면 ①은 끝낼 수 없다
+    const miss = await post(f, "complete", { test: 1 });
+    expect(miss.status).toBe(409); expect((await miss.json()).code).toBe("SELF_INCOMPLETE");
+    expect((await post(f, "complete", { test: 3 })).status).toBe(409); // 하나도 안 답한 ③
+    expect(f.attempts[0].done).toBeNull();
+    await answerAll(f, T[1].slice(55));
+    const done = await (await post(f, "complete", { test: 1 })).json();
     expect(done.self.mainCompletedAt).toBe("2026-11-30T00:00:00.000Z");
-    expect(Object.keys(done.self.answers)).toHaveLength(85);
-    expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 0 })).status).toBe(409);
-    expect((await post(f, "answer", { questionId: "mood-1", version: 1, level: 0 })).status).toBe(409); // 나머지 25도 다 답했으면 고정
-    await answerAll(f, HIDDEN_QUESTIONS, 3);
+    expect(Object.keys(done.self.answers)).toHaveLength(56 + 48 + 1);
+    // 끝내기만 하고 단어 전: 아직 끝난 테스트가 아니다(테스트 끝 = 그 테스트 문항 다 + 단어 3개).
+    expect(done.self).toMatchObject({ tests: [], current: [], last: null });
+    // 다른 테스트를 끝내도 「처음 끝낸 때」(로그인 · 공유 계기)는 다시 쓰지 않는다.
+    expect((await post(f, "complete", { test: 2 })).status).toBe(200);
+    expect((await post(f, "complete", { test: 1 })).status).toBe(200);
+    expect(vi.mocked(f.store.completeMain)).toHaveBeenCalledTimes(1);
+    // ④는 단어 없이 다 답하고 끝내면 끝 — 끝낸 테스트에 바로 든다.
+    await answerAll(f, T[4].filter(q => q.id !== "gain-1"), 3);
+    const four = await (await post(f, "complete", { test: 4 })).json();
+    expect(four.self).toMatchObject({ mainCompletedAt: "2026-11-30T00:00:00.000Z", tests: [4], current: [4], last: 4 });
+    expect(Object.keys(four.self.answers)).toHaveLength(56 + 48 + 25);
   });
-  it("필수 60만 끝내고 나머지 25는 나중에(MAIN-02): 끝낸 뒤에도 답할 수 있고, 그 부분을 다 답하기 전에는 고칠 수 있다", async () => {
+  it("테스트마다 고정(MEASURE-01): 그 시도에서 끝낸(답 + 단어) 테스트 문항만 고정 · 다 답했어도 단어 전에는 고칠 수 있다 · 다른 테스트는 이어서 답한다 · ④는 늘 다시", async () => {
     const f = fakes({ snapshot: consented });
     await post(f, "profile", profileBody());
-    await answerAll(f, CORE_QUESTIONS);
-    const done = await (await post(f, "complete")).json();
-    expect(Object.keys(done.self.answers)).toHaveLength(60);
-    expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 0 })).status).toBe(409);
-    await answerAll(f, EXTRA_QUESTIONS.slice(0, 24));
-    expect((await post(f, "answer", { questionId: "mood-1", version: 1, level: 0 })).status).toBe(200); // 아직 그 부분 안 끝남 — 고칠 수 있다
-    await answerAll(f, EXTRA_QUESTIONS.slice(24));
-    expect((await post(f, "answer", { questionId: "mood-1", version: 1, level: 3 })).status).toBe(409);
-    await answerAll(f, HIDDEN_QUESTIONS, 3);
+    await finish(f, 3); // ③부터(순서 자유)
+    let s = await (await run(f, "session")).json();
+    expect(s.self).toMatchObject({ tests: [3], current: [3], last: 3, words: W[3] });
+    expect((await post(f, "answer", { questionId: "mood-1", version: 1, level: 0 })).status).toBe(409);
+    const locked = await post(f, "answer", { questionId: "adapt-5", version: 1, level: 0 });
+    expect(locked.status).toBe(409); expect((await locked.json()).code).toBe("SELF_DONE");
+    const first = T[1][0], last = T[1][55];
+    await answerAll(f, T[1].slice(0, 55));
+    expect((await post(f, "answer", { questionId: first.id, version: first.version, level: 0 })).status).toBe(200); // 아직 ①을 다 답하지 않음
+    await answerAll(f, [last]);
+    expect((await post(f, "complete", { test: 1 })).status).toBe(200);
+    expect((await post(f, "answer", { questionId: first.id, version: first.version, level: 3 })).status).toBe(200); // 다 답했어도 단어 전 — 고칠 수 있다
+    expect((await post(f, "words", { test: 1, words: W[1] })).status).toBe(200);
+    for (const q of [first, last]) expect((await post(f, "answer", { questionId: q.id, version: q.version, level: 0 })).status, q.id).toBe(409);
+    s = await (await run(f, "session")).json();
+    expect(s.self).toMatchObject({ tests: [1, 3], current: [1, 3], last: 1, words: [...W[3], ...W[1]] });
+    expect(s.self.answers[first.id]).toBe(3);
+    // ②는 아직 안 끝남 — 이어서 답하고 고칠 수 있다. ④는 다 답하고 끝낸 뒤에도 늘 다시.
+    await answerAll(f, T[2].slice(0, 3)); await answerAll(f, T[2].slice(0, 3), 0);
+    await answerAll(f, T[4], 3);
+    expect((await (await post(f, "complete", { test: 4 })).json()).self).toMatchObject({ tests: [1, 3, 4], current: [1, 3, 4], last: 4 });
+    await answerAll(f, T[4], 0);
   });
-  it("단어 3개: 정확히 3개 · 85 뒤 · 저장하면 측정 스냅샷 한 장(유료 연결부 1)", async () => {
+  it("단어(MEASURE-01 5): 테스트마다 그 묶음에서 서로 다른 3개 · 그 테스트를 다 답하고 처음 끝낸 뒤 · 다른 테스트 단어는 그대로 · 저장하면 측정 스냅샷 한 장(유료 연결부 1)", async () => {
     const f = fakes({ snapshot: consented });
     await post(f, "profile", profileBody());
-    expect((await post(f, "words", { words: [1, 2, 3] })).status).toBe(409);
-    await answerAll(f); await post(f, "complete");
-    for (const bad of [[1, 2], [1, 1, 2], [1, 2, 40], "x"]) expect((await post(f, "words", { words: bad })).status).toBe(400);
-    const ok = await (await post(f, "words", { words: [4, 0, 39] })).json();
-    expect(ok.self.words).toEqual([4, 0, 39]);
+    expect((await post(f, "words", { test: 1, words: W[1] })).status).toBe(409);
+    await answerAll(f, T[1]);
+    expect((await post(f, "words", { test: 1, words: W[1] })).status).toBe(409); // 다 답했어도 끝내기 전(처음 끝낸 때 없음)
+    await post(f, "complete", { test: 1 });
+    await answerAll(f, T[2]); // ②는 다 답했지만 단어 전
+    for (const bad of [{ words: W[1] }, { test: 0, words: W[1] }, { test: "1", words: W[1] }]) expect((await post(f, "words", bad)).status, JSON.stringify(bad)).toBe(400);
+    // 개수 · 겹침 · 다른 묶음 단어(6 = ② · 0 · 40 = ③ — 40은 새 단어) · 없는 번호(47 · −1) · 정수 아님 · 글자 → 400.
+    expect([WORD_TEST[6], WORD_TEST[0], WORD_TEST[40], WORD_TEST[47]]).toEqual([2, 3, 3, undefined]);
+    for (const bad of [[1, 2], [1, 1, 2], [1, 2, 3, 5], [1, 2, 6], [1, 2, 0], [1, 2, 40], [1, 2, 47], [1, 2, -1], [1, 2, 3.5], "x"]) {
+      const r = await post(f, "words", { test: 1, words: bad });
+      expect(r.status, String(bad)).toBe(400); expect((await r.json()).code).toBe("WORDS_INVALID");
+    }
+    expect(f.snapshots).toHaveLength(0);
+    const ok = await (await post(f, "words", { test: 1, words: [5, 1, 39] })).json();
+    expect(ok.self).toMatchObject({ words: [5, 1, 39], tests: [1], current: [1], last: 1 });
     expect(f.snapshots).toHaveLength(1);
-    expect(f.snapshots[0]).toMatchObject({ schema: 2, attempt: 1, selfWords: [4, 0, 39], mbti: "INFP", people: 0, spread: {}, split: {} });
-    expect(f.snapshots[0].self.soc).toBe(67);
-    // 첫 내부 기록(결과지 + 반영본)이 스냅샷과 함께 바로 남는다. 다시 열어도 바뀐 게 없으면 기록을 더 남기지 않는다.
+    const snaps = f.snapshots as Snap[];
+    expect(snaps[0]).toMatchObject({ schema: 2, attempt: 1, selfWords: [5, 1, 39], mbti: "INFP", people: 0, spread: {}, split: {} });
+    expect(snaps[0].tests).toEqual({ v: 1, done: [1], words: { 1: [5, 1, 39] }, friendWords: {} });
+    expect(snaps[0].self.emo).toBe(67);
+    expect(snaps[0].self.soc).toBeNull(); // ②는 다 답했어도 단어 전 — 끝내지 않은 테스트의 면은 빈 칸
+    // 첫 내부 기록(결과지 + 반영본)이 스냅샷과 함께 바로 남는다.
     expect(f.issues).toHaveLength(1);
     expect(f.issues[0]).toMatchObject({ issueNo: 1, stage: "solo", report: { kind: "sheet", reflection: { v: 1, friends: [] } } });
+    // ② 단어: ① 단어는 그대로 두고 이어 붙인다(테스트마다 3개 — 최대 9).
+    const two = await (await post(f, "words", { test: 2, words: W[2] })).json();
+    expect(two.self).toMatchObject({ words: [5, 1, 39, ...W[2]], tests: [1, 2], last: 2 });
+    expect(snaps).toHaveLength(2);
+    expect(snaps[1].tests).toEqual({ v: 1, done: [1, 2], words: { 1: [5, 1, 39], 2: W[2] }, friendWords: {} });
+    expect(snaps[1].self.soc).toBe(67);
+    // ③ 묶음에는 새 단어 7개(40~46)가 있다. 옛 칸 selfWords는 WORDS 40개 번호(0~39)만 — 새 단어는 tests.words에만(옛 리더가 깨지지 않게).
+    await answerAll(f, T[3]);
+    expect((await (await post(f, "words", { test: 3, words: [46, 40, 0] })).json()).self.words).toEqual([5, 1, 39, ...W[2], 46, 40, 0]);
+    expect(snaps[2].selfWords).toEqual([5, 1, 39, ...W[2], 0]);
+    expect(snaps[2].tests.words[3]).toEqual([46, 40, 0]);
     const rec = await (await run(f, "record")).json();
     expect(rec.sheet.summary.names.self).toBeTruthy();
-    expect(rec.sheet.next).toMatchObject({ top: true, left: 20 });
+    expect(rec.sheet.next).toMatchObject({ top: true, left: 24 }); // 친구 첫 묶음(① 32 · ② 24 · ③ 25) 중 가장 작은 것
     expect(rec.sheet.head).toMatchObject({ friends: 0, answers: 0, pending: 0 });
     expect(JSON.stringify(rec)).not.toMatch(/reflection|issueNo|issuedAt/);
-    expect(f.issues).toHaveLength(1);
+    // 기록 응답(MEASURE-01 8): 전체 결과지 + 끝낸 테스트마다 그 테스트만 그린 결과지 · 끝낸 테스트 · 가장 최근에 끝낸 테스트.
+    expect(Object.keys(rec).sort()).toEqual(["done", "last", "sheet", "tests"]);
+    expect(rec).toMatchObject({ done: [1, 2, 3], last: 3 });
+    expect(rec.sheet.scope).toBeUndefined();
+    expect(Object.keys(rec.tests)).toEqual(["1", "2", "3"]);
+    for (const t of [1, 2, 3]) expect(rec.tests[t], String(t)).toMatchObject({ scope: t, tests: [1, 2, 3], pair: true });
+    expect([1, 2, 3].map(t => rec.tests[t].next.left)).toEqual([32, 24, 25]);
+    expect(f.issues).toHaveLength(3);
   });
-  it("다시 하기: 새 시도(이전 답 보관) · 85는 비고 15는 남는다 · 끝내기 전 다시 눌러도 하나", async () => {
+  it("④ 나만 아는 나(MEASURE-01): 단어 없음(400) · 다 답하고 끝내면 그때 결과지 · 스냅샷 한 장(처음 끝낸 테스트여도) · 친구 칸 없음 · 고정하지 않는다", async () => {
     const f = fakes({ snapshot: consented });
     await post(f, "profile", profileBody());
-    await answerAll(f); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] }); await answerAll(f, HIDDEN_QUESTIONS);
+    await answerAll(f, T[4], 3);
+    const bad = await post(f, "words", { test: 4, words: W[1] });
+    expect(bad.status).toBe(400); expect((await bad.json()).code).toBe("WORDS_INVALID");
+    expect(f.snapshots).toHaveLength(0);
+    const done = await (await post(f, "complete", { test: 4 })).json();
+    expect(done.self).toMatchObject({ mainCompletedAt: "2026-11-30T00:00:00.000Z", everCompleted: true, words: null, tests: [4], current: [4], last: 4 });
+    expect(f.snapshots).toHaveLength(1);
+    expect(f.snapshots[0].selfWords).toEqual([]);
+    expect((f.snapshots[0] as Snap).tests).toEqual({ v: 1, done: [4], words: {}, friendWords: {} });
+    expect(f.snapshots[0].self.gain).toBe(100); expect(f.snapshots[0].self.emo).toBeNull();
+    const rec = await (await run(f, "record")).json();
+    expect(rec).toMatchObject({ done: [4], last: 4 });
+    expect(Object.keys(rec.tests)).toEqual(["4"]);
+    expect(rec.tests[4]).toMatchObject({ scope: 4, tests: [4], pair: false });
+    expect(rec.tests[4].next).toBeUndefined(); // 친구에게 묻지 않는 테스트 — 「친구가 답하면 …」 칸 없음
+    // 끝낸 뒤에도 다시 답하면 결과지에 바로(내 답은 반영 대기가 없다).
+    await answerAll(f, T[4], 0);
+    const gain = (await (await run(f, "record")).json()).tests[4].indicators.find((x: { facet: string }) => x.facet === "gain");
+    expect(gain.self).toBe(0);
+  });
+  it("다시 하기: 새 시도(이전 답 보관) · ① ② ③ 답은 비고 ④는 남는다 · 끝낸 테스트(비교용)는 그대로 · 하나도 끝내기 전 · 새 시도를 끝내기 전에는 다시 눌러도 하나", async () => {
+    const f = fakes({ snapshot: consented });
+    await post(f, "profile", profileBody());
+    expect((await (await post(f, "retake")).json()).self.attempt).toBe(1);
+    await finish(f, 1); await finish(f, 2); await finish(f, 3); await answerAll(f, T[4]);
     const r = await (await post(f, "retake")).json();
-    expect(r.self).toMatchObject({ attempt: 2, mainCompletedAt: null, everCompleted: true, words: null });
+    expect(r.self).toMatchObject({ attempt: 2, mainCompletedAt: null, everCompleted: true, words: null, tests: [1, 2, 3, 4], current: [4], last: 4 });
     expect(Object.keys(r.self.answers).sort()).toEqual(HIDDEN_QUESTIONS.map(q => q.id).sort());
     expect((await (await post(f, "retake")).json()).self.attempt).toBe(2);
-    expect(f.attempts[0].answers.size).toBe(100);
+    expect(f.attempts).toHaveLength(2);
+    expect(f.attempts[0].answers.size).toBe(154);
+    expect(f.attempts[0].words).toEqual([...W[1], ...W[2], ...W[3]]);
+    // 새 시도의 ① ② ③은 처음부터 — 앞 시도에서 고정됐던 문항도 다시 답한다.
+    expect((await post(f, "answer", { questionId: "mood-1", version: 1, level: 0 })).status).toBe(200);
   });
-  it("다시 하기 중에도 비교는 마지막으로 끝낸 시도로(감사 F2): 카드 일치 · 기록 수치가 그대로, 새 시도를 끝내면 바뀐다", async () => {
-    const friend = MAIN_QUESTIONS.slice(0, 20).map(q => ({ questionId: q.id, version: q.version, level: 2 as const }));
-    const f = fakes({ snapshot: consented, board: [{ id: "s1", closeness: 2, ownerDevice: false, galaxySeed: 9, words: [1, 2, 3], endedAt: null, asked: 20, answers: friend }] });
+  it("다시 하기 중에도 비교는 테스트마다 그 테스트를 마지막으로 끝낸 시도로(감사 F2 · MEASURE-01): 카드 일치 · 기록 수치가 그대로, 새 시도에서 다시 끝낸 테스트만 바뀐다", async () => {
+    const friend = [...R1A, ...R2A].map(q => ({ questionId: q.id, version: q.version, level: 2 as const }));
+    const f = fakes({ snapshot: consented, board: [{ id: "s1", closeness: 2, ownerDevice: false, galaxySeed: 9, words: [1, 2, 3], endedAt: null, asked: friend.length, answers: friend }] });
     await post(f, "profile", profileBody());
-    await answerAll(f, MAIN_QUESTIONS, 2); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
+    await finish(f, 1, 2); await finish(f, 2, 2);
     const before = await (await run(f, "session")).json();
     expect(before.card.agreement).toBe(100);
     const during = await (await post(f, "retake")).json();
-    expect(during.self).toMatchObject({ attempt: 2, mainCompletedAt: null });
+    expect(during.self).toMatchObject({ attempt: 2, mainCompletedAt: null, tests: [1, 2], current: [] });
     expect(during.card.agreement).toBe(100);
-    expect((await (await run(f, "record")).json()).sheet.head.agreement).toBe(100);
-    await answerAll(f, MAIN_QUESTIONS, 0); await post(f, "complete"); await post(f, "words", { words: [4, 5, 6] });
+    const mid = await (await run(f, "record")).json();
+    expect(mid.sheet.head.agreement).toBe(100); expect(mid.done).toEqual([1, 2]);
+    // 새 시도에서 ①만 반대로(0) 다시 끝낸다: ①은 새 시도 답, ②는 그대로 앞 시도 답으로 비교한다.
+    await finish(f, 1, 0);
     const after = await (await run(f, "session")).json();
-    expect(after.card.agreement).toBe(33);
-    expect(f.issues.map(i => i.issueNo)).toEqual([1, 2]);
+    expect(after.self).toMatchObject({ attempt: 2, tests: [1, 2], current: [1], last: 1 });
+    // 문항 일치 = 100 − |0 − 67| = 33(① 4성향) · 100(② 3성향) → 성향끼리 평균 (4 × 33 + 3 × 100) ÷ 7 = 61.7 → 62.
+    expect(after.card.agreement).toBe(62);
+    const rec = await (await run(f, "record")).json();
+    expect([rec.tests[1].head.agreement, rec.tests[2].head.agreement]).toEqual([33, 100]);
+    expect(f.issues.map(i => i.issueNo)).toEqual([1, 2, 3]);
   });
   it("결과지 반영(v3 4.1 · 5장): 친구 1명은 바로 · 2번째는 대기 줄 · 3번째에 함께 · 내 답은 바로 · 반영할 때마다 내부 기록 + 스냅샷 · 응답에 반영본 없음", async () => {
     const board: BoardSession[] = [];
     const f = fakes({ snapshot: consented, board });
     await post(f, "profile", profileBody());
-    await answerAll(f, MAIN_QUESTIONS, 2); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
-    const one = (id: string, qs: typeof MAIN_QUESTIONS, words: number[] | null = [1, 2, 3]): BoardSession => ({
-      id, closeness: 2, ownerDevice: false, galaxySeed: 9, words, endedAt: words ? "2026-12-01T00:00:00Z" : null, asked: qs.length, rounds: words ? Math.ceil(qs.length / 20) : 0,
+    await finish(f, 1); await finish(f, 2);
+    // 친구 한 묶음 = 성향 단위(MEASURE-01): A = ① 첫 묶음 32 · B = ② 첫 묶음 24 · C = ② 둘째 묶음 24.
+    const one = (id: string, qs: readonly Question[], words: number[] | null = [1, 2, 3]): BoardSession => ({
+      id, closeness: 2, ownerDevice: false, galaxySeed: 9, words, endedAt: words ? "2026-12-01T00:00:00Z" : null, asked: qs.length, rounds: words ? 1 : 0,
       answers: qs.map(q => ({ questionId: q.id, version: q.version, level: 2 as const })),
     });
     const view = async () => { const r = await (await run(f, "record")).json(); expect(JSON.stringify(r)).not.toContain("reflection"); return r.sheet; };
-    board.push(one("A", MAIN_QUESTIONS.slice(0, 20)));
-    expect((await view()).head).toMatchObject({ friends: 1, answers: 20, pending: 0 });
-    board.push(one("B", MAIN_QUESTIONS.slice(20, 40)));
+    board.push(one("A", R1A));
+    expect((await view()).head).toMatchObject({ friends: 1, answers: 32, pending: 0 });
+    board.push(one("B", R2A));
     let s = await view();
-    expect(s.head).toMatchObject({ friends: 1, answers: 20, pending: 1 }); expect(s.stage).toBe("words");
-    // 아직 끝내지 않은(단어 없는) 친구는 반영 후보가 아니다 · 내 15문항은 대기 중에도 바로.
-    board.push(one("X", MAIN_QUESTIONS.slice(0, 5), null));
-    await answerAll(f, HIDDEN_QUESTIONS);
+    expect(s.head).toMatchObject({ friends: 1, answers: 32, pending: 1 });
+    // 성향 단위 묶음이라 첫 친구 한 명이 그 성향(친구 답 8개 ≥ 6)을 바로 연다 — 싱크로율(words)을 지나 성향별 비교(domains).
+    expect(s.stage).toBe("domains"); expect(s.open).toEqual(["emo", "worry", "emp", "trust"]);
+    // 아직 끝내지 않은(묶음도 단어도 없는) 친구는 반영 후보가 아니다 · 내 ④ 답은 대기 중에도 바로.
+    board.push(one("X", facetsQ("clash"), null));
+    await answerAll(f, T[4]);
     s = await view();
-    expect(s.head).toMatchObject({ friends: 1, answers: 20, pending: 1, selfAnswers: 100 });
-    board.push(one("C", MAIN_QUESTIONS.slice(40, 60)));
+    expect(s.head).toMatchObject({ friends: 1, answers: 32, pending: 1, selfAnswers: 56 + 48 + 25 });
+    board.push(one("C", R2B));
     s = await view();
-    expect(s.head).toMatchObject({ friends: 3, answers: 60, pending: 0 });
+    expect(s.head).toMatchObject({ friends: 3, answers: 32 + 24 + 24, pending: 0 });
     expect((await view()).head.pending).toBe(0);
-    // 기록: 85 + 단어(혼자) · A 반영 · 15문항 · A+B+C 반영 — 대기 · 같은 값 다시 열기는 기록을 남기지 않는다.
-    expect(f.issues.map(i => i.issueNo)).toEqual([1, 2, 3, 4]);
-    expect(f.snapshots.map(x => x.people)).toEqual([0, 1, 1, 3]);
+    // 기록: ① 끝 · ② 끝(혼자) · A 반영 · ④ 답 · A+B+C 반영 — 대기 · 같은 값 다시 열기는 기록을 남기지 않는다.
+    expect(f.issues.map(i => i.issueNo)).toEqual([1, 2, 3, 4, 5]);
+    expect(f.snapshots.map(x => x.people)).toEqual([0, 0, 1, 1, 3]);
     expect((f.issues.at(-1)!.report as { reflection: { friends: { id: string }[] } }).reflection.friends.map(x => x.id)).toEqual(["A", "B", "C"]);
   });
   it("공유 카드도 결과지와 같은 반영본(R4 답 4): 싱크로율은 반영된 답으로, 친구 수는 지금 값(MAIN-02: 하늘 화면은 뺐다)", async () => {
     const board: BoardSession[] = [];
     const f = fakes({ snapshot: consented, board });
     await post(f, "profile", profileBody());
-    await answerAll(f, MAIN_QUESTIONS, 2); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
-    const one = (id: string, qs: typeof MAIN_QUESTIONS, level: 0 | 2): BoardSession => ({
-      id, closeness: 2, ownerDevice: false, galaxySeed: 9, words: [1, 2, 3], endedAt: "2026-12-01T00:00:00Z", asked: qs.length, rounds: Math.ceil(qs.length / 20),
+    await finish(f, 1); await finish(f, 2);
+    const one = (id: string, qs: readonly Question[], level: 0 | 2): BoardSession => ({
+      id, closeness: 2, ownerDevice: false, galaxySeed: 9, words: [1, 2, 3], endedAt: "2026-12-01T00:00:00Z", asked: qs.length, rounds: 1,
       answers: qs.map(q => ({ questionId: q.id, version: q.version, level })),
     });
     const session = async () => (await run(f, "session")).json();
-    board.push(one("A", MAIN_QUESTIONS.slice(0, 20), 2));
+    board.push(one("A", R1A, 2));
     let v = await session();
     expect(v.card).toMatchObject({ agreement: 100, friends: 1 });
     // B(반대로 답함)는 대기: 친구 수는 2명이지만 싱크로율은 아직 그대로.
-    board.push(one("B", MAIN_QUESTIONS.slice(20, 40), 0));
+    board.push(one("B", R1A, 0));
     v = await session();
     expect(v.card).toMatchObject({ agreement: 100, friends: 2 });
     expect((await (await run(f, "record")).json()).sheet.head).toMatchObject({ agreement: 100, friends: 1, pending: 1 });
     // C가 오면 B · C가 함께 반영된다 — 어느 화면이 먼저 열려도 같은 값.
-    board.push(one("C", MAIN_QUESTIONS.slice(34, 51), 2));
+    board.push(one("C", R2A, 2));
     v = await session();
     const rec = (await (await run(f, "record")).json()).sheet.head;
     expect(v.card).toMatchObject({ agreement: rec.agreement, friends: 3 });
@@ -367,31 +507,57 @@ describe("내 측정", () => {
     expect(v.card.agreement).toBeLessThan(100);
     expect(JSON.stringify(v)).not.toMatch(/reflection/);
   });
-  it("문항 버전이 바뀌면 85를 끝낸 뒤에도 그 문항만 다시 받는다(감사 F3)", async () => {
+  it("문항 판이 바뀌면(감사 F3 · MEASURE-01) 그 테스트는 지금 시도에서 안 끝난 것 — 비교는 그 테스트를 마지막으로 끝낸 시도로, 바뀐 문항에 답하면 다시 끝나고 그때 고정(옛 「바뀐 문항만 다시 받기」 단계 없음)", async () => {
     const f = fakes({ snapshot: consented });
     await post(f, "profile", profileBody());
-    await answerAll(f); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
-    // soc-3의 저장된 답이 옛 버전(0)이라고 친다(soc-1 · soc-2는 R7 22.8-1에서 버전 2라 버전 1 문항 soc-3 · soc-4를 쓴다).
-    f.attempts[0].answers.set("soc-3", { questionId: "soc-3", version: 0, level: 2 });
-    const view = await (await run(f, "session")).json();
+    await finish(f, 1); await finish(f, 2);
+    const session = async () => (await run(f, "session")).json();
+    // 시도 하나: soc-3의 저장된 답이 옛 판(0)이라고 친다(soc-1 · soc-2는 R7 22.8-1에서 판 2라 판 1 문항 soc-3 · soc-4를 쓴다).
+    f.attempts[0].answers.set("soc-3", { questionId: "soc-3", version: 0, level: 2, at: 0 });
+    let view = await session();
     expect(view.self.answers["soc-3"]).toBeUndefined();
-    expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 3 })).status).toBe(200);
-    expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 0 })).status).toBe(409);
-    expect((await post(f, "answer", { questionId: "soc-4", version: 1, level: 0 })).status).toBe(409);
+    // ②를 끝낸 시도가 없어진다 — 지금 시도에서도, 비교(기록)에서도 빠진다.
+    expect(view.self).toMatchObject({ tests: [1], current: [1] });
+    const rec = await (await run(f, "record")).json();
+    expect(rec.done).toEqual([1]); expect(rec.tests[2]).toBeUndefined();
+    // 안 끝난 테스트라 이어서 답한다(그동안 ②의 다른 문항도 고칠 수 있다). 단어는 그대로라 바뀐 문항에 답하면 다시 끝 → 고정.
+    expect((await post(f, "answer", { questionId: "soc-4", version: 1, level: 2 })).status).toBe(200);
+    expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 2 })).status).toBe(200);
+    view = await session();
+    expect(view.self).toMatchObject({ tests: [1, 2], current: [1, 2], last: 2 });
+    for (const id of ["soc-3", "soc-4"]) expect((await post(f, "answer", { questionId: id, version: 1, level: 0 })).status, id).toBe(409);
+    // 다시 하기 뒤 새 시도에서 ②를 반대로(0) 끝낸 다음, 그 시도의 soc-3만 옛 판이 되면 — ② 비교는 ②를 끝낸 앞 시도(답 2 → 67)로 돌아간다.
+    const soc = async () => (await (await run(f, "record")).json()).tests[2].indicators.find((x: { facet: string }) => x.facet === "soc").self;
+    await post(f, "retake");
+    await finish(f, 2, 0);
+    expect(await soc()).toBe(0);
+    f.attempts[1].answers.set("soc-3", { questionId: "soc-3", version: 0, level: 0, at: 0 });
+    view = await session();
+    expect(view.self).toMatchObject({ attempt: 2, tests: [1, 2], current: [] });
+    expect(await soc()).toBe(67);
+    expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 0 })).status).toBe(200);
+    view = await session();
+    expect(view.self).toMatchObject({ tests: [1, 2], current: [2], last: 2 });
+    expect(await soc()).toBe(0);
+    expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 3 })).status).toBe(409);
   });
   it("친구 문장만 바뀐 문항의 옛 내 답은 그대로 쓴다 — 「바뀐 질문」이 다시 열리지 않는다(R8 23.6)", async () => {
     const f = fakes({ snapshot: consented });
     await post(f, "profile", profileBody());
-    await answerAll(f); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
+    await finish(f, 2);
     // soc-1: R7 22.8-1에서 친구 문장만 바뀜(판 2, 내 문장은 1판부터 그대로). lead-2: R6에서 내 문장도 바뀜.
-    f.attempts[0].answers.set("soc-1", { questionId: "soc-1", version: 1, level: 2 });
-    f.attempts[0].answers.set("lead-2", { questionId: "lead-2", version: 1, level: 2 });
-    const view = await (await run(f, "session")).json();
+    f.attempts[0].answers.set("soc-1", { questionId: "soc-1", version: 1, level: 2, at: 0 });
+    let view = await (await run(f, "session")).json();
     expect(view.self.answers["soc-1"]).toBe(2);
-    expect(view.self.answers["lead-2"]).toBeUndefined();
+    expect(view.self.tests).toEqual([2]); // ②는 그대로 끝난 테스트(고정)
     expect((await post(f, "answer", { questionId: "soc-1", version: 2, level: 3 })).status).toBe(409);
     expect((await post(f, "answer", { questionId: "soc-1", version: 1, level: 3 })).status).toBe(400);
+    f.attempts[0].answers.set("lead-2", { questionId: "lead-2", version: 1, level: 2, at: 0 });
+    view = await (await run(f, "session")).json();
+    expect(view.self.answers["lead-2"]).toBeUndefined();
+    expect(view.self.tests).toEqual([]); // 내 문장이 바뀐 문항은 다시 받아야 ②가 다시 끝난다
     expect((await post(f, "answer", { questionId: "lead-2", version: 2, level: 3 })).status).toBe(200);
+    expect((await post(f, "answer", { questionId: "lead-2", version: 2, level: 0 })).status).toBe(409);
   });
   it("세션은 로그인한 기기를 기록한다(주인 기기 답 제외용)", async () => {
     const f = fakes({ snapshot: consented });
@@ -406,27 +572,51 @@ describe("공유(D6)", () => {
     const f = fakes({ snapshot: consented });
     await post(f, "profile", profileBody());
     const ok = await (await post(f, "share", { line: "  나는   어떤\n사람?  ", showCount: true })).json();
-    expect(ok.share).toEqual({ line: "나는 어떤 사람?", showCount: true });
-    expect((await (await run(f, "session")).json()).profile.share).toEqual({ line: "나는 어떤 사람?", showCount: true });
+    expect(ok.share).toEqual({ line: "나는 어떤 사람?", showCount: true, test: null });
+    expect((await (await run(f, "session")).json()).profile.share).toEqual({ line: "나는 어떤 사람?", showCount: true, test: null });
     for (const bad of ["가".repeat(21), "시발 뭐야", "010-1234-5678로 연락", "me@x.com 연락"]) {
       const r = await post(f, "share", { line: bad, showCount: false });
       expect(r.status, bad).toBe(400);
       expect((await r.json()).code).toBe("LINE_INVALID");
     }
     for (const bad of [{ line: 3, showCount: true }, { line: "a" }, {}]) expect((await post(f, "share", bad)).status).toBe(400);
-    expect((await (await post(f, "share", { line: "", showCount: false })).json()).share).toEqual({ line: null, showCount: false });
+    expect((await (await post(f, "share", { line: "", showCount: false })).json()).share).toEqual({ line: null, showCount: false, test: null });
     expect((await post(f, "share", { line: null, showCount: true })).status).toBe(200);
     // 흔한 말은 막지 않는다.
     expect((await post(f, "share", { line: "미친 듯이 웃긴 나", showCount: false })).status).toBe(200);
   });
-  it("세션 카드 값: 85 + 단어 전에는 없음 · 뒤에는 보고서 머리와 같은 이름 · 일치(친구 답 20개부터) · 친구 수", async () => {
-    const friend = MAIN_QUESTIONS.slice(0, 20).map(q => ({ questionId: q.id, version: q.version, level: 2 as const }));
-    const f = fakes({ snapshot: consented, board: [{ id: "s1", closeness: 2, ownerDevice: false, galaxySeed: 9, words: [1, 2, 3], endedAt: null, asked: 20, answers: friend }] });
+  it("공유한 테스트(MEASURE-01 6): test는 친구가 답하는 ① · ② · ③만 받아 저장(그냥 /@아이디가 여는 테스트) · 없으면 그대로 · 4 · 0 · 글자 · null은 400", async () => {
+    const f = fakes({ snapshot: consented });
     await post(f, "profile", profileBody());
-    expect((await (await run(f, "session")).json()).card).toBeNull();
-    await answerAll(f, MAIN_QUESTIONS, 2); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
+    expect((await (await post(f, "share", { line: null, showCount: false, test: 2 })).json()).share).toEqual({ line: null, showCount: false, test: 2 });
+    expect(f.getProfile()!.shareTest).toBe(2);
+    expect((await (await run(f, "session")).json()).profile.share).toEqual({ line: null, showCount: false, test: 2 });
+    // test 없이 한마디만 바꾸면 마지막으로 공유한 테스트는 그대로.
+    expect((await (await post(f, "share", { line: "나는?", showCount: true })).json()).share).toEqual({ line: "나는?", showCount: true, test: 2 });
+    expect(f.getProfile()!.shareTest).toBe(2);
+    for (const test of [4, 0, "1", null, 1.5]) {
+      const r = await post(f, "share", { line: null, showCount: false, test });
+      expect(r.status, String(test)).toBe(400); expect((await r.json()).code).toBe("INPUT_INVALID");
+    }
+    expect(f.getProfile()).toMatchObject({ shareTest: 2, shareLine: "나는?", shareShowCount: true });
+    expect((await (await post(f, "share", { line: null, showCount: false, test: 3 })).json()).share.test).toBe(3);
+    expect(f.getProfile()!.shareTest).toBe(3);
+  });
+  it("세션 카드 값: 처음 테스트를 끝내기(답 + 단어) 전에는 없음 · ① 하나면 이름은 아직(① · ② 둘 다) · 뒤에는 보고서 머리와 같은 이름 · 일치(그 테스트 친구 첫 묶음부터) · 친구 수", async () => {
+    const friend = R1A.map(q => ({ questionId: q.id, version: q.version, level: 2 as const }));
+    const f = fakes({ snapshot: consented, board: [{ id: "s1", closeness: 2, ownerDevice: false, galaxySeed: 9, words: [1, 2, 3], endedAt: null, asked: friend.length, answers: friend }] });
+    const card = async () => (await (await run(f, "session")).json()).card;
+    await post(f, "profile", profileBody());
+    expect(await card()).toBeNull();
+    await answerAll(f, T[1], 2); await post(f, "complete", { test: 1 });
+    expect(await card()).toBeNull(); // 끝내기만 하고 단어 전 — 끝낸 테스트가 없다
+    await post(f, "words", { test: 1, words: W[1] });
+    // ① 첫 묶음(32) 친구 한 명: 싱크로율은 열리고, 결 이름은 기본 10면이 ① · ②에 나뉘어 있어 아직 없다.
+    expect(await card()).toEqual({ selfName: null, othersName: null, agreement: 100, friends: 1 });
+    await finish(f, 2, 2);
     const view = await (await run(f, "session")).json(), rec = await (await run(f, "record")).json();
     expect(view.card).toEqual({ selfName: rec.sheet.summary.names.self, othersName: null, agreement: rec.sheet.head.agreement, friends: 1 });
+    expect(view.card.selfName).toBeTruthy();
     expect(view.card.agreement).toBe(100);
   });
 });
@@ -436,7 +626,7 @@ describe("계정(D7)", () => {
     const f = fakes({ snapshot: consented });
     expect((await post(f, "receiving", { on: false })).status).toBe(409);
     await post(f, "profile", profileBody());
-    await answerAll(f); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
+    await finish(f, 1);
     const off = await (await post(f, "receiving", { on: false })).json();
     expect(off.profile.receiving).toBe(false);
     expect(off).not.toHaveProperty("sky"); // MAIN-02: 하늘 화면을 뺐다 — 세션 응답에 sky 없음
@@ -551,24 +741,26 @@ describe("로그인 전 측정(R9 24.1 · 24.3)", () => {
   const D = "G".repeat(43), D2 = "H".repeat(43);
   const g = (f: ReturnType<typeof fakes>, action: string, body?: object, extra: { device?: string; at?: string; ip?: string } = {}) =>
     run(f, action, { method: body === undefined ? "GET" : "POST", ...(body !== undefined ? { body } : {}), cookie: `${DEVICE_COOKIE}=${extra.device ?? D}`, at: extra.at, ip: extra.ip });
-  const answerAllGuest = async (f: ReturnType<typeof fakes>, list = MAIN_QUESTIONS, level = 2, device = D) => { for (const q of list) expect((await g(f, "guest-answer", { questionId: q.id, version: q.version, level }, { device })).status).toBe(200); };
-  /** 로그인 전 85 + 단어(+ 15)까지 끝낸 브라우저. */
+  const answerAllGuest = async (f: ReturnType<typeof fakes>, list: readonly Question[] = MAIN_QUESTIONS, level = 2, device = D) => { for (const q of list) expect((await g(f, "guest-answer", { questionId: q.id, version: q.version, level }, { device })).status, q.id).toBe(200); };
+  /** 로그인 전 ① ② ③(+ ④)까지 끝낸 브라우저: 테스트마다 다 답함 → 끝내기 → 그 묶음 단어 3개. */
   const finishedGuest = async (f: ReturnType<typeof fakes>, hidden = false, device = D) => {
     await g(f, "guest-start", {}, { device });
-    await answerAllGuest(f, MAIN_QUESTIONS, 2, device);
-    expect((await g(f, "guest-complete", {}, { device })).status).toBe(200);
-    expect((await g(f, "guest-words", { words: [1, 2, 3] }, { device })).status).toBe(200);
-    if (hidden) await answerAllGuest(f, HIDDEN_QUESTIONS, 3, device);
+    for (const t of [1, 2, 3] as const) {
+      await answerAllGuest(f, T[t], 2, device);
+      expect((await g(f, "guest-complete", { test: t }, { device })).status).toBe(200);
+      expect((await g(f, "guest-words", { test: t, words: W[t] }, { device })).status).toBe(200);
+    }
+    if (hidden) { await answerAllGuest(f, T[4], 3, device); expect((await g(f, "guest-complete", { test: 4 }, { device })).status).toBe(200); }
     return f.guests.get(deviceHash(device))!;
   };
 
-  it("로그인 없이 시작 · 85 · 단어 · 15: 같은 규칙(순서 · 고정 · 형식), 저장소에는 기기 해시만, 이어서 하면 같은 묶음", async () => {
+  it("로그인 없이 시작 · 테스트 넷 · 단어: 같은 규칙(test 필수 · 순서 자유 · 테스트마다 고정 · 형식), 저장소에는 기기 해시만, 이어서 하면 같은 묶음", async () => {
     const f = fakes({ user: null });
     expect((await (await g(f, "session")).json()).guest).toBeNull();
     // 묶음 없이 저장 → 처음부터(GUEST_EXPIRED)
     expect((await g(f, "guest-answer", { questionId: "soc-3", version: 1, level: 3 })).status).toBe(409);
     const start = await (await g(f, "guest-start", {})).json();
-    expect(start).toMatchObject({ ok: true, account: "guest", guest: { mainCompletedAt: null, words: null, answers: {} } });
+    expect(start).toMatchObject({ ok: true, account: "guest", guest: { mainCompletedAt: null, words: null, answers: {}, tests: [] } });
     expect(start.guest.seed).toMatch(/^[0-9a-z]{1,8}$/);
     expect(start.guest.galaxySeed).toBeGreaterThanOrEqual(0);
     expect([...f.guests.keys()]).toEqual([deviceHash(D)]);
@@ -577,24 +769,38 @@ describe("로그인 전 측정(R9 24.1 · 24.3)", () => {
     expect((await (await g(f, "guest-start", {})).json()).guest.seed).toBe(start.guest.seed);
     expect((await g(f, "guest-answer", { questionId: "soc-9", version: 1, level: 3 })).status).toBe(400);
     expect((await g(f, "guest-answer", { questionId: "soc-3", version: 1, level: 4 })).status).toBe(400);
-    expect((await g(f, "guest-answer", { questionId: "gain-1", version: 1, level: 3 })).status).toBe(409); // 15는 필수 60 뒤
-    await answerAllGuest(f, CORE_QUESTIONS.slice(0, 59));
-    expect((await g(f, "guest-complete", {})).status).toBe(409);
-    expect((await g(f, "guest-words", { words: [1, 2, 3] })).status).toBe(409);
-    await answerAllGuest(f, CORE_QUESTIONS.slice(59));
-    const done = await (await g(f, "guest-complete", {})).json();
-    expect(done.guest.mainCompletedAt).toBe("2026-11-30T03:00:00.000Z");
-    expect(Object.keys(done.guest.answers)).toHaveLength(60);
-    expect((await g(f, "guest-answer", { questionId: "soc-3", version: 1, level: 0 })).status).toBe(409); // 필수 60은 고정
-    await answerAllGuest(f, EXTRA_QUESTIONS); // 나머지 25는 필수 뒤에 이어서(진행할까요?)
-    expect((await g(f, "guest-answer", { questionId: "adapt-1", version: 1, level: 0 })).status).toBe(409); // 그 부분을 다 답하면 고정
-    expect((await (await g(f, "guest-record")).json()).sheet).toBeNull(); // 단어 전에는 결과지 없음
-    expect((await g(f, "guest-words", { words: [1, 2] })).status).toBe(400);
-    expect((await g(f, "guest-words", { words: [1, 2, 3] })).status).toBe(200);
-    await answerAllGuest(f, HIDDEN_QUESTIONS, 3);
+    // 순서는 자유: ④부터 답해도 된다(예전 「15는 필수 60 뒤」 SELF_ORDER는 없앴다).
+    expect((await g(f, "guest-answer", { questionId: "gain-1", version: 1, level: 3 })).status).toBe(200);
+    for (const bad of [{}, { test: 0 }, { test: 5 }, { test: "1" }]) {
+      expect((await g(f, "guest-complete", bad)).status, JSON.stringify(bad)).toBe(400);
+      expect((await g(f, "guest-words", { ...bad, words: W[1] })).status, JSON.stringify(bad)).toBe(400);
+    }
+    const first = T[1][0];
+    await answerAllGuest(f, T[1].slice(0, 55));
+    expect((await g(f, "guest-complete", { test: 1 })).status).toBe(409);
+    expect((await g(f, "guest-words", { test: 1, words: W[1] })).status).toBe(409);
+    await answerAllGuest(f, T[1].slice(55));
+    expect((await g(f, "guest-words", { test: 1, words: W[1] })).status).toBe(409); // 다 답했어도 끝내기 전(처음 끝낸 때 없음)
+    const done = await (await g(f, "guest-complete", { test: 1 })).json();
+    expect(done.guest).toMatchObject({ mainCompletedAt: "2026-11-30T03:00:00.000Z", tests: [] }); // 단어 전 — 아직 끝낸 테스트가 아니다
+    expect(Object.keys(done.guest.answers)).toHaveLength(56 + 1);
+    expect((await g(f, "guest-answer", { questionId: first.id, version: first.version, level: 0 })).status).toBe(200); // 단어 전에는 고칠 수 있다
+    expect(await (await g(f, "guest-record")).json()).toEqual({ sheet: null }); // 끝낸 테스트가 없으면 결과지 없음
+    for (const bad of [[1, 2], [1, 2, 6], [1, 2, 47]]) expect((await g(f, "guest-words", { test: 1, words: bad })).status, String(bad)).toBe(400);
+    expect((await (await g(f, "guest-words", { test: 1, words: W[1] })).json()).guest).toMatchObject({ words: W[1], tests: [1] });
+    expect((await g(f, "guest-answer", { questionId: first.id, version: first.version, level: 3 })).status).toBe(409); // ①은 고정
+    // ③: 처음 끝낸 때가 있어도 그 테스트 문항을 다 답해야 단어를 받는다 · 단어 전에는 고칠 수 있고 단어 뒤에는 고정.
+    expect((await g(f, "guest-words", { test: 3, words: W[3] })).status).toBe(409);
+    await answerAllGuest(f, T[3]);
+    expect((await g(f, "guest-answer", { questionId: "mood-1", version: 1, level: 0 })).status).toBe(200);
+    expect((await g(f, "guest-words", { test: 3, words: W[3] })).status).toBe(200);
+    expect((await g(f, "guest-answer", { questionId: "mood-1", version: 1, level: 3 })).status).toBe(409);
+    // ④는 단어가 없고(400) 다 답한 뒤에도 늘 다시.
+    await answerAllGuest(f, T[4], 3); await answerAllGuest(f, T[4], 0);
+    expect((await g(f, "guest-words", { test: 4, words: W[1] })).status).toBe(400);
     const view = await (await g(f, "session")).json();
-    expect(view).toMatchObject({ account: "guest", guest: { seed: start.guest.seed, words: [1, 2, 3] } });
-    expect(Object.keys(view.guest.answers)).toHaveLength(100);
+    expect(view).toMatchObject({ account: "guest", guest: { seed: start.guest.seed, words: [...W[1], ...W[3]], tests: [1, 3, 4] } });
+    expect(Object.keys(view.guest.answers)).toHaveLength(56 + 25 + 25);
     // 다른 브라우저(기기 쿠키가 다름)는 이 답을 보지 못한다.
     expect((await (await g(f, "session", undefined, { device: D2 })).json()).guest).toBeNull();
   });
@@ -602,12 +808,18 @@ describe("로그인 전 측정(R9 24.1 · 24.3)", () => {
   it("로그인 전 기록: 이름 자리 「나」 · 친구 칸은 「친구 답이 모이면 …」 상태(친구 0) · 주인 전용 단추 없음", async () => {
     const f = fakes({ user: null });
     await finishedGuest(f);
-    const sheet = (await (await g(f, "guest-record")).json()).sheet as ResultSheet;
+    const rec = await (await g(f, "guest-record")).json();
+    const sheet = rec.sheet as ResultSheet;
     expect(sheet.head.name).toBe(GUEST_NAME);
     expect(sheet.head.friends).toBe(0);
     expect(sheet.head.agreement).toBeNull();
     const html = renderToStaticMarkup(createElement(RecordSheet, { sheet }));
     expect(html).not.toContain("data-sheet-share");
+    // 로그인한 기록과 같은 꼴(MEASURE-01 8): 끝낸 테스트마다 그 테스트만 그린 결과지 · 끝낸 테스트 · 가장 최근에 끝낸 테스트.
+    expect(Object.keys(rec).sort()).toEqual(["done", "last", "sheet", "tests"]);
+    expect(rec).toMatchObject({ done: [1, 2, 3], last: 3 });
+    expect(Object.keys(rec.tests)).toEqual(["1", "2", "3"]);
+    for (const t of [1, 2, 3]) expect(rec.tests[t], String(t)).toMatchObject({ scope: t, head: { name: GUEST_NAME, friends: 0, agreement: null } });
   });
 
   it("로그인한 브라우저는 guest-* 를 쓰지 않는다(409) · 로그인 전에 주인 동작은 401", async () => {
@@ -679,7 +891,7 @@ describe("로그인 전 측정(R9 24.1 · 24.3)", () => {
     expect((await run(empty, "handoff", { query: (m.path as string).slice(m.path.indexOf("?")), ip: "2.2.2.2" })).headers.get("location")).toBe(`${ORIGIN}/mind?handoff=login`);
   });
 
-  it("로그인 뒤 붙이기 — 새 계정: 지금 시도에 85 · 15 · 단어 · 완료 시각, 은하 · 이름 씨앗도 로그인 전과 같게, 결과지 한 장, 「로그인 완료」 한 번", async () => {
+  it("로그인 뒤 붙이기 — 새 계정: 지금 시도에 테스트 넷 답 · 단어 · 처음 끝낸 때, 은하 · 이름 씨앗도 로그인 전과 같게, 결과지 한 장, 「로그인 완료」 한 번", async () => {
     const o: { user?: AccountIdentity | null; snapshot?: AccountSnapshot } = { user: null, snapshot: consented };
     const f = fakes(o);
     const draft = await finishedGuest(f, true);
@@ -690,9 +902,11 @@ describe("로그인 전 측정(R9 24.1 · 24.3)", () => {
     const r = await (await g(f, "guest-claim", {})).json();
     expect(r).toMatchObject({ ok: true, claimed: true, account: "member" });
     expect(f.attempts).toHaveLength(1);
-    expect(f.attempts[0].answers.size).toBe(100);
+    expect(f.attempts[0].answers.size).toBe(154);
     expect(f.attempts[0].done).toBe(draft.mainCompletedAt);
-    expect(f.attempts[0].words).toEqual([1, 2, 3]);
+    expect(f.attempts[0].words).toEqual([...W[1], ...W[2], ...W[3]]);
+    // 붙인 답으로 끝낸 테스트(답한 시각도 그대로 옮겨 가장 최근에 끝낸 테스트 = ④).
+    expect(r.self).toMatchObject({ attempt: 1, tests: [1, 2, 3, 4], current: [1, 2, 3, 4], last: 4 });
     expect(f.getProfile()).toMatchObject({ galaxySeed: draft.galaxySeed, personSeed: draft.personSeed });
     expect(f.guests.size).toBe(0);
     expect(f.issues).toHaveLength(1);
@@ -709,21 +923,22 @@ describe("로그인 전 측정(R9 24.1 · 24.3)", () => {
     expect(f.funnel).toHaveBeenCalledTimes(1);
   });
 
-  it("로그인 뒤 붙이기 — 이미 측정한 계정: 새 시도(다시 하기)로 붙이고 이전 시도 · 씨앗은 그대로 · 85만 했으면 결과지는 아직", async () => {
+  it("로그인 뒤 붙이기 — 이미 측정한 계정: 새 시도(다시 하기)로 붙이고 이전 시도 · 씨앗은 그대로 · 답 · 끝내기만 했으면(단어 전) 결과지는 아직 · 비교는 앞 시도", async () => {
     const o: { user?: AccountIdentity | null; snapshot?: AccountSnapshot } = { user: undefined, snapshot: consented };
     const f = fakes(o);
     await post(f, "profile", profileBody());
-    await answerAll(f); await post(f, "complete"); await post(f, "words", { words: [4, 5, 6] });
+    await finish(f, 1, 2, [5, 8, 10]);
     const seedBefore = f.getProfile()!.galaxySeed, issued = f.issues.length;
     o.user = null;
     await g(f, "guest-start", {});
-    await answerAllGuest(f, MAIN_QUESTIONS, 0);
-    await g(f, "guest-complete", {});
+    await answerAllGuest(f, T[1], 0);
+    expect((await g(f, "guest-complete", { test: 1 })).status).toBe(200);
     o.user = USER;
     const r = await (await g(f, "guest-claim", {})).json();
     expect(r).toMatchObject({ ok: true, claimed: true });
+    expect(r.self).toMatchObject({ attempt: 2, tests: [1], current: [] });
     expect(f.attempts.map(a => a.no)).toEqual([1, 2]);
-    expect(f.attempts[0].words).toEqual([4, 5, 6]);
+    expect(f.attempts[0].words).toEqual([5, 8, 10]);
     expect([...f.attempts[0].answers.values()].every(a => a.level === 2)).toBe(true);
     expect([...f.attempts[1].answers.values()].every(a => a.level === 0)).toBe(true);
     expect(f.attempts[1].done).not.toBeNull(); expect(f.attempts[1].words).toBeNull();
@@ -750,15 +965,18 @@ describe("로그인 전 측정(R9 24.1 · 24.3)", () => {
 });
 
 describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)", () => {
+  /** ① · ② 를 끝낸 주인(결 이름 · MBTI 비교까지 열린 결과지). */
   const done = async (board: BoardSession[] = []) => {
     const f = fakes({ snapshot: consented, board });
-    await post(f, "profile", profileBody()); await answerAll(f); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
+    await post(f, "profile", profileBody()); await finish(f, 1); await finish(f, 2);
     return f;
   };
-  const one = (id: string, from: number): BoardSession => ({
-    id, closeness: 2, ownerDevice: false, galaxySeed: 9, words: [4, 5, 6], endedAt: "2026-12-01T00:00:00Z", asked: 20, rounds: 1,
-    answers: MAIN_QUESTIONS.slice(from, from + 20).map(q => ({ questionId: q.id, version: q.version, level: 2 as const })),
+  /** 친구 한 묶음(성향 단위) · 단어는 그 테스트 묶음에서. */
+  const one = (id: string, qs: readonly Question[], words: number[] = [8, 10, 12]): BoardSession => ({
+    id, closeness: 2, ownerDevice: false, galaxySeed: 9, words, endedAt: "2026-12-01T00:00:00Z", asked: qs.length, rounds: 1,
+    answers: qs.map(q => ({ questionId: q.id, version: q.version, level: 2 as const })),
   });
+  const A = () => one("A", R1A), B = () => one("B", R2A, [13, 14, 17]), C = () => one("C", R1B);
   // 로그인 없이(손님 계정 포트) 같은 저장소로 연다 — 기록 링크는 로그인을 보지 않는다.
   const open = (f: ReturnType<typeof fakes>, query: string, ip: string | null = null) =>
     handleMirror(req("record-view", { query }), "record-view", { enabled: true, account: fakes({ user: null }).account, store: f.store, dev: true, ip, now: () => new Date("2026-11-30T03:00:00Z") });
@@ -770,7 +988,9 @@ describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)
     await post(f, "profile", profileBody());
     expect((await post(f, "record-link")).status).toBe(409);
     expect(f.links.size).toBe(0);
-    await answerAll(f); await post(f, "complete"); await post(f, "words", { words: [1, 2, 3] });
+    await answerAll(f, T[1]); await post(f, "complete", { test: 1 });
+    expect((await post(f, "record-link")).status).toBe(409); // 끝내기만 하고 단어 전 — 끝낸 테스트가 없다
+    await post(f, "words", { test: 1, words: W[1] });
     const a = await (await post(f, "record-link")).json(), b = await (await post(f, "record-link")).json();
     expect(a.path).toMatch(/^\/rec\/rl_[A-Za-z0-9_-]{32}$/);
     expect(b.path).toBe(a.path);
@@ -796,7 +1016,8 @@ describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)
   it("친구 0 · 1명(+대기 1명) · 2명(둘 다 반영): 친구 답 없이 다시 그린 결과지 — 싱크로율 · 친구가 본 대표 결 · 나/친구 비교 · 친구만 고른 단어 0 · 3명부터는 주인 기록과 같은 값 · 주인 전용(다음 단계 · 대기 줄) 없음", async () => {
     const board: BoardSession[] = [];
     const f = await done(board), t = await tokenOf(f);
-    const view = async () => { const r = await (await open(f, `?t=${t}`)).json(); expect(JSON.stringify(r)).not.toMatch(/reflection|issueNo|u-1/); return r as { name: string; handle: string; receiving: boolean; friendsHidden: boolean; sheet: ResultSheet }; };
+    type View = { name: string; handle: string; receiving: boolean; friendsHidden: boolean; sheet: ResultSheet; tests: Record<string, ResultSheet>; done: TestId[]; last: TestId | null };
+    const view = async () => { const r = await (await open(f, `?t=${t}`)).json(); expect(JSON.stringify(r)).not.toMatch(/reflection|issueNo|u-1/); return r as View; };
     const noFriends = (s: ResultSheet) => {
       expect(s.head).toMatchObject({ friends: 0, answers: 0, agreement: null, pending: 0 });
       expect(s.summary.topOthers ?? null).toBeNull(); expect(s.summary.words ?? null).toBeNull(); expect(s.summary.split ?? null).toBeNull(); expect(s.summary.same ?? null).toBeNull();
@@ -804,38 +1025,43 @@ describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)
       expect(s.indicators.every(x => x.others === null && x.othersLabel === null)).toBe(true);
       expect(s.mbti.friendsOpen).toBe(false); expect(s.johari).toBeUndefined(); expect(s.next).toBeUndefined();
     };
+    // 테스트마다 결과지(MEASURE-01 8)도 같은 규칙: 3명 전에는 어느 테스트 보기에도 친구 답이 없다.
+    const noFriendsAll = (x: View) => { noFriends(x.sheet); for (const k of x.done) noFriends(x.tests[k]); };
     let v = await view();
-    expect(v).toMatchObject({ name: "민지", handle: "minji.k", receiving: true, friendsHidden: true });
-    noFriends(v.sheet);
-    board.push(one("A", 0));
+    expect(v).toMatchObject({ name: "민지", handle: "minji.k", receiving: true, friendsHidden: true, done: [1, 2], last: 2 });
+    expect(Object.keys(v.tests)).toEqual(["1", "2"]);
+    noFriendsAll(v);
+    board.push(A());
     expect((await (await run(f, "record")).json()).sheet.head).toMatchObject({ friends: 1, pending: 0 });
-    board.push(one("B", 20));
+    board.push(B());
     v = await view();
     expect(v.friendsHidden).toBe(true);
-    noFriends(v.sheet);
+    noFriendsAll(v);
     // 같은 때 주인 기록: 1명 반영 · 1명 대기(링크에는 둘 다 보이지 않는다).
     expect((await (await run(f, "record")).json()).sheet.head).toMatchObject({ friends: 1, pending: 1 });
     // 둘이 한꺼번에 반영된 2명도 3명 전이라 숨긴다.
-    const two = await done([one("A", 0), one("B", 20)]), t2 = await tokenOf(two);
+    const two = await done([A(), B()]), t2 = await tokenOf(two);
     expect((await (await run(two, "record")).json()).sheet.head).toMatchObject({ friends: 2, pending: 0 });
-    const v2 = await (await open(two, `?t=${t2}`)).json();
-    expect(v2.friendsHidden).toBe(true); noFriends(v2.sheet);
-    board.push(one("C", 34));
+    const v2 = await (await open(two, `?t=${t2}`)).json() as View;
+    expect(v2.friendsHidden).toBe(true); noFriendsAll(v2);
+    board.push(C());
     v = await view();
     expect(v.friendsHidden).toBe(false);
-    const own = (await (await run(f, "record")).json()).sheet as ResultSheet;
+    const ownRec = await (await run(f, "record")).json(), own = ownRec.sheet as ResultSheet;
     expect(own.head.friends).toBe(RECORD_FRIENDS_MIN);
     expect(own.next).toBeTruthy();
-    const { next: _next, ...rest } = own; void _next;
-    expect(v.sheet).toEqual({ ...rest, head: { ...own.head, pending: 0 } });
+    const strip = (x: ResultSheet) => { const { next: _next, ...rest } = x; void _next; return { ...rest, head: { ...x.head, pending: 0 } }; };
+    expect(v.sheet).toEqual(strip(own));
+    expect(v).toMatchObject({ done: ownRec.done, last: ownRec.last });
+    for (const k of ownRec.done as TestId[]) expect(v.tests[k], String(k)).toEqual(strip(ownRec.tests[k]));
     expect(v.sheet.summary.topOthers).toBeTruthy();
   });
 
   it("그림: 링크로 보는 화면에는 주인 단추(공유 · 다음 단계 · 대기 줄 · 뒤로)가 0개, 3명 전에는 친구 부분 자리 3곳에 안내 한 줄 · 아래 「나도 해 보기」 · 「OO에게 답해 주기」", async () => {
-    const board: BoardSession[] = [one("A", 0)];
+    const board: BoardSession[] = [A()];
     const f = await done(board), t = await tokenOf(f);
     await open(f, `?t=${t}`);
-    board.push(one("B", 20));
+    board.push(B());
     const hidden = (await (await open(f, `?t=${t}`)).json()) as { friendsHidden: boolean; sheet: ResultSheet };
     const own = (await (await run(f, "record")).json()).sheet as ResultSheet;
     const ownerHtml = renderToStaticMarkup(createElement(RecordSheet, { sheet: own, onShare: () => undefined }));
@@ -847,7 +1073,7 @@ describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)
     expect(html).toContain('data-friends-hidden="head"');
     for (const at of ["summary", "indicators"]) expect(html).not.toContain(`data-friends-hidden="${at}"`);
     expect(html).toContain("민지의 결 리포트");
-    board.push(one("C", 34));
+    board.push(C());
     const shown = (await (await open(f, `?t=${t}`)).json()) as { friendsHidden: boolean; sheet: ResultSheet };
     const open3 = renderToStaticMarkup(createElement(RecordSheet, { sheet: shown.sheet, friendsHidden: shown.friendsHidden }));
     expect(open3).not.toContain(FRIENDS_HIDDEN_LINE); expect(open3).toContain("data-num=\"agreement\""); expect(open3).not.toContain("data-sheet-share");

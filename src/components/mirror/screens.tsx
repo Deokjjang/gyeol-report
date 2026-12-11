@@ -1,12 +1,12 @@
 "use client";
 /**
- * 「남이 본 나」 화면들(v2 → MAIN-02 /mind): 로그인 · 가입 · 소개(ANSWER ME!) · 5문항 화면(성향 하나 · 성향 바 · 도장) · 내 단어 · 「진행할까요?」 · 친구 질문 · 상태(오류 · 빈 상태).
+ * 「남이 본 나」 화면들(v2 → MAIN-02 /mind → MEASURE-01 테스트 넷): 로그인 · 가입 · 테스트 소개 · 성향 화면(성향 하나의 문항 전부 · 성향 바 · 도장) · 내 단어 · 친구 질문 · 상태(오류 · 빈 상태).
  * 모양은 디자인 토큰(mirror.module.css, REDESIGN-01 5.5 집 스타일) + 연두 포인트만 쓴다. 한 화면에 큰 버튼은 하나.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { inAppBrowser } from "../../lib/account/inAppBrowser";
-import { WORDS } from "../../data/mirror/names";
-import { FACETS, FACET_BY_ID, type FacetId, type Question } from "../../data/mirror/questions";
+import { WORD_LIST, WORD_TEST } from "../../data/mirror/names";
+import { FACET_BY_ID, testOf, testQuestions, type FacetId, type Question, type TestId } from "../../data/mirror/questions";
 import { archivo } from "../main/coverFonts";
 import { levelOf, MBTI_TYPES, optionOrder, pickOf, wordOrder, type Level, type Mbti } from "../../lib/mirror/measure";
 import { handleProblem, HANDLE_MESSAGES, nameProblem, normalizeHandle, normalizeName } from "../../lib/mirror/profileRules";
@@ -334,71 +334,108 @@ function UpdateScreen({ session, entry, onSaved }: { session: Member; entry: Ext
   </div></section>;
 }
 
-/* ---------- 소개(MAIN-01 §13 · MAIN-03 5): 소개만 니다체(무게). 질문 · 버튼 · 결과는 해요체 그대로(인터뷰 말투). ---------- */
-export const MIND_INTRO = {
-  title: "ANSWER ME!", sub: "나에 대한 인터뷰",
-  lines: [
-    "성격 5요인 — 성격 심리학에서 가장 널리 쓰는 틀로 성향을 봅니다.",
-    "성인 애착 — 가까운 사이에서 기대고 거리를 두는 방식을 봅니다.",
-    "내가 본 나 × 친구가 본 나 — 걱정처럼 속에서 일어나는 모습은 내가, 똑똑함처럼 평가가 걸린 모습은 친구가 더 정확하게 본다는 연구가 있습니다(Vazire, 2010).",
-  ],
-  fine: "이 질문들은 위 연구의 개념을 바탕으로 결리포트가 새로 만든 문항입니다. 표준화된 심리검사나 진단이 아닙니다.", start: "인터뷰 시작",
-} as const;
+/* ---------- 테스트 소개(MAIN-01 §13 · MAIN-03 5 → MEASURE-01 4): 소개만 니다체(무게). 질문 · 버튼 · 결과는 해요체 그대로(인터뷰 말투). ---------- */
 /**
- * /mind 첫 화면(MAIN-01 §3 · §12): 위쪽에만 애시드 순간(표지 정지 그림 한 띠가 한 번 번쩍 — 움직임 줄이기면 그대로) · 제목 · 부제 · 근거 세 줄 · 고지 · 「인터뷰 시작」.
- * 광고 안내 카드는 이 화면에서 보인다(5문항 화면에서만 잠시 숨긴다).
+ * 테스트마다 같은 꼴(제목 · 부제 · 세 줄 · 고지): 맨 위 줄 = 그 테스트의 연구 바탕(FREE-01 §1), 가운데 줄 = 무엇을 보는지,
+ * 셋째 줄 = ① ② ③은 「내가 본 나 × 친구가 본 나」 + 혼자 해도 결과가 나온다는 한마디(FREE-01 §13), ④는 나만 답한다는 줄.
  */
-export function MindIntro({ answered, onStart, busy, note }: { answered: number; onStart: () => void; busy?: boolean; /** 로그인 전(R9): 동의 고지 · 7일 보관 줄. */ note?: ReactNode }) {
-  return <section className={cx(s.scene, s.scroll, s.mindIntro)} data-mirror-screen="intro"><div className={s.wrap}>
-    <div className={s.acid} aria-hidden="true" data-acid>
-      <picture><source srcSet="/covers/answerme/static.webp" type="image/webp" /><img src="/covers/answerme/static.jpg" alt="" width={983} height={1452} decoding="async" /></picture>
-    </div>
-    <h1 className={cx(s.mindTitle, archivo.className)} data-intro-title>{MIND_INTRO.title}</h1>
-    <p className={s.mindSub}>{MIND_INTRO.sub}</p>
-    <ul className={s.mindLines}>{MIND_INTRO.lines.map(line => { const [head, ...rest] = line.split(" — "); return <li key={head}><b>{head}</b><span>{rest.join(" — ")}</span></li>; })}</ul>
-    <p className={s.fine} data-intro-fine>{MIND_INTRO.fine}</p>
+const BOTH_LINE = "내가 본 나 × 친구가 본 나 — 걱정처럼 속에서 일어나는 모습은 내가, 똑똑함처럼 평가가 걸린 모습은 친구가 더 정확하게 본다는 연구가 있습니다(Vazire, 2010). 혼자 해도 결과가 바로 나오고, 친구가 답하면 더 또렷해집니다.";
+const FINE = "이 질문들은 위 연구의 개념을 바탕으로 결리포트가 새로 만든 문항입니다. 표준화된 심리검사나 진단이 아닙니다.";
+export type TestIntro = { title: string; series: boolean; sub: string; lines: readonly [string, string, string]; fine: string; start: string };
+export const TEST_INTRO: Readonly<Record<TestId, TestIntro>> = {
+  1: {
+    title: "ANSWER ME!", series: true, sub: `${testOf(1).title} · ${testQuestions(1).length}문항`,
+    lines: [
+      "성인 애착 · 갈등 방식 — 성인 애착(Brennan · Clark · Shaver, 1998), 성격 5요인의 신경성 · 우호성, 갈등 방식(Rahim, 1983) 연구를 바탕으로 결리포트가 만든 문항입니다.",
+      "가까운 사이 — 마음이 흔들릴 때, 사람을 믿고 기댈 때, 의견이 부딪힐 때 내가 어떻게 하는지 봅니다.",
+      BOTH_LINE,
+    ],
+    fine: FINE, start: "인터뷰 시작",
+  },
+  2: {
+    title: "ANSWER ME!", series: true, sub: `${testOf(2).title} · ${testQuestions(2).length}문항`,
+    lines: [
+      "성격 5요인 — 성격 5요인의 외향성 · 성실성 · 개방성(Costa & McCrae · Goldberg) 연구를 바탕으로 결리포트가 만든 문항입니다.",
+      "움직이는 방식 — 어디서 충전하고, 앞에 서는지, 계획하고 밀어붙이는지, 무엇을 상상하고 파고드는지 봅니다.",
+      BOTH_LINE,
+    ],
+    fine: FINE, start: "인터뷰 시작",
+  },
+  3: {
+    title: "ANSWER ME!", series: true, sub: `${testOf(3).title} · ${testQuestions(3).length}문항`,
+    lines: [
+      "유머 스타일 · 자기 감시 — 유머 스타일(Martin 외, 2003)과 자기 감시(Snyder, 1974) 연구를 바탕으로 결리포트가 만든 문항입니다.",
+      "웃기는 방식 — 자리를 띄우는지, 힘들 때 웃을 거리를 찾는지, 콕 찌르는지, 나를 낮춰 웃기는지, 자리마다 달라지는지 봅니다.",
+      BOTH_LINE,
+    ],
+    fine: FINE, start: "인터뷰 시작",
+  },
+  4: {
+    title: testOf(4).title, series: false, sub: `친구에게 묻지 않는 인터뷰 · ${testQuestions(4).length}문항`,
+    lines: [
+      "조절 초점 · 감각 처리 · 완벽주의 — 조절 초점(Higgins, 1997), 감각 처리 민감성(Aron & Aron, 1997), 완벽주의(Hewitt & Flett, 1991) · 자기자비(Neff, 2003), 부정 평가 두려움(Leary, 1983) 연구를 바탕으로 결리포트가 만든 문항입니다.",
+      "속마음 — 무엇을 얻고 지키려 하는지, 자극을 얼마나 깊게 받는지, 나에게 얼마나 엄격한지, 남의 평가가 얼마나 오래 남는지 봅니다.",
+      "나만 답합니다 — 남이 보기 어려운 속마음이라 친구에게는 묻지 않습니다. 결과는 바로 나옵니다.",
+    ],
+    fine: FINE, start: "인터뷰 시작",
+  },
+};
+/** 예전 이름(MAIN-01 §13): ① 소개. */
+export const MIND_INTRO = TEST_INTRO[1];
+/** 표지 정지 그림: ①은 지금 그림, ② ③ ④는 자리표(표지는 MAIN-05 · 표지 작업 몫). */
+export function TestCover({ test, className }: { test: TestId; className?: string }) {
+  if (test === 1) return <picture className={className}><source srcSet="/covers/answerme/static.webp" type="image/webp" /><img src="/covers/answerme/static.jpg" alt="" width={983} height={1452} decoding="async" /></picture>;
+  return <span className={cx(className, s.coverHold)} data-cover-placeholder={test}><b>{test === 4 ? "ME" : `0${test}`}</b></span>;
+}
+/**
+ * /mind 테스트 첫 화면(MAIN-01 §3 · §12): 위쪽에만 애시드 순간(표지 정지 그림 한 띠가 한 번 번쩍 — 움직임 줄이기면 그대로) · 제목 · 부제 · 근거 세 줄 · 고지 · 「인터뷰 시작」.
+ * 광고 안내 카드는 이 화면에서 보인다(성향 화면에서만 잠시 숨긴다).
+ */
+export function MindIntro({ test = 1, answered, onStart, busy, note }: { test?: TestId; answered: number; onStart: () => void; busy?: boolean; /** 로그인 전(R9): 동의 고지 · 7일 보관 줄. */ note?: ReactNode }) {
+  const intro = TEST_INTRO[test];
+  return <section className={cx(s.scene, s.scroll, s.mindIntro)} data-mirror-screen="intro" data-test={test}><div className={s.wrap}>
+    <div className={s.acid} aria-hidden="true" data-acid><TestCover test={test} /></div>
+    <h1 className={cx(s.mindTitle, intro.series ? archivo.className : s.mindTitleKo)} data-intro-title>{intro.title}</h1>
+    <p className={s.mindSub}>{intro.sub}</p>
+    <ul className={s.mindLines}>{intro.lines.map(line => { const [head, ...rest] = line.split(" — "); return <li key={head}><b>{head}</b><span>{rest.join(" — ")}</span></li>; })}</ul>
+    <p className={s.fine} data-intro-fine>{intro.fine}</p>
     <div className={s.space} />
-    <button className={cx(s.cta, s.press)} type="button" disabled={busy} onClick={onStart} data-start>{answered > 0 ? "이어서 하기" : MIND_INTRO.start}</button>
+    <button className={cx(s.cta, s.press)} type="button" disabled={busy} onClick={onStart} data-start>{answered > 0 ? "이어서 하기" : intro.start}</button>
     {note}
   </div></section>;
 }
 
-/* ---------- 바뀐 질문 다시(감사 F3) ---------- */
-/** kind "fix": 문항 버전이 바뀌어 지금 버전 답이 없는 질문만 다시(감사 F3). */
-export function IntroScreen({ kind, answered, onStart, count = 0, note }: { kind: "main" | "hidden" | "fix"; answered: number; onStart: () => void; count?: number; /** 로그인 전(R9): 동의 고지 · 7일 보관 줄. */ note?: ReactNode }) {
-  return <section className={s.scene} data-mirror-screen={kind === "fix" ? "fix" : "intro"}><div className={cx(s.wrap, s.intro)}>
-    <div className={s.space} />
-    <div className={s.textBlock}>
-      <h1 className={s.qtitle}>{kind === "main" ? "나에 대한 질문 60개 · 약 8분" : kind === "fix" ? `바뀐 질문 ${count}개` : "나만 아는 나 · 15문항 · 약 2분"}</h1>
-      <p className={s.sub}>둘 다 좋은 답이에요. 끌리는 쪽으로, 끌리는 만큼 누르세요.</p>
-      <button className={cx(s.cta, s.press)} type="button" onClick={onStart} data-start>{answered > 0 ? "이어서 하기" : "시작"}</button>
-      {note}
-    </div>
-  </div></section>;
-}
-
-/* ---------- 5문항 화면(MAIN-01 §3): 「성향: 사교」만(양쪽 설명 숨김) · 위에 20칸 성향 바 · 성향 하나를 마치면 짧은 도장 ---------- */
-/** 성향 바 칸 상태: 다 답함(연두) · 지금 · 아직. */
+/* ---------- 성향 화면(MAIN-01 §3 · MEASURE-01 3): 「성향: 사교」만(양쪽 설명 숨김) · 위에 그 테스트 성향 바 · 성향 하나를 마치면 짧은 도장 ---------- */
+/** 성향 바 칸 상태: 다 답함(연두) · 지금 · 아직. 칸 = 그 테스트의 성향(① 7 · ② 6 · ③ ④ 5). */
 export type TraitCell = "done" | "now" | "todo";
-export function TraitBar({ cells }: { cells: Readonly<Record<FacetId, TraitCell>> }) {
-  const done = FACETS.filter(f => cells[f.id] === "done").length;
-  return <div className={s.traits} role="img" aria-label={`성향 20개 중 ${done}개 끝`} data-trait-bar={done}>
-    {FACETS.map(f => <i key={f.id} className={cx(cells[f.id] === "done" && s.traitDone, cells[f.id] === "now" && s.traitNow)} data-cell={f.id} data-state={cells[f.id]} />)}
+export function TraitBar({ cells }: { cells: Readonly<Partial<Record<FacetId, TraitCell>>> }) {
+  const list = Object.keys(cells) as FacetId[], done = list.filter(f => cells[f] === "done").length;
+  return <div className={s.traits} role="img" aria-label={`성향 ${list.length}개 중 ${done}개 끝`} data-trait-bar={done} style={{ ["--cells" as string]: list.length }}>
+    {list.map(f => <i key={f} className={cx(cells[f] === "done" && s.traitDone, cells[f] === "now" && s.traitNow)} data-cell={f} data-state={cells[f]} />)}
   </div>;
 }
+/** 화면이 바뀐 뒤 누르기를 받지 않는 짧은 틈(MEASURE-01 3 · FREE-01 §3): 앞 화면 마지막 답을 두 번 눌러 다음 화면 첫 답이 같이 눌리는 것을 막는다. 너무 빠른 답을 무효로 만들지는 않는다. */
+export const TAP_GUARD_MS = 350;
 /** 문항 한 줄 글(주인 = 내 문장, 친구 = 주인 이름으로 채운 친구 문장). */
 type Sentence = { situation: string; a: string; b: string };
 /**
- * 5문항 몸통(주인 FacetPage · 친구 FriendPage 같은 꼴): 문항마다 상황 · 둘 다 괜찮은 행동 두 개 · 동그라미 4개(큰 · 작은 · 작은 · 큰 — 가운데 없음).
- * 두 행동의 좌우는 문항마다 섞는다. 처음 답하면 다음 빈 문항을 화면 가운데로(움직임 줄이기면 바로).
+ * 성향 몸통(주인 FacetPage · 친구 FriendPage 같은 꼴): 문항마다 상황 · 둘 다 괜찮은 행동 두 개 · 동그라미 4개(큰 · 작은 · 작은 · 큰 — 가운데 없음).
+ * 두 행동의 좌우는 문항마다 섞는다. 처음 답하면 다음 빈 문항을 화면 가운데로(움직임 줄이기면 바로). 화면이 바뀐 뒤 0.35초는 누르기를 받지 않는다(TAP_GUARD_MS).
  */
-function FiveRows({ qs, seed, answers, busy, onPick, text, facetEach = false }: {
+function FiveRows({ qs, seed, answers, busy, onPick, text }: {
   qs: readonly Question[]; seed: string; answers: Readonly<Record<string, Level>>; busy: boolean; onPick: (q: Question, level: Level) => void; text?: (q: Question) => Sentence;
-  /** 문항마다 위에 「성향: 사교」(친구 화면 — MAIN-04 3, 주인 화면 머리 글과 같은 꼴 · 크기). */ facetEach?: boolean;
 }) {
   const rows = useRef<(HTMLDivElement | null)[]>([]);
   const [pressed, setPress] = useState<{ id: string; i: number; k: number } | null>(null), taps = useRef(0);
+  // 화면(이 성향 · 이 묶음 화면)이 바뀐 때: 첫 문항 id가 바뀌면 새 화면으로 보고 TAP_GUARD_MS 동안 누르기를 받지 않는다(앞 화면에서 이어진 두 번째 탭이 새 화면 첫 문항에 찍히지 않게).
+  const ready = useRef(false), first = qs[0]?.id;
+  useEffect(() => {
+    ready.current = false;
+    const t = window.setTimeout(() => { ready.current = true; }, TAP_GUARD_MS);
+    return () => window.clearTimeout(t);
+  }, [first]);
   function choose(q: Question, i: number, level: Level, at: number) {
+    if (!ready.current) return;
     taps.current += 1; setPress({ id: q.id, i, k: taps.current });
     const first = answers[q.id] === undefined;
     onPick(q, level);
@@ -411,7 +448,6 @@ function FiveRows({ qs, seed, answers, busy, onPick, text, facetEach = false }: 
     const [left, right] = optionOrder(seed, q.id), picked = answers[q.id], pick = picked === undefined ? null : pickOf(q, picked), t = text?.(q) ?? q.self;
     const dots: { side: "a" | "b"; strong: boolean }[] = [{ side: left, strong: true }, { side: left, strong: false }, { side: right, strong: false }, { side: right, strong: true }];
     return <div key={q.id} ref={el => { rows.current[at] = el; }} className={cx(s.fq, pick && s.fqDone)} data-question={q.id} data-answered={pick ? "1" : "0"}>
-      {facetEach ? <p className={cx(s.facetLab, s.fqFacet)} data-facet-label={q.facet}>성향: <b>{FACET_BY_ID.get(q.facet)!.name}</b></p> : null}
       <p className={s.fqTitle}>{t.situation}</p>
       <div className={s.ends}><p>{left === "a" ? t.a : t.b}</p><p>{right === "a" ? t.a : t.b}</p></div>
       <div className={cx(s.dots, s.fdots)} role="radiogroup" aria-label={t.situation}>
@@ -424,11 +460,11 @@ function FiveRows({ qs, seed, answers, busy, onPick, text, facetEach = false }: 
   })}</>;
 }
 /**
- * 한 화면 = 성향 하나의 5문항(문항마다 상황 · 두 행동 · 동그라미 4개 — 둘 다 좋은 답, 끌리는 쪽으로 끌리는 만큼). 위 줄: ‹ 앞 성향 · 성향 바 · 「12 / 60」.
- * 처음 다섯 번째 답을 하면 도장(0.7초) 뒤 다음 성향으로. 끝낸 성향으로 돌아왔으면 「다음」으로 넘어간다. 답은 누를 때마다 저장(부르는 쪽).
+ * 한 화면 = 성향 하나의 문항 전부(① ② 8 · ③ ④ 5 — 문항마다 상황 · 두 행동 · 동그라미 4개, 둘 다 좋은 답). 위 줄: ‹ 앞 성향 · 그 테스트 성향 바 · 「16 / 56」.
+ * 그 성향 마지막 답을 처음 하면 도장(0.7초) 뒤 다음 성향으로. 끝낸 성향으로 돌아왔으면 「다음」으로 넘어간다. 답은 누를 때마다 저장(부르는 쪽).
  */
 export function FacetPage({ facet, qs, seed, answers, done, total, cells, stamp, busy, canBack, canNext, onPick, onBack, onNext }: {
-  facet: FacetId; qs: readonly Question[]; seed: string; answers: Readonly<Record<string, Level>>; done: number; total: number; cells: Readonly<Record<FacetId, TraitCell>>;
+  facet: FacetId; qs: readonly Question[]; seed: string; answers: Readonly<Record<string, Level>>; done: number; total: number; cells: Readonly<Partial<Record<FacetId, TraitCell>>>;
   /** 도장 중인 성향(이 화면을 방금 끝냄). */ stamp: boolean; busy: boolean; canBack: boolean; canNext: boolean;
   onPick: (q: Question, level: Level) => void; onBack: () => void; onNext: () => void;
 }) {
@@ -448,24 +484,25 @@ export function FacetPage({ facet, qs, seed, answers, done, total, cells, stamp,
   </div></section>;
 }
 /**
- * 친구 한 화면 5문항(MAIN-03 8 — 주인 화면과 같은 꼴): 위 줄 ‹ 앞 화면 · 진행 막대 · 「5 / 20」(이번 묶음에서 답한 개수), 그 아래 「민지에 대한 질문」.
- * 한 묶음 안에서는 앞 화면으로 돌아가 고칠 수 있고, 다 답한 화면은 「다음」으로 넘어간다.
- * 친구 묶음은 성향이 섞여 있어 문항마다 작게 「성향: 사교」(MAIN-04 3 — 주인 화면 머리 글과 같은 말투 · 크기).
+ * 친구 한 화면 = 성향 하나(MEASURE-01 6 — 주인 화면과 같은 꼴): 위 줄 ‹ 앞 화면 · 이번 묶음 성향 바 · 「8 / 32」(이번 묶음에서 답한 개수),
+ * 그 아래 「민지에 대한 질문 · 성향: 사교」(무엇을 묻는지 보여 준다 — FREE-01 §4). 한 묶음 안에서는 앞 화면으로 돌아가 고칠 수 있고, 다 답한 화면은 「다음」으로 넘어간다.
  */
-export function FriendPage({ qs, sentences, seed, answers, done, total, head, busy, canBack, canNext, onPick, onBack, onNext }: {
+export function FriendPage({ facet, cells, qs, sentences, seed, answers, done, total, head, busy, canBack, canNext, onPick, onBack, onNext }: {
+  facet: FacetId; cells: Readonly<Partial<Record<FacetId, TraitCell>>>;
   qs: readonly Question[]; sentences: ReadonlyMap<string, Sentence>; seed: string; answers: Readonly<Record<string, Level>>; done: number; total: number; head: string;
   busy: boolean; canBack: boolean; canNext: boolean; onPick: (q: Question, level: Level) => void; onBack: () => void; onNext: () => void;
 }) {
-  return <section className={cx(s.scene, s.scroll, s.facetScene)} data-mirror-screen="quiz" data-friend-page><div className={cx(s.wrap, s.facetWrap)}>
+  return <section className={cx(s.scene, s.scroll, s.facetScene)} data-mirror-screen="quiz" data-friend-page data-facet={facet}><div className={cx(s.wrap, s.facetWrap)}>
     <div className={s.facetHead}>
       <div className={s.qhead}>
         <button className={cx(s.backIcon, !canBack && s.hide)} type="button" onClick={onBack} disabled={!canBack || busy} aria-label="앞 화면" data-quiz-back><BackIcon /></button>
-        <div className={s.qline} aria-hidden="true"><i style={{ transform: `scaleX(${total ? done / total : 0})` }} /></div>
+        <TraitBar cells={cells} />
         <span className={s.qcount} data-quiz-count={done}><span key={done} className={s.roll}>{done}</span> / {total}</span>
       </div>
       <p className={s.facetLab} data-quiz-head>{head}</p>
+      <p className={s.facetLab} data-facet-label={facet}>성향: <b>{FACET_BY_ID.get(facet)!.name}</b></p>
     </div>
-    <FiveRows qs={qs} seed={seed} answers={answers} busy={busy} onPick={onPick} text={q => sentences.get(q.id) ?? q.self} facetEach />
+    <FiveRows qs={qs} seed={seed} answers={answers} busy={busy} onPick={onPick} text={q => sentences.get(q.id) ?? q.self} />
     <div className={s.qfoot}>{canNext ? <button className={cx(s.qnext, s.press)} type="button" onClick={onNext} disabled={busy} data-quiz-next>다음</button> : null}</div>
   </div></section>;
 }
@@ -475,8 +512,9 @@ export function FriendPage({ qs, sentences, seed, answers, done, total, head, bu
 /**
  * glow = 친구 별 색(9.4): 고른 칩이 그 색으로 0.2초 빛난다. onFull = 3개를 다 골랐을 때(별이 한 번 맥동).
  */
-export function WordsScreen({ title, seed, initial, button, busy, onSubmit, glow, onFull }: { title: string; seed: string; initial?: readonly number[] | null; button: string; busy: boolean; onSubmit: (words: number[]) => void; glow?: string; onFull?: () => void }) {
-  const order = useMemo(() => wordOrder(seed), [seed]), [picked, setPicked] = useState<number[]>(() => [...(initial ?? [])]);
+/** test = 그 테스트 단어 묶음(① 애착 · 관계 16 · ② 주도 · 움직임 16 · ③ 유머 15 — MEASURE-01 5). initial은 그 묶음 단어만 쓴다. */
+export function WordsScreen({ test, title, seed, initial, button, busy, onSubmit, glow, onFull }: { test: 1 | 2 | 3; title: string; seed: string; initial?: readonly number[] | null; button: string; busy: boolean; onSubmit: (words: number[]) => void; glow?: string; onFull?: () => void }) {
+  const order = useMemo(() => wordOrder(seed, test), [seed, test]), [picked, setPicked] = useState<number[]>(() => (initial ?? []).filter(w => WORD_TEST[w] === test));
   const [lit, setLit] = useState<number | null>(null);
   const toggle = (w: number) => {
     const on = picked.includes(w), next = on ? picked.filter(x => x !== w) : picked.length >= 3 ? picked : [...picked, w];
@@ -484,30 +522,11 @@ export function WordsScreen({ title, seed, initial, button, busy, onSubmit, glow
     if (!on && next.length > picked.length) { setLit(w); if (next.length === 3) onFull?.(); }
   };
   const full = picked.length >= 3;
-  return <section className={cx(s.scene, s.scroll, s.wordsScene)} data-mirror-screen="words"><div className={s.wrap}>
+  return <section className={cx(s.scene, s.scroll, s.wordsScene)} data-mirror-screen="words" data-test={test}><div className={s.wrap}>
     <div className={s.wordHead}><h1 className={s.qtitle}>{title}</h1><p className={s.wordCount} aria-live="polite" data-word-count>{picked.length} / 3</p></div>
-    <div className={s.words} data-word-area style={glow ? { ["--glow" as string]: glow } : undefined}>{order.map(w => { const on = picked.includes(w); return <button key={w} type="button" aria-pressed={on} aria-disabled={full && !on} className={cx(s.chip, s.word, on && s.chipOn, full && !on && s.wordDim, glow && on && lit === w && s.wordGlow)} onClick={() => toggle(w)} onAnimationEnd={() => setLit(null)} data-word={w}>{WORDS[w]}</button>; })}</div>
+    <div className={s.words} data-word-area style={glow ? { ["--glow" as string]: glow } : undefined}>{order.map(w => { const on = picked.includes(w); return <button key={w} type="button" aria-pressed={on} aria-disabled={full && !on} className={cx(s.chip, s.word, on && s.chipOn, full && !on && s.wordDim, glow && on && lit === w && s.wordGlow)} onClick={() => toggle(w)} onAnimationEnd={() => setLit(null)} data-word={w}>{WORD_LIST[w]}</button>; })}</div>
     <div className={s.space} />
     <button className={cx(s.cta, s.press, s.sticky)} type="button" disabled={!full || busy} onClick={() => onSubmit(picked)} data-words-submit>{button}</button>
-  </div></section>;
-}
-
-/* ---------- 필수 뒤 나머지(MAIN-01 §3 · §13): 하나씩 — 무엇이 열리는지 한 줄(유머 · 맞춤 = 친구에게도 열림, 나만 아는 나 = 나만 봄) ---------- */
-export type MorePart = "extra" | "hidden";
-export const MORE_PART: Readonly<Record<MorePart, { name: string; count: number; line: string }>> = {
-  extra: { name: "유머 · 맞춤", count: 25, line: "답하면 친구에게도 이 25문항이 열려 결과를 더 볼 수 있어요." },
-  hidden: { name: "나만 아는 나", count: 15, line: "친구에게는 열리지 않는, 나만 보는 결과예요." },
-};
-export const moreTitle = (part: MorePart) => `다음은 ${MORE_PART[part].name} ${MORE_PART[part].count}문항이에요.`;
-export function MoreOffer({ part, onYes, onLater }: { part: MorePart; onYes: () => void; onLater: () => void }) {
-  return <section className={s.scene} data-mirror-screen="more" data-more={part}><div className={cx(s.wrap, s.intro)}>
-    <div className={s.space} />
-    <h1 className={s.qtitle}>{moreTitle(part)}</h1>
-    <p className={s.sub}>{MORE_PART[part].line}</p>
-    <div className={s.actions}>
-      <button className={cx(s.cta, s.press)} type="button" onClick={onYes} data-more-yes>진행할게요</button>
-      <button className={s.link} type="button" onClick={onLater} data-more-later>나중에</button>
-    </div>
   </div></section>;
 }
 

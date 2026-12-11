@@ -1,22 +1,23 @@
 /**
  * 결 리포트 결과지(REDESIGN-03, 무료): 숫자 · 근거 사실 · 짧은 유형 이름. 순수 함수.
- * 측정 계산 · 열림 단계(20 · 60 · 85 — 주인이 25를 안 했으면 60) · 3명 규칙은 measure.ts 그대로다. 이 파일은 보이는 꼴(leanLabel) · 유형 칩 · 단계별 노출 · 글 출력 · 자동 점검만 정한다.
+ * 측정 계산 · 열림 단계(첫 묶음 → 싱크로율 · 성향 친구 답 6 → 성향별 비교, MEASURE-01) · 3명 규칙은 measure.ts 그대로다. 이 파일은 보이는 꼴(leanLabel) · 유형 칩 · 단계별 노출 · 글 출력 · 자동 점검만 정한다.
  * 문장은 뱅크의 결론 칸(facets.*.bands.*.conclusion · facets.*.gap.*.conclusion)만 쓴다. 해설 칸(장면 · interpret · strength · direct · tip)은 0개(유료 재료).
  * 같은 모델(ResultSheet)을 화면(Record.tsx)과 글 출력(sheetToText · reports-20)이 그린다. 판정은 모두 화면에 보이는 반올림 정수로 한다.
  */
-import { NAME_DICT, WORDS } from "../../data/mirror/names";
-import { CORE_FACETS, EXTRA_FACETS, FACETS, FACET_BY_ID, HUMOR_FACETS, friendCurrent, questionsOf, selfCurrent, type FacetId, type Question } from "../../data/mirror/questions";
-import { BANNED, C, C_DROPPED, DOMAINS, NAME_ADDON, NAME_LINE, NAME_LINE_AVOID, type Band5, type Variant } from "../../data/mirror/reportBank";
+import { NAME_DICT, WORD_LIST } from "../../data/mirror/names";
+import { FACETS, FACET_BY_ID, FACET_TEST, FRIEND_TEST_IDS, HUMOR_FACETS, firstRoundSize, friendCurrent, questionsOf, selfCurrent, testOf, type FacetId, type Question, type TestId } from "../../data/mirror/questions";
+import { BANNED, C, C_DROPPED, NAME_ADDON, NAME_LINE, NAME_LINE_AVOID, type Band5, type Variant } from "../../data/mirror/reportBank";
 import type { CardState } from "./card";
 import { hash32 } from "./hash";
 import {
-  ATTACHMENT_LABEL, attachment, counted, FOCUS_LABEL, focusType, friendFacets, humorLabel, mapTypeLabel, MBTI_FACET_OF_ROW, MBTI_ROWS, mbtiFromFacets, mbtiLetter, nameOf, openState,
-  band, leanOf, OPEN_STEPS, othersScoreMap, othersScores, overallAgreement, people, poleOf, roundEnd, selfScores, wordFrequency, type Closeness, type FriendSession, type GyeolName, type Level, type Mbti, type SelfAnswers,
+  ATTACHMENT_LABEL, attachment, counted, FACET_OPEN_ANSWERS, FOCUS_LABEL, focusType, friendFacets, humorLabel, mapTypeLabel, MBTI_FACET_OF_ROW, MBTI_ROWS, mbtiFromFacets, mbtiLetter, nameOf, openState,
+  band, leanOf, othersScoreMap, othersScores, overallAgreement, people, poleOf, selfScores, testWords, wordFrequency, type Closeness, type FriendSession, type GyeolName, type Level, type Mbti, type SelfAnswers,
 } from "./measure";
 
 export type Stage = "solo" | "words" | "domains" | "full";
 export const STAGE_RANK: Readonly<Record<Stage, number>> = { solo: 0, words: 1, domains: 2, full: 3 };
-const stageOf = (st: ReturnType<typeof openState>): Stage => (st.full ? "full" : st.domains.length ? "domains" : st.words ? "words" : "solo");
+/** 단계 이름은 저장 칸(mirror_report_issues.stage) 그대로: domains = 성향별 비교가 하나라도 열림(MEASURE-01 — 예전 영역 60). */
+const stageOf = (st: ReturnType<typeof openState>): Stage => (st.full ? "full" : st.facets.length ? "domains" : st.words ? "words" : "solo");
 
 /**
  * 뱅크 5구간 칸(measure.ts band — 구간 함수 leanOf 하나, REDESIGN-03 v4 1장). 칸 이름은 뱅크 키 그대로지만 범위는 거울 구간이다:
@@ -71,9 +72,11 @@ export const COMING_SOON = {
 } as const;
 /** 문항 버전이 바뀌어 내 점수가 없는 면(감사 F3). */
 export const STALE_LINE = "바뀐 질문에 다시 답하면 열려요.";
-/** 아직 답하지 않은 성향(MAIN-02 — 필수 60으로 끝나면 유머 · 맞춤 5면은 나중에 할 수 있다). */
-export const NOT_YET_LINE = "아직 답하지 않았어요. 이어서 답하면 열려요.";
-export const HIDDEN_LOCKED = "나만 아는 15문항에 답하면 열려요.";
+/** 아직 끝내지 않은 테스트의 성향(MEASURE-01 — 테스트마다 따로 한다). 기록 화면은 끝낸 테스트만 보여서 저장용 전체 결과지에만 나온다. */
+export const NOT_YET_LINE = "아직 답하지 않았어요. 이 테스트를 하면 열려요.";
+export const HIDDEN_LOCKED = "「나만 아는 나」를 하면 열려요.";
+/** ①만 끝냈을 때 표지 줄 아래 한 줄(FREE-01 §13). ②를 하면 사라진다. */
+export const PAIR_LINE = "② 하면 결 이름 · MBTI 비교가 열려요";
 /** 반영을 기다리는 친구 답이 있을 때 A 숫자 칸 아래 한 줄(4.1). 반영 규칙상 기다리는 친구는 늘 1명이다. */
 export const PENDING_LINE = "1명이 새로 답했어요 · 1명 더 오면 함께 보여요";
 /** 기록 링크(R8 23.1): 반영된 친구가 3명 전이면 친구 부분 자리에 이 한 줄(싱크로율 · 친구가 본 대표 결 · 나/친구 비교 · 친구만 고른 단어를 숨김). */
@@ -109,6 +112,8 @@ export type MapView = { x: MapAxis; y: MapAxis; self: { x: number; y: number } |
 export type MbtiCell = { letter: string; pct: number; weak: boolean };
 export type ResultSheet = {
   kind: "sheet"; v: 1;
+  /** MEASURE-01: scope = 이 결과지가 보이는 테스트(없으면 전체 — 저장용). tests = 끝낸 테스트. pair = ① · ② 둘 다 끝남(결 이름 · MBTI 비교가 열린다). */
+  scope?: TestId; tests?: TestId[]; pair?: boolean;
   /** 이 결과지를 쓴 내 측정 시도. date = 그린 시각(내부 기록용, 화면에는 날짜를 쓰지 않는다 — 4.1). */ attempt: number; stage: Stage; date: string;
   /** 친구 값이 열린 면(4장 · 지금 열림 규칙). */ open: FacetId[];
   /** friends · answers · agreement · stage는 반영된 친구 답으로 센다(4.1). pending = 반영을 기다리는 친구 수(0 또는 1). */
@@ -119,7 +124,8 @@ export type ResultSheet = {
     /** selfLine · othersLine = 이름 아래 한 줄(R7 22.2b — nameLine). */ names: { self: string | null; others: string | null; selfLine: string | null; othersLine: string | null };
   };
   indicators: Indicator[];
-  mbti: { rows: { axis: string; input: string | null; self: MbtiCell | null; others: MbtiCell | null }[]; input: string | null; self: string | null; others: string | null; friendsOpen: boolean; note: string };
+  /** shown = 이 결과지에 MBTI 비교를 보이나(① · ② 둘 다 끝냈고 그 테스트 보기 — 저장용 전체는 늘). 나온 칸만 채우고 빈 칸은 null 그대로. */
+  mbti: { rows: { axis: string; input: string | null; self: MbtiCell | null; others: MbtiCell | null }[]; input: string | null; self: string | null; others: string | null; friendsOpen: boolean; note: string; shown?: boolean };
   maps: { attach: MapView | null; focus: MapView | null };
   humor: { bars: { facet: FacetId; name: string; low: string; high: string; self: number | null; others: number | null }[]; style: string | null; othersStyle: string | null };
   /** 단어 칸(21.6): open = 같이 고른 단어(나와 친구) · blind = 친구들만 고른 단어 · hidden = 나만 고른 단어. 아무도 안 고른 단어 칸은 없앴다. */
@@ -129,6 +135,8 @@ export type ResultSheet = {
 export type SheetInput = {
   seed: string; name: string; date: string; mbti: Mbti | null; attempt?: number; pending?: number;
   self: SelfAnswers; selfWords: readonly number[] | null; sessions: readonly (FriendSession & { words?: readonly number[] | null })[];
+  /** MEASURE-01: scope = 이 테스트만 그린다(기록 화면). tests = 끝낸 테스트(없으면 내 답으로 센다). */
+  scope?: TestId; tests?: readonly TestId[];
 };
 export const isSheet = (x: unknown): x is ResultSheet => !!x && typeof x === "object" && (x as { kind?: unknown }).kind === "sheet";
 
@@ -198,21 +206,32 @@ export function cardState(self: SelfAnswers, all: readonly FriendSession[], seed
   };
 }
 
+/** 끝낸 테스트(입력이 없으면 내 답 · 단어로 센다 — measure.ts testsDone과 같은 규칙). */
+const doneTests = (self: SelfAnswers, words: readonly number[] | null, given?: readonly TestId[]): TestId[] =>
+  given ? [...given] : ([1, 2, 3, 4] as const).filter(t => testOf(t).facets.every(f => selfScores(self)[f] !== null) && (t === 4 || testWords(words, t).length === 3));
+const inScope = (scope: TestId | undefined) => (f: FacetId) => scope === undefined || FACET_TEST[f] === scope;
+
 export function buildResultSheet(input: SheetInput): ResultSheet {
-  const sessions = counted(input.sessions as FriendSession[]);
+  const scope = input.scope, within = inScope(scope), tests = doneTests(input.self, input.selfWords, input.tests), pair = tests.includes(1) && tests.includes(2);
+  // 테스트 하나만 그릴 때(MEASURE-01 · FREE-01 §13): 친구 답 · 단어는 그 테스트 것만 — 싱크로율 · 친구 수 · 열림 · 단어 칸이 모두 그 테스트 기준.
+  const all = counted(input.sessions as FriendSession[]);
+  const sessions = scope === undefined ? all : all.map(x => ({ ...x, answers: x.answers.filter(a => within(facetOfId(a.questionId))), words: testWords((x as { words?: readonly number[] | null }).words, scope) }));
+  const myWords = scope === undefined ? input.selfWords : testWords(input.selfWords, scope);
   const selfRaw = selfScores(input.self), oFull = othersScores(sessions), othersRaw = othersScoreMap(oFull);
-  const st = openState(sessions, friendFacets(input.self)), stage = stageOf(st), p = people(sessions), card = cardState(input.self, sessions, input.seed);
+  const st = openState(sessions, friendFacets(input.self).filter(within)), stage = stageOf(st), p = people(sessions);
+  // 이름(내가 본 나 · 남이 본 나)은 기본 10면(① · ②)에서 — 테스트 하나 보기에서도 전체 친구 답으로 센다. 싱크로율은 그 테스트 답으로.
+  const card = cardState(input.self, all, input.seed), agreement = scope === undefined ? card.agreement : st.words ? roundOrNull(overallAgreement(input.self, sessions)) : null;
   const S: Partial<Record<FacetId, number>> = Object.fromEntries(FACETS.flatMap(f => (selfRaw[f.id] == null ? [] : [[f.id, Math.round(selfRaw[f.id]!)]])));
-  // 친구 값이 열린 면: 전체가 열리면 친구 답이 있는 면 전부, 60이면 열린 영역의 면 중 답 3개 이상(지금 열림 규칙 그대로).
-  const domainOpen = (title: string) => st.full || st.domains.includes(title);
-  const open: FacetId[] = st.full ? FACETS.filter(f => f.friend && othersRaw[f.id] != null).map(f => f.id)
-    : DOMAINS.filter(d => domainOpen(d.title)).flatMap(d => d.facets.filter(f => (oFull[f]?.answers ?? 0) >= 3 && othersRaw[f] != null));
+  // 친구 값이 열린 면: 전체가 열리면 친구 답이 있는 면 전부, 아니면 친구 답 6개 이상인 면(성향별 비교 — FREE-01 §4).
+  const open: FacetId[] = st.full ? FACETS.filter(f => f.friend && within(f.id) && othersRaw[f.id] != null).map(f => f.id)
+    : st.facets.filter(f => othersRaw[f] != null);
   const O: Partial<Record<FacetId, number>> = Object.fromEntries(open.map(f => [f, Math.round(othersRaw[f]!)]));
   const P = new Picker(input.seed);
-  const selfAnswers = [...input.self.values()].filter(a => a.level !== null && selfCurrent(a.questionId, a.version)).length;
+  const selfAnswers = [...input.self.values()].filter(a => a.level !== null && selfCurrent(a.questionId, a.version) && within(facetOfId(a.questionId))).length;
+  const names = pair && (scope === undefined || scope <= 2);
 
-  // ── C. 20개 지표 ──
-  const indicators: Indicator[] = FACETS.map(f => {
+  // ── C. 지표(테스트 하나 보기면 그 테스트 성향만) ──
+  const indicators: Indicator[] = FACETS.filter(f => within(f.id)).map(f => {
     const s = S[f.id] ?? null, o = O[f.id] ?? null, lines: string[] = [];
     const mine: MineItem[] = [], mineLevels: Level[] = [];
     for (const q of questionsOf(f.id)) {
@@ -223,11 +242,12 @@ export function buildResultSheet(input: SheetInput): ResultSheet {
     }
     if (s === null) lines.push(!f.friend ? HIDDEN_LOCKED : questionsOf(f.id).some(q => input.self.get(q.id)) ? STALE_LINE : NOT_YET_LINE);
     else {
-      const b = band5(s), t = P.pick(`facet:${f.id}:band.${b}.conclusion`, C.facets[f.id].bands[b].conclusion, { friends: o !== null });
+      // 새 성향(갈등 · 기준 · 시선 — MEASURE-01)은 뱅크 결론 칸이 아직 없다: 한 줄 뜻 없이 표기 · 근거만(남은 문제로 보고).
+      const b = band5(s), t = P.pick(`facet:${f.id}:band.${b}.conclusion`, C.facets[f.id]?.bands[b]?.conclusion, { friends: o !== null });
       if (t) lines.push(t);
     }
     if (s !== null && o !== null && Math.abs(o - s) >= DIFF) {
-      const d = o - s, dir = d > 0 ? "higher" : "lower", cell = C.facets[f.id].gap?.[dir];
+      const d = o - s, dir = d > 0 ? "higher" : "lower", cell = C.facets[f.id]?.gap?.[dir];
       const opposite = (poleOf(s) === "H" && poleOf(o) === "L") || (poleOf(s) === "L" && poleOf(o) === "H");
       const [k1, k2] = Math.abs(d) >= 40 ? (["40+", "20-39"] as const) : (["20-39", "40+"] as const), g = (k: string) => (k === "40+" ? "g40" : "g20");
       const t = P.pick(`facet:${f.id}:gap.${dir}.${g(k1)}.conclusion`, cell?.[k1].conclusion, { noOpp: !opposite, friends: true })
@@ -267,7 +287,7 @@ export function buildResultSheet(input: SheetInput): ResultSheet {
   });
 
   // ── B. 요약 ──
-  const named = FACETS.filter(f => TYPE_NAME[f.id]).map(f => f.id);
+  const named = FACETS.filter(f => TYPE_NAME[f.id] && within(f.id)).map(f => f.id);
   const topOf = (vals: Partial<Record<FacetId, number>>, among: readonly FacetId[]): Chip[] | null => {
     const have = among.filter(f => vals[f] != null);
     if (!have.length) return null;
@@ -275,36 +295,44 @@ export function buildResultSheet(input: SheetInput): ResultSheet {
     return far.length ? far.map(f => ({ label: typeChip(f, vals[f]!)! })) : [{ label: "균형" }];
   };
   const types: TypeChip[] = [];
-  if (S.check != null && S.dist != null) types.push({ label: "가까운 관계", value: mapTypeLabel(attachment(S.check, S.dist), ATTACHMENT_LABEL) });
-  if (S.gain != null && S.guard != null) types.push({ label: "나만 아는 나", value: mapTypeLabel(focusType(S.gain, S.guard), FOCUS_LABEL) });
-  const hl = humorLabel(S);
+  if (within("check") && S.check != null && S.dist != null) types.push({ label: "가까운 관계", value: mapTypeLabel(attachment(S.check, S.dist), ATTACHMENT_LABEL) });
+  if (within("gain") && S.gain != null && S.guard != null) types.push({ label: "나만 아는 나", value: mapTypeLabel(focusType(S.gain, S.guard), FOCUS_LABEL) });
+  const hl = within("mood") ? humorLabel(S) : null;
   if (hl) types.push({ label: "유머", value: hl });
-  const selfWords = new Set(input.selfWords ?? []);
-  const freq = st.words ? wordFrequency(input.sessions.filter(x => !x.ownerDevice).map(x => ({ words: x.words ?? [] }))).sort((a, b) => b.count - a.count || ko(WORDS[a.word], WORDS[b.word])) : [];
+  const selfWords = new Set(myWords ?? []);
+  const freq = st.words ? wordFrequency(sessions.map(x => ({ words: (x as { words?: readonly number[] | null }).words ?? [] }))).sort((a, b) => b.count - a.count || ko(WORD_LIST[a.word], WORD_LIST[b.word])) : [];
   const pairs = open.filter(f => S[f] != null).map(f => ({ facet: f, name: fname(f), self: leanLabel(f, S[f]!), others: leanLabel(f, O[f]!), diff: Math.abs(O[f]! - S[f]!) }));
   const order = (f: FacetId) => FACETS.findIndex(x => x.id === f);
   const summary: ResultSheet["summary"] = {
     top: topOf(S, named) ?? [],
     topOthers: STAGE_RANK[stage] >= 2 ? topOf(O, named.filter(f => open.includes(f))) : null,
     types,
-    words: st.words ? freq.slice(0, 3).map(w => ({ label: WORDS[w.word], count: w.count, mine: selfWords.has(w.word) })) : null,
+    words: st.words ? freq.slice(0, 3).map(w => ({ label: WORD_LIST[w.word], count: w.count, mine: selfWords.has(w.word) })) : null,
     split: STAGE_RANK[stage] >= 2 ? pairs.filter(x => x.diff >= DIFF).sort((a, b) => b.diff - a.diff || order(a.facet) - order(b.facet)).slice(0, 3) : null,
     same: STAGE_RANK[stage] >= 2 ? pairs.filter(x => x.diff < DIFF).sort((a, b) => a.diff - b.diff || order(a.facet) - order(b.facet)).slice(0, 3) : null,
-    names: {
-      self: card.selfName, others: st.full ? card.othersName : null,
-      selfLine: nameLine(nameOf(selfScores(input.self), input.seed)), othersLine: st.full ? nameLine(nameOf(othersRaw, `${input.seed}:others`)) : null,
-    },
+    // 결 이름은 ① · ② 둘 다 끝냈을 때 그 두 테스트 보기에서만(③ · ④ 보기에는 없다). 남이 본 나 이름은 전체 열림(cardState)일 때.
+    names: names ? {
+      self: card.selfName, others: card.othersName,
+      selfLine: nameLine(nameOf(selfScores(input.self), input.seed)), othersLine: card.othersName ? nameLine(nameOf(othersScoreMap(othersScores(all)), `${input.seed}:others`)) : null,
+    } : { self: null, others: null, selfLine: null, othersLine: null },
   };
 
   // ── D. MBTI ──
   const cell = (row: number, v: number | undefined): MbtiCell | null => (v == null ? null : { letter: mbtiLetter(row, v), pct: lean(MBTI_FACET_OF_ROW[row], v).pct, weak: isMid(v) });
-  const mbtiRows = MBTI_ROWS.map(([x, y], i) => ({ axis: `${x}/${y}`, input: input.mbti ? [...input.mbti].find(c => c === x || c === y) ?? null : null, self: cell(i, S[MBTI_FACET_OF_ROW[i]]), others: cell(i, O[MBTI_FACET_OF_ROW[i]]) }));
-  const mbti: ResultSheet["mbti"] = { rows: mbtiRows, input: input.mbti, self: mbtiFromFacets(S), others: mbtiFromFacets(O), friendsOpen: mbtiRows.some(r => r.others), note: MBTI_NOTE };
+  // MBTI 비교는 ① · ② 넷 면(사교 · 상상 · 계획 · 공감)을 함께 본다: 테스트 하나 보기에서도 내 칸이 전체 내 답이듯, 친구 칸도 전체 친구 답의 열린 면으로
+  // (그 테스트 면만 쓰면 친구 유형이 끝내 안 나온다). 이 보기 친구 값이 아직 닫혀 있으면(단계 < 2) 친구 칸 없음 그대로.
+  const MO: Partial<Record<FacetId, number>> = scope === undefined ? O : STAGE_RANK[stage] < 2 ? {} : (() => {
+    const stAll = openState(all, friendFacets(input.self)), raw = othersScoreMap(othersScores(all));
+    const ok = stAll.full ? FACETS.filter(f => f.friend && raw[f.id] != null).map(f => f.id) : stAll.facets.filter(f => raw[f] != null);
+    return Object.fromEntries(ok.map(f => [f, Math.round(raw[f]!)]));
+  })();
+  const mbtiRows = MBTI_ROWS.map(([x, y], i) => ({ axis: `${x}/${y}`, input: input.mbti ? [...input.mbti].find(c => c === x || c === y) ?? null : null, self: cell(i, S[MBTI_FACET_OF_ROW[i]]), others: cell(i, MO[MBTI_FACET_OF_ROW[i]]) }));
+  const mbti: ResultSheet["mbti"] = { rows: mbtiRows, input: input.mbti, self: mbtiFromFacets(S), others: mbtiFromFacets(MO), friendsOpen: mbtiRows.some(r => r.others), note: MBTI_NOTE, shown: scope === undefined || names };
 
   // ── E. 지도 · 유머 ──
   const axis = (f: FacetId): MapAxis => { const x = FACET_BY_ID.get(f)!; return { facet: f, name: x.name, low: x.low, high: x.high }; };
   const pt = (vals: Partial<Record<FacetId, number>>, a: FacetId, b: FacetId) => (vals[a] != null && vals[b] != null ? { x: vals[a]!, y: vals[b]! } : null);
-  const attachSelf = pt(S, "check", "dist"), attachOthers = pt(O, "check", "dist"), focusSelf = pt(S, "gain", "guard");
+  const attachSelf = within("check") ? pt(S, "check", "dist") : null, attachOthers = within("check") ? pt(O, "check", "dist") : null, focusSelf = within("gain") ? pt(S, "gain", "guard") : null;
   const maps: ResultSheet["maps"] = {
     attach: attachSelf || attachOthers ? {
       x: axis("check"), y: axis("dist"), self: attachSelf, others: attachOthers,
@@ -318,42 +346,44 @@ export function buildResultSheet(input: SheetInput): ResultSheet {
     } : null,
   };
   const humor: ResultSheet["humor"] = {
-    bars: HUMOR_FACETS.map(f => { const x = FACET_BY_ID.get(f)!; return { facet: f, name: x.name, low: x.low, high: x.high, self: S[f] ?? null, others: O[f] ?? null }; }),
-    style: hl, othersStyle: HUMOR_FACETS.every(f => O[f] != null) ? humorLabel(O) : null,
+    bars: HUMOR_FACETS.filter(within).map(f => { const x = FACET_BY_ID.get(f)!; return { facet: f, name: x.name, low: x.low, high: x.high, self: S[f] ?? null, others: O[f] ?? null }; }),
+    style: hl, othersStyle: within("mood") && HUMOR_FACETS.every(f => O[f] != null) ? humorLabel(O) : null,
   };
 
-  // ── F. 조하리(20부터) ──
+  // ── F. 조하리(첫 묶음부터 — 테스트 하나 보기면 그 테스트 단어만) ──
   let johari: ResultSheet["johari"];
   if (st.words) {
     const fc = new Map(freq.map(w => [w.word, w.count]));
-    const byKo = (a: number, b: number) => ko(WORDS[a], WORDS[b]);
+    const byKo = (a: number, b: number) => ko(WORD_LIST[a], WORD_LIST[b]);
     johari = {
-      open: [...selfWords].filter(w => fc.has(w)).sort(byKo).map(w => ({ label: WORDS[w], count: fc.get(w) })),
-      blind: freq.filter(w => !selfWords.has(w.word)).map(w => ({ label: WORDS[w.word], count: w.count })),
-      hidden: [...selfWords].filter(w => !fc.has(w)).sort(byKo).map(w => ({ label: WORDS[w] })),
+      open: [...selfWords].filter(w => fc.has(w)).sort(byKo).map(w => ({ label: WORD_LIST[w], count: fc.get(w) })),
+      blind: freq.filter(w => !selfWords.has(w.word)).map(w => ({ label: WORD_LIST[w.word], count: w.count })),
+      hidden: [...selfWords].filter(w => !fc.has(w)).sort(byKo).map(w => ({ label: WORD_LIST[w] })),
     };
   }
 
-  // ── G. 다음에 열리는 것(전체가 열리기 전까지) ──
+  // ── G. 다음에 열리는 것(친구가 답하는 테스트 · 전체가 열리기 전까지) ──
+  // 싱크로율 = 친구 첫 묶음(① 32 · ② 24 · ③ 25), 성향별 비교 = 성향마다 친구 답 6개(FREE-01 §4). 전체 = 열린 성향이 모두 6개.
   let next: ResultSheet["next"];
-  if (!st.full) {
-    const domains = st.domains.length > 0;
+  const friendTests = FRIEND_TEST_IDS.filter(t => (scope === undefined || t === scope) && testOf(t).facets.some(f => friendFacets(input.self).includes(f)));
+  if (!st.full && friendTests.length) {
+    const first = Math.min(...friendTests.map(firstRoundSize));
     next = {
       top: stage === "solo",
-      // 주인이 25를 안 했으면 전체도 60에서 열린다 — 두 칸을 하나로(같은 개수 칸이 두 번 나오지 않게).
-      steps: st.fullAt > OPEN_STEPS.domains
-        ? [{ at: OPEN_STEPS.words, label: "싱크로율", open: st.words }, { at: OPEN_STEPS.domains, label: "영역별 비교", open: domains }, { at: st.fullAt, label: "남이 본 나 이름과 전체 비교", open: false }]
-        : [{ at: OPEN_STEPS.words, label: "싱크로율", open: st.words }, { at: st.fullAt, label: "영역별 비교 · 남이 본 나 이름과 전체 비교", open: false }],
-      left: !st.words ? OPEN_STEPS.words - st.answers : !domains ? Math.max(0, OPEN_STEPS.domains - st.answers) : st.remaining,
+      steps: [{ at: first, label: "싱크로율", open: st.words }, { at: st.fullAt, label: `성향별 비교(성향마다 친구 답 ${FACET_OPEN_ANSWERS}개)`, open: st.facets.length > 0 }],
+      left: !st.words ? Math.max(0, first - st.answers) : st.remaining,
     };
   }
 
   return {
-    kind: "sheet", v: 1, attempt: input.attempt ?? 1, stage, date: input.date, open,
-    head: { name: input.name, agreement: card.agreement, friends: p.total, answers: st.answers, selfAnswers, pending: input.pending ?? 0 },
+    kind: "sheet", v: 1, ...(scope !== undefined ? { scope } : {}), tests, pair, attempt: input.attempt ?? 1, stage, date: input.date, open,
+    head: { name: input.name, agreement, friends: p.total, answers: st.answers, selfAnswers, pending: input.pending ?? 0 },
     summary, indicators, mbti, maps, humor, ...(johari ? { johari } : {}), ...(next ? { next } : {}),
   };
 }
+/** 문항 id(「면-번호」) → 면. */
+const facetOfId = (questionId: string): FacetId => questionId.slice(0, questionId.lastIndexOf("-")) as FacetId;
+const roundOrNull = (x: number | null): number | null => (x === null ? null : Math.round(x));
 
 // ── 반영(4.1 · 5장 v3) ─────────────────────────────────────
 
@@ -368,13 +398,14 @@ export type StoredSheet = ResultSheet & { reflection?: Reflection };
 type BoardLike = FriendSession & { words?: readonly number[] | null; rounds?: number };
 
 /**
- * 지금 친구 답(반영 후보): 주인 기기 · 무효 세션 · 무효 묶음은 빼고, 끝낸 묶음의 답만(답한 순서 앞에서 묶음 끝 개수 — 20 · 40 · 60 · 85, MAIN-03 8).
+ * 지금 친구 답(반영 후보): 주인 기기 · 무효 세션 · 무효 묶음은 빼고, 끝낸 묶음의 답만. 답은 묶음을 끝낼 때 한꺼번에 저장되므로(R4 답 3)
+ * 끝낸 묶음이 있으면(rounds > 0) 저장된 답 전부다 — MEASURE-01에서 묶음 크기가 테스트마다 달라져 「앞에서 n개」 자르기를 없앴다.
  * 19.5: 마친 묶음은 단어를 안 골랐어도 센다(R4의 「단어까지 보낸 회차만」을 바꿈). 끝낸 묶음도 단어도 없는 세션은 뺀다.
  */
 export function finishedFriends(board: readonly BoardLike[]): ReflectedFriend[] {
   return counted(board).flatMap(raw => {
     const s = raw as BoardLike;
-    const n = s.rounds === undefined ? s.answers.length : Math.min(s.answers.length, roundEnd(s.rounds));
+    const n = s.rounds === undefined || s.rounds > 0 ? s.answers.length : 0;
     if (!n && !s.words?.length) return [];
     return [{ id: s.id, closeness: s.closeness, words: s.words?.length ? [...s.words] : null, a: s.answers.slice(0, n).map(x => [x.questionId, x.version, x.level] as [string, number, Level | null]) }];
   });
@@ -404,7 +435,8 @@ export function recordDue(last: StoredSheet | null, sheet: ResultSheet, friendsR
   return last.attempt !== sheet.attempt || last.head.selfAnswers !== sheet.head.selfAnswers || last.mbti.input !== sheet.mbti.input;
 }
 /** A 작은 글자(4.1): 날짜는 쓰지 않는다. */
-export const headLine = (s: ResultSheet): string => `내 답 ${s.head.selfAnswers}문항 · 친구 ${s.head.friends}명 반영`;
+/** 머리 한 줄: ④(친구에게 묻지 않는 테스트) 보기는 친구 수 대신 그 사실. */
+export const headLine = (s: ResultSheet): string => s.scope === 4 ? `내 답 ${s.head.selfAnswers}문항 · 친구에게 묻지 않는 테스트` : `내 답 ${s.head.selfAnswers}문항 · 친구 ${s.head.friends}명 반영`;
 export const mbtiCellText = (c: MbtiCell): string => `${c.letter} ${c.pct}%${c.weak ? " · 약함" : ""}`;
 /**
  * 근거 한 칸(19.9): 문항마다 하나 — 문항 · A/B 보기 · 4칸. mine = 내 칸(이 문항에 답하지 않았으면 null).
@@ -422,13 +454,17 @@ export const heldText = (e: EvidenceRow): string | null =>
 export const nextLeftText = (n: NonNullable<ResultSheet["next"]>): string => (n.left > 0 ? `다음 칸까지 친구 답 ${n.left}개` : "곧 열려요");
 export const chipText = (c: Chip): string => `${c.label}${c.count ? ` ×${c.count}` : ""}${c.mine ? " ●" : ""}`;
 export const NEXT_TITLE = "친구가 답하면 비교 분석이 열려요";
+/** 싱크로율 자리 글(첫 묶음 전 — 예전 「친구 답 20개면 열려요」). */
+export const SYNC_LOCKED = "친구가 첫 묶음을 답하면 열려요";
 
 // ── 글 출력(검토 · reports-20). 화면은 같은 ResultSheet를 그린다. ─────────
 
 export function sheetToText(s: ResultSheet): string {
   const L: string[] = [];
   const h = s.head;
-  L.push(`${h.name}의 결 리포트`, `[싱크로율 ${h.agreement !== null ? `${h.agreement}%` : `친구 답 ${OPEN_STEPS.words}개면 열려요`}] [친구 ${h.friends}명] [친구 답 ${h.answers}개]`, headLine(s), ...(h.pending ? [PENDING_LINE] : []), "");
+  // ④ 보기는 친구 숫자 칸 줄이 없다(화면 Record와 같게 — 친구에게 묻지 않는 테스트).
+  L.push(`${h.name}의 결 리포트${s.scope ? ` · ${testOf(s.scope).title}` : ""}`, ...(s.scope === 4 ? [] : [`[싱크로율 ${h.agreement !== null ? `${h.agreement}%` : SYNC_LOCKED}] [친구 ${h.friends}명] [친구 답 ${h.answers}개]`]), headLine(s), ...(h.pending ? [PENDING_LINE] : []), "");
+  if (s.tests?.includes(1) && !s.tests.includes(2) && (s.scope === undefined || s.scope === 1)) L.push(PAIR_LINE, "");
   const next = () => {
     if (!s.next) return;
     L.push("■ 다음에 열리는 것", `  ${NEXT_TITLE}`);
@@ -445,7 +481,7 @@ export function sheetToText(s: ResultSheet): string {
   if (sm.same) L.push(`  가장 같게 본 3 — ${sm.same.map(pair).join(" · ") || "없음"}`);
   if (sm.names.self) L.push(`  내가 본 나 — ${sm.names.self}`, ...(sm.names.selfLine ? [`    ${sm.names.selfLine}`] : []));
   if (sm.names.others) L.push(`  남이 본 나 — ${sm.names.others}`, ...(sm.names.othersLine ? [`    ${sm.names.othersLine}`] : []));
-  L.push("", "■ 20개 지표");
+  L.push("", `■ 지표 ${s.indicators.length}개`);
   let group = "";
   for (const x of s.indicators) {
     if (x.group !== group) { group = x.group; L.push(`  [${group}]`); }
@@ -465,20 +501,26 @@ export function sheetToText(s: ResultSheet): string {
     if (x.mineFact) L.push(`      사실: ${x.mineFact}`);
     if (x.friendFact) L.push(`      사실: ${x.friendFact}`);
   }
-  L.push("", "■ MBTI 비교", `  | | 입력 | 내 답 |${s.mbti.friendsOpen ? " 친구 답 |" : ""}`);
-  for (const r of s.mbti.rows) L.push(`  | ${r.axis} | ${r.input ?? "—"} | ${r.self ? mbtiCellText(r.self) : "-"} |${s.mbti.friendsOpen ? ` ${r.others ? mbtiCellText(r.others) : "-"} |` : ""}`);
-  L.push(`  입력 ${s.mbti.input ?? "—"} · 내 답 ${s.mbti.self ?? "-"}${s.mbti.others ? ` · 친구 ${s.mbti.others}` : ""}`, `  (${s.mbti.note})`, "");
-  L.push("■ 지도 · 유머");
+  // MBTI 표(FREE-01 §5): 나온 칸만, 빈 칸은 빈 대로(— · - 를 넣지 않는다). ① · ② 둘 다 끝냈을 때 그 두 테스트 보기에서만.
+  if (s.mbti.shown !== false) {
+    L.push("", "■ MBTI 비교", `  | | 입력 | 내 답 |${s.mbti.friendsOpen ? " 친구 답 |" : ""}`);
+    for (const r of s.mbti.rows) L.push(`  | ${r.axis} | ${r.input ?? ""} | ${r.self ? mbtiCellText(r.self) : ""} |${s.mbti.friendsOpen ? ` ${r.others ? mbtiCellText(r.others) : ""} |` : ""}`);
+    L.push(`  ${[s.mbti.input ? `입력 ${s.mbti.input}` : "", s.mbti.self ? `내 답 ${s.mbti.self}` : "", s.mbti.others ? `친구 ${s.mbti.others}` : ""].filter(Boolean).join(" · ")}`, `  (${s.mbti.note})`);
+  }
+  L.push("", "■ 지도 · 유머");
   const map = (title: string, m: MapView | null) => {
     if (!m) { L.push(`  ${title} — ${HIDDEN_LOCKED}`); return; }
     L.push(`  ${title} — ${m.self ? `○ 나 ${m.selfType}` : "○ 나 -"}${m.others ? ` · ● 친구 ${m.othersType}` : ""}`);
     if (m.self) L.push(`    나: ${leanLabel(m.x.facet, m.self.x)} · ${leanLabel(m.y.facet, m.self.y)}`);
     if (m.others) L.push(`    친구: ${leanLabel(m.x.facet, m.others.x)} · ${leanLabel(m.y.facet, m.others.y)}`);
   };
-  map("가까운 관계 지도", s.maps.attach);
-  map("나만 아는 나 지도", s.maps.focus);
-  L.push(`  유머 — 대표 스타일 ${s.humor.style ?? "-"}${s.humor.othersStyle ? ` · 친구 ${s.humor.othersStyle}` : ""}`);
-  for (const b of s.humor.bars) L.push(`    ${b.name}  ○ 나 ${b.self === null ? "-" : leanLabel(b.facet, b.self)}${b.others !== null ? ` · ● 친구 ${leanLabel(b.facet, b.others)}` : ""}`);
+  // 테스트 하나 보기: 그 테스트의 지도 · 유머만(① 가까운 관계 · ③ 유머 · ④ 나만 아는 나).
+  if (!s.scope || s.scope === 1) map("가까운 관계 지도", s.maps.attach);
+  if (!s.scope || s.scope === 4) map("나만 아는 나 지도", s.maps.focus);
+  if (!s.scope || s.scope === 3) {
+    L.push(`  유머 — 대표 스타일 ${s.humor.style ?? "-"}${s.humor.othersStyle ? ` · 친구 ${s.humor.othersStyle}` : ""}`);
+    for (const b of s.humor.bars) L.push(`    ${b.name}  ○ 나 ${b.self === null ? "-" : leanLabel(b.facet, b.self)}${b.others !== null ? ` · ● 친구 ${leanLabel(b.facet, b.others)}` : ""}`);
+  }
   L.push("");
   if (s.johari) {
     const j = s.johari;
@@ -547,17 +589,28 @@ export function stageProblems(s: ResultSheet): string[] {
   }
   if (r < 3) {
     if (sm.names.others) out.push(`${s.stage} 단계에 남이 본 나 이름`);
-    if (!s.next) out.push(`${s.stage} 단계에 다음에 열리는 것 없음`);
-    if (s.maps.attach?.others || s.humor.othersStyle) out.push(`${s.stage} 단계에 가까운 관계 · 유머 친구 값(전체 열림에)`);
+    // 친구에게 묻는 테스트가 없는 결과지(④ 보기 · ④만 끝낸 주인의 전체)는 다음 사다리가 없는 게 맞다.
+    const asks = s.scope !== 4 && (s.tests === undefined || s.tests.some(t => t !== 4));
+    if (!s.next && asks) out.push(`${s.stage} 단계에 다음에 열리는 것 없음`);
+    // 지도 · 유머 친구 값은 그 성향들이 모두 열렸을 때만(MEASURE-01 — 성향별 비교가 6개씩 따로 열린다; 예전 「전체 열림에만」을 바꿈).
+    const opened = new Set(s.open);
+    if (s.maps.attach?.others && !(opened.has("check") && opened.has("dist"))) out.push(`${s.stage} 단계에 가까운 관계 친구 값(확인 · 거리가 열리기 전)`);
+    if (s.humor.othersStyle && !HUMOR_FACETS.every(f => opened.has(f))) out.push(`${s.stage} 단계에 유머 친구 값(유머 4성향이 열리기 전)`);
   } else {
     if (s.next) out.push("전체 열림에 다음에 열리는 것");
-    // 친구에게 열린 면(friendFacets와 같은 규칙 — 내 값이 있는 필수 면 + 유머 · 맞춤 25를 다 했으면 그 5면)만 친구 값이 있어야 한다.
+    // 친구에게 열린 면(friendFacets와 같은 규칙 — 내가 끝낸 친구 테스트의 면)만 친구 값이 있어야 한다.
     const mine = new Set(s.indicators.filter(x => x.self !== null).map(x => x.facet));
-    const asked = [...CORE_FACETS, ...(EXTRA_FACETS.every(f => mine.has(f)) ? EXTRA_FACETS : [])].filter(f => mine.has(f));
+    const asked = FRIEND_TEST_IDS.filter(t => testOf(t).facets.every(f => mine.has(f))).flatMap(t => testOf(t).facets);
     const missing = s.indicators.filter(x => asked.includes(x.facet) && x.others === null).map(x => x.name);
     if (missing.length) out.push(`전체 열림인데 친구 값 없음: ${missing.join(" · ")}`);
   }
   if (s.next && s.next.top !== (s.stage === "solo")) out.push(`다음에 열리는 것 자리(${s.stage}: ${s.next.top ? "위" : "아래"})`);
+  // 테스트 하나 보기(MEASURE-01): 다른 테스트 성향 · 결 이름 · MBTI가 섞이지 않는다.
+  if (s.scope) {
+    for (const x of s.indicators) if (FACET_TEST[x.facet] !== s.scope) out.push(`다른 테스트 성향: ${x.name}`);
+    if ((sm.names.self || sm.names.others) && !(s.pair && s.scope <= 2)) out.push("결 이름(① · ② 둘 다 끝내기 전 · ③ · ④ 보기)");
+    if (s.mbti.shown && !(s.pair && s.scope <= 2)) out.push("MBTI 비교(① · ② 둘 다 끝내기 전 · ③ · ④ 보기)");
+  }
   for (const x of s.indicators) if ((x.others !== null || x.friends !== null) && !s.open.includes(x.facet)) out.push(`잠긴 면의 친구 값: ${x.name}`);
   for (const x of s.indicators) if (!FACET_BY_ID.get(x.facet)!.friend && (x.others !== null || x.friends !== null)) out.push(`나만 아는 면에 친구 값: ${x.name}`);
   return out;
@@ -594,7 +647,7 @@ export function sheetProblems(s: ResultSheet): string[] {
   const mbtiPart = text.split("■ MBTI 비교")[1]?.split("■")[0] ?? "";
   if (/같은 방향|반대/.test(mbtiPart)) out.push("MBTI 문장(같은 방향 · 반대)");
   // 2.2 유형: 결과지의 유형 글자 = 규칙 함수 결과(요약 칩 · 지도).
-  const val = (f: FacetId) => s.indicators.find(x => x.facet === f)!.self;
+  const val = (f: FacetId) => s.indicators.find(x => x.facet === f)?.self ?? null;
   const c = val("check"), d = val("dist"), g = val("gain"), k = val("guard");
   const t = (label: string) => s.summary.types.find(x => x.label === label)?.value ?? null;
   if (c !== null && d !== null && (t("가까운 관계") !== mapTypeLabel(attachment(c, d), ATTACHMENT_LABEL) || s.maps.attach?.selfType !== t("가까운 관계"))) out.push("가까운 관계 유형 틀림");

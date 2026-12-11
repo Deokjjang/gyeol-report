@@ -1,20 +1,19 @@
 "use client";
 /**
- * /mind 한 화면 앱(MAIN-01 §3 · §12 — ANSWER ME!): 소개 → 필수 60(성향 12 × 5문항, 한 화면에 한 성향) → 단어 3개
- *  → 「다음은 ○○ 부분이에요. 진행할까요?」로 나머지를 하나씩(유머 · 맞춤 25 → 나만 아는 나 15, 「나중에」면 건너뜀) → 끝.
- * 끝: 로그인 안 했으면 로그인(인앱이면 기본 브라우저로 넘기는 관문 — 넘김이 답을 옮긴다) → 로그인 전 답을 계정에 붙이고(guest-claim) 공유 카드. 로그인 상태면 바로 공유 카드.
- * 끝낸 뒤 첫 화면(홈) = 기록(결과지). 아직 안 한 부분은 기록 위 한 줄로 이어서 한다. 은하 · 하늘 그림은 없다(덕짱 §12).
- * 답은 누를 때마다 저장(guest-* · answer — 로그인 전 답은 익명 표시 · 7일, R9 24.3). 필수 60은 끝내면 고정, 나머지 25는 그 부분을 다 답하면 고정(서버 selfAnswerLocked).
- * 5문항 화면에서는 광고 안내 카드를 잠시 숨긴다(holdMetaCard — 소개 · 홈에서는 보인다).
+ * /mind 한 화면 앱(MAIN-01 §3 · §12 → MEASURE-01 테스트 넷): 테스트 소개 → 성향 화면(한 화면에 한 성향의 문항 전부) → 단어 3개(① ② ③) → 끝.
+ *  테스트 = ① 나 회피형이야? · ② 나 리더형이야? · ③ 내 유머 방식은? · ④ 나만 아는 나(questions.ts TESTS). 하는 순서는 자유(?test=1~4 · 기록 표지 줄).
+ * 끝: 처음 끝낸 테스트면 로그인(로그인 전 — 인앱이면 기본 브라우저로 넘기는 관문, 넘김이 답을 옮긴다) → 로그인 전 답을 붙이고(guest-claim) 공유 카드. 로그인 상태면 공유 카드(④는 친구가 없어 기록만).
+ * 홈 = 기록(맨 위 표지 넷 줄 + 한 테스트 결과 — FREE-01 §13). 은하 · 하늘 그림은 없다(덕짱 §12).
+ * 답은 누를 때마다 저장(guest-* · answer — 로그인 전 답은 익명 표시 · 7일, R9 24.3). 테스트마다 끝내면(답 + 단어) 고정(서버 selfAnswerLocked), ④는 언제든 다시.
+ * 성향 화면에서는 광고 안내 카드를 잠시 숨긴다(holdMetaCard — 소개 · 홈에서는 보인다).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CORE_FACETS, CORE_QUESTIONS, EXTRA_FACETS, EXTRA_QUESTIONS, FACETS, HIDDEN_FACETS, QUESTION_BY_ID, questionsOf, type FacetId, type Question } from "../../data/mirror/questions";
-import { nameOf, selfScores, type Level } from "../../lib/mirror/measure";
-import { seededShuffle } from "../../lib/mirror/hash";
+import { isTestId, TEST_IDS, testOf, testQuestions, type FacetId, type Question, type TestId } from "../../data/mirror/questions";
+import { facetQuestions, nameOf, selfScores, testWords, type Level } from "../../lib/mirror/measure";
 import { tapeAttach, tapeLabel, type CardState } from "../../lib/mirror/card";
 import { holdMetaCard } from "../../lib/analytics/metaConsent";
 import { copyText, mirrorApi, toSelfAnswers, useHideSiteFooter, useKeyboardFocus, type GuestView, type Member, type SessionView } from "./client";
-import { FacetPage, GuestStartNote, IntroScreen, LoginAsk, LoginScreen, MindIntro, MoreOffer, MORE_PART, ReturnScreen, SignupScreen, takeRelogin, WordsScreen, type MorePart, type TraitCell } from "./screens";
+import { FacetPage, GuestStartNote, LoginAsk, LoginScreen, MindIntro, ReturnScreen, SignupScreen, takeRelogin, WordsScreen, type TraitCell } from "./screens";
 import { Wordmark } from "./Wordmark";
 import { GuestLoginCard, Record, ShareGlyph } from "./record/Record";
 import { BrowserGate, handoffNext, inAppGate } from "./BrowserGate";
@@ -24,18 +23,18 @@ import s from "./mirror.module.css";
 import { webEvent } from "../../lib/analytics/web";
 import { safeReturnPath } from "../../lib/mirror/returnPath";
 
-type Phase = "boot" | "gate" | "login" | "profile" | "intro" | "quiz" | "words" | "more" | "fix" | "return" | "home";
-/** 질문 묶음: 필수 12면 · 유머 · 맞춤 5면 · 나만 아는 나 3면 · 바뀐 질문(감사 F3). */
-type Part = "core" | MorePart | "fix";
+type Phase = "boot" | "gate" | "login" | "profile" | "intro" | "quiz" | "words" | "return" | "home";
 type Page = { facet: FacetId; qs: Question[] };
-const PART_FACETS: Readonly<Record<Exclude<Part, "fix">, readonly FacetId[]>> = { core: CORE_FACETS, extra: EXTRA_FACETS, hidden: HIDDEN_FACETS };
 /** 진동(19.3): 지원하는 폰에서만 — 답 12ms · 도장 [14, 40, 20]. 소리는 없다. */
 const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch { /* 없음 */ } };
 const STAMP_MS = 700, NEXT_MS = 180;
-/** 질문 단계 수(MAIN-01 §11 · SQL 20261210120000): 로그인 전 필수 1 · 30번째 답, 60 = 필수 완료(끝내기 성공), 85 = 유머 · 맞춤까지(나머지 25 끝). */
-const Q_STEPS = new Map<number, "m_q_first" | "m_q_half">([[1, "m_q_first"], [30, "m_q_half"]]);
-/** 한 화면 = 한 성향의 5문항(문항 순서는 사람마다 고정 — 씨앗). */
-const pagesOf = (facets: readonly FacetId[], seed: string): Page[] => facets.map(f => ({ facet: f, qs: seededShuffle(questionsOf(f), `${seed}:page:${f}`) }));
+/**
+ * 질문 단계 수(MAIN-01 §11 · SQL 20261210120000 — 단계 이름 그대로, 뜻은 MEASURE-01): 로그인 전 첫 테스트의 첫 답 · 절반(① 28 · ② 24 · ③ ④ 13 — 예전 필수 60의 30번째;
+ * 30으로 두면 25문항 테스트를 먼저 한 사람은 절반 단계가 안 찍힌다), m_q_core = 처음 끝낸 테스트(예전 필수 60 완료 — 광고 「필수 완료」도 이때), m_q_all = 테스트 넷을 다 끝냄(예전 85).
+ */
+const qStep = (n: number, total: number): "m_q_first" | "m_q_half" | null => (n === 1 ? "m_q_first" : n === Math.ceil(total / 2) ? "m_q_half" : null);
+/** 한 화면 = 한 성향의 문항 전부(문항 순서는 사람마다 고정 — 씨앗, 친구 묶음 화면과 같은 섞기). */
+const pagesOf = (t: TestId, seed: string): Page[] => testOf(t).facets.map(f => ({ facet: f, qs: facetQuestions(f, seed) }));
 const answeredAll = (qs: readonly Question[], a: Readonly<Record<string, Level>>) => qs.every(q => a[q.id] !== undefined);
 const countOf = (qs: readonly Question[], a: Readonly<Record<string, Level>>) => qs.filter(q => a[q.id] !== undefined).length;
 const local = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* 저장소 없음 */ } } };
@@ -49,27 +48,33 @@ const tab = { get: (k: string) => { try { return sessionStorage.getItem(k); } ca
 const CLAIM_KEY = "gyeol-mirror-claim", CLAIM_MS = 3_600_000;
 const claimMark = { set: () => local.set(CLAIM_KEY, String(Date.now())), take: () => { const at = Number(local.get(CLAIM_KEY)); return at > 0 && Date.now() - at < CLAIM_MS; }, clear: () => { try { localStorage.removeItem(CLAIM_KEY); } catch { /* 없음 */ } } };
 
-function phaseFor(view: SessionView): Phase {
-  // 로그인 전(R9 24.1 → MAIN-02): 시작 전이면 소개, 시작했으면 이어서(필수 60 → 단어 → 홈). 7일이 지난 답은 서버가 주지 않는다.
-  if (view.account === "guest") { const g = view.guest; return !g || !g.mainCompletedAt ? "intro" : g.words ? "home" : "words"; }
-  if (!view.profile || view.account === "needs_consent") return "profile";
-  if (!view.self.mainCompletedAt) return "intro";
-  if (!view.self.words) return "words";
-  // 문항 버전이 바뀌어 지금 버전 답이 없는 필수 문항이 있으면 그것만 다시 묻는다(감사 F3).
-  return staleIds(view).length ? "fix" : "home";
+/** 끝낸 테스트(표지 줄 · 기록): 로그인 전은 그 묶음, 로그인 뒤는 비교용(테스트마다 끝낸 시도). */
+const doneOf = (view: SessionView | null): TestId[] => !view ? [] : view.account === "guest" ? view.guest?.tests ?? [] : view.self?.tests ?? [];
+/** 지금 시도에서 문항은 다 답했지만 단어를 아직 안 고른 테스트(① ② ③) — 들어오면 단어부터. */
+function wordsDue(view: SessionView): TestId | null {
+  const a = view.account === "guest" ? view.guest?.answers ?? {} : view.self.answers, w = view.account === "guest" ? view.guest?.words ?? null : view.self.words;
+  const current = view.account === "guest" ? view.guest?.tests ?? [] : view.self.current;
+  return TEST_IDS.find(t => t !== 4 && !current.includes(t) && answeredAll(testQuestions(t), a) && testWords(w, t).length < 3 && (view.account === "guest" ? !!view.guest?.mainCompletedAt : !!view.self.mainCompletedAt)) ?? null;
 }
-const staleIds = (view: SessionView): string[] => view.account === "guest" || !view.self.mainCompletedAt ? [] : CORE_QUESTIONS.filter(q => view.self.answers[q.id] === undefined).map(q => q.id);
+/** 들어온 화면: 가입 → (단어가 남은 테스트) → 끝낸 테스트가 있으면 홈(기록), 없으면 소개(want 테스트 — 없으면 ①). */
+function phaseFor(view: SessionView): Phase {
+  if (view.account !== "guest" && (!view.profile || view.account === "needs_consent")) return "profile";
+  if (view.account === "guest" && !view.guest) return "intro";
+  if (wordsDue(view)) return "words";
+  return doneOf(view).length ? "home" : "intro";
+}
 
 export default function MirrorApp({ appPath = "/mind" }: { appPath?: "/mind" }) {
   const [session, setSession] = useState<SessionView | null>(null), [phase, setPhase] = useState<Phase>("boot");
   const [answers, setAnswers] = useState<Record<string, Level>>({}), [busy, setBusy] = useState(false), [toast, setToast] = useState<string | null>(null);
-  const [part, setPart] = useState<Part>("core"), [pi, setPi] = useState(0), [stamp, setStamp] = useState<FacetId | null>(null), [ending, setEnding] = useState(false);
-  const [more, setMore] = useState<MorePart>("extra"), [fixIds, setFixIds] = useState<string[]>([]), [sheet, setSheet] = useState(false);
+  const [test, setTest] = useState<TestId>(1), [pi, setPi] = useState(0), [stamp, setStamp] = useState<FacetId | null>(null), [ending, setEnding] = useState(false);
+  /** view = 기록에서 보고 있는 테스트(없으면 가장 최근에 끝낸 것). first = 지금 하는 테스트가 처음 끝내는 테스트인가(로그인 안내 · 단계 수). */
+  const [view, setView] = useState<TestId | null>(null), [sheet, setSheet] = useState(false), first = useRef(true);
   /** 답 저장 줄(차례대로): 입력은 막지 않고 저장만 뒤에서 하나씩 — 실패하면 그 답을 되돌리고 그 화면에 머문다. */
   const saving = useRef<Promise<boolean>>(Promise.resolve(true)), stampTimer = useRef(0), toastTimer = useRef(0);
   const reduce = typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   useHideSiteFooter(); useKeyboardFocus();
-  // 5문항 화면에서는 광고 안내 카드를 잠시 숨긴다(MAIN-01 §11) — 소개 · 홈에서는 보인다.
+  // 성향 화면에서는 광고 안내 카드를 잠시 숨긴다(MAIN-01 §11) — 소개 · 홈에서는 보인다.
   useEffect(() => (phase === "quiz" ? holdMetaCard() : undefined), [phase]);
 
   const say = useCallback((m: string, ms = 2600) => { setToast(m); clearTimeout(toastTimer.current); toastTimer.current = window.setTimeout(() => setToast(null), ms); }, []);
@@ -112,22 +117,19 @@ export default function MirrorApp({ appPath = "/mind" }: { appPath?: "/mind" }) 
     if (!r.ok) { say(r.data.error ?? "로그인 전 답을 잇지 못했어요."); return null; }
     return r.data;
   }, [say]);
-  // 주소 표시(?ask=1 물어보기 · ?test=hidden 15문항 · ?next= 돌아갈 곳 · ?login=1 로그인 화면부터)는 처음 그릴 때 한 번만 읽는다. ?h= 넘김은 입구 관문(BrowserGate)이 맡는다.
+  // 주소 표시(?ask=1 물어보기 · ?test=1~4 그 테스트(hidden = ④, 예전 주소) · ?next= 돌아갈 곳 · ?login=1 로그인 화면부터)는 처음 그릴 때 한 번만 읽는다. ?h= 넘김은 입구 관문(BrowserGate)이 맡는다.
   const [boot] = useState(() => {
-    const q = new URLSearchParams(location.search), given = q.has("next");
-    return { ask: q.get("ask") === "1", test: q.get("test"), login: q.get("login") === "1", given, back: safeReturnPath(given ? q.get("next") : tab.get(RETURN_KEY)) };
+    const q = new URLSearchParams(location.search), given = q.has("next"), raw = q.get("test"), t = raw === "hidden" ? 4 : Number(raw);
+    return { ask: q.get("ask") === "1", test: isTestId(t) ? t : null, login: q.get("login") === "1", given, back: safeReturnPath(given ? q.get("next") : tab.get(RETURN_KEY)) };
   });
   const [returnTo, setReturnTo] = useState(boot.back);
 
   const member = session && session.account !== "guest" ? session as Member : null;
   const guest: GuestView | null = session?.account === "guest" ? session.guest ?? null : null;
   const seed = member?.self.seed ?? guest?.seed ?? "guest";
-  const pages = useMemo<Page[]>(() => part === "fix"
-    ? pagesOf(FACETS.map(f => f.id).filter(f => fixIds.some(id => QUESTION_BY_ID.get(id)?.facet === f)), seed).map(p => ({ ...p, qs: p.qs.filter(q => fixIds.includes(q.id)) }))
-    : pagesOf(PART_FACETS[part], seed), [part, seed, fixIds]);
+  const pages = useMemo<Page[]>(() => pagesOf(test, seed), [test, seed]);
   const partQs = useMemo(() => pages.flatMap(p => p.qs), [pages]);
-  const extraDone = answeredAll(EXTRA_QUESTIONS, answers);
-  const hiddenDone = HIDDEN_FACETS.every(f => answeredAll(questionsOf(f), answers));
+  const done = doneOf(session);
   const scores = useMemo(() => selfScores(toSelfAnswers(answers)), [answers]);
   const name = useMemo(() => nameOf(scores, seed)?.text ?? "", [scores, seed]);
   // 공유 카드 테이프 라벨(§12 · MAIN-03 7): 기록의 가까운 관계 이름(report.ts와 같은 반올림) — 「사이」면 가까운 쪽 하나, 아직 없으면 「나 회피형이야?」.
@@ -147,48 +149,54 @@ export default function MirrorApp({ appPath = "/mind" }: { appPath?: "/mind" }) 
       // 로그인 안내에서 로그인해 돌아옴(R9 24.3): 프로필이 있으면 지금 붙인다(없으면 가입을 마친 뒤 — SignupScreen onSaved).
       if (r.data.account === "member" && r.data.profile && claimMark.take()) { const c = await claim(); if (c) { r = { ok: true, data: c }; claimed = !!c.claimed; } }
       apply(r.data);
-      const p = phaseFor(r.data);
+      const p = phaseFor(r.data), due = wordsDue(r.data), have = doneOf(r.data);
+      // ?test=N: 안 한 테스트면 그 소개, 끝낸 테스트면 기록에서 그 테스트. 없으면 ①(처음) · 가장 최근에 끝낸 테스트(홈).
+      if (due) setTest(due);
+      else if (boot.test && !have.includes(boot.test) && p !== "profile") { setTest(boot.test); first.current = !have.length; if (r.data.account === "guest" && boot.login) { gateBack.current = "intro"; setPhase("login"); return; } setPhase("intro"); return; }
+      else if (boot.test) setView(boot.test);
       if (r.data.account === "guest" && boot.login) { gateBack.current = p; setPhase("login"); return; }
+      first.current = !have.length;
       setPhase(p === "home" && boot.back ? "return" : p);
       // 가입 · 로그인이 끝나 붙였으면(또는 ?ask=1) 바로 공유 카드(24.1 6) — 닫으면 홈(기록).
       if ((boot.ask || claimed) && p === "home" && r.data.account !== "guest") setSheet(true);
-      // 계정 「나만 아는 나(15문항)」: 필수를 끝낸 사람만(다 답했으면 처음부터 다시 — 답이 그대로 보이고 고칠 수 있다).
-      if (boot.test === "hidden" && p === "home" && r.data.account !== "guest") startPart("hidden", r.data.self.answers);
     });
     return () => { document.documentElement.style.overflow = ""; document.body.style.overflow = ""; };
-    // startPart는 이 첫 확인에서 한 번만 부른다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apply, say, appPath, boot, inApp, claim]);
 
-  /** 묶음 시작: 아직 답하지 않은 첫 성향부터(다 답했으면 첫 성향 — 다시 걷기). */
-  function startPart(next: Part, a: Readonly<Record<string, Level>> = answers, ids: string[] = fixIds) {
-    const list = next === "fix" ? pagesOf(FACETS.map(f => f.id).filter(f => ids.some(id => QUESTION_BY_ID.get(id)?.facet === f)), seed).map(p => ({ ...p, qs: p.qs.filter(q => ids.includes(q.id)) })) : pagesOf(PART_FACETS[next], seed);
-    const open = list.findIndex(p => !answeredAll(p.qs, a));
-    setPart(next); setPi(open < 0 ? 0 : open); setStamp(null); setEnding(false); setPhase("quiz");
+  /** 테스트 시작: 아직 답하지 않은 첫 성향부터. 다 답했으면 끝내기로(단어 · 끝). */
+  function startTest(t: TestId, a: Readonly<Record<string, Level>> = answers) {
+    const list = pagesOf(t, seed), open = list.findIndex(p => !answeredAll(p.qs, a));
+    first.current = !doneOf(session).length;
+    setTest(t); setStamp(null);
+    if (open < 0) { setEnding(true); void finishTest(t); return; }
+    setPi(open); setEnding(false); setPhase("quiz");
   }
-  /** 끝(MAIN-01 §3): 돌아갈 곳이 있으면 「돌아가기」, 로그인 전이면 로그인(인앱이면 관문), 로그인 상태면 홈 + 공유 카드. */
-  const end = useCallback(() => {
+  /** 표지 줄(기록 맨 위): 끝낸 테스트 → 그 결과로, 안 한 테스트 → 그 소개. */
+  const pickCover = (t: TestId) => { if (done.includes(t)) { setView(t); return; } setTest(t); first.current = !done.length; setPhase("intro"); };
+  /**
+   * 끝(MAIN-01 §3): 돌아갈 곳이 있으면 「돌아가기」, 로그인 전이면 처음 끝낸 테스트일 때만 로그인(인앱이면 관문 — FREE-01 §3 「처음 테스트를 끝냈을 때 한 번」),
+   * 로그인 상태면 홈 + 공유 카드(친구가 답하는 테스트만). 홈은 방금 끝낸 테스트를 보인다.
+   */
+  const end = useCallback((t: TestId) => {
+    setView(t);
     if (returnTo) { setPhase("return"); return; }
-    if (guest) { funnel("m_login_ask"); claimMark.set(); gateBack.current = "home"; setPhase(inApp ? "gate" : "login"); return; }
-    setPhase("home"); setSheet(true);
+    if (guest) {
+      if (first.current) { funnel("m_login_ask"); claimMark.set(); gateBack.current = "home"; setPhase(inApp ? "gate" : "login"); return; }
+      setPhase("home"); return;
+    }
+    setPhase("home"); if (t !== 4) setSheet(true);
   }, [returnTo, guest, inApp]);
-  /** 단어 다음 · 한 묶음 다음: 남은 부분을 하나씩 묻는다(유머 · 맞춤 → 나만 아는 나). */
-  const afterPart = useCallback((a: Readonly<Record<string, Level>>) => {
-    if (!answeredAll(EXTRA_QUESTIONS, a)) { setMore("extra"); setPhase("more"); return; }
-    if (!HIDDEN_FACETS.every(f => answeredAll(questionsOf(f), a))) { setMore("hidden"); setPhase("more"); return; }
-    end();
-  }, [end]);
 
   /**
-   * 답 한 번(5문항 화면): 저장은 뒤에서 차례대로(입력은 막지 않는다). 이 성향의 다섯 번째 답을 처음 하면 도장(0.7초) 뒤 다음 성향(마지막이면 저장이 다 끝난 뒤 끝내기).
+   * 답 한 번(성향 화면): 저장은 뒤에서 차례대로(입력은 막지 않는다). 이 성향의 마지막 답을 처음 하면 도장(0.7초) 뒤 다음 성향(마지막이면 저장이 다 끝난 뒤 끝내기).
    * 저장이 실패하면 그 답만 되돌리고 그 화면에 머문다.
    */
   function pick(q: Question, level: Level) {
     if (!(member || guest) || ending || stamp) return;
     const page = pages[pi], prev = answers[q.id], next = { ...answers, [q.id]: level };
     setAnswers(next); buzz(12);
-    // 단계 수(MAIN-01 §11): 로그인 전 필수 1 · 30번째 답(60은 끝내기 성공 때).
-    if (guest && part === "core" && prev === undefined) { const step = Q_STEPS.get(countOf(CORE_QUESTIONS, next)); if (step) funnel(step); }
+    // 단계 수(MAIN-01 §11): 로그인 전 첫 테스트의 첫 답 · 절반(끝은 끝내기 성공 때).
+    if (guest && first.current && prev === undefined) { const qs = testQuestions(test), step = qStep(countOf(qs, next), qs.length); if (step) funnel(step); }
     const saved = saving.current.then(() => mirrorApi(guest ? "guest-answer" : "answer", { method: "POST", body: { questionId: q.id, version: q.version, level } })).then(res => {
       if (res.ok) return true;
       setAnswers(a => { const b = { ...a }; if (prev === undefined) delete b[q.id]; else b[q.id] = prev; return b; });
@@ -205,33 +213,34 @@ export default function MirrorApp({ appPath = "/mind" }: { appPath?: "/mind" }) 
     stampTimer.current = window.setTimeout(() => {
       setStamp(null);
       if (!last) { const open = pages.findIndex((p, i) => i > pi && !answeredAll(p.qs, next)); setPi(open < 0 ? pi + 1 : open); return; }
-      void saved.then(ok => { if (ok) void finishPart(next); else setEnding(false); });
+      void saved.then(ok => { if (ok) void finishTest(test); else setEnding(false); });
     }, reduce ? 420 : STAMP_MS);
   }
-  async function finishPart(a: Readonly<Record<string, Level>>) {
-    if (part === "core") {
-      const r = await mirrorApi<SessionView>(guest ? "guest-complete" : "complete", { method: "POST", body: {} });
-      setEnding(false);
-      if (!r.ok) { say(r.data.error ?? "저장하지 못했습니다. 다시 시도해 주세요."); return; }
-      if (guest) funnel("m_q_core");
-      apply(r.data); setPhase("words"); return;
-    }
-    if (part === "fix") { const v = await mirrorApi<SessionView>("session"); setEnding(false); if (v.ok) apply(v.data); setPhase(returnTo ? "return" : "home"); return; }
+  /** 테스트 끝내기: 서버에 그 테스트 완료를 알리고(처음이면 「처음 끝낸 때」) → ① ② ③은 단어, ④는 끝. */
+  async function finishTest(t: TestId) {
+    const r = await mirrorApi<SessionView>(guest ? "guest-complete" : "complete", { method: "POST", body: { test: t } });
     setEnding(false);
-    if (part === "extra" && guest) funnel("m_q_all");
-    if (part === "hidden") webEvent("mirror_done", { stage: "100" });
-    afterPart(a);
+    if (!r.ok) { say(r.data.error ?? "저장하지 못했습니다. 다시 시도해 주세요."); return; }
+    apply(r.data);
+    if (t !== 4) { setPhase("words"); return; }
+    counted(r.data); webEvent("mirror_done", { stage: "100" }); end(4);
+  }
+  /** 테스트를 끝낸 순간의 단계 수(로그인 전): 처음 끝낸 테스트 = m_q_core, 넷 다 = m_q_all. */
+  function counted(v: SessionView) {
+    if (v.account !== "guest") return;
+    if (first.current) funnel("m_q_core");
+    if (TEST_IDS.every(t => (v.guest?.tests ?? []).includes(t))) funnel("m_q_all");
   }
   /** 「‹ 앞 성향」 · 「다음」(끝낸 성향으로 돌아왔을 때). */
   const back = () => { if (!ending && !stamp && pi > 0) setPi(pi - 1); };
   const forward = () => { if (ending || stamp || pi >= pages.length - 1) return; if (answeredAll(pages[pi].qs, answers)) setTimeout(() => setPi(pi + 1), NEXT_MS); };
   async function submitWords(words: number[]) {
     if (busy) return; setBusy(true);
-    const r = await mirrorApi<SessionView>(guest ? "guest-words" : "words", { method: "POST", body: { words } });
+    const r = await mirrorApi<SessionView>(guest ? "guest-words" : "words", { method: "POST", body: { test, words } });
     setBusy(false);
     if (!r.ok) { say(r.data.error ?? "저장하지 못했습니다. 다시 시도해 주세요."); return; }
     webEvent("mirror_done", { stage: "85" });
-    apply(r.data); afterPart(r.data.account === "guest" ? r.data.guest?.answers ?? {} : r.data.self.answers);
+    apply(r.data); counted(r.data); end(test);
   }
   /** 「돌아가기」: 남겨 둔 곳을 지우고 그 경로로. 「내 기록 먼저 보기」: 지우고 홈(기록). */
   const leave = (go: boolean) => { tab.set(RETURN_KEY, null); setReturnTo(null); if (go && returnTo) location.assign(returnTo); else setPhase("home"); };
@@ -243,20 +252,19 @@ export default function MirrorApp({ appPath = "/mind" }: { appPath?: "/mind" }) 
     gateBack.current = phase === "boot" || phase === "gate" || phase === "login" ? "intro" : phase;
     setPhase(inApp ? "gate" : "login");
   }, [inApp, phase]);
-  /** 「인터뷰 시작」: 로그인 전이면 묶음을 만들고(동의 고지 · 7일 줄), 바로 필수 60 첫 화면. */
+  /** 「인터뷰 시작」: 로그인 전이면 묶음을 만들고(동의 고지 · 7일 줄), 바로 그 테스트 첫 화면. */
   const begin = useCallback(async () => {
     if (busy) return;
-    if (guest || member) { startPart("core"); return; }
+    if (guest || member) { startTest(test); return; }
     setBusy(true); funnel("m_try");
     const r = await mirrorApi<SessionView>("guest-start", { method: "POST", body: {} });
     setBusy(false);
     if (!r.ok) { say(r.data.error ?? "잠시 후 다시 시도해 주세요."); return; }
     apply(r.data);
-    const a = r.data.account === "guest" ? r.data.guest?.answers ?? {} : {};
-    if (phaseFor(r.data) === "intro") startPart("core", a); else setPhase(phaseFor(r.data));
-    // startPart는 이 순간의 답으로 부른다.
+    startTest(test, r.data.account === "guest" ? r.data.guest?.answers ?? {} : {});
+    // startTest는 이 순간의 답으로 부른다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [busy, guest, member, apply, say]);
+  }, [busy, guest, member, apply, say, test]);
   // 로그인 전 기록(24.4 「기록」): 홈을 처음 열 때.
   useEffect(() => { if (phase === "home" && guest) funnel("m_record"); }, [phase, guest]);
   // 로그인한 홈: 기록 링크를 미리 받아 둔다(24.7 — 아이폰 첫 누름에도 기다림 없이 공유 창).
@@ -269,19 +277,22 @@ export default function MirrorApp({ appPath = "/mind" }: { appPath?: "/mind" }) 
   const handle = member?.profile?.handle ?? "";
   const liveCard: CardState = member?.card ?? { selfName: name || null, othersName: null, agreement: null, friends: 0 };
   /** 가입(프로필 저장) 뒤: 로그인 안내에서 왔으면 로그인 전 답을 붙이고(24.3), 붙였고 다 끝난 인터뷰면 바로 공유 카드(24.1 6). */
-  const signed = async (view: SessionView) => {
-    let v = view, claimed = false;
+  const signed = async (next: SessionView) => {
+    let v = next, claimed = false;
     if (v.account === "member" && v.profile && claimMark.take()) { const c = await claim(); if (c) { v = c; claimed = !!c.claimed; } }
-    apply(v); const p = phaseFor(v);
+    apply(v); const p = phaseFor(v), due = wordsDue(v);
+    if (due) setTest(due);
     setPhase(p === "home" && returnTo ? "return" : p);
     if (claimed && p === "home") setSheet(true);
   };
   const cells = useMemo(() => {
     const now = phase === "quiz" ? pages[pi]?.facet : undefined;
-    return Object.fromEntries(FACETS.map(f => [f.id, f.id === now ? "now" : answeredAll(questionsOf(f.id), answers) ? "done" : "todo"])) as Record<FacetId, TraitCell>;
+    return Object.fromEntries(pages.map(p => [p.facet, p.facet === now ? "now" : answeredAll(p.qs, answers) ? "done" : "todo"])) as Partial<Record<FacetId, TraitCell>>;
   }, [phase, pages, pi, answers]);
   const page = pages[pi];
-  const morePart: MorePart | null = !extraDone ? "extra" : !hiddenDone ? "hidden" : null;
+  // 공유 시트가 여는 테스트: 보고 있는 테스트(친구가 답하는 것만) → 마지막으로 공유한 테스트 → 끝낸 첫 친구 테스트.
+  const viewing = view && done.includes(view) ? view : member?.self.last ?? guest?.tests.at(-1) ?? null;
+  const shareTest = ([viewing, member?.profile?.share.test ?? null, ...done].find(t => t === 1 || t === 2 || t === 3) ?? undefined) as 1 | 2 | 3 | undefined;
   const shareAction = member ? <button className={`${s.headAction} ${s.press}`} type="button" onClick={() => void shareRecord()} aria-label="기록 링크 공유" data-record-share><ShareGlyph /></button>
     : <button className={`${s.headAction} ${s.press}`} type="button" onClick={askLogin} aria-label="기록 링크 공유" data-record-share><ShareGlyph /></button>;
 
@@ -290,24 +301,22 @@ export default function MirrorApp({ appPath = "/mind" }: { appPath?: "/mind" }) 
     {phase === "gate" && inApp ? <BrowserGate {...inApp} next={member ? handoffNext(appPath, boot.back ? `?next=${encodeURIComponent(boot.back)}` : "") : `${appPath}?login=1`} onBack={member ? undefined : () => setPhase(gateBack.current)} /> : null}
     {phase === "login" ? <LoginScreen next={appPath} extra={session?.account === "guest" ? <button className={s.link} type="button" onClick={() => setPhase(gateBack.current)} data-login-back>돌아가기</button> : undefined} /> : null}
     {phase === "profile" && member ? <SignupScreen session={member} onSaved={view => void signed(view)} /> : null}
-    {phase === "intro" ? <MindIntro answered={countOf(CORE_QUESTIONS, answers)} busy={busy} onStart={() => void begin()} note={!member ? <GuestStartNote /> : undefined} /> : null}
-    {phase === "fix" && member ? <IntroScreen kind="fix" count={staleIds(member).length} answered={0} onStart={() => { const ids = staleIds(member); setFixIds(ids); startPart("fix", answers, ids); }} /> : null}
-    {phase === "quiz" && page ? <FacetPage key={`${part}:${page.facet}`} facet={page.facet} qs={page.qs} seed={seed} answers={answers} done={countOf(partQs, answers)} total={partQs.length} cells={cells}
+    {phase === "intro" ? <MindIntro key={test} test={test} answered={countOf(testQuestions(test), answers)} busy={busy} onStart={() => void begin()} note={!member ? <GuestStartNote /> : undefined} /> : null}
+    {phase === "quiz" && page ? <FacetPage key={`${test}:${page.facet}`} facet={page.facet} qs={page.qs} seed={seed} answers={answers} done={countOf(partQs, answers)} total={partQs.length} cells={cells}
       stamp={stamp === page.facet} busy={ending} canBack={pi > 0} canNext={pi < pages.length - 1 && answeredAll(page.qs, answers) && !stamp && !ending} onPick={pick} onBack={back} onNext={forward} /> : null}
-    {phase === "words" ? <WordsScreen title="나를 잘 나타내는 말 3개를 골라 주세요" seed={seed} initial={member?.self.words} button="다음" busy={busy} onSubmit={w => void submitWords(w)} /> : null}
-    {phase === "more" ? <MoreOffer part={more} onYes={() => startPart(more)} onLater={end} /> : null}
+    {phase === "words" && test !== 4 ? <WordsScreen key={test} test={test} title="나를 잘 나타내는 말 3개를 골라 주세요" seed={seed} initial={member?.self.words ?? guest?.words} button="다음" busy={busy} onSubmit={w => void submitWords(w)} /> : null}
     {phase === "return" ? <ReturnScreen onGo={() => leave(true)} onStay={() => leave(false)} /> : null}
     {/* 홈 = 기록(결과지). 로그인 전 기록(R9 24.1 3 · 4)은 맨 위 로그인 안내, 공유 · 물어보기는 로그인 안내 시트로. */}
     {phase === "home" ? <section className={s.page} aria-label="기록" data-mirror-screen="home"><div className={s.pg}>
       <div className={s.homeHead}><Wordmark size="sm" />{shareAction}
         <button className={s.icon} type="button" aria-label="계정" onClick={member ? () => location.assign("/me") : askLogin} data-account>{member?.profile ? [...member.profile.name][0] ?? "나" : "나"}</button>
       </div>
-      {morePart ? <button type="button" className={`${s.moreRow} ${s.press}`} onClick={() => startPart(morePart)} data-more-row={morePart}><span>{MORE_PART[morePart].name}</span><small>{morePart === "extra" ? "25문항 이어서 ›" : "15문항 이어서 ›"}</small></button> : null}
-      {member ? <Record onShare={() => setSheet(true)} /> : <Record source="guest-record" onShare={askLogin} lead={<GuestLoginCard onLogin={goLogin} />} />}
-      <div className={s.homeAsk}><button className={`${s.cta} ${s.press}`} type="button" onClick={member ? () => setSheet(true) : askLogin} data-ask>친구에게 물어보기</button></div>
+      {member ? <Record test={viewing} onPick={pickCover} onShare={() => setSheet(true)} /> : <Record source="guest-record" test={viewing} onPick={pickCover} onShare={askLogin} lead={<GuestLoginCard onLogin={goLogin} />} />}
+      {/* 친구에게 묻는 테스트(① ② ③)를 하나도 안 끝냈으면(④만) 물어볼 게 없다 — 버튼을 숨긴다(눌러도 친구 화면은 「아직 답할 질문이 없어요」). */}
+      {shareTest ? <div className={s.homeAsk}><button className={`${s.cta} ${s.press}`} type="button" onClick={member ? () => setSheet(true) : askLogin} data-ask>친구에게 물어보기</button></div> : null}
     </div></section> : null}
     {ask ? <LoginAsk onLogin={goLogin} onClose={() => setAsk(false)} /> : null}
-    {sheet && member?.profile ? <ShareSheet handle={handle} name={member.profile.name} tag={tapeLabel(member.profile.name, attach)} share={member.profile.share} state={liveCard}
+    {sheet && member?.profile ? <ShareSheet handle={handle} name={member.profile.name} test={shareTest} tag={tapeLabel(member.profile.name, attach)} share={member.profile.share} state={liveCard}
       onSaved={share => setSession(v => v && v.account !== "guest" && v.profile ? { ...v, profile: { ...v.profile, share } } : v)} onClose={() => setSheet(false)} say={say} /> : null}
     <div className={`${s.toast} ${toast ? s.toastOn : ""}`} role="status" aria-live="polite">{toast}</div>
   </div>;

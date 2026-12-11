@@ -1,17 +1,18 @@
 /** 「남이 본 나」 화면 ↔ 서버(/api/mirror/*) 주고받기. 화면은 표를 직접 읽지 않는다. */
 import { useEffect } from "react";
-import { QUESTION_BY_ID } from "../../data/mirror/questions";
+import { QUESTION_BY_ID, type TestId } from "../../data/mirror/questions";
 import type { Answer, Level, Mbti, SelfAnswers } from "../../lib/mirror/measure";
 import { onTrialHost } from "../../lib/mirror/trial";
 import type { CardState } from "../../lib/mirror/card";
 
 export type ProfileView = {
   name: string; handle: string; mbti: Mbti | null; receiving: boolean; reportCode: string; galaxySeed: number;
-  share: { line: string | null; showCount: boolean }; handleChangeAllowedAt: string | null;
+  /** test = 마지막으로 공유한 테스트(MEASURE-01 6). */ share: { line: string | null; showCount: boolean; test?: TestId | null }; handleChangeAllowedAt: string | null;
 };
-export type SelfView = { attempt: number; mainCompletedAt: string | null; everCompleted: boolean; words: number[] | null; seed: string; answers: Record<string, Level> };
-/** 로그인 전 측정(R9 24.3): 이 브라우저(익명 표시)의 답 — 7일 안이면 이어서. null = 아직 시작 안 함(예시 기록부터). */
-export type GuestView = { seed: string; galaxySeed: number; mainCompletedAt: string | null; words: number[] | null; answers: Record<string, Level> };
+/** tests = 끝낸 테스트(비교용) · current = 지금 시도에서 끝낸 테스트(고정 · 이어 하기) · last = 가장 최근에 끝낸 테스트(MEASURE-01). */
+export type SelfView = { attempt: number; mainCompletedAt: string | null; everCompleted: boolean; words: number[] | null; seed: string; answers: Record<string, Level>; tests: TestId[]; current: TestId[]; last: TestId | null };
+/** 로그인 전 측정(R9 24.3): 이 브라우저(익명 표시)의 답 — 7일 안이면 이어서. null = 아직 시작 안 함. tests = 끝낸 테스트. */
+export type GuestView = { seed: string; galaxySeed: number; mainCompletedAt: string | null; words: number[] | null; answers: Record<string, Level>; tests: TestId[] };
 export type SessionView =
   | { account: "guest"; guest?: GuestView | null }
   | { account: "needs_consent" | "member"; provider: "kakao" | "google"; policy: { terms: string; privacy: string }; /** 가입 정보까지 있는 기존 결리포트 회원(v5 회원, R4 답 2). */ returning?: boolean; prefillName?: string; profile: ProfileView | null; self: SelfView; card: CardState | null; who: { name: string; email: string | null } };
@@ -41,8 +42,8 @@ export async function copyText(text: string): Promise<boolean> {
   } catch { return false; }
 }
 
-/** 내 링크 주소: 운영은 gyeolreport.com, 로컬은 지금 주소. */
-export const myLink = (handle: string): string => `${location.hostname.endsWith("gyeolreport.com") ? "https://gyeolreport.com" : location.origin}/@${handle}`;
+/** 내 링크 주소: 운영은 gyeolreport.com, 로컬은 지금 주소. test = 그 테스트로 바로(/@아이디/1 · 2 · 3 — MEASURE-01 6). */
+export const myLink = (handle: string, test?: TestId | null): string => `${location.hostname.endsWith("gyeolreport.com") ? "https://gyeolreport.com" : location.origin}/@${handle}${test && test <= 3 ? `/${test}` : ""}`;
 /** 보이는 링크 글자 · 카드 주소의 호스트: 늘 gyeolreport.com, 로컬 시험 모드 터널 주소에서 열렸을 때만 그 주소(친구 폰에서 바로 열리게). */
 export const linkHost = (): string => typeof location !== "undefined" && onTrialHost(location.hostname) ? location.host : "gyeolreport.com";
 export const displayLink = (handle: string): string => `${linkHost()}/@${handle}`;

@@ -2,10 +2,10 @@
  * 「남이 본 나」 v2 측정 엔진(docs/mirror/SPEC.md 「측정 설계」 · 「친구 흐름」 · 「기록과 결 보고서」 · 「이름 사전」). 순수 함수만 둔다.
  * 답은 레벨 0~3(그 면 100% 쪽으로 기운 정도)으로 저장한다. 점수 = 0 · 33 · 67 · 100. null = 옛 「잘 모르겠어요」(R6에서 없앰 — 남은 시험 데이터만, 어디에도 넣지 않는다).
  */
-import { BALANCED_NAME, NAME_AVOID, NAME_DICT, WORDS, WORD_PICK } from "../../data/mirror/names";
+import { BALANCED_NAME, NAME_AVOID, NAME_DICT, WORD_LIST, WORD_PICK, WORD_TEST, WORDS } from "../../data/mirror/names";
 import {
-  BASE_FACETS, CORE_FACETS, EXTRA_FACETS, FACETS, FACET_BY_ID, friendCurrent, HIDDEN_QUESTIONS, HUMOR_FACETS, MAIN_FACETS, QUESTIONS, QUESTION_BY_ID, questionsOf, selfCurrent,
-  type FacetId, type Question,
+  BASE_FACETS, FACETS, FACET_TEST, firstRoundSize, friendCurrent, FRIEND_TEST_IDS, HUMOR_FACETS, MAIN_FACETS, QUESTIONS, QUESTION_BY_ID, questionsOf, selfCurrent, TEST_IDS, testOf,
+  type FacetId, type Question, type TestId,
 } from "../../data/mirror/questions";
 import { hash32, seededShuffle } from "./hash";
 
@@ -14,28 +14,22 @@ export const LEVEL_SCORE: readonly number[] = [0, 33, 67, 100];
 export type Closeness = 1 | 2 | 3;
 export const CLOSENESS_LABEL: Readonly<Record<Closeness, string>> = { 1: "아는 사이", 2: "친구", 3: "가까운 사이" };
 
-export const PER_FACET = 5;
+/** 면 문항 수(MEASURE-01 — 예전 PER_FACET 5 대신 면마다): ① · ② 8, ③ · ④ 5. 내 면 점수는 그 면을 다 답했을 때만. */
+export const facetSize = (f: FacetId): number => questionsOf(f).length;
 /**
- * 친구 묶음(MAIN-03 8 · 덕짱 승인): 필수 60을 20 · 20 · 20, 주인이 유머 · 맞춤 25를 다 했을 때만 마지막 25. 한 친구 최대 85(25를 안 했으면 60).
- * FRIEND_ROUND_ENDS = 묶음마다 끝나는 누적 개수.
+ * 친구 묶음(MEASURE-01 6 · FREE-01 §4): 테스트마다 성향 단위 — ① 4성향(32) + 3성향(24) · ② 3(24) + 3(24) · ③ 5(25 한 번에) · ④ 없음(TESTS.rounds).
+ * 한 친구 최대 묶음 = 5(저장 칸 rounds ≤ 5). 너무 빠른 답 규칙(예전 문항당 0.5초)은 없앴다(FREE-01 §3 — 무효로 만들지 않는다).
  */
-export const FRIEND_ROUNDS = [20, 20, 20, 25] as const;
-export const FRIEND_ROUND_ENDS = [20, 40, 60, 85] as const;
-export const MAX_ROUNDS = FRIEND_ROUNDS.length; // 4
-export const CORE_COUNT = CORE_FACETS.length * PER_FACET; // 60
-export const SELF_MAIN_COUNT = MAIN_FACETS.length * PER_FACET; // 85
-/** 열림(MAIN-03 9): 친구 답 20 → 싱크로율 · 친구 단어, 60 → 영역별 비교. 전체(남이 본 나 이름 · 전체 비교)는 그 주인에게 열린 면이 모두 5개씩(85 — 25를 안 했으면 60). */
-export const OPEN_STEPS = { words: 20, domains: 60 } as const;
-/** 너무 빠른 답(MAIN-03 9): 묶음마다 문항당 평균 0.5초 미만이면 그 묶음 무효(20개 10초 · 25개 12.5초). */
-export const TOO_FAST_PER_ANSWER_MS = 500;
+export const MAX_ROUNDS = FRIEND_TEST_IDS.reduce((n, t) => n + testOf(t).rounds.length, 0); // 5
+/** 성향별 비교 열림(FREE-01 §4): 그 성향 친구 답 6개부터. ①② 성향은 8문항이라 첫 친구 한 명이 열고, ③ 성향은 5문항이라 친구 두 명부터 열린다. */
+export const FACET_OPEN_ANSWERS = 6;
 export const DIFF_POINTS = 20;
 export const SPLIT_POINTS = 25;
 export const GROUP_MIN_PEOPLE = 3;
-export const DOMAIN_MIN_ANSWERS = 6;
 
 /** 답 하나. version이 지금 문항 버전과 다르면 계산에서 빠진다(옛 답은 보관만). */
 export type Answer = { questionId: string; version: number; level: Level | null };
-/** 내 답: 문항 id → 답(최신 시도만). */
+/** 내 답: 문항 id → 답(테스트마다 그 테스트를 끝낸 시도 — 아래 selfView). */
 export type SelfAnswers = ReadonlyMap<string, Answer>;
 export type FriendSession = { id: string; closeness: Closeness; ownerDevice?: boolean; answers: readonly Answer[] };
 
@@ -60,28 +54,63 @@ export const counted = (sessions: readonly FriendSession[]): FriendSession[] => 
 
 // ── 점수 ────────────────────────────────────────────────
 
-/** 내 면 점수: 그 면 5문항이 다 있을 때 평균(0~100), 아니면 null. */
+/** 내 면 점수: 그 면 문항(① · ② 8 · ③ · ④ 5)이 다 있을 때 평균(0~100), 아니면 null. */
 export function selfScores(self: SelfAnswers): Record<FacetId, number | null> {
   const out = {} as Record<FacetId, number | null>;
   for (const f of FACETS) {
     const levels = questionsOf(f.id).map(q => self.get(q.id)).filter((a): a is Answer & { level: Level } => !!a && selfScored(a)).map(a => LEVEL_SCORE[a.level]);
-    out[f.id] = levels.length === PER_FACET ? mean(levels) : null;
+    out[f.id] = levels.length === facetSize(f.id) ? mean(levels) : null;
   }
   return out;
 }
-export const selfMainDone = (self: SelfAnswers): boolean => MAIN_FACETS.every(f => questionsOf(f).every(q => { const a = self.get(q.id); return !!a && selfScored(a); }));
-export const selfHiddenDone = (self: SelfAnswers): boolean => HIDDEN_QUESTIONS.every(q => { const a = self.get(q.id); return !!a && selfScored(a); });
-/** MAIN-02: 이 면들의 문항을 지금 판으로 다 답했나. 필수(끝내기 · 결과) = 12면 60문항, 나머지 25(유머 · 맞춤)는 따로. 점수 계산은 그대로(selfScores — 덜 답한 면은 null). */
+/** 이 면들의 문항을 지금 판으로 다 답했나. 점수 계산은 그대로(selfScores — 덜 답한 면은 null). */
 export const selfFacetsDone = (self: SelfAnswers, facets: readonly FacetId[]): boolean => facets.every(f => questionsOf(f).every(q => { const a = self.get(q.id); return !!a && selfScored(a); }));
-export const selfCoreDone = (self: SelfAnswers): boolean => selfFacetsDone(self, CORE_FACETS);
-export const selfExtraDone = (self: SelfAnswers): boolean => selfFacetsDone(self, EXTRA_FACETS);
+/** 그 테스트 문항을 지금 판으로 다 답했나(단어는 따로). */
+export const selfTestAnswered = (self: SelfAnswers, t: TestId): boolean => selfFacetsDone(self, testOf(t).facets);
+
+// ── 테스트 넷(MEASURE-01) ─────────────────────────────────
+
+/** 저장된 단어 배열(테스트마다 3개씩 이어 붙임) → 그 테스트 단어. 묶음이 겹치지 않아 번호만 보고 나눈다(WORD_TEST). ④는 단어가 없다. */
+export const testWords = (words: readonly number[] | null | undefined, t: TestId): number[] => (t === 4 ? [] : (words ?? []).filter(i => WORD_TEST[i] === t));
+/** 그 테스트 단어만 바꿔 넣은 배열(다른 테스트 단어는 그대로). */
+export const withTestWords = (words: readonly number[] | null | undefined, t: TestId, picks: readonly number[]): number[] => [...(words ?? []).filter(i => WORD_TEST[i] !== t), ...picks];
+/** 테스트 끝 = 그 테스트 문항을 지금 판으로 다 답함 + (① · ② · ③) 그 묶음 단어 3개. ④는 문항만. */
+export const testDone = (self: SelfAnswers, words: readonly number[] | null | undefined, t: TestId): boolean =>
+  selfTestAnswered(self, t) && (t === 4 || testWords(words, t).length === WORD_PICK);
+export const testsDone = (self: SelfAnswers, words: readonly number[] | null | undefined): TestId[] => TEST_IDS.filter(t => testDone(self, words, t));
 /**
- * MAIN-02 답 고정: 필수 60은 그 시도를 끝내면 고정(이름 · 결과가 그 답으로 선다). 나머지 25는 그 부분을 다 답하면 고정 — 5문항 화면 안에서는 고칠 수 있게.
- * 고정된 문항에 지금 판 답이 이미 있으면 true(SELF_DONE). 나만 아는 15는 고정하지 않는다(지금처럼 언제든 다시).
+ * 답 고정(MAIN-02 규칙을 테스트마다): 그 시도에서 그 테스트를 끝내면(답 + 단어) 그 테스트 문항은 고정 — 성향 화면 · 단어 전에는 고칠 수 있다.
+ * 고정된 문항에 지금 판 답이 이미 있으면 true(SELF_DONE). 나만 아는 나(④)는 고정하지 않는다(지금처럼 언제든 다시).
  */
-export function selfAnswerLocked(q: Pick<Question, "id" | "facet" | "friend">, completed: boolean, answers: readonly Answer[]): boolean {
-  if (!q.friend || !completed || !answers.some(a => a.questionId === q.id && selfCurrent(q.id, a.version))) return false;
-  return CORE_FACETS.includes(q.facet) || selfExtraDone(new Map(answers.map(a => [a.questionId, a])));
+export function selfAnswerLocked(q: Pick<Question, "id" | "facet">, answers: readonly Answer[], words: readonly number[] | null | undefined): boolean {
+  const t = FACET_TEST[q.facet];
+  if (t === 4 || !answers.some(a => a.questionId === q.id && selfCurrent(q.id, a.version))) return false;
+  return testDone(new Map(answers.map(a => [a.questionId, a])), words, t);
+}
+/** 저장된 시도 하나. at = 답한 시각(ms — 가장 최근에 끝낸 테스트를 고르는 데만 쓴다). hidden 답(④)은 시도와 상관없이 가장 최근 것을 쓴다. */
+export type AttemptRow = { attempt: number; words: readonly number[] | null; answers: readonly (Answer & { at?: number })[] };
+export type DoneState = { attempt: number; words: number[]; answers: Answer[]; tests: TestId[]; last: TestId | null };
+/**
+ * 비교용 내 답(감사 F2를 테스트마다): 테스트마다 그 테스트를 끝낸 가장 최근 시도의 답 · 단어를 모은다. ④는 시도와 상관없이 가장 최근 답(예전 그대로).
+ * tests = 끝낸 테스트(표 순서). last = 가장 최근에 끝낸 테스트(그 테스트 마지막 답 시각 — 기록 첫 보기). 하나도 없으면 null.
+ * attempt = 모은 시도 중 가장 최근(스냅샷 · 결과지 번호).
+ */
+export function mergeDone(rows: readonly AttemptRow[], hidden: readonly (Answer & { at?: number })[]): DoneState | null {
+  const sorted = [...rows].sort((a, b) => b.attempt - a.attempt), answers = new Map<string, Answer>(), words: number[] = [], tests: TestId[] = [];
+  const when = new Map<TestId, number>(), latest = (list: readonly (Answer & { at?: number })[], ids: ReadonlySet<string>) => Math.max(0, ...list.filter(a => ids.has(a.questionId)).map(a => a.at ?? 0));
+  let attempt = 0;
+  for (const h of hidden) answers.set(h.questionId, { questionId: h.questionId, version: h.version, level: h.level });
+  for (const t of TEST_IDS) {
+    const ids = new Set(testOf(t).facets.flatMap(f => questionsOf(f).map(q => q.id)));
+    if (t === 4) { if (testDone(answers, null, 4)) { tests.push(4); when.set(4, latest(hidden, ids)); } continue; }
+    const row = sorted.find(r => testDone(new Map(r.answers.map(a => [a.questionId, a])), r.words, t));
+    if (!row) continue;
+    for (const a of row.answers) if (ids.has(a.questionId)) answers.set(a.questionId, { questionId: a.questionId, version: a.version, level: a.level });
+    words.push(...testWords(row.words, t)); tests.push(t); attempt = Math.max(attempt, row.attempt); when.set(t, latest(row.answers, ids));
+  }
+  if (!tests.length) return null;
+  const last = [...tests].sort((a, b) => (when.get(b) ?? 0) - (when.get(a) ?? 0) || b - a)[0] ?? null;
+  return { attempt: attempt || (sorted[0]?.attempt ?? 1), words, answers: [...answers.values()], tests, last };
 }
 
 /** 친구 한 사람의 면 점수와 답 수(답한 문항 평균). */
@@ -145,18 +174,19 @@ export function facetAnswerCounts(sessions: readonly FriendSession[]): Record<Fa
   return out;
 }
 export const friendAnswerTotal = (sessions: readonly FriendSession[]): number => [...answerCounts(sessions).values()].reduce((s, n) => s + n, 0);
+/** 주인이 끝낸 친구 테스트(① · ② · ③): 비교용 답(mergeDone — 끝낸 테스트의 답만 모은다)에 그 테스트 문항이 지금 판으로 다 있는 것. */
+export const ownerTests = (self: SelfAnswers): TestId[] => FRIEND_TEST_IDS.filter(t => selfTestAnswered(self, t));
 /**
- * 친구에게 열린 면(MAIN-03 8 · 9): 필수 12면 + 주인이 유머 · 맞춤 25(5면)를 다 했으면 그 5면. 묶음 · 「다 열림」 · 남은 개수가 같이 쓴다.
- * 25는 한 면씩이 아니라 한 부분 단위다(일부만 답한 면은 열지 않는다). 주인이 지금 판으로 다 답하지 않은 면(문장이 바뀐 면 등 — selfScores null)은 뺀다.
+ * 친구에게 열린 면(FREE-01 §4): 주인이 끝낸 친구 테스트의 면. 묶음 · 「다 열림」 · 남은 개수가 같이 쓴다.
+ * 테스트 단위다(일부만 답한 테스트는 열지 않는다). 문장이 바뀌어 주인이 지금 판으로 다 답하지 않은 테스트도 뺀다.
  */
 export function friendFacets(self: SelfAnswers): readonly FacetId[] {
-  const s = selfScores(self);
-  return [...CORE_FACETS, ...(selfExtraDone(self) ? EXTRA_FACETS : [])].filter(f => s[f] !== null);
+  return ownerTests(self).flatMap(t => testOf(t).facets);
 }
-/** 전체 비교까지 남은 개수: 열린 면(기본 17면, 주인이 25를 안 했으면 12면) 각각 5개까지 모자란 답의 합. 0이면 열림. */
+/** 전체 비교까지 남은 개수: 열린 면 각각 6개(FACET_OPEN_ANSWERS)까지 모자란 답의 합. 0이면 열림. */
 export function remainingToFull(sessions: readonly FriendSession[], facets: readonly FacetId[] = MAIN_FACETS): number {
   const c = facetAnswerCounts(sessions);
-  return facets.reduce((s, f) => s + Math.max(0, PER_FACET - c[f]), 0);
+  return facets.reduce((s, f) => s + Math.max(0, FACET_OPEN_ANSWERS - c[f]), 0);
 }
 /** 답한 사람(1개 이상) 수, 친밀도별 사람 수. */
 export function people(sessions: readonly FriendSession[]): { total: number; byCloseness: Record<Closeness, number> } {
@@ -168,113 +198,76 @@ export function people(sessions: readonly FriendSession[]): { total: number; byC
 
 export type OpenState = {
   answers: number; remaining: number;
-  words: boolean; // 20: 친구별 일치율 · 친구 단어
-  domains: string[]; // 60: 「남이 본 나」가 열린 영역(면 2개 합쳐 답 6개 이상)
-  full: boolean; // 85(열린 면 각각 5개 — 주인이 25를 안 했으면 60): 면별 전체 비교 · 남이 본 나 이름 · 유머 · 맞춤 · 조하리 · 가까운 관계
-  fullAt: number; // 전체가 열리는 개수(85 또는 60)
+  words: boolean; // 첫 묶음 뒤: 싱크로율 · 친구 단어(테스트 하나라도)
+  synced: TestId[]; // 첫 묶음 답이 모인 테스트(그 테스트 문항 친구 답 ≥ 첫 묶음 크기)
+  facets: FacetId[]; // 성향별 비교가 열린 면(그 면 친구 답 6개 이상)
+  full: boolean; // 열린 면이 모두 6개 이상: 남이 본 나 이름 · 유머 · 맞춤 · 조하리 · 가까운 관계까지
+  fullAt: number; // 전체가 열리는 개수(열린 면 수 × 6)
   closenessGroups: Closeness[]; // 3명 이상인 친밀도 묶음
   closer: boolean; // 「가까울수록 보이는 나」: 아는 사이 · 가까운 사이 둘 다 3명 이상
 };
-/** facets = 그 주인에게 열린 면(friendFacets — 기본 17면). */
+/** facets = 그 주인에게 열린 면(friendFacets — 테스트 하나만 보려면 그 테스트 면만). */
 export function openState(sessions: readonly FriendSession[], facets: readonly FacetId[] = MAIN_FACETS): OpenState {
-  const answers = friendAnswerTotal(sessions), remaining = remainingToFull(sessions, facets), fc = facetAnswerCounts(sessions);
-  // 60 영역은 기본 5영역(에너지 · 관계 · 일 · 생각 · 마음)만. 가까운 관계는 전체와 함께 열린다(감사 R9).
-  const groups = [...new Set(BASE_FACETS.map(f => FACET_BY_ID.get(f)!.group))];
-  const domains = answers >= OPEN_STEPS.domains
-    ? groups.filter(g => { const fs = FACETS.filter(f => f.group === g); return fs.reduce((s, f) => s + fc[f.id], 0) >= DOMAIN_MIN_ANSWERS; })
-    : [];
+  const fc = facetAnswerCounts(sessions), answers = facets.reduce((n, f) => n + fc[f], 0), remaining = remainingToFull(sessions, facets);
+  const tests = FRIEND_TEST_IDS.filter(t => testOf(t).facets.some(f => facets.includes(f)));
+  const synced = tests.filter(t => testOf(t).facets.filter(f => facets.includes(f)).reduce((n, f) => n + fc[f], 0) >= firstRoundSize(t));
   const by = people(sessions).byCloseness;
   const closenessGroups = ([1, 2, 3] as const).filter(c => by[c] >= GROUP_MIN_PEOPLE);
-  return { answers, remaining, words: answers >= OPEN_STEPS.words, domains, full: remaining === 0, fullAt: facets.length * PER_FACET, closenessGroups, closer: by[1] >= GROUP_MIN_PEOPLE && by[3] >= GROUP_MIN_PEOPLE };
+  return {
+    answers, remaining, words: synced.length > 0, synced, facets: facets.filter(f => fc[f] >= FACET_OPEN_ANSWERS), full: facets.length > 0 && remaining === 0,
+    fullAt: facets.length * FACET_OPEN_ANSWERS, closenessGroups, closer: by[1] >= GROUP_MIN_PEOPLE && by[3] >= GROUP_MIN_PEOPLE,
+  };
 }
 
 // ── 문항 배정 · 순서 ─────────────────────────────────────
 
-const groupOf = (q: Question): string => FACET_BY_ID.get(q.facet)!.group;
-/** 같은 영역이 연달아 나오지 않게 놓는다(남은 게 가장 많은 영역부터, 같으면 섞은 순서). prev = 바로 앞 문항의 영역. */
-function spread(list: readonly Question[], seed: string, prev: string | null = null): Question[] {
-  const left = seededShuffle(list, seed), out: Question[] = [];
-  let last = prev;
-  while (left.length) {
-    const count = new Map<string, number>();
-    for (const q of left) count.set(groupOf(q), (count.get(groupOf(q)) ?? 0) + 1);
-    let best = -1;
-    for (let i = 0; i < left.length; i++) {
-      if (groupOf(left[i]) === last && left.some(q => groupOf(q) !== last)) continue;
-      if (best < 0 || count.get(groupOf(left[i]))! > count.get(groupOf(left[best]))!) best = i;
-    }
-    const [q] = left.splice(best, 1);
-    out.push(q);
-    last = groupOf(q);
-  }
-  return out;
-}
-
-/** 내 85문항 순서: 17문항씩 다섯 바퀴(바퀴마다 면 1문항씩). 같은 사람은 늘 같은 순서. */
-export function selfOrder(seed: string): Question[] {
-  const out: Question[] = [];
-  for (let r = 0; r < PER_FACET; r++) {
-    const batch = MAIN_FACETS.map(f => questionsOf(f)[r]);
-    out.push(...spread(batch, `${seed}:self:${r}`, out.length ? groupOf(out[out.length - 1]) : null));
-  }
-  return out;
-}
-/** 나만 아는 나 15문항 순서(면을 번갈아). */
-export function hiddenOrder(seed: string): Question[] {
-  return [0, 1, 2, 3, 4].flatMap(r => seededShuffle(HIDDEN_QUESTIONS.filter(q => questionsOf(q.facet)[r] === q), `${seed}:hidden:${r}`));
-}
 /** 위아래 순서(a 먼저 / b 먼저). 문항마다 섞고 같은 사람에게는 늘 같다. */
 export const optionOrder = (seed: string, questionId: string): readonly ["a", "b"] | readonly ["b", "a"] => (hash32(`${seed}:opt:${questionId}`) & 1 ? ["b", "a"] : ["a", "b"]);
+/** 한 성향 화면의 문항 순서(사람마다 고정 — 내 화면 · 친구 화면이 같이 쓴다). */
+export const facetQuestions = (f: FacetId, seed: string): Question[] => seededShuffle(questionsOf(f), `${seed}:page:${f}`);
 
+const leftIn = (f: FacetId, asked: ReadonlySet<string>) => questionsOf(f).filter(q => !asked.has(q.id));
+/** 이 친구가 일부만 받은 성향(옛 친구 — 예전 면마다 5문항을 받아 새로 붙은 3문항이 남음): 다음 묶음에서 먼저 이어서 받는다. */
+const started = (f: FacetId, asked: ReadonlySet<string>) => { const n = leftIn(f, asked).length; return n > 0 && n < questionsOf(f).length; };
+/** 다음 묶음 성향 후보의 첫 기준: 이어서 받을 성향 먼저(0) · 처음 받을 성향(1). */
+const startedFirst = (asked: ReadonlySet<string>) => (a: FacetId, b: FacetId) => Number(!started(a, asked)) - Number(!started(b, asked));
+/** 이 친구가 그 테스트에서 다 받은 성향 수. */
+const askedFacets = (t: TestId, asked: ReadonlySet<string>) => testOf(t).facets.filter(f => !leftIn(f, asked).length).length;
+/** 묶음 끝 누적 성향 수(① [4, 7] · ② [3, 6] · ③ [5]). */
+const roundEnds = (t: TestId) => testOf(t).rounds.reduce<number[]>((out, k) => [...out, (out.at(-1) ?? 0) + k], []);
+/** 다음 묶음의 성향 수(0이면 그 테스트에 더 낼 문항 없음). 다 받은 성향 수가 묶음 끝과 어긋나면(문장이 바뀐 성향 등) 다음 끝까지. */
+export function nextRoundFacets(t: TestId, asked: ReadonlySet<string>): number {
+  const todo = testOf(t).facets.filter(f => leftIn(f, asked).length).length;
+  // ④ 나만 아는 나는 친구 묶음이 없다(rounds []).
+  if (!todo || !testOf(t).rounds.length) return 0;
+  const d = askedFacets(t, asked), end = roundEnds(t).find(e => e > d) ?? testOf(t).facets.length;
+  return Math.max(1, Math.min(todo, end - d));
+}
 /**
- * 친구 한 묶음(MAIN-03 8): 필수 면(12면)에 남은 문항이 있으면 거기서 20개, 다 받았으면 열린 유머 · 맞춤 면에서 남은 것 전부(25).
- * 고르게: 남은 문항이 가장 많은 면부터 하나씩(같으면 주인에게 답이 덜 모인 면, 그것도 같으면 시드 순) — 첫 묶음 20에 12면이 모두 한 번 이상(8면은 두 번) 들어가고,
- * 여러 친구가 첫 묶음만 해도 면마다 · 문항마다 답 수가 1 넘게 벌어지지 않는다.
- * 면 안에서는 주인에게 답이 가장 적게 모인 문항부터(같으면 시드 순). asked = 이 친구가 이미 받은 문항. 같은 영역이 연달아 나오지 않게 섞는다.
+ * 친구 한 묶음(FREE-01 §4): 그 테스트에서 이 친구가 아직 안 받은 성향 중 다음 묶음 수만큼 — 성향 단위(그 성향 문항을 한 번에).
+ * 고르기: 이 친구가 일부만 받은 성향(옛 친구) 먼저, 그다음 주인에게 친구 답이 덜 모인 성향부터(같으면 시드 순) — 여러 친구가 첫 묶음만 해도 성향마다 답이 고르게 모인다.
+ * 화면 순서 = 표 순서(한 화면에 한 성향), 성향 안은 시드로 섞는다. asked = 이 친구가 이미 받은 문항.
  */
-export function pickRound(opts: { asked: ReadonlySet<string>; counts: ReadonlyMap<string, number>; seed: string; facets?: readonly FacetId[] }): Question[] {
-  const open = opts.facets ?? MAIN_FACETS;
-  const key = (q: Question) => [opts.counts.get(q.id) ?? 0, hash32(`${opts.seed}:pick:${q.id}`)] as const;
-  const leftOf = (f: FacetId) => questionsOf(f).filter(q => !opts.asked.has(q.id)).sort((x, y) => { const a = key(x), b = key(y); return a[0] - b[0] || a[1] - b[1]; });
-  const core = open.filter(f => CORE_FACETS.includes(f)), extra = open.filter(f => !CORE_FACETS.includes(f));
-  const coreLeft = core.some(f => leftOf(f).length);
-  const pool = coreLeft ? core : extra, size = coreLeft ? FRIEND_ROUNDS[0] : FRIEND_ROUNDS[FRIEND_ROUNDS.length - 1];
-  const left = new Map(pool.map(f => [f, leftOf(f)] as const)), tie = (f: FacetId) => hash32(`${opts.seed}:facet:${opts.asked.size}:${f}`);
-  const total = new Map(pool.map(f => [f, questionsOf(f).reduce((s, q) => s + (opts.counts.get(q.id) ?? 0), 0)] as const));
-  const before = (f: FacetId, b: FacetId) => {
-    const n = left.get(f)!.length, m = left.get(b)!.length;
-    return n !== m ? n > m : total.get(f) !== total.get(b) ? total.get(f)! < total.get(b)! : tie(f) < tie(b);
-  };
-  const picked: Question[] = [];
-  while (picked.length < size) {
-    let best: FacetId | null = null;
-    for (const f of pool) if (left.get(f)!.length && (best === null || before(f, best))) best = f;
-    if (best === null) break;
-    picked.push(left.get(best)!.shift()!);
-  }
-  return spread(picked, `${opts.seed}:round:${opts.asked.size}`);
+export function pickRound(opts: { test: TestId; asked: ReadonlySet<string>; counts: ReadonlyMap<string, number>; seed: string }): Question[] {
+  const t = testOf(opts.test), k = nextRoundFacets(opts.test, opts.asked);
+  const total = (f: FacetId) => questionsOf(f).reduce((s, q) => s + (opts.counts.get(q.id) ?? 0), 0), tie = (f: FacetId) => hash32(`${opts.seed}:facet:${opts.test}:${f}`);
+  const chosen = t.facets.filter(f => leftIn(f, opts.asked).length).sort((a, b) => startedFirst(opts.asked)(a, b) || total(a) - total(b) || tie(a) - tie(b)).slice(0, k);
+  return t.facets.filter(f => chosen.includes(f)).flatMap(f => facetQuestions(f, opts.seed).filter(q => !opts.asked.has(q.id)));
 }
-/** 다음 묶음 크기(pickRound와 같은 규칙 — 필수가 남았으면 최대 20, 아니면 열린 유머 · 맞춤의 남은 것). 0이면 더 낼 문항 없음. 「20개 더 답하기」 글에 쓴다. */
-export function nextRoundSize(asked: ReadonlySet<string>, facets: readonly FacetId[] = MAIN_FACETS): number {
-  const left = (fs: readonly FacetId[]) => fs.reduce((n, f) => n + questionsOf(f).filter(q => !asked.has(q.id)).length, 0);
-  const core = left(facets.filter(f => CORE_FACETS.includes(f)));
-  return core ? Math.min(FRIEND_ROUNDS[0], core) : Math.min(FRIEND_ROUNDS[FRIEND_ROUNDS.length - 1], left(facets.filter(f => !CORE_FACETS.includes(f))));
+/**
+ * 다음 묶음 문항 수(「24개 더 답하기」 글) = pickRound가 낼 성향들의 남은 문항 합. 0이면 더 낼 문항 없음.
+ * 같은 무리(이어서 / 처음) 안에서 어느 성향이 뽑힐지는 주인 쪽 답 수에 달렸지만, 무리 안 남은 수는 같다(처음 = 성향 문항 전부 · 옛 친구 이어서 = 새로 붙은 3).
+ */
+export function nextRoundSize(t: TestId, asked: ReadonlySet<string>): number {
+  const k = nextRoundFacets(t, asked);
+  return testOf(t).facets.filter(f => leftIn(f, asked).length).sort(startedFirst(asked)).slice(0, k).reduce((n, f) => n + leftIn(f, asked).length, 0);
 }
-/** 친구에게 더 낼 문항이 남았나(열린 면 — 기본 17면). */
-export const canAskMore = (asked: ReadonlySet<string>, facets: readonly FacetId[] = MAIN_FACETS): boolean => facets.some(f => questionsOf(f).some(q => !asked.has(q.id)));
-/** 받은 답 수 → 묶음 수(끝난 묶음 · 덜 끝난 묶음도 하나로 — 저장 칸 rounds). */
-export const roundsFor = (n: number): number => (n <= 0 ? 0 : (FRIEND_ROUND_ENDS.findIndex(e => n <= e) + 1) || MAX_ROUNDS);
-/** 앞 r 묶음의 답 수(r = 0 → 0, 4 넘으면 85). */
-export const roundEnd = (r: number): number => (r <= 0 ? 0 : FRIEND_ROUND_ENDS[Math.min(r, MAX_ROUNDS) - 1]);
-/** 너무 빠른 묶음(MAIN-03 9): 묶음을 낸 때(from)부터 마지막 답까지가 문항 수 × 0.5초보다 짧다(문항당 평균 0.5초 미만). */
-export function roundTooFast(times: readonly number[], from: number): boolean {
-  return times.length > 0 && Math.max(...times) - from < times.length * TOO_FAST_PER_ANSWER_MS;
-}
-
-// ── 단계(숫자만 — 은하 단계 이름은 MAIN-02에서 뺐다) ─────────────────────
-
-/** 친구 몫 단계 번호(0~4 — 끝낸 묶음 수, MAIN-03 8) — 친구 세션 응답의 stage. */
-export const friendStage = (asked: number): number => FRIEND_ROUND_ENDS.filter(e => asked >= e).length;
+/** 그 테스트에서 친구에게 더 낼 문항이 남았나. */
+export const canAskMore = (t: TestId, asked: ReadonlySet<string>): boolean => nextRoundFacets(t, asked) > 0;
+/** 그 테스트에서 이 친구가 끝낸 묶음 수. */
+export const testRounds = (t: TestId, asked: ReadonlySet<string>): number => { const d = askedFacets(t, asked); return roundEnds(t).filter(e => e <= d).length; };
+/** 받은 문항 → 끝낸 묶음 수(테스트 합 — 저장 칸 rounds, 최대 5). 친구 화면 응답의 stage도 이 값. */
+export const friendRounds = (asked: ReadonlySet<string>): number => FRIEND_TEST_IDS.reduce((n, t) => n + testRounds(t, asked), 0);
 
 // ── 해석 ────────────────────────────────────────────────
 
@@ -401,10 +394,11 @@ export function mbtiFromFacets(values: Partial<Record<FacetId, number | null | u
 
 // ── 단어 ────────────────────────────────────────────────
 
-/** 칩 순서(사람마다 섞음, 같은 사람은 늘 같음). 값은 WORDS 번호. */
-export const wordOrder = (seed: string): number[] => seededShuffle(WORDS.map((_, i) => i), `${seed}:words`);
-export const validWords = (picks: readonly number[]): boolean =>
-  picks.length === WORD_PICK && new Set(picks).size === WORD_PICK && picks.every(i => Number.isInteger(i) && i >= 0 && i < WORDS.length);
+/** 칩 순서(그 테스트 묶음을 사람마다 섞음, 같은 사람은 늘 같음). 값은 WORD_LIST 번호. ④는 단어가 없다. */
+export const wordOrder = (seed: string, t: TestId): number[] => seededShuffle(WORD_LIST.flatMap((_, i) => (WORD_TEST[i] === t ? [i] : [])), `${seed}:words:${t}`);
+/** 그 테스트 묶음에서 서로 다른 3개. */
+export const validWords = (picks: readonly number[], t: TestId): boolean =>
+  t !== 4 && picks.length === WORD_PICK && new Set(picks).size === WORD_PICK && picks.every(i => Number.isInteger(i) && i >= 0 && i < WORD_LIST.length && WORD_TEST[i] === t);
 /** 친구 단어 빈도(주인 기기 제외). 많은 순, 같으면 번호 순. */
 export function wordFrequency(picks: readonly { ownerDevice?: boolean; words: readonly number[] }[]): { word: number; count: number }[] {
   const c = new Map<number, number>();
@@ -447,18 +441,33 @@ export function readSnapshot(data: unknown): (SnapshotBody & { schema: 1 | 2; sp
   const v2 = d as unknown as Partial<MeasureSnapshot>;
   return { ...body, spread: v2.spread ?? {}, split: v2.split ?? {} };
 }
+/**
+ * MEASURE-01 테스트 표시(유료 INT-5 — docs/mirror/record-contract): schema 2 꼴은 그대로 두고 칸을 더한다(옛 리더는 모르는 칸을 읽지 않는다).
+ *  - tests.done = 끝낸 테스트(1 ① · 2 ② · 3 ③ · 4 나만 아는 나). 끝내지 않은 테스트의 면은 self가 null이다.
+ *  - tests.words = 테스트마다 내 단어(WORD_LIST 번호 0~46), tests.friendWords = 테스트마다 친구 단어 빈도.
+ *  - selfWords · friendWords(옛 칸)는 WORDS 40개 번호(0~39)만 — 옛 리더가 WORDS[i]로 읽어도 깨지지 않게. 새 단어 7개(40~46)는 tests에만.
+ */
+export type SnapshotTests = { tests: { v: 1; done: TestId[]; words: Partial<Record<1 | 2 | 3, number[]>>; friendWords: Partial<Record<1 | 2 | 3, { word: number; count: number }[]>> } };
 export function buildSnapshot(input: {
   userId: string; attempt: number; measuredAt: string; self: SelfAnswers; sessions: readonly FriendSession[];
-  selfWords: readonly number[]; friendWords: readonly { ownerDevice?: boolean; words: readonly number[] }[]; mbti: Mbti | null;
-}): MeasureSnapshot {
+  selfWords: readonly number[]; friendWords: readonly { ownerDevice?: boolean; words: readonly number[] }[]; mbti: Mbti | null; tests?: readonly TestId[];
+}): MeasureSnapshot & SnapshotTests {
   const others = othersScores(input.sessions), p = people(input.sessions);
   const spread: MeasureSnapshot["spread"] = {}, split: MeasureSnapshot["split"] = {};
   for (const [f, o] of Object.entries(others) as [FacetId, OthersFacet][]) { spread[f] = o.spread; split[f] = friendsSplitAmong(input.sessions, f); }
+  const done = [...(input.tests ?? testsDone(input.self, input.selfWords))].sort((a, b) => a - b), freq = wordFrequency(input.friendWords), old = (i: number) => i < WORDS.length;
+  const words: SnapshotTests["tests"]["words"] = {}, friendWords: SnapshotTests["tests"]["friendWords"] = {};
+  for (const t of [1, 2, 3] as const) {
+    const mine = testWords(input.selfWords, t), theirs = freq.filter(w => WORD_TEST[w.word] === t);
+    if (mine.length) words[t] = mine;
+    if (theirs.length) friendWords[t] = theirs;
+  }
   return {
     schema: SNAPSHOT_SCHEMA, userId: input.userId, attempt: input.attempt, measuredAt: input.measuredAt,
     itemVersions: Object.fromEntries(QUESTIONS.map(q => [q.id, q.version])),
     self: selfScores(input.self), others: othersScoreMap(others), answersByFacet: facetAnswerCounts(input.sessions),
-    people: p.total, peopleByCloseness: p.byCloseness, selfWords: [...input.selfWords], friendWords: wordFrequency(input.friendWords), mbti: input.mbti, spread, split,
+    people: p.total, peopleByCloseness: p.byCloseness, selfWords: input.selfWords.filter(old), friendWords: freq.filter(w => old(w.word)), mbti: input.mbti, spread, split,
+    tests: { v: 1, done, words, friendWords },
   };
 }
 

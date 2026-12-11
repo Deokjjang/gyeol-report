@@ -65,7 +65,8 @@ describe("/dev/* : 배포 빌드(NODE_ENV=production)에서는 404, 로컬 개�
   it("proxy: matcher는 /dev/:path* · 「남이 본 나」 /@아이디 · 넘길 표시가 쿼리에 있는 \"/\"만, production에서 /dev/* 404, 개발에서는 통과", () => {
     // /@아이디는 「남이 본 나」 링크(명령 1~2/3, 공개 관문 뒤 — tests/unit/mirror/routes.test.ts가 matcher 컴파일까지 본다).
     // MAIN-02: "/"는 예전 테스트 표시(ask · h · handoff · login · next)가 쿼리에 있을 때만(has) — 일반 "/" 방문은 proxy 없이 정적.
-    expect(config).toEqual({ matcher: ["/dev/:path*", "/@:handle([A-Za-z0-9._]{3,20})", ...["ask", "h", "handoff", "login", "next"].map(key => ({ source: "/", has: [{ type: "query", key }] }))] });
+    // MEASURE-01 6: 테스트 친구 링크 /@아이디/1 · 2 · 3 하나 더(→ /u/아이디?test=N).
+    expect(config).toEqual({ matcher: ["/dev/:path*", "/@:handle([A-Za-z0-9._]{3,20})", "/@:handle([A-Za-z0-9._]{3,20})/:test([1-3])", ...["ask", "h", "handoff", "login", "next"].map(key => ({ source: "/", has: [{ type: "query", key }] }))] });
     vi.stubEnv("NODE_ENV", "production");
     for (const path of ["/dev/v5-login?next=/reports/x", "/dev/book-preview", "/dev/account/api/ticket-redeem", "/dev"]) {
       const r = proxy(new NextRequest(`https://www.gyeolreport.com${path}`));

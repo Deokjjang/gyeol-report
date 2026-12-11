@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { NextRequest, NextResponse } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { config, mirrorHandleFromPath, proxy } from "../../../src/proxy";
+import { config, mirrorFriendTestFromPath, mirrorHandleFromPath, proxy } from "../../../src/proxy";
 import { ACCOUNT_MOVED_TO_ME, MIRROR_ROOT_LIVE, MIRROR_ROUTES_LIVE, accountMovedToMe, mindForward, mirrorAppPath, mirrorMainPath, mirrorRootEnabled, mirrorRoutesEnabled } from "../../../src/lib/mirror/gate";
 import { safeReturnPath } from "../../../src/lib/mirror/returnPath";
 import { safeAccountNext } from "../../../src/lib/account/policy";
@@ -110,6 +110,21 @@ describe("/@아이디 주소", () => {
     expect(prod.headers.get("x-middleware-rewrite")).toBeNull();
     expect(prod.headers.get("x-middleware-next")).toBe("1");
   });
+  it("테스트 친구 링크(MEASURE-01 6): /@아이디/1 · 2 · 3만 그 테스트로(/u/아이디?test=N) — 4(나만 아는 나) · 0 · 두 자리 · 다른 글자는 잡지 않는다 · 배포 빌드는 그대로", () => {
+    expect(["/@minji.k/1", "/@seo_a.lee/2", "/@abc/3"].map(mirrorFriendTestFromPath)).toEqual([{ handle: "minji.k", test: 1 }, { handle: "seo_a.lee", test: 2 }, { handle: "abc", test: 3 }]);
+    expect(["/@minji.k", "/@minji.k/4", "/@minji.k/0", "/@minji.k/12", "/@minji.k/x", "/@minji.k/1/", "/@ab/1", "/minji.k/1"].map(mirrorFriendTestFromPath)).toEqual([null, null, null, null, null, null, null, null]);
+    // 번호 붙은 주소는 번호 없는 규칙에 걸리지 않는다(둘이 겹치지 않는다).
+    expect(mirrorHandleFromPath("/@minji.k/2")).toBeNull();
+    expect(config.matcher).toContain("/@:handle([A-Za-z0-9._]{3,20})/:test([1-3])");
+    vi.stubEnv("NODE_ENV", "development");
+    expect(proxy(new NextRequest("http://localhost:3100/@minji.k/2")).headers.get("x-middleware-rewrite")).toBe("http://localhost:3100/u/minji.k?test=2");
+    // 주소창 쿼리가 따로 와도 번호가 이긴다(?test=3을 붙여도 /2 → test=2).
+    expect(proxy(new NextRequest("http://localhost:3100/@minji.k/2?test=3")).headers.get("x-middleware-rewrite")).toBe("http://localhost:3100/u/minji.k?test=2");
+    vi.stubEnv("NODE_ENV", "production");
+    const prod = proxy(new NextRequest("https://www.gyeolreport.com/@minji.k/1"));
+    expect(prod.headers.get("x-middleware-rewrite")).toBeNull();
+    expect(prod.headers.get("x-middleware-next")).toBe("1");
+  });
 });
 
 describe("proxy matcher", () => {
@@ -119,8 +134,8 @@ describe("proxy matcher", () => {
     const paths = config.matcher.filter((m): m is string => typeof m === "string");
     const res = paths.map(m => pathToRegexp(m, [], {}));
     const hits = (path: string) => res.some(r => r.test(path));
-    expect(["/@minji.k", "/@seo_a.lee", "/@abc", "/dev/v5-login", "/dev"].every(hits)).toBe(true);
-    expect(["/@ab", "/@minji/x", "/minji.k", "/", "/reports/x", "/api/mirror/session", "/u/minji.k"].some(hits)).toBe(false);
+    expect(["/@minji.k", "/@seo_a.lee", "/@abc", "/@minji.k/1", "/@minji.k/3", "/dev/v5-login", "/dev"].every(hits)).toBe(true);
+    expect(["/@ab", "/@minji/x", "/@minji.k/4", "/@minji.k/0", "/@minji.k/12", "/minji.k", "/", "/reports/x", "/api/mirror/session", "/u/minji.k"].some(hits)).toBe(false);
     // MAIN-02: "/"는 넘길 표시가 쿼리에 있을 때만(has) — 키는 mindForward가 넘기는 것과 같다. 쿼리 없는 "/"는 proxy가 돌지 않는다(정적 새 메인).
     const roots = config.matcher.filter(m => typeof m !== "string");
     expect(roots.every(m => m.source === "/" && m.has.length === 1 && m.has[0].type === "query" && pathToRegexp(m.source, [], {}).test("/"))).toBe(true);

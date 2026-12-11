@@ -5,7 +5,7 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { QUESTION_BY_ID, selfCurrent } from "../../data/mirror/questions";
+import { isTestId, QUESTION_BY_ID, selfCurrent, TEST_IDS, type TestId } from "../../data/mirror/questions";
 import { funnelTag, type FunnelStep } from "../analytics/funnelModel";
 import type { AccountPort } from "../account/handler";
 import { publicRequestOrigin } from "../account/origin";
@@ -15,21 +15,23 @@ import type { CardState } from "./card";
 import { buildResultSheet, cardState, finishedFriends, isSheet, recordDue, reflectedSessions, reflectFriends, type ResultSheet, type Stage, type StoredSheet } from "./report";
 import { hash32 } from "./hash";
 import { safeReturnPath } from "./returnPath";
-import { buildSnapshot, MBTI_TYPES, selfAnswerLocked, selfCoreDone, validWords, type Answer, type Level, type Mbti, type MeasureSnapshot } from "./measure";
+import { buildSnapshot, MBTI_TYPES, mergeDone, selfAnswerLocked, selfTestAnswered, testsDone, validWords, withTestWords, type Answer, type DoneState, type Level, type Mbti, type MeasureSnapshot } from "./measure";
 import { charCount, handleChangeAllowedAt, handleProblem, HANDLE_MESSAGES, LINE_MAX, lineProblem, nameProblem, normalizeHandle, normalizeLine, normalizeName } from "./profileRules";
 
 export type MirrorProfile = {
   name: string; handle: string; handleChangedAt: string | null; mbti: Mbti | null; receiving: boolean; shareLine: string | null; shareShowCount: boolean;
   galaxySeed: number; reportCode: string; skySeenAt: string | null; birthDate: string | null; birthTime: string | null;
+  /** 마지막으로 공유한 테스트(MEASURE-01 6 — /@아이디가 여는 테스트). 칸이 없는 DB(migration 전) · 공유 전이면 null. */
+  shareTest?: TestId | null;
   /** 질문 · 보기 순서와 이름 구절 씨앗(R9 24.3): 로그인 전 측정을 붙인 새 계정만 그 씨앗, 아니면 null(계정 id에서 — personSeed). */
   personSeed?: string | null;
 };
 export type SaveProfileResult = { ok: true } | { ok: false; code: "HANDLE_TAKEN" | "HANDLE_COOLDOWN" | "AGE_REQUIRED" | "INPUT_INVALID" | "STORAGE_UNAVAILABLE"; until?: string };
 /**
- * 내 측정 상태: 지금 시도 번호(0 = 프로필 없음) · 85 완료 시각 · 내 단어 · 답(85는 지금 시도, 15는 가장 최근).
- * done = 비교용(85 + 단어까지 끝낸 가장 최근 시도). 하늘 · 친구 결과 · 기록 수치 · 호 · 스냅샷은 이것을 쓴다(다시 하기 중에도 그대로, 감사 F2).
+ * 내 측정 상태: 지금 시도 번호(0 = 프로필 없음) · 처음 테스트를 끝낸 시각(로그인 · 공유 — 예전 85 완료) · 내 단어(테스트마다 3개씩 이어 붙임) · 답(① ② ③은 지금 시도, ④는 가장 최근).
+ * done = 비교용(테스트마다 그 테스트를 끝낸 가장 최근 시도 — measure.ts mergeDone). 친구 결과 · 기록 수치 · 스냅샷은 이것을 쓴다(다시 하기 중에도 그대로, 감사 F2).
  */
-export type SelfState = { attempt: number; mainCompletedAt: string | null; words: number[] | null; answers: Answer[]; everCompleted: boolean; done: { attempt: number; words: number[]; answers: Answer[] } | null };
+export type SelfState = { attempt: number; mainCompletedAt: string | null; words: number[] | null; answers: Answer[]; everCompleted: boolean; done: DoneState | null };
 export type MirrorStore = {
   profile(userId: string): Promise<MirrorProfile | null>;
   /** /@아이디: 지금 아이디면 current, 예전 아이디면 지금 아이디로 moved, 없으면 null. */
@@ -51,7 +53,7 @@ export type MirrorStore = {
   /** 하늘을 본 시각(그 뒤에 온 은하만 다음에 도착 연출). */
   touchSkySeen(userId: string, at: string): Promise<void>;
   /** 공유 카드 한마디(null = 기본 문장) · 친구 수 스위치. */
-  saveShare(userId: string, line: string | null, showCount: boolean): Promise<boolean>;
+  saveShare(userId: string, line: string | null, showCount: boolean, test?: TestId | null): Promise<boolean>;
   /** 답 받기 스위치(끄면 링크로 답을 받지 않는다 — 비상 장치, 감사 R3). */
   setReceiving(userId: string, on: boolean): Promise<boolean>;
   /** 가장 최근 내부 기록 한 장(결과지 + 반영본, 반영할 때마다 한 줄). R4 전 행은 옛 보고서 꼴이라 isSheet로 가린다. */
@@ -74,7 +76,7 @@ export type MirrorStore = {
   /** 로그인 뒤 붙이기(SQL mirror_guest_claim, 한 트랜잭션). 프로필이 없거나 저장 실패면 null. */
   guestClaim(userId: string, deviceHash: string, ttlSeconds: number): Promise<GuestClaim | null>;
 } & FriendStore;
-/** 로그인 전 답 한 묶음(R9 24.3). answers = 85 · 15 모두(문항마다 마지막 답). */
+/** 로그인 전 답 한 묶음(R9 24.3). answers = 네 테스트 모두(문항마다 마지막 답). words = 테스트마다 3개씩 이어 붙임. mainCompletedAt = 처음 테스트를 끝낸 때. */
 export type GuestDraft = { personSeed: string; galaxySeed: number; mainCompletedAt: string | null; words: number[] | null; updatedAt: string; answers: Answer[] };
 export type GuestClaim = { claimed: boolean; main?: boolean; words?: boolean; fresh?: boolean };
 /** 로그인 전 답 보관 기간(24.3): 마지막으로 답한 때부터 7일. */
@@ -82,17 +84,34 @@ export const GUEST_TTL_DAYS = 7;
 export const GUEST_TTL_SECONDS = GUEST_TTL_DAYS * 86_400;
 /** 7일 안의 묶음만(지난 것은 없는 것으로 본다 — 행은 하루 한 번 정리가 지운다). */
 export const guestLive = (d: GuestDraft | null, now: Date): GuestDraft | null => d && Date.parse(d.updatedAt) > now.getTime() - GUEST_TTL_SECONDS * 1000 ? d : null;
-/** 로그인 전 화면에 주는 값: 씨앗(질문 순서 · 이름) · 은하 씨앗 · 85 완료 · 단어 · 지금 버전 답. */
-export type GuestView = { seed: string; galaxySeed: number; mainCompletedAt: string | null; words: number[] | null; answers: Record<string, Level> };
+/** 로그인 전 화면에 주는 값: 씨앗(질문 순서 · 이름) · 은하 씨앗 · 처음 끝낸 때 · 단어 · 지금 버전 답 · 끝낸 테스트. */
+export type GuestView = { seed: string; galaxySeed: number; mainCompletedAt: string | null; words: number[] | null; answers: Record<string, Level>; tests: TestId[] };
+const draftAnswers = (d: GuestDraft) => new Map(d.answers.map(a => [a.questionId, a]));
 export const guestView = (d: GuestDraft): GuestView => ({
   seed: d.personSeed, galaxySeed: d.galaxySeed, mainCompletedAt: d.mainCompletedAt, words: d.words,
   answers: Object.fromEntries(d.answers.flatMap(a => a.level !== null && selfCurrent(a.questionId, a.version) ? [[a.questionId, a.level]] : [])),
+  tests: testsDone(draftAnswers(d), d.words),
 });
 /** 로그인 전 결과지(24.1 3): 친구 칸은 「친구 답이 모이면 …」 상태(혼자 결과지). 이름 자리는 「나」. */
 export const GUEST_NAME = "나";
 export function guestSheet(d: GuestDraft, now: Date): ResultSheet | null {
-  if (!d.mainCompletedAt || !d.words) return null;
-  return buildResultSheet({ seed: d.personSeed, name: GUEST_NAME, attempt: 1, date: now.toISOString(), mbti: null, pending: 0, self: new Map(d.answers.map(a => [a.questionId, a])), selfWords: d.words, sessions: [] });
+  return guestRecord(d, now)?.sheet ?? null;
+}
+/** 로그인 전 기록: 끝낸 테스트만 모은 답으로(로그인한 기록과 같은 꼴 — 테스트마다 결과지). 끝낸 테스트가 없으면 null. */
+export function guestRecord(d: GuestDraft, now: Date): RecordSheets | null {
+  const done = mergeDone([{ attempt: 1, words: d.words, answers: d.answers }], d.answers.filter(a => QUESTION_BY_ID.get(a.questionId)?.friend === null));
+  if (!done || !d.mainCompletedAt) return null;
+  return recordSheets({ seed: d.personSeed, name: GUEST_NAME, attempt: 1, date: now.toISOString(), mbti: null, pending: 0, self: new Map(done.answers.map(a => [a.questionId, a])), selfWords: done.words, sessions: [] }, done);
+}
+/**
+ * 기록 화면 값(MEASURE-01 8 · FREE-01 §13): sheet = 전체 결과지(내부 기록 · 스냅샷과 같은 값), tests = 끝낸 테스트마다 그 테스트만 그린 결과지,
+ * done = 끝낸 테스트, last = 가장 최근에 끝낸 테스트(기록 첫 보기). 안 한 테스트의 결과지는 없다(빈 칸 · 「하러 가기」 칸을 따로 두지 않는다).
+ */
+export type RecordSheets = { sheet: ResultSheet; tests: Partial<Record<TestId, ResultSheet>>; done: TestId[]; last: TestId | null };
+export function recordSheets(input: Parameters<typeof buildResultSheet>[0], done: Pick<DoneState, "tests" | "last">, sheet = buildResultSheet({ ...input, tests: done.tests })): RecordSheets {
+  const tests: RecordSheets["tests"] = {};
+  for (const t of TEST_IDS) if (done.tests.includes(t)) tests[t] = buildResultSheet({ ...input, tests: done.tests, scope: t });
+  return { sheet, tests, done: [...done.tests], last: done.last };
 }
 /** 저장된 기록 한 줄. report는 R4 뒤 결과지(+ 반영본), 그 전은 옛 보고서(attempt만 읽는다). issueNo는 내부 순번(화면에 쓰지 않는다). */
 export type StoredIssue = { issueNo: number; issuedAt: string; stage: Stage; report: StoredSheet | { kind?: undefined; attempt?: number } };
@@ -196,7 +215,7 @@ export const newRecordToken = (): string => `rl_${randomBytes(24).toString("base
 export const recordPath = (token: string): string => `/rec/${token}`;
 /** 친구 부분(친구가 본 대표 결 · 나/친구 비교 · 친구만 고른 단어 · 싱크로율)을 링크로 보이는 최소 친구 수(23.1 — 3명 원칙). */
 export const RECORD_FRIENDS_MIN = 3;
-export type RecordView = { name: string; handle: string; receiving: boolean; /** 친구 3명 전: 친구 부분을 빼고 그린 결과지(그 자리에 「친구 답이 3명 모이면 보여요」). */ friendsHidden: boolean; sheet: ResultSheet };
+export type RecordView = { name: string; handle: string; receiving: boolean; /** 친구 3명 전: 친구 부분을 빼고 그린 결과지(그 자리에 「친구 답이 3명 모이면 보여요」). */ friendsHidden: boolean } & RecordSheets;
 /**
  * 기록 링크로 보는 결과지: 주인 기록과 같은 값(지금 반영본 — 스냅샷이 아니다). 주인 전용(다음 단계 사다리 · 공유하기 · 반영 대기 줄)은 뺀다.
  * 반영된 친구가 3명 전이면 친구 답 없이 다시 그린 결과지(혼자 결과지)를 준다 — 친구 답에서 나온 글 · 수가 한 글자도 섞이지 않게.
@@ -210,16 +229,16 @@ export async function recordView(store: MirrorStore, token: string, now: Date): 
   const rv = await reflectNow(store, userId, profile, self, board, now);
   if (!rv) return null;
   const hidden = rv.sheet.head.friends < RECORD_FRIENDS_MIN;
-  const base = hidden ? buildResultSheet({
+  const base = recordSheets({
     seed: seedOf(userId, profile), name: profile.name, attempt: self.done.attempt, date: now.toISOString(), mbti: profile.mbti, pending: 0,
-    self: compareSelf(self), selfWords: self.done.words, sessions: [],
-  }) : rv.sheet;
-  const sheet: ResultSheet = { ...base, head: { ...base.head, pending: 0 } };
-  delete sheet.next;
-  return { name: profile.name, handle: profile.handle, receiving: profile.receiving, friendsHidden: hidden, sheet };
+    self: compareSelf(self), selfWords: self.done.words, sessions: hidden ? [] : rv.sessions,
+  }, self.done);
+  const strip = (x: ResultSheet): ResultSheet => { const out: ResultSheet = { ...x, head: { ...x.head, pending: 0 } }; delete out.next; return out; };
+  const tests: RecordSheets["tests"] = Object.fromEntries(Object.entries(base.tests).map(([t, x]) => [t, strip(x!)]));
+  return { name: profile.name, handle: profile.handle, receiving: profile.receiving, friendsHidden: hidden, sheet: strip(base.sheet), tests, done: base.done, last: base.last };
 }
 
-/** 비교용 내 답 지도(마지막으로 끝낸 시도). 없으면 빈 지도. */
+/** 비교용 내 답 지도(테스트마다 그 테스트를 끝낸 가장 최근 시도). 없으면 빈 지도. */
 export const compareSelf = (self: SelfState): Map<string, Answer> => new Map((self.done?.answers ?? []).map(a => [a.questionId, a]));
 
 /**
@@ -244,12 +263,12 @@ export async function reflectNow(store: MirrorStore, userId: string, profile: Mi
   const r = reflectFriends(lastSheet?.reflection?.friends ?? null, finishedFriends(board)), sessions = reflectedSessions(r.friends);
   const sheet = buildResultSheet({
     seed: seedOf(userId, profile), name: profile.name, attempt: done.attempt, date: now.toISOString(), mbti: profile.mbti, pending: r.pending,
-    self: compareSelf(self), selfWords: done.words, sessions,
+    self: compareSelf(self), selfWords: done.words, sessions, tests: done.tests,
   });
   if (!recordDue(lastSheet, sheet, r.reflected)) return { sheet, sessions, pending: r.pending };
   const snapshot = buildSnapshot({
     userId, attempt: done.attempt, measuredAt: now.toISOString(), self: compareSelf(self), sessions, selfWords: done.words,
-    friendWords: sessions.map(x => ({ words: x.words ?? [] })), mbti: profile.mbti,
+    friendWords: sessions.map(x => ({ words: x.words ?? [] })), mbti: profile.mbti, tests: done.tests,
   });
   // 동시에 두 요청이 같은 번호를 내려 하면 DB가 하나만 받는다(번호 차례, 진 쪽은 스냅샷도 남지 않는다). 두 쪽 결과지는 같은 값이다.
   await store.publishIssue(userId, (last?.issueNo ?? 0) + 1, sheet.stage, { ...sheet, reflection: { v: 1, friends: r.friends } }, snapshot);
@@ -258,7 +277,7 @@ export async function reflectNow(store: MirrorStore, userId: string, profile: Mi
 
 type GuestCtx = { store: MirrorStore; body: Record<string, unknown>; ip: string | null; now: Date; deviceHash: string; json: (body: object, status?: number) => NextResponse };
 /**
- * 로그인 전 측정(R9 24.3). 규칙은 로그인한 답(answer · complete · words)과 같다: 85는 끝내면 고정(바뀐 문항만 다시), 15는 85를 끝낸 뒤 언제든.
+ * 로그인 전 측정(R9 24.3). 규칙은 로그인한 답(answer · complete · words)과 같다: 테스트마다 끝내면(답 + 단어) 고정(바뀐 문항만 다시), ④는 언제든.
  * 묶음이 없거나 7일이 지났으면 guest-start부터(GUEST_EXPIRED). 폭주 제한은 친구 링크와 같은 수준(GUEST_RATE).
  */
 async function guestAction(action: string, c: GuestCtx): Promise<NextResponse> {
@@ -278,31 +297,30 @@ async function guestAction(action: string, c: GuestCtx): Promise<NextResponse> {
     return made ? json({ ok: true, account: "guest", guest: guestView(made) }) : json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
   }
   const draft = await current();
-  if (action === "guest-record") return draft ? json({ sheet: guestSheet(draft, c.now) }) : expired();
+  if (action === "guest-record") { if (!draft) return expired(); const rec = guestRecord(draft, c.now); return json(rec ?? { sheet: null }); }
   if (!draft) return expired();
   if (await limited("save")) return busy();
   if (action === "guest-answer") {
     const q = typeof c.body.questionId === "string" ? QUESTION_BY_ID.get(c.body.questionId) : undefined;
     if (!q || c.body.version !== q.version || !isLevel(c.body.level)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었습니다. 화면을 새로 고쳐 주세요." }, 400);
-    // MAIN-02: 필수 60은 끝내면 고정, 나머지 25는 그 부분을 다 답하면 고정(selfAnswerLocked). 나만 아는 15는 필수를 끝낸 뒤에.
-    if (selfAnswerLocked(q, !!draft.mainCompletedAt, draft.answers)) return json({ code: "SELF_DONE", error: "이미 질문을 다 답했습니다." }, 409);
-    if (!q.friend && !draft.mainCompletedAt) return json({ code: "SELF_ORDER", error: "필수 60문항을 먼저 끝내 주세요." }, 409);
+    // MEASURE-01: 테스트마다 끝내면(답 + 단어) 고정(selfAnswerLocked). 순서는 자유 — ④도 먼저 할 수 있다(예전 SELF_ORDER 없앰).
+    if (selfAnswerLocked(q, draft.answers, draft.words)) return json({ code: "SELF_DONE", error: "이미 질문을 다 답했습니다." }, 409);
     return await store.guestAnswer(c.deviceHash, q.id, q.version, c.body.level) ? json({ ok: true }) : json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 눌러 주세요." }, 503);
   }
+  const test = c.body.test;
+  if (!isTestId(test)) return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 400);
   if (action === "guest-complete") {
-    if (!draft.mainCompletedAt) {
-      // MAIN-02(덕짱 답 「60에서 완료」): 끝내기 = 필수 12면 60문항. 요청 · 응답 꼴 · 저장 키 · 점수 계산은 그대로.
-      if (!selfCoreDone(new Map(draft.answers.map(a => [a.questionId, a])))) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
-      if (!await store.guestComplete(c.deviceHash)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
-    }
+    // 테스트 하나 끝내기(MEASURE-01): 그 테스트 문항을 지금 판으로 다 답했어야 한다. 처음 끝낸 테스트면 그때가 「처음 끝낸 때」(로그인 안내).
+    if (!selfTestAnswered(draftAnswers(draft), test)) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
+    if (!draft.mainCompletedAt && !await store.guestComplete(c.deviceHash)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
     const now2 = await current();
     return now2 ? json({ ok: true, account: "guest", guest: guestView(now2) }) : expired();
   }
-  // guest-words
+  // guest-words: 그 테스트 묶음 단어 3개(다른 테스트 단어는 그대로).
   const words = Array.isArray(c.body.words) ? c.body.words : [];
-  if (!validWords(words as number[])) return json({ code: "WORDS_INVALID", error: "3개를 골라 주세요." }, 400);
-  if (!draft.mainCompletedAt) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
-  if (!await store.guestWords(c.deviceHash, words as number[])) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+  if (!validWords(words as number[], test)) return json({ code: "WORDS_INVALID", error: "3개를 골라 주세요." }, 400);
+  if (!draft.mainCompletedAt || !selfTestAnswered(draftAnswers(draft), test)) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
+  if (!await store.guestWords(c.deviceHash, withTestWords(draft.words, test, words as number[]))) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
   const now3 = await current();
   return now3 ? json({ ok: true, account: "guest", guest: guestView(now3) }) : expired();
 }
@@ -416,10 +434,12 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
         ...(prefill ? { prefillName: [...normalizeName(prefill)].slice(0, 10).join("") } : {}),
         profile: profile ? {
           name: profile.name, handle: profile.handle, mbti: profile.mbti, receiving: profile.receiving, reportCode: profile.reportCode, galaxySeed: profile.galaxySeed,
-          share: { line: profile.shareLine, showCount: profile.shareShowCount }, handleChangeAllowedAt: handleChangeAllowedAt(profile.handleChangedAt),
+          share: { line: profile.shareLine, showCount: profile.shareShowCount, test: profile.shareTest ?? null }, handleChangeAllowedAt: handleChangeAllowedAt(profile.handleChangedAt),
         } : null,
         self: {
           attempt: self.attempt, mainCompletedAt: self.mainCompletedAt, everCompleted: self.everCompleted, words: self.words, seed: seedOf(user.id, profile),
+          // 끝낸 테스트(비교용 — 표지 줄 · 친구 링크) · 지금 시도에서 끝낸 테스트(이어 하기 · 고정) · 가장 최근에 끝낸 테스트.
+          tests: self.done?.tests ?? [], current: testsDone(new Map(self.answers.map(a => [a.questionId, a])), self.words), last: self.done?.last ?? null,
           answers: Object.fromEntries(self.answers.filter(a => selfCurrent(a.questionId, a.version)).map(a => [a.questionId, a.level])),
         },
         card,
@@ -476,17 +496,25 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     // 공유 카드 한마디 · 친구 수 스위치(SPEC 「공유」). 한마디는 친구 랜딩 제목 · 링크 미리보기에 보이므로 같은 거르기를 서버가 한 번 더.
     if (action === "share") {
       const line = typeof body.line === "string" ? normalizeLine(body.line) : body.line === null ? "" : null;
-      if (line === null || typeof body.showCount !== "boolean") return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 400);
+      // test = 지금 공유한 테스트(MEASURE-01 6 — 그냥 /@아이디가 이 테스트로). 없으면 그대로 둔다. 친구가 답하는 테스트(① · ② · ③)만.
+      const test = body.test === undefined ? undefined : body.test === 1 || body.test === 2 || body.test === 3 ? body.test : null;
+      if (line === null || typeof body.showCount !== "boolean" || test === null) return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 400);
       if (charCount(line) > LINE_MAX) return json({ code: "LINE_INVALID", error: `${LINE_MAX}자까지 쓸 수 있어요.` }, 400);
       const problem = line ? lineProblem(line) : null;
       if (problem) return json({ code: "LINE_INVALID", error: problem }, 400);
-      if (!await store.saveShare(user.id, line || null, body.showCount)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
-      return json({ share: { line: line || null, showCount: body.showCount } });
+      if (!await store.saveShare(user.id, line || null, body.showCount, test)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+      return json({ share: { line: line || null, showCount: body.showCount, test: test ?? profile.shareTest ?? null } });
     }
     // 기록 = 결과지(REDESIGN-03): 가장 최근 결과지 하나. 지난 기록 목록 · 호 고르기는 없다(내부 기록). 친구 답 원본은 보내지 않는다(문항별 분포는 3명 이상만).
     //  발행에 실패해 최근 기록이 옛 보고서 꼴이면 지금 값으로 그린 결과지를 그대로 보인다(저장하지 않음).
     if (action === "record") {
-      return json({ sheet: await reflectSheet(store, user.id, profile, self, await store.board(user.id), now) });
+      const rv = await reflectNow(store, user.id, profile, self, await store.board(user.id), now);
+      if (!rv || !self.done) return json({ sheet: null, tests: {}, done: [], last: null });
+      // 테스트마다 그 테스트만 그린 결과지(FREE-01 §13) — 친구 답은 같은 반영본.
+      return json(recordSheets({
+        seed: seedOf(user.id, profile), name: profile.name, attempt: self.done.attempt, date: now.toISOString(), mbti: profile.mbti, pending: rv.pending,
+        self: compareSelf(self), selfWords: self.done.words, sessions: rv.sessions,
+      }, self.done, rv.sheet));
     }
     // 기록 링크(R8 23.1 · R9 24.7): 처음 부를 때(기록을 열 때 미리) 한 번 만들고, 그 뒤로는 같은 링크. 결과지가 없으면(85 + 단어 전) 만들지 않는다.
     if (action === "record-link") {
@@ -501,36 +529,35 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       if (!r) return json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
       if (r.claimed) {
         deps.funnel?.(["m_login_done"], user.id);
-        if (r.main && r.words) {
-          const [p2, s2] = await Promise.all([store.profile(user.id), store.selfState(user.id)]);
-          if (p2) await reflectSheet(store, user.id, p2, s2, await store.board(user.id), now);
-        }
+        // 붙인 답으로 끝낸 테스트가 있으면 결과지 · 스냅샷을 그때 한 장(words와 같음).
+        const [p2, s2] = await Promise.all([store.profile(user.id), store.selfState(user.id)]);
+        if (p2 && s2.done) await reflectSheet(store, user.id, p2, s2, await store.board(user.id), now);
       }
       return json({ ok: true, claimed: r.claimed, ...(await sessionView()) });
     }
     if (action === "answer") {
       const q = typeof body.questionId === "string" ? QUESTION_BY_ID.get(body.questionId) : undefined;
       if (!q || body.version !== q.version || !isLevel(body.level)) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었습니다. 화면을 새로 고쳐 주세요." }, 400);
-      // 필수 60은 그 시도를 끝내면 고정(이름 · 결과가 그 답으로 선다), 나머지 25는 그 부분을 다 답하면 고정(MAIN-02). 문항 버전이 바뀌어 지금 버전 답이 없는 문항은 다시 받는다(감사 F3).
-      // 15문항은 필수를 끝낸 적이 있어야 하고 언제든 다시 답할 수 있다.
-      if (selfAnswerLocked(q, !!self.mainCompletedAt, self.answers)) return json({ code: "SELF_DONE", error: "이미 질문을 다 답했습니다." }, 409);
-      if (!q.friend && !self.everCompleted) return json({ code: "SELF_ORDER", error: "필수 60문항을 먼저 끝내 주세요." }, 409);
+      // 테스트마다 그 시도에서 끝내면(답 + 단어) 고정(MEASURE-01). 문항 버전이 바뀌어 지금 버전 답이 없는 문항은 다시 받는다(감사 F3). ④는 언제든 다시.
+      if (selfAnswerLocked(q, self.answers, self.words)) return json({ code: "SELF_DONE", error: "이미 질문을 다 답했습니다." }, 409);
       return await store.saveSelfAnswer(user.id, self.attempt, q.id, q.version, body.level) ? json({ ok: true }) : json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 눌러 주세요." }, 503);
     }
-    if (action === "complete") {
-      if (!self.mainCompletedAt) {
-        const answers = new Map(self.answers.map(a => [a.questionId, a]));
-        if (!selfCoreDone(answers)) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
-        if (!await store.completeMain(user.id, self.attempt)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+    if (action === "complete" || action === "words") {
+      const test = body.test, answers = new Map(self.answers.map(a => [a.questionId, a]));
+      if (!isTestId(test)) return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 400);
+      if (!selfTestAnswered(answers, test)) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
+      if (action === "complete") {
+        // 테스트 하나 끝내기(MEASURE-01): 처음 끝낸 테스트면 그 시도의 「처음 끝낸 때」를 남긴다(예전 85 완료 칸 — 로그인 · 공유).
+        if (!self.mainCompletedAt && !await store.completeMain(user.id, self.attempt)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+        // ④(단어 없음)는 끝내기가 곧 테스트 끝 — 결과지 · 스냅샷을 그때 한 장.
+        if (test === 4) { const fresh = await store.selfState(user.id); if (fresh.done) await reflectSheet(store, user.id, profile, fresh, await store.board(user.id), now); }
+        return json({ ok: true, ...(await sessionView()) });
       }
-      return json({ ok: true, ...(await sessionView()) });
-    }
-    if (action === "words") {
       const words = Array.isArray(body.words) ? body.words : [];
-      if (!validWords(words as number[])) return json({ code: "WORDS_INVALID", error: "3개를 골라 주세요." }, 400);
+      if (!validWords(words as number[], test)) return json({ code: "WORDS_INVALID", error: "3개를 골라 주세요." }, 400);
       if (!self.mainCompletedAt) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
-      if (!await store.saveWords(user.id, self.attempt, words as number[])) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
-      // 측정 스냅샷(유료 연결부 1): 85 + 단어가 다 갖춰진 순간(첫 측정 · 다시 하기) 내부 기록과 함께 한 장. 그 뒤는 반영할 때마다.
+      if (!await store.saveWords(user.id, self.attempt, withTestWords(self.words, test, words as number[]))) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+      // 측정 스냅샷(유료 연결부 1): 테스트를 끝낸 순간(답 + 단어) 내부 기록과 함께 한 장. 그 뒤는 반영할 때마다.
       const fresh = await store.selfState(user.id);
       await reflectSheet(store, user.id, profile, fresh, await store.board(user.id), now);
       return json({ ok: true, ...(await sessionView()) });
