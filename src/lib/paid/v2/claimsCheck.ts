@@ -13,7 +13,7 @@ import "server-only";
  *       ④ 주어 자리의 영역 이름(「컨디션은」 · 「일과 사람이」)도 영역으로 읽는다 ⑤ 규칙 8: 「채워지」는 보탬 값이 있을 때 보탬 풀이로 본다.
  *  3 달 목록 — 「좋은 달 · 쉬어 갈 달 · 가장 밝은 · 가장 진한 · 움직임이 큰 · 가장 좋은 · 가장 많이 모이는」과 같은 마디의 「N월」은 그 목록(가장 좋은 달 · 쉬어 갈 달 · 영역의 좋은 달 · 「가장 진한 줄」은 여섯 영역 세기 합이 가장 큰 달)에 있어야 한다.
  *     올해 · 영역 자리에서 「가장」으로 달을 말하면 비긴 달을 모두 말해야 한다(MAT-2a.1 「비기면 모두」). 「N월부터 M월까지 내리 진한」은 그 달들이 모두 조용이 아니어야 한다.
- *  4 운 있음 — 운 이름은 그 마디 · 문장의 달(없으면 칸의 달)에 실제로 있는 운이어야 한다. 영역 칸에서 달이 없으면 그 영역에 닿은 올해 신호의 운(조용한 영역은 세운 십성의 운), 나머지는 올해 운.
+ *  4 운 있음 — 운 이름은 그 마디 · 문장의 달(없으면 칸의 달)에 실제로 있는 운이어야 한다. 영역 칸에서 달이 없으면 그 영역에 닿은 올해 신호의 운(조용한 영역 · 운 이름 없는 영역은 세운 십성의 운도), 나머지는 올해 운.
  *  5 운명 카드 — 운명 카드 칸 글의 카드 이름(한국어 · 영어 · 로마 숫자) · 방향은 배정과 같아야 한다. 첫 줄에는 뽑힌 카드 이름이 있어야 한다.
  *  6 자미(INT-2 · INTERP-01 판 2.2 §7) — 자미 값(책에 고정한 AnnualZiwei)이 사실 표에 든다. 마디(쉼표로 나눔)마다 주장 꼴을 읽어 책 값과 대조한다:
  *     사화 → 별(「화록이 붙은 태음」 · 「화록은 태음에 붙어」 · 「태음에 화록이」 · 「화록 태음」) · 별 → 궁(「태음은 관록궁에 앉아 · 있어」 — 주성 14만) ·
@@ -169,10 +169,10 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
     }).concat(NAMED.flatMap(n => [...s.matchAll(n.re)].map(m => ({ key: n.key as string | null, at: m.index!, raw: m[0] })))).sort((a, b) => a.at - b.at);
     return all.filter((x, i) => !all.some((y, j) => j < i && y.key === x.key && x.at - y.at <= 12));
   };
-  /** 영역에 닿은 올해 신호의 운(식상생재는 그 십성의 운). */
-  /** 영역에 닿은 올해 신호의 운(식상생재는 그 십성의 운). 조용한 영역(0점)은 세운 천간 · 지지 본기 십성의 운(SELECT §2 「조용이면 세운 십성 × 그 영역 장면」). */
+  /** 영역에 닿은 올해 신호의 운(식상생재는 그 십성의 운). 조용한 영역(0점)은 세운 천간 · 지지 본기 십성의 운(SELECT §2 「조용이면 세운 십성 × 그 영역 장면」).
+   *  R-2.1: 운 이름이 없는 은은 · 뚜렷 영역(운 이름 없는 신호만 닿음 — how.ts quietLuck)도 같은 바탕 운을 받는다(howCheck ③이 그 낱말을 요구하므로). */
   const areaLucks = (id: AreaId): LuckId[] => area(id).n === 0 ? [...new Set([TEN_GOD_LUCK[Y.stemGod], TEN_GOD_LUCK[Y.branchGod]])]
-    : [...new Set(Y.signals.filter(s => (s.areas[id] ?? 0) > 0).map(s => s.luck ?? (s.kind === "saeng" ? TEN_GOD_LUCK[s.ref.key as TenGod] : null)).filter((x): x is LuckId => !!x))];
+    : [...new Set([...Y.signals.filter(s => (s.areas[id] ?? 0) > 0).map(s => s.luck ?? (s.kind === "saeng" ? TEN_GOD_LUCK[s.ref.key as TenGod] : null)).filter((x): x is LuckId => !!x), ...(area(id).lucks.length ? [] : [TEN_GOD_LUCK[Y.stemGod], TEN_GOD_LUCK[Y.branchGod]])])];
   const luckIn = (u: FortuneUnit | null, id: LuckId) => (u ? u.lucks : F.lucks).find(l => l.id === id);
   const top = (ls: readonly { n: number }[]) => Math.max(0, ...ls.map(l => l.n));
 

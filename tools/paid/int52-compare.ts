@@ -3,9 +3,11 @@
  *  사람 · 렌즈 · 씨앗은 int5-audit와 같다(syntheticPeople · baseOf · syntheticLens · 같은 mulberry32 씨앗 식) — 세 트리 모두에 있는 함수만 쓴다.
  *  잰 것(갈래마다): 책 수 · 결합 쌍(권당) · 12장 쌍 · 12장 조심 재료 있는 책 · 9장 「기록 없음」 모습 재료 없음 · 고객 간 첫 문장 열쇠 같은 비율(int51-firstline과 같은 열쇠 —
  *  첫머리 틀 | 영역 | 틀이 쓰는 값 | 첫 운 쓰는 법 재료 id · 틀이 없는 트리(INT-5)는 area).
- * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/int52-compare.ts --out <json> [--n 320] [--seed 20261212]
+ * R-2.1: 「첫 문장 열쇠」(브리프 기준)는 R-2.1 준비에서 브리프 문장 틀을 뺀 뒤 뜻이 없어졌다(브리프가 첫 문장 꼴을 정하지 않음) → 참고(뜻 없음)로만 내고 비교에서 뺀다.
+ *  실제 첫 문장은 작가 글로 잰다(R-2.1 [4]). --against <json>: 앞 결과와 갈래마다 맞댄다(책 수 · 결합 쌍 · 12장 쌍 · 12장 조심 · 9장 빈칸 · 조심 재료 id 분포 — 첫 문장 열쇠 빼고). 다르면 exit 1.
+ * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/int52-compare.ts --out <json> [--n 320] [--seed 20261212] [--against <앞 json>]
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { UncertainBirthTimeError } from "@/lib/saju/birthTimePrecision";
 import { buildAnnualBrief, HOW_ROWS } from "@/lib/paid/v2/annualBrief";
 import { howKnowledge, howPlanOf } from "@/lib/paid/v2/how";
@@ -75,13 +77,35 @@ export function compare(n: number, seed: number): { rows: CompareRow[]; total: C
   return { rows, total: rowOf("전체", all), refused };
 }
 
+/** 참고(뜻 없음) 표시 — 비교(--against)에서 빼는 값. */
+export const COMPARE_REFERENCE_ONLY = { firstShared: "참고(뜻 없음) — R-2.1 준비에서 브리프 문장 틀을 뺀 뒤 브리프가 첫 문장 꼴을 정하지 않는다. 실제 첫 문장은 작가 글로 잰다. 비교에서 뺀다." } as const;
+/** 비교하는 값(첫 문장 열쇠 빼고). */
+const COMPARED = ["books", "pairsPerBook", "line", "lineMind", "noneNoLook", "mindIds"] as const;
+/** 앞 결과와 갈래마다 맞댄다(첫 문장 열쇠 빼고). 다른 것만 낸다. */
+export function diffAgainst(prev: { rows: readonly CompareRow[]; total: CompareRow }, now: { rows: readonly CompareRow[]; total: CompareRow }): string[] {
+  const out: string[] = [], byKey = (rs: readonly CompareRow[]) => new Map(rs.map(r => [r.key, r] as const));
+  const P = byKey([...prev.rows, prev.total]), N = byKey([...now.rows, now.total]);
+  for (const k of new Set([...P.keys(), ...N.keys()])) {
+    const p = P.get(k), q = N.get(k);
+    if (!p || !q) { out.push(`${k}: 갈래 ${p ? "없어짐" : "새로 생김"}`); continue; }
+    for (const f of COMPARED) if (JSON.stringify(p[f]) !== JSON.stringify(q[f])) out.push(`${k}: ${f} ${JSON.stringify(p[f])} → ${JSON.stringify(q[f])}`);
+  }
+  return out;
+}
+
 function main() {
   const a = process.argv.slice(2), arg = (f: string) => (a.includes(f) ? a[a.indexOf(f) + 1] : null);
-  const n = Number(arg("--n") ?? 320), seed = Number(arg("--seed") ?? 20261212), out = arg("--out");
+  const n = Number(arg("--n") ?? 320), seed = Number(arg("--seed") ?? 20261212), out = arg("--out"), against = arg("--against");
   const r = compare(n, seed);
-  const s = JSON.stringify({ n, seed, ...r }, null, 1) + "\n";
+  const s = JSON.stringify({ n, seed, referenceOnly: COMPARE_REFERENCE_ONLY, ...r }, null, 1) + "\n";
   if (out) writeFileSync(out, s);
-  for (const x of r.rows) console.log(`${x.key} | 책 ${x.books} | 쌍/권 ${x.pairsPerBook} | 12장 ${x.line} | 12장 조심 ${x.lineMind} | 9장 모습 없음 ${x.noneNoLook} | 첫 문장 같음 ${x.firstShared.pct}%`);
+  for (const x of r.rows) console.log(`${x.key} | 책 ${x.books} | 쌍/권 ${x.pairsPerBook} | 12장 ${x.line} | 12장 조심 ${x.lineMind} | 9장 모습 없음 ${x.noneNoLook} | 첫 문장 열쇠(참고 · 뜻 없음) ${x.firstShared.pct}%`);
   console.log(`전체 | 책 ${r.total.books} | 쌍/권 ${r.total.pairsPerBook} | 12장 ${r.total.line} | 12장 조심 ${r.total.lineMind} | 9장 모습 없음 ${r.total.noneNoLook} | 거절 ${r.refused}`);
+  if (against) {
+    const d = diffAgainst(JSON.parse(readFileSync(against, "utf8")) as { rows: CompareRow[]; total: CompareRow }, r);
+    console.log(`맞댐(${against} — 첫 문장 열쇠 빼고 ${COMPARED.join(" · ")}): ${d.length ? `다름 ${d.length}` : "같음"}`);
+    for (const x of d) console.log(`  ${x}`);
+    if (d.length) process.exitCode = 1;
+  }
 }
 if (process.argv[1]?.endsWith("int52-compare.ts")) main();

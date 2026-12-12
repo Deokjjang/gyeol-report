@@ -4,12 +4,16 @@ import { existsSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { situationUnitMiss, situationWordMiss } from "@/lib/paid/v2/situationWords";
-import { marksNatal, PERIOD_MARK_SKIP, PERIOD_MARKS_GROUP, periodMarksLine, periodMarksOf, TWELVE_TWIN } from "@/lib/paid/v2/periodMarks";
-import { PERIOD_SHINSAL, type NatalPillars } from "@/lib/paid/v2/fortune";
+import { CORE_MARKS, CORE_MARKS_PER_MONTH, coreMarksOf, marksNatal, PERIOD_MARK_SKIP, PERIOD_MARKS_GROUP, periodMarksLine, periodMarksOf, TWELVE_TWIN } from "@/lib/paid/v2/periodMarks";
+import { LUCKS, PERIOD_SHINSAL, type NatalPillars } from "@/lib/paid/v2/fortune";
+import { checkClaims } from "@/lib/paid/v2/claimsCheck";
+import { checkHow } from "@/lib/paid/v2/howCheck";
+import { howKnowledge, howPlanOf, howWord } from "@/lib/paid/v2/how";
+import type { AnnualSlots } from "@/lib/paid/v2/annualSlots";
 import { shinsalRulesFor } from "@/lib/saju/shinsalConstants";
 import { SAJU_CALENDAR_VERSION } from "@/lib/saju/calendarVersion";
 import { briefProblems, buildAnnualBrief, NEED } from "@/lib/paid/v2/annualBrief";
-import { annualFieldsOf } from "@/lib/paid/v2/annualWriter";
+import { annualFieldsOf, annualWriterSystem } from "@/lib/paid/v2/annualWriter";
 import { TAROT_DRAW_VERSION } from "@/lib/paid/v2/tarot";
 import { briefMarkdown, briefOfFixture, MAT31_BOOKS } from "../../../../tools/paid/v2-brief";
 import { mat31Book } from "../../../../tools/paid/v2-mat31-check";
@@ -93,5 +97,63 @@ describe("재료가 없는 칸은 계산 값만 · 13장 응원 한 줄 · 브�
     expect(briefMarkdown(br)).toMatch(/고객 상황\(주문서 말 그대로\): 일 상태 \S+ · 연애 상태 \S+/);
     const crisis = briefOfFixture("P1", { ...JSON.parse(JSON.stringify(mat31Book("P1").input)), line: { ...mat31Book("P1").input.line, crisis: true } });
     expect(crisis.slots.some(s => s.path === "line.cheer")).toBe(false);
+  });
+});
+
+// R-2.1(작은 고침 · 호출 0 — INTERP-01 §36): 신살 · 귀인 표시 범위 · 규칙 4 바탕 운 · 작가 지시 말투 두 줄.
+describe("R-2.1 작은 고침 — 신살 · 귀인 핵심 묶음 · 규칙 4 바탕 운 · 말투 두 줄", () => {
+  const YUNA: NatalPillars = { year: { stem: "己", branch: "卯" }, month: { stem: "丁", branch: "卯" }, day: { stem: "乙", branch: "丑" }, hour: { stem: "丙", branch: "子" } };
+  const STEMS = "甲乙丙丁戊己庚辛壬癸", BRANCHES = "子丑寅卯辰巳午未申酉戌亥";
+  const SIXTY = Array.from({ length: 60 }, (_, i) => ({ stem: STEMS[i % 10], branch: BRANCHES[i % 12] })) as unknown as Parameters<typeof periodMarksOf>[1][];
+  it("핵심 묶음: 센 신살 → 귀인 → 관계 → 공망 차례 · 그 밖(12신살 · 망신 · 현침 · 천문 · 천의 · 문곡 · 재고)은 없음 · 달은 2개까지 앞의 것", () => {
+    const outside = ["MANGSINSAL", "HYEONCHIMSAL", "CHEONMUN", "CHEON_EUI", "MUNGOK", "JAEGO"];
+    for (const p of SIXTY) {
+      const all = periodMarksOf(YUNA, p), core = coreMarksOf(all), month = coreMarksOf(all, CORE_MARKS_PER_MONTH);
+      for (const m of core) { expect(CORE_MARKS).toContain(m.code); expect(m.code.startsWith("TWELVE_") || outside.includes(m.code)).toBe(false); }
+      expect(core.map(m => CORE_MARKS.indexOf(m.code))).toEqual([...core.map(m => CORE_MARKS.indexOf(m.code))].sort((a, b) => a - b));
+      expect(month).toEqual(core.slice(0, 2));
+    }
+    // 도화 · 홍염 · 역마 · 화개 · 천을 · 문창은 운 신호로 나가 핵심 묶음에도 없다(겹침 금지).
+    for (const c of PERIOD_SHINSAL) expect(CORE_MARKS).not.toContain(c);
+  });
+  it.skipIf(!haveP1)("화면 · 브리프: 2장 근거는 해에 걸린 것 전부 · 달 카드 근거 줄 · 브리프(해 · 달)는 핵심만, 달은 2개까지", () => {
+    const r = mat31Book("P1"), br = briefOfFixture("P1");
+    const yearAll = r.view.chain.why.find(g => g.name === PERIOD_MARKS_GROUP)?.lines ?? [];
+    expect(yearAll.some(l => /^(천문성|월살|현침살)/.test(l))).toBe(true);
+    for (const m of r.view.months) { expect(m.marks.length).toBeLessThanOrEqual(CORE_MARKS_PER_MONTH); for (const x of m.marks) expect(CORE_MARKS).toContain(x.code); }
+    const koCore = new Set(SIXTY.flatMap(p => coreMarksOf(periodMarksOf(YUNA, p)).map(m => m.ko)));
+    for (const m of br.calc.months) { expect(m.marks.length).toBeLessThanOrEqual(CORE_MARKS_PER_MONTH); for (const x of m.marks) expect(koCore.has(x.replace(/\(.*$/, ""))).toBe(true); }
+    for (const x of br.calc.yearMarks) expect(koCore.has(x.replace(/\(.*$/, ""))).toBe(true);
+    for (const k of Object.keys(br.calc.markMeanings)) expect(koCore.has(k)).toBe(true);
+  });
+  it("규칙 4: 운 이름 없는 은은 · 뚜렷 영역 — howCheck ③이 요구하는 바탕 운 낱말을 claimsCheck가 잡지 않는다(다른 운은 그대로 잡는다)", () => {
+    const K = howKnowledge(), people = syntheticPeople(320, 20261212);
+    const tarot = { version: TAROT_DRAW_VERSION, n: 1, reversed: false, drawnAt: "2026-12-12T00:00:00.000Z", by: "r21-test" } as const;
+    let seen = 0;
+    for (let i = 0; i < 60 && seen < 3; i++) {
+      const base = baseOf(people[i], i), lens = syntheticLens("self", "INTP" as never, () => 0.5);
+      const plan = howPlanOf({ lens, dayMaster: base.myeongri.dayMaster, ziwei: base.ziwei, fortune: base.fortune, lineArea: null }, K);
+      for (const pr of Object.values(plan.pairs)) {
+        if (!pr || !pr.what.quietLuck || pr.what.level === "조용") continue;
+        const a = base.fortune.areas.find(x => x.id === pr.area)!;
+        expect(a.n > 0 && a.lucks.length === 0).toBe(true);
+        const path = `use.areas.${pr.area}.text`, text = `올해 바탕인 ${pr.what.word}을 ${howWord(pr.how)} 결에 맞춰 써 봐요.`;
+        const slots = { use: { areas: { [pr.area]: { text } } }, traits: { items: {} } } as unknown as AnnualSlots;
+        const how = checkHow({ slots, texts: [{ path, text }], plan, lens, callName: `I${i + 1}`, hasChart: base.ziwei.hasChart, crisis: true }, K).problems.filter(p => p.rule === "근거 둘" && p.path === path);
+        expect(how, `${i} ${pr.area}`).toEqual([]);
+        expect(checkClaims([{ path, text }], { fortune: base.fortune, tarot }).filter(p => p.rule === "4 운 있음"), `${i} ${pr.area}`).toEqual([]);
+        // 그 영역에 닿지 않은 다른 운은 그대로 잡는다(검사가 운 이름을 읽고 있다는 확인).
+        const Y = base.fortune.yearUnit, other = LUCKS.find(l => l.name !== pr.what.word && !Y.signals.some(s => s.luck === l.id) && !Y.lucks.some(x => x.id === l.id));
+        if (other) expect(checkClaims([{ path, text: `올해 ${other.name}이 들어와요.` }], { fortune: base.fortune, tarot }).some(p => p.rule === "4 운 있음")).toBe(true);
+        seen++;
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  }, 60_000);
+  it("작가 지시 v18: 말투 원칙 두 줄(쉬운 직설체 · 「~일 수도 있어요」 습관 금지 / 충 · 형 · 쉬어 갈 달은 판이 바뀌거나 비워지는 때)", () => {
+    const s = annualWriterSystem();
+    expect(s).toContain("- 초 · 중등도 읽는 쉬운 직설체. 「~일 수도 있어요」를 습관처럼 붙이지 않는다.");
+    expect(s).toContain("- 충 · 형 · 쉬어 갈 달은 사고가 아니라 판이 바뀌거나 비워지는 때로 쓴다.");
+    expect(s.split("\n").length).toBe(33);
   });
 });

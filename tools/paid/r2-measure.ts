@@ -7,8 +7,10 @@
  *  - 결합 문장: 명리 × 자미(운 · 십성 말 + 별 · 사화 · 궁 말이 한 문장) · 운 × 성향(운 · 십성 말 + 성향 이름 · 양끝 말 · MBTI가 한 문장).
  *  - 장별 글자 수 · 9장(성향) 칸과 재료 · C의 새 성향(clash · strict · gaze) · ③(안 함) 면이 책에 나온 곳.
  *  - 호출: .cache/r2/calls.json(시간 · 토큰 · 비용).
- * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/r2-measure.ts --out <폴더>
- * 출력: <폴더>/measure.json · <폴더>/measure.md · <폴더>/../C.md · <폴더>/../A.md(장마다 걸린 것 · 「판정: OK / 부족(이유)」 빈칸)
+ * R-2.1(--set r21): R21C(유나 v18) · R2C(유나 v17 원고 — 지금 검사로) · R21F(민재 프리랜서 · 기혼 v18) · R2A(민재 v17 — 다른 조건, 첫 문장 비교 참고) — 같은 자, 새 검사 없음.
+ *  원고는 <폴더>/../C.md(R21C) · F.md(R21F), 호출은 .cache/r21/calls.json.
+ * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/r2-measure.ts --out <폴더> [--set r2 | r21]
+ * 출력: <폴더>/measure.json · <폴더>/measure.md · <폴더>/../C.md · <폴더>/../A.md(r21이면 F.md — 장마다 걸린 것 · 「판정: OK / 부족(이유)」 빈칸)
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -22,11 +24,16 @@ import { MBTI_TYPES, RECORD_FACET_TEXT } from "@/lib/paid/measure/snapshot";
 import { briefOfFixture, MAT31_BOOKS } from "./v2-brief";
 import { mat31Book } from "./v2-mat31-check";
 
-const BOOKS = ["R2C", "R2A", "P1", "P2"] as const;
-type Id = (typeof BOOKS)[number];
+const SETS = {
+  r2: { books: ["R2C", "R2A", "P1", "P2"], calls: ".cache/r2/calls.json", title: "R-2", out: [["R2C", "C.md", "R-2 C — 유나(시간 있음 · MBTI ENFP · MEASURE-01 기록) 2027 신년운 — 작가 원고"], ["R2A", "A.md", "R-2 A — 민재(시간 없음 · MBTI 없음 · 기록 없음) 2027 신년운 — 작가 원고"]] },
+  r21: { books: ["R21C", "R2C", "R21F", "R2A"], calls: ".cache/r21/calls.json", title: "R-2.1", out: [["R21C", "C.md", "R-2.1 C — 유나(직장인 · 솔로 · ENFP · 시간 있음 · 기록 ①②④) 2027 신년운 — 작가 v18 원고"], ["R21F", "F.md", "R-2.1 F — 민재(프리랜서 · 기혼 · ISTJ · 시간 있음 · 기록 나 + 친구 ①②③ · 친구 7명) 2027 신년운 — 작가 v18 원고"]] },
+} as const;
+type Id = "R2C" | "R2A" | "P1" | "P2" | "R21C" | "R21F";
+let SET: keyof typeof SETS = "r2";
+const BOOKS = (): readonly Id[] => SETS[SET].books;
 /** 원고가 없는 권은 건너뛴다(시험 — 작가 부르기 전 도구 확인). */
 const ready = (id: Id) => existsSync(MAT31_BOOKS[id].slots);
-const LABEL: Record<Id, string> = { R2C: "C 유나(작가)", R2A: "A 민재(작가)", P1: "시안 유나 P1", P2: "시안 민재 P2" };
+const LABEL: Record<Id, string> = { R2C: "C 유나(작가)", R2A: "A 민재(작가)", P1: "시안 유나 P1", P2: "시안 민재 P2", R21C: "C 유나 R-2.1(v18)", R21F: "F 민재 R-2.1(v18)" };
 const UNIT_HIT = 0.25, SIMILAR = 0.6;
 const plain = (t: string) => t.replace(/\*\*|__/g, "");
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -119,26 +126,30 @@ function table(ms: readonly M[]): string {
 function main() {
   const a = process.argv.slice(2), out = a.includes("--out") ? a[a.indexOf("--out") + 1] : null;
   if (!out) throw new Error("--out <폴더>");
+  if (a.includes("--set")) { const v = a[a.indexOf("--set") + 1]; if (!(v in SETS)) throw new Error(`--set ${v} — r2 | r21`); SET = v as keyof typeof SETS; }
+  if (SET === "r21") { LABEL.R2C = "C 유나 R-2(v17 · 지금 검사)"; LABEL.R2A = "A 민재 R-2(v17 · 지금 검사 · 다른 조건)"; }
   mkdirSync(out, { recursive: true });
-  if (!BOOKS.every(ready)) {
+  if (!BOOKS().every(ready)) {
     // 원고 없는 권이 있으면 있는 권만 재고 끝(도구 확인용 — 보고 표는 네 권이 다 있을 때만).
-    for (const m of BOOKS.filter(ready).map(measure)) console.log(`${m.label}: 글자 ${m.chars} · 관문 ${m.gateTotal} ${JSON.stringify(m.gate)} · 해석 오류 ${m.interpErrors} 경고 ${m.interpWarnings} · 서로 다른 문장/1k ${m.distinctPer1k} · 재료 단위/1k ${m.unitsPer1k}(${m.unitsUsed}/${m.unitTotal}) · 비슷 ${m.similarIn.length} · 명리×자미 ${m.mxz.length} · 운×성향 ${m.lxt.length} · 장 ${JSON.stringify(m.byCh.map(x => [x.n, x.chars]))}`);
-    console.log(`원고 없음: ${BOOKS.filter(id => !ready(id)).join(", ")}`);
+    for (const m of BOOKS().filter(ready).map(measure)) console.log(`${m.label}: 글자 ${m.chars} · 관문 ${m.gateTotal} ${JSON.stringify(m.gate)} · 해석 오류 ${m.interpErrors} 경고 ${m.interpWarnings} · 서로 다른 문장/1k ${m.distinctPer1k} · 재료 단위/1k ${m.unitsPer1k}(${m.unitsUsed}/${m.unitTotal}) · 비슷 ${m.similarIn.length} · 명리×자미 ${m.mxz.length} · 운×성향 ${m.lxt.length} · 장 ${JSON.stringify(m.byCh.map(x => [x.n, x.chars]))}`);
+    console.log(`원고 없음: ${BOOKS().filter(id => !ready(id)).join(", ")}`);
     return;
   }
-  const ms = BOOKS.map(measure), [c, A] = ms;
-  const cross = crossBook(c.texts, A.texts), crossDraft = crossBook(ms[2].texts, ms[3].texts);
+  const ms = BOOKS().map(measure), S = SETS[SET];
+  const byId = (id: Id) => ms.find(m => m.id === id)!, [c, A] = S.out.map(([id]) => byId(id as Id));
+  // 두 권 사이: 이번 두 권 · 비교 두 권(r2 = 시안 P1 × P2 · r21 = R-2 두 권).
+  const others = ms.filter(m => m !== c && m !== A), cross = crossBook(c.texts, A.texts), crossDraft = crossBook(others[0].texts, others[1].texts);
   const keys = [...new Set(ms.flatMap(m => Object.keys(m.interp)))].sort();
-  const calls = existsSync(".cache/r2/calls.json") ? (JSON.parse(readFileSync(".cache/r2/calls.json", "utf8")) as unknown[]) : [];
+  const calls = existsSync(S.calls) ? (JSON.parse(readFileSync(S.calls, "utf8")) as unknown[]) : [];
   const md = [
-    "# R-2 잰 표(호출 0)", "", table(ms), "",
+    `# ${S.title} 잰 표(호출 0)`, "", table(ms), "",
     "## 해석 검사 규칙별(오류 · 경고)", "", `| 규칙 | ${ms.map(m => m.label).join(" | ")} |`, `|---|${ms.map(() => "---").join("|")}|`, ...keys.map(k => `| ${k} | ${ms.map(m => m.interp[k] ?? 0).join(" | ")} |`), "",
     "## 장별 글자 수", "", `| 장 | ${ms.map(m => m.label).join(" | ")} |`, `|---|${ms.map(() => "---").join("|")}|`,
     ...[...new Set(ms.flatMap(m => m.byCh.map(x => x.n)))].sort((x, y) => x - y).map(n => `| ${n}장 ${ANNUAL_CHAPTERS.find(x => x.n === n)?.name ?? "?"} | ${ms.map(m => m.byCh.find(x => x.n === n)?.chars ?? 0).join(" | ")} |`), "",
-    `## 두 권 사이 — 같은 문장 ${cross.same.length} · 비슷한 문장(≥0.6) ${cross.similar.length} (시안 P1 × P2: 같은 ${crossDraft.same.length} · 비슷 ${crossDraft.similar.length})`, "",
+    `## 두 권 사이 — 같은 문장 ${cross.same.length} · 비슷한 문장(≥0.6) ${cross.similar.length} (${others[0].label} × ${others[1].label}: 같은 ${crossDraft.same.length} · 비슷 ${crossDraft.similar.length})`, "",
     ...cross.same.map(x => `- 같음 \`${x.path}\` ${x.sentence}`), ...cross.similar.slice(0, 20).map(x => `- ${x.score} \`${x.pathA}\` ${x.a} ↔ \`${x.pathB}\` ${x.b}`), "",
   ];
-  for (const m of ms.slice(0, 2)) {
+  for (const m of [c, A]) {
     md.push(`## ${m.label} — 관문 문제 ${m.gateTotal}`, "", ...m.problems.map(p => `- [${p.group}] \`${p.path}\` ${p.why}${p.sentence ? ` — 「${p.sentence}」` : ""}`), "");
     md.push(`### 해석 검사(오류 · 경고) ${m.interpProblems.length}`, "", ...m.interpProblems.map(p => `- ${p.grade} · ${p.rule} · ${p.ch}장 \`${p.path}\` ${p.why}${p.sentence ? ` — 「${p.sentence}」` : ""}`), "");
     if (m.lengthWarnings.length) md.push(...m.lengthWarnings.map(w => `- 분량 경고: ${w}`), "");
@@ -152,9 +163,8 @@ function main() {
   }
   writeFileSync(join(out, "measure.md"), md.join("\n"));
   writeFileSync(join(out, "measure.json"), JSON.stringify({ at: new Date().toISOString(), books: ms.map(({ texts: _t, ...m }) => { void _t; return m; }), cross, crossDraft, calls }, null, 1));
-  // 원고 두 권은 보고 폴더 맨 위(R-2/C.md · A.md — --out의 부모)에 둔다.
-  writeFileSync(join(out, "..", "C.md"), manuscript(c, "R-2 C — 유나(시간 있음 · MBTI ENFP · MEASURE-01 기록) 2027 신년운 — 작가 원고"));
-  writeFileSync(join(out, "..", "A.md"), manuscript(A, "R-2 A — 민재(시간 없음 · MBTI 없음 · 기록 없음) 2027 신년운 — 작가 원고"));
+  // 원고 두 권은 보고 폴더 맨 위(R-2/C.md · A.md · R-2.1/C.md · F.md — --out의 부모)에 둔다.
+  for (const [id, file, title] of S.out) writeFileSync(join(out, "..", file), manuscript(byId(id as Id), title));
   for (const m of ms) console.log(`${m.label}: 글자 ${m.chars} · 관문 ${m.gateTotal} ${JSON.stringify(m.gate)} · 해석 오류 ${m.interpErrors} 경고 ${m.interpWarnings} · 서로 다른 문장/1k ${m.distinctPer1k} · 재료 단위/1k ${m.unitsPer1k} · 비슷 ${m.similarIn.length} · 명리×자미 ${m.mxz.length} · 운×성향 ${m.lxt.length}`);
   console.log(`두 권 사이: 같은 ${cross.same.length} · 비슷 ${cross.similar.length} → ${out}`);
 }

@@ -36,7 +36,7 @@ import type { TarotField, V2Kind, V2Requires, V2Unit } from "../../../data/paid/
 import type { AnnualLine, Decision, Masked } from "./annualInput";
 import { crisisOf } from "./lineWords";
 import { situationUnitMiss } from "./situationWords";
-import { marksNatal, periodMarksOf, type PeriodMark } from "./periodMarks";
+import { CORE_MARKS_PER_MONTH, coreMarksOf, marksNatal, periodMarksOf, type PeriodMark } from "./periodMarks";
 import tgpFile from "../../../data/knowledge-v5/timeline/ten-god-period.json";
 import { ziweiViewOf, type AnnualZiwei } from "./ziwei";
 import { annualCrossOf, crossAreaPath, isCrossPath, CROSS_GLANCE_PATH, CROSS_PHRASE, type AnnualCross, type CrossArea, type CrossRelation } from "./cross";
@@ -237,7 +237,7 @@ export type BriefMonth = {
   readonly key: string; readonly label: string; readonly term: string; readonly ganji: string; readonly ganjiKo: string; readonly stemGod: string; readonly branchGod: string;
   readonly lucks: readonly BriefLuck[]; readonly top: readonly string[]; readonly good: number; readonly rest: number;
   readonly areas: Readonly<Record<AreaId, string>>; readonly signals: readonly string[]; readonly best: boolean; readonly restMonth: boolean;
-  /** R-2.1 넓힌 신살 · 귀인(periodMarks — 보기만, 운 세기 밖): 「망신살(연지 해(亥) 기준)」. */
+  /** R-2.1 넓힌 신살 · 귀인(periodMarks — 보기만, 운 세기 밖) 가운데 핵심 묶음만 · 2개까지(coreMarksOf): 「원진살(미(未) ↔ 일지 축(丑))」. */
   readonly marks: readonly string[];
 };
 export type AnnualBrief = {
@@ -253,7 +253,7 @@ export type AnnualBrief = {
     readonly areas: readonly { readonly id: AreaId; readonly name: string; readonly level: string; readonly n: number; readonly bestLabel: string; readonly bestMonths: readonly string[]; readonly lucks: readonly string[]; readonly signals: readonly string[] }[];
     readonly months: readonly BriefMonth[];
     readonly yearSignals: readonly string[];
-    /** R-2.1 올해 넓힌 신살 · 귀인(운 세기 밖) · 이 책에 나온 신살 · 귀인의 뜻 한 줄(knowledge-v5 쉬운 이름 — 이름 → 뜻). */
+    /** R-2.1 올해 넓힌 신살 · 귀인(운 세기 밖 — 핵심 묶음만, coreMarksOf) · 이 책 브리프에 나온 신살 · 귀인의 뜻 한 줄(knowledge-v5 쉬운 이름 — 이름 → 뜻). */
     readonly yearMarks: readonly string[]; readonly markMeanings: Readonly<Record<string, string>>;
     readonly traits: readonly { readonly facet: string; readonly name: string; readonly desc: string; readonly branch: string; readonly me: number | null; readonly friend: number | null; readonly basis: string | null; readonly from: string; readonly gap: { readonly points: number; readonly friendHigher: boolean } | null;
       /** INT-5.1: 본문 세기 말(% 없이) · 친구 차이 한 줄(10점 미만 similar = 풀이 없음 · more/less = 사실 한 줄) · 차이 점수(비교 표 몫). */
@@ -936,6 +936,7 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
   // 9 올해 계획(SELECT-02 §2.2-3): 분기 한 줄은 달 카드에서. 그 영역 좋은 달이 든 분기 한 줄에서 나의 한 줄을 다시 부른다.
   const monthLabels = F.months.map(m => m.label), bestLabels = lineArea.bestMonths.map(labelOf), recall = recallOf(monthLabels, bestLabels, L.crisis);
   // R-2.1 넓힌 신살 · 귀인(보기만 — 운 세기 밖): 계산 값 줄 + 뜻 한 줄(knowledge-v5 쉬운 이름). 정오 가정이면 시지는 보지 않는다.
+  //  작가 브리프는 핵심 묶음만(CORE_MARKS 차례 — 해 · 달 모두) · 달은 2개까지(INTERP-01 §36). 2장 화면 근거는 해에 걸린 것 전부(annualView).
   const mn = marksNatal(input.myeongri.natal, input.assumed === true), md = myeongriDict(), markMeanings: Record<string, string> = {};
   const markText = (ms: readonly PeriodMark[]) => ms.map(x => { const e = md.get("shinsal", x.code); if (e?.easy) markMeanings[x.ko] = e.easy.text; return `${x.ko}(${x.basis})`; });
   put("plan.quarters", "plan", recall ? `${NEED.months}(새 재료 없음) · ${recall.label} 분기 한 줄에서 나의 한 줄을 다시 부른다(${lineArea.name} ${lineArea.bestLabel} ${recall.months.join(" · ")})` : `${NEED.months}(새 재료 없음)`, []);
@@ -952,10 +953,10 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
         key: m.key, label: m.label, term: m.term, ganji: m.ganji, ganjiKo: m.ganjiKo, stemGod: TEN_GOD_KO[m.stemGod], branchGod: TEN_GOD_KO[m.branchGod],
         lucks: m.lucks.map(luckOf), top: m.lucks.slice(0, 2).map(l => l.name), good: m.good, rest: m.rest,
         areas: Object.fromEntries(AREAS.map(a => [a.id, LEVEL_KO[areaLevelOf(a.id, m.areas[a.id])]])) as Record<AreaId, string>,
-        signals: m.signals.map(s => s.text), best: F.best.includes(m.key), restMonth: F.rest.includes(m.key), marks: markText(periodMarksOf(mn, m.pillar)),
+        signals: m.signals.map(s => s.text), best: F.best.includes(m.key), restMonth: F.rest.includes(m.key), marks: markText(coreMarksOf(periodMarksOf(mn, m.pillar), CORE_MARKS_PER_MONTH)),
       })),
       yearSignals: Y.signals.map(s => s.text),
-      yearMarks: markText(periodMarksOf(mn, Y.pillar)), markMeanings,
+      yearMarks: markText(coreMarksOf(periodMarksOf(mn, Y.pillar))), markMeanings,
       traits: traits.map(t => ({ facet: t.facet, name: t.name, desc: t.desc, branch: t.branch, me: t.me, friend: t.friend, basis: t.basis, from: t.from, gap: t.gap, say: traitSay(t), band: t.band ? BAND_KO[t.band] || "보통" : null, friendSay: t.friendSay, friendPoints: t.friendPoints })),
       how: {
         mbti: plan.profile.mbti, dayMaster: dayMasterName(plan.profile.dayMaster), stars: plan.profile.stars.map(x => STAR_NAMES[x].ko),

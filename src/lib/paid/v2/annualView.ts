@@ -8,7 +8,7 @@
  * INT-5: 성향 기록은 발행 때 고정한 렌즈(lens.ts AnnualLens — 결과지 측정 줄에서)로 읽고, 「어떻게」 값 · 결합 쌍은 how.ts howPlanOf(브리프 · 검사와 같은 함수)로 —
  *  9장 성향(갈래마다) · 10장 「어느 운 · 어떤 성향 때문에」 한 마디 · 13장 결합 쌍 · 3장 시간 없음 「네 별 × 내 결」 자리.
  */
-import { PERIOD_MARKS_GROUP, marksNatal, periodMarksLine, periodMarksOf, type PeriodMark } from "./periodMarks";
+import { CORE_MARKS_PER_MONTH, PERIOD_MARKS_GROUP, coreMarksOf, marksNatal, periodMarksLine, periodMarksOf, type PeriodMark } from "./periodMarks";
 import { computeFortune, fortuneInputOf, rulesTable, areaLevelOf, LUCK_OF, AREAS, TEN_GOD_KO, TEN_GOD_LUCK, charKo, type Fortune, type FortuneUnit, type UnitLuck, type NatalPillars, type AreaId, type Level } from "./fortune";
 import { isNoonSheet, NOON_LINES } from "../order/birthTimeCopy";
 import { FACET_IDS, FACET_TEXT, type FacetId } from "../measure/snapshot";
@@ -126,7 +126,7 @@ export type NatalCol = {
   readonly branch: string; readonly branchKo: string; readonly branchEl: Element; readonly topGod: string; readonly botGod: string; readonly touches: readonly Touch[];
 };
 export type MonthView = FortuneUnit & { readonly termLine: string; readonly ganjiLine: string; readonly before: string | null; readonly top: readonly UnitLuck[]; readonly isBest: boolean; readonly isRest: boolean;
-  /** R-2.1 넓힌 신살 · 귀인(보기만 — periodMarks) · 달 카드 근거 줄 한 줄(화면은 이 줄만 — 엔진 표를 화면 묶음에 싣지 않는다). */
+  /** R-2.1 넓힌 신살 · 귀인(보기만 — periodMarks) 가운데 핵심 묶음만(CORE_MARKS 차례 · 달마다 2개까지) · 달 카드 근거 줄 한 줄(화면은 이 줄만 — 엔진 표를 화면 묶음에 싣지 않는다). */
   readonly marks: readonly PeriodMark[]; readonly marksLine: string | null };
 export type AnnualView = {
   readonly id: string; readonly seed: number; readonly callName: string; readonly title: string; readonly asOf: string; readonly year: number;
@@ -269,14 +269,14 @@ function howViewOf(lens: AnnualLens, plan: HowPlan, f: Fortune, z: MyeongriView)
 
 /** ziwei = 발행 때 고정한 자미 값(v2-ziwei-fix — 화면은 다시 계산하지 않는다). 책 해 · 출생 시간 유무와 어긋나면 factsProblems에 남긴다.
  *  myeongri = 발행 때 고정한 명리 값(INT-3 v2-myeongri-fix — 대운은 결과지와 엔진이 같을 때만 고정). 책 해 · 원국과 어긋나면 factsProblems에 남긴다. */
-/** R-2.1: 2장 근거 묶음 끝에 올해 신살 · 귀인(넓힌 표 — 보기만). 없으면 그대로. */
+/** R-2.1: 2장 근거 묶음 끝에 올해 신살 · 귀인(넓힌 표 — 보기만 · 해에 걸린 것 전부 — 핵심 묶음으로 줄이지 않는다). 없으면 그대로. */
 const withMarks = (c: ChainView, ms: readonly PeriodMark[]): ChainView => (ms.length ? { ...c, why: [...c.why, { name: PERIOD_MARKS_GROUP, lines: ms.map(m => `${m.ko} — ${m.basis}`) }] } : c);
 export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot: TarotDraw, line: AnnualLine | null, ziwei: AnnualZiwei, myeongri: AnnualMyeongri, lens?: AnnualLens): AnnualView {
   const sheet = book.draft.sheet, natal = natalOf(sheet), spec = book.evidencePacket.fixture?.spec ?? "";
   const year = Number(/:(\d{4})$/.exec(spec)?.[1] ?? /(\d{4})/.exec(book.draft.title)?.[1]);
   const fortune = computeFortune(fortuneInputOf(natal, year)), y = fortune.yearUnit, dm = natal.day.stem, mv = myeongriViewOf(myeongri), assumed = isNoonSheet(sheet);
   const prevYear = getAnnualPillar(year - 1), mn = marksNatal(natal, assumed);
-  const marksOf = (p: Pillar) => { const marks = periodMarksOf(mn, p); return { marks, marksLine: periodMarksLine(marks) }; };
+  const marksOf = (p: Pillar) => { const marks = coreMarksOf(periodMarksOf(mn, p), CORE_MARKS_PER_MONTH); return { marks, marksLine: periodMarksLine(marks) }; };
 
   const monthView = (u: FortuneUnit): MonthView => ({
     ...u, termLine: `${u.term}부터`, ganjiLine: `${u.ganjiKo}월`,

@@ -80,6 +80,24 @@ export function periodMarksOf(n: NatalPillars, p: Pillar): PeriodMark[] {
   return marks;
 }
 
+/**
+ * R-2.1 표시 범위(INTERP-01 §36 덕짱 12-12): 달 카드 근거 줄 · 작가 브리프(해 · 달)에는 이 핵심 묶음만, 이 차례로 싣는다.
+ *  1) 센 신살 백호 · 양인 · 괴강 2) 귀인 월덕 · 천덕 · 학당 · 태극 · 금여 · 암록 · 복성 3) 관계 원진 · 고신 · 과숙 4) 공망.
+ *  그 밖(12신살 · 망신 · 현침 · 천문 · 천의 · 문곡 · 재고)은 2장 「올해」 근거 묶음에만(해에 걸렸을 때 — periodMarksOf 그대로).
+ *  도화 · 홍염 · 역마 · 화개 · 천을 · 문창은 이미 운 신호로 나가 periodMarksOf가 내지 않는다(겹침 없음). 판정 · 운 점수는 그대로.
+ */
+export const CORE_MARKS: readonly PeriodMarkCode[] = [
+  "BAEKHODAESAL", "YANGIN", "GOEGANG",
+  "WOL_DEOK_GWIIN", "CHEON_DEOK_GWIIN", "HAK_DANG_GWIIN", "TAEGEUK_GWIIN", "GEUMYEO", "AMROK", "BOKSEONG",
+  "WONJIN", "GOSINSAL", "GWASUKSAL",
+  "GONGMANG",
+];
+/** 달마다 싣는 수(넘으면 CORE_MARKS 차례대로 앞의 것을 남긴다). */
+export const CORE_MARKS_PER_MONTH = 2;
+/** 핵심 묶음만 CORE_MARKS 차례로(cap이 있으면 앞에서 그 수까지). */
+export const coreMarksOf = (ms: readonly PeriodMark[], cap = Infinity): PeriodMark[] =>
+  ms.filter(m => CORE_MARKS.includes(m.code)).sort((a, b) => CORE_MARKS.indexOf(a.code) - CORE_MARKS.indexOf(b.code)).slice(0, cap);
+
 /** 2장 근거 묶음 이름(운의 세기 · 좋은 달 셈에 넣지 않는 것을 한 번 밝힌다). */
 export const PERIOD_MARKS_GROUP = "올해 신살 · 귀인(운의 세기에는 넣지 않음)";
 /** 달 카드 근거 줄 한 줄: 「신살 · 귀인 · 망신살(연지 해(亥) 기준) · 태극귀인(일간 정(丁) 기준)」. 없으면 null. */
