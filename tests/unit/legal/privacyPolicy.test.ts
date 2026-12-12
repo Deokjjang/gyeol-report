@@ -75,14 +75,21 @@ describe("privacy policy (v5 최종3)", () => {
   // W3 P2(30분 결론, 덕짱님 결정 2026-11-14): 대체 작가(OpenAI 임시본)가 없어져 위탁·국외 이전에서 뺐다. 30분 안에 못 만들면 자동 전액 환불·이용권 반환.
   it("외부 서비스는 실제 쓰는 것만(대체 작가 OpenAI 없음), 국외 이전은 업체별 6칸", () => {
     // 운영 Q(2026-11-07 개정): 운영자 주문 알림 봇 Telegram이 위탁·국외 이전 끝에 한 줄씩.
-    expect(privacyPolicyProcessorRows.map(([name]) => name)).toEqual(["토스페이먼츠(주)", "Supabase", "Anthropic", "Vercel Inc.", "Telegram Messenger Inc."]);
+    // MAIN-06 [6]: 「남이 본 나」 공유 카드 사진 검사(모더레이션)로 OpenAI가 다시 들어온다 — 리포트 작성(대체 작가)이 아니라 사진 검사만.
+    expect(privacyPolicyProcessorRows.map(([name]) => name)).toEqual(["토스페이먼츠(주)", "Supabase", "Anthropic", "Vercel Inc.", "OpenAI", "Telegram Messenger Inc."]);
     expect(privacyPolicyOverseasHead).toEqual(["이전받는 자 · 국가 · 연락처", "이전 항목", "이전 시기와 방법", "이용 목적", "보유·이용 기간", "거부 방법과 효과"]);
-    expect(privacyPolicyOverseasRows.map(r => r[0].split(" · ")[0])).toEqual(["Anthropic, PBC", "Supabase Pte. Ltd.", "Vercel Inc.", "Telegram Messenger Inc."]);
+    expect(privacyPolicyOverseasRows.map(r => r[0].split(" · ")[0])).toEqual(["Anthropic, PBC", "Supabase Pte. Ltd.", "Vercel Inc.", "OpenAI, LLC", "Telegram Messenger Inc."]);
     for (const row of privacyPolicyOverseasRows) { expect(row).toHaveLength(6); for (const cell of row) expect(cell.length).toBeGreaterThan(5); }
     expect(privacyPolicyOverseasRows[1][0]).toContain("대한민국 서울");
-    // 지난 판 변경 이력(기록으로 남긴 줄)을 빼면 OpenAI·임시 리포트는 본문 어디에도 없다.
-    expect([...privacyPolicyProcessorRows.flat(), ...privacyPolicyOverseasRows.flat()].join("\n")).not.toMatch(/OpenAI|임시/);
-    expect(copy.split("\n").filter(line => !line.includes("문서 버전 2026-11-05.1")).join("\n")).not.toMatch(/OpenAI|임시 리포트|임시본/);
+    // 지난 판 변경 이력(기록으로 남긴 줄)을 빼면 임시 리포트는 본문 어디에도 없고, OpenAI 행은 사진 검사만 한다(리포트 입력정보를 보내지 않음).
+    expect([...privacyPolicyProcessorRows.flat(), ...privacyPolicyOverseasRows.flat()].join("\n")).not.toMatch(/임시/);
+    const openai = privacyPolicyOverseasRows.find(r => r[0].startsWith("OpenAI, LLC · 미국 · "))!;
+    expect(openai[1]).toBe("「남이 본 나」 공유 카드에 고른 사진(긴 변 1600px로 줄인 JPEG)");
+    for (const absent of ["생년월일", "리포트", "이름"]) expect(openai[1]).not.toContain(absent);
+    expect(copy.split("\n").filter(line => !line.includes("문서 버전 2026-11-05.1")).join("\n")).not.toMatch(/임시 리포트|임시본/);
+    // OpenAI가 나오는 줄은 지난 판 변경 이력과 사진 검사(위탁·국외 이전·사진 항목)뿐이다.
+    const openaiCells = new Set<string>([...openai, ...privacyPolicyProcessorRows.find(([name]) => name === "OpenAI")!]);
+    expect(copy.split("\n").filter(line => line.includes("OpenAI") && !line.includes("문서 버전 2026-11-05.1") && !openaiCells.has(line)).filter(line => !line.includes("사진"))).toEqual([]);
     // Meta 문구·버전은 승인 항목이라 그대로 싣는다.
     expect(copy).toContain(metaTrackingNotice);
     expect(copy).toContain(metaTransferNotice);
@@ -148,7 +155,7 @@ describe("privacy policy (v5 최종3)", () => {
     const s16Text = policyText([privacyPolicySections.find(s => s.titleKo.startsWith("16. "))!]).join("\n");
     for (const marker of [
       "(한 묶음의 답이 문항당 평균 0.5초보다 빨리 들어온 경우 — 20개 묶음은 10초, 25개 묶음은 12.5초 안)", // MAIN-03 9
-      "「남이 본 나」에서는 「광고 설정」이 설정 화면 맨 아래에만 있으니", // R7 22.8-5: 설정 푸터에만 둔다.
+      "설정 화면(가입한 경우) 맨 아래 또는 개인정보처리방침 맨 위 「광고 설정」을 이용해 주세요.", // R7 22.8-5 설정 푸터 + MAIN-06 [6] 방침 맨 위 칸.
       "같은 브라우저에서 답하다가 중간에 나간 뒤 다시 열면 「다시 하기」가 보입니다.",
       "한 묶음을 다 보낸 뒤 다시 열었을 때는 화면에 「다시 하기」가 없습니다.",
       "친구 답은 한 묶음을 끝까지 답한 단위로 셉니다.",
@@ -170,7 +177,7 @@ describe("privacy policy (v5 최종3)", () => {
       "회원이 보낸 이 링크를 가진 사람은 누구나 로그인 없이 회원의 기록(결과지)을 볼 수 있습니다.",
       "결과에 반영된 친구가 3명이 되기 전에는 친구 답에서 나온 부분(싱크로율, 친구들이 본 대표 결, 나와 친구 비교, 친구들만 고른 단어)을 숨깁니다.",
       "따로 끄는 스위치는 없고 회원이 탈퇴하면 지웁니다.",
-      "기록 링크, 내 링크로 받은 친구 답, 로그인한 기기 기록을 바로 지우고 공개 링크와 기록 링크를 닫습니다.",
+      "기록 링크, 공유 카드 설정과 사진, 내 링크로 받은 친구 답, 로그인한 기기 기록을 바로 지우고 공개 링크와 기록 링크를 닫습니다.", // MAIN-06 [3] 탈퇴하면 사진도 지움
     ]) expect(s16Text).toContain(marker);
   });
 

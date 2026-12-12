@@ -5,7 +5,9 @@ import { HIDDEN_FACETS, HIDDEN_QUESTIONS, MAIN_QUESTIONS, questionsOf, testOf, t
 import { WORD_TEST } from "../../../src/data/mirror/names";
 import type { AccountPort } from "../../../src/lib/account/handler";
 import { ACCOUNT_POLICY_VERSIONS, type AccountIdentity, type AccountSnapshot } from "../../../src/lib/account/policy";
-import { DEVICE_COOKIE, deviceHash, GUEST_NAME, GUEST_TTL_SECONDS, handleMirror, HANDOFF_FROM_COOKIE, HANDOFF_SECONDS, RECORD_FRIENDS_MIN, safeMirrorNext, withoutHidden, type GuestDraft, type MirrorProfile, type MirrorStore, type SelfState } from "../../../src/lib/mirror/api";
+import { adminResetPhotos, DEVICE_COOKIE, deviceHash, GUEST_NAME, GUEST_TTL_SECONDS, handleMirror, HANDOFF_FROM_COOKIE, HANDOFF_SECONDS, PHOTO_PATH_RE, RECORD_FRIENDS_MIN, safeMirrorNext, withoutHidden, type GuestDraft, type MirrorProfile, type MirrorStore, type SelfState, type ShareCardRow } from "../../../src/lib/mirror/api";
+import { DEFAULT_CROP, PHOTO_BLOCKED, PHOTO_RULES, type PhotoCheck, type PhotoCrop, type ShareTest } from "../../../src/lib/mirror/card";
+import type { MirrorPhotos, Moderate } from "../../../src/lib/mirror/photos";
 import { FRIENDS_HIDDEN_LINE, HIDDEN_LOCKED, type ResultSheet } from "../../../src/lib/mirror/report";
 import { RecordSheet, RecordView } from "../../../src/components/mirror/record/Record";
 import { readFileSync } from "node:fs";
@@ -27,6 +29,19 @@ const strip = (list: readonly Row[]): Answer[] => list.map(({ questionId, versio
 
 function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot; board?: BoardSession[] } = {}) {
   let profile: MirrorProfile | null = null;
+  // 공유 카드(MAIN-06): 테스트 → 저장 줄 · 사진 저장소(경로 → JPEG) · 검사(기본 통과).
+  const cards = new Map<ShareTest, ShareCardRow>(), files = new Map<string, Uint8Array>(), photoLog: string[] = [];
+  const blankCard = (test: ShareTest): ShareCardRow => ({ test, line: null, mode: "cover", photoPath: null, crop: null, check: null, resetNotice: false });
+  const photos: MirrorPhotos & { up: boolean } = {
+    up: true,
+    ready: async () => photos.up,
+    put: async (path, jpeg) => { photoLog.push(`put ${path}`); files.set(path, jpeg); return true; },
+    get: async path => files.get(path) ?? null,
+    remove: async paths => { for (const x of paths) { photoLog.push(`remove ${x}`); files.delete(x); } return true; },
+    removeUser: async userId => { for (const x of [...files.keys()]) if (x.startsWith(`${userId}/`)) { photoLog.push(`remove ${x}`); files.delete(x); } return true; },
+    signed: async paths => new Map(paths.map(x => [x, `https://storage.test/sign/${x}?token=t`])),
+  };
+  const moderate = vi.fn<Moderate>(async () => "pass");
   // 시도마다 답(MEASURE-01): 테스트 넷 모두 한 시도에 · words = 테스트마다 3개씩 이어 붙인 배열(최대 9).
   const attempts: { no: number; done: string | null; words: number[] | null; answers: Map<string, Row> }[] = [];
   // 답한 시각(answered_at): 저장소 시계처럼 답 하나마다 1ms씩 민다 — 가장 최근에 끝낸 테스트(mergeDone last)를 고르는 데만 쓴다.
@@ -56,7 +71,7 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
     saveProfile: async (_u: string, input: { name: string; handle: string; mbti: MirrorProfile["mbti"]; age14: boolean }) => {
       if (input.handle === "taken.one") return { ok: false, code: "HANDLE_TAKEN" };
       if (!profile && !input.age14) return { ok: false, code: "AGE_REQUIRED" };
-      profile = { name: input.name, handle: input.handle, handleChangedAt: null, mbti: input.mbti, receiving: true, shareLine: null, shareShowCount: false, shareTest: null, galaxySeed: 123, reportCode: "7KQ4P", skySeenAt: null, birthDate: null, birthTime: null };
+      profile = { name: input.name, handle: input.handle, handleChangedAt: null, mbti: input.mbti, receiving: true, shareShowCount: false, shareTest: null, galaxySeed: 123, reportCode: "7KQ4P", skySeenAt: null, birthDate: null, birthTime: null };
       if (!attempts.length) attempts.push({ no: 1, done: null, words: null, answers: new Map() });
       return { ok: true };
     },
@@ -95,7 +110,24 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
     rateHit: async (key: string) => { rate.keys.push(key); return rate.hits; },
     touchSkySeen: async () => undefined,
     // share_test(MEASURE-01 6): test가 있을 때만 바꾼다(store.ts와 같게).
-    saveShare: async (_u: string, line: string | null, showCount: boolean, test?: TestId | null) => { profile = profile && { ...profile, shareLine: line, shareShowCount: showCount, ...(test ? { shareTest: test } : null) }; return true; },
+    saveShare: async (_u: string, showCount: boolean, test?: TestId | null) => { profile = profile && { ...profile, shareShowCount: showCount, ...(test ? { shareTest: test } : null) }; return true; },
+    // 공유 카드(MAIN-06 — mirror_share_cards와 같은 규칙: 테스트마다 한 줄, 사진 칸은 경로 · 검사가 함께).
+    shareCards: async () => [...cards.values()].map(c => ({ ...c })),
+    saveShareCard: async (_u: string, test: ShareTest, patch: { line?: string | null; mode?: "cover" | "photo"; crop?: PhotoCrop }) => {
+      const c = cards.get(test) ?? blankCard(test);
+      if (patch.mode === "photo" && !c.photoPath) return false;
+      cards.set(test, { ...c, ...(patch.line !== undefined ? { line: patch.line } : {}), ...(patch.mode ? { mode: patch.mode } : {}), ...(patch.crop ? { crop: patch.crop } : {}) });
+      return true;
+    },
+    setSharePhoto: async (_u: string, test: ShareTest, path: string, check: PhotoCheck) => {
+      const c = cards.get(test) ?? blankCard(test), old = c.photoPath;
+      cards.set(test, { ...c, mode: "photo", photoPath: path, crop: { ...DEFAULT_CROP }, check });
+      return old;
+    },
+    clearSharePhoto: async (_u: string, test: ShareTest) => { const c = cards.get(test); if (c) cards.set(test, { ...c, mode: "cover", photoPath: null, crop: null, check: null }); return true; },
+    setPhotoCheck: async (_u: string, test: ShareTest, path: string, check: PhotoCheck) => { const c = cards.get(test); if (c?.photoPath === path) cards.set(test, { ...c, check }); return true; },
+    resetSharePhotos: async () => { let n = 0; for (const [k, c] of cards) if (c.photoPath) { cards.set(k, { ...c, mode: "cover", photoPath: null, crop: null, check: null, resetNotice: true }); n++; } return n; },
+    ackShareNotice: async () => { for (const [k, c] of cards) cards.set(k, { ...c, resetNotice: false }); return true; },
     setReceiving: async (_u: string, on: boolean) => { profile = profile && { ...profile, receiving: on }; return true; },
     board: async () => opts.board ?? [],
     lastIssue: async () => issues.at(-1) ?? null,
@@ -127,7 +159,7 @@ function fakes(opts: { user?: AccountIdentity | null; snapshot?: AccountSnapshot
       return { claimed: true, main: !!d.mainCompletedAt, words: !!d.words, fresh };
     },
   } as unknown as MirrorStore;
-  return { account, store, devices, snapshots, attempts, issues, handoffs, links, rate, guests, clock, funnel, getProfile: () => profile, setSnapshot: (x: AccountSnapshot) => { snapshot = x; } };
+  return { account, store, devices, snapshots, attempts, issues, handoffs, links, rate, guests, clock, funnel, cards, files, photos, photoLog, moderate, getProfile: () => profile, setSnapshot: (x: AccountSnapshot) => { snapshot = x; } };
 }
 const PHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const req = (action: string, init: { method?: string; body?: unknown; origin?: string | null; cookie?: string; query?: string; ua?: string; site?: string } = {}) => {
@@ -137,8 +169,9 @@ const req = (action: string, init: { method?: string; body?: unknown; origin?: s
   if (init.cookie) headers.cookie = init.cookie;
   return new NextRequest(`${ORIGIN}/api/mirror/${action}${init.query ?? ""}`, { method: init.method ?? "GET", headers, ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}) });
 };
-const run = (f: ReturnType<typeof fakes>, action: string, init?: Parameters<typeof req>[1] & { ip?: string | null; at?: string }, enabled = true) =>
-  handleMirror(req(action, init), action, { enabled, account: f.account, store: f.store, dev: true, ip: init?.ip ?? null, now: () => new Date(init?.at ?? "2026-11-30T03:00:00Z"), funnel: f.funnel });
+const run = (f: ReturnType<typeof fakes>, action: string, init?: Parameters<typeof req>[1] & { ip?: string | null; at?: string; photo?: boolean }, enabled = true) =>
+  handleMirror(req(action, init), action, { enabled, account: f.account, store: f.store, dev: true, ip: init?.ip ?? null, now: () => new Date(init?.at ?? "2026-11-30T03:00:00Z"), funnel: f.funnel,
+    ...(init?.photo ? { photos: f.photos, moderate: f.moderate } : {}) });
 const post = (f: ReturnType<typeof fakes>, action: string, body: object = {}) => run(f, action, { method: "POST", body });
 const profileBody = (extra: object = {}) => ({ name: "민지", handle: "Minji.K", mbti: "INFP", age14: true, ...extra });
 const consentBody = { requestId: "0b8f8c8e-1d2a-4c3b-9a8b-7c6d5e4f3a2b", terms: true, privacy: true, versions: ACCOUNT_POLICY_VERSIONS };
@@ -251,7 +284,7 @@ describe("세션 · 프로필", () => {
     expect((await (await post(f, "profile", profileBody())).json()).code).toBe("CONSENT_REQUIRED");
     const saved = await (await post(f, "profile", profileBody({ consent: consentBody }))).json();
     expect(f.account.consent).toHaveBeenCalledWith(USER, consentBody.requestId, "first_login");
-    expect(saved).toMatchObject({ account: "member", profile: { name: "민지", handle: "minji.k", mbti: "INFP", reportCode: "7KQ4P", receiving: true, share: { line: null, showCount: false, test: null } }, self: { attempt: 1, mainCompletedAt: null, tests: [], current: [], last: null } });
+    expect(saved).toMatchObject({ account: "member", profile: { name: "민지", handle: "minji.k", mbti: "INFP", reportCode: "7KQ4P", receiving: true, share: { showCount: false, test: null } }, self: { attempt: 1, mainCompletedAt: null, tests: [], current: [], last: null } });
     expect(saved.profile).not.toHaveProperty("birthDate");
   });
   it("만 14세 · 아이디 중복 · MBTI 형식 · 닉네임 길이 · MBTI 모름(null)", async () => {
@@ -570,39 +603,48 @@ describe("내 측정", () => {
 });
 
 describe("공유(D6)", () => {
-  it("한마디 · 친구 수: 정리해서 저장 · 20자 · 욕설 · 연락처는 400 · 빈 한마디는 기본 문장(null)", async () => {
+  it("한 줄 · 친구 수(MAIN-06 [2]): 테스트마다 따로 · 정리해서 저장 · 20자 · 거르기는 걸린 부분을 짚는다 · 흔한 말은 통과 · 비우면 null(테이프는 그 테스트 질문)", async () => {
     const f = fakes({ snapshot: consented });
     await post(f, "profile", profileBody());
-    const ok = await (await post(f, "share", { line: "  나는   어떤\n사람?  ", showCount: true })).json();
-    expect(ok.share).toEqual({ line: "나는 어떤 사람?", showCount: true, test: null });
-    expect((await (await run(f, "session")).json()).profile.share).toEqual({ line: "나는 어떤 사람?", showCount: true, test: null });
-    for (const bad of ["가".repeat(21), "시발 뭐야", "010-1234-5678로 연락", "me@x.com 연락"]) {
-      const r = await post(f, "share", { line: bad, showCount: false });
+    const ok = await (await post(f, "share", { test: 1, line: "  나는   어떤\n사람?  ", showCount: true })).json();
+    expect(ok.share).toEqual({ showCount: true, test: 1 });
+    expect((await (await run(f, "session")).json()).profile.share).toEqual({ showCount: true, test: 1 });
+    expect(f.cards.get(1)?.line).toBe("나는 어떤 사람?");
+    // 테스트마다 따로: ②에 쓴 한 줄은 ①을 바꾸지 않는다 · 열 때 세 테스트 저장값이 함께 온다(저장소가 없으면 photo: false — 「내 사진」 탭 숨김).
+    expect((await post(f, "share", { test: 2, line: "리더 맞아?", showCount: true })).status).toBe(200);
+    expect([f.cards.get(1)?.line, f.cards.get(2)?.line, f.cards.get(3)?.line]).toEqual(["나는 어떤 사람?", "리더 맞아?", undefined]);
+    expect(await (await run(f, "share-cards")).json()).toEqual({ photo: false, blocked: [], cards: {
+      1: { line: "나는 어떤 사람?", mode: "cover", photo: null }, 2: { line: "리더 맞아?", mode: "cover", photo: null }, 3: { line: null, mode: "cover", photo: null } } });
+    for (const [bad, part] of [["시발 뭐야", "시발"], ["씨1발 진짜", "씨1발"], ["010-1234-5678로 연락", "010-1234-5678"], ["me@x.com 연락", "me@x.com"], ["계좌 1234", "1234"], ["fuck you", "fuck"]]) {
+      const r = await post(f, "share", { test: 1, line: bad, showCount: false });
       expect(r.status, bad).toBe(400);
-      expect((await r.json()).code).toBe("LINE_INVALID");
+      expect(await r.json()).toEqual({ code: "LINE_INVALID", error: `'${part}' 부분은 쓸 수 없어요` });
     }
-    for (const bad of [{ line: 3, showCount: true }, { line: "a" }, {}]) expect((await post(f, "share", bad)).status).toBe(400);
-    expect((await (await post(f, "share", { line: "", showCount: false })).json()).share).toEqual({ line: null, showCount: false, test: null });
-    expect((await post(f, "share", { line: null, showCount: true })).status).toBe(200);
-    // 흔한 말은 막지 않는다.
-    expect((await post(f, "share", { line: "미친 듯이 웃긴 나", showCount: false })).status).toBe(200);
+    expect((await post(f, "share", { test: 1, line: "가".repeat(21), showCount: false })).status).toBe(400);
+    expect(f.cards.get(1)?.line).toBe("나는 어떤 사람?"); // 걸린 한 줄은 저장하지 않는다
+    for (const bad of [{ test: 1, line: 3, showCount: true }, { test: 1, line: "a" }, { line: "a", showCount: true }, {}]) expect((await post(f, "share", bad)).status).toBe(400);
+    // 흔한 말 · 예외 낱말(「시발점」 등)은 막지 않는다.
+    for (const fine of ["미친 듯이 웃긴 나", "시발점에서 출발", "수박씨 먹자", "개색깔 예쁨"]) expect((await post(f, "share", { test: 3, line: fine, showCount: false })).status, fine).toBe(200);
+    expect((await post(f, "share", { test: 1, line: "", showCount: false })).status).toBe(200);
+    expect(f.cards.get(1)?.line).toBeNull();
+    expect((await post(f, "share", { test: 1, line: null, showCount: true })).status).toBe(200);
+    // 사진이 없으면 「내 사진」 쪽 · 맞춘 자리는 받지 않는다.
+    expect((await post(f, "share", { test: 1, showCount: true, mode: "photo" })).status).toBe(409);
+    expect((await post(f, "share", { test: 1, showCount: true, crop: DEFAULT_CROP })).status).toBe(409);
   });
-  it("공유한 테스트(MEASURE-01 6): test는 친구가 답하는 ① · ② · ③만 받아 저장(그냥 /@아이디가 여는 테스트) · 없으면 그대로 · 4 · 0 · 글자 · null은 400", async () => {
+  it("공유한 테스트(MEASURE-01 6): test는 친구가 답하는 ① · ② · ③만 받아 저장(그냥 /@아이디가 여는 테스트) · 4 · 0 · 글자 · null은 400", async () => {
     const f = fakes({ snapshot: consented });
     await post(f, "profile", profileBody());
-    expect((await (await post(f, "share", { line: null, showCount: false, test: 2 })).json()).share).toEqual({ line: null, showCount: false, test: 2 });
+    expect((await (await post(f, "share", { showCount: false, test: 2 })).json()).share).toEqual({ showCount: false, test: 2 });
     expect(f.getProfile()!.shareTest).toBe(2);
-    expect((await (await run(f, "session")).json()).profile.share).toEqual({ line: null, showCount: false, test: 2 });
-    // test 없이 한마디만 바꾸면 마지막으로 공유한 테스트는 그대로.
-    expect((await (await post(f, "share", { line: "나는?", showCount: true })).json()).share).toEqual({ line: "나는?", showCount: true, test: 2 });
-    expect(f.getProfile()!.shareTest).toBe(2);
-    for (const test of [4, 0, "1", null, 1.5]) {
-      const r = await post(f, "share", { line: null, showCount: false, test });
+    expect((await (await run(f, "session")).json()).profile.share).toEqual({ showCount: false, test: 2 });
+    for (const test of [4, 0, "1", null, 1.5, undefined]) {
+      const r = await post(f, "share", { showCount: false, test });
       expect(r.status, String(test)).toBe(400); expect((await r.json()).code).toBe("INPUT_INVALID");
     }
-    expect(f.getProfile()).toMatchObject({ shareTest: 2, shareLine: "나는?", shareShowCount: true });
-    expect((await (await post(f, "share", { line: null, showCount: false, test: 3 })).json()).share.test).toBe(3);
-    expect(f.getProfile()!.shareTest).toBe(3);
+    expect(f.getProfile()).toMatchObject({ shareTest: 2, shareShowCount: false });
+    expect((await (await post(f, "share", { showCount: true, test: 3 })).json()).share).toEqual({ showCount: true, test: 3 });
+    expect(f.getProfile()).toMatchObject({ shareTest: 3, shareShowCount: true });
   });
   it("세션 카드 값: 처음 테스트를 끝내기(답 + 단어) 전에는 없음 · ① 하나면 이름은 아직(① · ② 둘 다) · 뒤에는 보고서 머리와 같은 이름 · 일치(그 테스트 친구 첫 묶음부터) · 친구 수", async () => {
     const friend = R1A.map(q => ({ questionId: q.id, version: q.version, level: 2 as const }));
@@ -1135,5 +1177,166 @@ describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)
     expect(page).toMatch(/robots: \{ index: false, follow: false \}/);
     expect(page).not.toMatch(/import[^;]*BrowserGate|<BrowserGate/);
     expect(read("src/components/mirror/record/Record.tsx")).not.toMatch(/import[^;]*BrowserGate|<BrowserGate/);
+  });
+});
+
+describe("공유 카드 사진(MAIN-06 [3]) — 저장소 · 검사는 가짜(외부 호출 0)", () => {
+  const JPEG = (n = 64) => { const b = new Uint8Array(n); b.set([0xff, 0xd8, 0xff, 0xe0]); return b; };
+  const upload = (f: ReturnType<typeof fakes>, test: unknown, bytes: Uint8Array, headers: Record<string, string> = {}) =>
+    handleMirror(new NextRequest(`${ORIGIN}/api/mirror/share-photo?test=${String(test)}`, { method: "POST", headers: { host: "localhost:3100", "user-agent": PHONE_UA, origin: ORIGIN, "content-type": "image/jpeg", ...headers }, body: bytes }),
+      "share-photo", { enabled: true, account: f.account, store: f.store, dev: true, ip: null, now: () => new Date("2026-11-30T03:00:00Z"), funnel: f.funnel, photos: f.photos, moderate: f.moderate });
+  const photoPost = (f: ReturnType<typeof fakes>, action: string, body: object = {}) => run(f, action, { method: "POST", body, photo: true });
+  const cardsOf = async (f: ReturnType<typeof fakes>) => (await run(f, "share-cards", { photo: true })).json();
+  const ready = async () => { const f = fakes({ snapshot: consented }); await post(f, "profile", profileBody()); return f; };
+
+  it("저장소 · 검사 키가 없거나 저장소가 아직 없으면 「내 사진」을 쓰지 않는다(photo: false · 올리기 503) — 나머지는 그대로", async () => {
+    const f = await ready();
+    expect((await (await run(f, "share-cards")).json()).photo).toBe(false);
+    f.photos.up = false;
+    expect((await cardsOf(f)).photo).toBe(false);
+    const r = await upload(f, 1, JPEG());
+    expect(r.status).toBe(503);
+    expect(f.files.size).toBe(0);
+    expect((await post(f, "share", { test: 1, line: "그래도 한 줄", showCount: false })).status).toBe(200);
+  });
+  it("올리기: JPEG만 · 2MB까지(머리 · 실제 크기 둘 다) · 한 번 검사 → 통과면 그 칸 = 내 사진 · 맞춘 자리 처음 값 · 짧은 서명 주소, 경로는 {user}/{테스트}/{무작위}.jpg", async () => {
+    const f = await ready();
+    expect((await cardsOf(f)).photo).toBe(true);
+    expect((await upload(f, 1, JPEG(), { "content-type": "image/png" })).status).toBe(415);
+    const notJpeg = JPEG(); notJpeg[0] = 0x89;
+    expect((await upload(f, 1, notJpeg)).status).toBe(415);
+    expect((await upload(f, 1, JPEG(), { "content-length": String(PHOTO_RULES.serverMax + 1) })).status).toBe(413);
+    expect((await upload(f, 1, JPEG(PHOTO_RULES.serverMax + 1))).status).toBe(413);
+    for (const bad of [0, 4, "x"]) expect((await upload(f, bad, JPEG())).status).toBe(400);
+    expect(f.moderate).not.toHaveBeenCalled();
+    const r = await upload(f, 1, JPEG(PHOTO_RULES.serverMax));
+    expect(r.status).toBe(200);
+    expect(f.moderate).toHaveBeenCalledTimes(1);
+    const path = [...f.files.keys()][0];
+    // 시험 계정 id는 「u-1」 — 운영 id(uuid)로 바꾸면 저장소 경로 꼴(migration 검사와 같은 식)에 맞는다.
+    expect(path).toMatch(/^u-1\/1\/[A-Za-z0-9_-]{22}\.jpg$/);
+    expect(path.replace("u-1", "00000000-0000-4000-8000-000000000001")).toMatch(PHOTO_PATH_RE);
+    expect((await r.json()).card).toEqual({ line: null, mode: "photo", photo: { url: `https://storage.test/sign/${path}?token=t`, crop: DEFAULT_CROP, check: "pass" } });
+    expect(f.cards.get(1)).toMatchObject({ mode: "photo", photoPath: path, check: "pass" });
+    // 다른 테스트는 그대로(테스트마다 따로).
+    expect((await cardsOf(f)).cards[2]).toEqual({ line: null, mode: "cover", photo: null });
+  });
+  it("하루 3번(칸마다): 폭주 제한 칸 photo:own(사람 · 테스트) — 4번째는 「잠시 뒤에 다시 해 주세요.」 · 검사 · 저장 없음", async () => {
+    const f = await ready();
+    f.rate.hits = 3;
+    expect((await upload(f, 2, JPEG())).status).toBe(200);
+    expect(f.rate.keys.at(-1)).toMatch(/^photo:own:[0-9a-f]{32}$/);
+    f.rate.hits = 4;
+    const before = f.moderate.mock.calls.length, files = f.files.size;
+    const r = await upload(f, 2, JPEG());
+    expect(r.status).toBe(429);
+    expect(await r.json()).toEqual({ code: "PHOTO_LIMIT", error: "잠시 뒤에 다시 해 주세요." });
+    expect([f.moderate.mock.calls.length, f.files.size]).toEqual([before, files]);
+    // 칸이 다르면 다른 칸으로 센다 · 내리기는 횟수 제한이 없다.
+    const k2 = f.rate.keys.at(-1); f.rate.hits = 1;
+    expect((await upload(f, 3, JPEG())).status).toBe(200);
+    expect(f.rate.keys.at(-1)).not.toBe(k2);
+    const keys = f.rate.keys.length;
+    for (let i = 0; i < 5; i++) expect((await photoPost(f, "share-photo-remove", { test: 3 })).status).toBe(200);
+    expect(f.rate.keys.length).toBe(keys);
+  });
+  it("검사에 걸리면 「이 사진은 쓸 수 없어요」(422) · 저장하지 않고 그 칸은 그대로(있던 사진도 그대로)", async () => {
+    const f = await ready();
+    expect((await upload(f, 1, JPEG())).status).toBe(200);
+    const kept = f.cards.get(1)!.photoPath!;
+    f.moderate.mockResolvedValueOnce("block");
+    const r = await upload(f, 1, JPEG());
+    expect(r.status).toBe(422);
+    expect(await r.json()).toEqual({ code: "PHOTO_BLOCKED", error: PHOTO_BLOCKED });
+    expect(PHOTO_BLOCKED).toBe("이 사진은 쓸 수 없어요");
+    expect([...f.files.keys()]).toEqual([kept]);
+    expect(f.cards.get(1)!.photoPath).toBe(kept);
+  });
+  it("검사 실패 · 5초 넘김(error)이면 카드에는 쓰고(pending) 친구 첫 화면은 표지 — 다음에 시트를 열 때 다시 검사: 통과면 pass, 걸리면 지우고 표지 + blocked", async () => {
+    const f = await ready();
+    f.moderate.mockResolvedValueOnce("error");
+    expect((await (await upload(f, 1, JPEG())).json()).card.photo.check).toBe("pending");
+    f.moderate.mockResolvedValueOnce("error");
+    expect((await upload(f, 2, JPEG())).status).toBe(200);
+    expect([f.cards.get(1)!.check, f.cards.get(2)!.check]).toEqual(["pending", "pending"]);
+    // 다시 열 때: ①은 통과, ②는 걸림. 다시 검사는 pending 칸만(통과 칸은 다시 부르지 않는다).
+    const p2 = f.cards.get(2)!.photoPath!;
+    f.moderate.mockReset();
+    f.moderate.mockResolvedValueOnce("pass").mockResolvedValueOnce("block");
+    const v = await cardsOf(f);
+    expect(f.moderate).toHaveBeenCalledTimes(2);
+    expect(v.blocked).toEqual([2]);
+    expect(v.cards[1].photo.check).toBe("pass");
+    expect(v.cards[2]).toEqual({ line: null, mode: "cover", photo: null });
+    expect(f.files.has(p2)).toBe(false);
+    f.moderate.mockReset(); f.moderate.mockResolvedValue("pass");
+    await cardsOf(f);
+    expect(f.moderate).not.toHaveBeenCalled();
+  });
+  it("바꾸기 · 내리기(×): 새 사진을 올리면 옛 파일은 바로 지운다 · 내리기는 확인 없이 저장소에서 먼저 지우고 그 칸만 표지 · 고른 쪽 · 맞춘 자리 · 한 줄은 테스트마다 저장", async () => {
+    const f = await ready();
+    await upload(f, 1, JPEG()); const first = f.cards.get(1)!.photoPath!;
+    await upload(f, 1, JPEG()); const second = f.cards.get(1)!.photoPath!;
+    expect(second).not.toBe(first);
+    expect([...f.files.keys()]).toEqual([second]);
+    await upload(f, 3, JPEG());
+    // 맞춘 자리 · 고른 쪽 · 한 줄(테스트마다).
+    const crop = { x: 0.3, y: 0.6, zoom: 2.5 };
+    expect((await photoPost(f, "share", { test: 1, showCount: true, line: "나야 나", mode: "cover", crop })).status).toBe(200);
+    for (const bad of [{ x: 1.2, y: 0.5, zoom: 1 }, { x: 0.5, y: 0.5, zoom: 5 }, { x: 0.5, y: 0.5, zoom: 0.5 }, { x: "0.5", y: 0.5, zoom: 1 }]) expect((await photoPost(f, "share", { test: 1, showCount: true, crop: bad })).status).toBe(400);
+    let v = await cardsOf(f);
+    expect(v.cards[1]).toMatchObject({ line: "나야 나", mode: "cover", photo: { crop, check: "pass" } });
+    expect(v.cards[3]).toMatchObject({ line: null, mode: "photo", photo: { crop: DEFAULT_CROP } });
+    f.photoLog.length = 0;
+    expect((await photoPost(f, "share-photo-remove", { test: 1 })).status).toBe(200);
+    expect(f.photoLog).toEqual([`remove ${second}`]);
+    v = await cardsOf(f);
+    expect(v.cards[1]).toEqual({ line: "나야 나", mode: "cover", photo: null });
+    expect(v.cards[3].photo).not.toBeNull();
+    expect((await photoPost(f, "share-photo-remove", { test: 1 })).status).toBe(200); // 없어도 200(다시 눌러도 같다)
+  });
+  it("운영자 「사진 → 표지」: 그 사람 사진 파일을 모두 지우고 표지로 · 다음 접속 세션에 photoReset 한 줄 → share-notice로 끈다 · 없는 아이디는 NOT_FOUND", async () => {
+    const f = await ready();
+    await upload(f, 1, JPEG()); await upload(f, 2, JPEG());
+    (f.store as { resolveHandle: MirrorStore["resolveHandle"] }).resolveHandle = async h => h === "minji.k" ? { status: "current", userId: "u-1" } : h === "old.id" ? { status: "moved", handle: "minji.k" } : null;
+    expect(await adminResetPhotos(f.store, f.photos, "@nobody")).toEqual({ ok: false, code: "NOT_FOUND" });
+    expect(await adminResetPhotos(f.store, f.photos, "@x")).toEqual({ ok: false, code: "NOT_FOUND" });
+    expect(f.files.size).toBe(2);
+    expect(await adminResetPhotos(f.store, f.photos, "@Old.ID")).toEqual({ ok: true, handle: "minji.k", cards: 2 });
+    expect(f.files.size).toBe(0);
+    expect((await cardsOf(f)).cards[1]).toEqual({ line: null, mode: "cover", photo: null });
+    expect((await (await run(f, "session")).json()).photoReset).toBe(true);
+    expect((await post(f, "share-notice")).status).toBe(200);
+    expect((await (await run(f, "session")).json()).photoReset).toBeUndefined();
+    // 저장소에서 못 지우면 표도 그대로(사진이 남은 채 표지로 바뀌지 않게).
+    await upload(f, 1, JPEG());
+    const down = { ...f.photos, removeUser: async () => false };
+    expect(await adminResetPhotos(f.store, down, "minji.k")).toEqual({ ok: false, code: "STORAGE_UNAVAILABLE" });
+    expect(f.cards.get(1)!.photoPath).not.toBeNull();
+  });
+  it("검사(OpenAI 모더레이션 · 가짜 fetch): 키가 없으면 null · 성적 · 폭력 · 잔인 · 자해만 막는다 · 응답 실패 · 5초 넘김은 error", async () => {
+    const { createModerator, MODERATION_TIMEOUT_MS, BLOCK_CATEGORIES } = await import("../../../src/lib/mirror/photos");
+    expect(createModerator({})).toBeNull();
+    expect(MODERATION_TIMEOUT_MS).toBe(5000);
+    expect([...BLOCK_CATEGORIES]).toEqual(["sexual", "violence", "violence/graphic", "self-harm", "self-harm/intent", "self-harm/instructions"]);
+    const calls: { url: string; init: RequestInit }[] = [];
+    let reply: () => Promise<Response> = async () => Response.json({ results: [{ categories: { sexual: false, harassment: true, violence: false } }] });
+    const fake = (async (url: string, init: RequestInit) => { calls.push({ url, init }); return reply(); }) as unknown as typeof fetch;
+    const mod = createModerator({ OPENAI_API_KEY: "sk-test" }, fake)!;
+    expect(await mod(JPEG())).toBe("pass"); // 괴롭힘 글 분류는 그림 검사 대상이 아니다
+    expect(calls[0].url).toBe("https://api.openai.com/v1/moderations");
+    const body = JSON.parse(String(calls[0].init.body));
+    expect(body.model).toBe("omni-moderation-latest");
+    expect(body.input[0].image_url.url).toMatch(/^data:image\/jpeg;base64,\/9j\//);
+    expect(calls[0].init.signal).toBeInstanceOf(AbortSignal);
+    for (const c of BLOCK_CATEGORIES) { reply = async () => Response.json({ results: [{ categories: { [c]: true } }] }); expect(await mod(JPEG()), c).toBe("block"); }
+    reply = async () => new Response("no", { status: 500 }); expect(await mod(JPEG())).toBe("error");
+    reply = async () => Response.json({}); expect(await mod(JPEG())).toBe("error");
+    // 5초: 신호가 끊기면(시간 초과) error — 신호는 5000ms로 만든다.
+    const spy = vi.spyOn(AbortSignal, "timeout").mockImplementation(() => AbortSignal.abort(new DOMException("timeout", "TimeoutError")));
+    reply = async () => { const s = calls.at(-1)!.init.signal!; if (s.aborted) throw s.reason; return Response.json({ results: [{ categories: {} }] }); };
+    expect(await mod(JPEG())).toBe("error");
+    expect(spy).toHaveBeenCalledWith(5000);
+    spy.mockRestore();
   });
 });

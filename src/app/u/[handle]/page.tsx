@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
 import { mirrorAppPath, mirrorRoutesEnabled } from "../../../lib/mirror/gate";
 import { askTitle, shareDescription } from "../../../lib/mirror/card";
-import { ANSWER_ME_OG } from "../../../lib/mirror/meta";
+import { TEST_OG } from "../../../lib/mirror/meta";
 import { mirrorRequestOrigin } from "../../../lib/mirror/trial";
 import { handleProblem, normalizeHandle } from "../../../lib/mirror/profileRules";
 import { MIRROR_VIEWPORT } from "../../../lib/mirror/viewport";
@@ -20,12 +20,12 @@ async function testOf(searchParams: Params["searchParams"]): Promise<1 | 2 | 3 |
   return n === 1 || n === 2 || n === 3 ? n : null;
 }
 
-async function lookup(params: Params["params"], test: 1 | 2 | 3 | null = null) {
+async function lookup(params: Params["params"], test: 1 | 2 | 3 | null = null, withPhotos = false) {
   if (!mirrorRoutesEnabled()) notFound();
   const raw = decodeURIComponent((await params).handle), handle = normalizeHandle(raw);
   if (handleProblem(handle) && handleProblem(handle) !== "reserved") notFound();
   const { landingData } = await import("../../../lib/mirror/landing");
-  const found = await landingData(handle);
+  const found = await landingData(handle, { withPhotos });
   if (!found) notFound();
   const tail = test ? `/${test}` : "";
   if (found.status === "moved") permanentRedirect(`/@${found.handle}${tail}`);
@@ -36,13 +36,13 @@ async function lookup(params: Params["params"], test: 1 | 2 | 3 | null = null) {
 export async function generateMetadata({ params, searchParams }: Params): Promise<Metadata> {
   if (!mirrorRoutesEnabled()) return { robots: { index: false, follow: false } };
   const test = await testOf(searchParams), d = await lookup(params, test);
-  // 미리보기(MAIN-01 §12): 그림은 ANSWER ME 그림 하나(결과 · 이름 · 사진 없음 — 고정 그림이라 ?v= 꼬리 없음). 이름 · 한마디는 og:title · og:description에만(지금처럼).
-  //  og:title 「민지는 어떤 사람일까?」 · og:description 한마디(없으면 SHARE_DESCRIPTION). 답 받기를 껐으면 이름 없는 기본 미리보기.
+  // 미리보기(MAIN-01 §12 · MAIN-06 [5]): 그림은 그 테스트 표지 그림(/@아이디/2 · /3 = ② · ③, 번호 없으면 ① — 결과 · 이름 · 사진 없음, 고정 그림이라 ?v= 꼬리 없음).
+  //  og:title 「민지는 어떤 사람일까?」 · og:description 그 테스트 한 줄(없으면 SHARE_DESCRIPTION — 문구 규칙은 그대로). 답 받기를 껐으면 이름 없는 기본 미리보기.
   //  og:image는 이 요청이 들어온 주소로 절대 주소를 만든다(시험 서버 = 터널 주소, 운영 = gyeolreport.com — 회색 그림 원인 now-10).
   const on = d.receiving;
-  const title = on ? askTitle(d.name) : "결리포트", description = on ? shareDescription(d.line) : "나의 모든 결";
+  const og = TEST_OG[test ?? 1], title = on ? askTitle(d.name) : "결리포트", description = on ? shareDescription(d.cards[test ?? 1].line) : "나의 모든 결";
   const h = await headers(), origin = mirrorRequestOrigin(h.get("x-forwarded-host") ?? h.get("host"), h.get("x-forwarded-proto"));
-  const images = [{ url: new URL(ANSWER_ME_OG.url, origin).toString(), width: ANSWER_ME_OG.width, height: ANSWER_ME_OG.height, alt: title }];
+  const images = [{ url: new URL(og.url, origin).toString(), width: og.width, height: og.height, alt: title }];
   return {
     // 탭 제목(20.9): 뿌리 레이아웃 꼴(「%s | 결리포트」)을 건너뛴다 — 「… · 결리포트 | 결리포트」 · 「결리포트 | 결리포트」 겹침 막기.
     title: { absolute: on ? `${title} · 결리포트` : title }, description, robots: { index: false, follow: false },
@@ -53,7 +53,7 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
 
 export default async function MirrorLanding({ params, searchParams }: Params) {
   if (!mirrorRoutesEnabled()) notFound();
-  const test = await testOf(searchParams), d = await lookup(params, test);
+  const test = await testOf(searchParams), d = await lookup(params, test, true);
   const { FriendEntry } = await import("../../../components/mirror/friend/FriendEntry");
   return <main data-mirror-landing={d.handle} style={{ minHeight: "100dvh", background: "#000" }}>
     <FriendEntry data={d} appPath={mirrorAppPath()} test={test} />

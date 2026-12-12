@@ -54,36 +54,47 @@ export function handleChangeAllowedAt(changedAt: string | null): string | null {
   return changedAt ? new Date(Date.parse(changedAt) + HANDLE_COOLDOWN_DAYS * 86_400_000).toISOString() : null;
 }
 
-// ── 카드 한마디(SPEC 「공유」): 20자 · 한 줄. 친구 랜딩 제목 · 링크 미리보기에 그대로 보이므로 욕설 · 비하 · 연락처 · 계좌 · 주소 · 이메일 · 주민번호를 거른다(v1 거르기 그대로).
-//    친구에게 흔한 말(「미친 듯이 웃었다」 · 「시발점」)은 막지 않는다. 브라우저가 먼저 알려 주고, 서버가 같은 함수로 한 번 더 본다.
+// ── 공유 카드 한 줄(MAIN-06 [2] — 테이프에 연필, 테스트마다 따로): 20자 · 한 줄. 카드 테이프 · 친구 첫 화면 테이프 · 카톡 카드 · 링크 미리보기에 그대로 보이므로
+//    욕설 · 변형 욕설 · 연락처 · 계좌 · 주소 · 이메일 · 주민번호를 보수적으로 거른다(MAIN-01 §15.7). 정상 낱말 예외(「시발점」 등)는 먼저 지우고,
+//    걸린 부분은 「'○○' 부분은 쓸 수 없어요」로 짚는다. 친구에게 흔한 말(「미친 듯이 웃었다」)은 막지 않는다. 브라우저가 먼저 알려 주고, 서버가 같은 함수로 한 번 더 본다.
 export const LINE_MAX = 20;
-export const DEFAULT_LINE = "나는 어떤 사람이야?";
 export const charCount = (value: string): number => [...value].length;
-/** 한마디 정리: 한 줄 · 제어 문자 · 꺾쇠 · 겹친 띄어쓰기를 지운다. */
+/** 한 줄 정리: 한 줄 · 제어 문자 · 꺾쇠 · 겹친 띄어쓰기를 지운다. */
 export const normalizeLine = (value: string): string => value.normalize("NFC").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim();
-const LINE_MESSAGES = {
-  abuse: "다른 사람이 상처받을 수 있는 말이 있어요. 고운 말로 바꿔 주세요.",
-  phone: "전화번호는 빼 주세요.",
-  account: "계좌번호처럼 보이는 숫자는 빼 주세요.",
-  email: "이메일 주소는 빼 주세요.",
-  address: "사는 곳 주소는 빼 주세요.",
-  rrn: "주민등록번호처럼 보이는 숫자는 빼 주세요.",
-} as const;
-/** 욕설 · 비하(공백 · 기호 · 숫자를 지운 글자열에서 찾는다). 흔한 말과 겹치는 낱말은 넣지 않는다. */
+/** 걸린 부분을 짚는 말(MAIN-06 [2]). */
+export const lineBlockedMessage = (part: string): string => `'${part}' 부분은 쓸 수 없어요`;
+/**
+ * 욕설 · 비하(띄어쓰기 · 기호 · 숫자 · 영문을 지운 글자열에서 찾는다 — 「시1발」 「ㅅ ㅂ」 「씨.발」 같은 변형도 걸린다). 흔한 말과 겹치는 낱말은 넣지 않는다.
+ * 보수적으로(카드에 결리포트 이름 · 주소가 함께 나간다): 억울하게 걸리면 SAFE에 낱말을 더한다.
+ */
 const ABUSE = [
-  "씨발", "시발", "씨빨", "시빨", "씨바", "시바새", "씨팔", "시팔", "ㅅㅂ", "ㅆㅂ", "ㅅㅂㄹㅁ", "병신", "븅신", "빙신", "ㅂㅅ", "좆", "존나", "졸라", "ㅈㄴ",
-  "개새끼", "개새기", "개색기", "개색히", "개세끼", "새끼야", "ㅅㄲ", "지랄", "ㅈㄹ", "닥쳐", "엿먹", "꺼져라", "썅", "쌍놈", "쌍년", "미친놈", "미친년", "또라이", "돌아이",
+  "씨발", "시발", "씨빨", "시빨", "씨바", "시바새", "씨팔", "시팔", "씌발", "쓰발", "씨벌", "시벌", "씨부랄", "시부랄", "ㅅㅂ", "ㅆㅂ", "ㅅㅂㄹㅁ",
+  "병신", "븅신", "빙신", "병쉰", "븅딱", "ㅂㅅ", "ㅄ", "좆", "좃까", "존나", "존내", "졸라", "ㅈㄴ", "ㅈ같",
+  "개새끼", "개새기", "개색기", "개색히", "개세끼", "개쌔끼", "새끼야", "ㅅㄲ", "지랄", "ㅈㄹ", "닥쳐", "엿먹", "꺼져라", "썅", "쌍놈", "쌍년", "미친놈", "미친년", "또라이", "돌아이",
   "니애미", "느금마", "느금", "니미", "애미", "애비없", "엠창", "앰창", "창녀", "걸레년", "찐따", "한남충", "한남", "김치녀", "된장녀", "틀딱", "급식충", "맘충", "애자", "장애새끼",
   "꼴통", "등신", "멍청한년", "멍청한놈", "죽어버려", "뒤져", "뒈져", "자살해",
 ];
-/** 낱말 속에 욕설 글자가 우연히 들어가는 흔한 말(먼저 지운다). */
-const SAFE = ["시발점", "시발역", "시바견", "시바이누", "한남동", "한남대교", "한남역", "애자일", "등신대", "니미츠"];
+/** 영문 욕설(영문만 남긴 글자열에서 — 「f.u.c.k」도 걸린다). */
+const ABUSE_LATIN = ["fuck", "fck", "shit", "bitch", "cunt", "asshole", "motherf", "nigg", "dick", "pussy", "slut", "whore"];
+/** 정상 낱말 예외: 낱말 속에 욕설 글자가 우연히 들어가는 흔한 말(먼저 지운다). */
+const SAFE = ["시발점", "시발역", "시발택시", "시발자동차", "시바견", "시바이누", "한남동", "한남대교", "한남역", "애자일", "등신대", "니미츠", "수박씨"];
 
-const stripForAbuse = (text: string) => {
-  let t = text.toLowerCase();
-  for (const w of SAFE) t = t.split(w).join(" ");
-  return t.replace(/[\s\p{P}\p{S}0-9a-z]/gu, "");
-};
+/** 글자열에서 keep에 맞는 글자만 남기고, 남긴 글자마다 원래 자리를 기억한다(걸린 부분을 원래 글로 짚으려고). SAFE 낱말은 같은 길이의 빈칸으로 가린다. */
+function flatten(text: string, keep: (c: string) => boolean): { flat: string; at: number[] } {
+  let masked = text.toLowerCase();
+  for (const w of SAFE) masked = masked.split(w).join(" ".repeat(w.length));
+  let flat = ""; const at: number[] = [];
+  for (let i = 0; i < masked.length; i++) if (keep(masked[i])) { flat += masked[i]; at.push(i); }
+  return { flat, at };
+}
+const HANGUL_ETC = (c: string) => !/[\s\p{P}\p{S}0-9a-z]/u.test(c), LATIN = (c: string) => /[a-z]/.test(c);
+function abusePart(text: string): string | null {
+  for (const [keep, words] of [[HANGUL_ETC, ABUSE], [LATIN, ABUSE_LATIN]] as const) {
+    const { flat, at } = flatten(text, keep);
+    for (const w of words) { const k = flat.indexOf(w); if (k >= 0) return text.slice(at[k], at[k + w.length - 1] + 1); }
+  }
+  return null;
+}
 
 /** 하이픈으로 이은 숫자 묶음(계좌 꼴) 또는 11자리 이상 이어진 숫자. 날짜(2026.11.27)는 점이라 잡지 않는다. */
 const DIGITS = /\d{2,6}\s?[-–]\s?\d{2,6}\s?[-–]\s?\d{2,8}(?:\s?[-–]\s?\d{1,6})?|\d{11,}/g;
@@ -102,15 +113,15 @@ const ADDRESS = new RegExp([
 /** 계좌: 은행 이름 + 숫자, 또는 하이픈으로 이어진 긴 숫자(10자리 이상). */
 const BANKS = /(?:국민|신한|우리|하나|농협|기업|카카오뱅크|카뱅|토스뱅크|케이뱅크|새마을|우체국|수협|부산|대구|광주|전북|경남|제주|씨티|sc제일|산업)(?:은행)?\s?[\d\s-]{8,}/i;
 
-export function lineProblem(text: string): string | null {
+/** 걸린 부분(원래 글 그대로, 앞뒤 빈칸 없이). 걸린 데가 없으면 null. */
+export function lineBlockedPart(text: string): string | null {
   const t = text.normalize("NFC");
-  const flat = stripForAbuse(t);
-  if (ABUSE.some(w => flat.includes(w))) return LINE_MESSAGES.abuse;
-  if (EMAIL.test(t)) return LINE_MESSAGES.email;
-  if (RRN.test(t)) return LINE_MESSAGES.rrn;
-  if (PHONE.test(t)) return LINE_MESSAGES.phone;
-  if (BANKS.test(t) || /계좌/.test(t) && /\d{4,}/.test(t)) return LINE_MESSAGES.account;
-  for (const m of t.match(DIGITS) ?? []) if (m.replace(/\D/g, "").length >= 10) return LINE_MESSAGES.account;
-  if (ADDRESS.test(t)) return LINE_MESSAGES.address;
-  return null;
+  const hit = abusePart(t) ?? EMAIL.exec(t)?.[0] ?? RRN.exec(t)?.[0] ?? PHONE.exec(t)?.[0] ?? BANKS.exec(t)?.[0]
+    ?? (/계좌/.test(t) ? /\d{4,}/.exec(t)?.[0] : undefined) ?? (t.match(DIGITS) ?? []).find(m => m.replace(/\D/g, "").length >= 10) ?? ADDRESS.exec(t)?.[0];
+  return hit ? hit.trim() : null;
+}
+/** 화면 · 서버 공통 확인 문구: 걸리면 「'○○' 부분은 쓸 수 없어요」, 아니면 null. */
+export function lineProblem(text: string): string | null {
+  const part = lineBlockedPart(text);
+  return part ? lineBlockedMessage(part) : null;
 }

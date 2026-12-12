@@ -84,8 +84,8 @@ describe("legal document rendering", () => {
     expect(html.match(/data-policy-rows/g)).toHaveLength(1);
     expect(html.match(/<h2\b/g)).toHaveLength(privacy.privacyPolicySections.length + 1);
     expect(content).toContain("행태정보와 광고 성과 측정(Meta · X)"); // ads-01: 화면의 「Meta」만 적힌 곳 → 「Meta · X」
-    // W3 P2: 대체 작가(OpenAI 임시본)가 없어져 위탁·국외 이전에서도 뺐다.
-    expect(content).not.toContain("OpenAI, LLC"); expect(content).not.toMatch(/임시 리포트|임시본/); // 지난 판 변경 이력 한 줄에만 업체 이름이 기록으로 남는다
+    // W3 P2: 대체 작가(OpenAI 임시본)가 없어졌다. MAIN-06 [6]: OpenAI는 「남이 본 나」 공유 카드 사진 검사로만 국외 이전 목록에 다시 들어온다.
+    expect(content).toContain("OpenAI, LLC · 미국"); expect(content).not.toMatch(/임시 리포트|임시본/); // 지난 판 변경 이력 한 줄에만 업체 이름이 기록으로 남는다
     expect(html).not.toContain("deterministic");
   });
 

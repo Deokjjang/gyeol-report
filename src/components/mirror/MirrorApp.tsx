@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isTestId, TEST_IDS, testOf, testQuestions, type FacetId, type Question, type TestId } from "../../data/mirror/questions";
 import { facetQuestions, nameOf, selfScores, testWords, type Level } from "../../lib/mirror/measure";
-import type { CardState } from "../../lib/mirror/card";
+import { PHOTO_BLOCKED, type CardState } from "../../lib/mirror/card";
 import { holdMetaCard } from "../../lib/analytics/metaConsent";
 import { copyText, mirrorApi, toSelfAnswers, useHideSiteFooter, useKeyboardFocus, type GuestView, type Member, type SessionView } from "./client";
 import { accentStyle, FacetPage, GuestStartNote, LoginAsk, LoginScreen, MindIntro, ReturnScreen, SignupScreen, takeRelogin, WordsScreen, type TraitCell } from "./screens";
@@ -158,6 +158,8 @@ export default function MirrorApp({ appPath = "/mind" }: { appPath?: "/mind" }) 
       // 로그인 안내에서 로그인해 돌아옴(R9 24.3): 프로필이 있으면 지금 붙인다(없으면 가입을 마친 뒤 — SignupScreen onSaved).
       if (r.data.account === "member" && r.data.profile && claimMark.take()) { const c = await claim(); if (c) { r = { ok: true, data: c }; claimed = !!c.claimed; } }
       apply(r.data);
+      // 운영자가 공유 카드 사진을 표지로 바꿨으면(MAIN-06 [3]) 이번 접속에 한 줄 — 본 뒤 끈다.
+      if (r.data.account !== "guest" && r.data.photoReset) { say(PHOTO_BLOCKED); void mirrorApi("share-notice", { method: "POST", body: {} }); }
       const p = phaseFor(r.data), due = wordsDue(r.data), have = doneOf(r.data);
       // ?test=N: 안 한 테스트면 그 소개, 끝낸 테스트면 기록(한 장). 없으면 ①(처음) · 기록(홈).
       if (due) setTest(due);

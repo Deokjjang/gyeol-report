@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { GYEOL_BUSINESS_INFO as business } from "../../../lib/legal/businessInfo";
+import { FTC_BUSINESS_INFO_URL, GYEOL_BUSINESS_INFO as business } from "../../../lib/legal/businessInfo";
 import { termsPolicyDescriptionKo, termsPolicySections } from "../../../lib/legal/termsPolicy";
 import { privacyPolicyProcessingScopeKo, privacyPolicySections } from "../../../lib/legal/privacyPolicy";
 import { PolicyBlocks } from "../../../components/legal/PolicyBlocks";
@@ -20,7 +20,9 @@ export const BUSINESS_ROWS = [
 ] as const;
 
 export function BusinessDetails() {
-  return <dl className={s.businessRows}>{BUSINESS_ROWS.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
+  // MAIN-06 [6]: 공정위 사업자정보 공개페이지 연결(시행규칙 제7조②)을 마지막 줄로.
+  return <dl className={s.businessRows}>{BUSINESS_ROWS.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+    <div><dt>사업자정보 확인</dt><dd><a href={FTC_BUSINESS_INFO_URL} target="_blank" rel="noopener noreferrer" data-ftc-link>공정거래위원회</a></dd></div></dl>;
 }
 
 function PolicySection({ title, children }: { title: string; children: ReactNode }) {

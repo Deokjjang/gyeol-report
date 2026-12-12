@@ -17,7 +17,7 @@ const PRODUCTS = ["saju_mbti_full", "career_money_study", "love_marriage_child",
 export const productProp = (v: unknown): string => (PRODUCTS as readonly string[]).includes(String(v)) ? String(v) : "other";
 
 /** 이벤트 속성: 이름마다 정해진 칸만. */
-const MIRROR_STAGES = ["85", "100"], MIRROR_SHARE = ["kakao", "copy", "save"], ROUNDS = ["1", "2", "3", "4", "5"];
+const MIRROR_STAGES = ["85", "100"], MIRROR_SHARE = ["kakao", "share", "copy", "save"], ROUNDS = ["1", "2", "3", "4", "5"];
 const pick = (v: unknown, ok: readonly string[]) => (ok.includes(String(v)) ? String(v) : "other");
 export function webEventProps(name: WebEventName, a: { product?: unknown; channel?: unknown; stage?: unknown; round?: unknown }): Record<string, string> {
   if (name === "mirror_signup") return {};

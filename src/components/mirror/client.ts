@@ -7,7 +7,7 @@ import type { CardState } from "../../lib/mirror/card";
 
 export type ProfileView = {
   name: string; handle: string; mbti: Mbti | null; receiving: boolean; reportCode: string; galaxySeed: number;
-  /** test = 마지막으로 공유한 테스트(MEASURE-01 6). */ share: { line: string | null; showCount: boolean; test?: TestId | null }; handleChangeAllowedAt: string | null;
+  /** test = 마지막으로 공유한 테스트(MEASURE-01 6). 한 줄 · 사진은 테스트마다 따로(share-cards — MAIN-06). */ share: { showCount: boolean; test?: TestId | null }; handleChangeAllowedAt: string | null;
 };
 /** tests = 끝낸 테스트(비교용) · current = 지금 시도에서 끝낸 테스트(고정 · 이어 하기) · last = 가장 최근에 끝낸 테스트(MEASURE-01). */
 export type SelfView = { attempt: number; mainCompletedAt: string | null; everCompleted: boolean; words: number[] | null; seed: string; answers: Record<string, Level>; tests: TestId[]; current: TestId[]; last: TestId | null };
@@ -15,7 +15,7 @@ export type SelfView = { attempt: number; mainCompletedAt: string | null; everCo
 export type GuestView = { seed: string; galaxySeed: number; mainCompletedAt: string | null; words: number[] | null; answers: Record<string, Level>; tests: TestId[] };
 export type SessionView =
   | { account: "guest"; guest?: GuestView | null }
-  | { account: "needs_consent" | "member"; provider: "kakao" | "google"; policy: { terms: string; privacy: string }; /** 가입 정보까지 있는 기존 결리포트 회원(v5 회원, R4 답 2). */ returning?: boolean; prefillName?: string; profile: ProfileView | null; self: SelfView; card: CardState | null; who: { name: string; email: string | null } };
+  | { account: "needs_consent" | "member"; provider: "kakao" | "google"; policy: { terms: string; privacy: string }; /** 가입 정보까지 있는 기존 결리포트 회원(v5 회원, R4 답 2). */ returning?: boolean; prefillName?: string; profile: ProfileView | null; self: SelfView; card: CardState | null; who: { name: string; email: string | null }; /** 운영자가 공유 카드 사진을 표지로 바꿈(MAIN-06 [3]) — 이번 접속에 한 줄. */ photoReset?: true };
 export type Member = Extract<SessionView, { account: "needs_consent" | "member" }>;
 /** 화면의 답(문항 id → 레벨) → 계산용 답 지도(지금 버전). */
 export const toSelfAnswers = (answers: Readonly<Record<string, Level>>): SelfAnswers =>

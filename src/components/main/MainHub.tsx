@@ -18,7 +18,7 @@ import { THREADS_PATH, X_PATH } from "../legal/SocialIconLinks";
 import { useHideSiteFooter } from "../mirror/siteFooter";
 import { MIRROR_APP_PATH } from "../../lib/mirror/gate";
 import { COVER_LABELS, SOON, Y2027_HREF, Y2027_LINE } from "../../lib/mirror/mainLinks";
-import { GYEOL_BUSINESS_INFO as B } from "../../lib/legal/businessInfo";
+import { FTC_BUSINESS_INFO_URL, GYEOL_BUSINESS_INFO as B } from "../../lib/legal/businessInfo";
 import { KAKAO_CHANNEL_URL, SOCIAL_LINKS, SUPPORT_CHAT_URL, safeSocialUrl } from "../../lib/legal/socialLinks";
 import s from "./main.module.css";
 
@@ -209,14 +209,15 @@ export function MenuSheet({ onClose }: { onClose: () => void }) {
  */
 const BUSINESS_ITEMS: readonly (readonly [string, string])[] = [
   ["", B.businessName], ["대표", B.representativeKo], ["사업자등록번호", B.businessRegistrationNumber], ["통신판매업 신고번호", B.mailOrderSalesRegistrationNumber],
-  ["", B.businessAddressKo], ["", B.customerServicePhone], ["", B.supportContactEmail],
+  ["", B.businessAddressKo], ["", B.customerServicePhone], ["", B.supportContactEmail], ["호스팅 제공자", B.hostingProvider],
 ];
 const INSTAGRAM = <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1.1" fill="currentColor" stroke="none" /></svg>;
 const KAKAO = <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.5 2 10.8c0 2.7 1.8 5 4.5 6.5L5.4 21l4.4-2.5c.7.1 1.4.2 2.2.2 5.5 0 10-3.5 10-7.9S17.5 3 12 3Z" /></svg>;
 const glyph = (d: string) => <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d={d} /></svg>;
 /**
  * 메인 전체 푸터(FREE-01 §8 · MAIN-01 §15.1 · MAIN-05.2 [4]) — 이 화면에만. 글자는 11px(하한).
- *  ① 「사업자 정보 ▾」 한 줄(작은 글씨) — 펼치면 제목 없이 정보(항목 7개)만 꽉 맞춰 이어 써서 390px에서 3줄. 「전화 상담은 제공하지 않습니다.」는
+ *  ① 「사업자 정보 ▾」 한 줄(작은 글씨) — 펼치면 제목 없이 정보만 꽉 맞춰 이어 쓴다. MAIN-06 [6]: 법정 표시 항목(전자상거래법 제10조① · 시행령 제11조의4 · 시행규칙 제7조②)을
+ *     줄 수보다 먼저 — 항목 8개(호스팅 제공자 더함) + 공정위 「사업자정보 확인」 연결. 「전화 상담은 제공하지 않습니다.」는
  *     11px로는 3줄에 들어가지 않아(4줄) 여기서는 빼고 사업자 정보 화면(BusinessFooter)에만 둔다.
  *  ② 맨 아래 한 줄: 왼쪽 작게 줄인 SNS 아이콘(X · 인스타 · 스레드) + 카카오톡 채널 → 그 옆 「이용약관 · 개인정보처리방침」.
  * 「광고 설정」은 여기 없고 개인정보처리방침 맨 위 설정 칸에 있다(AdSettingsBox). AI 표기 · 결리포트 글자 · ©는 두지 않는다(AI 표기는 이용약관에).
@@ -233,6 +234,7 @@ export function MainFooter() {
       <summary>사업자 정보 <span aria-hidden="true">▾</span></summary>
       <p className={s.mfBizText}>
         {BUSINESS_ITEMS.map(([k, v], i) => <span key={v}>{i ? "\u00a0· " : null}<span className={v === B.businessAddressKo ? undefined : s.mfKeep} {...(v === B.customerServicePhone ? { "aria-label": `고객센터 ${v}` } : null)}>{k ? `${k} ` : null}<span data-business-line>{v}</span></span></span>)}
+        {"\u00a0· "}<a href={FTC_BUSINESS_INFO_URL} target="_blank" rel="noopener noreferrer" className={s.mfKeep} data-ftc-link>사업자정보 확인</a>
       </p>
     </details>
     <div className={s.mfBase}>

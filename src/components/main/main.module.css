@@ -101,6 +101,7 @@
 .mfBiz[open] summary span { transform: rotate(180deg); }
 .mfBizText { margin: 0 0 6px; font-size: 11px; line-height: 1.6; color: var(--mist); word-break: keep-all; overflow-wrap: anywhere; }
 .mfKeep { white-space: nowrap; }
+.mfBizText a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .mfBase { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .mfIcons { display: flex; gap: 6px; }
 .mfIcon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); color: var(--mist); }

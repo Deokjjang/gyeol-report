@@ -3,11 +3,13 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FACETS, questionsOf, TEST_IDS, firstRoundSize } from "../../../src/data/mirror/questions";
 import { WORD_LIST } from "../../../src/data/mirror/names";
+import { PHOTO_RULES, ZOOM_MAX } from "../../../src/lib/mirror/card";
+import { LINE_MAX } from "../../../src/lib/mirror/profileRules";
 
 // R8 23.1: 기록 링크는 새 파일(mirror_core는 바꾸지 않는다) — 같은 CREATE만 규칙. R9 24.3: 로그인 전 답도 새 파일(mirror_profiles에는 빈 칸 하나만 더함).
 // MAIN-03 9: 너무 빠른 답을 묶음 단위로 — 답 표에 빈 칸 하나 + 새 읽기 함수(옛 mirror_owner_board는 그대로).
 const FILES = ["supabase/migrations/20261127120000_mirror_core.sql", "supabase/migrations/20261208120000_mirror_record_links.sql", "supabase/migrations/20261208140000_mirror_guest_drafts.sql",
-  "supabase/migrations/20261211120000_mirror_round_voids.sql", "supabase/migrations/20261212120000_mirror_measure01.sql"];
+  "supabase/migrations/20261211120000_mirror_round_voids.sql", "supabase/migrations/20261212120000_mirror_measure01.sql", "supabase/migrations/20261212140000_mirror_share_cards.sql"];
 const strip = (sql: string) => sql.replace(/--.*$/gm, "").replace(/\$\$[\s\S]*?\$\$/g, "$$ body $$");
 // MAIN-03 8: 친구 묶음 20 · 25 — round_ids 검사(<= 17)를 같은 이름으로 25까지 넓히는 한 문장만 drop을 허용한다(데이터는 그대로).
 const WIDEN_ROUND = /alter table public\.mirror_friend_sessions\s+drop constraint mirror_friend_sessions_round_ids_check,\s+add constraint mirror_friend_sessions_round_ids_check check \(round_ids is null or cardinality\(round_ids\) <= 25\);/;
@@ -16,13 +18,16 @@ const WIDEN_QID = (t: string) => new RegExp(`alter table public\\.${t}\\s+drop c
 const WIDEN_WORDS = (t: string) => new RegExp(`alter table public\\.${t}\\s+drop constraint ${t}_words_check,\\s+add constraint ${t}_words_check check \\(words is null or \\(cardinality\\(words\\) in \\(3, 6, 9\\) and 0 <= all\\(words\\) and 46 >= all\\(words\\)\\)\\);`);
 const WIDEN_ROUND32 = /alter table public\.mirror_friend_sessions\s+drop constraint mirror_friend_sessions_round_ids_check,\s+add constraint mirror_friend_sessions_round_ids_check check \(round_ids is null or cardinality\(round_ids\) <= 32\);/;
 const WIDEN_M01 = [...["mirror_self_answers", "mirror_friend_answers", "mirror_guest_answers"].map(WIDEN_QID), ...["mirror_attempts", "mirror_friend_sessions", "mirror_guest_drafts"].map(WIDEN_WORDS), WIDEN_ROUND32];
+// MAIN-06: 공유 카드 사진 저장소 — Supabase 저장소 표에 새 저장소 행 하나(이미 있으면 그대로) · 그 저장소만 막는 정책 하나. 이 두 문장만 허용한다.
+const STORAGE_BUCKET = /insert into storage\.buckets \(id, name, public, file_size_limit, allowed_mime_types\)\s+values \('mirror-share-photos', 'mirror-share-photos', false, 2097152, array\['image\/jpeg'\]\)\s+on conflict \(id\) do nothing;/;
+const STORAGE_POLICY = /create policy mirror_share_photos_server_only on storage\.objects as restrictive for all to anon, authenticated\s+using \(bucket_id <> 'mirror-share-photos'\) with check \(bucket_id <> 'mirror-share-photos'\);/;
 
 describe("「남이 본 나」 migration — CREATE만", () => {
-  it("이 기능의 migration은 이 다섯뿐이다(v2 한 파일 + 기록 링크 + 로그인 전 답 + 묶음 무효 + 테스트 넷)", () => {
+  it("이 기능의 migration은 이 여섯뿐이다(v2 한 파일 + 기록 링크 + 로그인 전 답 + 묶음 무효 + 테스트 넷 + 공유 카드)", () => {
     expect(readdirSync("supabase/migrations").filter(f => /mirror/.test(f)).sort()).toEqual(FILES.map(f => f.split("/").pop()).sort());
   });
   for (const file of FILES) it(`${file.split("/").pop()}: 새로 만드는 문장(create · RLS · 권한 · 주석)만`, () => {
-    const sql = WIDEN_M01.reduce((x, re) => x.replace(re, ""), strip(readFileSync(file, "utf8")).replace(WIDEN_ROUND, ""));
+    const sql = [...WIDEN_M01, STORAGE_BUCKET, STORAGE_POLICY].reduce((x, re) => x.replace(re, ""), strip(readFileSync(file, "utf8")).replace(WIDEN_ROUND, ""));
     // 지우기 · 기존 대상 바꾸기 · 데이터 바꾸기 없음(함수 몸통 $$…$$ 안은 새 함수의 본문이라 뺀다).
     expect(sql).not.toMatch(/\b(drop|truncate|create\s+or\s+replace|rename)\b/i);
     expect(sql).not.toMatch(/\b(insert\s+into|update\s+\S+\s+set|delete\s+from)\b/i);
@@ -64,5 +69,18 @@ describe("「남이 본 나」 migration — CREATE만", () => {
     expect(FACETS.every(f => /^[a-z]{2,6}$/.test(f.id))).toBe(true);
     expect(WORD_LIST.length - 1).toBe(46);
     expect(Math.max(...TEST_IDS.map(firstRoundSize))).toBe(32);
+  });
+  it("공유 카드(MAIN-06): 새 표 하나(기존 표 · 함수는 그대로) · 비공개 저장소(2MB · JPEG) · 브라우저 역할 막는 정책 — 앱 값과 맞는다", () => {
+    const sql = strip(readFileSync(FILES[5], "utf8"));
+    expect([...sql.matchAll(/\balter\s+table\s+(\S+)\s+(\w+)/gi)].map(m => `${m[1]} ${m[2]}`)).toEqual(["public.mirror_share_cards enable"]);
+    expect([...sql.matchAll(/\bcreate\s+table\s+(\S+?)\(/gi)].map(m => m[1])).toEqual(["public.mirror_share_cards"]);
+    expect(sql).toMatch(STORAGE_BUCKET); expect(sql).toMatch(STORAGE_POLICY);
+    expect(sql.match(/\binsert\s+into\b/gi)).toHaveLength(1);
+    expect(sql).not.toMatch(/\bdrop\b/i);
+    expect(sql).toMatch(/references public\.mirror_profiles\(user_id\) on delete cascade/);
+    expect(sql).toMatch(/revoke all on table public\.mirror_share_cards from public, anon, authenticated;/);
+    expect(sql).toMatch(/char_length\(line\) between 1 and 20/);
+    expect(sql).toMatch(/crop_zoom between 1 and 4/);
+    expect(LINE_MAX).toBe(20); expect(ZOOM_MAX).toBe(4); expect(PHOTO_RULES.serverMax).toBe(2097152);
   });
 });

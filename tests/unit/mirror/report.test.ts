@@ -14,7 +14,7 @@ import {
   answerCounts, ATTACHMENT_LABEL, attachment, FACET_OPEN_ANSWERS, facetAnswerCounts, FOCUS_LABEL, focusType, humorLabel, mapTypeLabel, mbtiFromFacets, nameOf, overallAgreement, pickRound, selfScores,
   type Answer, type Closeness, type FriendSession, type Level,
 } from "../../../src/lib/mirror/measure";
-import { cardFace, sceneText, type CardState } from "../../../src/lib/mirror/card";
+import { cardText, sceneText, tapeText, type CardState } from "../../../src/lib/mirror/card";
 import {
   asksFriends, buildResultSheet, cardState, COMING_SOON, evidenceRows, FACET_ORDER, finishedFriends, headLine, heldText, HIDDEN_LOCKED, ISSUE_MARK, ITEM_MIN_PEOPLE, leanLabel, MBTI_NOTE, nameLine, nextLeftText, NOT_YET_LINE, pairLine, PENDING_LINE, rawPercent,
   recordDue, reflectedSessions, reflectFriends, sheetProblems, sheetToText, stageProblems, stepText, SYNC_LOCKED, testGroups, typeChip, type ReflectedFriend, type ResultSheet, type StoredSheet,
@@ -513,19 +513,26 @@ describe("반영 규칙(5장 v3 — 실시간이 익명을 깨지 않게)", () =
 });
 
 describe("공유 카드(D6)", () => {
-  const face = (state: CardState, extra: Partial<Parameters<typeof cardFace>[0]> = {}) => cardFace({ handle: "minji.k", state, showCount: false, line: null, ...extra });
+  const face = (state: CardState, showCount = false) => cardText({ handle: "minji.k", state, showCount });
+  const big = (t: ReturnType<typeof face>) => t.blocks.filter(b => b.role === "name" || (b.role === "sync" && b.size >= 80)).map(b => b.text);
   it("단계별 큰 글씨 / 작은 글씨: 친구 답 전 이름 / 「내가 본 나」 · 68% / 「싱크로율」 · 비교 분석 뒤 이름 두 줄 / 「68% 싱크로율」(REDESIGN-01 5.6)", () => {
-    expect(face({ selfName: "설명은 세 줄까지만 듣는 몽상가", othersName: null, agreement: null, friends: 0 })).toMatchObject({ big: ["설명은 세 줄까지만 듣는 몽상가"], labels: null, small: "내가 본 나", count: null });
-    expect(face({ selfName: "A", othersName: null, agreement: 68, friends: 2 })).toMatchObject({ big: ["68%"], small: "싱크로율" });
-    expect(face({ selfName: "A", othersName: "B", agreement: 68, friends: 6 })).toMatchObject({ big: ["A", "B"], labels: ["내가 본 나", "남이 본 나"], small: "68% 싱크로율" });
-    const all = JSON.stringify([face({ selfName: "A", othersName: null, agreement: null, friends: 0 }), face({ selfName: "A", othersName: "B", agreement: 68, friends: 6 })]);
+    const self = face({ selfName: "설명은 세 줄까지만 듣는 몽상가", othersName: null, agreement: null, friends: 0 });
+    expect([big(self), self.blocks[0].text, self.count]).toEqual([["설명은 세 줄까지만 듣는 몽상가"], "내가 본 나", null]);
+    const sync = face({ selfName: "A", othersName: null, agreement: 68, friends: 2 });
+    expect([big(sync), sync.blocks[0].text]).toEqual([["68%"], "싱크로율"]);
+    const both = face({ selfName: "A", othersName: "B", agreement: 68, friends: 6 });
+    expect([big(both), both.blocks.filter(b => b.role === "label").map(b => b.text), both.blocks.find(b => b.role === "sync")?.suffix?.text]).toEqual([["A", "B", "68%"], ["내가 본 나", "남이 본 나"], "싱크로율"]);
+    const all = JSON.stringify([face({ selfName: "A", othersName: null, agreement: null, friends: 0 }), both]);
     for (const gone of ["?%", "일치", "×", "별 하나", "단계"]) expect(all).not.toContain(gone);
   });
-  it("한마디 기본 「나는 어떤 사람이야?」 · 친구 수는 스위치를 켜고 친구가 있을 때만 · 주소는 gyeolreport.com/@아이디", () => {
+  it("한 줄은 테이프(비면 그 테스트 질문 — MAIN-06 [2]) · 친구 수는 스위치를 켜고 친구가 있을 때만(위 줄) · 주소는 gyeolreport.com/@아이디(맨 아래)", () => {
     const st: CardState = { selfName: "A", othersName: null, agreement: 70, friends: 3 };
-    expect(face(st)).toMatchObject({ line: "나는 어떤 사람이야?", count: null, link: "gyeolreport.com/@minji.k", handle: "@minji.k" });
-    expect(face(st, { showCount: true, line: "  나 이런   사람? " })).toMatchObject({ line: "나 이런 사람?", count: "친구 3명이 답해 줬어요" });
-    expect(face({ ...st, friends: 0 }, { showCount: true }).count).toBeNull();
+    expect(face(st)).toMatchObject({ count: null });
+    expect(face(st).blocks.at(-1)).toMatchObject({ role: "link", text: "gyeolreport.com/@minji.k" });
+    expect(JSON.stringify(face(st))).not.toMatch(/"@minji\.k"|나는 어떤 사람이야/);
+    expect(face(st, true).count).toBe("친구 3명이 답해 줬어요");
+    expect(face({ ...st, friends: 0 }, true).count).toBeNull();
+    expect([tapeText(null, 1), tapeText("  나 이런   사람? ", 1)]).toEqual(["나 회피형이야?", "나 이런 사람?"]);
   });
   it("카드 숫자 · 이름 = 결과지 머리(같은 함수)", () => {
     for (const sessions of [[], friends(1, 1, seen, "c1"), friends(3, 1, seen, "c3"), friends(5, 1, seen, "c5")]) {

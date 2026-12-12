@@ -4,18 +4,21 @@ import { friendCurrent, HIDDEN_FACETS, isTestId, QUESTION_BY_ID } from "../../da
 import { mergeDone, type Answer, type AttemptRow, type Closeness, type Level, type MeasureSnapshot } from "./measure";
 import type { BoardSession, FriendRow } from "./friend";
 import type { ReflectedFriend, Stage } from "./report";
-import { GUEST_TTL_SECONDS, type GuestDraft, type MirrorProfile, type MirrorStore, type SaveProfileResult, type SelfState, type StoredIssue } from "./api";
+import { GUEST_TTL_SECONDS, type GuestDraft, type MirrorProfile, type MirrorStore, type SaveProfileResult, type SelfState, type ShareCardRow, type StoredIssue } from "./api";
+import { isShareTest, type PhotoCheck } from "./card";
+import { createMirrorPhotos, type MirrorPhotos } from "./photos";
 import type { ProfileDeps } from "../account/profile";
 
 /**
  * 탈퇴 정리(REDESIGN-01 20.4): 공개 관문과 상관없이 늘 붙인다 — 관문을 닫은 뒤에 탈퇴해도 「남이 본 나」 데이터가 지워진다.
  * 저장소 설정(Supabase 주소 · 키)이 없으면 없음(로컬 검수 포트 · 시험). 두 번 다 실패하면(handleProfile) 운영 봇으로 알린다 — AI 상태 알림과 같은 길, user id만.
+ * 공유 카드 사진(MAIN-06 [3]): 사진 파일({user id}/…)을 먼저 모두 지우고, 그다음 표(mirror_withdraw — 공유 카드 줄은 함께 지워진다). 사진을 못 지우면 실패로 본다(다시 시도 · 알림).
  */
-export function mirrorWithdrawDep(store: Pick<MirrorStore, "withdraw"> | null = createMirrorStore(), alert: (text: string) => Promise<void> = opsBotAlert): Pick<ProfileDeps, "mirrorWithdraw" | "mirrorWithdrawFailed"> {
-  return store ? { mirrorWithdraw: id => store.withdraw(id), mirrorWithdrawFailed: id => alert(mirrorWithdrawAlert(id)) } : {};
+export function mirrorWithdrawDep(store: Pick<MirrorStore, "withdraw"> | null = createMirrorStore(), alert: (text: string) => Promise<void> = opsBotAlert, photos: Pick<MirrorPhotos, "removeUser"> | null = createMirrorPhotos()): Pick<ProfileDeps, "mirrorWithdraw" | "mirrorWithdrawFailed"> {
+  return store ? { mirrorWithdraw: async id => (!photos || await photos.removeUser(id)) && store.withdraw(id), mirrorWithdrawFailed: id => alert(mirrorWithdrawAlert(id)) } : {};
 }
 /** 운영 알림 한 줄(user id만 — 이름 · 아이디 · 연락처 없음). */
-export const mirrorWithdrawAlert = (userId: string): string => `「남이 본 나」 탈퇴 정리 실패(2번) — user id ${userId}\n계정 탈퇴는 끝났습니다. mirror_withdraw를 다시 불러 주세요.`;
+export const mirrorWithdrawAlert = (userId: string): string => `「남이 본 나」 탈퇴 정리 실패(2번) — user id ${userId}\n계정 탈퇴는 끝났습니다. 공유 카드 사진(저장소 mirror-share-photos의 ${userId}/ 폴더)을 지우고 mirror_withdraw를 다시 불러 주세요.`;
 async function opsBotAlert(text: string): Promise<void> {
   const { createTelegram } = await import("../ops/notify/telegram");
   const tg = createTelegram();
@@ -40,15 +43,26 @@ export async function mirrorCleanup(now = new Date(), db: CleanupDb | null = pro
   return hits.error || handoffs.error || guests.error ? null : { rateHits: hits.count ?? 0, handoffs: handoffs.count ?? 0, guests: guests.count ?? 0 };
 }
 
+const SHARE_COLS = "test,line,mode,photo_path,crop_x,crop_y,crop_zoom,photo_check,reset_notice";
+/** 사진 칸 비우기(표지로): 검사 규칙상 파일 · 검사 상태 · 맞춘 자리를 함께 비우고 고른 쪽은 표지. */
+const NO_PHOTO = { mode: "cover", photo_path: null, photo_check: null, photo_at: null, crop_x: null, crop_y: null, crop_zoom: null } as const;
+const missingTable = (e: { code?: string; message?: string }) => e.code === "42P01" || e.code === "PGRST205" || /does not exist|could not find the table/i.test(e.message ?? "");
+function toShareRow(r: Record<string, unknown>): ShareCardRow {
+  const crop = r.crop_x === null || r.crop_x === undefined ? null : { x: Number(r.crop_x), y: Number(r.crop_y), zoom: Number(r.crop_zoom) };
+  return {
+    test: Number(r.test) as ShareCardRow["test"], line: (r.line as string | null) ?? null, mode: r.mode === "photo" ? "photo" : "cover",
+    photoPath: (r.photo_path as string | null) ?? null, crop, check: r.photo_check === "pass" || r.photo_check === "pending" ? r.photo_check as PhotoCheck : null, resetNotice: r.reset_notice === true,
+  };
+}
 /** 「남이 본 나」 v2 저장소(service_role, 서버 전용). 표는 supabase/migrations/20261127120000_mirror_core.sql. */
 export function createMirrorStore(): MirrorStore | null {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
   const db = createSupabaseServerClient();
   // share_test(MEASURE-01 6): 마지막으로 공유한 테스트 — 20261212120000 migration(배포 전 적용).
-  const PROFILE_COLS = "display_name,handle,handle_changed_at,mbti,receiving,share_line,share_show_count,share_test,galaxy_seed,report_code,sky_seen_at,birth_date,birth_time,person_seed";
+  const PROFILE_COLS = "display_name,handle,handle_changed_at,mbti,receiving,share_show_count,share_test,galaxy_seed,report_code,sky_seen_at,birth_date,birth_time,person_seed";
   const toProfile = (r: Record<string, unknown>): MirrorProfile => ({
     name: String(r.display_name), handle: String(r.handle), handleChangedAt: (r.handle_changed_at as string | null) ?? null,
-    mbti: (r.mbti as MirrorProfile["mbti"]) ?? null, receiving: r.receiving !== false, shareLine: (r.share_line as string | null) ?? null,
+    mbti: (r.mbti as MirrorProfile["mbti"]) ?? null, receiving: r.receiving !== false,
     shareShowCount: r.share_show_count === true, galaxySeed: Number(r.galaxy_seed), reportCode: String(r.report_code), skySeenAt: (r.sky_seen_at as string | null) ?? null,
     birthDate: (r.birth_date as string | null) ?? null, birthTime: r.birth_time ? String(r.birth_time).slice(0, 5) : null,
     personSeed: (r.person_seed as string | null) ?? null, shareTest: isTestId(r.share_test) ? r.share_test : null,
@@ -224,9 +238,47 @@ export function createMirrorStore(): MirrorStore | null {
       const { error } = await db.from("mirror_profiles").update({ receiving: on }).eq("user_id", userId);
       return !error;
     },
-    async saveShare(userId, line, showCount, test) {
-      const { error } = await db.from("mirror_profiles").update({ share_line: line, share_show_count: showCount, ...(test ? { share_test: test } : null) }).eq("user_id", userId);
+    async saveShare(userId, showCount, test) {
+      const { error } = await db.from("mirror_profiles").update({ share_show_count: showCount, ...(test ? { share_test: test } : null) }).eq("user_id", userId);
       return !error;
+    },
+    // ---------- 공유 카드(MAIN-06 — mirror_share_cards, 20261212140000) ----------
+    async shareCards(userId) {
+      const { data, error } = await db.from("mirror_share_cards").select(SHARE_COLS).eq("user_id", userId);
+      // 표가 없는 DB(migration 전 — 로컬 · 시험 서버)는 저장값 없음(한 줄 · 사진 저장만 실패한다).
+      if (error) { if (missingTable(error)) return []; throw new Error("MIRROR_SHARE_READ"); }
+      return (data ?? []).flatMap(r => (isShareTest(Number(r.test)) ? [toShareRow(r)] : []));
+    },
+    async saveShareCard(userId, test, patch) {
+      const row: Record<string, unknown> = { user_id: userId, test, updated_at: new Date().toISOString() };
+      if (patch.line !== undefined) row.line = patch.line;
+      if (patch.mode) row.mode = patch.mode;
+      if (patch.crop) Object.assign(row, { crop_x: patch.crop.x, crop_y: patch.crop.y, crop_zoom: patch.crop.zoom });
+      const { error } = await db.from("mirror_share_cards").upsert(row, { onConflict: "user_id,test" });
+      return !error;
+    },
+    async setSharePhoto(userId, test, path, check) {
+      const cur = await db.from("mirror_share_cards").select("photo_path").eq("user_id", userId).eq("test", test).maybeSingle();
+      if (cur.error) return false;
+      const now = new Date().toISOString();
+      const { error } = await db.from("mirror_share_cards").upsert({ user_id: userId, test, mode: "photo", photo_path: path, crop_x: 0.5, crop_y: 0.5, crop_zoom: 1, photo_check: check, photo_at: now, updated_at: now }, { onConflict: "user_id,test" });
+      return error ? false : (cur.data?.photo_path as string | null | undefined) ?? null;
+    },
+    async clearSharePhoto(userId, test) {
+      const { error } = await db.from("mirror_share_cards").update({ ...NO_PHOTO, updated_at: new Date().toISOString() }).eq("user_id", userId).eq("test", test);
+      return !error;
+    },
+    async setPhotoCheck(userId, test, path, check) {
+      const { error } = await db.from("mirror_share_cards").update({ photo_check: check }).eq("user_id", userId).eq("test", test).eq("photo_path", path);
+      return !error;
+    },
+    async resetSharePhotos(userId) {
+      const { data, error } = await db.from("mirror_share_cards").update({ ...NO_PHOTO, reset_notice: true, updated_at: new Date().toISOString() }).eq("user_id", userId).not("photo_path", "is", null).select("test");
+      return error ? null : (data ?? []).length;
+    },
+    async ackShareNotice(userId) {
+      const { error } = await db.from("mirror_share_cards").update({ reset_notice: false }).eq("user_id", userId).eq("reset_notice", true);
+      return !error || missingTable(error);
     },
 
     // ---------- 친구 흐름 ----------

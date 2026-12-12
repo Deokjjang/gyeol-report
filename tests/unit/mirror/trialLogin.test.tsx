@@ -486,18 +486,28 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(css).toMatch(/\.coverBig \{[^}]*height: min\(50svh, 440px\)/);
     // MAIN-05.2 [2]: 표지 아래 형광 테스트 이름 줄은 없고, 표지에 메인 벽과 같은 테이프(그 테스트 질문 · 오른쪽 4% · 위 60% · 5도 · 900 16px).
     expect(app).not.toMatch(/friendTest|data-friend-test-title/); expect(css).not.toContain(".friendTest");
-    expect(app).toContain("<span className={s.coverTag} data-friend-tape>{testOf(test ?? 1).title}</span>");
+    expect(app).toContain("<span className={s.coverTag} data-friend-tape>{tape}</span>");
     const main = read("src/components/main/main.module.css"), rule = (c: string, sel: string) => c.match(new RegExp(`^\\${sel} \\{([^}]*)\\}`, "m"))![1].replace(/z-index: \d+; /, "");
     expect(rule(css, ".coverTag")).toBe(rule(main, ".tag"));
     for (const t of [1, 2, 3] as const) expect(renderToStaticMarkup(<Landing title="민지는 어떤 사람일까?" test={t}>{null}</Landing>)).toContain(`data-friend-tape="true">${testOf(t).title}</span>`);
+    // MAIN-06 [2] · [3]: 테이프 = 그 테스트의 한 줄(비면 질문) · 검사를 통과한 사진이 오면 표지 대신 사진(서버는 통과한 사진만 준다). 제목은 늘 「○○은 어떤 사람일까?」.
+    const lined = renderToStaticMarkup(<Landing title="민지는 어떤 사람일까?" test={2} card={{ line: "나 리더 맞지?", photo: null }}>{null}</Landing>);
+    expect(lined).toContain('data-friend-tape="true">나 리더 맞지?</span>'); expect(lined).toContain('data-friend-cover="cover"'); expect(lined).toContain("/covers/leader/static.jpg");
+    const photo = renderToStaticMarkup(<Landing title="민지는 어떤 사람일까?" test={1} card={{ line: null, photo: { url: "https://storage.test/sign/a.jpg?token=t", crop: { x: 0.5, y: 0.5, zoom: 1 } } }}>{null}</Landing>);
+    expect(photo).toContain('data-friend-cover="photo"'); expect(photo).toContain("data-friend-photo"); expect(photo).not.toContain("/covers/answerme/static.jpg");
+    expect(photo).toContain('data-friend-tape="true">나 회피형이야?</span>');
+    expect(app).toContain('const ask = t("{이름:은는} 어떤 사람일까?");'); expect(app).not.toContain("data.line");
+    expect(read("src/lib/mirror/landing.ts")).toContain('r.mode === "photo" && r.check === "pass" && r.photoPath');
     expect(css).toMatch(/\.startNote \{ margin-top: 12px; \}/); // 글자 크기는 .clickwrap(11px) 그대로 — 13px 덮어쓰기 없음
     expect(css).toMatch(/\.clickwrap \{[^}]*font-size: 11px/);
   });
   it("공유 카드(MAIN-02 · MAIN-05.2): [표지 | 내 사진] — 표지 = 그 테스트 정지 그림, 사진 = 「ANSWER ME!」(그 테스트 색) · 테이프 라벨(그 테스트 질문) 스티커, 하늘 · 은하 렌더 없음 · 첫 공유는 한 번만 센다", () => {
     const sheet = read("src/components/mirror/share/ShareSheet.tsx"), draw = read("src/components/mirror/share/drawCard.ts");
     expect(sheet).toContain('data-share-mode="cover"'); expect(sheet).toContain('data-share-mode="photo"'); expect(sheet).toContain('type="file"');
-    expect(sheet).toContain("const coverSrc = (t: 1 | 2 | 3) => `/covers/${COVER_DIR[t]}/static.jpg`;");
-    expect(sheet).toMatch(/sticker: \{ font: archivo\.style\.fontFamily, label: tag, color: ACCENT\[t\] \}/);
+    expect(sheet).toContain('export const coverSrc = (t: 1 | 2 | 3) => t === 2 ? "/covers/leader/card.jpg" : `/covers/${COVER_DIR[t]}/static.jpg`;');
+    expect(sheet).toMatch(/sticker: \{ font: archivo\.style\.fontFamily, label, color: ACCENT\[t\] \}/);
+    // 「내 사진」 탭은 서버가 쓸 수 있다고 할 때만(저장소 · 검사 키가 없으면 숨김).
+    expect(sheet).toContain("const photoTab = !!view?.photo;"); expect(sheet).toMatch(/\{photoTab \? <div className=\{s\.pill\} role="tablist"/);
     const code = (x: string) => x.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, ""); // 주석의 설명(은하를 뺐다)은 빼고 본다
     for (const gone of ["shot", "galaxy", "sky", "photoGalaxy", "paintStars"]) { expect(code(sheet), gone).not.toContain(gone); expect(code(draw), gone).not.toContain(gone); }
     expect(read("src/components/mirror/MirrorApp.tsx")).toContain("<ShareSheet handle={handle} name={member.profile.name} test={card} share="); // 테이프는 시트가 그 테스트 질문으로(결과 이름 규칙 없음)

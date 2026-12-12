@@ -11,7 +11,8 @@ import type { AccountPort } from "../account/handler";
 import { publicRequestOrigin } from "../account/origin";
 import { ACCOUNT_POLICY_VERSIONS, accountSession, validConsentSubmission } from "../account/policy";
 import { FRIEND_ROUTES, handleFriend, keyedHex, LIMITED_MESSAGE, RATE, rateKey, type BoardSession, type FriendStore } from "./friend";
-import type { CardState } from "./card";
+import { DEFAULT_CROP, EMPTY_CARD, isShareTest, PHOTO_BLOCKED, PHOTO_RULES, validCrop, type CardState, type PhotoCheck, type PhotoCrop, type ShareCardView, type ShareTest } from "./card";
+import type { MirrorPhotos, Moderate } from "./photos";
 import { buildResultSheet, cardState, finishedFriends, isSheet, recordDue, reflectedSessions, reflectFriends, type ResultSheet, type Stage, type StoredSheet } from "./report";
 import { hash32 } from "./hash";
 import { safeReturnPath } from "./returnPath";
@@ -19,7 +20,7 @@ import { buildSnapshot, MBTI_TYPES, mergeDone, selfAnswerLocked, selfTestAnswere
 import { charCount, handleChangeAllowedAt, handleProblem, HANDLE_MESSAGES, LINE_MAX, lineProblem, nameProblem, normalizeHandle, normalizeLine, normalizeName } from "./profileRules";
 
 export type MirrorProfile = {
-  name: string; handle: string; handleChangedAt: string | null; mbti: Mbti | null; receiving: boolean; shareLine: string | null; shareShowCount: boolean;
+  name: string; handle: string; handleChangedAt: string | null; mbti: Mbti | null; receiving: boolean; shareShowCount: boolean;
   galaxySeed: number; reportCode: string; skySeenAt: string | null; birthDate: string | null; birthTime: string | null;
   /** 마지막으로 공유한 테스트(MEASURE-01 6 — /@아이디가 여는 테스트). 칸이 없는 DB(migration 전) · 공유 전이면 null. */
   shareTest?: TestId | null;
@@ -52,8 +53,22 @@ export type MirrorStore = {
   withdraw(userId: string): Promise<boolean>;
   /** 하늘을 본 시각(그 뒤에 온 은하만 다음에 도착 연출). */
   touchSkySeen(userId: string, at: string): Promise<void>;
-  /** 공유 카드 한마디(null = 기본 문장) · 친구 수 스위치. */
-  saveShare(userId: string, line: string | null, showCount: boolean, test?: TestId | null): Promise<boolean>;
+  /** 공유 카드 친구 수 스위치(모든 테스트 공통) · 마지막으로 공유한 테스트. 한 줄 · 사진은 테스트마다(saveShareCard). */
+  saveShare(userId: string, showCount: boolean, test?: TestId | null): Promise<boolean>;
+  /** 공유 카드 저장(MAIN-06 — 테스트마다 한 줄씩, 없는 테스트는 기본값). 표가 없는 DB(migration 전)는 빈 목록. */
+  shareCards(userId: string): Promise<ShareCardRow[]>;
+  /** 그 테스트의 한 줄 · 고른 쪽 · 맞춘 자리(준 칸만). 내 사진 쪽은 사진이 있을 때만(DB 검사). */
+  saveShareCard(userId: string, test: ShareTest, patch: { line?: string | null; mode?: "cover" | "photo"; crop?: PhotoCrop }): Promise<boolean>;
+  /** 새 사진(고른 쪽 = 내 사진 · 맞춘 자리 처음 값 · 검사 상태). 돌려주는 값 = 바뀌기 전 파일 경로(없으면 null) — 실패면 false. */
+  setSharePhoto(userId: string, test: ShareTest, path: string, check: PhotoCheck): Promise<string | null | false>;
+  /** 사진 칸 비우기(그 테스트는 표지로). */
+  clearSharePhoto(userId: string, test: ShareTest): Promise<boolean>;
+  /** 다시 검사한 결과(그 파일이 아직 그 칸에 있을 때만). */
+  setPhotoCheck(userId: string, test: ShareTest, path: string, check: PhotoCheck): Promise<boolean>;
+  /** 운영자 「사진을 표지로」: 사진 칸을 모두 비우고 표지로 + 다음 접속 때 한 줄(reset_notice). 비운 칸 수 · 실패면 null. */
+  resetSharePhotos(userId: string): Promise<number | null>;
+  /** 주인이 그 한 줄을 봤다. */
+  ackShareNotice(userId: string): Promise<boolean>;
   /** 답 받기 스위치(끄면 링크로 답을 받지 않는다 — 비상 장치, 감사 R3). */
   setReceiving(userId: string, on: boolean): Promise<boolean>;
   /** 가장 최근 내부 기록 한 장(결과지 + 반영본, 반영할 때마다 한 줄). R4 전 행은 옛 보고서 꼴이라 isSheet로 가린다. */
@@ -79,6 +94,13 @@ export type MirrorStore = {
 /** 로그인 전 답 한 묶음(R9 24.3). answers = 네 테스트 모두(문항마다 마지막 답). words = 테스트마다 3개씩 이어 붙임. mainCompletedAt = 처음 테스트를 끝낸 때. */
 export type GuestDraft = { personSeed: string; galaxySeed: number; mainCompletedAt: string | null; words: number[] | null; updatedAt: string; answers: Answer[] };
 export type GuestClaim = { claimed: boolean; main?: boolean; words?: boolean; fresh?: boolean };
+/** 공유 카드 저장 한 줄(테스트마다 — mirror_share_cards). */
+/** 사진 파일 이름(MAIN-06): {user id}/{테스트}/{무작위 22자}.jpg — 바꿀 때마다 새 이름(옛 서명 주소는 지운 파일을 가리켜 바로 끊긴다). migration 검사와 같다. */
+export const PHOTO_PATH_RE = /^[0-9a-f-]{36}\/[1-3]\/[A-Za-z0-9_-]{22}\.jpg$/;
+export const newPhotoPath = (userId: string, test: ShareTest): string => `${userId}/${test}/${randomBytes(16).toString("base64url")}.jpg`;
+/** 서명 주소 기한(초): 공유 시트 · 친구 첫 화면을 여는 동안만. */
+export const SIGNED_SECONDS = 3600;
+export type ShareCardRow = { test: ShareTest; line: string | null; mode: "cover" | "photo"; photoPath: string | null; crop: PhotoCrop | null; check: PhotoCheck | null; resetNotice: boolean };
 /** 로그인 전 답 보관 기간(24.3): 마지막으로 답한 때부터 7일. */
 export const GUEST_TTL_DAYS = 7;
 export const GUEST_TTL_SECONDS = GUEST_TTL_DAYS * 86_400;
@@ -112,7 +134,11 @@ export type StoredIssue = { issueNo: number; issuedAt: string; stage: Stage; rep
  * userId는 시험 계정인지 보는 데만 쓴다. direct = 그 요청의 유입 쿠키 대신 direct로(첫 친구 답 — 요청이 친구 브라우저라 주인 유입을 모른다).
  */
 export type MirrorFunnel = (steps: readonly FunnelStep[], userId: string | null, o?: { direct?: boolean }) => void;
-export type MirrorDeps = { enabled: boolean; account: AccountPort | null; store: MirrorStore | null; ip?: string | null; now?: () => Date; dev?: boolean; funnel?: MirrorFunnel };
+export type MirrorDeps = {
+  enabled: boolean; account: AccountPort | null; store: MirrorStore | null; ip?: string | null; now?: () => Date; dev?: boolean; funnel?: MirrorFunnel;
+  /** 공유 카드 사진(MAIN-06): 비공개 저장소 · 검사. 둘 중 하나라도 없거나 저장소가 아직 없으면 「내 사진」을 쓰지 않는다(탭을 숨긴다). */
+  photos?: MirrorPhotos | null; moderate?: Moderate | null;
+};
 /** 요청 IP: Vercel이 덮어쓰는 머리글만 믿는다(호출자가 보낸 forwarded-for는 쓰지 않는다). 로컬은 없음. */
 export const requestIp = (request: NextRequest): string | null => process.env.VERCEL === "1" ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || null : null;
 
@@ -183,6 +209,9 @@ function expectedOrigin(request: NextRequest, dev: boolean): string | null {
 
 export const CORE_ROUTES: Readonly<Record<string, "GET" | "POST">> = {
   session: "GET", handle: "GET", prefill: "GET", profile: "POST", answer: "POST", complete: "POST", words: "POST", retake: "POST", "sky-seen": "POST", record: "GET", share: "POST", receiving: "POST",
+  // 공유 카드 저장(MAIN-06): share-cards = 테스트마다 한 줄 · 고른 쪽 · 사진(서명 주소) — 열 때 아직 검사 전인 사진은 다시 검사, share-photo = 사진 올리기(JPEG 본문),
+  //  share-photo-remove = 내리기, share-notice = 운영자가 표지로 바꾼 일을 본 뒤.
+  "share-cards": "GET", "share-photo": "POST", "share-photo-remove": "POST", "share-notice": "POST",
   // 기록 링크(R8 23.1): record-link = 주인이 링크를 받는다(처음이면 만든다), record-view = 링크를 받은 사람이 로그인 없이 본다.
   "record-link": "POST", "record-view": "GET",
   // 로그인 전 측정(R9 24.1 · 24.3): guest-* = 로그인하지 않은 브라우저만(익명 표시 = 기기 해시), guest-claim = 로그인한 뒤 그 답을 계정에 붙인다.
@@ -334,6 +363,22 @@ async function guestAction(action: string, c: GuestCtx): Promise<NextResponse> {
   return now3 ? json({ ok: true, account: "guest", guest: guestView(now3) }) : expired();
 }
 
+/** 「내 사진」을 쓸 수 있는 환경(MAIN-06 [3]): 저장소 · 검사 둘 다 있고 저장소가 실제로 있을 때. 아니면 공유 시트가 「내 사진」 탭을 숨긴다. */
+export async function photoReady(deps: Pick<MirrorDeps, "photos" | "moderate">): Promise<boolean> {
+  return !!deps.photos && !!deps.moderate && await deps.photos.ready().catch(() => false);
+}
+/** 저장 줄 → 화면 값(①②③ 모두 — 없는 테스트는 기본값). photos가 없으면(못 쓰는 환경) 사진은 빼고 표지. 서명 주소를 못 만든 사진도 표지. */
+export async function shareCardViews(rows: readonly ShareCardRow[], photos: MirrorPhotos | null): Promise<Record<ShareTest, ShareCardView>> {
+  const none = new Map<string, string>();
+  const urls = photos ? await photos.signed(rows.flatMap(r => (r.photoPath ? [r.photoPath] : [])), SIGNED_SECONDS).catch(() => none) : none;
+  const out: Record<ShareTest, ShareCardView> = { 1: EMPTY_CARD, 2: EMPTY_CARD, 3: EMPTY_CARD };
+  for (const r of rows) {
+    const url = r.photoPath ? urls.get(r.photoPath) : undefined;
+    out[r.test] = { line: r.line, mode: r.mode === "photo" && url ? "photo" : "cover", photo: url ? { url, crop: r.crop ?? DEFAULT_CROP, check: r.check ?? "pending" } : null };
+  }
+  return out;
+}
+
 export async function handleMirror(request: NextRequest, action: string, deps: MirrorDeps): Promise<NextResponse> {
   if (!deps.enabled) return new NextResponse(null, { status: 404 });
   const dev = deps.dev ?? process.env.NODE_ENV === "development", now = (deps.now ?? (() => new Date()))();
@@ -378,7 +423,8 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       return withDevice(response);
     }
     let body: Record<string, unknown> = {};
-    if (request.method === "POST") {
+    // 사진 올리기(share-photo)는 본문이 JPEG라 아래(회원 확인 뒤)에서 따로 읽는다.
+    if (request.method === "POST" && action !== "share-photo") {
       const raw = await request.text();
       if (raw.length > 4096) return json({ code: "INPUT_TOO_LARGE" }, 413);
       try { body = JSON.parse(raw || "{}"); } catch { return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 400); }
@@ -436,6 +482,8 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       const rv = profile && board && self.done ? await reflectNow(store, user.id, profile, self, board, now) : null;
       // 공유 카드 숫자 · 이름: 보고서와 같은 계산(비교용 시도 기준). 링크 미리보기도 같은 함수(landing.ts).
       const card: CardState | null = board && rv ? cardState(compareSelf(self), rv.sessions, seedOf(user.id, profile), board) : null;
+      // 운영자가 사진을 표지로 바꿨으면(MAIN-06 [3]) 다음 접속 때 한 줄 — 화면이 본 뒤 share-notice로 끈다. 표가 없는 DB(migration 전)는 없음.
+      const photoReset = profile ? (await store.shareCards(user.id).catch(() => [])).some(c => c.resetNotice) : false;
       return {
         // returning = 가입 정보(이름 · 이메일)까지 있는 기존 결리포트 회원(v5 회원). 이 서비스 프로필이 없으면 새 가입 3단계 대신 빠진 칸(아이디)만 묻는다(R4 답 2).
         // 가입 1단계에서 동의만 하고 나간 새 회원은 가입 정보가 없어 그대로 3단계다.
@@ -443,7 +491,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
         ...(prefill ? { prefillName: [...normalizeName(prefill)].slice(0, 10).join("") } : {}),
         profile: profile ? {
           name: profile.name, handle: profile.handle, mbti: profile.mbti, receiving: profile.receiving, reportCode: profile.reportCode, galaxySeed: profile.galaxySeed,
-          share: { line: profile.shareLine, showCount: profile.shareShowCount, test: profile.shareTest ?? null }, handleChangeAllowedAt: handleChangeAllowedAt(profile.handleChangedAt),
+          share: { showCount: profile.shareShowCount, test: profile.shareTest ?? null }, handleChangeAllowedAt: handleChangeAllowedAt(profile.handleChangedAt),
         } : null,
         self: {
           attempt: self.attempt, mainCompletedAt: self.mainCompletedAt, everCompleted: self.everCompleted, words: self.words, seed: seedOf(user.id, profile),
@@ -451,7 +499,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
           tests: self.done?.tests ?? [], current: testsDone(new Map(self.answers.map(a => [a.questionId, a])), self.words), last: self.done?.last ?? null,
           answers: Object.fromEntries(self.answers.filter(a => selfCurrent(a.questionId, a.version)).map(a => [a.questionId, a.level])),
         },
-        card,
+        card, ...(photoReset ? { photoReset: true } : {}),
         who: { name: snapshot.contact?.name ?? snapshot.profile?.displayName ?? user.displayName, email: maskEmail(snapshot.contact?.email ?? user.email ?? null) },
       };
     };
@@ -502,18 +550,79 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       if (!await store.setReceiving(user.id, body.on)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
       return json({ ok: true, ...(await sessionView()) });
     }
-    // 공유 카드 한마디 · 친구 수 스위치(SPEC 「공유」). 한마디는 친구 랜딩 제목 · 링크 미리보기에 보이므로 같은 거르기를 서버가 한 번 더.
+    // 공유 카드 설정(MAIN-06): 친구 수 스위치(모든 테스트 공통) · 마지막 공유 테스트 + 그 테스트의 한 줄 · 고른 쪽 · 맞춘 자리(준 칸만).
+    //  한 줄은 카드 테이프 · 친구 첫 화면 테이프 · 카톡 카드 · 링크 미리보기에 보이므로 같은 거르기를 서버가 한 번 더.
     if (action === "share") {
-      const line = typeof body.line === "string" ? normalizeLine(body.line) : body.line === null ? "" : null;
-      // test = 지금 공유한 테스트(MEASURE-01 6 — 그냥 /@아이디가 이 테스트로). 없으면 그대로 둔다. 친구가 답하는 테스트(① · ② · ③)만.
-      const test = body.test === undefined ? undefined : body.test === 1 || body.test === 2 || body.test === 3 ? body.test : null;
-      if (line === null || typeof body.showCount !== "boolean" || test === null) return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 400);
-      if (charCount(line) > LINE_MAX) return json({ code: "LINE_INVALID", error: `${LINE_MAX}자까지 쓸 수 있어요.` }, 400);
+      const test = body.test;
+      const line = body.line === undefined ? undefined : body.line === null ? "" : typeof body.line === "string" ? normalizeLine(body.line) : null;
+      const mode = body.mode === undefined ? undefined : body.mode === "cover" || body.mode === "photo" ? body.mode : null;
+      const crop = body.crop === undefined ? undefined : validCrop(body.crop) ? body.crop : null;
+      if (!isShareTest(test) || typeof body.showCount !== "boolean" || line === null || mode === null || crop === null) return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 400);
+      if (line && charCount(line) > LINE_MAX) return json({ code: "LINE_INVALID", error: `${LINE_MAX}자까지 쓸 수 있어요.` }, 400);
       const problem = line ? lineProblem(line) : null;
       if (problem) return json({ code: "LINE_INVALID", error: problem }, 400);
-      if (!await store.saveShare(user.id, line || null, body.showCount, test)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
-      return json({ share: { line: line || null, showCount: body.showCount, test: test ?? profile.shareTest ?? null } });
+      if (mode === "photo" || crop) {
+        const row = (await store.shareCards(user.id)).find(r => r.test === test);
+        if (!row?.photoPath) return json({ code: "PHOTO_NONE", error: "입력을 확인해 주세요." }, 409);
+      }
+      if (!await store.saveShare(user.id, body.showCount, test)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+      if ((line !== undefined || mode || crop) && !await store.saveShareCard(user.id, test, { ...(line !== undefined ? { line: line || null } : {}), ...(mode ? { mode } : {}), ...(crop ? { crop } : {}) })) {
+        return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+      }
+      return json({ share: { showCount: body.showCount, test } });
     }
+    // 공유 시트를 열 때(MAIN-06 [3]): 테스트마다 저장값 + 사진 서명 주소. 아직 검사 전(실패 · 5초 넘김)인 사진은 이때 다시 검사한다 —
+    //  통과하면 친구 첫 화면에도 나가고, 걸리면 그 사진을 지우고 표지로(화면이 「이 사진은 쓸 수 없어요」).
+    if (action === "share-cards") {
+      const ready = await photoReady(deps), photos = ready ? deps.photos! : null;
+      let rows = await store.shareCards(user.id);
+      const blocked: ShareTest[] = [];
+      if (photos) {
+        const changed = await Promise.all(rows.filter(r => r.photoPath && r.check === "pending").map(async r => {
+          const jpeg = await photos.get(r.photoPath!).catch(() => null);
+          const verdict = jpeg ? await deps.moderate!(jpeg) : "error";
+          if (verdict === "pass") return store.setPhotoCheck(user.id, r.test, r.photoPath!, "pass");
+          if (verdict === "block" && await photos.remove([r.photoPath!]).catch(() => false) && await store.clearSharePhoto(user.id, r.test)) { blocked.push(r.test); return true; }
+          return false;
+        }));
+        if (changed.some(Boolean)) rows = await store.shareCards(user.id);
+      }
+      return json({ photo: ready, cards: await shareCardViews(rows, photos), blocked: blocked.sort() });
+    }
+    // 사진 올리기(MAIN-06 [3]): 폰이 긴 변 1600px JPEG로 줄여 보낸다 · 서버 상한 2MB · 칸마다 하루 3번(한국 자정에 새로) · 올릴 때 한 번 검사(5초).
+    //  걸리면 저장하지 않고 「이 사진은 쓸 수 없어요」. 실패 · 5초 넘김이면 저장(카드에는 쓰고 친구 첫 화면은 표지 — 다음에 열 때 다시). 바꾸면 옛 파일은 바로 지운다.
+    if (action === "share-photo") {
+      const test = Number(request.nextUrl.searchParams.get("test"));
+      if (!isShareTest(test)) return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 400);
+      if (!await photoReady(deps)) return json({ code: "PHOTO_UNAVAILABLE", error: "준비 중입니다. 잠시 후 다시 시도해 주세요." }, 503);
+      const photos = deps.photos!, moderate = deps.moderate!;
+      if (!/^image\/jpeg\b/i.test(request.headers.get("content-type") ?? "")) return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 415);
+      if (Number(request.headers.get("content-length") ?? "0") > PHOTO_RULES.serverMax) return json({ code: "INPUT_TOO_LARGE", error: "입력을 확인해 주세요." }, 413);
+      const jpeg = new Uint8Array(await request.arrayBuffer());
+      if (jpeg.length > PHOTO_RULES.serverMax) return json({ code: "INPUT_TOO_LARGE", error: "입력을 확인해 주세요." }, 413);
+      if (jpeg.length < 4 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8 || jpeg[2] !== 0xff) return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 415);
+      if (await store.rateHit(rateKey("photo", "own", `${user.id}:${test}`), 86_400) > PHOTO_RULES.perDay) return json({ code: "PHOTO_LIMIT", error: LIMITED_MESSAGE }, 429);
+      const verdict = await moderate(jpeg);
+      if (verdict === "block") return json({ code: "PHOTO_BLOCKED", error: PHOTO_BLOCKED }, 422);
+      const path = newPhotoPath(user.id, test);
+      if (!await photos.put(path, jpeg)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+      const old = await store.setSharePhoto(user.id, test, path, verdict === "pass" ? "pass" : "pending");
+      if (old === false) { await photos.remove([path]).catch(() => false); return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503); }
+      if (old && old !== path) await photos.remove([old]).catch(() => false);
+      return json({ card: (await shareCardViews(await store.shareCards(user.id), photos))[test] });
+    }
+    // 사진 내리기(MAIN-06 [3]): 확인 창 없이 — 저장소에서 바로 지우고(먼저) 그 칸을 비워 표지로. 횟수 제한 없음.
+    if (action === "share-photo-remove") {
+      const test = body.test;
+      if (!isShareTest(test)) return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 400);
+      const row = (await store.shareCards(user.id)).find(r => r.test === test);
+      if (row?.photoPath) {
+        if (!deps.photos || !await deps.photos.remove([row.photoPath]).catch(() => false)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+        if (!await store.clearSharePhoto(user.id, test)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+      }
+      return json({ ok: true });
+    }
+    if (action === "share-notice") return await store.ackShareNotice(user.id) ? json({ ok: true }) : json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
     // 기록 = 결과지(REDESIGN-03): 가장 최근 결과지 하나. 지난 기록 목록 · 호 고르기는 없다(내부 기록). 친구 답 원본은 보내지 않는다(문항별 분포는 3명 이상만).
     //  발행에 실패해 최근 기록이 옛 보고서 꼴이면 지금 값으로 그린 결과지를 그대로 보인다(저장하지 않음).
     if (action === "record") {
@@ -575,4 +684,20 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
   } catch {
     return json({ code: "REQUEST_FAILED", error: "요청을 완료하지 못했습니다. 다시 시도해 주세요." }, 503);
   }
+}
+
+/**
+ * 운영자 「사진 → 표지」(MAIN-06 [3], /admin/mirror-photo): 그 사람의 공유 카드 사진 파일을 모두 지우고 세 카드를 표지로 돌린다.
+ * 주인은 다음 접속 때 한 줄로 안다(reset_notice). 파일을 먼저 지우고(실패면 표는 그대로) 표를 바꾼다. 예전 아이디도 지금 사람으로 찾는다.
+ */
+export type AdminPhotoReset = { ok: true; handle: string; cards: number } | { ok: false; code: "NOT_FOUND" | "STORAGE_UNAVAILABLE" };
+export async function adminResetPhotos(store: MirrorStore, photos: MirrorPhotos | null | undefined, rawHandle: string): Promise<AdminPhotoReset> {
+  let handle = normalizeHandle(rawHandle);
+  if (handleProblem(handle)) return { ok: false, code: "NOT_FOUND" };
+  let found = await store.resolveHandle(handle);
+  if (found?.status === "moved") { handle = found.handle; found = await store.resolveHandle(handle); }
+  if (found?.status !== "current") return { ok: false, code: "NOT_FOUND" };
+  if (photos && !await photos.removeUser(found.userId)) return { ok: false, code: "STORAGE_UNAVAILABLE" };
+  const cards = await store.resetSharePhotos(found.userId);
+  return cards === null ? { ok: false, code: "STORAGE_UNAVAILABLE" } : { ok: true, handle, cards };
 }

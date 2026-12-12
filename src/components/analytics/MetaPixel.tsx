@@ -179,7 +179,7 @@ export default function MetaPixel() {
     : showCard ? <div className={styles.card} ref={cardNode} data-meta-card="notice" data-ad-cohort={cohort === "new" ? "new" : "existing"}><strong>광고 성과 측정 안내</strong>
         {/* ads-01.1 두 갈래: X에 보내는 브라우저(공지일 뒤 신규 · 시행일 뒤 모두, 서버 답 ad) = 지금 보내는 곳(Meta · X)과 항목,
             아직 아닌 브라우저(공지 기간 기존 · 공지 전 판) = 지금 안내 + 「{시행일}부터 X 추가」. 시행 뒤 지난 예고를 보이지 않는다. */}
-        {ad ? <p>{adNewCardNotice}</p> : <><p>광고 성과를 재려고 방문·상품 조회·결제 여부 같은 행동 정보를 Meta에 보냅니다. 이름·이메일·전화번호는 보내지 않습니다. 원하지 않으면 거부를 누르세요. 거부해도 이용에 영향이 없고, 페이지 맨 아래 ‘광고 설정’에서 언제든 바꿀 수 있습니다.</p><p>{adCardNotice}</p></>}
+        {ad ? <p>{adNewCardNotice}</p> : <><p>광고 성과를 재려고 방문·상품 조회·결제 여부 같은 행동 정보를 Meta에 보냅니다. 이름·이메일·전화번호는 보내지 않습니다. 원하지 않으면 거부를 누르세요. 거부해도 이용에 영향이 없고, 개인정보처리방침 맨 위 ‘광고 설정’에서 언제든 바꿀 수 있습니다.</p><p>{adCardNotice}</p></>}
         <div><button disabled={busy} onClick={() => void choose(false)}>거부</button><button disabled={busy} onClick={() => openPanel(false)}>자세히</button><button disabled={busy} onClick={dismiss}>확인</button></div>
         {failed ? <p role="alert">설정을 저장하지 못했습니다. 다시 시도해 주세요.</p> : null}</div> : null}
   </aside>;

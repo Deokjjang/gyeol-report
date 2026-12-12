@@ -12,12 +12,14 @@
  * 주인 기기 · 답 받기 꺼짐은 안내 한 줄만. 순위 · 다른 친구 점수 · 시각은 어디에도 없다.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { SHARE_DESCRIPTION } from "../../../lib/mirror/card";
-import type { LandingData } from "../../../lib/mirror/landing";
+import { SHARE_DESCRIPTION, tapeText } from "../../../lib/mirror/card";
+import type { LandingCard, LandingData } from "../../../lib/mirror/landing";
 import type { Closeness, Level } from "../../../lib/mirror/measure";
 import { fillName } from "../../../lib/mirror/text";
 import { mirrorApi, useHideSiteFooter, useKeyboardFocus } from "../client";
-import { accentStyle, COVER_DIR, FriendPage, FriendStartNote, StateView, WordsScreen } from "../screens";
+import { ACCENT, accentStyle, COVER_DIR, FriendPage, FriendStartNote, StateView, WordsScreen } from "../screens";
+import { drawLandingPhoto } from "../share/drawCard";
+import { archivo } from "../../main/coverFonts";
 import { Stars } from "../Stars";
 import { Footer } from "../Footer";
 import { AnnualCard } from "../record/AnnualCard";
@@ -196,14 +198,17 @@ export default function FriendApp({ data, appPath, test: want = null }: { data: 
   const more = mine?.next ? `${mine.next}개 더 답하기` : "더 답하기", test = st?.test ?? null;
   // 별 밝기(MAIN-05.1 [4]): 글 많은 화면(질문 · 단어 · 결과 · 마지막)은 50%.
   const dim = phase === "quiz" || phase === "words" || phase === "result" || phase === "final";
+  // 첫 화면 카드(MAIN-06 [2] · [3]): 그 테스트의 한 줄(테이프) · 검사를 통과한 사진(없으면 표지). 번호 없는 주소는 ①, ④는 저장값 없음.
+  const card: LandingCard | null = test === null ? data.cards[1] : test <= 3 ? data.cards[test as 1 | 2 | 3] : null;
+  const ask = t("{이름:은는} 어떤 사람일까?");
   return <div className={cx(s.root, s.friendRoot)} style={accentStyle(test)} data-mirror-friend={data.handle} data-friend-phase={phase}>
     <Stars className={s.stars} dim={dim} />
-    {phase === "landing" ? <Landing title={data.line ?? t("{이름:은는} 어떤 사람일까?")} test={test}>
+    {phase === "landing" ? <Landing title={ask} test={test} card={card}>
       {/* 이미 관계를 고른 친구(다른 테스트에서 왔음)는 관계를 다시 묻지 않고 바로 이 테스트 첫 묶음. */}
       <button className={cx(s.cta, s.press)} type="button" disabled={busy} onClick={() => { if (mine) { void nextRound(); return; } setMode("new"); setPhase("close"); }} data-friend-start>시작하기</button>
       <FriendStartNote />
     </Landing> : null}
-    {phase === "again" && mine ? <Landing title={data.line ?? t("{이름:은는} 어떤 사람일까?")} name="again" test={test}>
+    {phase === "again" && mine ? <Landing title={ask} name="again" test={test} card={card}>
       <div className={s.actions}>
         {mine.canMore ? <button className={cx(s.cta, s.press)} type="button" disabled={busy} onClick={() => void nextRound()} data-friend-continue>이어서 하기</button> : null}
         <button className={mine.canMore ? s.link : cx(s.cta, s.press)} type="button" onClick={() => { setMode("reset"); setPhase("close"); }} data-friend-reset>다시 하기</button>
@@ -242,12 +247,15 @@ export default function FriendApp({ data, appPath, test: want = null }: { data: 
  * + 표지 위 테이프(그 테스트 질문 — 메인 벽과 같은 자리 · 꼴, MAIN-05.2 [2]) · 제목 · 「약 2분 · 익명」 · 버튼 · 작은 동의 줄을
  * 한 덩어리로 세로 가운데에(위로 몰리지 않게). 화면이 낮으면 표지가 줄어든다(svh). 맨 아래 작은 푸터(MAIN-05 [5] — 덩어리는 그대로 가운데).
  */
-export function Landing({ title, name = "landing", test, children }: { title: string; name?: string; test?: TestId | null; children: ReactNode }) {
+export function Landing({ title, name = "landing", test, card = null, children }: { title: string; name?: string; test?: TestId | null; card?: LandingCard | null; children: ReactNode }) {
+  const t0 = test ?? 1, tape = t0 <= 3 ? tapeText(card?.line, t0 as 1 | 2 | 3) : testOf(t0).title;
+  const [photoFailed, setPhotoFailed] = useState(false), photo = card?.photo && !photoFailed ? card.photo : null;
   return <section className={cx(s.scene, s.scroll, s.friendLanding)} data-friend-screen={name} data-friend-test={test ?? undefined}><div className={s.wrap}>
-    <div className={s.coverBig} data-acid data-friend-cover>
-      <picture><source srcSet={`/covers/${COVER_DIR[test ?? 1]}/static.webp`} type="image/webp" /><img src={`/covers/${COVER_DIR[test ?? 1]}/static.jpg`} alt="" width={880} height={1300} decoding="async" fetchPriority="high" /></picture>
-      {/* 테이프(MAIN-05.2 [2]): 메인 벽과 같은 자리 · 꼴 · 그 테스트 질문(표지 아래 형광 테스트 이름 줄은 없앴다). */}
-      <span className={s.coverTag} data-friend-tape>{testOf(test ?? 1).title}</span>
+    <div className={s.coverBig} data-acid data-friend-cover={photo ? "photo" : "cover"}>
+      {photo ? <LandingPhoto url={photo.url} crop={photo.crop} test={t0} onFail={() => setPhotoFailed(true)} />
+        : <picture><source srcSet={`/covers/${COVER_DIR[t0]}/static.webp`} type="image/webp" /><img src={`/covers/${COVER_DIR[t0]}/static.jpg`} alt="" width={880} height={1300} decoding="async" fetchPriority="high" /></picture>}
+      {/* 테이프(MAIN-05.2 [2] · MAIN-06 [2]): 메인 벽과 같은 자리 · 꼴 · 그 테스트의 한 줄(비면 그 테스트 질문). */}
+      <span className={s.coverTag} data-friend-tape>{tape}</span>
     </div>
     <h1 className={s.title} data-friend-title>{title}</h1>
     <p className={s.sub} data-friend-sub>{SHARE_DESCRIPTION}</p>
@@ -255,6 +263,27 @@ export function Landing({ title, name = "landing", test, children }: { title: st
     {/* 첫 화면 끝 작은 한 줄(MAIN-05 [5]). */}
     <Footer kind="mini" />
   </div></section>;
+}
+
+/** 첫 화면 사진(MAIN-06 [3]): 검사를 통과한 사진만 서버가 짧은 서명 주소로 준다. 맞춘 자리 + 「ANSWER ME!」 스티커(카드와 같은 꼴). 못 받으면 표지. */
+function LandingPhoto({ url, crop, test, onFail }: { url: string; crop: NonNullable<LandingCard["photo"]>["crop"]; test: TestId; onFail: () => void }) {
+  const ref = useRef<HTMLCanvasElement>(null), fail = useRef(onFail);
+  useEffect(() => { fail.current = onFail; }, [onFail]);
+  useEffect(() => {
+    let live = true;
+    const img = new Image();
+    img.decoding = "async";
+    img.onerror = () => { if (live) fail.current(); };
+    img.onload = () => {
+      const ctx = ref.current?.getContext("2d");
+      if (!live || !ctx) return;
+      const font = archivo.style.fontFamily, draw = () => { if (live) drawLandingPhoto(ctx, { image: img, width: img.naturalWidth, height: img.naturalHeight, crop }, 880, 1300, { font, color: ACCENT[test] }); };
+      void document.fonts.load(`400 150px ${font}`, "ANSWER ME!").then(draw, draw);
+    };
+    img.src = url;
+    return () => { live = false; };
+  }, [url, crop, test]);
+  return <canvas ref={ref} width={880} height={1300} aria-label="" data-friend-photo />;
 }
 
 /**

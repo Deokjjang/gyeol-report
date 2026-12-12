@@ -138,7 +138,8 @@ describe("terms policy constants", () => {
     for (const gone of ["답 17개", "8초", "성향마다 질문 1개", "최대 5번", "「다시 하기」를 해도 풀리지 않습니다"]) expect(policyCopy).not.toContain(gone); // MAIN-03 8 · 9
     // 법정 고지·약관은 합쇼체(19.1): 해요체 끝맺음(…요.)이 본문에 없다(R6 20.6부터 AI 작성 고지 줄도 예외 없음).
     const body = termsPolicySections.flatMap(s => s.bodyKo);
-    expect(body.filter(line => /요[.)]?$|요\. /.test(line))).toEqual([]);
+    // MAIN-06 [6]: 공유 카드 사진 권리 문장 하나만 FREE-01 §9 원문 그대로(해요체) 싣는다.
+    expect(body.filter(line => /요[.)]?$|요\. /.test(line))).toEqual(["공유 카드에는 본인 사진처럼 쓸 권리가 있는 사진을 써 주세요. 다른 사람의 권리를 침해한다는 요청을 받으면 확인한 뒤 그 사진을 표지로 바꿀 수 있어요."]);
     // R6 20.6: 「잘 모르겠어요」는 없어졌다(21.2 d) — 약관에도 남지 않는다.
     expect(policyCopy).not.toContain("잘 모르겠어요");
   });

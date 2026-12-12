@@ -175,7 +175,7 @@ function Library({ books, ticketShop, contactRequired, onSaved, onBack }: { book
 
 /* ---------- 프로필 편집(11.5): 이름 · @아이디(30일에 한 번) · MBTI(4글자) · 답 받기 · 로그인 계정(로고) · 로그아웃 · 탈퇴(맨 아래, 흐린 작은 글) ---------- */
 const MIRROR_WITHDRAW = [
-  "「남이 본 나」: 내 답(질문 85 · 나만 아는 나 15)과 다시 하기 기록, 친구들이 나에 대해 남긴 답 · 단어, 결과지 기록을 바로 지웁니다. @아이디는 다른 사람도 다시 쓸 수 없습니다.",
+  "「남이 본 나」: 내 답(질문 85 · 나만 아는 나 15)과 다시 하기 기록, 친구들이 나에 대해 남긴 답 · 단어, 결과지 기록, 공유 카드 사진을 바로 지웁니다. @아이디는 다른 사람도 다시 쓸 수 없습니다.",
   "내가 다른 사람에게 남긴 답은 이름 없이 그 사람의 기록에 남습니다.",
 ] as const;
 function Edit({ mirror, onBack, onSaved, onView, say }: { mirror: Member; onBack: () => void; onSaved: (v: Member) => void; onView: (v: Member) => void; say: (t: string) => void }) {

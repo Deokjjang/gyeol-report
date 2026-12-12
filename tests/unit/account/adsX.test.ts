@@ -292,7 +292,7 @@ describe("공지 · 처리방침 · 화면", () => {
     const card = source.slice(source.indexOf('data-meta-card="notice"'));
     expect(card).toContain('{ad ? <p>{adNewCardNotice}</p> : <><p>광고 성과를 재려고 방문·상품 조회·결제 여부 같은 행동 정보를 Meta에 보냅니다.');
     expect(card).toContain("<p>{adCardNotice}</p></>}");
-    expect(adNewCardNotice).toBe("광고 성과를 재려고 방문·상품 조회·결제 여부, 심리·성향 테스트 시작·완료·공유 여부 같은 행동 정보와 광고 클릭 식별자(브라우저 7일 보관)를 Meta와 X에 보냅니다. 이름·이메일·전화번호는 보내지 않습니다. 원하지 않으면 거부를 누르세요. 거부해도 이용에 영향이 없고, 페이지 맨 아래 ‘광고 설정’에서 언제든 바꿀 수 있습니다.");
+    expect(adNewCardNotice).toBe("광고 성과를 재려고 방문·상품 조회·결제 여부, 심리·성향 테스트 시작·완료·공유 여부 같은 행동 정보와 광고 클릭 식별자(브라우저 7일 보관)를 Meta와 X에 보냅니다. 이름·이메일·전화번호는 보내지 않습니다. 원하지 않으면 거부를 누르세요. 거부해도 이용에 영향이 없고, 개인정보처리방침 맨 위 ‘광고 설정’에서 언제든 바꿀 수 있습니다.");
     expect(card.match(/<button[^>]*>[^<]+<\/button>/g)!.map(b => b.replace(/^.*>([^<]+)<\/button>$/, "$1"))).toEqual(["거부", "자세히", "확인"]);
     expect(adCardNotice).toBe("2027년 1월 12일(화)부터는 X에도 보내고, 심리·성향 테스트 시작·완료·공유 여부와 광고 클릭 식별자(브라우저 7일 보관)를 더해 보냅니다.");
     const panel = source.slice(source.indexOf(": open ?"), source.indexOf(": showCard && !optout ?"));

@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MAIN_BRIDGE, MainFooter, menuGroups } from "../../../src/components/main/MainHub";
 import { KAKAO_CHANNEL_URL, SOCIAL_LINKS, SUPPORT_CHAT_URL } from "../../../src/lib/legal/socialLinks";
-import { GYEOL_BUSINESS_INFO as B } from "../../../src/lib/legal/businessInfo";
+import { FTC_BUSINESS_INFO_URL, GYEOL_BUSINESS_INFO as B } from "../../../src/lib/legal/businessInfo";
 import { termsPolicySections } from "../../../src/lib/legal/termsPolicy";
 import { COVER_LABELS } from "../../../src/lib/mirror/mainLinks";
 import { TEST_IDS, testOf } from "../../../src/data/mirror/questions";
@@ -50,12 +50,14 @@ describe("메인 전체 푸터(FREE-01 §8 · MAIN-01 §15.1 · MAIN-05.2 [4])",
     expect(html.indexOf("<details")).toBeLessThan(html.indexOf('data-social="x"'));
     expect(details).toContain("data-main-business"); expect(details).toContain("<summary>사업자 정보"); expect(details).toContain("▾");
     expect(details).not.toMatch(/<details[^>]*\sopen/);
-    for (const v of [B.businessName, `대표 ${B.representativeKo}`, `사업자등록번호 ${B.businessRegistrationNumber}`, `통신판매업 신고번호 ${B.mailOrderSalesRegistrationNumber}`, B.businessAddressKo, B.customerServicePhone, B.supportContactEmail]) expect(text.replace(/\s+/g, " "), v).toContain(v);
+    for (const v of [B.businessName, `대표 ${B.representativeKo}`, `사업자등록번호 ${B.businessRegistrationNumber}`, `통신판매업 신고번호 ${B.mailOrderSalesRegistrationNumber}`, B.businessAddressKo, B.customerServicePhone, B.supportContactEmail, `호스팅 제공자 ${B.hostingProvider}`, "사업자정보 확인"]) expect(text.replace(/\s+/g, " "), v).toContain(v);
     expect(text).not.toContain("전화 상담은 제공하지 않습니다.");
     expect(html).toContain(`aria-label="고객센터 ${B.customerServicePhone}"`); // BusinessFooter처럼 보이는 앞말 없이, 읽기 프로그램에는 「고객센터」
-    expect(html.match(/data-business-line/g)).toHaveLength(7);
+    expect(html.match(/data-business-line/g)).toHaveLength(8); // MAIN-06 [6]: 법정 항목 — 호스팅 제공자(시행령 제11조의4)
+    expect(html).toMatch(new RegExp(`<a href="${FTC_BUSINESS_INFO_URL.replace(/[.?]/g, "\\$&")}" target="_blank" rel="noopener noreferrer"[^>]*data-ftc-link[^>]*>사업자정보 확인</a>`)); // 시행규칙 제7조② 공정위 공개페이지 연결
+    expect(FTC_BUSINESS_INFO_URL).toBe("https://www.ftc.go.kr/bizCommPop.do?wrkr_no=1842702002");
     // 한 문단 글 흐름(줄이 끝까지 찬다): 「 · 」 앞은 줄바꿈 없는 빈칸 → 줄 첫머리에 「·」가 오지 않는다. 주소 밖 값은 한 덩어리.
-    expect(html.match(/\u00a0· /g)).toHaveLength(6);
+    expect(html.match(/\u00a0· /g)).toHaveLength(8);
     expect(css).toMatch(/\.mfBizText \{ margin: 0 0 6px; font-size: 11px;/); expect(css).toMatch(/\.mfKeep \{ white-space: nowrap; \}/);
   });
   it("푸터 글자는 11px(하한) · 2027 카드와 사이 48px", () => {

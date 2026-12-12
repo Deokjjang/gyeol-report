@@ -34,3 +34,9 @@ export const GYEOL_BUSINESS_INFO = {
   privacyOfficerEmail: SUPPORT_EMAIL,
   hostingProvider: "Vercel Inc.",
 } as const satisfies GyeolBusinessInfo;
+
+/**
+ * 공정거래위원회 사업자정보 공개페이지(전자상거래법 시행규칙 제7조② — 표시한 사업자 정보의 진위를 확인할 수 있게 초기 화면에 연결). MAIN-06 [6].
+ * 주소 꼴은 ftc.go.kr의 사업자등록번호(숫자 10자리) 조회 주소.
+ */
+export const FTC_BUSINESS_INFO_URL = `https://www.ftc.go.kr/bizCommPop.do?wrkr_no=${GYEOL_BUSINESS_INFO.businessRegistrationNumber.replace(/-/g, "")}`;

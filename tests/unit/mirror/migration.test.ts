@@ -18,6 +18,8 @@ const GUEST_DRAFTS = "supabase/migrations/20261208140000_mirror_guest_drafts.sql
 /** 묶음 무효(MAIN-03 9) · 테스트 넷(MEASURE-01): 아래 「테스트 넷 저장 칸」 묶음이 따로 만든 DB에만 적용한다(위 DB는 그대로). */
 const ROUND_VOIDS = "supabase/migrations/20261211120000_mirror_round_voids.sql";
 const MEASURE01 = "supabase/migrations/20261212120000_mirror_measure01.sql";
+/** 공유 카드 · 사진(MAIN-06): 테스트 넷 뒤. 저장소(storage) 표는 Supabase가 만드는 것이라 시험 DB에는 같은 이름의 빈 꼴을 먼저 둔다. */
+const SHARE_CARDS = "supabase/migrations/20261212140000_mirror_share_cards.sql";
 const G1 = "00000000-0000-4000-8000-000000000011", G2 = "00000000-0000-4000-8000-000000000012", G3 = "00000000-0000-4000-8000-000000000013", G4 = "00000000-0000-4000-8000-000000000014";
 const A = "00000000-0000-4000-8000-00000000000a", B = "00000000-0000-4000-8000-00000000000b", C = "00000000-0000-4000-8000-00000000000c";
 const dev = (c: string) => c.repeat(64);
@@ -207,7 +209,7 @@ describe("탈퇴 정리(REDESIGN-01 20.4) — 실제 SQL", () => {
     await session(D, 2, "7");
     expect(await left()).toBeGreaterThan(0);
     const alerts: string[] = [];
-    const dep = mirrorWithdrawDep({ withdraw: async id => (await one<{ ok: boolean }>("select public.mirror_withdraw($1) r", [id])).ok }, async t => { alerts.push(t); });
+    const dep = mirrorWithdrawDep({ withdraw: async id => (await one<{ ok: boolean }>("select public.mirror_withdraw($1) r", [id])).ok }, async t => { alerts.push(t); }, null);
     const res = await withdraw(dep);
     expect(res.status).toBe(200);
     expect(await left()).toBe(0);
@@ -216,7 +218,7 @@ describe("탈퇴 정리(REDESIGN-01 20.4) — 실제 SQL", () => {
   });
   it("실패하면 한 번 더 부르고, 그래도 실패면 운영 알림(user id만 — 이름 · 아이디 없음) · 탈퇴는 그대로 끝난다", async () => {
     let calls = 0; const alerts: string[] = [];
-    const res = await withdraw(mirrorWithdrawDep({ withdraw: async () => { calls++; return false; } }, async t => { alerts.push(t); }));
+    const res = await withdraw(mirrorWithdrawDep({ withdraw: async () => { calls++; return false; } }, async t => { alerts.push(t); }, null));
     expect(res.status).toBe(200);
     expect(calls).toBe(2);
     expect(alerts).toEqual([mirrorWithdrawAlert(D)]);
@@ -224,11 +226,81 @@ describe("탈퇴 정리(REDESIGN-01 20.4) — 실제 SQL", () => {
     expect(audits.at(-1)).toMatchObject({ mirror: "failed" });
     // 첫 번째만 실패(던짐)면 두 번째로 끝 · 알림 없음. 알림이 실패해도 탈퇴는 끝난다.
     calls = 0; alerts.length = 0;
-    expect((await withdraw(mirrorWithdrawDep({ withdraw: async () => { if (++calls === 1) throw new Error("x"); return true; } }, async t => { alerts.push(t); }))).status).toBe(200);
+    expect((await withdraw(mirrorWithdrawDep({ withdraw: async () => { if (++calls === 1) throw new Error("x"); return true; } }, async t => { alerts.push(t); }, null))).status).toBe(200);
     expect([calls, alerts.length]).toEqual([2, 0]);
-    expect((await withdraw(mirrorWithdrawDep({ withdraw: async () => false }, async () => { throw new Error("telegram down"); }))).status).toBe(200);
+    expect((await withdraw(mirrorWithdrawDep({ withdraw: async () => false }, async () => { throw new Error("telegram down"); }, null))).status).toBe(200);
     // 저장소 설정이 없으면(로컬 검수 · 시험) 붙이지 않는다.
     expect(mirrorWithdrawDep(null)).toEqual({});
+  });
+  it("공유 카드 사진(MAIN-06 [3]): 탈퇴하면 그 사람 사진 폴더를 먼저 모두 지우고 행을 지운다 · 사진을 못 지우면 행도 그대로 두고 한 번 더 → 운영 알림(사진 폴더 안내 포함)", async () => {
+    const files = new Set([`${D}/1/aaaaaaaaaaaaaaaaaaaaaa.jpg`, `${D}/3/bbbbbbbbbbbbbbbbbbbbbb.jpg`, `${A}/1/cccccccccccccccccccccc.jpg`]), order: string[] = [];
+    const photos = { removeUser: async (id: string) => { order.push("photos"); for (const f of [...files]) if (f.startsWith(`${id}/`)) files.delete(f); return true; } };
+    const ok = mirrorWithdrawDep({ withdraw: async () => { order.push("rows"); return true; } }, async () => undefined, photos);
+    expect((await withdraw(ok)).status).toBe(200);
+    expect(order).toEqual(["photos", "rows"]);
+    expect([...files]).toEqual([`${A}/1/cccccccccccccccccccccc.jpg`]); // 다른 사람 사진은 그대로
+    const alerts: string[] = []; let rows = 0;
+    const down = mirrorWithdrawDep({ withdraw: async () => { rows++; return true; } }, async t => { alerts.push(t); }, { removeUser: async () => false });
+    expect((await withdraw(down)).status).toBe(200);
+    expect(rows).toBe(0);
+    expect(alerts).toEqual([mirrorWithdrawAlert(D)]);
+    expect(alerts[0]).toContain(`mirror-share-photos의 ${D}/ 폴더`);
+    expect(audits.at(-1)).toMatchObject({ mirror: "failed" });
+  });
+});
+
+describe("공유 카드 · 사진(MAIN-06) — 실제 SQL(메모리 DB에만)", () => {
+  let m: PGlite;
+  const U = "00000000-0000-4000-8000-0000000000c1", V = "00000000-0000-4000-8000-0000000000c2";
+  const q = (sql: string, args: unknown[] = []) => m.query(sql, args);
+  const P = (u: string, t: number, c = "a") => `${u}/${t}/${c.repeat(22)}.jpg`;
+  beforeAll(async () => {
+    m = new PGlite();
+    await m.exec("create role anon; create role authenticated; create role service_role; alter role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key); grant usage on schema public, auth to anon, authenticated, service_role;");
+    // Supabase Storage가 만드는 표의 빈 꼴(이 migration이 행 하나 · 정책 하나를 더한다).
+    await m.exec("create schema storage; create table storage.buckets(id text primary key, name text not null, public boolean default false, file_size_limit bigint, allowed_mime_types text[]); create table storage.objects(id uuid primary key default gen_random_uuid(), bucket_id text, name text); alter table storage.objects enable row level security;");
+    await m.exec(`insert into auth.users values ('${U}'), ('${V}');`);
+    for (const f of [MIGRATION, RECORD_LINKS, GUEST_DRAFTS, ROUND_VOIDS, MEASURE01, SHARE_CARDS]) await m.exec(readFileSync(f, "utf8"));
+    await q("select public.mirror_save_profile($1,'카드','card.one',null,true)", [U]);
+    await q("select public.mirror_save_profile($1,'카드둘','card.two',null,true)", [V]);
+  });
+
+  it("표 하나(RLS · 브라우저 역할은 못 읽음) · 비공개 저장소 2MB · JPEG만 · 브라우저 역할은 그 저장소를 못 쓰는 restrictive 정책", async () => {
+    expect((await q("select rowsecurity r from pg_tables where tablename = 'mirror_share_cards'")).rows).toEqual([{ r: true }]);
+    expect((await q("select id, public, file_size_limit::int size, allowed_mime_types mime from storage.buckets")).rows).toEqual([{ id: "mirror-share-photos", public: false, size: 2 * 1024 * 1024, mime: ["image/jpeg"] }]);
+    const pol = (await q("select permissive, roles::text[] roles, cmd from pg_policies where schemaname = 'storage' and tablename = 'objects'")).rows;
+    expect(pol).toEqual([{ permissive: "RESTRICTIVE", roles: ["anon", "authenticated"], cmd: "ALL" }]);
+    for (const role of ["anon", "authenticated"]) {
+      await m.exec(`set role ${role};`);
+      await expect(q("select * from public.mirror_share_cards")).rejects.toThrow(/permission denied/);
+      await m.exec("reset role;");
+    }
+  });
+  it("테스트마다 한 줄(①~③ · 한 줄 1~20자) · 내 사진 쪽은 사진이 있을 때만 · 경로 꼴 · 경로와 검사는 함께 · 맞춘 자리 범위", async () => {
+    await q("insert into public.mirror_share_cards(user_id,test,line) values ($1,1,'나 회피형 맞아?'),($1,2,null)", [U]);
+    await q("insert into public.mirror_share_cards(user_id,test,mode,photo_path,crop_x,crop_y,crop_zoom,photo_check) values ($1,3,'photo',$2,0.5,0.25,1.5,'pending')", [U, P(U, 3)]);
+    expect((await q("select test, line, mode from public.mirror_share_cards where user_id=$1 order by test", [U])).rows).toEqual([{ test: 1, line: "나 회피형 맞아?", mode: "cover" }, { test: 2, line: null, mode: "cover" }, { test: 3, line: null, mode: "photo" }]);
+    const bad: [string, unknown[]][] = [
+      ["insert into public.mirror_share_cards(user_id,test) values ($1,4)", [V]],
+      ["insert into public.mirror_share_cards(user_id,test,line) values ($1,1,$2)", [V, "가".repeat(21)]],
+      ["insert into public.mirror_share_cards(user_id,test,line) values ($1,1,'')", [V]],
+      ["insert into public.mirror_share_cards(user_id,test,mode) values ($1,1,'photo')", [V]],
+      ["insert into public.mirror_share_cards(user_id,test,photo_path,photo_check) values ($1,1,'../x.jpg','pass')", [V]],
+      ["insert into public.mirror_share_cards(user_id,test,photo_path) values ($1,1,$2)", [V, P(V, 1)]],
+      ["insert into public.mirror_share_cards(user_id,test,photo_path,photo_check) values ($1,1,$2,'block')", [V, P(V, 1)]],
+      ["insert into public.mirror_share_cards(user_id,test,photo_path,photo_check,crop_zoom) values ($1,1,$2,'pass',5)", [V, P(V, 1)]],
+      ["insert into public.mirror_share_cards(user_id,test,photo_path,photo_check,crop_x) values ($1,1,$2,'pass',1.5)", [V, P(V, 1)]],
+    ];
+    for (const [sql, args] of bad) await expect(q(sql, args), sql).rejects.toThrow(/check|violates/);
+    await expect(q("insert into public.mirror_share_cards(user_id,test) values ($1,1)", [U])).rejects.toThrow(/duplicate|unique/);
+  });
+  it("탈퇴(mirror_withdraw)하면 그 사람 공유 카드 행이 0 · 다른 사람 행은 그대로", async () => {
+    await q("insert into public.mirror_share_cards(user_id,test,line) values ($1,1,'둘')", [V]);
+    await m.exec("set role service_role;");
+    expect((await q("select public.mirror_withdraw($1) r", [U])).rows[0]).toMatchObject({ r: { ok: true, existed: true } });
+    await m.exec("reset role;");
+    expect((await q("select count(*)::int n from public.mirror_share_cards where user_id=$1", [U])).rows).toEqual([{ n: 0 }]);
+    expect((await q("select count(*)::int n from public.mirror_share_cards where user_id=$1", [V])).rows).toEqual([{ n: 1 }]);
   });
 });
 

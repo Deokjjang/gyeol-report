@@ -6,35 +6,23 @@
  *  - 비교 분석 열린 뒤: 내가 본 나 이름 · 남이 본 나 이름 두 줄 / 「68% 싱크로율」
  * 화면 글자 「일치」는 「싱크로율」로(REDESIGN-01 5.6). 없앤 것: 「?%」 · 「남이 본 나 × 내가 아는 나」 · 「내 별자리에 별 하나 달아 줘」 · 단계 표시.
  */
-import { QUESTION_BY_ID } from "../../data/mirror/questions";
-import { DEFAULT_LINE, normalizeLine } from "./profileRules";
+import { QUESTION_BY_ID, testOf } from "../../data/mirror/questions";
+import { normalizeLine } from "./profileRules";
 import { fillName } from "./text";
 
 /** 카드 숫자 · 이름(서버가 보고서와 같은 함수로 계산 — report.ts cardState). */
 export type CardState = { selfName: string | null; othersName: string | null; agreement: number | null; friends: number };
 /** 보고서 장면 공유(꼭지의 비교 장면 하나): 문항 · 친구 다수 쪽 · 그 문항에 답한 친구 n명 중 k명. 3명 원칙을 지난 장면(n 2 이상)만 만든다. */
 export type SceneShare = { q: string; side: "a" | "b"; n: number; k: number };
+/** 공유 카드가 있는 테스트(① ② ③ — ④는 친구 질문이 없어 카드가 없다). */
+export type ShareTest = 1 | 2 | 3;
+export const isShareTest = (v: unknown): v is ShareTest => v === 1 || v === 2 || v === 3;
 
-export type CardFace = {
-  handle: string; link: string;
-  /** 큰 글씨 줄(이름 두 줄이면 labels가 같은 길이). */ big: string[]; labels: string[] | null;
-  small: string; count: string | null; line: string;
-  /** 장면 카드면 큰 글씨 대신 근거 줄 + 장면 문장. */ scene: { count: string; text: string } | null;
-};
-
-export function cardFace(o: { handle: string; state: CardState; showCount: boolean; line: string | null; host?: string; scene?: { count: string; text: string } | null }): CardFace {
-  const s = o.state, full = !!(s.selfName && s.othersName);
-  const pct = s.agreement === null ? null : `${s.agreement}%`;
-  const big = full ? [s.selfName!, s.othersName!] : pct ? [pct] : [s.selfName ?? "나의 모든 결"];
-  return {
-    handle: `@${o.handle}`, link: `${o.host ?? "gyeolreport.com"}/@${o.handle}`,
-    big, labels: full ? ["내가 본 나", "남이 본 나"] : null,
-    small: full ? (pct ? `${pct} 싱크로율` : "") : pct ? "싱크로율" : "내가 본 나",
-    count: o.showCount && s.friends > 0 ? `친구 ${s.friends}명이 답해 줬어요` : null,
-    line: normalizeLine(o.line ?? "") || DEFAULT_LINE,
-    scene: o.scene ?? null,
-  };
-}
+/**
+ * 테이프 글(MAIN-06 [2]): 테스트마다 따로 저장한 한 줄, 비우면 그 테스트 질문(「나 회피형이야?」 — 결과 이름은 쓰지 않는다, MAIN-05.2).
+ * 공유 카드 · 친구 첫 화면 테이프 · 카톡 카드 설명이 같은 값을 쓴다.
+ */
+export const tapeText = (line: string | null | undefined, test: ShareTest): string => normalizeLine(line ?? "") || testOf(test).title;
 
 /** 장면 카드 글: 「친구 3명 중 3명」 + 「민지는 모임이 끝나고 나면 아직 텐션이 남아 있다」(친구에게 보인 문장 그대로, 주어 = 주인 이름). */
 export function sceneText(share: SceneShare, name: string): { count: string; text: string } | null {
@@ -50,55 +38,78 @@ export const SHARE_DESCRIPTION = "약 2분 · 익명";
 /** og:description · 카카오 설명: 한마디가 있으면 한마디, 없으면 SHARE_DESCRIPTION. */
 export const shareDescription = (line: string | null): string => normalizeLine(line ?? "") || SHARE_DESCRIPTION;
 
-/** 카카오톡 공유 피드(21.5): 링크 미리보기(og)와 같은 제목 · 설명 · 그림(1200×630 — ANSWER ME 그림) + 「답하러 가기」 단추 — 둘 다 내 링크로. */
-export function kakaoFeed(o: { name: string; line: string | null; url: string; image: string }) {
+/**
+ * 카카오톡 공유 피드(21.5 · MAIN-06 [4]): 「○○은 어떤 사람일까?」 · 한 줄(그 테스트 테이프 글 — 비우면 「약 2분 · 익명」) · 「답하러 가기」 — 카드 · 단추 모두 내 링크.
+ * 그림 = 표지 쪽이면 그 테스트 링크 미리보기 그림(1200×630), 내 사진 쪽이면 카카오에 올린 그림(Kakao.Share.uploadImage가 준 주소 · 크기).
+ */
+export function kakaoFeed(o: { name: string; line: string | null; url: string; image: string; width?: number; height?: number }) {
   const link = { mobileWebUrl: o.url, webUrl: o.url };
-  return { objectType: "feed" as const, content: { title: askTitle(o.name), description: shareDescription(o.line), imageUrl: o.image, imageWidth: 1200, imageHeight: 630, link }, buttons: [{ title: "답하러 가기", link }] };
+  return { objectType: "feed" as const, content: { title: askTitle(o.name), description: shareDescription(o.line), imageUrl: o.image, imageWidth: o.width ?? 1200, imageHeight: o.height ?? 630, link }, buttons: [{ title: "답하러 가기", link }] };
 }
 
 /**
- * 공유 카드 글자 블록(REDESIGN-01 2장, 1080 폭 기준 px — 좌우 여백 72 · 아래 여백 96, 큰 글자는 단계마다 하나만). 카드는 표지 그림(MAIN-02) 또는 내 사진 위에 이것을 그린다.
- *  - 친구 답 20개 전(self): 「내가 본 나」(26, 흐림) · 이름(56, 최대 2줄) · 한마디(34) · 주소(26)
- *  - 20개 ~ 전체 열림 전(sync): 「싱크로율」(26, 흐림) · 71%(168) · 「내가 본 나」 이름 한 줄(38) · (친구 수 켜면) 「친구 100명이 답해 줬어요」(30) · 한마디 · 주소
- *  - 전체 열림(compare — 85, 주인이 25를 안 했으면 60): 「내가 본 나」 이름(44) · 「남이 본 나」 이름(44) · 71% 싱크로율(80) · 친구 수 · 한마디 · 주소
- *  - 위: 왼쪽 @아이디(30), 오른쪽 결리포트 로고. 장면 카드(보고서 장면)는 근거 줄 · 장면 문장 · 주소.
- * 링크 미리보기(og) · 카카오 문구는 3장(R2)에서 이 값으로 옮긴다 — 지금은 cardFace를 그대로 쓴다.
+ * 공유 카드 글자 블록(REDESIGN-01 2장 · MAIN-06 [1], 1080 폭 기준 px — 좌우 여백 72 · 아래 여백 96, 큰 글자는 단계마다 하나만). 카드는 표지 그림 또는 내 사진 위에 이것을 그린다.
+ *  - 친구 답 전(self): 「내가 본 나」(26, 흐림) · 이름(56, 최대 2줄) · 주소(30)
+ *  - 싱크로율(sync): 「싱크로율」(26, 흐림) · 71%(168) · 「내가 본 나」 이름 한 줄(38) · 주소
+ *  - 전체 열림(compare): 「내가 본 나」 이름(44) · 「남이 본 나」 이름(44) · 71% 싱크로율(80) · 주소
+ *  - 위: 왼쪽 = 「친구 수 보이기」를 켰을 때만 친구 수(30 — @아이디는 뺐다, 아래 주소와 겹침), 오른쪽 결리포트 로고(조금 크게).
+ *  - 한 줄(예전 「한마디」)은 아래 글자 블록에서 빼고 테이프에 쓴다(tapeText). 장면 카드(보고서 장면)는 근거 줄 · 장면 문장 · 주소.
  */
 export type CardTone = "main" | "sub" | "dim";
 export type CardBlock = {
-  role: "label" | "name" | "sync" | "self" | "count" | "line" | "link" | "scene";
+  role: "label" | "name" | "sync" | "self" | "count" | "link" | "scene";
   text: string; size: number; tone: CardTone; weight: number; /** 최대 줄 수(넘치면 말줄임). */ lines: number;
   /** 같은 줄 앞에 작은 이름표(「내가 본 나」 이름 한 줄). */ prefix?: { text: string; size: number; tone: CardTone };
   /** 같은 줄 뒤 작은 말(「71% 싱크로율」). */ suffix?: { text: string; size: number; tone: CardTone };
   /** 이 블록 아래 간격(8의 배수). */ gap: number;
 };
-export type CardText = { handle: string; stage: "self" | "sync" | "compare" | "scene"; blocks: CardBlock[] };
+/** count = 위 왼쪽 친구 수(스위치를 껐거나 친구가 없으면 null). */
+export type CardText = { count: string | null; stage: "self" | "sync" | "compare" | "scene"; blocks: CardBlock[] };
 export const CARD_MARGIN = { side: 72, bottom: 96, top: 88 } as const;
 /** 친구 수 줄(MAIN-02: 하늘 · 은하 말 없이 숫자만). */
 export const friendsLine = (n: number): string => `친구 ${n}명이 답해 줬어요`;
-export function cardText(o: { handle: string; state: CardState; showCount: boolean; line: string | null; host?: string; scene?: { count: string; text: string } | null }): CardText {
-  const s = o.state, pct = s.agreement === null ? null : `${s.agreement}%`, line = normalizeLine(o.line ?? "") || DEFAULT_LINE;
-  const link: CardBlock = { role: "link", text: `${o.host ?? "gyeolreport.com"}/@${o.handle}`, size: 26, tone: "sub", weight: 400, lines: 1, gap: 0 };
-  const said: CardBlock = { role: "line", text: line, size: 34, tone: "main", weight: 500, lines: 2, gap: 16 };
-  const count: CardBlock[] = o.showCount && s.friends > 0 ? [{ role: "count", text: friendsLine(s.friends), size: 30, tone: "sub", weight: 400, lines: 1, gap: 24 }] : [];
-  const handle = `@${o.handle}`;
-  if (o.scene) return { handle, stage: "scene", blocks: [
+export function cardText(o: { handle: string; state: CardState; showCount: boolean; host?: string; scene?: { count: string; text: string } | null }): CardText {
+  const s = o.state, pct = s.agreement === null ? null : `${s.agreement}%`;
+  const link: CardBlock = { role: "link", text: `${o.host ?? "gyeolreport.com"}/@${o.handle}`, size: 30, tone: "sub", weight: 400, lines: 1, gap: 0 };
+  const count = o.showCount && s.friends > 0 ? friendsLine(s.friends) : null;
+  if (o.scene) return { count, stage: "scene", blocks: [
     { role: "count", text: o.scene.count, size: 30, tone: "sub", weight: 500, lines: 1, gap: 16 },
     { role: "scene", text: o.scene.text, size: 52, tone: "main", weight: 500, lines: 5, gap: 32 }, link] };
-  if (s.selfName && s.othersName && pct) return { handle, stage: "compare", blocks: [
+  if (s.selfName && s.othersName && pct) return { count, stage: "compare", blocks: [
     { role: "label", text: "내가 본 나", size: 26, tone: "dim", weight: 400, lines: 1, gap: 8 },
     { role: "name", text: s.selfName, size: 44, tone: "main", weight: 500, lines: 2, gap: 24 },
     { role: "label", text: "남이 본 나", size: 26, tone: "dim", weight: 400, lines: 1, gap: 8 },
     { role: "name", text: s.othersName, size: 44, tone: "main", weight: 500, lines: 2, gap: 24 },
     { role: "sync", text: pct, size: 80, tone: "main", weight: 300, lines: 1, suffix: { text: "싱크로율", size: 30, tone: "sub" }, gap: 24 },
-    ...count, said, link] };
-  if (pct) return { handle, stage: "sync", blocks: [
+    link] };
+  if (pct) return { count, stage: "sync", blocks: [
     { role: "label", text: "싱크로율", size: 26, tone: "dim", weight: 400, lines: 1, gap: 0 },
     { role: "sync", text: pct, size: 168, tone: "main", weight: 300, lines: 1, gap: 16 },
     ...(s.selfName ? [{ role: "self" as const, text: s.selfName, size: 38, tone: "main" as const, weight: 500, lines: 1, prefix: { text: "내가 본 나", size: 26, tone: "dim" as const }, gap: 24 }] : []),
-    ...count, said, link] };
-  return { handle, stage: "self", blocks: [
+    link] };
+  return { count, stage: "self", blocks: [
     { role: "label", text: "내가 본 나", size: 26, tone: "dim", weight: 400, lines: 1, gap: 8 },
     { role: "name", text: s.selfName ?? "나의 모든 결", size: 56, tone: "main", weight: 500, lines: 2, gap: 24 },
-    said, link] };
+    link] };
 }
+
+// ---------- 공유 카드 저장(MAIN-06 [2] · [3] — 테스트마다: 한 줄 · 고른 쪽 · 사진 · 맞춘 자리 · 검사) ----------
+/** 사진 맞춘 자리: 카드 가운데에 오는 사진 위 점(x · y = 사진 폭 · 높이에 대한 0~1) · 확대(1 = 카드를 꽉 채우는 크기, 최대 4). 상자 크기와 상관없이 같은 자리 — 카드 · 카톡 · 친구 첫 화면이 같은 값을 쓴다. */
+export type PhotoCrop = { x: number; y: number; zoom: number };
+export const DEFAULT_CROP: PhotoCrop = { x: 0.5, y: 0.5, zoom: 1 };
+export const ZOOM_MAX = 4;
+export const validCrop = (c: unknown): c is PhotoCrop => {
+  const v = c as PhotoCrop | null;
+  return !!v && typeof v === "object" && [v.x, v.y, v.zoom].every(n => typeof n === "number" && Number.isFinite(n)) && v.x >= 0 && v.x <= 1 && v.y >= 0 && v.y <= 1 && v.zoom >= 1 && v.zoom <= ZOOM_MAX;
+};
+/** 사진 검사 상태: pending = 아직 통과 전(실패 · 5초 넘김 — 카드에는 쓰고 친구 첫 화면은 표지), pass = 통과. 걸린 사진은 저장하지 않는다. */
+export type PhotoCheck = "pending" | "pass";
+/** 한 테스트의 공유 카드 저장값(주인 화면). photo.url = 짧은 서명 주소(비공개 저장소). */
+export type ShareCardView = { line: string | null; mode: "cover" | "photo"; photo: { url: string; crop: PhotoCrop; check: PhotoCheck } | null };
+export const EMPTY_CARD: ShareCardView = { line: null, mode: "cover", photo: null };
+/** 공유 시트가 받는 값: photo = 「내 사진」을 쓸 수 있는 환경인지(저장소 · 키가 없으면 탭을 숨긴다), blocked = 이번에 다시 검사해 걸린 테스트(「이 사진은 쓸 수 없어요」). */
+export type ShareCardsView = { photo: boolean; cards: Record<ShareTest, ShareCardView>; blocked: ShareTest[] };
+/** 사진 크기 · 횟수(FREE-01 §6): 폰에서 긴 변 1600px JPEG로 줄여 올림 · 원본 15MB 넘으면 거절 · 서버 2MB · 올리기는 칸마다 하루 3번(내리기는 제한 없음). */
+export const PHOTO_RULES = { edge: 1600, sourceMax: 15 * 1024 * 1024, serverMax: 2 * 1024 * 1024, perDay: 3 } as const;
+/** 사진 안내(MAIN-06 [3]): 검사에 걸림. */
+export const PHOTO_BLOCKED = "이 사진은 쓸 수 없어요";

@@ -20,7 +20,7 @@ export default async function Page() {
     <AdminShell>
       <p className={styles.eyebrow}>ADMIN · 남이 본 나</p>
       <h1>문항 통계</h1>
-      <nav className={styles.tabs} aria-label="관리 메뉴"><Link href="/admin/orders">주문 관리</Link><Link href="/admin/mirror-items" aria-current="page">문항 통계</Link></nav>
+      <nav className={styles.tabs} aria-label="관리 메뉴"><Link href="/admin/orders">주문 관리</Link><Link href="/admin/mirror-items" aria-current="page">문항 통계</Link><Link href="/admin/mirror-photo">공유 카드 사진</Link></nav>
       {!loaded.ok ? (
         loaded.code === "NO_TABLES" ? <p className={styles.note} data-mirror-items-empty="no-tables">표가 없어요. 이 DB에는 「남이 본 나」 표(migration)가 아직 없어요.</p>
           : loaded.code === "NO_CONFIG" ? <p className={styles.note} data-mirror-items-empty="no-config">DB 설정이 없어 읽지 못했어요.</p>

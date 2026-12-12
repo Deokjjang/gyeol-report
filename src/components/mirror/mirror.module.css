@@ -292,14 +292,15 @@ select.input { appearance: none; -webkit-appearance: none; }
 .pill button { height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-btn); background: transparent; color: var(--mist) !important; font-size: 15px; cursor: pointer; transition: background .25s var(--ease), color .25s var(--ease); }
 .pill .pillOn { background: var(--pearl); color: var(--ink) !important; }
 .cardPhoto { touch-action: none; cursor: grab; }
-.shareNote { margin: 0; font-size: 13px; color: var(--faint); text-align: center; }
 .iconBtn { width: 48px; height: 48px; flex: none; display: grid; place-items: center; margin-right: -12px; border: 0; border-radius: 50%; background: transparent; color: var(--pearl) !important; cursor: pointer; }
 .cardFrame { position: relative; flex: none; width: min(100%, 320px, calc((100dvh - 264px) * 9 / 16)) !important; aspect-ratio: 9 / 16; border-radius: var(--r-card); border: 1px solid var(--line); overflow: hidden; animation: cardRise .5s var(--ease) both; }
 .cardFrame canvas { display: block; width: 100%; height: 100%; }
 @keyframes cardRise { from { opacity: 0; transform: translateY(24px) scale(.94); } to { opacity: 1; transform: none; } }
 .lineInput { position: absolute; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--pearl); border-radius: var(--r-input); background: var(--ink); color: var(--pearl); font: 500 17px var(--font); outline: none; }
-/* 「친구 수」 스위치 칩(세 글자): 켜면 흰 바탕. */
-/* 카드 바로 아래 줄(21.5): ✎ 한마디 · 「친구 수」 — 카드 위에 띄우면 좁은 폰에서 주소 줄을 가렸다. */
+/* 테이프 연필(MAIN-06 [2]) · 사진 내리기 ×(MAIN-06 [3]): 카드 위에만 — 저장 그림에는 그리지 않는다. */
+.tapePencil { position: absolute; width: 28px; height: 28px; transform: translate(-50%, -50%); display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid var(--ink); background: var(--pearl); color: var(--ink) !important; cursor: pointer; }
+.photoRemove { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--ink); color: var(--pearl) !important; cursor: pointer; }
+/* 카드 바로 아래 줄(21.5): 「친구 수」 스위치 칩(세 글자) — 켜면 흰 바탕. 카드 위에 띄우면 좁은 폰에서 주소 줄을 가렸다. */
 .cardTools { display: flex; justify-content: center; gap: 8px; flex: none; }
 .toolChip { display: inline-flex; align-items: center; gap: 4px; height: 32px; margin: 0; padding: 0 12px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--ink); color: var(--mist) !important; font-size: 13px; line-height: 1; white-space: nowrap; cursor: pointer; transition: background .2s var(--ease), color .2s var(--ease); }
 .toolChip[disabled] { opacity: .38; cursor: default; }
@@ -401,7 +402,7 @@ select.input { appearance: none; -webkit-appearance: none; }
 .friendLanding .wrap > :first-child { margin-top: auto; }
 .friendLanding .footer { padding-top: 24px; }
 .coverBig { position: relative; align-self: center; height: min(50svh, 440px); aspect-ratio: 880 / 1300; margin: 0 0 24px; flex: none; overflow: hidden; border-radius: 6px; background: #0a0a0a; box-shadow: 0 0 0 1px var(--line); }
-.coverBig picture, .coverBig img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.coverBig picture, .coverBig img, .coverBig canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 .coverBig img { animation: acidIn .7s steps(1) both; }
 /* 표지 테이프(MAIN-05.2 [2]): 메인 벽 .tag(main.module.css)와 같은 자리 · 같은 꼴 — 오른쪽 4% · 위 60% · 5도 · 종이 · 검은 900 16px · 각진 그림자 · 위 양쪽 테이프 조각 · 0.36초 끓음. 글 = 그 테스트 질문. */
 .coverTag { position: absolute; right: 4%; top: 60%; z-index: 1; padding: 7px 11px 8px; background: #F6F3EA; color: #111; font: 900 16px/1 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; letter-spacing: -.03em; transform: rotate(5deg); box-shadow: 3px 4px 0 rgba(0, 0, 0, .55); animation: boil .36s steps(1) infinite; white-space: nowrap; pointer-events: none; }
