@@ -82,6 +82,9 @@ export const ANNUAL_FIXTURES = {
   R2A: { name: "R-2 A 민재(시간 없음 · MBTI 없음 · 기록 없음)", person: "R2A", ...MAT31_BOOKS.R2A },
   R21C: { name: "R-2.1 C 유나(R2C 그대로 — v18 칸 파일만 따로)", person: "R2C", ...MAT31_BOOKS.R21C },
   R21F: { name: "R-2.1 F 민재(프리랜서 · 기혼 · ISTJ · 시간 있음 · 기록 ①②③ 친구 7명)", person: "R21F", ...MAT31_BOOKS.R21F },
+  /** R-2.3: R21C · R21F와 같은 사람 · 같은 입력(칸 파일만 따로 — 작가 v19 · 브리프 10). */
+  R23C: { name: "R-2.3 C 유나(R21C 입력 그대로 — v19 칸 파일만 따로)", person: "R2C", ...MAT31_BOOKS.R23C },
+  R23F: { name: "R-2.3 F 민재(R21F 입력 그대로 — v19 칸 파일만 따로)", person: "R21F", ...MAT31_BOOKS.R23F },
 } as const;
 export type AnnualFixtureId = keyof typeof ANNUAL_FIXTURES;
 

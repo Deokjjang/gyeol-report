@@ -11,7 +11,8 @@
  *  R-2.1 작가(덕짱 승인 12-12 — 상한 6 · 예산 $2.4): 세트 상한 6번 · 권마다 첫 원고 1 + 걸린 칸 수리 1 + 0자 끊김 다시 부르기 1(권 하나에 한 번)까지.
  *   잘림 다시 쓰기는 승인 목록에 없어 하지 않는다(잘리면 그 권은 멈추고 보고). 실행 이름 하나(r21-annual — 두 권 합으로 실행 예산을 센다)
  *   + 부르기 전 세트 누적(calls.json 비용 합) + 이 호출 최악 비용이 --budget을 넘으면 부르지 않고 멈춘다.
- * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/r2-writer.ts prompt | run --budget 4 [--set r2 | r21] [R2C R2A | R21C R21F]
+ * R-2.3: --set r23 = R23C · R23F(R21C · R21F 입력 그대로 · 작가 v19 · 브리프 10 — .cache/r23). 덕짱 승인 12-12: 상한 6 · 예산 $2.4 · 권마다 첫 원고 1 + 수리 1 + 0자 다시 1(R-2.1과 같은 규칙) · 실행 r23-annual.
+ * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/r2-writer.ts prompt | run --budget 4 [--set r2 | r21 | r23] [R2C R2A | R21C R21F | R23C R23F]
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -29,12 +30,11 @@ import { mat31Book } from "./v2-mat31-check";
 export const R2_PEOPLE = ["R2C", "R2A"] as const;
 /** 시험 세트: 사람 · 산출 폴더(호출 수 · 원문). R-2.1은 R-2 원고 · 호출 수와 섞이지 않게 따로. */
 type PerBook = { readonly first: number; readonly repair: number; readonly retry: number };
-export const R2_SETS: {
-  readonly r2: { readonly people: typeof R2_PEOPLE; readonly dir: string; readonly cap: number; readonly perBook: PerBook | null; readonly rewriteTruncated: boolean; readonly run: string | null };
-  readonly r21: { readonly people: readonly ["R21C", "R21F"]; readonly dir: string; readonly cap: number; readonly perBook: PerBook | null; readonly rewriteTruncated: boolean; readonly run: string | null };
-} = {
-  r2: { people: R2_PEOPLE, dir: ".cache/r2", cap: 4, perBook: null, rewriteTruncated: true, run: null },
-  r21: { people: ["R21C", "R21F"] as const, dir: ".cache/r21", cap: 6, perBook: { first: 1, repair: 1, retry: ANNUAL_EMPTY_RETRY }, rewriteTruncated: false, run: "r21-annual" },
+type R2Set<P extends readonly string[]> = { readonly people: P; readonly dir: string; readonly cap: number; readonly perBook: PerBook | null; readonly rewriteTruncated: boolean; readonly run: string | null; readonly title: string };
+export const R2_SETS: { readonly r2: R2Set<typeof R2_PEOPLE>; readonly r21: R2Set<readonly ["R21C", "R21F"]>; readonly r23: R2Set<readonly ["R23C", "R23F"]> } = {
+  r2: { people: R2_PEOPLE, dir: ".cache/r2", cap: 4, perBook: null, rewriteTruncated: true, run: null, title: "R-2" },
+  r21: { people: ["R21C", "R21F"] as const, dir: ".cache/r21", cap: 6, perBook: { first: 1, repair: 1, retry: ANNUAL_EMPTY_RETRY }, rewriteTruncated: false, run: "r21-annual", title: "R-2.1" },
+  r23: { people: ["R23C", "R23F"] as const, dir: ".cache/r23", cap: 6, perBook: { first: 1, repair: 1, retry: ANNUAL_EMPTY_RETRY }, rewriteTruncated: false, run: "r23-annual", title: "R-2.3" },
 };
 export type R2SetId = keyof typeof R2_SETS;
 export type R2Id = (typeof R2_SETS)[R2SetId]["people"][number];
@@ -45,7 +45,7 @@ let SET: R2SetId = "r2";
 const CAP = () => R2_SETS[SET].cap;
 const DIR = () => R2_SETS[SET].dir, OUT = () => join(DIR(), "out"), CALLS = () => join(DIR(), "calls.json");
 /** 칸 파일 안 책 이름(R-2 · R-2.1 같은 꼴). */
-const bookNameOf = (id: R2Id) => `paid-v1-local-${id.startsWith("R21") ? "r21" : "r2"}-annual-${id.slice(-1)}-2027`;
+const bookNameOf = (id: R2Id) => `paid-v1-local-${id.startsWith("R23") ? "r23" : id.startsWith("R21") ? "r21" : "r2"}-annual-${id.slice(-1)}-2027`;
 const THINKING = { type: "adaptive", effort: (SETTINGS.C4.effort ?? "high") as "high" } as const;
 
 /** 작가가 읽는 브리프 글: 브리프 읽기 꼴(briefMarkdown)에서 고른 까닭 줄 · 브리프 검사 절을 뺀다(만드는 쪽 기록 — 글감이 아님). */
@@ -77,7 +77,7 @@ function perBookStop(id: R2Id, kind: CallRec["kind"], retry: boolean): string | 
 /** 한 번 부른다(상한 · 예산 관문 · 원문 저장소). 같은 입력이 저장소에 있으면 부르지 않고 그 원문(상한에 세지 않음). */
 async function callOnce(id: R2Id, kind: CallRec["kind"], system: string, user: string, budget: number, attempt = 0): Promise<{ readonly text: string; readonly rec: CallRec } | null> {
   const input = req(system, user), key = rawKey(input.model, system, user, thinkingKey(input.thinking));
-  const gate = budgetGate({ scope: SCOPE, run: R2_SETS[SET].run ?? `r2-annual-${id}`, runBudget: budget, stage: `${SET === "r21" ? "R-2.1" : "R-2"} 신년 작가 ${id} ${kind}${attempt ? " 다시(0자 끊김)" : ""}` });
+  const gate = budgetGate({ scope: SCOPE, run: R2_SETS[SET].run ?? `r2-annual-${id}`, runBudget: budget, stage: `${R2_SETS[SET].title} 신년 작가 ${id} ${kind}${attempt ? " 다시(0자 끊김)" : ""}` });
   const n = readCalls().filter(c => c.id === id).length + 1, out = join(OUT(), `${id}-call${n}.json`);
   const hit = await gate.cache.get(key);
   if (hit && hit.finish === "complete") {
@@ -163,7 +163,7 @@ async function repair(id: R2Id, d: Draft, budget: number): Promise<void> {
 
 async function main() {
   const a = process.argv.slice(2), mode = a[0], si = a.indexOf("--set");
-  if (si >= 0) { if (!(a[si + 1] in R2_SETS)) throw new Error(`--set ${a[si + 1]} — r2 | r21`); SET = a[si + 1] as R2SetId; }
+  if (si >= 0) { if (!(a[si + 1] in R2_SETS)) throw new Error(`--set ${a[si + 1]} — r2 | r21 | r23`); SET = a[si + 1] as R2SetId; }
   const setPeople = R2_SETS[SET].people as readonly R2Id[], ids = a.filter(x => (setPeople as readonly string[]).includes(x)) as R2Id[];
   const people = ids.length ? ids : [...setPeople];
   mkdirSync(join(DIR(), "prompt"), { recursive: true }); mkdirSync(OUT(), { recursive: true });

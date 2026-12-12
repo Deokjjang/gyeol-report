@@ -32,6 +32,9 @@ export const MAT31_BOOKS = {
   /** R-2.1(호출 0 · 작가 입력까지만): C = R2C 책 · 입력 · 렌즈 그대로(칸 파일만 따로 — R-2 v17 원고 r2-annual-C-2027-slots.json을 지킨다) / F = 민재(시간 있음 · ISTJ) + 기록 ①②③ 친구 7명 · 프리랜서 · 기혼(P2 입력). */
   R21C: { book: ".cache/paid/reader/r2-annual-C-2027.json", tarot: ".cache/paid/v2/r13-annual-P1-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P1-2027-input.json", slots: ".cache/paid/v2/r21-annual-C-2027-slots.json", ziwei: ".cache/paid/v2/r13-annual-P1-2027-ziwei.json", myeongri: ".cache/paid/v2/r13-annual-P1-2027-myeongri.json" },
   R21F: { book: ".cache/paid/reader/r21-annual-F-2027.json", tarot: ".cache/paid/v2/mat3-annual-P2-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P2-2027-input.json", slots: ".cache/paid/v2/r21-annual-F-2027-slots.json", ziwei: ".cache/paid/v2/c3-annual-P2-2027-ziwei.json", myeongri: ".cache/paid/v2/c3-annual-P2-2027-myeongri.json" },
+  /** R-2.3(작가 v19 · 브리프 10): 같은 두 사람 — R21C · R21F 입력 그대로(책 · 입력 · 카드 · 자미 · 명리 · 렌즈 같음), 칸 파일만 따로(v18 원고를 지킨다). */
+  R23C: { book: ".cache/paid/reader/r2-annual-C-2027.json", tarot: ".cache/paid/v2/r13-annual-P1-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P1-2027-input.json", slots: ".cache/paid/v2/r23-annual-C-2027-slots.json", ziwei: ".cache/paid/v2/r13-annual-P1-2027-ziwei.json", myeongri: ".cache/paid/v2/r13-annual-P1-2027-myeongri.json" },
+  R23F: { book: ".cache/paid/reader/r21-annual-F-2027.json", tarot: ".cache/paid/v2/mat3-annual-P2-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P2-2027-input.json", slots: ".cache/paid/v2/r23-annual-F-2027-slots.json", ziwei: ".cache/paid/v2/c3-annual-P2-2027-ziwei.json", myeongri: ".cache/paid/v2/c3-annual-P2-2027-myeongri.json" },
 } as const;
 /** INT-5 발행 때 고정한 렌즈(tools/paid/v2-lens-fix.ts가 결과지에서 한 번 씀). */
 export const LENS_FILES: Readonly<Record<keyof typeof MAT31_BOOKS, string>> = {
@@ -39,6 +42,7 @@ export const LENS_FILES: Readonly<Record<keyof typeof MAT31_BOOKS, string>> = {
   /** R-2: C는 기록에서 읽은 렌즈(annualLensOfRecord — 23면 · 친구 답 6개 기준 · 끝낸 테스트), A는 결과지 길(기록 없음 — 모두 기록 없음). */
   R2C: ".cache/paid/v2/r2-annual-C-2027-lens.json", R2A: ".cache/paid/v2/r2-annual-A-2027-lens.json",
   R21C: ".cache/paid/v2/r2-annual-C-2027-lens.json", R21F: ".cache/paid/v2/r21-annual-F-2027-lens.json",
+  R23C: ".cache/paid/v2/r2-annual-C-2027-lens.json", R23F: ".cache/paid/v2/r21-annual-F-2027-lens.json",
 };
 /**
  * 시안 칸 파일 읽기. R-2: 옛 시안(INT-5.3 전 P1x)의 9장 성향 열쇠 conflict · standard는 무료 실제 키 clash · strict로 읽는다(파일은 고치지 않는다 — 시안은 비교 기준으로만).
@@ -146,7 +150,7 @@ export function briefMarkdown(br: AnnualBrief): string {
     `- 영역 ${ln.areaName}(${ln.areaFrom}) · ${ln.level} ${ln.n}점${ln.quiet ? " · 조용 — 「크게 움직이는 해는 아니에요」" : ""} · ${ln.bestLabel} ${ln.bestMonths.join(" · ") || "없음"} · 쉬어 갈 달 ${ln.restMonths.join(" · ") || "없음"}`,
     `- 닿는 신호: ${ln.signals.join(" / ") || "없음"} · 운: ${ln.lucks.join(" · ") || "없음"}`,
     `- 답의 결: ${ln.askAs}${ln.decision ? ` · ${ln.decision} 결정 — 흐름 · 시기만` : ""}${ln.crisis ? " · 위기 낱말 — 고정 안내(운세 답 없음)" : ""}`,
-    `- 8장 카드 칸: ${ln.cardField} · 9장 다시 부를 분기: ${ln.recall ? `${ln.recall.label}(${ln.recall.months.join(" · ")})` : "없음"}`, "");
+    `- 답의 카드 칸: ${ln.crisis ? `12장 뜻 · ${ln.cardField} · 조언(위기 낱말 — 13장 없음)` : `12장 뜻 · 13장 풀이 ${ln.cardField}`} · 11장 다시 부를 분기: ${ln.recall ? `${ln.recall.label}(${ln.recall.months.join(" · ")})` : "없음"}`, "");
   L.push("## 칸마다 고른 단위", "");
   for (const s of br.slots) {
     L.push(`### ${s.path} — ${s.need}`, "");

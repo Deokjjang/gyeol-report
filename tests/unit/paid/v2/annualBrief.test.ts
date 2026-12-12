@@ -249,17 +249,20 @@ describe("규칙 · 칸 → 재료(§2)", () => {
     expect(slot(B, "use.self").units.map(x => x.id)).toEqual([`m6.${t.facet}:${raw >= 50 ? "high" : "low"}@${g[0]}`]);
     expect(B.slots.some(s => s.path === "traits.tip")).toBe(false);
   });
-  it("운명 카드(8장 — SELECT-02 §2.2-2 · §3): 뽑힌 카드 · 방향의 T1 뜻 + 한 줄 영역의 카드 칸(일 work · 돈 money · 사랑 love · 사람 relationships · 컨디션 condition · 변화 year) — 역방향이면 reversed · 위기 낱말이면 뜻 · 올해 · 조언", () => {
+  it("답의 카드(SELECT-02 §2.2-2 · §3 · R-2.3): 12장 fate = 뽑힌 카드 · 방향의 T1 뜻만 · 13장 line.lead = 한 줄 영역의 카드 칸(일 work · 돈 money · 사랑 love · 사람 relationships · 컨디션 condition · 변화 year) — 역방향이면 reversed · 위기 낱말이면 12장 뜻 · 올해 · 조언(13장 칸 없음)", () => {
     expect(AREA_CARD_FIELD).toEqual({ work: "work", money: "money", love: "love", people: "relationships", condition: "condition", change: "year" });
-    expect(slot(B, "fate").units.map(u => u.id)).toEqual(["t1.15.upright.meaning", "t1.15.upright.money"]);
+    expect(slot(B, "fate").units.map(u => u.id)).toEqual(["t1.15.upright.meaning"]);
+    expect(slot(B, "line.lead").units.map(u => u.id)).toEqual(["t1.15.upright.money"]);
     for (const a of AREAS) {
       const r = brief({ job: "freelancer", love: "married" }, "annual:P2:2027", YUNA, { ...TAROT, n: 18, reversed: true }, lineOf(a.id));
-      expect(slot(r, "fate").units.map(u => u.id), a.id).toEqual(["t1.18.reversed.meaning", `t1.18.reversed.${AREA_CARD_FIELD[a.id]}`]);
+      expect(slot(r, "fate").units.map(u => u.id), a.id).toEqual(["t1.18.reversed.meaning"]);
+      expect(slot(r, "line.lead").units.map(u => u.id), a.id).toEqual([`t1.18.reversed.${AREA_CARD_FIELD[a.id]}`]);
       expect(r.calc.line.cardField).toBe(AREA_CARD_FIELD[a.id]);
       expect(r.calc.tarot).toMatchObject({ n: 18, ko: "달", roman: "XVIII", reversed: true });
     }
     const c = brief({ job: "employee", love: "single" }, "annual:P1:2027", YUNA, TAROT, lineOf("condition", { crisis: true }));
     expect(slot(c, "fate").units.map(u => u.id)).toEqual(["t1.15.upright.meaning", "t1.15.upright.year", "t1.15.upright.advice"]);
+    expect(c.slots.some(s => s.path === "line.lead")).toBe(false);
   });
   it("관계(P2) 단위는 그 신호가 닿은 자리(seat)의 것만", () => {
     const seats = new Map<string, Set<string>>();
@@ -486,7 +489,10 @@ describe("MAT-3.1 · 브리프 검사기가 새 규칙을 잡는다", () => {
   it("위로 칸 · 7장 칸 · 8장 칸 · 9장 칸 · 신호 묶음", () => {
     expect(kinds(swap(B, "glance.comfort", s => ({ ...s, units: [], groups: [] })))).toContain("위로 칸 glance.comfort");
     expect(kinds(swap(B, "line", s => ({ ...s, units: s.units.slice(0, 1), groups: [{ ...s.groups[0], ids: [s.units[0].id] }] })))).toContain("7장 칸 line");
-    expect(kinds(swap(B, "fate", s => ({ ...s, units: [s.units[0], { ...s.units[1], id: "t1.15.upright.year" }], groups: [{ ...s.groups[0], ids: [s.units[0].id, "t1.15.upright.year"] }] })))).toContain("8장 칸 fate");
+    expect(kinds(swap(B, "fate", s => ({ ...s, units: [s.units[0], { ...s.units[0], id: "t1.15.upright.money" }], groups: [{ ...s.groups[0], ids: [s.units[0].id, "t1.15.upright.money"] }] })))).toContain("8장 칸 fate");
+    // R-2.3: 13장 line.lead는 한 줄 영역의 카드 칸 하나(다른 칸 · 빈 칸이면 잡는다).
+    expect(kinds(swap(B, "line.lead", s => ({ ...s, units: [{ ...s.units[0], id: "t1.15.upright.year" }], groups: [{ ...s.groups[0], ids: ["t1.15.upright.year"] }] })))).toContain("8장 칸 line.lead");
+    expect(kinds({ ...B, slots: B.slots.filter(s => s.path !== "line.lead") })).toContain("8장 칸 line.lead");
     expect(kinds({ ...B, calc: { ...B.calc, line: { ...B.calc.line, recall: { quarter: 0, label: "1월 ~ 3월", months: ["1월"] } } } })).toContain("9장 칸 plan.quarters");
     expect(kinds(swap(B, "areas.work", s => ({ ...s, groups: [...s.groups].reverse() })))).toContain("신호 묶음 areas.work");
   });

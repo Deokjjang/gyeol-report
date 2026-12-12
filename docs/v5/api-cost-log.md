@@ -857,7 +857,11 @@
 | 2026-12-12 19:24 | R-2.1 신년 작가 R21F first paid | anthropic/claude-sonnet-5-5 | 38471 | 0 | 58956 | 0.66650200 | complete | req_011ChwfG6k99ETazExfPKGRh | 46.62264659 |
 | 2026-12-12 19:25 | R-2.1 신년 작가 R21C repair paid | anthropic/claude-sonnet-5-5 | 35026 | 0 | 11044 | 0.18049200 | complete | req_011ChwfiYg5cDeqk5oWo5dD8 | 46.80313859 |
 | 2026-12-12 19:26 | R-2.1 신년 작가 R21F repair paid | anthropic/claude-sonnet-5-5 | 37516 | 0 | 12922 | 0.20425200 | complete | req_011ChwfooSEEYPBzAMtX4BWD | 47.00739059 |
-누적 합계: **$47.00739059** (P0-2 점검 상한 $0.10, 개발 총 상한 $8)
+| 2026-12-12 22:44 | R-2.3 신년 작가 R23C first paid | anthropic/claude-sonnet-5-5 | 35438 | 0 | 40808 | 0.47895600 | complete | req_011ChwvgCanYrxF5ock2rgzx | 47.48634659 |
+| 2026-12-12 22:49 | R-2.3 신년 작가 R23F first paid | anthropic/claude-sonnet-5-5 | 38058 | 0 | 44789 | 0.52400600 | complete | req_011Chww1AJeHinZU4FvLPNnJ | 48.01035259 |
+| 2026-12-12 22:49 | R-2.3 신년 작가 R23C repair paid | anthropic/claude-sonnet-5-5 | 32786 | 0 | 6167 | 0.12724200 | complete | req_011ChwwMS6yAJYwr8QVrG1GD | 48.13759459 |
+| 2026-12-12 22:51 | R-2.3 신년 작가 R23F repair paid | anthropic/claude-sonnet-5-5 | 35799 | 0 | 10867 | 0.18026800 | complete | req_011ChwwQfSyzhGDhysuBpiYF | 48.31786259 |
+누적 합계: **$48.31786259** (P0-2 점검 상한 $0.10, 개발 총 상한 $8)
 | 2026-11-11 11:26 | AM 7부 | anthropic/claude-sonnet-5-5 | 42122 | 0 | 19660 | 0.28432700 | complete | req_011CgvM5ZBFdKp5YdoM4NezC | 12.65846340 |
 | 2026-11-11 11:27 | AM 7부 review | anthropic/claude-haiku-5-5 | 25575 | 0 | 8712 | 0.00696285 | complete | req_011CgvMFk95irBJ8oSpmjZ1g | 12.66542625 |
 | 2026-11-11 11:27 | AM 7부 repair | anthropic/claude-sonnet-5-5 | 10886 | 0 | 2557 | 0.04764100 | complete | req_011CgvMJiaeotwQMpXnL8Wk1 | 12.71306725 |

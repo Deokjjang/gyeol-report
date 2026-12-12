@@ -98,6 +98,12 @@ const NATAL_ONLY = /사주에 (?:있|두)|원국에 (?:있|두)|여덟 글자에
 const CLASSIC_META = /고전(?:은|에서|이)/;
 /** v2 뜻의 규칙 · 학파 설명(「올해나 이달의 지지로 들어오면 도화가 들어요」 · 「학파마다 달리 봐요」) — 모습이 아니라 계산 규칙. */
 const RULE_SENT = /올해나 이달|이달의 지지|학파마다/;
+/**
+ * R-2.3(INTERP-01 §40): 이름 짓는 규칙 문장 — 십성(「일간이 생해 주는 오행 가운데 음양이 같은 글자를 식신이라 부릅니다」) · 일간(「천간 열 글자 가운데 음의 나무로」 ·
+ *  「태어난 날의 천간이 을목이면 나의 본바탕이 을목이라는 뜻입니다」) · 천간(「오행으로는 음의 화에 속합니다」) · 12운성(「붙는 이름이며, 양간은 순서대로 음간은 거꾸로」) · 양인(「음간은 보지 않습니다」).
+ *  음양은 십성 이름을 가르는 계산 단계라 독자 결론이 아니다 — 「왜」(원리 한 줄 재료)로 넘기지 않고 다음 니다체 문장(하는 일 뜻)으로. 사전 데이터는 그대로(고르는 쪽만).
+ */
+export const NAMING_RULE = /음양|(?<![가-힣])[음양]의 |(?<![가-힣])[음양]간(?=[은는이의을도과와,\s]|$)|라 부릅니다|붙는 이름|태어난 날의 천간이 [가-힣]+이면/;
 /** src + sep + 문장 번호가 문장 출처(knowledge-v5 = 「id#필드.0」, 단위 = 「단위 id#0」). */
 function sortInto(out: Sorted, src: string, text: string, role: "looks" | "shade" | "define", sep = ".") {
   sentencesOf(text).forEach((s, i) => {
@@ -130,6 +136,7 @@ function whyOf(f: Feature, supp: MyeongriSupplement, left: Left[]): PrincipleLin
     const l = line(s, `${f.id}#meaning.${i}`);
     if (pick) return;
     if (NATAL_ONLY.test(s)) { left.push({ ...l, why: "원국에만 맞는 꼴 — 그해 기운의 왜로 쓰지 않음" }); return; }
+    if (NAMING_RULE.test(s)) { left.push({ ...l, why: "이름 짓는 규칙(생 · 극 · 음양 · 음의/양의 — 하는 일 뜻이 아님, R-2.3)" }); return; }
     if (toneOf(s) === "니다" && !isDirective(s)) pick = l;
   });
   return pick;

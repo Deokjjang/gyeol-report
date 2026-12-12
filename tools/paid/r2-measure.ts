@@ -12,7 +12,10 @@
  * R-2.2(INTERP-01 §37 1): 두 권 사이를 「이번 책 × 지난 책 전부」로 넓힘 — 이번 책(세트의 out 권)마다 세트의 다른 권 전부와 crossBook(같은 문장 · 0.6 이상).
  *  걸린 문장마다 출처: 재료 단위 id(그 책 브리프 단위 글 문장과 dice ≥ 0.5) · 사전(명리 · 자미 사전 줄) · 고정 글(annualFixedTexts) ·
  *  지시(--prompts 폴더의 <id>-system.txt · <id>-user.txt에서 재료 단위 줄을 뺀 글과 공백 빼고 10자 이상 그대로 겹침) · 없으면 「작가 말」. 관문 아님(숫자만).
- * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/r2-measure.ts --out <폴더> [--set r2 | r21] [--prompts <폴더>,<폴더>]
+ * R-2.3(--set r23): R23C · R23F(작가 v19 · 브리프 10) × 지난 책 전부(R21C · R21F · R2C · R2A). 원고는 C.md(R23C) · F.md(R23F), 호출은 .cache/r23/calls.json.
+ *  출처에 「값 틀」을 따로 센다(INTERP-01 §38 4 — 숫자만 · 관문 아님): 재료 · 사전 · 고정 · 지시가 아닌 문장 가운데, 값 낱말(달 · 분기 · 달 판정 이름 · 세기 말 · 운 이름 · 영역 이름 · 십성 · 부르는 이름)이 하나 이상이고
+ *  값 낱말을 가린 나머지(공백 · 문장부호 · 가운뎃점 빼고)가 VALUE_FRAME_MAX자 이하인 문장(「좋은 달은 7월이에요」 · 「돈은 올해 뚜렷하게 움직이는 영역이에요」). 그 밖은 작가 말.
+ * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/r2-measure.ts --out <폴더> [--set r2 | r21 | r23] [--prompts <폴더>,<폴더>]
  * 출력: <폴더>/measure.json · <폴더>/measure.md · <폴더>/../C.md · <폴더>/../A.md(r21이면 F.md — 장마다 걸린 것 · 「판정: OK / 부족(이유)」 빈칸)
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -27,19 +30,23 @@ import type { PrincipleEntry, PrincipleLine } from "@/lib/paid/v2/principle";
 import { GROUP_NAME, TEN_GOD_NAME } from "@/lib/paid/v2/materialsCheck";
 import { MUTAGEN_NAMES, PALACE_NAMES, STAR_NAMES } from "@/lib/ziwei/ids";
 import { MBTI_TYPES, RECORD_FACET_TEXT } from "@/lib/paid/measure/snapshot";
+import { AREAS, LEVEL_KO, LUCK_OF, TEN_GOD_KO } from "@/lib/paid/v2/fortune";
+import { LEVEL_NAME, LEVEL_SAY } from "@/lib/paid/v2/claimsCheck";
 import { briefOfFixture, MAT31_BOOKS } from "./v2-brief";
 import { mat31Book } from "./v2-mat31-check";
 
 const SETS = {
   r2: { books: ["R2C", "R2A", "P1", "P2"], calls: ".cache/r2/calls.json", title: "R-2", out: [["R2C", "C.md", "R-2 C — 유나(시간 있음 · MBTI ENFP · MEASURE-01 기록) 2027 신년운 — 작가 원고"], ["R2A", "A.md", "R-2 A — 민재(시간 없음 · MBTI 없음 · 기록 없음) 2027 신년운 — 작가 원고"]] },
   r21: { books: ["R21C", "R2C", "R21F", "R2A"], calls: ".cache/r21/calls.json", title: "R-2.1", out: [["R21C", "C.md", "R-2.1 C — 유나(직장인 · 솔로 · ENFP · 시간 있음 · 기록 ①②④) 2027 신년운 — 작가 v18 원고"], ["R21F", "F.md", "R-2.1 F — 민재(프리랜서 · 기혼 · ISTJ · 시간 있음 · 기록 나 + 친구 ①②③ · 친구 7명) 2027 신년운 — 작가 v18 원고"]] },
+  // R-2.3: 이번 두 권 다음 차례가 기준(R21C × R21F — 비교 두 권 자리) · 그 뒤 R-2 두 권.
+  r23: { books: ["R23C", "R23F", "R21C", "R21F", "R2C", "R2A"], calls: ".cache/r23/calls.json", title: "R-2.3", out: [["R23C", "C.md", "R-2.3 C — 유나(직장인 · 솔로 · ENFP · 시간 있음 · 기록 ①②④) 2027 신년운 — 작가 v19 원고(브리프 10)"], ["R23F", "F.md", "R-2.3 F — 민재(프리랜서 · 기혼 · ISTJ · 시간 있음 · 기록 나 + 친구 ①②③ · 친구 7명) 2027 신년운 — 작가 v19 원고(브리프 10)"]] },
 } as const;
-type Id = "R2C" | "R2A" | "P1" | "P2" | "R21C" | "R21F";
+type Id = "R2C" | "R2A" | "P1" | "P2" | "R21C" | "R21F" | "R23C" | "R23F";
 let SET: keyof typeof SETS = "r2";
 const BOOKS = (): readonly Id[] => SETS[SET].books;
 /** 원고가 없는 권은 건너뛴다(시험 — 작가 부르기 전 도구 확인). */
 const ready = (id: Id) => existsSync(MAT31_BOOKS[id].slots);
-const LABEL: Record<Id, string> = { R2C: "C 유나(작가)", R2A: "A 민재(작가)", P1: "시안 유나 P1", P2: "시안 민재 P2", R21C: "C 유나 R-2.1(v18)", R21F: "F 민재 R-2.1(v18)" };
+const LABEL: Record<Id, string> = { R2C: "C 유나(작가)", R2A: "A 민재(작가)", P1: "시안 유나 P1", P2: "시안 민재 P2", R21C: "C 유나 R-2.1(v18)", R21F: "F 민재 R-2.1(v18)", R23C: "C 유나 R-2.3(v19)", R23F: "F 민재 R-2.3(v19)" };
 const UNIT_HIT = 0.25, SIMILAR = 0.6;
 const plain = (t: string) => t.replace(/\*\*|__/g, "");
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -50,7 +57,7 @@ const NEW_FACETS = ["clash", "strict", "gaze"] as const, SKIPPED3 = ["mood", "co
 /** 출처 문장 닮음 문턱(재료 · 사전 · 고정 — 문장 하나끼리 dice) · 지시 글 그대로 겹침 최소(공백 뺀 글자). */
 const SOURCE_HIT = 0.5, LEAK_MIN = 10;
 /** 같은 사람 책끼리(유나 = C · 민재 = A · F)는 같은 값이라 겹침이 당연한 쪽 — 표에 따로 적는다. */
-const PERSON: Record<Id, string> = { R2C: "유나", R21C: "유나", P1: "유나", R2A: "민재", R21F: "민재", P2: "민재" };
+const PERSON: Record<Id, string> = { R2C: "유나", R21C: "유나", R23C: "유나", P1: "유나", R2A: "민재", R21F: "민재", R23F: "민재", P2: "민재" };
 type G = ReturnType<typeof bigrams>;
 type SrcRow = { readonly tag: string; readonly g: G };
 let dictRows: SrcRow[] | null = null;
@@ -83,21 +90,38 @@ function leakOf(sent: string, prompt: string): string | null {
   }
   return nsp(best) >= LEAK_MIN ? best : null;
 }
-/** 한 권의 출처 찾개: 문장 → 출처 꼬리표(가장 닮은 재료 · 사전 · 고정 하나 + 지시 겹침). 없으면 「작가 말」. */
+// ---------- R-2.3 값 틀 ----------
+/** 값 낱말을 가린 나머지 글자 상한(공백 · 문장부호 · 가운뎃점 빼고). R-2.2 C × F 작가 말 19 가운데 값 문장 18이 모두 13자 이하 · 「다 못 해도 괜찮아요」는 값 낱말이 없어 작가 말. */
+const VALUE_FRAME_MAX = 15;
+/** 그 책의 값 낱말: 달(「2028년 1월」 · 「n월」) · 분기 · 달 판정 이름 · 세기 이름 · 세기 말 · 운 이름 · 영역 이름 · 십성 · 부르는 이름(님). 긴 말 먼저. */
+function valueRe(callName: string): RegExp {
+  const words = [...Object.values(LUCK_OF).map(l => l.name), ...AREAS.map(a => a.name), ...Object.values(TEN_GOD_KO), ...Object.values(LEVEL_SAY).filter((x): x is string => !!x), ...LEVEL_NAME, ...Object.values(LEVEL_KO),
+    "가장 좋은 달", "좋은 달", "쉬어 갈 달", "꼭대기 달", "가장 진한 달", `${callName}님`, callName];
+  return new RegExp([String.raw`(?:\d{4}년 )?\d{1,2}월`, String.raw`\d분기`, ...[...new Set(words)].sort((x, y) => y.length - x.length).map(w => esc(w).replace(/·/g, "[·\\s]?"))].join("|"), "g");
+}
+/** 값 틀이면 가린 문장(□ = 값), 아니면 null. */
+function valueFrameOf(s: string, re: RegExp): string | null {
+  const masked = plain(s).replace(re, "□");
+  if (!masked.includes("□")) return null;
+  return [...masked.replace(/□|[\s·,.!?…'"「」()~\-]/g, "")].length <= VALUE_FRAME_MAX ? masked.trim() : null;
+}
+/** 한 권의 출처 찾개: 문장 → 출처 꼬리표(가장 닮은 재료 · 사전 · 고정 하나 + 지시 겹침). 없으면 「값 틀」(R-2.3) · 「작가 말」. */
 function sourcer(id: Id, r: ReturnType<typeof mat31Book>, br: ReturnType<typeof briefOfFixture>): (s: string) => string[] {
   const units: SrcRow[] = br.slots.flatMap(sl => sl.units.flatMap(u => sentencesOf(u.text).map(x => ({ tag: `재료 ${u.id}`, g: bigrams(x) }))));
   const fixed: SrcRow[] = annualFixedTexts(r.view).flatMap(f => sentencesOf(f.text).map(x => ({ tag: `고정 ${f.path}`, g: bigrams(x) })));
-  const prompt = promptOf(id), rows = [...units, ...dictSents(), ...fixed];
+  const prompt = promptOf(id), rows = [...units, ...dictSents(), ...fixed], vre = valueRe(br.callName);
   return (s: string) => {
     const g = bigrams(plain(s));
     let top: { tag: string; d: number } | null = null;
     for (const x of rows) { const d = dice(g, x.g); if (d >= SOURCE_HIT && (!top || d > top.d)) top = { tag: x.tag, d }; }
     const leak = prompt ? leakOf(plain(s), prompt) : null;
     const out = [...(top ? [`${top.tag} ${Math.round(top.d * 100) / 100}`] : []), ...(leak ? [`지시 「${leak}」`] : [])];
-    return out.length ? out : ["작가 말"];
+    if (out.length) return out;
+    const vf = valueFrameOf(s, vre);
+    return vf ? [`값 틀 「${vf}」`] : ["작가 말"];
   };
 }
-const srcKind = (tags: readonly string[]) => tags[0].split(" ")[0];
+const srcKind = (tags: readonly string[]) => (tags[0].startsWith("값 틀") ? "값 틀" : tags[0].split(" ")[0]);
 
 function measure(id: Id) {
   const r = mat31Book(id), br = briefOfFixture(id);
@@ -154,12 +178,22 @@ type M = ReturnType<typeof measure>;
 function manuscript(m: M, title: string): string {
   const L = [`# ${title}`, "", `- 글자 ${m.chars}자(표지 · 고정 칸 · 그리지 않는 칸 빼고) · 문장 ${m.sentences} · 관문 문제 ${m.gateTotal} · 해석 검사 오류 ${m.interpErrors} · 경고 ${m.interpWarnings}`, "- 칸 경로는 `작은 글씨`로 칸 앞에 적었습니다. 장 끝 「판정」은 덕짱님 판독 칸입니다.", ""];
   const placed = annualReadingOrder(m.texts, m.order);
+  // R-2.3: 끝 마디만 준 관문 문제(달 되풀이 「body」 등 — 장을 못 정함)는 인용 문장(「…」)이 든 칸의 장 · 경로로 놓는다. 그래도 못 놓으면 맨 위에 따로 적는다(빠뜨리지 않음).
+  const quoted = (why: string) => [...why.matchAll(/「([^」]{4,})」/g)].map(x => x[1].replace(/\*\*|__/g, "").trim());
+  const home = new Map(m.problems.map(p => {
+    const c = annualChapterOf(p.path.replace(/\.text$/, ""))?.n;
+    if (c !== undefined) return [p, { ch: c, path: p.path }] as const;
+    const t = placed.find(x => quoted(p.why).some(q => x.text.replace(/\*\*|__/g, "").includes(q)));
+    return [p, t ? { ch: t.ch.n, path: t.path } : null] as const;
+  }));
+  const loose = m.problems.filter(p => !home.get(p));
+  if (loose.length) L.push(`**장에 놓지 못한 관문 문제(${loose.length})**`, "", ...loose.map(p => `- 관문 [${p.group}] \`${p.path}\` ${p.why}`), "");
   let ch = -1;
   // 장 끝: 그 장 칸에 걸린 관문 문제 · 해석 검사 오류(경고는 measure.md) — 판독을 돕는 표시만.
   const close = () => {
     if (ch < 0) return;
-    const gate = m.problems.filter(p => annualChapterOf(p.path.replace(/\.text$/, ""))?.n === ch), err = m.interpProblems.filter(p => p.grade === "오류" && p.ch === ch);
-    if (gate.length || err.length) L.push("", `**검사에 걸린 것(${gate.length + err.length})**`, "", ...gate.map(p => `- 관문 [${p.group}] \`${p.path}\` ${p.why}`), ...err.map(p => `- 해석 오류 · ${p.rule} \`${p.path}\` ${p.why}`));
+    const gate = m.problems.filter(p => home.get(p)?.ch === ch), err = m.interpProblems.filter(p => p.grade === "오류" && p.ch === ch);
+    if (gate.length || err.length) L.push("", `**검사에 걸린 것(${gate.length + err.length})**`, "", ...gate.map(p => `- 관문 [${p.group}] \`${home.get(p)!.path}\` ${p.why}`), ...err.map(p => `- 해석 오류 · ${p.rule} \`${p.path}\` ${p.why}`));
     L.push("", "> 판정: OK / 부족(이유: )", "");
   };
   for (const t of placed) {
@@ -200,10 +234,10 @@ function crossAll(thisIds: readonly Id[], ms: readonly M[]) {
   }
   return pairs;
 }
-const KINDS = ["재료", "사전", "고정", "지시", "작가"] as const;
+const KINDS = ["재료", "사전", "고정", "지시", "값 틀", "작가"] as const;
 function crossMd(pairs: ReturnType<typeof crossAll>): string[] {
   const L = ["## 이번 책 × 지난 책 전부 — 같은 문장 · 비슷한 문장(≥0.6)과 출처(이번 책 문장 기준 · 관문 아님)", "",
-    `출처: 재료 단위 id · 사전 · 고정 글은 문장 하나끼리 dice ≥ ${SOURCE_HIT}, 지시는 그 권 지시(시스템 + 브리프 머리 · 칸 질문)와 공백 빼고 ${LEAK_MIN}자 이상 그대로 겹침, 셋 다 아니면 작가 말.`, "",
+    `출처: 재료 단위 id · 사전 · 고정 글은 문장 하나끼리 dice ≥ ${SOURCE_HIT}, 지시는 그 권 지시(시스템 + 브리프 머리 · 칸 질문)와 공백 빼고 ${LEAK_MIN}자 이상 그대로 겹침, 넷 다 아니면 값 틀(값 낱말 1개 이상 · 가린 나머지 ${VALUE_FRAME_MAX}자 이하) · 그 밖은 작가 말.`, "",
     `| 이번 책 | 지난 책 | 사람 | 같음 | 비슷 | ${KINDS.map(k => (k === "작가" ? "작가 말" : k)).join(" | ")} |`, `|---|---|---|---|---|${KINDS.map(() => "---").join("|")}|`,
     ...pairs.map(p => `| ${LABEL[p.this]} | ${LABEL[p.past]} | ${p.samePerson ? "같은 사람" : "다른 사람"} | ${p.same} | ${p.similar} | ${KINDS.map(k => p.byKind[k] ?? 0).join(" | ")} |`), ""];
   for (const p of pairs) {
@@ -217,9 +251,9 @@ function crossMd(pairs: ReturnType<typeof crossAll>): string[] {
 function main() {
   const a = process.argv.slice(2), out = a.includes("--out") ? a[a.indexOf("--out") + 1] : null;
   if (!out) throw new Error("--out <폴더>");
-  if (a.includes("--set")) { const v = a[a.indexOf("--set") + 1]; if (!(v in SETS)) throw new Error(`--set ${v} — r2 | r21`); SET = v as keyof typeof SETS; }
+  if (a.includes("--set")) { const v = a[a.indexOf("--set") + 1]; if (!(v in SETS)) throw new Error(`--set ${v} — r2 | r21 | r23`); SET = v as keyof typeof SETS; }
   if (a.includes("--prompts")) PROMPT_DIRS = a[a.indexOf("--prompts") + 1].split(",");
-  if (SET === "r21") { LABEL.R2C = "C 유나 R-2(v17 · 지금 검사)"; LABEL.R2A = "A 민재 R-2(v17 · 지금 검사 · 다른 조건)"; }
+  if (SET === "r21" || SET === "r23") { LABEL.R2C = "C 유나 R-2(v17 · 지금 검사)"; LABEL.R2A = "A 민재 R-2(v17 · 지금 검사 · 다른 조건)"; }
   mkdirSync(out, { recursive: true });
   if (!BOOKS().every(ready)) {
     // 원고 없는 권이 있으면 있는 권만 재고 끝(도구 확인용 — 보고 표는 네 권이 다 있을 때만).
