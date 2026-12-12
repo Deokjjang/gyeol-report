@@ -1,8 +1,9 @@
 /**
  * 신년운 2027 시안(R-1.3, PAID-REDESIGN-02 §5) — 한 장의 긴 세로 스크롤. 틀 · 무대(Stage)는 종합 시안(BookV2)과 같고, 본문 뼈대만 독자의 질문 순이다.
  * MAT-3.2(SELECT-03 §5 · R-1.4): 0장 = 살아 있는 y2027 표지(LivingCover — AnnualCover가 따로 나뉜 조각으로 불러옴) · 포인트 색 --accent 마젠타(tokens rootStyleOf("annual")) ·
- *   애시드 운명 카드(AcidCard — 22장 코드 그림) · 공유 2장 = 같은 애시드 틀 + 「2027」(AnnualShare). 3D는 뺐다(표지 WebGL 하나만 — Stage gl={false}).
- * 숫자 · 점 · 표 · 히트맵 · 근거 줄은 annualView.ts(엔진 값) 계산값, 글은 slots(모두 「시안 글」 표시). 공유는 두 곳뿐(운명 카드 · 뒷장 대표 카드).
+ *   3D는 뺐다(표지 WebGL 하나만 — Stage gl={false}).
+ * 숫자 · 점 · 표 · 히트맵 · 근거 줄은 annualView.ts(엔진 값) 계산값, 글은 slots(모두 「시안 글」 표시).
+ * PKG-1 02: 타로는 읽는 중 두 번 뽑는다(TarotSpot → TarotSpread 따로 나뉜 조각 — 4장 올해의 카드 세 장 · 11장 답의 카드 한 장, 위기 한 줄이면 ② 없음). 카드 공유 · 운명 카드 · 애시드 카드는 지웠다.
  * 고객의 한 줄은 v.line.text로만 찍는다(React 글자 — HTML로 해석하지 않음, 생성 글에는 넣지 않는다).
  *
  * LAY-1(INTERP-01 판 2.1 §3 · §8 · §13): 카드 상자 → 소제목 + 글, 시각 자료는 목적 있는 자리에만.
@@ -24,7 +25,9 @@ import m from "../../mirror/mirror.module.css";
 import s from "./book.module.css";
 import ys from "./annual.module.css";
 import { Stage } from "./Stage";
-import { SHARE_SHEET_ID, ShareBackSheet } from "./AnnualShare";
+import { TarotProvider, type TarotDrawFn } from "./tarotContext";
+import { TarotSpot } from "./TarotSpot";
+import type { ShownPick } from "../../../lib/paid/v2/tarotSpread";
 import { AnnualCover } from "./AnnualCover";
 import { rootStyleOf, ELEMENT_COLOR } from "../../../lib/paid/v2/tokens";
 import { AREAS, dotsOf, LEVEL_KO, type Level } from "../../../lib/paid/v2/fortune";
@@ -36,7 +39,7 @@ import { CROSS_PHRASE, crossSummary, type CrossArea } from "../../../lib/paid/v2
 import { ANNUAL_STEP_KO, ANNUAL_STEPS, annualTexts, type AnnualSource, type AStep } from "../../../lib/paid/v2/annualSlots";
 import { annualBoldPlan, emphasisParts, type EmPart } from "../../../lib/paid/v2/emphasis";
 import { annualMade, CODE_LINES, LABELS, NOTICE_LINES, TOUCH_KEYS, USE_LINES } from "../../../lib/paid/v2/annualFixed";
-import { ANNUAL_CHAPTERS, ANNUAL_NAV, LINE_CH, MADE_CH, annualCh, annualChapterOf, annualOrderOf, visibleNo } from "../../../lib/paid/v2/sections";
+import { ANNUAL_CHAPTERS, ANNUAL_NAV, LINE_CH, MADE_CH, YEAR_CARD_CH, annualCh, annualChapterOf, annualOrderOf, visibleNo } from "../../../lib/paid/v2/sections";
 
 const css = (o: Record<string, string | number>) => o as CSSProperties;
 const DRAFT_NOTE: Readonly<Record<AnnualSource, string>> = {
@@ -141,12 +144,12 @@ const halfRange = (ms: readonly MonthView[]) => (ms.length ? `${ms[0].label} ~ $
 /** 나의 한 줄 장(PKG-1: 11장) 머리 질문(지금 질문 그대로 — 나의 한 줄 종류마다). */
 export const annualLineQuestion = (l: AnnualView["line"]): string => (!l ? ANNUAL_CHAPTERS[LINE_CH].q : l.kind === "고민" ? "내 고민은 언제 · 무엇을 조심?" : "내 소망은 언제 · 무엇부터?");
 
-export function AnnualV2({ v }: { v: AnnualView }) {
+/** 타로(PKG-1 02): picks = 서버가 읽은 저장값(다시 열기 — 연출 없음) · draw = 뽑기(개발 미리보기 서버 함수) · reportId = 운영 API. 없으면 엎어 둔 채로만 그린다. */
+export type AnnualTarot = { readonly picks?: readonly ShownPick[]; readonly draw?: TarotDrawFn; readonly reportId?: string };
+export function AnnualV2({ v, tarot }: { v: AnnualView; tarot?: AnnualTarot }) {
   const S = v.slots, y = v.yearPillar, L = v.line, B = boldOf(v);
   /** 한 줄 답이 이어지는가(위기 한 줄이면 운세 답 없이 안내 글만). */
   const linked = L !== null && !L.crisis, crisis = L?.crisis === true;
-  /** 표지 무대(Stage) 장식 이름 — 02가 타로를 다시 그릴 때까지 옛 시안 값 그대로(작가 · 브리프는 카드를 모른다). */
-  const fateNumeral = `${v.tarot.card.roman} · ${v.tarot.card.en}`;
   const made = annualMade(v);
   /** 칸이 놓이는 장(sections 표) — 달은 상반기 · 하반기, 해 볼 것은 쓰는 법 · 계획 장. */
   const monthsIn = (n: number) => v.months.filter(mo => annualChapterOf(`months.cards.${mo.key}`)?.n === n);
@@ -183,11 +186,10 @@ export function AnnualV2({ v }: { v: AnnualView }) {
   return (
     <div className={s.book} style={rootStyleOf("annual") as CSSProperties} data-book={v.id} data-product="annual">
       <div className={s.grain} aria-hidden="true" />
+      <TarotProvider initial={tarot?.picks} draw={tarot?.draw} reportId={tarot?.reportId}>
       <div className={s.page}>
         {/* 0 표지(SELECT-03 §5-1): 메인 2027 살아 있는 표지 + 「2027」 깃발 글자(표지 컴포넌트 안). 이름의 신년운 · 발행일 · PERSONAL EDITION은 표지 아래 작게,
             표지 아래 오른쪽에 「*AI 생성 이미지 · 가상인물」. 움직임 줄이기 · WebGL 없음이면 정지 그림(static.webp). */}
-        {/* 공유 카드(팝오버 — 화면 맨 위 층, 놓인 자리는 보이는 곳과 무관 · 장 밖). PKG-1 02가 공유를 지운다. */}
-        <ShareBackSheet v={v} line={rich(S.cover.line)} />
         <section id="ch0" data-ch={0} data-section={ANNUAL_CHAPTERS[0].section}>
           <header className={s.bar}>
             <div className={`${m.wordmark} ${m.sm}`}><b>결리포트</b><span>GYEOL REPORT</span></div>
@@ -350,6 +352,11 @@ export function AnnualV2({ v }: { v: AnnualView }) {
           {ZS ? <Draft sources={[ZS.lead.source, ...Z.rows.map(r => ZS.stars[r.mutagen].source)]} /> : null}
         </Chapter>
 
+        {/* 4 올해의 카드(타로 ① — 세 장: 여는 · 고비 · 남는). 작가 칸 없음 — 고르는 순간 서버가 뽑고, 풀이는 재료로 조립(TarotSpread · tarotSpread.readingOf). */}
+        <Chapter n={YEAR_CARD_CH}>
+          <TarotSpot spot="year" ctx={{ spot: "year", top: v.top3.map(l => ({ id: l.id, name: l.name })) }} />
+        </Chapter>
+
         {/* 5 영역별 운 — 장 머리 영역 요약표 하나(영역 · 세기 점 · 좋은 달), 영역마다 소제목 + 한 문단. */}
         <Chapter n={5}>
           <section className={`${s.panel} ${s.rv}`} data-block="figure" data-area-table="">
@@ -469,7 +476,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
         </Chapter>
 
         {/* 11 나의 한 줄(마무리 · PKG-1: 옛 12 답의 카드 + 13 나의 한 줄을 합침) — 인용 → 풀이(lead) → 해석(body) → 조언(how · star · tip) → 응원 한 줄(cheer).
-            타로 ②(답의 카드)는 02가 인용 뒤에 그린다. 위기 한 줄이면 인용 + 고정 안내 글만(운세 답 · 카드 없음).
+            타로 ②(답의 카드 — PKG-1 02)는 인용 바로 뒤. 위기 한 줄이면 인용 + 고정 안내 글만(운세 답 · 카드 없음).
             고객의 한 줄은 자기 칸(blockquote)에 글자 그대로(생성 글에는 넣지 않는다). */}
         <Chapter n={LINE_CH} q={annualLineQuestion(L)}>
           {crisis && L ? (
@@ -482,6 +489,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
             {L && linked ? (
               <div className={ys.yrItem} data-line-area={L.area.id}>
                 {quote}
+                <TarotSpot spot="answer" ctx={{ spot: "answer", area: { id: L.area.id, name: L.area.name, best: L.area.bestLabel, months: L.area.bests.map(b => b.month.label) } }} />
                 {S.line ? <><Lead c={B("line.lead", S.line.lead)} /><Text c={B("line.body", S.line.body)} />
                   {S.line.how && v.how.plan.line ? <p className={`${s.para} ${s.rv}`} data-block="text" data-line-how="">{B("line.how", S.line.how)}{S.line.star && v.how.plan.line.stars.length ? <> {B("line.star", S.line.star)}</> : null}</p> : null}
                   <Tip c={B("line.tip", S.line.tip)} />
@@ -493,7 +501,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
             {L && linked && S.line ? <Draft sources={[S.line.source]} /> : null}
         </Chapter>
 
-        {/* 12 만든 방법 · 뒷장 (니다체) — 공유 시트(대표 카드)는 02가 지운다. */}
+        {/* 12 만든 방법 · 뒷장 (니다체). PKG-1 02: 카드 공유 단추는 지웠다(공유 없음). */}
         <Chapter n={MADE_CH}>
           <section className={`${s.made} ${s.rv}`} data-block="list">
             {made.before.map(r => <div key={r.key} className={s.madeRow}><span>{r.label}</span><p>{r.text}</p></div>)}
@@ -518,12 +526,12 @@ export function AnnualV2({ v }: { v: AnnualView }) {
           <footer className={`${s.back} ${s.rv}`}>
             <span>{S.back.end}</span>
             <h2>{S.back.title}</h2>
-            <button type="button" className={`${s.backBtn} ${m.press}`} data-block="share" data-share="back" popoverTarget={SHARE_SHEET_ID.back}>대표 카드 공유하기</button>
             <p>{made.back}<br />{v.asOf} 발행 · 결리포트</p>
           </footer>
         </Chapter>
       </div>
-      <Stage seed={v.seed} fate={{ name: v.tarot.card.ko, numeral: fateNumeral }} gl={false} />
+      </TarotProvider>
+      <Stage seed={v.seed} gl={false} />
     </div>
   );
 }

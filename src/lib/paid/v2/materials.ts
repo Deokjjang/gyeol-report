@@ -22,6 +22,7 @@ import t1a from "@/data/paid/v2/t1-tarot-1.json";
 import t1b from "@/data/paid/v2/t1-tarot-2.json";
 import t1c from "@/data/paid/v2/t1-tarot-3.json";
 import seedsFile from "@/data/paid/v2/seeds.json";
+import tarotArtFile from "@/data/paid/v2/tarot-art.json";
 
 /** 파일 이름 → 내용. 시험이 폴더의 *.json과 같은지 본다. */
 export const MATERIAL_FILES: Readonly<Record<string, unknown>> = {
@@ -32,6 +33,8 @@ export const TAROT_FILES: Readonly<Record<string, unknown>> = { "t1-tarot-1": t1
 /** PKG-1 01: 재료 씨앗 — 단위 id → 「무슨 일 · 어디서 · 누구와」 명사구(12~25자 · 원문 뜻 안에서만). 재료 행 파일이 아니라 MATERIAL_FILES에 넣지 않는다(작가 글감만 바꾼다 — 브리프 고르기 · 검사 · 측정은 원문 그대로). */
 export const SEED_FILES: Readonly<Record<string, unknown>> = { seeds: seedsFile };
 export const SEEDS: Readonly<Record<string, string>> = seedsFile as Record<string, string>;
+/** PKG-1 02: 우리 타로 그림 설명(22장 × 정/역) — t1-tarot 그림 상징 칸(라이더-웨이트 그림 설명) 대신 화면이 쓴다. 재료 행 파일이 아니다. 꼴 검사는 tarotText.ts. */
+export const ART_FILES: Readonly<Record<string, unknown>> = { "tarot-art": tarotArtFile };
 
 export type Materials = { readonly units: readonly V2Unit[]; readonly byRow: Readonly<Record<V2Row, readonly V2Unit[]>>; readonly tarot: readonly TarotCardV2[] };
 let cache: Materials | null = null;

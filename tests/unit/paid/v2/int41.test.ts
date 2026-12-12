@@ -16,7 +16,6 @@ import { computeFortune, fortuneInputOf, type AreaId, type Fortune, type Level }
 import { measureOf, natalOf, type AnnualBookLike } from "../../../../src/lib/paid/v2/annualView";
 import { PALACE_AREA, type AnnualZiwei } from "../../../../src/lib/paid/v2/ziwei";
 import type { AnnualMyeongri } from "../../../../src/lib/paid/v2/myeongri";
-import type { TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import { MUTAGEN_NAMES, PALACE_NAMES, STAR_NAMES, type MutagenId, type PalaceId, type StarId } from "../../../../src/lib/ziwei/ids";
 import { MAT31_BOOKS, briefOfFixture, readAnnualInput, readMyeongri, readZiwei } from "../../../../tools/paid/v2-brief";
 import { gateBirthTime, judgeBirthTimes } from "../../../../src/lib/paid/order/birthTime";
@@ -182,7 +181,7 @@ describe.skipIf(!haveAll)("4 겹침 + 화기 = mixed: 1장 한 줄에서 뺌 · 
 
 // ---------- 5 규칙 10 시주(A 책에도 — §25 결정 3) ----------
 describe.skipIf(!haveAll)("5 규칙 10 시주 쪽 = 출생 시간 없는 책 모두(A · B) · 확정 말 쪽 = B(정오)만", () => {
-  const ctx = (p: (typeof books)[number]) => { const f = MAT31_BOOKS[p], book = readJson<AnnualBookLike>(f.book); return { fortune: computeFortune(fortuneInputOf(natalOf(book.draft.sheet), 2027)), tarot: readJson<TarotDraw>(f.tarot), ziwei: readZiwei(f.ziwei), myeongri: readMyeongri(f.myeongri) }; };
+  const ctx = (p: (typeof books)[number]) => { const f = MAT31_BOOKS[p], book = readJson<AnnualBookLike>(f.book); return { fortune: computeFortune(fortuneInputOf(natalOf(book.draft.sheet), 2027)), ziwei: readZiwei(f.ziwei), myeongri: readMyeongri(f.myeongri) }; };
   const run = (p: (typeof books)[number], text: string, extra: { assumed?: boolean } = {}) => checkClaims([{ path: "flow.steps.natal.body", text }], { ...ctx(p), ...extra }).filter(x => x.rule === "10 가정").map(x => x.why);
   it("A(유나 − 시간 · hasHour 없음): 시주를 있는 것처럼 = 오류(시간 모름 문구) · 정오 확정 말은 B만", () => {
     expect(ctx("P1t0").myeongri.hasHour).toBe(false);

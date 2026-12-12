@@ -236,9 +236,10 @@ describe("보호 경로 허용 목록(tools/paid/protected-paths)", () => {
 const P37C = ".cache/paid/reader/p37c.json", P37C_SLOTS = ".cache/paid/v2/p37c-slots.json";
 describe.skipIf(!existsSync(P37C) || !existsSync(P37C_SLOTS))("종합 화면 sha 그대로(로컬 .cache)", () => {
   // INT-5.2(INTERP-01 §28 철자): 얻기 높은 쪽 「더 나아질 기회를 좇음」 한 곳만 바뀜 — 그 글자를 「쫓」으로 되돌리면 INT-2 값 963e7dce…와 같다(보고 INT-5.2.md).
-  it("BookV2 정적 HTML sha256 = c5618d9f…(64,795자)", () => {
+  // PKG-1 02: 책 뿌리 style에서 애시드 값 다섯(--acid-paper · red · cream · sticker · cyan — 종합은 쓰지 않음)만 빠짐 — 그 121자를 --violet 뒤에 되돌리면 c5618d9f…(64,795자)와 같다(02-REPORT).
+  it("BookV2 정적 HTML sha256 = b207f82a…(64,674자)", () => {
     const v = buildBookV2View(JSON.parse(readFileSync(P37C, "utf8")) as StoredBookLike, JSON.parse(readFileSync(P37C_SLOTS, "utf8")) as BookSlots);
     const h = renderToStaticMarkup(createElement(BookV2, { v }));
-    expect([createHash("sha256").update(h).digest("hex"), h.length]).toEqual(["c5618d9fb13eeec3d99029f06c30bc8895e5b5c91819255d215c57a52a5bd9e9", 64795]);
+    expect([createHash("sha256").update(h).digest("hex"), h.length]).toEqual(["b207f82a60fcaeec22af03d315af91473ab1dba697f7d263a583066831bc445d", 64674]);
   });
 });

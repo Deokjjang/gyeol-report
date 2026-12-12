@@ -6,7 +6,7 @@
  * LAY-1: 신년 차례 = 판 2(INTERP-01 §8). INT-2: 판 2.2 — 자미 장(올해 네 별)을 명리 장 바로 뒤 3장으로(늘 그린다 — 출생 시간 없음도 「올해 네 별이 하는 일」로).
  * PKG-1 01(INTERP-01 §44 ~ §50 — 타로는 읽는 중 두 번): 0 ~ 12. 4 「올해의 카드」(타로 ① 세 장 — 작가 칸 없음, 재료 조립으로 그린다) · 하반기의 카드(옛 7)는 지움 ·
  *  답의 카드(옛 12) + 나의 한 줄(옛 13) → 11 「나의 한 줄」(한 줄 → 타로 ② → 카드 해석 → 풀이 · 해석 · 조언 · 응원 — 작가 칸은 풀이 · 해석 · 조언 · 응원만) · 만든 방법 14 → 12.
- *  4장은 타로 화면(PKG-1 02)이 그리기 전까지 drawn false(자리만).
+ *  PKG-1 02: 4장은 타로 화면(TarotSpread — 고르는 순간 서버가 뽑는다)이 그린다(drawn true · 작가 칸 없음).
  *  data-ch = 표의 n. 화면에 보이는 장 번호(kicker) · 목차는 그리는 장만 1부터 차례대로(visibleNo).
  * slots = 그 장에 놓이는 글 칸 경로 꼴(읽는 차례대로). 「*」는 마디 하나. 경로 하나에 꼴이 여럿 맞으면 마디가 가장 긴 꼴이 이긴다(「months.cards.*.tip」 > 「months.cards」).
  *  브리프 칸 경로(「months.cards.m3」 · 「flow.steps.natal」)도 같은 표로 장을 찾는다. INT-3: 2장 = 해석 사슬 다섯 단계 + 들어오는 운 다리 한 줄(INTERP-01 §4).
@@ -35,7 +35,7 @@ export const SECTION_TABLE = {
       { n: 1, name: "한눈에", section: "풀이", q: "올해 무슨 운이 와?", drawn: true, slots: ["glance.lucks", "glance.comfort", "glance.monthBody", "glance.cross"] },
       { n: 2, name: "올해 기운이 내 판에 닿는 법", section: "풀이", q: "왜 그런 운이야?", drawn: true, slots: ["flow.steps.natal", "flow.steps.decade", "flow.steps.year", "flow.steps.touch", "flow.steps.fill", "flow.bridge"] },
       { n: 3, name: "올해 네 별", section: "풀이", q: "올해 네 별은 무엇을 해?", drawn: true, slots: ["ziwei.lead", "ziwei.stars"] },
-      { n: 4, name: "올해의 카드", section: "풀이", q: "카드 세 장은 올해를 뭐라고 해?", drawn: false, slots: [] },
+      { n: 4, name: "올해의 카드", section: "풀이", q: "카드 세 장은 올해를 뭐라고 해?", drawn: true, slots: [] },
       { n: 5, name: "영역별 운", section: "풀이", q: "일 · 돈 · 사랑 · 사람 · 컨디션 · 변화는?", drawn: true, slots: ["areas"] },
       { n: 6, name: "열두 달 상반기", section: "풀이", q: "언제 무엇이 와?", drawn: true, slots: ["months.lead", ...monthCards(0, ANNUAL_HALF)] },
       { n: 7, name: "열두 달 하반기", section: "풀이", q: "남은 반년은?", drawn: true, slots: monthCards(ANNUAL_HALF, MONTHS_N) },

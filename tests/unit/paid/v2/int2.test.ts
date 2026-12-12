@@ -39,15 +39,15 @@ const Z0 = annualZiweiOf(null, 2027, "int2.test", NOW);
 const ko = { m: (m: keyof typeof MUTAGEN_NAMES) => MUTAGEN_NAMES[m].ko, s: (s: string) => STAR_NAMES[s as keyof typeof STAR_NAMES].ko, p: (p: keyof typeof PALACE_NAMES) => PALACE_NAMES[p].ko };
 
 describe("차례 판 2.2(sections.ts — INTERP-01 §8)", () => {
-  it("0 표지 · 1 한눈에 · 2 명리 · 3 자미 · 4 올해의 카드(02가 그릴 때까지 자리만) · 5 영역 · 6 상반기 · 7 하반기 · 8~12(PKG-1: 11 나의 한 줄 · 12 만든 방법)", () => {
+  it("0 표지 · 1 한눈에 · 2 명리 · 3 자미 · 4 올해의 카드(PKG-1 02 — 타로 ① · 작가 칸 없음) · 5 영역 · 6 상반기 · 7 하반기 · 8~12(PKG-1: 11 나의 한 줄 · 12 만든 방법)", () => {
     expect(ANNUAL_CHAPTERS.map(c => c.n)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     const c = (n: number) => ANNUAL_CHAPTERS[n];
     expect([c(3).name, c(3).drawn, c(3).slots]).toEqual(["올해 네 별", true, ["ziwei.lead", "ziwei.stars"]]);
-    expect([c(4).name, c(4).drawn, c(4).slots, c(7).name, c(7).drawn]).toEqual(["올해의 카드", false, [], "열두 달 하반기", true]);
+    expect([c(4).name, c(4).drawn, c(4).slots, c(7).name, c(7).drawn]).toEqual(["올해의 카드", true, [], "열두 달 하반기", true]);
     expect([c(5).name, c(5).slots]).toEqual(["영역별 운", ["areas"]]);
     // INT-3: 2장 칸 = 해석 사슬 다섯 단계(읽는 차례) + 들어오는 운 다리(INTERP-01 §4).
     expect(c(2).slots).toEqual(["flow.steps.natal", "flow.steps.decade", "flow.steps.year", "flow.steps.touch", "flow.steps.fill", "flow.bridge"]);
-    expect(ANNUAL_NAV.map(x => x.n)).toEqual([1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(ANNUAL_NAV.map(x => x.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   });
 });
 

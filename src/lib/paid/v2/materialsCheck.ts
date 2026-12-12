@@ -495,7 +495,7 @@ export function checkTarotFile(file: string, raw: unknown, majorPath = "src/data
 /** MAT-3.2: P1 180 + 식상생재 돈 2 + 기간 장면 20 = 202 · P1s 90 + 돈 30 = 120. */
 export const SCENE_TARGET: Readonly<Record<string, Readonly<Partial<Record<string, number>>>>> = { P1: { 장면: 202 }, P2: { 장면: 108, 뜻: 36 }, P3: { 장면: 48, 뜻: 6 }, P4: { 장면: 48, 뜻: 12 }, P1s: { 장면: 120 }, M6: { "쓰는 법": 200 }, R1: { 강점: 16 } };
 /** PKG-1: 재료 행 파일이 아닌 json(씨앗 — 단위 id → 짧은 말). 폴더 검사 · 행 파일 목록에서 뺀다(씨앗 꼴은 시험이 따로 본다). */
-export const NOT_ROW_FILES: ReadonlySet<string> = new Set(["seeds.json"]);
+export const NOT_ROW_FILES: ReadonlySet<string> = new Set(["seeds.json", "tarot-art.json"]);
 export function checkFolder(dir = "src/data/paid/v2", opts: { root?: string; index?: KnowledgeIndex; only?: (id: string) => boolean } = {}): MaterialProblem[] {
   const root = opts.root ?? process.cwd(), idx = opts.index ?? knowledgeIndex(root), only = opts.only;
   const files = readdirSync(join(root, dir)).filter(f => f.endsWith(".json") && !NOT_ROW_FILES.has(f)).sort().map(f => join(dir, f));

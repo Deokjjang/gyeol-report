@@ -16,7 +16,6 @@ import { checkProphecy } from "../../../../src/lib/paid/v2/annualSlots";
 import { layer4Hits } from "../../../../src/lib/paid/v2/materialsCheck";
 import { computeFortune, fortuneInputOf } from "../../../../src/lib/paid/v2/fortune";
 import { natalOf } from "../../../../src/lib/paid/v2/annualView";
-import { isTarotDraw, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import { webEventProps, WEB_EVENTS } from "../../../../src/lib/analytics/web";
 import { bookDiagScript } from "../../../../scripts/dev/paid-trial-lib";
 import { briefOfFixture, lensOfFixture, MAT31_BOOKS, readMyeongri, readSafetyNetInput, readZiwei } from "../../../../tools/paid/v2-brief";
@@ -25,17 +24,17 @@ import { mat31Sample, MAT31_SAMPLES } from "../../../../tools/paid/v2-mat31-chec
 const readJson = <X,>(p: string): X => JSON.parse(readFileSync(p, "utf8")) as X;
 const have = (p: "P1" | "P2") => Object.values(MAT31_BOOKS[p]).every(f => existsSync(f));
 function load(p: "P1" | "P2") {
-  const f = MAT31_BOOKS[p], book = readJson<AnnualBookLike>(f.book), slots = readJson<AnnualSlots>(f.slots), tarot = readJson<TarotDraw>(f.tarot);
+  const f = MAT31_BOOKS[p], book = readJson<AnnualBookLike>(f.book), slots = readJson<AnnualSlots>(f.slots);
   const r = parseAnnualInput(readJson(f.input));
-  if (!r.ok || !isTarotDraw(tarot)) throw new Error(`시안 자료 꼴: ${p}`);
+  if (!r.ok) throw new Error(`시안 자료 꼴: ${p}`);
   const fortune = computeFortune(fortuneInputOf(natalOf(book.draft.sheet), 2027));
   const ziwei = readZiwei(f.ziwei), myeongri = readMyeongri(f.myeongri), lens = lensOfFixture(p, book);
   // INT-5.1: 책 검사에 「어떻게」 계획(화면과 같은 값)을 넘긴다 — 사실 대조가 성향 세기 말(「뚜렷하게」 — 측정 85 이상 칸)을 운 · 영역 세기로 읽지 않게.
-  const how = { plan: buildAnnualView(book, slots, tarot, r.input.line, ziwei, myeongri, lens).how.plan, lens };
-  return { book, slots, tarot, input: r.input, fortune, callName: book.draft.callName, ziwei, myeongri, how };
+  const how = { plan: buildAnnualView(book, slots, r.input.line, ziwei, myeongri, lens).how.plan, lens };
+  return { book, slots, input: r.input, fortune, callName: book.draft.callName, ziwei, myeongri, how };
 }
 const render = (b: ReturnType<typeof load>, line: AnnualLine | null, slots: AnnualSlots = b.slots) => {
-  const v = buildAnnualView(b.book, slots, b.tarot, line, b.ziwei, b.myeongri);
+  const v = buildAnnualView(b.book, slots, line, b.ziwei, b.myeongri);
   return { v, html: renderToStaticMarkup(createElement(AnnualV2, { v })) };
 };
 /** 장 n의 HTML: id="chN"부터 다음 장(id="ch…") 앞까지. LAY-1 차례 v2 · R-2.1: 올해 계획 = 11장, 답의 카드 = 12장, 나의 한 줄 = 13장, 만든 방법 = 14장. */
@@ -152,9 +151,9 @@ describe.skipIf(!have("P1"))("보관 — 분석 이벤트 · 로그 · 진단 �
     expect(sent.length).toBeGreaterThan(0);
     expect(sent.join("\n")).not.toContain(t);
   });
-  it("개발 화면은 주소 값 product · person(· MAT-3.2 22장 모음 cards · rev)만 읽고, 한 줄은 입력 파일에서만 읽는다 · 책 화면은 서버 그림(use client 아님)", () => {
+  it("개발 화면은 주소 값 product · person(· 22장 그림 보기 cards · rev · PKG-1 02 타로 덱 deck)만 읽고, 한 줄은 입력 파일에서만 읽는다 · 책 화면은 서버 그림(use client 아님)", () => {
     const page = readFileSync("src/app/dev/book-v2/page.tsx", "utf8");
-    expect([...new Set([...page.matchAll(/\bq\.(\w+)/g)].map(m => m[1]))].sort()).toEqual(["cards", "person", "product", "rev"]);
+    expect([...new Set([...page.matchAll(/\bq\.(\w+)/g)].map(m => m[1]))].sort()).toEqual(["cards", "deck", "person", "product", "rev"]);
     expect(page).not.toMatch(/console\./);
     expect(readFileSync("src/components/paid/v2/AnnualV2.tsx", "utf8")).not.toMatch(/^["']use client["']/m);
   });
@@ -169,11 +168,13 @@ for (const p of ["P1", "P2"] as const) {
       // PKG-1: 하반기의 카드 자리를 지우고(장이 하나씩 당겨짐) · 12 답의 카드 + 13 나의 한 줄 → 11 나의 한 줄 · 4 올해의 카드는 02가 그린다.
       expect([...r!.html.matchAll(/data-nav="(\d+)">([^<]+)</g)].filter(m => Number(m[1]) >= 8).map(m => `${m[1]} ${m[2]}`)).toEqual(["8 나와 올해의 결", "9 올해를 쓰는 법", "10 올해 계획", "11 나의 한 줄", "12 만든 방법"]);
     });
-    it("11장(PKG-1): 한 줄 → 풀이(결론) → 해석 → (INT-5) 어떻게 살리고 · 무엇을 조심(결합 쌍) → 해 볼 것(→ 응원 한 줄이 있으면 끝) · 타로 ②는 02, 영역 = 낱말 표가 고른 값(영역 칩 상자 없음 — 근거 보기 영역 묶음)", () => {
+    it("11장(PKG-1): 한 줄 → 타로 ②(답의 카드 — PKG-1 02) → 풀이(결론) → 해석 → (INT-5) 어떻게 살리고 · 무엇을 조심(결합 쌍) → 해 볼 것(→ 응원 한 줄이 있으면 끝), 영역 = 낱말 표가 고른 값(영역 칩 상자 없음 — 근거 보기 영역 묶음)", () => {
       const ch12 = chapterOf(r!.html, 12), ch13 = chapterOf(r!.html, 11);
-      expect(blocks(ch13)).toEqual(["quote", "lead", "text", "text", "tip", ...(b!.slots.line?.cheer ? ["text"] : [])]);
+      expect(blocks(ch13)).toEqual(["quote", "figure", "lead", "text", "text", "tip", ...(b!.slots.line?.cheer ? ["text"] : [])]);
       expect(ch12).not.toContain("data-customer");
-      expect(ch13).not.toMatch(/data-tarot|운명 카드|쪽으로 읽기/);
+      expect(ch13).not.toMatch(/운명 카드|쪽으로 읽기/);
+      expect([...ch13.matchAll(/data-tarot="(\w+)"/g)].map(m => m[1])).toEqual(["answer"]);
+      expect(ch13.indexOf("data-customer")).toBeLessThan(ch13.indexOf("data-tarot=\"answer\""));
       expect(ch13).toContain("data-line-how=\"\"");
       expect(ch13.indexOf("data-line-how")).toBeLessThan(ch13.indexOf("data-block=\"tip\""));
       expect(b!.input.line.areaFrom).toBe("낱말 표");

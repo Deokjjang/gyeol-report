@@ -10,6 +10,7 @@
 import type { AnnualView } from "./annualView";
 import { MUTAGEN_NAMES, STAR_NAMES } from "../../ziwei/ids";
 import { NOON_LINES } from "../order/birthTimeCopy";
+import { TAROT_MADE_LINE } from "./tarotSpread";
 
 export const CODE_LINES = {
   /** 2장 원국 × 올해 표 아래 — 원리 한 줄. 뒤의 열쇠(TOUCH_KEYS)는 낱말 표(문장이 아님). */
@@ -96,6 +97,7 @@ export function annualMade(v: Pick<AnnualView, "made" | "year" | "asOf" | "line"
     ],
     after: [
       { key: "figure", label: "그림", text: "숫자 · 점 · 표 · 히트맵은 모두 계산값 그대로입니다. 운의 세기는 좋고 나쁨이 아니라 그 운을 가리키는 신호의 무게(점수)입니다. 영역 세기와 히트맵은 영역마다 정한 기준선으로 나눈 단계입니다." },
+      { key: "tarot", label: "타로", text: TAROT_MADE_LINE },
       { key: "asOf", label: "기준일", text: `${v.asOf} 기준으로 만들었습니다. 같은 입력이면 언제 열어도 같은 값이 나옵니다.` },
       { key: "notice", label: "알림", text: "운세는 참고용 해석이며, 투자 · 의료 · 법률 판단을 대신하지 않습니다." },
     ],

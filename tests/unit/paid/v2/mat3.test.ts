@@ -16,7 +16,6 @@ import { ANNUAL_REMOVED } from "../../../../src/lib/paid/v2/annualSlots";
 import { checkProphecyExceptTarot, maskTarotNames } from "../../../../src/lib/paid/v2/claimsCheck";
 import { READING_GUIDES } from "../../../../src/lib/paid/v2/guide";
 import { ANNUAL_CHAPTERS } from "../../../../src/lib/paid/v2/sections";
-import { isTarotDraw, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import { MAT31_BOOKS, readMyeongri, readZiwei } from "../../../../tools/paid/v2-brief";
 import { mat31Book, MAT31_MAX_CHARS } from "../../../../tools/paid/v2-mat31-check";
 import { parseAnnualInput } from "../../../../src/lib/paid/v2/annualInput";
@@ -105,15 +104,14 @@ describe.skipIf(!existsSync(P37C) || !existsSync(P37C_SLOTS))("종합 한 권 �
   });
 });
 
-const have = (p: "P1" | "P2") => [MAT31_BOOKS[p].book, MAT31_BOOKS[p].slots, MAT31_BOOKS[p].tarot, MAT31_BOOKS[p].input, MAT31_BOOKS[p].ziwei, MAT31_BOOKS[p].myeongri].every(f => existsSync(f));
+const have = (p: "P1" | "P2") => [MAT31_BOOKS[p].book, MAT31_BOOKS[p].slots, MAT31_BOOKS[p].input, MAT31_BOOKS[p].ziwei, MAT31_BOOKS[p].myeongri].every(f => existsSync(f));
 for (const p of ["P1", "P2"] as const) {
   describe.skipIf(!have(p))(`시안 ${p} 2027(MAT-3.1 칸 v2, 로컬 .cache)`, () => {
     const f = MAT31_BOOKS[p];
     const book = have(p) ? (JSON.parse(readFileSync(f.book, "utf8")) as AnnualBookLike) : null;
     const slots = have(p) ? (JSON.parse(readFileSync(f.slots, "utf8")) as AnnualSlots) : null;
-    const drawn = have(p) ? (JSON.parse(readFileSync(f.tarot, "utf8")) as TarotDraw) : null;
     const input = have(p) ? parseAnnualInput(JSON.parse(readFileSync(f.input, "utf8"))) : null;
-    const v = book && slots && drawn && isTarotDraw(drawn) && input?.ok ? buildAnnualView(book, slots, drawn, input.input.line, readZiwei(f.ziwei), readMyeongri(f.myeongri)) : null;
+    const v = book && slots && input?.ok ? buildAnnualView(book, slots, input.input.line, readZiwei(f.ziwei), readMyeongri(f.myeongri)) : null;
     const html = v ? renderToStaticMarkup(createElement(AnnualV2, { v })) : "";
     const chapterHtml = (n: number) => { const a = html.indexOf(`id="ch${n}"`); if (a < 0) return ""; const b = html.indexOf(`id="ch`, a + 1); return html.slice(a, b < 0 ? undefined : b); };
     const x = have(p) ? mat31Book(p) : null;
@@ -152,7 +150,9 @@ for (const p of ["P1", "P2"] as const) {
     });
     it("옛 시안 칸 파일의 운명 카드 칸(fate)은 읽지 않는다(PKG-1 01 — 생성 글 · 화면 모두 0)", () => {
       expect(annualTexts(slots!).filter(t => t.path.startsWith("fate."))).toEqual([]);
-      expect(html).not.toMatch(/data-tarot|운명 카드/);
+      expect(html).not.toMatch(/운명 카드/);
+      // PKG-1 02: 타로는 두 자리(TarotSpread — 4장 ① · 11장 ②)뿐 — 옛 칸 글이 아니라 고르는 순간 뽑는 카드.
+      expect([...html.matchAll(/data-tarot="(\w+)"/g)].map(m => m[1])).toEqual(["year", "answer"]);
     });
   });
 }

@@ -2,7 +2,7 @@
  * 신년운 2027 화면 값(R-1.3, PAID-REDESIGN-02 §5) — 저장된 세운 책 한 권(reader-fixtures --mock 결과) + 글 칸 → 화면이 그리는 값. 순수 함수, 서버에서만 부른다(DB · 외부 호출 0).
  * 운 · 세기 · 히트맵 · 좋은 달은 fortune.ts가 엔진 값으로 계산하고(MAT-2a.1: 영역 세기는 영역 기준선 · 좋은 달 · 쉬어 갈 달은 비기면 목록), 원국 · 측정 · MBTI · 계산 기준 줄은 책의 결과지(draft.sheet, 코드 표)에서 읽는다.
  * 책의 달 표(draft.facts, timeline.ts 코드 표)는 엔진 관계 값(unit.engine.relations)과 맞는지 대조만 한다(factsCheck — 시험이 0건을 본다).
- * 운명 카드는 저장된 뽑기(TarotDraw)만 읽는다(MAT-2a — 책 id 해시 씨앗은 뺐다).
+ * 타로는 화면 값에 없다(PKG-1 02 — 읽는 중 고르는 순간 서버가 뽑아 저장, tarotStore · TarotSpread). 책에 미리 정해 둔 카드가 없다.
  * MAT-3.1(SELECT-02 §2.2): 나의 한 줄(검증된 입력 — annualInput)을 받아 7장 그림(한 줄 영역의 세기 · 좋은 달 · 쉬어 갈 달 · 닿는 운) · 8장 카드 칸 · 9장 다시 부를 분기를 만든다.
  *  고객의 한 줄 글자는 그대로 넘긴다(화면이 React 글자로 찍는다 — HTML로 해석하지 않음). 위기 한 줄이면 7장은 고정 안내 글(lineText), 8 · 9장은 한 줄과 잇지 않는다.
  * INT-5: 성향 기록은 발행 때 고정한 렌즈(lens.ts AnnualLens — 결과지 측정 줄에서)로 읽고, 「어떻게」 값 · 결합 쌍은 how.ts howPlanOf(브리프 · 검사와 같은 함수)로 —
@@ -20,7 +20,6 @@ import { getAnnualPillar } from "../../saju/detections/timeline";
 import type { ChartPosition } from "../../saju/detections/types";
 import type { EarthlyBranch, HeavenlyStem, Pillar, TenGod } from "../../saju/types";
 import { hash32 } from "../../mirror/hash";
-import { shownTarot, type TarotDraw, type TarotShown } from "./tarot";
 import type { AnnualSlots } from "./annualSlots";
 import type { AnnualLine } from "./annualInput";
 import { CRISIS_GUIDE, DECISION_NOTE } from "./lineText";
@@ -144,7 +143,6 @@ export type AnnualView = {
   readonly traits: readonly HowTrait[];
   /** INT-5 「어떻게」: 발행 때 고정한 렌즈 · 계획(how.ts — 브리프 · 검사와 같은 계획). */
   readonly how: HowView;
-  readonly tarot: TarotShown;
   readonly quarters: readonly { readonly label: string; readonly keys: readonly string[] }[];
   readonly rules: ReturnType<typeof rulesTable>;
   readonly made: { readonly mbti: string | null; readonly friends: string | null; readonly chartLine: string | null; readonly facets: number; readonly mbtiInput: string | null };
@@ -271,7 +269,7 @@ function howViewOf(lens: AnnualLens, plan: HowPlan, f: Fortune, z: MyeongriView)
  *  myeongri = 발행 때 고정한 명리 값(INT-3 v2-myeongri-fix — 대운은 결과지와 엔진이 같을 때만 고정). 책 해 · 원국과 어긋나면 factsProblems에 남긴다. */
 /** R-2.1: 2장 근거 묶음 끝에 올해 신살 · 귀인(넓힌 표 — 보기만 · 해에 걸린 것 전부 — 핵심 묶음으로 줄이지 않는다). 없으면 그대로. */
 const withMarks = (c: ChainView, ms: readonly PeriodMark[]): ChainView => (ms.length ? { ...c, why: [...c.why, { name: PERIOD_MARKS_GROUP, lines: ms.map(m => `${m.ko} — ${m.basis}`) }] } : c);
-export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot: TarotDraw, line: AnnualLine | null, ziwei: AnnualZiwei, myeongri: AnnualMyeongri, lens?: AnnualLens): AnnualView {
+export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, line: AnnualLine | null, ziwei: AnnualZiwei, myeongri: AnnualMyeongri, lens?: AnnualLens): AnnualView {
   const sheet = book.draft.sheet, natal = natalOf(sheet), spec = book.evidencePacket.fixture?.spec ?? "";
   const year = Number(/:(\d{4})$/.exec(spec)?.[1] ?? /(\d{4})/.exec(book.draft.title)?.[1]);
   const fortune = computeFortune(fortuneInputOf(natal, year)), y = fortune.yearUnit, dm = natal.day.stem, mv = myeongriViewOf(myeongri), assumed = isNoonSheet(sheet);
@@ -328,7 +326,7 @@ export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot:
     areas,
     traits: plan.traits,
     how: howViewOf(L0, plan, fortune, mv),
-    tarot: shownTarot(tarot), quarters, rules: rulesTable(),
+    quarters, rules: rulesTable(),
     made: { mbti: summaryCell(sheet, "MBTI"), friends: summaryCell(sheet, "남이 본 나"), chartLine: sheet.find(l => l.startsWith("> 계산 기준: "))?.slice(2) ?? null, facets: rows.length, mbtiInput: L0.mbti.type },
     factsProblems: [...factsCheck(book.draft.facts, fortune), ...ziweiMismatch(ziwei, year, !!natal.hour), ...myeongriMismatch(myeongri, year, natal), ...(lens ? lensMismatch(lens, sheet) : [])],
     line: lineView,

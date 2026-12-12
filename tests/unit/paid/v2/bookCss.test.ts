@@ -15,7 +15,6 @@ import type { BookSlots } from "../../../../src/lib/paid/v2/slots";
 import { AnnualV2 } from "../../../../src/components/paid/v2/AnnualV2";
 import { buildAnnualView, type AnnualBookLike } from "../../../../src/lib/paid/v2/annualView";
 import type { AnnualSlots } from "../../../../src/lib/paid/v2/annualSlots";
-import { TAROT_DRAW_VERSION } from "../../../../src/lib/paid/v2/tarot";
 import { parseAnnualInput } from "../../../../src/lib/paid/v2/annualInput";
 import { isAnnualZiwei } from "../../../../src/lib/paid/v2/ziwei";
 import { isAnnualMyeongri } from "../../../../src/lib/paid/v2/myeongri";
@@ -332,7 +331,7 @@ const annualMyeongri = () => { const m: unknown = JSON.parse(readFileSync(ANNUAL
 const annualLine = () => { const r = parseAnnualInput(JSON.parse(readFileSync(ANNUAL_INPUT, "utf8"))); if (!r.ok) throw new Error("입력 오류"); return r.input.line; };
 describe.skipIf(!annualHave)("R-1.3: 그린 신년운(유나 2027, 로컬 .cache)", () => {
   const html = annualHave
-    ? renderToStaticMarkup(createElement(AnnualV2, { v: buildAnnualView(JSON.parse(readFileSync(ANNUAL, "utf8")) as AnnualBookLike, JSON.parse(readFileSync(ANNUAL_SLOTS, "utf8")) as AnnualSlots, { version: TAROT_DRAW_VERSION, n: 4, reversed: false, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" }, annualLine(), annualZiwei(), annualMyeongri()) }))
+    ? renderToStaticMarkup(createElement(AnnualV2, { v: buildAnnualView(JSON.parse(readFileSync(ANNUAL, "utf8")) as AnnualBookLike, JSON.parse(readFileSync(ANNUAL_SLOTS, "utf8")) as AnnualSlots, annualLine(), annualZiwei(), annualMyeongri()) }))
     : "<div></div>";
   const tree = parseHtml(html), els = all(tree);
   const root = els.find(n => n.classes.includes("book"));
@@ -358,7 +357,7 @@ describe.skipIf(!annualHave)("R-1.3: 그린 신년운(유나 2027, 로컬 .cache
   it("띠(nav) 하나 · 모든 장 scroll-margin-top이 띠 높이 이상", () => {
     expect(els.filter(n => n.tag === "nav").length).toBe(1);
     const chapters = els.filter(n => n.classes.includes("chapter"));
-    expect(chapters.length).toBe(11); // INT-2 판 2.2: 3장(올해 네 별)이 더해져 10 → 11 · R-2.1: 12 → PKG-1 01: 답의 카드 + 나의 한 줄을 11장 하나로 합쳐 11(0장 표지는 chapter 클래스 없음 · 4장 올해의 카드는 02)
+    expect(chapters.length).toBe(12); // INT-2 판 2.2: 3장(올해 네 별)이 더해져 10 → 11 · R-2.1: 12 → PKG-1 01: 답의 카드 + 나의 한 줄을 11장 하나로 합쳐 11 → PKG-1 02: 4장 올해의 카드(타로 ①)를 그려 12(0장 표지는 chapter 클래스 없음)
     for (const c of chapters) expect(cascade(c, RULES).value["scroll-margin-top"]).toBe("calc(var(--nav-h) + 8px)");
   });
   it("히트맵 칸은 세기 넷(0~3)만 · 색은 토큰", () => {

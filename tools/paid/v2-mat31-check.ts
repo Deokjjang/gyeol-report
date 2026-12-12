@@ -20,7 +20,6 @@ import { buildAnnualView, natalOf, type AnnualBookLike } from "@/lib/paid/v2/ann
 import { annualFixedTexts } from "@/lib/paid/v2/interpRules";
 import { annualOrderOf } from "@/lib/paid/v2/sections";
 import { isCrossPath } from "@/lib/paid/v2/cross";
-import type { TarotDraw } from "@/lib/paid/v2/tarot";
 import { briefOfFixture, lensOfFixture, MAT31_BOOKS, readAnnualInput, readMyeongri, readSafetyNetInput, readSlots, readZiwei } from "./v2-brief";
 
 export const MAT31_MAX_CHARS = 6000;
@@ -37,12 +36,12 @@ export const MAT31_SAMPLES = {
 const readJson = <X>(p: string): X => JSON.parse(readFileSync(p, "utf8")) as X;
 function load(person: keyof typeof MAT31_BOOKS) {
   const f = MAT31_BOOKS[person], book = readJson<AnnualBookLike>(f.book);
-  return { book, tarot: readJson<TarotDraw>(f.tarot), fortune: computeFortune(fortuneInputOf(natalOf(book.draft.sheet), 2027)), callName: book.draft.callName, ziwei: readZiwei(f.ziwei), myeongri: readMyeongri(f.myeongri), lens: lensOfFixture(person, book) };
+  return { book, fortune: computeFortune(fortuneInputOf(natalOf(book.draft.sheet), 2027)), callName: book.draft.callName, ziwei: readZiwei(f.ziwei), myeongri: readMyeongri(f.myeongri), lens: lensOfFixture(person, book) };
 }
 
 export function mat31Book(person: keyof typeof MAT31_BOOKS) {
   const b = load(person), input = readAnnualInput(MAT31_BOOKS[person].input), slots = readSlots(MAT31_BOOKS[person].slots);
-  const br = briefOfFixture(person, input), view = buildAnnualView(b.book, slots, b.tarot, input.line, b.ziwei, b.myeongri, b.lens);
+  const br = briefOfFixture(person, input), view = buildAnnualView(b.book, slots, input.line, b.ziwei, b.myeongri, b.lens);
   const r = checkAnnualBook({ slots, fortune: b.fortune, callName: b.callName, input, ziwei: b.ziwei, myeongri: b.myeongri, brief: br, fixed: annualFixedTexts(view), order: annualOrderOf(view), assumed: view.assumed, how: { plan: view.how.plan, lens: b.lens } });
   const brief = briefProblems(br);
   // INT-2: 6,000자 상한은 그 상한을 정할 때 있던 장(판 2.1 — 3장 자미 빼고)에만 그대로 건다. 3장 글자 수는 따로 낸다(판 2.2 전체 분량은 INTERP-01 §3 — R-3에서 경고로 정함).
@@ -64,7 +63,7 @@ export function mat31Sample(which: keyof typeof MAT31_SAMPLES) {
   const base = readSlots(MAT31_BOOKS[s.person].slots), sample = readJson<Pick<AnnualSlots, "line">>(s.slots);
   const slots: AnnualSlots = { ...base, line: sample.line };
   // INT-5: 표본 입력의 한 줄 영역으로 계획을 다시 짠다(12장 결합 쌍 · 자미 한 문장은 그 영역 몫).
-  const view = buildAnnualView(b.book, slots, b.tarot, input.line, b.ziwei, b.myeongri, b.lens);
+  const view = buildAnnualView(b.book, slots, input.line, b.ziwei, b.myeongri, b.lens);
   const r = checkAnnualBook({ slots, fortune: b.fortune, callName: b.callName, input, ziwei: b.ziwei, myeongri: b.myeongri, how: { plan: view.how.plan, lens: b.lens } });
   const brief = briefProblems(briefOfFixture(s.person, input));
   return { problems: r.problems.filter(p => p.path === "line" || p.path.startsWith("line.")), brief, line: sample.line, input };

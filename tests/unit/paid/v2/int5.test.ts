@@ -17,7 +17,6 @@ import { NOTICE_LINES } from "../../../../src/lib/paid/v2/annualFixed";
 import { AREAS, computeFortune, fortuneInputOf, LUCK_OF, TEN_GOD_LUCK, type AreaId, type NatalPillars } from "../../../../src/lib/paid/v2/fortune";
 import { annualZiweiOf, type AnnualZiwei } from "../../../../src/lib/paid/v2/ziwei";
 import { annualDayunOf, annualMyeongriOf, type AnnualMyeongri, type DayunPick } from "../../../../src/lib/paid/v2/myeongri";
-import { type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import { MEASURE_AXES } from "../../../../src/lib/paid/crosswalk";
 import { briefOfFixture, LENS_FILES, lensOfFixture, MAT31_BOOKS, readLens } from "../../../../tools/paid/v2-brief";
 import { mat31Book, mat31Sample, MAT31_SAMPLES } from "../../../../tools/paid/v2-mat31-check";
@@ -306,7 +305,7 @@ describe.skipIf(!have("P1"))("결정론(로컬 .cache)", () => {
   it("같은 책 · 같은 렌즈 → 같은 계획(화면 · 브리프가 같은 입력으로 부른다) · 같은 브리프", () => {
     expect(JSON.stringify(briefOfFixture("P1"))).toBe(JSON.stringify(briefOfFixture("P1")));
     const b = readJson<AnnualBookLike>(MAT31_BOOKS.P1.book), lens = lensOfFixture("P1", b), zw = readJson<AnnualZiwei>(MAT31_BOOKS.P1.ziwei);
-    const v = buildAnnualView(b, readJson<AnnualSlots>(MAT31_BOOKS.P1.slots), readJson<TarotDraw>(MAT31_BOOKS.P1.tarot), null, zw, readJson<AnnualMyeongri>(MAT31_BOOKS.P1.myeongri), lens);
+    const v = buildAnnualView(b, readJson<AnnualSlots>(MAT31_BOOKS.P1.slots), null, zw, readJson<AnnualMyeongri>(MAT31_BOOKS.P1.myeongri), lens);
     const natal = natalOf(b.draft.sheet);
     expect(JSON.stringify(v.how.plan)).toBe(JSON.stringify(howPlanOf({ lens, dayMaster: natal.day.stem, ziwei: zw, fortune: computeFortune(fortuneInputOf(natal, 2027)), lineArea: null }, K)));
   });

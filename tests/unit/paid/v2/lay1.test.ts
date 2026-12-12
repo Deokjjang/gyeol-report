@@ -10,7 +10,6 @@ import { AnnualV2 } from "../../../../src/components/paid/v2/AnnualV2";
 import { buildAnnualView, type AnnualBookLike, type AnnualView } from "../../../../src/lib/paid/v2/annualView";
 import { annualTexts, type AnnualSlots } from "../../../../src/lib/paid/v2/annualSlots";
 import { parseAnnualInput } from "../../../../src/lib/paid/v2/annualInput";
-import { isTarotDraw, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import { BOLD_CAP, LUCK_NAMES, MUTAGEN_KO, annualBoldPlan, chapterBold, emphasisParts, luckNamesIn, stripEmphasis } from "../../../../src/lib/paid/v2/emphasis";
 import {
   ANNUAL_CHAPTERS, ANNUAL_NAV, ANNUAL_UNSHOWN, annualChapterOf, annualOrderOf, annualReadingOrder, isAnnualInVisual, visibleNo,
@@ -32,9 +31,9 @@ describe("장 표 · 칸 자리(sections.ts 판 2.2 — INT-2)", () => {
     expect([annualChapterOf("traits.items.imag.body")?.n, annualChapterOf("use.self.text")?.n]).toEqual([8, 9]);
     expect([annualChapterOf("ziwei.stars.gi.mine")?.n, annualChapterOf("line.how")?.n, annualChapterOf("line.star")?.n]).toEqual([3, 11, 11]); // PKG-1: 나의 한 줄은 11장
   });
-  it("그리는 장 번호(kicker · 목차)는 1부터 차례대로 — 표지 · 아직 그리지 않는 장(4 올해의 카드 — 02)은 번호 없음", () => {
-    expect(ANNUAL_NAV.map(c => [c.n, visibleNo(c.n)])).toEqual([[1, 1], [2, 2], [3, 3], [5, 4], [6, 5], [7, 6], [8, 7], [9, 8], [10, 9], [11, 10], [12, 11]]);
-    for (const n of [0, 4, 13, 14]) expect(visibleNo(n), `ch${n}`).toBeNull();
+  it("그리는 장 번호(kicker · 목차)는 1부터 차례대로 — 표지는 번호 없음 · PKG-1 02: 4 올해의 카드도 그린다", () => {
+    expect(ANNUAL_NAV.map(c => [c.n, visibleNo(c.n)])).toEqual([[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 7], [8, 8], [9, 9], [10, 10], [11, 11], [12, 12]]);
+    for (const n of [0, 13, 14]) expect(visibleNo(n), `ch${n}`).toBeNull();
   });
   it("시각 자료(목록) 안 칸 = 영역 쓰는 법(INT-5 use.areas — 옛 영역 해 볼 것) · 달 해 볼 것 · 분기 계획 — 굵게 자리를 두지 않는다", () => {
     for (const p of ["use.areas.work.text", "months.cards.m0.tip", "plan.quarters.2.text"]) expect(isAnnualInVisual(p), p).toBe(true);
@@ -108,15 +107,15 @@ const have = Object.values(MAT31_BOOKS.P1).every(f => existsSync(f)) && existsSy
 const readJson = <X,>(p: string): X => JSON.parse(readFileSync(p, "utf8")) as X;
 describe.skipIf(!have)("그린 화면 갈래(유나 시안 — 로컬 .cache)", () => {
   const f = MAT31_BOOKS.P1;
-  const book = have ? readJson<AnnualBookLike>(f.book) : null, slots = have ? readJson<AnnualSlots>(f.slots) : null, tarot = have ? readJson<TarotDraw>(f.tarot) : null;
+  const book = have ? readJson<AnnualBookLike>(f.book) : null, slots = have ? readJson<AnnualSlots>(f.slots) : null;
   const input = have ? parseAnnualInput(readJson(f.input)) : null, ziwei = have ? readZiwei(f.ziwei) : null, myeongri = have ? readMyeongri(f.myeongri) : null;
-  const base = book && slots && tarot && isTarotDraw(tarot) && input?.ok && ziwei && myeongri ? buildAnnualView(book, slots, tarot, input.input.line, ziwei, myeongri) : null;
+  const base = book && slots && input?.ok && ziwei && myeongri ? buildAnnualView(book, slots, input.input.line, ziwei, myeongri) : null;
   const noFriends = (v: AnnualView): AnnualView => ({ ...v, traits: v.traits.map(t => ({ ...t, friend: null })) });
-  const views: Readonly<Record<string, AnnualView>> = base && book && slots && tarot && ziwei && myeongri ? {
+  const views: Readonly<Record<string, AnnualView>> = base && book && slots && ziwei && myeongri ? {
     "친구 있음 · 한 줄 있음": base,
     "친구 없음 · 한 줄 있음": noFriends(base),
-    "한 줄 없음": buildAnnualView(book, { ...slots, line: null }, tarot, null, ziwei, myeongri),
-    "위기 한 줄": buildAnnualView(book, { ...slots, line: null }, tarot, readSafetyNetInput(MAT31_SAMPLES.crisis.input).line, ziwei, myeongri),
+    "한 줄 없음": buildAnnualView(book, { ...slots, line: null }, null, ziwei, myeongri),
+    "위기 한 줄": buildAnnualView(book, { ...slots, line: null }, readSafetyNetInput(MAT31_SAMPLES.crisis.input).line, ziwei, myeongri),
   } : {};
   const html = (v: AnnualView) => renderToStaticMarkup(createElement(AnnualV2, { v }));
   const chapterHtml = (h: string, n: number) => { const a = h.indexOf(`id="ch${n}"`); if (a < 0) return ""; const b = h.indexOf(`id="ch`, a + 1); return h.slice(a, b < 0 ? undefined : b); };
@@ -133,7 +132,7 @@ describe.skipIf(!have)("그린 화면 갈래(유나 시안 — 로컬 .cache)", 
         expect(visualProblems(rows)).toEqual([]);
         const friends = v.traits.some(t => t.friend !== null);
         // INT-2: 3장 네 별 표는 출생 시간이 있을 때만(시간 없음 — 시각 자료 0).
-        expect(Object.fromEntries(rows.filter(r => r.n > 0).map(r => [r.n, r.visuals]))).toEqual({ 1: 1, 2: 1, 3: v.ziwei.hasChart ? 1 : 0, 5: 1, 6: 1, 7: 0, 8: friends ? 1 : 0, 9: 1, 10: 1, 11: 0, 12: 1 }); // PKG-1: 11 나의 한 줄(타로 ②는 02) · 12 만든 방법
+        expect(Object.fromEntries(rows.filter(r => r.n > 0).map(r => [r.n, r.visuals]))).toEqual({ 1: 1, 2: 1, 3: v.ziwei.hasChart ? 1 : 0, 4: 0, 5: 1, 6: 1, 7: 0, 8: friends ? 1 : 0, 9: 1, 10: 1, 11: 0, 12: 1 }); // PKG-1: 4 올해의 카드 · 11 나의 한 줄은 타로 자리(data-tarot — 시각 자료 수에서 뺌) · 12 만든 방법
       });
       it("그리는 칸 글은 장 표가 정한 그 장에 나온다 · 그리지 않는 칸(R-2)은 화면에 없다", () => {
         const S = v.slots, texts = annualTexts(S).filter(t => !/^(cover|back)\./.test(t.path));
@@ -188,7 +187,9 @@ describe.skipIf(!have)("그린 화면 갈래(유나 시안 — 로컬 .cache)", 
     expect(ch11.indexOf("data-customer")).toBeLessThan(guideAt);
     for (const g of CRISIS_GUIDE) expect(plain(ch11)).toContain(g);
     for (const n of ["109", "112", "119"]) expect(ch11).toContain(`href="tel:${n}"`);
-    expect(h).not.toMatch(/data-tarot|id="ch13"/);
+    expect(ch11).not.toMatch(/data-tarot/); // PKG-1 02: 위기 한 줄이면 ② 뽑기 없음(① 4장은 그대로)
+    expect(chapterHtml(h, 4)).toMatch(/data-tarot="year"/);
+    expect(h).not.toMatch(/id="ch13"/);
     expect(ch11).not.toMatch(/data-line-area|data-line-note|data-line-cheer|data-block="tip"|해 볼 것|근거 보기|쪽으로 읽기/);
     // 운세 답 칸(line.*)은 비어 있고, 생성 글 한 줄 답이 화면 어디에도 없다.
     expect(views["위기 한 줄"]!.slots.line).toBeNull();

@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AnnualV2 } from "../../../../src/components/paid/v2/AnnualV2";
 import { buildAnnualView, GROUP_FACETS, traitsOf, type AnnualBookLike } from "../../../../src/lib/paid/v2/annualView";
-import { TAROT, TAROT_DRAW_VERSION, isTarotDraw, shownTarot, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
+import { TAROT } from "../../../../src/lib/paid/v2/tarot";
 import { ANNUAL_STEPS, annualDraftList, annualTexts, checkAnnualSlots, checkMonthRepeat, checkProphecy, checkRhythm, maskMonth, type AnnualSlots, type BlockKind } from "../../../../src/lib/paid/v2/annualSlots";
 import { DRAFT_WORDS } from "../../../../src/lib/paid/v2/slots";
 import { READING_GUIDE } from "../../../../src/lib/paid/v2/guide";
@@ -83,14 +83,9 @@ describe("운명 카드 = 메이저 아르카나 22장(02 §7)", () => {
     const words = TAROT.flatMap(c => [...c.upright, ...c.reversed]).map(w => ({ path: "tarot", text: w }));
     expect(checkProphecy(words, "유나")).toEqual([]);
   });
-  it("화면 값은 저장된 뽑기에서만 나온다(MAT-2a — 책 id 해시 씨앗 없음)", () => {
-    const d: TarotDraw = { version: TAROT_DRAW_VERSION, n: 16, reversed: true, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" };
-    const x = shownTarot(d);
-    expect([x.card.ko, x.card.roman, x.reversed, x.words]).toEqual(["탑", "XVI", true, TAROT[16].reversed]);
-    expect(() => shownTarot({ ...d, n: 22 })).toThrow();
-    expect(isTarotDraw({ ...d, version: "x" })).toBe(false);
+  it("화면 값에 미리 정해 둔 카드가 없다(PKG-1 02 — 읽는 중 고르는 순간 서버가 뽑는다 · 책 id 해시 씨앗 없음)", () => {
     const view = readFileSync("src/lib/paid/v2/annualView.ts", "utf8");
-    expect(view).not.toMatch(/tarotOf|:tarot`|hash32\(`\$\{book/);
+    expect(view).not.toMatch(/tarotOf|:tarot`|hash32\(`\$\{book|TarotDraw|shownTarot|readonly tarot/);
   });
 });
 
@@ -124,9 +119,7 @@ describe.skipIf(![BOOK, SLOTS, INPUT, ZIWEI, MYEONGRI].every(f => existsSync(f))
   const input = existsSync(INPUT) ? parseAnnualInput(JSON.parse(readFileSync(INPUT, "utf8"))) : null;
   const zRaw: unknown = existsSync(ZIWEI) ? JSON.parse(readFileSync(ZIWEI, "utf8")) : null, ziwei: AnnualZiwei | null = isAnnualZiwei(zRaw) ? zRaw : null;
   const mRaw: unknown = existsSync(MYEONGRI) ? JSON.parse(readFileSync(MYEONGRI, "utf8")) : null, myeongri: AnnualMyeongri | null = isAnnualMyeongri(mRaw) ? mRaw : null;
-  /** 시험은 고정 뽑기를 넣는다(개발 화면은 .cache의 저장된 뽑기 — 아래 시험이 꼴만 본다). */
-  const DRAW: TarotDraw = { version: TAROT_DRAW_VERSION, n: 4, reversed: false, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" };
-  const v = book && slots && input?.ok && ziwei && myeongri ? buildAnnualView(book, slots, DRAW, input.input.line, ziwei, myeongri) : null;
+  const v = book && slots && input?.ok && ziwei && myeongri ? buildAnnualView(book, slots, input.input.line, ziwei, myeongri) : null;
   const html = v ? renderToStaticMarkup(createElement(AnnualV2, { v })) : "";
   /** 장 n의 HTML 조각: id="chN"부터 다음 장(id="ch…") 앞까지 — 차례 판 2.2는 장 번호가 띄엄띄엄(4 · 7 타로 자리는 그리지 않음). */
   const chapterHtml = (n: number) => { const a = html.indexOf(`id="ch${n}"`); if (a < 0) return ""; const b = html.indexOf(`id="ch`, a + 1); return html.slice(a, b < 0 ? undefined : b); };
@@ -135,22 +128,21 @@ describe.skipIf(![BOOK, SLOTS, INPUT, ZIWEI, MYEONGRI].every(f => existsSync(f))
   const count = (re: RegExp) => html.match(re)?.length ?? 0;
 
   it("칸 검사 0건: 길이 · 시안 설명 말 · 예언 금지 · 달 카드 되풀이", () => expect(checkAnnualSlots(slots!, v!.callName)).toEqual([]));
-  it("차례 PKG-1(11 나의 한 줄 · 12 만든 방법): 보이는 장 0 · 1 · 2 · 3 · 5 · 6 · 7 · 8 · 9 · 10 · 11 · 12가 이 차례로 있고 4(올해의 카드 — 02가 그림)는 아직 없다 · 목차 칩 11", () => {
-    expect(VISIBLE).toEqual([0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12]);
+  it("차례 PKG-1(4 올해의 카드 · 11 나의 한 줄 · 12 만든 방법): 보이는 장 0 ~ 12가 이 차례로 있다(PKG-1 02: 4장 타로 ①을 그린다) · 목차 칩 12", () => {
+    expect(VISIBLE).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     expect([...html.matchAll(/<section id="ch(\d+)"/g)].map(x => Number(x[1]))).toEqual(VISIBLE);
-    for (const n of [4, 13, 14]) expect(html.includes(`id="ch${n}"`), `ch${n}`).toBe(false);
-    expect(count(/data-nav="/g)).toBe(11);
+    for (const n of [13, 14]) expect(html.includes(`id="ch${n}"`), `ch${n}`).toBe(false);
+    expect(chapterHtml(4)).toMatch(/data-tarot="year"/);
+    expect(count(/data-nav="/g)).toBe(12);
   });
   it("리듬: 보이는 모든 장에서 그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 글 · 소제목 뒤 글", () => {
     const chapters = VISIBLE.map(n => ({ n, blocks: blocksOf(n) }));
     expect(chapters.every(c => c.blocks.length > 0)).toBe(true);
     expect(checkRhythm(chapters)).toEqual([]);
   });
-  it("공유는 뒷장 대표 카드 한 곳(PKG-1 01: 운명 카드 칸 · 공유를 지움 — 대표 카드 공유도 02가 지운다)", () => {
-    expect([...html.matchAll(/data-share="(\w+)"/g)].map(x => x[1])).toEqual(["back"]);
-    expect(count(/공유/g)).toBe(1);
-    expect([...html.matchAll(/data-share="\w+"[^>]*popoverTarget="([\w-]+)"|popoverTarget="([\w-]+)"[^>]*data-share=/gi)].map(x => x[1] ?? x[2])).toEqual(["share-back"]);
-    expect([...html.matchAll(/<div id="(share-\w+)" popover="auto"[^>]*data-share-sheet="(\w+)"/g)].map(x => `${x[1]}:${x[2]}`)).toEqual(["share-back:back"]);
+  it("공유 없음(PKG-1 02 — 카드 공유 · 뒷장 대표 카드 공유 단추 · 공유 시트 모두 지움)", () => {
+    expect(html).not.toMatch(/data-share|popoverTarget|popover="auto"|data-share-sheet/i);
+    expect(count(/공유/g)).toBe(0);
   });
   it("신년운은 3D 없음(MAT-3.2 — 표지 WebGL 하나만): 장면 표시 · 3D 표시 · 책 캔버스 0, 기둥 넷 · 고리(성향 수)는 2D", () => {
     expect(count(/data-scene=/g)).toBe(0);
@@ -171,7 +163,8 @@ describe.skipIf(![BOOK, SLOTS, INPUT, ZIWEI, MYEONGRI].every(f => existsSync(f))
     expect(chapterHtml(6).match(/class="[^"]*heatCell[^"]*" data-l="\d" style=/g)?.length).toBe(78);
   });
   it("모든 칸에 「시안 글」 표시 — 글 칸이 있는 장마다 하나 이상(LAY-1: 영역 · 달은 카드가 없어 장 끝 하나)", () => {
-    for (const n of VISIBLE.filter(n => n !== MADE_CH)) expect(chapterHtml(n).includes(">시안 글<"), `ch${n}`).toBe(true);
+    // PKG-1 02: 4장(올해의 카드)은 글 칸이 없다(타로 풀이는 재료 조립 — 「시안 글」 표시 자리가 아니다).
+    for (const n of VISIBLE.filter(n => n !== MADE_CH && ANNUAL_CHAPTERS[n].slots.length > 0)) expect(chapterHtml(n).includes(">시안 글<"), `ch${n}`).toBe(true);
     // MAT-3.1: 7장 한 줄은 주문서 입력(시안 입력 파일)이라 「예시 고민」 표시는 없다 — 생성 글(line.*)만 「시안 글」.
     expect(count(/예시 고민</g)).toBe(0);
     expect(annualDraftList(slots!).length).toBeGreaterThan(30);
@@ -183,10 +176,8 @@ describe.skipIf(![BOOK, SLOTS, INPUT, ZIWEI, MYEONGRI].every(f => existsSync(f))
     expect(made).not.toMatch(/(해요|예요|이에요)[.\s]/);
     expect(v!.rules.signals.length).toBe(15);
   });
-  it("운명 카드 = 넣은 뽑기 그대로 · 개발 화면의 저장된 뽑기 파일은 꼴이 맞다", () => {
-    expect([v!.tarot.card.ko, v!.tarot.reversed]).toEqual(["황제", false]);
-    const TAROT_FILE = ".cache/paid/v2/r13-annual-P1-2027-tarot.json";
-    if (existsSync(TAROT_FILE)) expect(isTarotDraw(JSON.parse(readFileSync(TAROT_FILE, "utf8")))).toBe(true);
+  it("화면 값에 운명 카드 칸이 없다(PKG-1 02 — 카드는 타로 자리에서 뽑는다)", () => {
+    expect(Object.keys(v!)).not.toContain("tarot");
   });
   it("세기 말은 은은 · 보통 · 뚜렷, 변화 영역 카드는 「움직임이 큰 달」", () => {
     const areas = chapterHtml(5).replace(/<[^>]+>/g, " ");

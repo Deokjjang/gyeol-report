@@ -1,5 +1,5 @@
 /* 신년운 v2 전용 클래스(INT-2 첫 단계 — LAY-1 때 book.module.css 끝에 붙였던 yr* 24개를 옮김, 선언은 한 글자도 바꾸지 않음).
-   이 파일은 AnnualV2(서버 컴포넌트)만 읽는다 — 클라이언트 부품(Stage · FateCard · AnnualShare …)이 부르는 book.module.css의 클래스 이름표가
+   이 파일은 AnnualV2(서버 컴포넌트)만 읽는다 — 클라이언트 부품(Stage · FateCard · TarotSpread …)이 부르는 book.module.css의 클래스 이름표가
    종합 책 JS에 실려 가지 않게(종합 책 JS를 LAY-1 앞 크기로). 색 · 글자 크기는 책 뿌리(.book · rootStyleOf)의 변수를 물려받는다.
    소제목(yrSub) · 1장 요약 상자 달 줄 · 5 · 9장 요약표(yrTable) · 6장 열지도 범례 · 10장 쓰는 법 목록 · 11장 분기 아래 달 목록 · 장 끝 근거 묶음 머리. */
 .yrGuide { margin: 0 8px 18px; }

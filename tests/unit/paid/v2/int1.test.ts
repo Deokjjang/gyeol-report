@@ -26,16 +26,17 @@ const base = (texts: InterpInput["texts"], more: Partial<InterpInput> = {}): Ret
 const YUNA: NatalPillars = { year: { stem: "己", branch: "卯" }, month: { stem: "丁", branch: "卯" }, day: { stem: "乙", branch: "丑" }, hour: { stem: "庚", branch: "辰" } };
 
 describe("구간 표(sections.ts)", () => {
-  it("신년 차례 = PKG-1(0~12): 그리는 장 풀이 = 한눈에 · 닿는 법 · 올해 네 별 · 영역별 · 상반기 · 하반기 · 나와 올해의 결 / 마무리 = 쓰는 법 · 계획 · 나의 한 줄 / 고정 = 표지 · 만든 방법 · 4(올해의 카드)는 02가 그릴 때까지 자리만", () => {
+  it("신년 차례 = PKG-1(0~12): 그리는 장 풀이 = 한눈에 · 닿는 법 · 올해 네 별 · 영역별 · 상반기 · 하반기 · 나와 올해의 결 / 마무리 = 쓰는 법 · 계획 · 나의 한 줄 / 고정 = 표지 · 만든 방법 · 4(올해의 카드 — PKG-1 02 타로 ①)도 그린다(작가 칸 없음)", () => {
     expect(ANNUAL_CHAPTERS).toBe(SECTION_TABLE.annual.v2);
     const of = (s: string) => ANNUAL_CHAPTERS.filter(c => c.section === s && c.drawn).map(c => c.name);
-    expect(of("풀이")).toEqual(["한눈에", "올해 기운이 내 판에 닿는 법", "올해 네 별", "영역별 운", "열두 달 상반기", "열두 달 하반기", "나와 올해의 결"]);
+    expect(of("풀이")).toEqual(["한눈에", "올해 기운이 내 판에 닿는 법", "올해 네 별", "올해의 카드", "영역별 운", "열두 달 상반기", "열두 달 하반기", "나와 올해의 결"]);
     expect(of("마무리")).toEqual(["올해를 쓰는 법", "올해 계획", "나의 한 줄"]); // PKG-1: 옛 12 답의 카드 + 13 나의 한 줄 → 11 나의 한 줄
     expect(of("고정")).toEqual(["표지", "만든 방법"]);
     expect(ANNUAL_CHAPTERS.map(c => c.n)).toEqual([...Array(13).keys()]);
-    expect(ANNUAL_CHAPTERS.filter(c => !c.drawn).map(c => [c.n, c.slots.length])).toEqual([[4, 0]]);
+    expect(ANNUAL_CHAPTERS.filter(c => !c.drawn)).toEqual([]);
+    expect(ANNUAL_CHAPTERS[4]).toMatchObject({ name: "올해의 카드", drawn: true, slots: [] });
     expect(Object.fromEntries(ANNUAL_NAV.map(c => [c.n, c.q]))).toEqual({
-      1: "올해 무슨 운이 와?", 2: "왜 그런 운이야?", 3: "올해 네 별은 무엇을 해?", 5: "일 · 돈 · 사랑 · 사람 · 컨디션 · 변화는?", 6: "언제 무엇이 와?", 7: "남은 반년은?",
+      1: "올해 무슨 운이 와?", 2: "왜 그런 운이야?", 3: "올해 네 별은 무엇을 해?", 4: "카드 세 장은 올해를 뭐라고 해?", 5: "일 · 돈 · 사랑 · 사람 · 컨디션 · 변화는?", 6: "언제 무엇이 와?", 7: "남은 반년은?",
       8: "올해와 내 성향은 어떻게 맞물려?", 9: "그래서 어떻게 써?", 10: "뭐부터 해?", 11: "나의 한 줄은?", 12: "어떻게 믿어?",
     });
   });
@@ -77,7 +78,7 @@ describe("구간 표(sections.ts)", () => {
   it.skipIf(!have("P1"))("시안 칸 글 경로는 모두 장이 있고(그리지 않는 칸 둘 빼고), 화면 장마다 data-section이 표와 같다 · 목차 = 그리는 장", () => {
     const slots = JSON.parse(readFileSync(MAT31_BOOKS.P1.slots, "utf8")) as AnnualSlots;
     expect(annualTexts(slots).filter(t => !annualChapterOf(t.path)).map(t => t.path)).toEqual(["glance.lead.text", "glance.monthLead.text"]);
-    const x = mat31Book("P1"), html = renderToStaticMarkup(createElement(AnnualV2, { v: buildAnnualView(JSON.parse(readFileSync(MAT31_BOOKS.P1.book, "utf8")), x.slots, JSON.parse(readFileSync(MAT31_BOOKS.P1.tarot, "utf8")), x.input.line, readZiwei(MAT31_BOOKS.P1.ziwei), readMyeongri(MAT31_BOOKS.P1.myeongri)) }));
+    const x = mat31Book("P1"), html = renderToStaticMarkup(createElement(AnnualV2, { v: buildAnnualView(JSON.parse(readFileSync(MAT31_BOOKS.P1.book, "utf8")), x.slots, x.input.line, readZiwei(MAT31_BOOKS.P1.ziwei), readMyeongri(MAT31_BOOKS.P1.myeongri)) }));
     const got = [...html.matchAll(/data-ch="(\d+)" data-section="([^"]+)"/g)].map(m => [Number(m[1]), m[2]]);
     expect(got).toEqual(ANNUAL_CHAPTERS.filter(c => c.drawn).map(c => [c.n, c.section]));
     expect([...html.matchAll(/data-nav="(\d+)">([^<]+)</g)].map(m => [Number(m[1]), m[2]])).toEqual(ANNUAL_NAV.map(c => [c.n, c.name]));
@@ -286,7 +287,7 @@ describe.skipIf(!have("P1") || !have("P2"))("신년 검사 도구에 묶기(시�
       expect(x.interp.problems.some(q => q.grade === "오류")).toBe(true); // 기준선: 시안은 아직 판 2 원칙 전(INT-2 ~ 4 · R-2 몫)
       expect(x.interp.problems.filter(q => q.group === "말투" && q.rule === "코드 글 니다")).toEqual([]);
       // 해석 검사 글자 수(화면이 그리는 칸만) + 그리지 않는 칸 글자 수 = 기존 분량 검사 글자 수(표기 · 고정 칸 뺌).
-      const view = buildAnnualView(JSON.parse(readFileSync(MAT31_BOOKS[p].book, "utf8")), x.slots, JSON.parse(readFileSync(MAT31_BOOKS[p].tarot, "utf8")), x.input.line, readZiwei(MAT31_BOOKS[p].ziwei), readMyeongri(MAT31_BOOKS[p].myeongri));
+      const view = buildAnnualView(JSON.parse(readFileSync(MAT31_BOOKS[p].book, "utf8")), x.slots, x.input.line, readZiwei(MAT31_BOOKS[p].ziwei), readMyeongri(MAT31_BOOKS[p].myeongri));
       const shown = new Set(annualReadingOrder(x.texts, annualOrderOf(view)).filter(t => t.shown).map(t => t.path));
       const hidden = x.texts.filter(t => !shown.has(t.path) && !/^(cover\.(title|name|cue)|back\.(end|title))$/.test(t.path));
       expect(hidden.every(t => isAnnualUnshown(t.path)), hidden.map(t => t.path).join(" ")).toBe(true);

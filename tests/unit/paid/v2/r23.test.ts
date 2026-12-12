@@ -8,7 +8,7 @@ import { annualFieldsOf, annualWriterSystem } from "../../../../src/lib/paid/v2/
 import { myeongriDict, NAMING_RULE } from "../../../../src/lib/paid/v2/myeongriDict";
 import { briefMarkdown, briefOfFixture, MAT31_BOOKS } from "../../../../tools/paid/v2-brief";
 
-const have = (id: keyof typeof MAT31_BOOKS) => [MAT31_BOOKS[id].book, MAT31_BOOKS[id].input, MAT31_BOOKS[id].tarot, MAT31_BOOKS[id].ziwei, MAT31_BOOKS[id].myeongri].every(f => existsSync(f));
+const have = (id: keyof typeof MAT31_BOOKS) => [MAT31_BOOKS[id].book, MAT31_BOOKS[id].input, MAT31_BOOKS[id].ziwei, MAT31_BOOKS[id].myeongri].every(f => existsSync(f));
 /** 음양 낱말(「마음의 · 묶음의」 같은 낱말 속 「음의」는 아님). */
 const YIN_YANG = /(?<![가-힣])(음양|음의|양의|양간|음간)/;
 

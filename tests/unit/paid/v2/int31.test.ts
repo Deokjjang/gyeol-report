@@ -186,7 +186,7 @@ describe("명리 사전 「모습」 해요체 옮김(INT-3.1 — 원문 knowled
   });
   it("브리프 타고난 판 칸: 그 항목에 당신에게는 문장이 있으면 「지금 맥락」으로 하나 낸다(갑목 · 봄)", () => {
     const f = MAT31_BOOKS.P1;
-    if (![f.ziwei, f.book, f.input, f.tarot].every(existsSync)) return;
+    if (![f.ziwei, f.book, f.input].every(existsSync)) return;
     const book = JSON.parse(readFileSync(f.book, "utf8")) as AnnualBookLike, inp = readAnnualInput(f.input);
     const natal: NatalPillars = { year: { stem: "甲", branch: "子" }, month: { stem: "丙", branch: "寅" }, day: { stem: "甲", branch: "子" }, hour: null };
     const my = annualMyeongriOf(natal, 2027, annualDayunOf("甲", { ok: false, error: "x" }, []), "int31.test", NOW);

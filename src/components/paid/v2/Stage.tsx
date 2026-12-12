@@ -20,9 +20,10 @@ declare global { interface Window { __bookV2?: BookDiag } }
 const LIVE_ATTR: Readonly<Record<LiveKey, string>> = { s3: "data-gl-s3", s4: "data-gl-s4", s6: "data-gl-s6" };
 const easeOut = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 
-export function Stage({ seed, fate, gl = true }: { seed: number; fate: { name: string; numeral: string }; gl?: boolean }) {
+/** fate = 3D 무대의 운명 카드 이름(종합 BookV2만 — 3D 없는 신년운(gl={false})은 넘기지 않는다). */
+export function Stage({ seed, fate, gl = true }: { seed: number; fate?: { name: string; numeral: string }; gl?: boolean }) {
   const [diag, setDiag] = useState<string | null>(null);
-  const { name, numeral } = fate;
+  const name = fate?.name ?? "", numeral = fate?.numeral ?? "";
 
   useEffect(() => {
     const root = document.querySelector<HTMLElement>("[data-book]");

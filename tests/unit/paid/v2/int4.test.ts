@@ -23,7 +23,6 @@ import { buildAnnualView, natalOf, type AnnualBookLike } from "../../../../src/l
 import { annualOrderOf } from "../../../../src/lib/paid/v2/sections";
 import { crossMadeText } from "../../../../src/lib/paid/v2/annualFixed";
 import type { AnnualZiwei } from "../../../../src/lib/paid/v2/ziwei";
-import type { TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import type { MutagenId, PalaceId } from "../../../../src/lib/ziwei/ids";
 import { conflictsOf, measureCombo, reportCombo, summaryOf } from "../../../../tools/paid/combo-audit";
 
@@ -244,8 +243,8 @@ describe.skipIf(!haveAll)("2 · 3 결합 칸 · 결합 사실 대조", () => {
   });
   it("검사에 이어짐: 칸을 빼면 칸 검사 · 결합 없는 자리에 넣으면 사실 대조(규칙 9)", () => {
     const run = (p: (typeof books)[number], edit: (s: AnnualSlots) => AnnualSlots) => {
-      const x = fx(p), input = readAnnualInput(x.f.input), tarot = readJson<TarotDraw>(x.f.tarot), slots = edit(x.slots);
-      const lens = lensOfFixture(p, x.book), view = buildAnnualView(x.book, slots, tarot, input.line, x.Z, x.M, lens);
+      const x = fx(p), input = readAnnualInput(x.f.input), slots = edit(x.slots);
+      const lens = lensOfFixture(p, x.book), view = buildAnnualView(x.book, slots, input.line, x.Z, x.M, lens);
       return checkAnnualBook({ slots, fortune: x.F, callName: x.book.draft.callName, input, ziwei: x.Z, myeongri: x.M, brief: briefOfFixture(p, input), fixed: annualFixedTexts(view), order: annualOrderOf(view), how: { plan: view.how.plan, lens } }).problems;
     };
     for (const p of books) expect(run(p, s => s), p).toEqual([]);
@@ -312,7 +311,7 @@ describe.skipIf(!haveAll)("4 브리프 결합 칸 · 13장 맞춰 보기 줄", (
 
 describe.skipIf(!haveAll)("2 · 5 화면 · 시안: 1장 한 줄 · 5장 결합 문장", () => {
   const draw = (p: (typeof books)[number]) => {
-    const x = fx(p), input = readAnnualInput(x.f.input), v = buildAnnualView(x.book, x.slots, readJson<TarotDraw>(x.f.tarot), input.line, x.Z, x.M);
+    const x = fx(p), input = readAnnualInput(x.f.input), v = buildAnnualView(x.book, x.slots, input.line, x.Z, x.M);
     const html = renderToStaticMarkup(createElement(AnnualV2, { v }));
     const ch = (n: number) => { const a = html.indexOf(`id="ch${n}"`); if (a < 0) return ""; const b = html.indexOf(`id="ch`, a + 1); return html.slice(a, b < 0 ? undefined : b); };
     return { v, x, html, ch };

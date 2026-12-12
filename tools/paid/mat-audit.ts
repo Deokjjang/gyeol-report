@@ -21,7 +21,7 @@ import { getAnnualPillar, getMonthlyPillars } from "@/lib/saju/detections/timeli
 import { annualFlow } from "@/lib/ziwei/horoscope";
 import { computeFortune, fortuneInputOf, LUCKS } from "@/lib/paid/v2/fortune";
 import { buildAnnualView, type AnnualBookLike } from "@/lib/paid/v2/annualView";
-import { TAROT, TAROT_DRAW_VERSION, isTarotDraw, type TarotDraw } from "@/lib/paid/v2/tarot";
+import { TAROT } from "@/lib/paid/v2/tarot";
 import { annualTexts, type AnnualSlots } from "@/lib/paid/v2/annualSlots";
 import { READING_GUIDE } from "@/lib/paid/v2/guide";
 import { SHINSAL_DOMAINS, TAROT_FIELDS as TAROT_V2_FIELDS, situationOf, type V2Requires } from "@/data/paid/v2/schema";
@@ -541,9 +541,7 @@ for (const b of books) {
 {
   const bookP = ".cache/paid/reader/r13-annual-P1-2027.json", slotP = ".cache/paid/v2/r13-annual-P1-2027-slots.json";
   if (existsSync(join(ROOT, bookP)) && existsSync(join(ROOT, slotP))) {
-    const tarotP = ".cache/paid/v2/r13-annual-P1-2027-tarot.json", stored: unknown = existsSync(join(ROOT, tarotP)) ? readJson(tarotP) : null;
-    const draw: TarotDraw = isTarotDraw(stored) ? stored : { version: TAROT_DRAW_VERSION, n: 0, reversed: false, drawnAt: "1970-01-01T00:00:00.000Z", by: "test" };
-    const book = readJson(bookP) as AnnualBookLike, slots = readJson(slotP) as AnnualSlots, view = buildAnnualView(book, slots, draw, null, (z => { if (!isAnnualZiwei(z)) throw new Error("자미 값 꼴이 아님"); return z; })(readJson(".cache/paid/v2/r13-annual-P1-2027-ziwei.json")), readMyeongri(".cache/paid/v2/r13-annual-P1-2027-myeongri.json"));
+    const book = readJson(bookP) as AnnualBookLike, slots = readJson(slotP) as AnnualSlots, view = buildAnnualView(book, slots, null, (z => { if (!isAnnualZiwei(z)) throw new Error("자미 값 꼴이 아님"); return z; })(readJson(".cache/paid/v2/r13-annual-P1-2027-ziwei.json")), readMyeongri(".cache/paid/v2/r13-annual-P1-2027-myeongri.json"));
     const slotSet = new Set(annualTexts(slots).map(t => t.text)), luckMean = new Set(LUCKS.map(l => l.mean)), luckName = new Set(LUCKS.map(l => l.name));
     const tarotWords = new Set(TAROT.flatMap(c => [...c.upright, ...c.reversed])), guide = new Set(JSON.stringify(READING_GUIDE).match(/[가-힣][^"\\]{8,}/g) ?? []);
     const facetWords = new Set(FACET_IDS.flatMap(f => [FACET_TEXT[f].name, FACET_TEXT[f].low, FACET_TEXT[f].high]));

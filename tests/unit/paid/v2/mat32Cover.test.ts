@@ -1,17 +1,15 @@
-// MAT-3.2 · R-1.4 시험(SELECT-03 §5): 포인트 색 토큰 · 글자 대비 · 애시드 운명 카드 22장 렌더 · 표지 · 공유 카드 2장 · 신년운 3D 없음.
+// MAT-3.2 · R-1.4 시험(SELECT-03 §5): 포인트 색 토큰 · 글자 대비 · 표지 · 신년운 3D 없음.
+// PKG-1 02: 애시드 운명 카드(AcidCard) · 공유 카드(AnnualShare) · 애시드 값(ACID)을 지웠다 — 그 시험은 「없음」 확인으로 바꿨다(타로는 tarot02.test).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ACID, ANNUAL_ACCENT, FREE_TOKENS, GOLD, PRODUCT_TOKENS, REST_COOL, ROOT_STYLE, VIOLET, rootStyleOf } from "../../../../src/lib/paid/v2/tokens";
-import { TAROT } from "../../../../src/lib/paid/v2/tarot";
-import { ACID_SYMBOLS, AcidCardBack, AcidCardFace } from "../../../../src/components/paid/v2/AcidCard";
+import { ANNUAL_ACCENT, BOOK_TOKENS, FREE_TOKENS, GOLD, PRODUCT_TOKENS, REST_COOL, ROOT_STYLE, VIOLET, rootStyleOf } from "../../../../src/lib/paid/v2/tokens";
 import { FateCard } from "../../../../src/components/paid/v2/FateCard";
 import { AnnualV2 } from "../../../../src/components/paid/v2/AnnualV2";
 import { buildAnnualView, type AnnualBookLike } from "../../../../src/lib/paid/v2/annualView";
 import type { AnnualSlots } from "../../../../src/lib/paid/v2/annualSlots";
 import { parseAnnualInput } from "../../../../src/lib/paid/v2/annualInput";
-import { isTarotDraw, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import { MAT31_BOOKS, readMyeongri, readZiwei } from "../../../../tools/paid/v2-brief";
 
 /** WCAG 상대 휘도 · 대비(#rrggbb). */
@@ -45,25 +43,17 @@ describe("포인트 색 토큰(SELECT-03 §5-2)", () => {
     expect(s).toBeLessThan(0.4); // 회색 기운
     expect(PRODUCT_TOKENS.annual["--fate"]).toBe(ANNUAL_ACCENT);
   });
-  it("글자 대비 AA(4.5): 마젠타 · 회청색 글자는 검정 · 면 위에서, 그 색 바탕 위 글자는 검정 · 공유 카드 크림 글자", () => {
+  it("글자 대비 AA(4.5): 마젠타 · 회청색 글자는 검정 · 면 위에서, 그 색 바탕 위 글자는 검정", () => {
     for (const c of [ANNUAL_ACCENT, REST_COOL]) {
       expect(contrast(c, INK), c).toBeGreaterThanOrEqual(4.5);
       expect(contrast(c, SURFACE), c).toBeGreaterThanOrEqual(4.5);
     }
-    expect(contrast(ACID.cream, ACID.paper)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(ACID.paper, ACID.cream)).toBeGreaterThanOrEqual(4.5);
-    // 카드 이름표(크림)의 작은 영어 이름은 redText — 그림용 red(3.58)는 글자에 쓰지 않는다
-    expect(contrast(ACID.redText, ACID.cream)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(ACID.red, ACID.cream)).toBeLessThan(4.5);
-    const src = readFileSync("src/components/paid/v2/AcidCard.tsx", "utf8");
-    expect([...src.matchAll(/<text [^>]*fill=\{([^}]+)\}/g)].map(m => m[1])).not.toContain("R");
-    expect(src).toMatch(/fontSize="7"[^>]*fill=\{ACID\.redText\}/);
   });
   it("마젠타 · 회청색 바탕 칸의 글자는 검정(--ink)이다(진주색 글자 대비 3 미만이라)", () => {
     expect(contrast(ANNUAL_ACCENT, FREE_TOKENS["--pearl"])).toBeLessThan(4.5);
     const rule = (sel: string) => new RegExp(`(^|\\n)${sel.replace(/[.[\]"()]/g, m => `\\${m}`)} \\{([^}]*)\\}`).exec(CSS)?.[2] ?? "";
     // [바탕을 칠하는 규칙, 글자 색을 정하는 규칙(같거나 기본 꼴)]
-    for (const [sel, colorSel] of [[".flag", ".flag"], ['.flag[data-k="rest"]', ".flag"], [".back", ".back"], [".violet", ".violet"], [".touch", ".touch"], [".cIcon", ".cIcon"], [".shareLine strong", ".shareLine strong"]] as const) {
+    for (const [sel, colorSel] of [[".flag", ".flag"], ['.flag[data-k="rest"]', ".flag"], [".back", ".back"], [".violet", ".violet"], [".touch", ".touch"], [".cIcon", ".cIcon"]] as const) { // PKG-1 02: .shareLine(공유 카드)은 지웠다
       expect(rule(sel), sel).toMatch(/background: var\(--(accent|rest|fate)\)/);
       expect(rule(colorSel), colorSel).toMatch(/(^|[ ;])color: var\(--ink\)/);
     }
@@ -79,60 +69,18 @@ describe("포인트 색 토큰(SELECT-03 §5-2)", () => {
   });
 });
 
-describe("애시드 운명 카드 22장(SELECT-03 §5-3 — 코드 그림)", () => {
-  it("상징이 22장 모두 있고, 서로 다르다", () => {
-    expect(Object.keys(ACID_SYMBOLS).map(Number).sort((a, b) => a - b)).toEqual(TAROT.map(c => c.n));
-    const sig = TAROT.map(c => JSON.stringify(ACID_SYMBOLS[c.n]));
-    expect(new Set(sig).size).toBe(22);
-    for (const c of TAROT) expect(ACID_SYMBOLS[c.n].length, c.ko).toBeGreaterThan(1);
+describe("PKG-1 02: 애시드 카드 · 공유 카드 · 애시드 값 지움(종합 운명 카드는 그대로)", () => {
+  it("파일 · 토큰 · CSS에 애시드가 없다", () => {
+    for (const f of ["src/components/paid/v2/AcidCard.tsx", "src/components/paid/v2/AnnualShare.tsx", "tools/paid/v2-tarot-draw.ts", "src/lib/paid/v2/tarotDraw.ts"]) expect(existsSync(f), f).toBe(false);
+    expect(Object.keys(BOOK_TOKENS).filter(k => k.startsWith("--acid"))).toEqual([]);
+    expect(CSS).not.toMatch(/acid|\.share(Sheet|Card|Year|Art|Name|Sub|Words?|Line|Lucks?|LuckDots|Foot|Note|Close|Top)\b/i);
   });
-  for (const c of TAROT) {
-    it(`${c.roman} ${c.ko} — 로마 숫자(Anton) · 한국어 이름 · 영어 원명 · 그림 파일 0`, () => {
-      const html = renderToStaticMarkup(createElement(AcidCardFace, { card: c, uid: `t${c.n}` }));
-      expect(html).toContain(`data-acid-card="${c.n}"`);
-      expect(html).toContain(`>${c.roman}</text>`);
-      expect(html).toContain(`>${c.ko}</text>`);
-      expect(html).toContain(`>${c.en}</text>`);
-      expect(html).toMatch(/font-family:(&#x27;|')Anton/);
-      expect(html).toContain(`data-symbol="${c.n}"`);
-      expect(html).not.toMatch(/<image|<img|href=|url\((?!#t\d+-)/); // 그림 파일 · 바깥 주소 0(패턴은 자기 id만)
-      expect(html).not.toContain("rotate(180 84 126)");
-    });
-  }
-  it("역방향은 카드 전체를 거꾸로(rotate 180) · 이름표 글은 그대로", () => {
-    const c = TAROT[15], up = renderToStaticMarkup(createElement(AcidCardFace, { card: c, uid: "u" })), rv = renderToStaticMarkup(createElement(AcidCardFace, { card: c, uid: "r", reversed: true }));
-    expect(rv).toContain('<g transform="rotate(180 84 126)">');
-    expect(rv).toContain("data-reversed");
-    expect(rv).toContain(`aria-label="${c.ko} ${c.roman} ${c.en} 역방향"`);
-    expect(up).not.toContain("data-reversed");
-  });
-  it("패턴 id는 uid로 갈린다(한 쪽에 카드 여러 장)", () => {
-    const a = renderToStaticMarkup(createElement(AcidCardFace, { card: TAROT[0], uid: "a" })), b = renderToStaticMarkup(createElement(AcidCardFace, { card: TAROT[0], uid: "b" }));
-    const ids = (h: string) => [...h.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
-    expect(ids(a).every(x => x.startsWith("a-"))).toBe(true);
-    expect(ids(a).filter(x => ids(b).includes(x))).toEqual([]);
-  });
-  it("뒷면: 「2027」 · 그림 파일 0", () => {
-    const html = renderToStaticMarkup(createElement(AcidCardBack, { uid: "bk", year: 2027 }));
-    expect(html).toContain(">2027</text>");
-    expect(html).not.toMatch(/<image|<img|href=/);
-  });
-  it("FateCard: 애시드면 앞 · 뒷면을 받은 그림으로(박 띠 · 3D 표시 없음), 종합 카드는 그대로(박 띠 · s6-card)", () => {
-    const acid = renderToStaticMarkup(createElement(FateCard, { name: "악마", numeral: "XV · THE DEVIL", acid: { front: createElement("i", { "data-f": "" }), back: createElement("i", { "data-b": "" }) } }));
-    expect(acid).toContain("data-acid");
-    expect(acid).toContain("data-f");
-    expect(acid).toContain("data-b");
-    expect(acid).not.toContain("data-gl=");
-    expect(acid).not.toMatch(/class="[^"]*holo/);
+  it("FateCard(종합)는 그대로: 박 띠 · s6-card · 애시드 갈래 없음", () => {
     const holo = renderToStaticMarkup(createElement(FateCard, { name: "악마", numeral: "XV · THE DEVIL" }));
     expect(holo).toContain('data-gl="s6-card"');
     expect(holo).toMatch(/class="[^"]*holo/);
     expect(holo).not.toContain("data-acid");
-  });
-  it("뒤집는 순간의 애시드 효과: 길이 620ms(FateCard · CSS 같은 값) · 움직임 줄이기면 끈다", () => {
-    expect(readFileSync("src/components/paid/v2/FateCard.tsx", "utf8")).toMatch(/const ACID_FLIP_MS = 620;/);
-    expect(CSS).toMatch(/\.fateStage\[data-flipping\] \.acidFace \{ animation: acidFlip \.62s/);
-    expect(CSS).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.acidFace \{ animation: none !important; \}/);
+    expect(readFileSync("src/components/paid/v2/FateCard.tsx", "utf8")).not.toMatch(/acid|ACID_FLIP_MS/i);
   });
 });
 
@@ -160,16 +108,14 @@ describe("표지 · 3D(SELECT-03 §5-1 · §5-6 · MAT-3.2 결정)", () => {
   });
 });
 
-const P1 = MAT31_BOOKS.P1, have = [P1.book, P1.slots, P1.input, P1.tarot, P1.ziwei, P1.myeongri].every(f => existsSync(f));
+const P1 = MAT31_BOOKS.P1, have = [P1.book, P1.slots, P1.input, P1.ziwei, P1.myeongri].every(f => existsSync(f));
 describe.skipIf(!have)("그린 신년운(유나 2027, 로컬 .cache) — 표지 · 공유 카드", () => {
   const book = have ? (JSON.parse(readFileSync(P1.book, "utf8")) as AnnualBookLike) : null;
   const slots = have ? (JSON.parse(readFileSync(P1.slots, "utf8")) as AnnualSlots) : null;
-  const drawn = have ? (JSON.parse(readFileSync(P1.tarot, "utf8")) as TarotDraw) : null;
   const input = have ? parseAnnualInput(JSON.parse(readFileSync(P1.input, "utf8"))) : null;
-  const v = book && slots && drawn && isTarotDraw(drawn) && input?.ok ? buildAnnualView(book, slots, drawn, input.input.line, readZiwei(P1.ziwei), readMyeongri(P1.myeongri)) : null;
+  const v = book && slots && input?.ok ? buildAnnualView(book, slots, input.input.line, readZiwei(P1.ziwei), readMyeongri(P1.myeongri)) : null;
   const html = v ? renderToStaticMarkup(createElement(AnnualV2, { v })) : "";
   const ch0 = html.slice(html.indexOf('id="ch0"'), html.indexOf('id="ch1"'));
-  const sheet = (k: string) => { const a = html.indexOf(`data-share-sheet="${k}"`); return html.slice(a, html.indexOf("</button></div>", a)); };
 
   it("뿌리 style에 신년운 포인트 색(--accent 마젠타 · --rest 회청색)", () => {
     expect(html).toMatch(/--accent:#FF3D8B/);
@@ -189,21 +135,12 @@ describe.skipIf(!have)("그린 신년운(유나 2027, 로컬 .cache) — 표지 
     expect(ch0).toContain("performance.mark('book-first-text')");
     expect(ch0).not.toMatch(/data-scene|s1-book|coverRings/);
   });
-  it("PKG-1 01: 운명 카드 칸 · 애시드 카드 0(책 장 안 — 타로는 02가 읽는 중 뽑기로 그린다)", () => {
+  it("PKG-1 02: 운명 카드 · 애시드 카드 0 — 타로는 두 자리(4장 ① · 11장 ②, TarotSpread)만", () => {
     const chapters = html.slice(html.indexOf('id="ch0"'));
-    expect(chapters).not.toMatch(/data-acid-card|data-acid-back|data-tarot|운명 카드/);
+    expect(chapters).not.toMatch(/data-acid-card|data-acid-back|운명 카드/);
+    expect([...chapters.matchAll(/data-tarot="(\w+)"/g)].map(m => m[1])).toEqual(["year", "answer"]);
   });
-  it("공유 1장(PKG-1 01: 운명 카드 공유를 지움 — 대표 카드 공유도 02가 지운다): 애시드 틀 + 「2027」 · 대표 카드(올해 한 문장 · 운 TOP) · 고객의 한 줄은 넣지 않는다", () => {
-    const f = sheet("fate"), b = sheet("back");
-    expect(f).toBe("");
-    for (const x of [b]) {
-      expect(x).toMatch(/data-share-card="(fate|back)"/);
-      expect(x).toMatch(/aria-label="2027"/);
-      expect(x).not.toContain(input!.ok ? input!.input.line!.text : "@@");
-      expect(x).not.toContain("나의 한 줄");
-      expect(x).not.toMatch(/<img|covers\/y2027/); // 사진 없음 — AI 표기 필요 없음
-    }
-    expect(b).toContain(slots!.cover.line.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>"));
-    for (const l of v!.top3) expect(b).toContain(`>${l.name}<`);
+  it("공유 0(PKG-1 02 — 카드 공유 · 대표 카드 공유 단추 · 공유 시트 모두 지움)", () => {
+    expect(html).not.toMatch(/data-share|popover="auto"|data-share-card|공유하기/);
   });
 });
