@@ -17,8 +17,8 @@ import { r2Warnings } from "@/lib/paid/v2/interpRules";
 import { computeFortune, fortuneInputOf, type NatalPillars } from "@/lib/paid/v2/fortune";
 import { TAROT_DRAW_VERSION, type TarotDraw } from "@/lib/paid/v2/tarot";
 import { checkAnnualLengths } from "@/lib/paid/v2/annualSlots";
-import { checkAnnualBook, LENGTH_WARN_RULE } from "@/lib/paid/v2/annualCheck";
-import { annualCallClass, annualFieldsOf, annualWriterGaps, annualWriterSystem, annualWriterUser, ANNUAL_WRITER_HEAD, ANNUAL_WRITER_VERSION, assembleAnnualSlots, levelSayTable, parseAnnualWriter } from "@/lib/paid/v2/annualWriter";
+import { checkAnnualBook } from "@/lib/paid/v2/annualCheck";
+import { annualCallClass, annualFieldsOf, annualWriterGaps, annualWriterSystem, annualWriterUser, ANNUAL_WRITER_HEAD, ANNUAL_WRITER_VERSION, assembleAnnualSlots, levelSayLine, parseAnnualWriter } from "@/lib/paid/v2/annualWriter";
 import { ANNUAL_BRIEF_VERSION } from "@/lib/paid/v2/annualBrief";
 import { PAID_WRITER_HEAD } from "../../../../tools/llm/budget";
 import { R2C_RECORD } from "../../../../tools/paid/v2-annual-fixtures";
@@ -63,15 +63,16 @@ describe("c 운 세기 말(LEVEL_SAY) — 작가 지시 표 · claimsCheck 규�
   const F = computeFortune(fortuneInputOf(YUNA, 2027));
   const DEVIL: TarotDraw = { version: TAROT_DRAW_VERSION, n: 15, reversed: false, drawnAt: "2026-12-08T13:58:00.000Z", by: "crypto.randomInt" };
   const rules = (path: string, text: string) => [...new Set(checkClaims([{ path, text }], { fortune: F, tarot: DEVIL }).map(p => p.rule))];
-  it("표: 조용 크게 움직이지 않는 · 은은 은은하게 · 보통 고르게 · 뚜렷 뚜렷하게 — 지시에 그대로 실린다", () => {
-    expect(LEVEL_NAME.map(l => LEVEL_SAY[l])).toEqual(["크게 움직이지 않는", "은은하게", "고르게", "뚜렷하게"]);
-    expect(annualWriterSystem()).toContain(levelSayTable());
+  it("표: 조용 크게 움직이지 않는 · 은은 은은하게 · 뚜렷 뚜렷하게 — 보통은 세기 말 없음(R-2.1) · 지시에 그대로 실린다", () => {
+    expect(LEVEL_NAME.map(l => LEVEL_SAY[l])).toEqual(["크게 움직이지 않는", "은은하게", undefined, "뚜렷하게"]);
+    expect(annualWriterSystem()).toContain(levelSayLine());
+    expect(annualWriterSystem()).not.toContain("고르게");
   });
-  it("「고르게」 = 보통 · 「크게 움직이지 않」 = 조용: 칸 영역 세기와 다르면 2 세기", () => {
+  it("「크게 움직이지 않」 = 조용: 칸 영역 세기와 다르면 2 세기 · 「고르게」는 세기 말이 아니다(R-2.1)", () => {
     const lv = (id: string) => F.areas.find(a => a.id === id)!.level;
     const at = (v: number) => F.areas.find(a => a.level === v)?.id;
     expect(lv("work")).toBe(1);
-    expect(rules("areas.work.body", "일·학업은 올해 고르게 흘러가요.")).toEqual(["2 세기"]);
+    expect(rules("areas.work.body", "일·학업은 올해 고르게 흘러가요.")).toEqual([]);
     expect(rules("areas.work.body", "일·학업은 올해 크게 움직이지 않는 영역이에요.")).toEqual(["2 세기"]);
     expect(rules("areas.work.body", "일·학업은 올해 은은하게 흘러가요.")).toEqual([]);
     const mid = at(2);
@@ -135,13 +136,17 @@ describe("d 무료 기록 계약 맞춤(record-contract — 23면 · tests 칸 �
   }, 120_000);
 });
 
-describe("e 신년 작가(paid-writer-v17) — 칸 계약 · 지시 · 잘림 · 경고로 내린 상한", () => {
+describe("e 신년 작가(paid-writer-v18) — 칸 계약 · 지시 · 잘림 · 경고로 내린 상한", () => {
   it("잘림: 신년 작가 판정(annualCallClass)은 length = truncated · runner 기본 판정(classifyCall — 세운 · 대운 · 종합)은 지금과 같다(본문이 있으면 성공)", () => {
     const r = { text: "{\"cover.line\": \"…\"", finishReason: "length" as const, error: undefined, observed: undefined };
     expect(classifyCall(r)).toBeUndefined();
     expect(annualCallClass(r)).toBe("truncated");
     expect(annualCallClass({ ...r, finishReason: "complete" as const })).toBeUndefined();
     expect(annualCallClass({ ...r, text: "" })).toBe("thinking_exhausted");
+    // R-2.1: 0자로 끊긴 연결(connection)은 empty_cut — 신년 작가만 한 번 다시 부른다(공용 runner 판정은 그대로).
+    const cut = { text: "", finishReason: "error" as const, error: { code: "stream_interrupted", message: "끊김" }, observed: undefined };
+    expect(classifyCall(cut)).toBe("connection");
+    expect(annualCallClass(cut)).toBe("empty_cut");
   });
   it("지시: 유료 작가 머리(원장 종류 paid) · 분량 숫자 없음 · 세기는 말로 · 점 기호 금지 · 1장 운 이름 시작 · 칸 하나 한 문단", () => {
     const s = annualWriterSystem();
@@ -149,9 +154,11 @@ describe("e 신년 작가(paid-writer-v17) — 칸 계약 · 지시 · 잘림 ·
     expect(ANNUAL_WRITER_HEAD).toBe(PAID_WRITER_HEAD);
     expect(s).toContain(ANNUAL_WRITER_VERSION);
     expect(s).not.toMatch(/\d[\d,]*\s?(?:자|문장|토큰|단어|줄)(?![가-힣])/);
-    expect(s).toContain("점 기호(● ○)를 글에 쓰지 않는다");
-    expect(s).toContain("운 이름(브리프 「들어오는 운」 이름");
-    expect(s).toContain("적어도 장면 둘");
+    expect(s).toContain("점 기호(● ○)는 쓰지 않는다");
+    expect(s).toContain("칸 하나는 한 문단");
+    // R-2.1: 1장 「운 이름으로 시작」은 칸 목록(칸 역할)에만 남고, 손 시안용 문장 틀(「적어도 장면 둘」 · 「○○님에게는…」으로 시작)은 지시에서 뺐다.
+    expect(s).not.toContain("적어도 장면 둘");
+    expect(s).not.toMatch(/으로 시작(?:한다|해)/);
   });
   it.skipIf(!haveP1)("칸 목록 = 브리프 칸(glance.lead · glance.monthLead 없음) · 파싱(코드 울타리 걷음) · 모으기 → 빈 칸만 칸 검사 · 표지 · 뒤표지는 코드 글", () => {
     const br = briefOfFixture("P1"), fields = annualFieldsOf(br), paths = fields.map(f => f.path);
@@ -161,6 +168,7 @@ describe("e 신년 작가(paid-writer-v17) — 칸 계약 · 지시 · 잘림 ·
     expect(paths.filter(p => p.startsWith("glance."))).toEqual(["glance.lucks.talent", "glance.lucks.chanceMoney", "glance.lucks.bond", "glance.comfort", "glance.monthBody"]);
     expect(paths).toContain("areas.work.cross");
     expect(paths).toContain("line.how");
+    expect(fields.filter(f => f.path.startsWith("glance.lucks.")).every(f => f.role.includes("이 운 이름으로 시작"))).toBe(true);
     expect(paths.filter(p => p.endsWith(".why"))).toHaveLength(9);
     const user = annualWriterUser("브리프", fields);
     for (const p of paths) expect(user).toContain(`- ${p}`);
@@ -178,13 +186,13 @@ describe("e 신년 작가(paid-writer-v17) — 칸 계약 · 지시 · 잘림 ·
     expect(checkAnnualLengths(half)).toContainEqual({ card: "area.work", field: "body", why: "비어 있음" });
     expect(annualWriterGaps(fields, { ...parsed, "glance.lead": "x" }).extra).toEqual(["glance.lead"]);
   });
-  it.skipIf(!haveP1)("칸 문장 수는 경고(해석 검사 「길이」) · 빈 칸은 칸 검사 오류 · 6,000자 상한은 경고 목록", () => {
+  it.skipIf(!haveP1)("칸 문장 수 경고는 지웠다(R-2.1) · 빈 칸은 칸 검사 오류 · 6,000자 상한은 경고 목록", () => {
     const r = mat31Book("P1");
     expect(r.problems.filter(p => p.group === "칸 검사")).toEqual([]);
     const two = { ...r.slots, cover: { ...r.slots.cover, line: "올해는 돈의 해예요. 재주가 돈으로 흘러요." } };
     const x = checkAnnualBook({ slots: two, fortune: computeFortune(fortuneInputOf({ year: { stem: "己", branch: "卯" }, month: { stem: "丁", branch: "卯" }, day: { stem: "乙", branch: "丑" }, hour: { stem: "庚", branch: "辰" } }, 2027)), tarot: JSON.parse(readFileSync(MAT31_BOOKS.P1.tarot, "utf8")) as TarotDraw, callName: r.view.callName, input: r.input, ziwei: readZiwei(MAT31_BOOKS.P1.ziwei), myeongri: readMyeongri(MAT31_BOOKS.P1.myeongri) });
     expect(x.problems.filter(p => p.group === "칸 검사")).toEqual([]);
-    expect(x.interp.problems.filter(p => p.rule === LENGTH_WARN_RULE).map(p => [p.grade, p.group, p.path])).toEqual([["경고", "길이", "cover.line"]]);
+    expect(x.interp.problems.filter(p => p.group === "길이")).toEqual([]);
     expect(Array.isArray(r.lengthWarnings)).toBe(true);
   });
 });

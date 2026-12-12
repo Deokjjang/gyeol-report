@@ -7,19 +7,19 @@
  *  ② 말투: 문장 끝 니다체 · 해요체 · 그 밖. 문단(칸 글 하나 — INT-3: 2장 단계 · 3장 별 칸은 원리 한 줄 · 결론 · 해설이 한 문단, sections paraKeyOf)마다 니다체 2문장까지 · 니다는 문단 앞쪽(해요 뒤에 니다 없음).
  *     원리 한 줄(INT-3 · INTERP-01 §20 G1): 2장 · 3장 절(문단)마다 원리 한 줄은 하나 — 원리 칸(why) + 사전 원리 문장(principleLines)과 비슷한(0.6 이상) 니다 문장이 둘 이상이면 경고.
  *     코드 글: 값 선언 · 만든 방법 · 뒷장 고지 · 「이 책 읽는 법」(LAY-1 — INT-1 결정 2)은 모두 니다(오류). 10장 머리 글(쓰는 법)은 해요(오류).
- *     해설 문단(2문장 이상)에 니다 0 = 경고(값 · 원리 니다 문장 없음).
+ *     해설 문단(2문장 이상)에 니다 0 = 경고(값 · 원리 니다 문장 없음). R-2.1: 원리 칸(.why)이 있는 문단(2장 단계 · 3장 별)에만 건다 — 다른 칸은 해요체만으로 쓴다.
  *  ③ 강조(emphasis.ts 표기): 풀이 · 마무리 장마다 굵게 2~4곳 · 밑줄 0~2곳. 밑줄은 「당신에게는 · {이름}에게는」으로 시작하는 구절만. 문장 전체 굵게 · 짝 없는 표기 금지.
  *     LAY-1: 굵게 수 = 화면이 그리는 굵게(emphasis.chapterBold — 장마다 처음 나오는 운 이름 + 칸의 「**」, 4곳까지)를 화면과 같은 차례(sections annualReadingOrder)로 센다. 시각 자료(목록) 안 칸은 넣지 않는다.
  *  ④ 보조(경고): 「~일 수도 있어요 · ~기 쉬워요」 장마다 상한 HEDGE_CAP · 「~기 쉬워요 · 쉬운」 칸마다 EASY_SLOT_CAP(INT-5.2) · 풀이 장마다 좋은 면 · 그늘이 둘 다(재료 종류 강점 · 조심 + 신호 꼬리표 good · rest — 브리프를 받으면).
  *     INT-5.3 R-2 전 경고(같은 층 · 관문 아님 — R-2 뒤 승격): 한 문장 「~기보다」 두 번 이상(RATHER_SENTENCE_CAP) · 운 세기 말 「보통으로」(LEVEL_PLAIN_RE) · 결과 단정 「끊기지 않아요」 꼴(RESULT_FIX_RE — 경향 말 「덜 ~」로).
  *  ⑤ 글 / 그림 비율(chapterShare): 화면 측정(tools/paid/int1-ratio.ts)이 넘긴 블록 높이로 장마다 「해설 문단 높이 ÷ 장 높이」 — 목표 60~70%(관문 아님).
  *  ⑥ 길이: LENGTH_RANGE(비어 있음 — R-2 길이 시험 뒤 정함). 넘거나 모자라면 경고만.
- *  ⑦ 시각 자료(LAY-1): 장마다 본문 시각 자료 1개까지(화면 측정 · 렌더 시험이 센 수 — visualProblems, 오류) · 생성 글 안 점 기호(●○) = 경고(작가 규칙은 R-2).
+ *  ⑦ 시각 자료(LAY-1): 장마다 본문 시각 자료 1개까지(화면 측정 · 렌더 시험이 센 수 — visualProblems, 오류) · 생성 글 안 점 기호(●○) = 오류(R-2.1 — 작가 지시가 막고 v17 두 권 0).
  * 장 자리(LAY-1): 칸 경로 → 장은 sections.ts 판 2 표(화면이 그리는 자리와 같음). 그리지 않는 칸(unshown · TOP 3 밖 운 한 줄 같은 order 밖 칸)은 보지 않는다.
  * 등급: 오류 · 경고. INT-1에서는 관문이 아니다 — 기존 관문(사실 · 모순 · 4층 · 깨진 문장 · 되풀이)만 막고, 이 검사는 기준선 파일로 남긴다(INT-4 · R-2 뒤 관문으로 올림).
  */
 import { annualBoldPlan, emphasisParts, stripEmphasis } from "./emphasis";
-import { ANNUAL_CHAPTERS, annualChapterOf, annualReadingOrder, annualSlotPlace, paraKeyOf, type AnnualOrder, type ChapterRow, type Section } from "./sections";
+import { ANNUAL_CHAPTERS, MADE_CH, annualChapterOf, annualReadingOrder, annualSlotPlace, paraKeyOf, type AnnualOrder, type ChapterRow, type Section } from "./sections";
 import { bigrams, dice } from "./textSim";
 import { annualMade, CODE_LINES, NOTICE_LINES, USE_LINES } from "./annualFixed";
 import { READING_GUIDES } from "./guide";
@@ -116,7 +116,7 @@ export function prescriptionHits(sentence: string): { readonly id: string; reado
 }
 /** 처방 칸(해 볼 것): *.tip · INT-5 10장 쓰는 법 칸(use.areas.* · use.year · use.self — 옛 areas.*.tip · flow.tip · traits.tip 자리, 칸 자체가 쓰는 법). */
 export const isTipPath = (path: string): boolean => /(^|\.)tip(\.text)?$/.test(path) || /^use\./.test(path);
-/** 「해설 니다 없음」 경고에서 빼는 칸(INT-5.1 덕짱 결정 — 10장 쓰는 법 칸 · 12장 결합 쌍 · 자미 한 문장: 「해 볼 것」과 같은 해요체 칸). 다른 칸의 규칙은 그대로. */
+/** 「해설 니다 없음」 경고에서 빼는 칸(INT-5.1 덕짱 결정 — 10장 쓰는 법 칸 · 13장 결합 쌍 · 자미 한 문장: 「해 볼 것」과 같은 해요체 칸). 다른 칸의 규칙은 그대로. */
 export const isUseTonePath = (path: string): boolean => /^use\./.test(path) || /^line\.(how|star)$/.test(path);
 
 // ───────── ② 말투 ─────────
@@ -196,8 +196,8 @@ export function annualFixedTexts(v: Pick<AnnualView, "made" | "year" | "asOf" | 
     { ch: 1, path: "code.tied", role: "value", text: CODE_LINES.tied },
     { ch: 10, path: "code.useHead", role: "use", text: USE_LINES.head },
     { ch: 12, path: "code.noLine", role: "notice", text: NOTICE_LINES.noLine },
-    ...[...m.before, ...m.after].map(r => ({ ch: 13, path: `made.${r.key}`, role: (r.key === "chart" ? "label" : "made") as FixedRole, text: r.text })),
-    { ch: 13, path: "made.back", role: "back", text: m.back },
+    ...[...m.before, ...m.after].map(r => ({ ch: MADE_CH, path: `made.${r.key}`, role: (r.key === "chart" ? "label" : "made") as FixedRole, text: r.text })),
+    { ch: MADE_CH, path: "made.back", role: "back", text: m.back },
   ];
 }
 
@@ -308,9 +308,9 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
       if (ch.section === "풀이" && hs.length) add(hard.length ? "오류" : "경고", "처방 문장", hs.map(h => h.id).join(" · "), ch.n, t.path, `풀이 구간 처방 꼴 ${hs.map(h => `「${h.at}」`).join(" ")}`, s);
     }
     if (isTipPath(t.path)) { r.tips++; if (ch.section === "풀이") add("오류", "처방 칸", "풀이 해 볼 것", ch.n, t.path, "풀이 구간의 「해 볼 것」 칸(마무리 구간 분기 계획으로 모은다 — INTERP-01 §8)"); }
-    // 점 기호(●○)는 장 머리 시각 자료 안에만 — 글에서는 「보통」처럼 말로(INTERP-01 §3). 시안 글에 있어 경고(작가 규칙은 R-2).
+    // 점 기호(●○)는 장 머리 시각 자료 안에만 — 글에서는 세기 말로(INTERP-01 §3). R-2.1: 오류(작가 지시가 막는다 — R-2 두 권 0).
     const dots = [...stripEmphasis(t.text).matchAll(/[●○]+/g)].length;
-    if (dots) { r.dots += dots; if (ch.section !== "고정") add("경고", "보조", "글 안 점 기호", ch.n, t.path, `점 기호 ${dots}곳(●○는 시각 자료 안에만 — 글에서는 말로)`); }
+    if (dots) { r.dots += dots; if (ch.section !== "고정") add("오류", "보조", "글 안 점 기호", ch.n, t.path, `점 기호 ${dots}곳(●○는 시각 자료 안에만 — 글에서는 말로)`); }
   }
 
   // 문단 말투 · 원리 한 줄 수(문단 = paraKeyOf 묶음 · 화면 차례 원리 칸 → 결론 → 해설).
@@ -322,7 +322,8 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
     if (nida > NIDA_MAX_PER_PARA) add("오류", "말투", "니다 상한", ch.n, pk, `한 문단에 니다체 ${nida}문장(${NIDA_MAX_PER_PARA}문장까지)`);
     const firstHaeyo = tones.indexOf("해요");
     tones.forEach((tn, i) => { if (tn === "니다" && firstHaeyo >= 0 && i > firstHaeyo) add("오류", "말투", "니다는 앞쪽", ch.n, pk, "해요체 문장 뒤에 니다체(값 · 원리 니다는 문단 앞쪽)", sents[i]); });
-    if (sents.length >= 2 && ch.section !== "고정") { r.paras++; if (nida) r.nidaParas++; else if (!parts.every(p => isUseTonePath(p.path))) add("경고", "말투", "해설 니다 없음", ch.n, pk, `해설 문단 ${sents.length}문장에 니다체 0(값 · 원리 한 줄은 니다)`); }
+    // R-2.1(INTERP-01 §32 6): 「해설 니다 없음」은 원리 칸(.why)이 있는 문단에만 — 그 밖 칸은 해요체만으로 쓴다(작가 지시 「.why만 니다체」).
+    if (sents.length >= 2 && ch.section !== "고정") { r.paras++; if (nida) r.nidaParas++; else if (parts.some(p => isPrincipleSlot(p.path))) add("경고", "말투", "해설 니다 없음", ch.n, pk, `해설 문단 ${sents.length}문장에 니다체 0(원리 한 줄 칸은 니다)`); }
     if (ch.n === 2 || ch.n === 3) {
       const lines = parts.flatMap(p => p.sents.filter((s0, i) => isPrincipleSlot(p.path) || (p.tones[i] === "니다" && plGrams.some(g => dice(g, bigrams(s0)) >= PRINCIPLE_SIMILAR))));
       if (lines.length > PRINCIPLE_MAX) add("경고", "보조", "원리 한 줄 둘", ch.n, pk, `한 절에 원리 한 줄 ${lines.length}개(${PRINCIPLE_MAX}개 — 원리 칸 + 사전 원리와 비슷한 니다 문장)`, lines[1]);

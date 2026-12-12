@@ -38,7 +38,7 @@ const render = (b: ReturnType<typeof load>, line: AnnualLine | null, slots: Annu
   const v = buildAnnualView(b.book, slots, b.tarot, line, b.ziwei, b.myeongri);
   return { v, html: renderToStaticMarkup(createElement(AnnualV2, { v })) };
 };
-/** 장 n의 HTML: id="chN"부터 다음 장(id="ch…") 앞까지. LAY-1 차례 v2: 나의 한 줄 · 운명 카드 = 12장, 올해 계획 = 11장, 만든 방법 = 13장. */
+/** 장 n의 HTML: id="chN"부터 다음 장(id="ch…") 앞까지. LAY-1 차례 v2 · R-2.1: 올해 계획 = 11장, 답의 카드 = 12장, 나의 한 줄 = 13장, 만든 방법 = 14장. */
 const chapterOf = (html: string, n: number) => { const a = html.indexOf(`id="ch${n}"`); if (a < 0) return ""; const b = html.indexOf(`id="ch`, a + 1); return html.slice(a, b < 0 ? undefined : b); };
 const blocks = (h: string) => [...h.matchAll(/data-block="(\w+)"/g)].map(m => m[1]);
 /** 입력의 한 줄 글자만 바꾼다(영역 · 종류는 그대로 — 고객이 고른 영역으로 넣는다). */
@@ -96,18 +96,18 @@ describe.skipIf(!have("P1"))("화면은 글자 그대로(HTML로 해석하지 �
   it("한 줄의 꺾쇠 · 따옴표 · 앰퍼샌드는 글자로 찍히고, 태그 · 속성으로 살아나지 않는다", () => {
     const evil = `<img src=x onerror="alert(1)"> **굵게** & 'q'`;
     const { html } = render(b!, { ...b!.input.line, text: evil });
-    const ch12 = chapterOf(html, 12), ch11 = chapterOf(html, 11);
-    expect(ch12).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt; **굵게** &amp; &#x27;q&#x27;");
+    const ch13 = chapterOf(html, 13), ch11 = chapterOf(html, 11);
+    expect(ch13).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt; **굵게** &amp; &#x27;q&#x27;");
     expect(html).not.toContain("<img src=x");
     expect(html).not.toMatch(/<[^>]*\sonerror=/); // 글자 「onerror=」는 있어도(이스케이프된 글) 태그 속성으로는 없다
-    expect(ch12).not.toContain("<strong>굵게</strong>"); // 「**굵게**」 표시도 살리지 않는다(생성 글만 rich).
+    expect(ch13).not.toContain("<strong>굵게</strong>"); // 「**굵게**」 표시도 살리지 않는다(생성 글만 rich).
     expect(ch11).toContain("&lt;img src=x"); // 11장 다시 부르기도 글자 그대로
   });
-  it("고객의 한 줄은 자기 칸(blockquote data-customer — 12장)과 11장 다시 부르기(q) 두 곳에만 찍힌다", () => {
+  it("고객의 한 줄은 자기 칸(blockquote data-customer — 13장)과 11장 다시 부르기(q) 두 곳에만 찍힌다", () => {
     const { html, v } = render(b!, b!.input.line);
     const t = b!.input.line.text;
     expect(html.split(t).length - 1).toBe(v.line!.recall === null ? 1 : 2);
-    expect(chapterOf(html, 12)).toContain(`<blockquote data-block="quote" data-customer="">${t}</blockquote>`);
+    expect(chapterOf(html, 13)).toContain(`<blockquote data-block="quote" data-customer="">${t}</blockquote>`);
     expect(chapterOf(html, 11)).toContain(`<q>${t}</q>`);
   });
 });
@@ -160,25 +160,26 @@ describe.skipIf(!have("P1"))("보관 — 분석 이벤트 · 로그 · 진단 �
 });
 
 for (const p of ["P1", "P2"] as const) {
-  describe.skipIf(!have(p))(`12장 카드 · 한 줄 → 11장 다시 부르기(LAY-1 차례 v2 — 옛 7 → 8 → 9장, ${p}, 로컬 .cache)`, () => {
+  describe.skipIf(!have(p))(`12장 카드 · 13장 한 줄 → 11장 다시 부르기(LAY-1 차례 v2 · R-2.1, ${p}, 로컬 .cache)`, () => {
     const b = have(p) ? load(p) : null;
     const r = b ? render(b, b.input.line) : null;
     const br = have(p) ? briefOfFixture(p) : null;
-    it("차례: 9 나와 올해의 결 → 10 올해를 쓰는 법 → 11 올해 계획 → 12 답의 카드 · 나의 한 줄 → 13 만든 방법", () => {
-      // INT-2 판 2.2: 목차 칩 11(3장 더함) — 9장부터 끝까지는 그대로.
-      expect([...r!.html.matchAll(/data-nav="(\d+)">([^<]+)</g)].filter(m => Number(m[1]) >= 9).map(m => `${m[1]} ${m[2]}`)).toEqual(["9 나와 올해의 결", "10 올해를 쓰는 법", "11 올해 계획", "12 답의 카드 · 나의 한 줄", "13 만든 방법"]);
+    it("차례: 9 나와 올해의 결 → 10 올해를 쓰는 법 → 11 올해 계획 → 12 답의 카드 → 13 나의 한 줄 → 14 만든 방법(R-2.1)", () => {
+      // INT-2 판 2.2: 목차 칩 11(3장 더함) · R-2.1: 12 답의 카드 · 13 나의 한 줄로 나눠 12.
+      expect([...r!.html.matchAll(/data-nav="(\d+)">([^<]+)</g)].filter(m => Number(m[1]) >= 9).map(m => `${m[1]} ${m[2]}`)).toEqual(["9 나와 올해의 결", "10 올해를 쓰는 법", "11 올해 계획", "12 답의 카드", "13 나의 한 줄", "14 만든 방법"]);
     });
-    it("12장: 운명 카드(그림 → 결론 → 해설 → 공유) → 한 줄 → 결론 → 해설 → (INT-5) 어떻게 살리고 · 무엇을 조심(결합 쌍) → 해 볼 것, 영역 = 낱말 표가 고른 값(영역 칩 상자 없음 — 근거 보기 영역 묶음)", () => {
-      const ch12 = chapterOf(r!.html, 12);
-      expect(blocks(ch12)).toEqual(["figure", "lead", "text", "share", "quote", "lead", "text", "text", "tip"]);
-      expect(ch12).toContain("data-line-how=\"\"");
-      expect(ch12.indexOf("data-line-how")).toBeLessThan(ch12.indexOf("data-block=\"tip\""));
-      expect(ch12.indexOf("data-tarot")).toBeLessThan(ch12.indexOf("data-customer"));
+    it("12장: 운명 카드(그림 → 결론 → 해설 → 공유)만 · 13장: 한 줄 → 풀이(결론) → 해석 → (INT-5) 어떻게 살리고 · 무엇을 조심(결합 쌍) → 해 볼 것(→ 응원 한 줄이 있으면 끝), 영역 = 낱말 표가 고른 값(영역 칩 상자 없음 — 근거 보기 영역 묶음)", () => {
+      const ch12 = chapterOf(r!.html, 12), ch13 = chapterOf(r!.html, 13);
+      expect(blocks(ch12)).toEqual(["figure", "lead", "text", "share"]);
+      expect(blocks(ch13)).toEqual(["quote", "lead", "text", "text", "tip", ...(b!.slots.line?.cheer ? ["text"] : [])]);
+      expect(ch12).not.toContain("data-customer");
+      expect(ch13).toContain("data-line-how=\"\"");
+      expect(ch13.indexOf("data-line-how")).toBeLessThan(ch13.indexOf("data-block=\"tip\""));
       expect(b!.input.line.areaFrom).toBe("낱말 표");
-      expect(ch12).toContain(`data-line-area="${b!.input.line.area}"`);
-      expect(ch12).toMatch(new RegExp(`근거 보기[\\s\\S]*>${r!.v.line!.area.name}<`));
-      for (const x of r!.v.line!.area.bests) expect(ch12).toContain(`${r!.v.line!.area.bestLabel} ${x.month.label}(${x.month.term}부터)`);
-      expect(ch12).not.toMatch(/data-line-chips|class="[^"]*\bchips\b/);
+      expect(ch13).toContain(`data-line-area="${b!.input.line.area}"`);
+      expect(ch13).toMatch(new RegExp(`근거 보기[\\s\\S]*>${r!.v.line!.area.name}<`));
+      for (const x of r!.v.line!.area.bests) expect(ch13).toContain(`${r!.v.line!.area.bestLabel} ${x.month.label}(${x.month.term}부터)`);
+      expect(ch13).not.toMatch(/data-line-chips|class="[^"]*\bchips\b/);
     });
     it("12장 카드: 「이 한 줄을 떠올리며 뽑은 카드」 · 영역 쪽으로 읽기 칩 · 칸은 영역 대응 칸(브리프)", () => {
       const ch12 = chapterOf(r!.html, 12);
@@ -196,11 +197,11 @@ for (const p of ["P1", "P2"] as const) {
       expect(b!.slots.plan.quarters[q!].text).toContain("나의 한 줄");
     });
     it("만든 방법 · 뒷장: MBTI 문구는 입력한 MBTI가 있을 때만 그 유형으로(INT-5 — 쓰는 법이 MBTI를 쓴다 · MAT-3 #12 「시안은 MBTI를 쓰지 않음」 전제가 바뀜, 입력 없음은 int5.test) · 신년운 재료(올해 운 · 성향 · 나의 한 줄 — INT-2: 자미두수 더함)", () => {
-      const ch13 = chapterOf(r!.html, 13), type = r!.v.how.lens.mbti.type!;
+      const ch14 = chapterOf(r!.html, 14), type = r!.v.how.lens.mbti.type!;
       expect(type).toBe(p === "P1" ? "ENFP" : "ISTJ");
-      expect(ch13).toContain(`입력한 MBTI ${type}`);
-      expect([...new Set([...ch13.matchAll(/(?<![A-Za-z])[EI][NS][FT][JP](?![A-Za-z])/g)].map(m => m[0]))]).toEqual([type]);
-      expect(ch13).toContain("사주 · 자미두수 · 올해 운 · 20가지 성향과 나의 한 줄을 바탕으로 AI가 작성했습니다.");
+      expect(ch14).toContain(`입력한 MBTI ${type}`);
+      expect([...new Set([...ch14.matchAll(/(?<![A-Za-z])[EI][NS][FT][JP](?![A-Za-z])/g)].map(m => m[0]))]).toEqual([type]);
+      expect(ch14).toContain("사주 · 자미두수 · 올해 운 · 23가지 성향과 나의 한 줄을 바탕으로 AI가 작성했습니다.");
     });
   });
 }
@@ -233,6 +234,7 @@ describe.skipIf(!have("P1") || !existsSync(MAT31_SAMPLES.crisis.slots))("위기 
     // 운세 답 없음: 한 줄 답 칸 · 영역 · 해 볼 것 · 근거 보기 · 영역 쪽 읽기가 장 어디에도 없다.
     expect(ch12).not.toMatch(/data-line-area|data-line-note|data-block="tip"|해 볼 것|근거 보기|쪽으로 읽기/);
     expect(ch12).toContain("기다리는 동안 고른 한 장");
+    expect(html).not.toContain('id="ch13"'); // R-2.1: 위기 한 줄이면 13장(나의 한 줄 · 응원)은 없다
     expect(chapterOf(html, 11)).not.toContain("data-recall");
     expect(v.line!.recall).toBeNull();
   });

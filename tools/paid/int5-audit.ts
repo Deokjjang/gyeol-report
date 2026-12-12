@@ -22,7 +22,8 @@ import { parseAnnualInput } from "@/lib/paid/v2/annualInput";
 import { TAROT_DRAW_VERSION, type TarotDraw } from "@/lib/paid/v2/tarot";
 import { lensOfRows, LENS_BRANCH_KO, type AnnualLens, type LensBranch } from "@/lib/paid/v2/lens";
 import { AREA_SCENE_DOMAINS, FACET_DIM, fitsProfile, howKnowledge, howMaterials, howPlanOf, howProfileOf, howWord, leans, PERSONA_IDS, personaRow, sideOf, sourceOk, tagged as taggedMain, tooStrong, type HowMaterial, type HowPlan, type HowValue, type PersonaId } from "@/lib/paid/v2/how";
-import { isLifeRx, IF_FORM_MAX, USE_OPENING_MAX } from "@/lib/paid/v2/useRules";
+import { isLifeRx } from "@/lib/paid/v2/useRules";
+import { annualWriterSystem } from "@/lib/paid/v2/annualWriter";
 import { EMPTY_TALK, howPersonaCtx } from "@/lib/paid/v2/howCheck";
 import { r2Warnings } from "@/lib/paid/v2/interpRules";
 import { personaHit } from "@/lib/writer/safety/persona";
@@ -109,15 +110,17 @@ type BookRow = {
   readonly blank: readonly string[]; readonly briefOther: readonly string[]; readonly pairs: number; readonly single: readonly string[]; readonly collapsed: readonly string[];
   readonly repeat: readonly string[]; readonly dims: readonly PersonaId[]; readonly persona: readonly string[]; readonly empty: readonly string[];
   readonly traits: number; readonly noneNoLook: number; readonly self: boolean; readonly line: boolean; readonly lineMind: boolean; readonly mine: number;
-  /** INT-5.1(0이어야): 10점 미만 차이 풀이 지시 · 본문 말에 숫자 · 60~69 강한 장면 · 재료-차원 · 출처 · 근거 없는 처방 · 같은 첫머리 틀 셋 이상 · 「쪽이라면」 둘 이상. */
+  /** INT-5.1(0이어야): 10점 미만 차이 풀이 지시 · 본문 말에 숫자 · 60~69 강한 장면 · 재료-차원 · 출처 · 근거 없는 처방. R-2.1: 첫머리 틀 · 「쪽이라면」 규칙(19 · 20)은 브리프 틀과 함께 지움. */
   readonly gapTalk: readonly string[]; readonly pctSay: readonly string[]; readonly weakStrong: readonly string[]; readonly dimMiss: readonly string[]; readonly srcMiss: readonly string[];
-  readonly rx: readonly string[]; readonly openOver: readonly string[]; readonly ifOver: readonly string[];
-  /** 영역 칸 첫 문장 열쇠(첫머리 틀 · 영역 · 틀 값 · 첫 운 쓰는 법 재료) — 고객 간 같은 첫 문장 비율. */
+  readonly rx: readonly string[];
+  /** 영역 칸 첫 문장 열쇠(첫머리 틀 · 영역 · 틀 값 · 첫 운 쓰는 법 재료) — 고객 간 같은 첫 문장 비율. R-2.1: 틀이 없어 모두 「area」(영역 · 세기 · 재료). */
   readonly firstKeys: readonly string[];
   /** INT-5.3 R-2 전 경고 셋(관문 아님 — interpRules r2Warnings): 브리프 단위 글(작가가 받는 재료 글)에서 「~기보다」 한 문장 두 번 · 운 세기 말 「보통으로」 · 결과 단정(R-2부터 재료 글에는 걸지 않음 — 늘 빈 목록). 「칸 경로 단위 id」. */
   readonly r2: { readonly rather: readonly string[]; readonly plain: readonly string[]; readonly fix: readonly string[] };
   readonly sample: readonly string[];
 };
+/** R-2.1: 본문 % 금지가 작가 지시에 있나(칸마다 지시하던 것을 한 곳으로). */
+const NO_PCT_IN_WRITER = /% 숫자 없이/.test(annualWriterSystem());
 /** 10장 영역 칸 첫 문장 열쇠(INT-5.1 — 브리프가 정하는 첫 문장 꼴): 틀 × 영역 × 틀 값(영역 먼저 = 세기 · 운 먼저 = 운 이름 · 달 먼저 = 좋은 달 · 할 일 먼저 = 없음) × 첫 운 쓰는 법 재료 id.
  *  INT-5(틀 없음)는 모두 「영역 먼저」(「○은 올해 ○한 영역이라,」)로 썼으므로 그때 열쇠 = area × 영역 × 세기 × 재료. */
 export function firstKeysOf(br: ReturnType<typeof buildAnnualBrief>): string[] {
@@ -173,12 +176,9 @@ function bookOf(p: Person, i: number, b: Branch, seed: number, mbti: Mbti | null
     return [];
   });
   const says = [...br.calc.traits.map(t => `9장 ${t.name}: ${t.say}`), ...br.calc.how.pairs.map(x => `10장 ${x.area}: ${x.how.say}`), ...(br.calc.how.line ? [`12장: ${br.calc.how.line.how.say}`] : [])];
-  const pctSay = [...says.filter(x => /\d/.test(x.split(": ")[1] ?? "")), ...br.slots.filter(s => /^(traits\.items\.|use\.(areas\.|self$)|line\.how$)/.test(s.path) && !s.need.includes("본문에 % 숫자 없음") && !(s.path.startsWith("traits.items.") && br.calc.traits.find(t => `traits.items.${t.facet}` === s.path)?.branch === "none")).map(s => `${s.path} — % 금지 지시 없음`)];
+  // R-2.1: % 금지는 칸마다가 아니라 작가 지시(annualWriter) 한 곳 — 지시에 없으면 책마다 하나.
+  const pctSay = [...says.filter(x => /\d/.test(x.split(": ")[1] ?? "")), ...(NO_PCT_IN_WRITER ? [] : ["작가 지시에 % 금지 없음"])];
   const rx = br.slots.filter(s => /^use\.(areas\.|year$)/.test(s.path)).flatMap(s => s.units.filter(u => u.kind === "쓰는 법" && !HOW_ROWS.has(u.row) && u.row !== "MR" && isLifeRx(u.text)).map(u => `${s.path} ${u.id} 「${u.text.slice(0, 40)}」`));
-  const oc = new Map<string, number>();
-  for (const f of br.forms) oc.set(f.opening, (oc.get(f.opening) ?? 0) + 1);
-  const openOver = [...oc.entries()].filter(([, n]) => n > USE_OPENING_MAX).map(([o, n]) => `${o} ${n}칸`);
-  const ifN = br.forms.filter(f => f.tendency === "if").length, ifOver = ifN > IF_FORM_MAX ? [`쪽이라면 ${ifN}칸`] : [];
   const r2 = { rather: [] as string[], plain: [] as string[], fix: [] as string[] };
   for (const s of br.slots) for (const u of s.units) {
     // R-2: 결과 단정(c)은 작가 글에만 — 재료 글(브리프 단위)에는 걸지 않는다(interpRules r2Warnings material).
@@ -193,7 +193,7 @@ function bookOf(p: Person, i: number, b: Branch, seed: number, mbti: Mbti | null
     blank: probs.filter(x => x.kind === "빈 칸").map(x => `${x.path} — ${x.detail.slice(0, 80)}`), briefOther,
     pairs: Object.keys(plan.pairs).length, single: plan.single.map(s => `${areaKo(s.area)} — ${s.why}`), collapsed: collapsedOf(plan), repeat, dims, persona, empty,
     traits: plan.traits.length, noneNoLook: plan.traits.filter(t => t.branch === "none" && !t.look).length, self: !!plan.self, line: !!plan.line, lineMind: !!plan.line?.mind, mine: plan.mine.length,
-    gapTalk, pctSay, weakStrong: mm.weak, dimMiss: mm.dim, srcMiss: mm.src, rx, openOver, ifOver, firstKeys: firstKeysOf(br), r2, sample,
+    gapTalk, pctSay, weakStrong: mm.weak, dimMiss: mm.dim, srcMiss: mm.src, rx, firstKeys: firstKeysOf(br), r2, sample,
   };
 }
 
@@ -292,12 +292,12 @@ export function int5Markdown(n: number, seed: number, rows: readonly BookRow[], 
   }
   L.push("", `⚑ = 그 갈래에서 한 차원이 결합 쌍 · 12장 · 3장 차원의 ${SKEW * 100}%를 넘음(표시 — 관문 아님). 「한 차원 40% 넘는 책」은 차원을 셋 이상 쓴 책 가운데.`, "");
   L.push("## 1b INT-5.1 판독 규칙(갈래마다 — 모두 0이어야)", "");
-  L.push("합성 책에는 작가 글이 없다 — 글 규칙(차이 풀이 · 본문 % · 첫머리 틀 · 「쪽이라면」)은 브리프가 칸에 주는 지시 · 말 · 꼴로 잰다(시안 네 권의 실제 글은 howCheck가 본다). 재료 규칙(60~69 · 차원 · 출처 · 처방)은 고른 재료 그대로.", "");
-  L.push("| 갈래 | 책 | 10점 미만 차이 풀이 지시 | 본문 말 숫자 · % 금지 지시 없음 | 60~69에 강한 장면 | 재료-차원 어긋남 | 출처 어긋남 | 근거 없는 처방 | 같은 첫머리 틀 셋 이상 | 「쪽이라면」 둘 이상 | 결합 쌍(권당) | 12장 조심 재료 있음 |");
-  L.push("|---|---|---|---|---|---|---|---|---|---|---|---|");
+  L.push("합성 책에는 작가 글이 없다 — 글 규칙(차이 풀이 · 본문 %)은 브리프가 칸에 주는 지시 · 말과 작가 지시로 잰다(시안 네 권의 실제 글은 howCheck가 본다). 재료 규칙(60~69 · 차원 · 출처 · 처방)은 고른 재료 그대로. R-2.1: 첫머리 틀 · 「쪽이라면」 열은 틀과 함께 지움.", "");
+  L.push("| 갈래 | 책 | 10점 미만 차이 풀이 지시 | 본문 말 숫자 · % 금지 지시 없음 | 60~69에 강한 장면 | 재료-차원 어긋남 | 출처 어긋남 | 근거 없는 처방 | 결합 쌍(권당) | 12장 조심 재료 있음 |");
+  L.push("|---|---|---|---|---|---|---|---|---|---|");
   for (const b of BRANCHES) {
     const k = branchKey(b), rs = rows.filter(r => r.key === k), N = rs.length, sum = (f: (r: BookRow) => number) => rs.reduce((s0, r) => s0 + f(r), 0);
-    L.push(`| ${k} | ${N} | ${sum(r => r.gapTalk.length)} | ${sum(r => r.pctSay.length)} | ${sum(r => r.weakStrong.length)} | ${sum(r => r.dimMiss.length)} | ${sum(r => r.srcMiss.length)} | ${sum(r => r.rx.length)} | ${sum(r => r.openOver.length)} | ${sum(r => r.ifOver.length)} | ${N ? Math.round((sum(r => r.pairs) / N) * 100) / 100 : 0} | ${sum(r => (r.lineMind ? 1 : 0))}/${sum(r => (r.line ? 1 : 0))} |`);
+    L.push(`| ${k} | ${N} | ${sum(r => r.gapTalk.length)} | ${sum(r => r.pctSay.length)} | ${sum(r => r.weakStrong.length)} | ${sum(r => r.dimMiss.length)} | ${sum(r => r.srcMiss.length)} | ${sum(r => r.rx.length)} | ${N ? Math.round((sum(r => r.pairs) / N) * 100) / 100 : 0} | ${sum(r => (r.lineMind ? 1 : 0))}/${sum(r => (r.line ? 1 : 0))} |`);
   }
   L.push("", "## 1c INT-5.3 R-2 전 경고 셋(관문 아님 — 건수만: 브리프 단위 글 · 작가가 받는 재료 글)", "");
   L.push("합성 책에는 작가 글이 없다 — 세 경고(interpRules r2Warnings)는 브리프 단위 글(재료 · 사전 문장)에서 잰다. 실제 글은 시안 네 권(interpRules 검사)에서.", "",
@@ -364,8 +364,6 @@ export function int5Markdown(n: number, seed: number, rows: readonly BookRow[], 
   bad(r => r.dimMiss, "16 재료-차원 어긋남(INT-5.1)");
   bad(r => r.srcMiss, "17 출처 어긋남(INT-5.1)");
   bad(r => r.rx, "18 근거 없는 처방(INT-5.1)");
-  bad(r => r.openOver, "19 같은 첫머리 틀 셋 이상(INT-5.1)");
-  bad(r => r.ifOver, "20 「쪽이라면」 둘 이상(INT-5.1)");
   return L.join("\n");
 }
 export function samplesMarkdown(rows: readonly BookRow[]): string {
@@ -388,7 +386,7 @@ function main() {
   const s = arg("--samples"); if (s) writeFileSync(s, samplesMarkdown(rows) + "\n");
   const must = (f: (r: BookRow) => number) => rows.reduce((x, r) => x + f(r), 0);
   const fails = { 빈칸: must(r => r.blank.length), 브리프: must(r => r.briefOther.length), 무너진쌍: must(r => r.collapsed.length), 되풀이: must(r => r.repeat.length), persona: must(r => r.persona.length), 빈말: must(r => r.empty.length),
-    차이풀이: must(r => r.gapTalk.length), 본문숫자: must(r => r.pctSay.length), 약한값장면: must(r => r.weakStrong.length), 재료차원: must(r => r.dimMiss.length), 출처: must(r => r.srcMiss.length), 처방: must(r => r.rx.length), 첫머리: must(r => r.openOver.length), 쪽이라면: must(r => r.ifOver.length) };
+    차이풀이: must(r => r.gapTalk.length), 본문숫자: must(r => r.pctSay.length), 약한값장면: must(r => r.weakStrong.length), 재료차원: must(r => r.dimMiss.length), 출처: must(r => r.srcMiss.length), 처방: must(r => r.rx.length) };
   const fk = arg("--first-keys"); if (fk) writeFileSync(fk, JSON.stringify(firstKeysPerPerson(rows)) + "\n");
   const warn = { 기보다두번: must(r => r.r2.rather.length), 보통으로: must(r => r.r2.plain.length), 결과단정: must(r => r.r2.fix.length) };
   console.log(`int5-audit: 책 ${rows.length} · ${Object.entries(fails).map(([k, v]) => `${k} ${v}`).join(" · ")} · 경고(관문 아님) ${Object.entries(warn).map(([k, v]) => `${k} ${v}`).join(" · ")} → ${out}`);

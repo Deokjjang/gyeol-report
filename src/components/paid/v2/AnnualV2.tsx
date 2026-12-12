@@ -16,7 +16,7 @@
  * INT-2(판 2.2 §7): 3장 자미 값은 발행 때 고정한 책 값(v.ziwei — 화면은 다시 계산하지 않는다). 출생 시간이 없으면 표 · 명반 접기 · 궁 낱말 없이 별 넷만.
  *  1장 운 한 줄은 운마다 한 문단(앞에 운 이름 — 코드 값 · 굵게, 칸 글은 그대로 — emphasis.annualBoldPlan이 붙이고 센다).
  * INT-5(무엇 × 어떻게): 10장 = 영역마다 쓰는 법 한 칸(목록 — 칸 위 작은 글자 「어느 운 · 어떤 성향 때문에」는 how.ts 낱말 줄) + 올해 전체로 + 내 성향으로 ·
- *  12장 = 한 줄 답(결론 · 해설) 뒤 어떻게 살리고 · 무엇을 조심(+ 그 궁의 사화 한 문장)을 한 문단 · 9장 = 성향마다 갈래(기록 없음이면 % 없이 · 장 끝 작게 무료 테스트 한 줄) ·
+ *  13장 = 한 줄 답(결론 · 해설) 뒤 어떻게 살리고 · 무엇을 조심(+ 그 궁의 사화 한 문장)을 한 문단 · 9장 = 성향마다 갈래(기록 없음이면 % 없이 · 장 끝 작게 무료 테스트 한 줄) ·
  *  3장 시간 없음 = 별 절 끝에 「네 별 × 내 결」 한 문장(같은 문단).
  */
 import { Fragment, type CSSProperties, type ReactNode } from "react";
@@ -133,15 +133,15 @@ function MonthItem({ v, mo, B }: { v: AnnualView; mo: MonthView; B: (path: strin
     </div>
   );
 }
-const monthWhy = (ms: readonly MonthView[]): WhyGroup[] => ms.map(mo => ({ name: mo.label, lines: mo.signals.map(x => x.text), extra: [`좋은 신호 ${mo.good} · 쉬어 갈 신호 ${mo.rest}`] }));
+const monthWhy = (ms: readonly MonthView[]): WhyGroup[] => ms.map(mo => ({ name: mo.label, lines: mo.signals.map(x => x.text), extra: [`좋은 신호 ${mo.good} · 쉬어 갈 신호 ${mo.rest}`, ...(mo.marksLine ? [mo.marksLine] : [])] }));
 const halfRange = (ms: readonly MonthView[]) => (ms.length ? `${ms[0].label} ~ ${ms.at(-1)!.label}` : "");
 
-/** 12장 머리 질문(지금 질문 그대로 — 나의 한 줄 종류마다). */
-export const annualLineQuestion = (l: AnnualView["line"]): string => (!l ? ANNUAL_CHAPTERS[12].q : l.kind === "고민" ? "내 고민은 언제 · 무엇을 조심?" : "내 소망은 언제 · 무엇부터?");
+/** 13장(나의 한 줄) 머리 질문(지금 질문 그대로 — 나의 한 줄 종류마다). */
+export const annualLineQuestion = (l: AnnualView["line"]): string => (!l ? ANNUAL_CHAPTERS[13].q : l.kind === "고민" ? "내 고민은 언제 · 무엇을 조심?" : "내 소망은 언제 · 무엇부터?");
 
 export function AnnualV2({ v }: { v: AnnualView }) {
   const S = v.slots, y = v.yearPillar, L = v.line, B = boldOf(v);
-  /** 12장 카드가 한 줄에 이어지는가(위기 한 줄이면 잇지 않는다). */
+  /** 12장 카드가 13장 한 줄에 이어지는가(위기 한 줄이면 잇지 않는다). */
   const linked = L !== null && !L.crisis, crisis = L?.crisis === true;
   const fateNumeral = `${v.tarot.card.roman} · ${v.tarot.card.en}`;
   const made = annualMade(v);
@@ -477,9 +477,9 @@ export function AnnualV2({ v }: { v: AnnualView }) {
           <Draft sources={[S.plan.lead.source, ...S.plan.quarters.map(q => q.source), ...v.months.flatMap(mo => (S.months.cards[mo.key] ? [S.months.cards[mo.key].source] : []))]} />
         </Chapter>
 
-        {/* 12 답의 카드 · 나의 한 줄(마무리) — 카드 → 한 줄 답(인용 · 결론 · 해설 · 해 볼 것). 위기 한 줄이면 안내 글이 먼저, 카드는 그 뒤 「기다리는 동안 고른 한 장」(운세 답 없음).
-            고객의 한 줄은 자기 칸(blockquote)에 글자 그대로(생성 글에는 넣지 않는다). 공유 카드 2장은 팝오버(화면 맨 위 층 — 놓인 자리는 보이는 곳과 무관). */}
-        <Chapter n={12} q={annualLineQuestion(L)}>
+        {/* 12 답의 카드(마무리) — 타로만. 위기 한 줄이면 안내 글이 먼저, 카드는 그 뒤 「기다리는 동안 고른 한 장」(운세 답 없음 — 13장 없음).
+            공유 카드 2장은 팝오버(화면 맨 위 층 — 놓인 자리는 보이는 곳과 무관). */}
+        <Chapter n={12}>
           {crisis && L ? (
             <>
               {quote}
@@ -489,22 +489,30 @@ export function AnnualV2({ v }: { v: AnnualView }) {
           {fate}
           <ShareFateSheet v={v} />
           <ShareBackSheet v={v} line={rich(S.cover.line)} />
-          {!L ? <p className={s.para} data-block="text">{NOTICE_LINES.noLine}</p> : null}
-          {L && linked ? (
-            <div className={ys.yrItem} data-line-area={L.area.id}>
-              {quote}
-              {S.line ? <><Lead c={B("line.lead", S.line.lead)} /><Text c={B("line.body", S.line.body)} />
-                {S.line.how && v.how.plan.line ? <p className={`${s.para} ${s.rv}`} data-block="text" data-line-how="">{B("line.how", S.line.how)}{S.line.star && v.how.plan.line.stars.length ? <> {B("line.star", S.line.star)}</> : null}</p> : null}
-                <Tip c={B("line.tip", S.line.tip)} /></> : null}
-            </div>
-          ) : null}
-          {L && linked && L.note ? <p className={s.foot} data-line-note="">{L.note}</p> : null}
-          {L && linked ? <Why groups={[{ name: L.area.name, lines: L.area.lines.length ? L.area.lines : [CODE_LINES.noSignal], extra: [...L.area.bests.map(b => `${L.area.bestLabel} ${b.month.label}(${b.month.term}부터)`), ...L.rest.map(r => `쉬어 갈 달 ${r.label}(${r.term}부터)`), ...(v.how.plan.line ? [`무엇 × 어떻게 · ${v.how.plan.line.because}`] : [])] }]} /> : null}
-          {L && linked && S.line ? <Draft sources={[S.line.source]} /> : null}
         </Chapter>
 
-        {/* 13 만든 방법 · 뒷장 (니다체) */}
-        <Chapter n={13}>
+        {/* 13 나의 한 줄(마무리 · 마지막 장, R-2.1) — 인용 → 풀이(lead) → 해석(body) → 조언(how · star · tip) → 응원 한 줄(cheer). 위기 한 줄이면 이 장 없음.
+            고객의 한 줄은 자기 칸(blockquote)에 글자 그대로(생성 글에는 넣지 않는다). */}
+        {!crisis ? (
+          <Chapter n={13} q={annualLineQuestion(L)}>
+            {!L ? <p className={s.para} data-block="text">{NOTICE_LINES.noLine}</p> : null}
+            {L && linked ? (
+              <div className={ys.yrItem} data-line-area={L.area.id}>
+                {quote}
+                {S.line ? <><Lead c={B("line.lead", S.line.lead)} /><Text c={B("line.body", S.line.body)} />
+                  {S.line.how && v.how.plan.line ? <p className={`${s.para} ${s.rv}`} data-block="text" data-line-how="">{B("line.how", S.line.how)}{S.line.star && v.how.plan.line.stars.length ? <> {B("line.star", S.line.star)}</> : null}</p> : null}
+                  <Tip c={B("line.tip", S.line.tip)} />
+                  {S.line.cheer ? <p className={`${s.para} ${s.rv}`} data-block="text" data-line-cheer="">{B("line.cheer", S.line.cheer)}</p> : null}</> : null}
+              </div>
+            ) : null}
+            {L && linked && L.note ? <p className={s.foot} data-line-note="">{L.note}</p> : null}
+            {L && linked ? <Why groups={[{ name: L.area.name, lines: L.area.lines.length ? L.area.lines : [CODE_LINES.noSignal], extra: [...L.area.bests.map(b => `${L.area.bestLabel} ${b.month.label}(${b.month.term}부터)`), ...L.rest.map(r => `쉬어 갈 달 ${r.label}(${r.term}부터)`), ...(v.how.plan.line ? [`무엇 × 어떻게 · ${v.how.plan.line.because}`] : [])] }]} /> : null}
+            {L && linked && S.line ? <Draft sources={[S.line.source]} /> : null}
+          </Chapter>
+        ) : null}
+
+        {/* 14 만든 방법 · 뒷장 (니다체) */}
+        <Chapter n={14}>
           <section className={`${s.made} ${s.rv}`} data-block="list">
             {made.before.map(r => <div key={r.key} className={s.madeRow}><span>{r.label}</span><p>{r.text}</p></div>)}
             <details className={s.more}>

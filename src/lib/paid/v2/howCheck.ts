@@ -1,19 +1,19 @@
 /**
- * 성향 · MBTI 검사(INT-5) — 서버 · 시험 전용. 「어떻게」 칸(9장 성향 · 10장 쓰는 법 · 12장 결합 쌍 · 3장 시간 없음 「네 별 × 내 결」)을 책에 고정한 렌즈 · how.ts 계획과 대조한다.
- *  ① 칸(빈 칸이 정상인 칸 — 「있어야 하는데 빔」 · 「없어야 하는데 있음」): line.how(12장 결합 쌍이 있을 때만) · line.star(그 궁에 사화가 있을 때만) · ziwei.stars.*.mine(시간 없음 + 그 사화 짝 차원이 있을 때만) ·
+ * 성향 · MBTI 검사(INT-5) — 서버 · 시험 전용. 「어떻게」 칸(9장 성향 · 10장 쓰는 법 · 13장 결합 쌍 · 3장 시간 없음 「네 별 × 내 결」)을 책에 고정한 렌즈 · how.ts 계획과 대조한다.
+ *  ① 칸(빈 칸이 정상인 칸 — 「있어야 하는데 빔」 · 「없어야 하는데 있음」): line.how(13장 결합 쌍이 있을 때만) · line.star(그 궁에 사화가 있을 때만) · ziwei.stars.*.mine(시간 없음 + 그 사화 짝 차원이 있을 때만) ·
  *     use.self(9장 성향이 있을 때만) · traits.items(계획의 성향마다).
  *  ② 사실 대조(규칙 11 성향): 성향 이름 + N%는 그 책 값(내 값 · 친구 값 — 기운 쪽 % 그대로)만 · 기록 없는 성향에 % 0 · MBTI 유형은 입력한 유형만(없으면 0 — 날조 금지) ·
  *     일간 이름(「을목」 꼴)은 이 책 일간만 · 명궁 주성은 시간 있는 책의 명궁 주성만 — 모든 생성 글.
- *  ③ 근거 둘(결합 칸): 10장 결합 쌍 칸 · 12장 line.how에 「무엇」 낱말(운 이름 — 조용이면 바탕 운)과 「어떻게」 낱말(성향 이름 · MBTI 유형 · 별 이름 · 일간)이 모두 · 3장 mine = 별 이름 + 「어떻게」 낱말.
- *  ④ persona_mismatch(HARD — writer/safety/persona.ts 그대로): 9 · 10 · 12장 · 3장 성향 문장이 정답지 끝 설명을 그 사람 값과 반대 방향으로 붙이면 오류.
+ *  ③ 근거 둘(결합 칸): 10장 결합 쌍 칸 · 13장 line.how에 「무엇」 낱말(운 이름 — 조용이면 바탕 운)과 「어떻게」 낱말(성향 이름 · MBTI 유형 · 별 이름 · 일간)이 모두 · 3장 mine = 별 이름 + 「어떻게」 낱말.
+ *  ④ persona_mismatch(HARD — writer/safety/persona.ts 그대로): 9 · 10 · 13장 · 3장 성향 문장이 정답지 끝 설명을 그 사람 값과 반대 방향으로 붙이면 오류.
  *  ⑤ 경향 말(경고 — 관문 아님): MBTI · 성향을 말하는 문장은 「~한 편이라면 · ~쪽이면 · ~기 쉬워요」 같은 경향 꼴로만 — 단정 꼴이면 경고.
  *  ⑥ 「기록 없음」 빈말(오류): 9장 · 10장에 「테스트를 안 해서 · 기록이 없어 · 측정하지 않아」 같은 말(빈칸을 빈칸이라 말하는 글 — 9장 끝 고정 한 줄만 허용).
  * INT-5.1(INTERP-01 §27 판독 1~7 — 모두 오류):
  *  ⑦ 차이 풀이: 9장 성향 — 친구 답 없음이면 친구 말 0 · 10점 미만이면 차이를 풀이하지 않음(「비슷」 한마디만) · 10점 이상이면 친구 문장 한 줄 · 운과 잇는 풀이(「…라는 뜻」 · 「운이 메워」) 0.
- *  ⑧ 본문 숫자: 9 · 10 · 12장 생성 글에 % · 점 숫자 0(숫자는 비교 표 · 칸 위 작은 근거 표기에만).
- *  ⑨ 세기 말: 측정 값 칸(9장 성향 · 10장 결합 쌍 · 12장 · 내 성향으로) — 60~69는 「조금 더」 꼴이 있어야 하고 「뚜렷하게」 0 · 70~84도 「뚜렷하게」 0.
+ *  ⑧ 본문 숫자: 9 · 10 · 13장 생성 글에 % · 점 숫자 0(숫자는 비교 표 · 칸 위 작은 근거 표기에만).
+ *  ⑨ 세기 말: 측정 값 칸(9장 성향 · 10장 결합 쌍 · 13장 · 내 성향으로) — 60~69는 「조금 더」 꼴이 있어야 하고 「뚜렷하게」 0 · 70~84도 「뚜렷하게」 0.
  *  ⑩ 근거 없는 처방: 10장 영역 칸에 생활 · 건강 처방(먹는 시각 · 잠 · 운동 · 횟수 — useRules.isLifeRx) 0.
- *  ⑪ 첫머리 틀: 10장 영역 여섯 칸 첫 문장이 같은 틀 셋 이상 0 · 10장 「쪽이라면」 둘 이상 0.
+ *  ⑪ (R-2.1에서 지움) 첫머리 틀: 10장 영역 칸 첫머리 틀 · 「쪽이라면」 횟수 — 브리프 문장 틀과 함께 지웠다(되풀이는 책 안 규칙 「첫 두 어절 되풀이」).
  *  ⑫ 어색한 이음: 성향 문장 칸에 「…하는 것의 첫 칸으로」 같은 이음 틀 0.
  */
 import { personaDims, personaHit, type PersonaCtx } from "../../writer/safety/persona";
@@ -23,18 +23,18 @@ import { LENS_FACETS, lensText, type AnnualLens } from "./lens";
 import { dayMasterName, howKnowledge, howWord, ownerTagsOf, type HowBand, type HowKnowledge, type HowPlan } from "./how";
 import { STAR_NAMES, MAJOR_STARS } from "../../ziwei/ids";
 import { annualChapterOf } from "./sections";
-import { AWKWARD_JOIN, IF_FORM, IF_FORM_MAX, USE_OPENING_MAX, isLifeRx, lifeRxHit, openingOf } from "./useRules";
-import { AREAS, LEVEL_KO, LUCK_OF } from "./fortune";
+import { AWKWARD_JOIN, isLifeRx, lifeRxHit } from "./useRules";
+import { AREAS } from "./fortune";
 import type { AnnualSlots } from "./annualSlots";
 import type { Knowledge } from "../../brief/knowledge";
 
-export type HowCheckRule = "칸" | "11 성향" | "근거 둘" | "persona_mismatch" | "기록 없음 빈말" | "차이 풀이" | "본문 숫자" | "세기 말" | "근거 없는 처방" | "첫머리 틀" | "어색한 이음";
+export type HowCheckRule = "칸" | "11 성향" | "근거 둘" | "persona_mismatch" | "기록 없음 빈말" | "차이 풀이" | "본문 숫자" | "세기 말" | "근거 없는 처방" | "어색한 이음";
 export type HowProblem = { readonly rule: HowCheckRule; readonly path: string; readonly why: string; readonly sentence?: string };
 export type HowWarning = { readonly rule: "경향 말"; readonly ch: number; readonly path: string; readonly why: string; readonly sentence: string };
 type T = { readonly path: string; readonly text: string };
 
 const sentences = (t: string): string[] => t.replace(/\*\*|__/g, "").split(/(?<=[.!?。])\s+/).map(x => x.trim()).filter(Boolean);
-/** 성향 문장 칸(④ · ⑤ · ⑥이 보는 칸): 9장 · 10장 · 12장 결합 쌍 · 3장 mine. */
+/** 성향 문장 칸(④ · ⑤ · ⑥이 보는 칸): 9장 · 10장 · 13장 결합 쌍 · 3장 mine. */
 export const isHowPath = (p: string): boolean => /^(traits\.items\.|use\.|line\.(how|star)$|ziwei\.stars\.[a-z]+\.mine$)/.test(p);
 const MBTI_RE = /(?<![A-Za-z])([EI][NS][FT][JP])(?![A-Za-z])/g, MBTI_ONE = /(?<![A-Za-z])[EI][NS][FT][JP](?![A-Za-z])/;
 const DM_NAMES = ["갑목", "을목", "병화", "정화", "무토", "기토", "경금", "신금", "임수", "계수"];
@@ -60,7 +60,7 @@ export function howPersonaCtx(plan: HowPlan, lens: AnnualLens, callName: string,
   return { dims: personaDims({ ontology: k.ontology } as unknown as Pick<Knowledge, "ontology">), owners, self: [self] };
 }
 
-/** 측정 값을 세기 말로 쓰는 칸(INT-5.1 — 9장 성향 · 10장 결합 쌍 · 12장 · 「내 성향으로」 · 3장 「네 별 × 내 결」): 경로 · 세기(slight · plain · clear) · 표기. */
+/** 측정 값을 세기 말로 쓰는 칸(INT-5.1 — 9장 성향 · 10장 결합 쌍 · 13장 · 「내 성향으로」 · 3장 「네 별 × 내 결」): 경로 · 세기(slight · plain · clear) · 표기. */
 export function bandSlotsOf(P: HowPlan): { readonly path: string; readonly band: HowBand; readonly what: string }[] {
   return [
     ...P.traits.flatMap(t => (t.band ? [{ path: `traits.items.${t.facet}`, band: t.band, what: `${t.name} ${t.me}%` }] : [])),
@@ -78,8 +78,8 @@ export function checkHow(x: HowCheckInput, k: HowKnowledge = howKnowledge()): { 
   const add = (rule: HowCheckRule, path: string, why: string, sentence?: string) => out.push({ rule, path, why, ...(sentence ? { sentence } : {}) });
   // ① 칸.
   const lineOn = !x.crisis && !!S.line;
-  if (lineOn && P.line && !S.line?.how?.trim()) add("칸", "line.how", "12장 결합 쌍이 있는데 칸이 비었다(어떻게 살리고 · 무엇을 조심)");
-  if (S.line?.how !== undefined && !P.line) add("칸", "line.how", "12장 결합 쌍이 없는데 칸이 있다(근거 하나 — 쌍 아님)");
+  if (lineOn && P.line && !S.line?.how?.trim()) add("칸", "line.how", "13장 결합 쌍이 있는데 칸이 비었다(어떻게 살리고 · 무엇을 조심)");
+  if (S.line?.how !== undefined && !P.line) add("칸", "line.how", "13장 결합 쌍이 없는데 칸이 있다(근거 하나 — 쌍 아님)");
   const starWant = lineOn && !!P.line?.stars.length;
   if (starWant && !S.line?.star?.trim()) add("칸", "line.star", `그 영역 궁에 사화(${P.line!.stars.map(s => `${s.mutagenKo} ${s.starKo}`).join(" · ")})가 있는데 칸이 비었다`);
   if (S.line?.star !== undefined && !starWant) add("칸", "line.star", "그 영역 궁에 사화가 없는데 칸이 있다");
@@ -129,7 +129,7 @@ export function checkHow(x: HowCheckInput, k: HowKnowledge = howKnowledge()): { 
   }
   if (P.line && S.line?.how) {
     const hw = howWord(P.line.how), miss = [P.line.what.word, hw].filter(w => !has(S.line!.how!, w));
-    if (miss.length) add("근거 둘", "line.how", `12장 결합 쌍에 근거 낱말 ${miss.map(w => `「${w}」`).join(" · ")} 없음`);
+    if (miss.length) add("근거 둘", "line.how", `13장 결합 쌍에 근거 낱말 ${miss.map(w => `「${w}」`).join(" · ")} 없음`);
   }
   if (P.line?.stars.length && S.line?.star && !P.line.stars.some(s => has(S.line!.star!, s.starKo) && has(S.line!.star!, s.mutagenKo))) add("근거 둘", "line.star", `자미 한 문장에 그 궁 사화 · 별(${P.line.stars.map(s => `${s.mutagenKo} ${s.starKo}`).join(" · ")}) 낱말 없음`);
   if (!x.hasChart) for (const m of P.mine) {
@@ -159,25 +159,18 @@ export function checkHow(x: HowCheckInput, k: HowKnowledge = howKnowledge()): { 
     if (fs.length > 1) add("차이 풀이", path, `${t.name}: 친구 차이 문장 ${fs.length}줄(10점 이상 — 사실 한 줄만)`);
     for (const sn of fs) if (GAP_INTERP.test(sn)) add("차이 풀이", path, `${t.name}: 친구 차이를 운 · 뜻과 이음(「${sn.match(GAP_INTERP)![0]}」 — 사실만)`, sn);
   }
-  // ⑧ 본문 숫자(9 · 10 · 12장 생성 글).
-  for (const t of x.texts) if ([9, 10, 12].includes(annualChapterOf(t.path)?.n ?? -1)) for (const sn of sentences(t.text)) if (BODY_NUMBER.test(sn)) add("본문 숫자", t.path, `「${sn.match(BODY_NUMBER)![0]}」 — 본문 숫자(표 · 작은 근거 표기에만)`, sn);
+  // ⑧ 본문 숫자(9 · 10장 · 나의 한 줄(R-2.1 13장) 생성 글).
+  for (const t of x.texts) if ([9, 10, 13].includes(annualChapterOf(t.path)?.n ?? -1)) for (const sn of sentences(t.text)) if (BODY_NUMBER.test(sn)) add("본문 숫자", t.path, `「${sn.match(BODY_NUMBER)![0]}」 — 본문 숫자(표 · 작은 근거 표기에만)`, sn);
   // ⑨ 세기 말(측정 값 칸).
   for (const b of bandSlotsOf(P)) {
     const tx = textOf(b.path); if (!tx) continue;
     if (b.band !== "clear" && /뚜렷하게/.test(tx)) add("세기 말", b.path, `${b.what} — 85 밑인데 「뚜렷하게」`);
     if (b.band === "slight" && !/조금|살짝|약간/.test(tx)) add("세기 말", b.path, `${b.what} — 60~69는 「조금 더 ○○ 쪽」(강한 성향처럼 그리지 않음)`);
   }
-  // ⑩ 근거 없는 처방 · ⑪ 첫머리 틀(10장 영역 칸).
-  const words = [...AREAS.map(a => a.name), ...AREAS.flatMap(a => a.name.split("·")), ...Object.values(LUCK_OF).map(l => l.name), ...Object.values(LEVEL_KO)];
-  const opens = new Map<string, string[]>();
+  // ⑩ 근거 없는 처방(10장 영역 칸).
   for (const a of AREAS) {
     const path = `use.areas.${a.id}.text`, tx = x.texts.find(y => y.path === path)?.text; if (!tx) continue;
     for (const sn of sentences(tx)) if (isLifeRx(sn)) add("근거 없는 처방", path, `「${lifeRxHit(sn)}」 — 생활 · 건강 처방(먹는 시각 · 잠 · 운동 · 횟수)`, sn);
-    const o = openingOf(sentences(tx)[0] ?? "", words);
-    opens.set(o, [...(opens.get(o) ?? []), a.id]);
   }
-  for (const [o, as] of opens) if (as.length > USE_OPENING_MAX) add("첫머리 틀", "use.areas", `첫머리 「${o}」 ${as.length}칸(${as.join(" · ")}) — 한 장 ${USE_OPENING_MAX}번까지`);
-  const ifN = x.texts.filter(y => y.path.startsWith("use.")).reduce((n, y) => n + (y.text.match(IF_FORM)?.length ?? 0), 0);
-  if (ifN > IF_FORM_MAX) add("첫머리 틀", "use", `「쪽이라면」 ${ifN}번 — 10장 ${IF_FORM_MAX}번까지`);
   return { problems: out, warnings: warn };
 }

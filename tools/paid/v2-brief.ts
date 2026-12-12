@@ -29,12 +29,16 @@ export const MAT31_BOOKS = {
    *  칸(slots)은 신년 작가(annualWriter · tools/paid/r2-writer.ts)가 쓴 글(.cache만 — 커밋하지 않음). */
   R2C: { book: ".cache/paid/reader/r2-annual-C-2027.json", tarot: ".cache/paid/v2/r13-annual-P1-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P1-2027-input.json", slots: ".cache/paid/v2/r2-annual-C-2027-slots.json", ziwei: ".cache/paid/v2/r13-annual-P1-2027-ziwei.json", myeongri: ".cache/paid/v2/r13-annual-P1-2027-myeongri.json" },
   R2A: { book: ".cache/paid/reader/r2-annual-A-2027.json", tarot: ".cache/paid/v2/mat3-annual-P2-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P2-2027-input.json", slots: ".cache/paid/v2/r2-annual-A-2027-slots.json", ziwei: ".cache/paid/v2/r2-annual-A-2027-ziwei.json", myeongri: ".cache/paid/v2/r2-annual-A-2027-myeongri.json" },
+  /** R-2.1(호출 0 · 작가 입력까지만): C = R2C 책 · 입력 · 렌즈 그대로(칸 파일만 따로 — R-2 v17 원고 r2-annual-C-2027-slots.json을 지킨다) / F = 민재(시간 있음 · ISTJ) + 기록 ①②③ 친구 7명 · 프리랜서 · 기혼(P2 입력). */
+  R21C: { book: ".cache/paid/reader/r2-annual-C-2027.json", tarot: ".cache/paid/v2/r13-annual-P1-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P1-2027-input.json", slots: ".cache/paid/v2/r21-annual-C-2027-slots.json", ziwei: ".cache/paid/v2/r13-annual-P1-2027-ziwei.json", myeongri: ".cache/paid/v2/r13-annual-P1-2027-myeongri.json" },
+  R21F: { book: ".cache/paid/reader/r21-annual-F-2027.json", tarot: ".cache/paid/v2/mat3-annual-P2-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P2-2027-input.json", slots: ".cache/paid/v2/r21-annual-F-2027-slots.json", ziwei: ".cache/paid/v2/c3-annual-P2-2027-ziwei.json", myeongri: ".cache/paid/v2/c3-annual-P2-2027-myeongri.json" },
 } as const;
 /** INT-5 발행 때 고정한 렌즈(tools/paid/v2-lens-fix.ts가 결과지에서 한 번 씀). */
 export const LENS_FILES: Readonly<Record<keyof typeof MAT31_BOOKS, string>> = {
   P1: ".cache/paid/v2/r13-annual-P1-2027-lens.json", P2: ".cache/paid/v2/c3-annual-P2-2027-lens.json", P1t0: ".cache/paid/v2/int2-annual-P1t0-2027-lens.json", P1x: ".cache/paid/v2/int5-annual-P1x-2027-lens.json",
   /** R-2: C는 기록에서 읽은 렌즈(annualLensOfRecord — 23면 · 친구 답 6개 기준 · 끝낸 테스트), A는 결과지 길(기록 없음 — 모두 기록 없음). */
   R2C: ".cache/paid/v2/r2-annual-C-2027-lens.json", R2A: ".cache/paid/v2/r2-annual-A-2027-lens.json",
+  R21C: ".cache/paid/v2/r2-annual-C-2027-lens.json", R21F: ".cache/paid/v2/r21-annual-F-2027-lens.json",
 };
 /**
  * 시안 칸 파일 읽기. R-2: 옛 시안(INT-5.3 전 P1x)의 9장 성향 열쇠 conflict · standard는 무료 실제 키 clash · strict로 읽는다(파일은 고치지 않는다 — 시안은 비교 기준으로만).
@@ -91,7 +95,7 @@ export function briefOfFixture(person: keyof typeof MAT31_BOOKS, input: AnnualOr
   if (!isTarotDraw(tarot)) throw new Error(`운명 카드 꼴이 아님: ${f.tarot}`);
   const spec = book.evidencePacket.fixture?.spec ?? `annual:${person}:2027`, year = Number(/:(\d{4})$/.exec(spec)?.[1]);
   const natal = natalOf(book.draft.sheet);
-  return buildAnnualBrief({ key: spec, callName: book.draft.callName, fortune: computeFortune(fortuneInputOf(natal, year)), situation: input.situation, measure: measureOf(book.draft.sheet), lens: lensOfFixture(person, book), tarot, line: input.line, ziwei: readZiwei(f.ziwei), myeongri: readMyeongri(f.myeongri), assumed: isNoonSheet(book.draft.sheet) });
+  return buildAnnualBrief({ key: spec, callName: book.draft.callName, fortune: computeFortune(fortuneInputOf(natal, year)), situation: input.situation, raw: { jobStatus: input.jobStatus, relationshipStatus: input.relationshipStatus }, measure: measureOf(book.draft.sheet), lens: lensOfFixture(person, book), tarot, line: input.line, ziwei: readZiwei(f.ziwei), myeongri: readMyeongri(f.myeongri), assumed: isNoonSheet(book.draft.sheet) });
 }
 /** 시안 책의 렌즈: 고정한 파일이 있으면 그 값(결과지와 어긋나면 멈춘다), 없으면 결과지에서 읽은 값. */
 export function lensOfFixture(person: keyof typeof MAT31_BOOKS, book: AnnualBookLike): AnnualLens {
@@ -104,12 +108,13 @@ export function lensOfFixture(person: keyof typeof MAT31_BOOKS, book: AnnualBook
 
 export function briefMarkdown(br: AnnualBrief): string {
   const c = br.calc, L: string[] = [];
-  L.push(`# 브리프 ${br.key} — ${br.callName} · ${br.situation.label}`, "", `- 판 ${br.version} · 씨앗 ${br.seed} · 세운 ${c.year} ${c.ganjiKo}(${c.ganji}) · ${c.term}부터 · 천간 ${c.stemGod} · 지지 본기 ${c.branchGod}`, "");
+  L.push(`# 브리프 ${br.key} — ${br.callName} · ${br.situation.label}`, "", `- 고객 상황(주문서 말 그대로): 일 상태 ${br.situation.raw.job} · 연애 상태 ${br.situation.raw.love}`, `- 판 ${br.version} · 씨앗 ${br.seed} · 세운 ${c.year} ${c.ganjiKo}(${c.ganji}) · ${c.term}부터 · 천간 ${c.stemGod} · 지지 본기 ${c.branchGod}`, "");
   L.push("## 1층 계산 값", "", `- 들어오는 운: ${c.lucks.map(l => `${l.name}(${l.basis}) ${l.level} ${l.n}점`).join(" · ")}`, `- TOP 3: ${c.top.map(l => `${l.name} ${l.level}`).join(" · ")}`,
-    `- 가장 좋은 달: ${c.best.join(" · ") || "없음"} · 쉬어 갈 달: ${c.rest.join(" · ") || "없음"}`, `- 세운 신호: ${c.yearSignals.join(" / ")}`, "", "| 영역 | 세기 | 점수 | 좋은 달 | 운 | 신호 |", "| --- | --- | --- | --- | --- | --- |",
+    `- 가장 좋은 달: ${c.best.join(" · ") || "없음"} · 쉬어 갈 달: ${c.rest.join(" · ") || "없음"}`, `- 세운 신호: ${c.yearSignals.join(" / ")}`,
+    `- 올해 신살 · 귀인(운 세기 밖 — 근거 줄에 보임): ${c.yearMarks.join(" · ") || "없음"}`, ...Object.entries(c.markMeanings).map(([k, v]) => `  - ${k}: ${v}`), "", "| 영역 | 세기 | 점수 | 좋은 달 | 운 | 신호 |", "| --- | --- | --- | --- | --- | --- |",
     ...c.areas.map(a => `| ${a.name} | ${a.level} | ${a.n} | ${a.bestLabel} ${a.bestMonths.join(" · ") || "없음"} | ${a.lucks.join(" · ")} | ${a.signals.join(" / ")} |`), "",
-    "| 달 | 절기 · 간지 | 운(세기) | 좋은/쉬어 갈 | 영역 세기(일 · 돈 · 사랑 · 사람 · 컨디션 · 변화) |", "| --- | --- | --- | --- | --- |",
-    ...c.months.map(m => `| ${m.label}${m.best ? " ★좋은 달" : ""}${m.restMonth ? " ☾쉬어 갈 달" : ""} | ${m.term} · ${m.ganjiKo} | ${m.lucks.map(l => `${l.name} ${l.level}`).join(" · ")} | ${m.good}/${m.rest} | ${Object.values(m.areas).join(" · ")} |`), "",
+    "| 달 | 절기 · 간지 | 운(세기) | 좋은/쉬어 갈 | 영역 세기(일 · 돈 · 사랑 · 사람 · 컨디션 · 변화) | 신살 · 귀인(운 세기 밖) |", "| --- | --- | --- | --- | --- | --- |",
+    ...c.months.map(m => `| ${m.label}${m.best ? " ★좋은 달" : ""}${m.restMonth ? " ☾쉬어 갈 달" : ""} | ${m.term} · ${m.ganjiKo} | ${m.lucks.map(l => `${l.name} ${l.level}`).join(" · ")} | ${m.good}/${m.rest} | ${Object.values(m.areas).join(" · ")} | ${m.marks.join(" · ") || "—"} |`), "",
     `- 9장 성향(INT-5 갈래): ${c.traits.map(t => `${t.name}(${t.desc}) ${t.branch}${t.me !== null ? ` 나 ${t.me}%` : ""}${t.friend !== null ? ` · 친구 ${t.friend}%` : ""}${t.basis ? ` · ${t.basis}` : ""} · ${t.from}`).join(" / ")}`, `- 운명 카드: ${c.tarot.roman} ${c.tarot.ko} · ${c.tarot.en} · ${c.tarot.reversed ? "역방향" : "정방향"} · ${c.tarot.words.join(" · ")}`,
     `- 위로 한 줄: ${c.restSignal ? `가장 센 쉬어 갈 신호 ${c.restSignal.text}(${c.restSignal.key})` : "쉬어 갈 신호 없음 — 가장 센 운의 뜻"}`, "");
   const z = c.ziwei;
@@ -133,11 +138,11 @@ export function briefMarkdown(br: AnnualBrief): string {
     `- 정답지 값(근거 차례 나 → 친구 → MBTI → 명궁 → 일간): ${hw.values.map(ax).join(" / ") || "없음"}`,
     ...hw.pairs.map(p => `- 결합 쌍 ${p.area}: 무엇 ${p.what} × 어떻게 ${ax(p.how)} — ${p.because}`),
     ...hw.single.map(x => `- 쌍 아님 ${x.area}: ${x.why}`),
-    `- 12장 쌍: ${hw.line ? `${hw.line.area} · ${ax(hw.line.how)} · 별 ${hw.line.stars.join(" · ") || "없음"} — ${hw.line.because}` : "없음"}`,
+    `- 13장 쌍: ${hw.line ? `${hw.line.area} · ${ax(hw.line.how)} · 별 ${hw.line.stars.join(" · ") || "없음"} — ${hw.line.because}` : "없음"}`,
     `- 3장 네 별 × 내 결: ${hw.mine.map(m => `${m.mutagen} ${m.star} ${m.starPole} × ${ax(m.how)}`).join(" / ") || "없음(시간 있음 또는 맞는 차원 없음)"}`,
     `- 내 성향으로: ${hw.self ?? "없음"}`, "");
   const ln = c.line;
-  L.push("## 7장 나의 한 줄 — 계산 값", "", `- 한 줄(${ln.kind} · 고객 글 — 자기 칸에 글자 그대로, 생성 문장 안에 넣지 않음): 「${ln.text}」${ln.masked.length ? ` · 가림 ${ln.masked.join(" · ")}` : ""}`,
+  L.push("## 13장 나의 한 줄 — 계산 값", "", `- 한 줄(${ln.kind} · 고객 글 — 자기 칸에 글자 그대로, 생성 문장 안에 넣지 않음): 「${ln.text}」${ln.masked.length ? ` · 가림 ${ln.masked.join(" · ")}` : ""}`,
     `- 영역 ${ln.areaName}(${ln.areaFrom}) · ${ln.level} ${ln.n}점${ln.quiet ? " · 조용 — 「크게 움직이는 해는 아니에요」" : ""} · ${ln.bestLabel} ${ln.bestMonths.join(" · ") || "없음"} · 쉬어 갈 달 ${ln.restMonths.join(" · ") || "없음"}`,
     `- 닿는 신호: ${ln.signals.join(" / ") || "없음"} · 운: ${ln.lucks.join(" · ") || "없음"}`,
     `- 답의 결: ${ln.askAs}${ln.decision ? ` · ${ln.decision} 결정 — 흐름 · 시기만` : ""}${ln.crisis ? " · 위기 낱말 — 고정 안내(운세 답 없음)" : ""}`,

@@ -7,7 +7,10 @@ import "server-only";
  * 규칙
  *  1 순위 — 「가장 센 · 가장 큰 · 1위 · 가장 자주」가 운 · 영역 이름과 같은 문장에 있으면 그 운 · 영역이 그 자리에서 1위(비김 포함)여야 한다.
  *  2 세기 — 세기 낱말(조용 · 은은 · 보통 · 뚜렷)이나 점(●○)이 운 · 영역 이름과 같은 문장에 있으면 계산 값과 같아야 한다(가장 가까운 앞 이름 → 칸의 이름 → 가장 가까운 뒤 이름에 붙인다).
- *     R-2: 세기 말 표(LEVEL_SAY)의 「고르게」(보통) · 「크게 움직이지 않」(조용)도 세기 낱말로 본다.
+ *     R-2: 세기 말 표(LEVEL_SAY)의 「크게 움직이지 않」(조용)도 세기 낱말로 본다. R-2.1: 보통은 세기 말을 쓰지 않는다(「고르게」를 표 · 낱말에서 뺌).
+ *     R-2.1 맥락 읽기(새 규칙 아님 — INTERP-01 §32 · R-2 §4-2): ① 달이 없는 문장은 앞 문장의 달로도 읽는다(그 달 값과 맞으면 통과)
+ *       ② 절기 · 간지 달 이름(「대설 · 임자 달」 · 「입추 무신의 8월」)도 달로 읽는다 ③ 세기 말은 같은 마디의 가장 가까운 이름에 붙이고, 사이에 「나머지 · 다른 영역 · 그 밖」이 있으면 그 이름에 붙이지 않는다
+ *       ④ 주어 자리의 영역 이름(「컨디션은」 · 「일과 사람이」)도 영역으로 읽는다 ⑤ 규칙 8: 「채워지」는 보탬 값이 있을 때 보탬 풀이로 본다.
  *  3 달 목록 — 「좋은 달 · 쉬어 갈 달 · 가장 밝은 · 가장 진한 · 움직임이 큰 · 가장 좋은 · 가장 많이 모이는」과 같은 마디의 「N월」은 그 목록(가장 좋은 달 · 쉬어 갈 달 · 영역의 좋은 달 · 「가장 진한 줄」은 여섯 영역 세기 합이 가장 큰 달)에 있어야 한다.
  *     올해 · 영역 자리에서 「가장」으로 달을 말하면 비긴 달을 모두 말해야 한다(MAT-2a.1 「비기면 모두」). 「N월부터 M월까지 내리 진한」은 그 달들이 모두 조용이 아니어야 한다.
  *  4 운 있음 — 운 이름은 그 마디 · 문장의 달(없으면 칸의 달)에 실제로 있는 운이어야 한다. 영역 칸에서 달이 없으면 그 영역에 닿은 올해 신호의 운(조용한 영역은 세운 십성의 운), 나머지는 올해 운.
@@ -72,23 +75,29 @@ export type ClaimsInput = { readonly fortune: Fortune; readonly tarot: TarotDraw
 const LEVEL_WORD: Readonly<Record<string, number>> = { 조용: 0, 은은: 1, 보통: 2, 뚜렷: 3 };
 export const LEVEL_NAME = ["조용", "은은", "보통", "뚜렷"] as const;
 /**
- * R-2 운 세기 말(INTERP-01 §30 정할 것 2 · §31 — 새 장치가 아니라 작가 지시 표 + 규칙 2 낱말): 세기 값마다 본문에 쓰는 말 하나.
- *  보통 = 「고르게」(R-2 지시), 나머지는 시안이 이미 쓰던 말(INT-5.3 §3-2): 조용 = 「크게 움직이지 않는」 · 은은 = 「은은하게」 · 뚜렷 = 「뚜렷하게」.
- *  작가 지시(annualWriter)가 이 표를 그대로 싣고, 규칙 2가 이 말들도 세기 말로 알아보고 엔진 값과 대조한다(은은하게 · 뚜렷하게는 전부터 알아봄).
+ * 운 세기 말(R-2 · R-2.1 — 작가 지시 표 + 규칙 2 낱말): 세기 값마다 본문에 쓰는 말 하나. 조용 = 「크게 움직이지 않는」 · 은은 = 「은은하게」 · 뚜렷 = 「뚜렷하게」.
+ *  R-2.1(INTERP-01 §32 1): 보통은 세기를 따로 말하지 않는다 — R-2의 「고르게」가 모든 운 · 달에 세기를 말하게 해 되풀이(C 35 · A 25번)를 낳았다.
+ *  작가 지시(annualWriter)가 이 표를 그대로 싣고, 규칙 2가 이 말들도 세기 말로 알아보고 엔진 값과 대조한다.
  */
-export const LEVEL_SAY: Readonly<Record<(typeof LEVEL_NAME)[number], string>> = { 조용: "크게 움직이지 않는", 은은: "은은하게", 보통: "고르게", 뚜렷: "뚜렷하게" };
-/** 규칙 2가 더 알아보는 세기 말(LEVEL_SAY 가운데 세기 이름으로 시작하지 않는 말): 「고르게」 → 보통 · 「크게 움직이지 않」 → 조용. */
-const LEVEL_ADVERB_RE = /고르게|크게 움직이지 않/g;
-const LEVEL_ADVERB: Readonly<Record<string, number>> = { 고르게: 2, "크게 움직이지 않": 0 };
-/** 영역 이름(본이름 · 칸 · 영역 꼴). 「돈 · 변화 · 컨디션 · 사람 · 사랑 · 일」은 흔한 낱말이라 「칸 · 영역」이 붙을 때만 영역으로 본다. */
+export const LEVEL_SAY: Readonly<Partial<Record<(typeof LEVEL_NAME)[number], string>>> = { 조용: "크게 움직이지 않는", 은은: "은은하게", 뚜렷: "뚜렷하게" };
+/** 규칙 2가 더 알아보는 세기 말(LEVEL_SAY 가운데 세기 이름으로 시작하지 않는 말): 「크게 움직이지 않」 → 조용. */
+const LEVEL_ADVERB_RE = /크게 움직이지 않/g;
+const LEVEL_ADVERB: Readonly<Record<string, number>> = { "크게 움직이지 않": 0 };
+/**
+ * 영역 이름(본이름 · 칸 · 영역 꼴). 「돈 · 변화 · 컨디션 · 사람 · 사랑 · 일」은 흔한 낱말이라 「칸 · 영역」이 붙을 때,
+ *  또는(R-2.1 ④) 주어 자리일 때(문장 · 마디 첫머리나 「과 · 와」로 이은 이름 — 「일과 사람이」 · 컨디션은 어디서든 「컨디션은 · 이 · 도」)만 영역으로 본다.
+ */
+const SUBJ = (w: string, j: string) => new RegExp(`(?:^|(?<=,\\s?)|(?<=(?:과|와) ))${w}(?=(?:${j})\\s)`, "g");
 const AREA_ALIASES: readonly { readonly id: AreaId; readonly re: RegExp }[] = [
-  { id: "work", re: /일·학업|(?<![가-힣])일 (?:칸|영역)/g },
-  { id: "money", re: /(?<![가-힣])돈 (?:칸|영역)/g },
-  { id: "love", re: /사랑·인연|(?<![가-힣])사랑 (?:칸|영역)/g },
-  { id: "people", re: /사람·관계|(?<![가-힣])사람 (?:칸|영역)/g },
-  { id: "condition", re: /컨디션 (?:칸|영역)/g },
-  { id: "change", re: /(?<![가-힣])변화 (?:칸|영역)/g },
+  { id: "work", re: /일·학업|(?<![가-힣])일 (?:칸|영역)/g }, { id: "work", re: SUBJ("일", "과|와|은|도") },
+  { id: "money", re: /(?<![가-힣])돈 (?:칸|영역)/g }, { id: "money", re: SUBJ("돈", "과|와|은|이|도") },
+  { id: "love", re: /사랑·인연|(?<![가-힣])사랑 (?:칸|영역)/g }, { id: "love", re: SUBJ("사랑", "과|와|은|이|도") },
+  { id: "people", re: /사람·관계|(?<![가-힣])사람 (?:칸|영역)/g }, { id: "people", re: SUBJ("사람", "과|와|은|이|도") },
+  { id: "condition", re: /컨디션 (?:칸|영역)/g }, { id: "condition", re: /(?<![가-힣])컨디션(?=(?:과|와|은|이|도)\s)/g },
+  { id: "change", re: /(?<![가-힣])변화 (?:칸|영역)/g }, { id: "change", re: SUBJ("변화", "과|와|는|가|도") },
 ];
+/** ③ 세기 말과 붙일 이름 사이에 이 말이 있으면 그 이름의 세기가 아니다(「일과 사람이 은은하게 움직일 뿐 나머지는 크게 움직이지 않아서」). */
+const OTHERS = /나머지|다른 (?:영역|칸|운|달)|그 밖|그 외/;
 /** 운 이름 — 긴 이름부터(「이동운」이 「변화·이동운」 안에서 잡히지 않게). */
 const LUCK_NAMES = [...LUCKS].sort((a, b) => b.name.length - a.name.length);
 
@@ -142,12 +151,24 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
   const area = (id: AreaId) => F.areas.find(a => a.id === id)!;
   const areaName = (id: AreaId) => AREAS.find(a => a.id === id)!.name;
   const luckName = (id: LuckId) => LUCKS.find(l => l.id === id)!.name;
-  /** 「N월」 · 「2028년 1월」 → 달 key(그해 달력 달 · 다음 해 1월). 없는 달이면 null. */
-  const monthsIn = (s: string): { key: string | null; at: number; raw: string }[] =>
-    [...s.matchAll(/(?:(\d{4})년\s*)?(\d{1,2})월(?![가-힣]*\d)/g)].map(m => {
+  /**
+   * ② 절기 · 간지 달 이름(R-2.1): 「대설·임자」 · 「임자 달」 · 「입추 무신의 8월」 → 그 달. 간지만으로는 「달 · 월」이 바로 뒤에 올 때만(그해 간지와 같은 달 간지가 있다 — 2027 정미년 · 7월 정미 달).
+   *  절기 하나가 두 달이면(소한 — 1월 · 2028년 1월) 간지가 함께일 때만.
+   */
+  const termN = new Map<string, number>(); for (const u of F.months) termN.set(u.term, (termN.get(u.term) ?? 0) + 1);
+  const NAMED = F.months.flatMap(u => [
+    ...(u.term ? [{ key: u.key, re: new RegExp(`(?<![가-힣])${u.term}\\s*·?\\s*${u.ganjiKo}(?![가-힣])`, "g") }] : []),
+    { key: u.key, re: new RegExp(`(?<![가-힣])${u.ganjiKo}\\s*(?:달|월)(?![가-힣])`, "g") },
+    ...(u.term && termN.get(u.term) === 1 ? [{ key: u.key, re: new RegExp(`(?<![가-힣])${u.term}(?=[\\s·의]|$)`, "g") }] : []),
+  ]);
+  /** 「N월」 · 「2028년 1월」 → 달 key(그해 달력 달 · 다음 해 1월). 없는 달이면 null. 같은 달을 가까이서 두 번 부르면(「입추 무신의 8월」) 하나로. */
+  const monthsIn = (s: string): { key: string | null; at: number; raw: string }[] => {
+    const all = [...s.matchAll(/(?:(\d{4})년\s*)?(\d{1,2})월(?![가-힣]*\d)/g)].map(m => {
       const y = m[1] ? Number(m[1]) : F.year, n = Number(m[2]);
       return { key: F.months.find(u => u.calYear === y && u.calMonth === n)?.key ?? null, at: m.index!, raw: m[0] };
-    });
+    }).concat(NAMED.flatMap(n => [...s.matchAll(n.re)].map(m => ({ key: n.key as string | null, at: m.index!, raw: m[0] })))).sort((a, b) => a.at - b.at);
+    return all.filter((x, i) => !all.some((y, j) => j < i && y.key === x.key && x.at - y.at <= 12));
+  };
   /** 영역에 닿은 올해 신호의 운(식상생재는 그 십성의 운). */
   /** 영역에 닿은 올해 신호의 운(식상생재는 그 십성의 운). 조용한 영역(0점)은 세운 천간 · 지지 본기 십성의 운(SELECT §2 「조용이면 세운 십성 × 그 영역 장면」). */
   const areaLucks = (id: AreaId): LuckId[] => area(id).n === 0 ? [...new Set([TEN_GOD_LUCK[Y.stemGod], TEN_GOD_LUCK[Y.branchGod]])]
@@ -159,8 +180,12 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
     const ctx = ctxOf(path, input.lineArea);
     const bad = (rule: ClaimRule, sentence: string, why: string) => out.push({ rule, path, sentence, why });
     const sents = sentencesOf(text);
+    // ① 앞 문장의 달(R-2.1): 달이 없는 문장은 앞 문장의 달로도 읽는다 — 칸 · 올해 값과 어긋나도 그 달 값과 맞으면 통과.
+    let prev: string[] = [];
     for (const S of sents) {
       const ents = entitiesOf(S), sMonths = monthsIn(S);
+      const carried = sMonths.some(x => x.key) ? [] : prev;
+      prev = [...new Set(sMonths.flatMap(x => (x.key ? [x.key] : [])))];
       const implicit: Ent | null = ctx.luck ? { t: "luck", id: ctx.luck, at: -1 } : ctx.area ? { t: "area", id: ctx.area, at: -1 } : null;
       const nearest = (at: number, from: number, to: number, kinds: readonly Ent["t"][] = ["luck", "area"]): Ent | null => {
         const inside = ents.filter(e => kinds.includes(e.t) && e.at >= from && e.at < to);
@@ -190,22 +215,23 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
           const c0 = clausesOf(S).find(c => mk.at >= c.from && mk.at <= c.from + c.text.length)!;
           if (!ents.some(e => e.at >= c0.from && e.at < mk.at)) continue;
         }
-        const e = nearest(mk.at, 0, S.length);
-        if (!e) continue;
-        // 세기가 붙는 달: 같은 마디에서 세기 표시 앞에 나온 달(없으면 같은 문장에서 앞에 나온 달)이 하나면 그 달, 아니면 칸의 달, 없으면 올해.
+        // ③ 같은 마디의 가장 가까운 이름: 앞 이름이 다른 마디에 있고 같은 마디 뒤에 이름이 있으면 뒤 이름. 사이에 「나머지 · 다른 영역」이 있으면 붙이지 않는다.
         const cl = clausesOf(S).find(c => mk.at >= c.from && mk.at <= c.from + c.text.length)!;
+        const e0 = nearest(mk.at, 0, S.length), after = ents.find(x => x.at > mk.at && x.at < cl.from + cl.text.length);
+        const e = e0 && e0.at >= 0 && e0.at < cl.from && e0.at < mk.at && after ? after : e0;
+        if (!e) continue;
+        if (e.at >= 0 && e.at < mk.at && OTHERS.test(S.slice(e.at, mk.at))) continue;
+        // 세기가 붙는 달: 같은 마디에서 세기 표시 앞에 나온 달(없으면 같은 문장에서 앞에 나온 달)이 하나면 그 달, 아니면 칸의 달, 없으면 올해.
         const cmc = monthsIn(cl.text).filter(x => x.key && cl.from + x.at < mk.at), cms = sMonths.filter(x => x.key && x.at < mk.at);
         const cm = cmc.length ? cmc : cms;
-        // 달이 여럿이면(「1월 · 8월 · 11월에 뚜렷」) 달마다 본다.
-        for (const mkey of cm.length ? [...new Set(cm.map(x => x.key!))] : [ctx.month ?? null]) {
-          if (e.t === "luck") {
-            const l = luckIn(mkey ? unit(mkey) : null, e.id);
-            if (l && l.level !== mk.v) bad("2 세기", S, `${luckName(e.id)} ${mkey ? labelOf(mkey) : "올해"} ${LEVEL_NAME[l.level]} — 글은 「${mk.raw}」`);
-          } else {
-            const lv = mkey ? areaLevelOf(e.id, unit(mkey).areas[e.id]) : area(e.id).level;
-            if (lv !== mk.v) bad("2 세기", S, `${areaName(e.id)} ${mkey ? labelOf(mkey) : "올해"} ${LEVEL_NAME[lv]} — 글은 「${mk.raw}」`);
-          }
-        }
+        const miss = (mkey: string | null): string | null => {
+          if (e.t === "luck") { const l = luckIn(mkey ? unit(mkey) : null, e.id); return l && l.level !== mk.v ? `${luckName(e.id)} ${mkey ? labelOf(mkey) : "올해"} ${LEVEL_NAME[l.level]} — 글은 「${mk.raw}」` : null; }
+          const lv = mkey ? areaLevelOf(e.id, unit(mkey).areas[e.id]) : area(e.id).level;
+          return lv !== mk.v ? `${areaName(e.id)} ${mkey ? labelOf(mkey) : "올해"} ${LEVEL_NAME[lv]} — 글은 「${mk.raw}」` : null;
+        };
+        // 달이 여럿이면(「1월 · 8월 · 11월에 뚜렷」) 달마다 본다. 달이 없으면 칸의 달 · 올해 — 앞 문장의 달 값과 맞으면 통과(①).
+        if (cm.length) for (const mkey of [...new Set(cm.map(x => x.key!))]) { const w = miss(mkey); if (w) bad("2 세기", S, w); }
+        else { const w = miss(ctx.month ?? null); if (w && !carried.some(k => miss(k) === null)) bad("2 세기", S, w); }
       }
 
       // 1 순위 · 3 달 목록
@@ -213,7 +239,7 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
       for (const cl of clausesOf(S)) {
         const cMonths = monthsIn(cl.text).filter(x => x.key);
         const end = cl.from + cl.text.length;
-        const monthsOrCtx = cMonths.length ? cMonths.map(x => x.key!) : ctx.month ? [ctx.month] : [];
+        const monthsOrCtx = cMonths.length ? [...new Set(cMonths.map(x => x.key!))] : ctx.month ? [ctx.month] : [];
         const listCheck = (list: readonly string[], what: string, needAll: boolean) => {
           for (const k of monthsOrCtx) if (!list.includes(k)) bad("3 달 목록", S, `${labelOf(k)}은 ${what}(${list.map(labelOf).join(" · ") || "없음"})에 없다`);
           if (needAll && cMonths.length && !ctx.month && list.length > new Set(cMonths.map(x => x.key)).size && cMonths.every(x => list.includes(x.key!)))
@@ -267,9 +293,13 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
       // 4 운 있음
       for (const e of ents.filter((x): x is Extract<Ent, { t: "luck" }> => x.t === "luck")) {
         const cl = clausesOf(S).find(c => e.at >= c.from && e.at < c.from + c.text.length)!;
-        const cm = monthsIn(cl.text).filter(x => x.key), sm = sMonths.filter(x => x.key);
-        const ks = cm.length ? cm.map(x => x.key!) : sm.length ? sm.map(x => x.key!) : ctx.month ? [ctx.month] : [];
+        // 운이 붙는 달: 같은 마디의 달 → 같은 문장에서 운보다 앞에 나온 달(R-2.1 ③ — 뒤 마디의 「좋은 달은 6월, 쉬어 갈 달은 8월」은 그 운의 달이 아니다) → 칸의 달.
+        const cm = monthsIn(cl.text).filter(x => x.key), sm = sMonths.filter(x => x.key && x.at < e.at);
+        const ks = [...new Set(cm.length ? cm.map(x => x.key!) : sm.length ? sm.map(x => x.key!) : ctx.month ? [ctx.month] : [])];
+        // ① 달이 없는 문장은 앞 문장의 달에 그 운이 있으면 통과.
+        const inCarried = !ks.length && carried.some(k => luckIn(unit(k), e.id));
         if (ks.length) { for (const k of ks) if (!luckIn(unit(k), e.id)) bad("4 운 있음", S, `${luckName(e.id)}은 ${labelOf(k)}에 없다(그달 운: ${unit(k).lucks.map(l => l.name).join(" · ")})`); }
+        else if (inCarried) continue;
         else if (ctx.area) { if (!areaLucks(ctx.area).includes(e.id)) bad("4 운 있음", S, `${luckName(e.id)}은 올해 ${areaName(ctx.area)}에 닿은 운이 아니다(닿은 운: ${areaLucks(ctx.area).map(luckName).join(" · ") || "없음"})`); }
         else if (!luckIn(null, e.id)) bad("4 운 있음", S, `${luckName(e.id)}은 올해 운이 아니다(올해 운: ${F.lucks.map(l => l.name).join(" · ")})`);
       }
@@ -344,7 +374,10 @@ export function checkFillClaims(texts: readonly { readonly path: string; readonl
           ...(/올해|세운|정미|그해/.test(t) ? ["세운" as const] : []), ...(/대운|지금 10년|십 년/.test(t) ? (m.dayun.state === "transition" && /전환 전/.test(t) ? ["전환 전 대운" as const] : ["대운" as const]) : []),
           ...[...t.matchAll(/\(([甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥])\)/g)].flatMap(x => srcOfChar(x[1])),
         ]);
+        // ⑤ R-2.1: 「채워지」(채워지는 · 채워져)는 보탬 값이 있을 때 보탬 풀이로 본다(「모자란 쪽이 채워지는 판」 — 보탬도 적던 기운이 채워지는 것).
+        const fillAsAdd = /채워지|채워져/.test(t) && has("보탬", els, srcs);
         for (const { k, neg } of kinds) {
+          if (k === "채움" && !neg && fillAsAdd) continue;
           const ok = has(k, els, srcs), elKo = [...els].map(e => FILL_KO[e]).join("·") || "기운 낱말 없음", srcKo = [...srcs].join("·") || "출처 낱말 없음";
           if (!neg && !ok) bad(`${k} 주장(${elKo} · ${srcKo}) — 책 값 채움 줄: ${rows.filter(r => r.kind === k).map(r => `${r.source} ${r.char} ${FILL_KO[r.element]}${r.flow ? `(${FILL_KO[r.flow.from]}→)` : ""}`).join(" / ") || "없음"}`);
           if (neg && ok && els.size) bad(`${k}이 없다고 함(${elKo} · ${srcKo}) — 책 값에는 있음`);

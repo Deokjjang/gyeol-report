@@ -79,7 +79,7 @@ const K = "src/data/knowledge-v5";
 export const HOW_TAGS_PATH = "src/data/paid/v2/how/tags.json";
 /**
  * INT-5.3 9장 모습 줄 파일(tools/paid/how-tags.ts가 검사). 줄마다 출처(MBTI 유형 · 명궁 별 · 일간) · 주 꼬리표 하나(차원 · 쪽) · 묶음 · 글 · 근거(원문 경로 · 열쇠 · 앞 40자).
- *  9장 모습 칸에만 쓴다(howLooks — 10 · 12장 재료 풀 howMaterials에는 넣지 않는다). 맞는 기존 재료가 있으면 기존 재료 먼저.
+ *  9장 모습 칸에만 쓴다(howLooks — 10 · 13장 재료 풀 howMaterials에는 넣지 않는다). 맞는 기존 재료가 있으면 기존 재료 먼저.
  */
 export const HOW_LOOKS_PATH = "src/data/paid/v2/how/looks.json";
 export type HowLookSrc = "mbti" | "dayMaster" | "star";
@@ -130,6 +130,35 @@ export type Side = 1 | -1;
 export const personaRow = (id: PersonaId, k: HowKnowledge = howKnowledge()): PersonaDimRow => k.persona.find(d => d.id === id)!;
 /** 차원 이름 · 그 쪽 설명(정답지 글 그대로 — 화면 · 브리프 근거 줄). */
 export const poleOf = (id: PersonaId, side: Side, k: HowKnowledge = howKnowledge()): string => (side > 0 ? personaRow(id, k).plus : personaRow(id, k).minus);
+/**
+ * 정답지 양끝의 쉬운 말 한 구절(R-2.1 — INTERP-01 §32 4 · §33): 브리프는 정답지 표 문구(「상대 기분을 살펴 말을 고르고 돌려 말한다」)를 그대로 넘기지 않고 이 구절로 넘긴다(작가가 표 문구를 본문에 옮겨 쓰지 않게).
+ *  측정 면과 잇는 차원(FACET_DIM)은 측정 쪽 말(lensText)이 먼저고, 이 표는 MBTI · 명궁 · 일간으로 읽은 값에 쓴다. 뜻은 정답지 양끝 그대로(줄임말일 뿐 — 새 해석 없음).
+ */
+export const POLE_EASY: Readonly<Record<PersonaId, readonly [plus: string, minus: string]>> = {
+  directness: ["바로 짚어 말함", "골라서 돌려 말함"],
+  decisionSpeed: ["빨리 정하고 움직임", "비교하고 준비한 뒤 움직임"],
+  riskTaking: ["일단 벌이고 고침", "확인한 길로 감"],
+  emotionalExpression: ["기분이 바로 드러남", "속에 담아 둠"],
+  persistence: ["끝까지 붙듦", "흥미 따라 옮겨 감"],
+  socialEnergy: ["사람 속에서 충전", "혼자서 충전"],
+  ruleAdherence: ["정해진 틀이 편함", "내 판단으로 새로 짬"],
+  independence: ["혼자 풀어냄", "함께 기대어 풂"],
+  noveltySeeking: ["새것을 찾음", "익숙한 방식을 지킴"],
+  planning: ["미리 짜 둠", "그때그때 맞춤"],
+  verbalOutput: ["말하며 정리함", "속으로 정리함"],
+  detailFocus: ["세부부터 맞춤", "큰 방향부터 잡음"],
+  attentionSeeking: ["앞에 나섬", "뒤에서 받침"],
+  spendingControl: ["따져 보고 아낌", "기분 따라 시원하게 씀"],
+  reactivity: ["바로 반응함", "한 박자 늦게 반응함"],
+  conflictApproach: ["그 자리에서 꺼냄", "시간을 두고 정리함"],
+  intimacyPace: ["빨리 가까워짐", "확인한 뒤 마음을 엶"],
+  boundarySetting: ["선을 긋고 내 몫을 지킴", "부탁을 먼저 들어줌"],
+  emotionalRecovery: ["금방 털어 냄", "오래 곱씹음"],
+  cueReading: ["분위기를 먼저 읽음", "들은 말 그대로 받음"],
+};
+export const easyPoleOf = (id: PersonaId, side: Side): string => POLE_EASY[id][side > 0 ? 0 : 1];
+/** 브리프에 넘기는 성향 한 마디(R-2.1): 측정 = 측정 쪽 말 + 세기 말(say 그대로) · 그 밖 = 근거(MBTI · 명궁 · 일간) + 쉬운 말 한 구절. */
+export const easySayOf = (h: HowValue): string => (h.facet ? h.say : h.v === 0 ? `${h.basis} — 균형` : `${h.basis} — 「${easyPoleOf(h.dim, h.v > 0 ? 1 : -1)}」 쪽`);
 
 /** 옛 31축 dimensionTags → 정답지 차원 값(from 옛 축 × 방향 — 둘 이상이면 같은 쪽일 때 가장 센 값 · 엇갈리면 값 없음). |값| < HOW_MIN은 뺀다. */
 export function personaOf(tags: Readonly<Record<string, number>>, k: HowKnowledge = howKnowledge()): Partial<Record<PersonaId, number>> {
@@ -241,10 +270,10 @@ export const measureSay = (f: LensFacet, pct: number, side: Side): string => `${
 
 export type HowInput = {
   readonly lens: AnnualLens; readonly dayMaster: HeavenlyStem;
-  /** 발행 때 고정한 자미 값 — 출생 시간 있음이면 명궁 주성 · 사화 궁(12장 · 3장). */
+  /** 발행 때 고정한 자미 값 — 출생 시간 있음이면 명궁 주성 · 사화 궁(13장 · 3장). */
   readonly ziwei: AnnualZiwei;
   readonly fortune: Fortune;
-  /** 나의 한 줄 영역(위기 한 줄이면 null — 12장 결합 쌍 없음). */
+  /** 나의 한 줄 영역(위기 한 줄이면 null — 13장 결합 쌍 없음). */
   readonly lineArea: AreaId | null;
 };
 /** 명궁 주성(출생 시간 있음 · 명궁에 주성이 있을 때). */
@@ -345,7 +374,7 @@ export function howMaterials(p: HowProfile, k: HowKnowledge = howKnowledge()): H
   return out;
 }
 const LOOK_SRC: Readonly<Record<HowLookSrc, HowMaterialSrc>> = { mbti: "mbti-look", dayMaster: "dm-look", star: "star-look" };
-/** INT-5.3 9장 모습 줄(그 사람 MBTI · 일간 · 명궁 주성 줄만 · 장면 · 공통). 10 · 12장 재료 풀(howMaterials)과 따로 — 9장 모습 칸에서 기존 재료가 없을 때만 쓴다. */
+/** INT-5.3 9장 모습 줄(그 사람 MBTI · 일간 · 명궁 주성 줄만 · 장면 · 공통). 10 · 13장 재료 풀(howMaterials)과 따로 — 9장 모습 칸에서 기존 재료가 없을 때만 쓴다. */
 export function howLooks(p: HowProfile, k: HowKnowledge = howKnowledge()): HowMaterial[] {
   const mine = (r: HowLookRow) => (r.src === "mbti" ? r.owner === p.mbti : r.src === "dayMaster" ? r.owner === p.dayMaster : p.stars.includes(r.owner as MajorStarId));
   const ownerOf = (r: HowLookRow) => (r.src === "mbti" ? r.owner : r.src === "dayMaster" ? dayMasterName(p.dayMaster) : STAR_NAMES[r.owner as MajorStarId].ko);
@@ -385,9 +414,9 @@ export type HowPair = {
 };
 export type HowLinePair = {
   readonly area: AreaId; readonly what: HowWhat; readonly how: HowAxis;
-  /** 12장: 어떻게 살리고(강점 · 장면) · 무엇을 조심(조심 · 그늘). 조심 재료가 없으면 살리고만. */
+  /** 13장: 어떻게 살리고(강점 · 장면) · 무엇을 조심(조심 · 그늘). 조심 재료가 없으면 살리고만. */
   readonly keep: HowMaterial; readonly mind: HowMaterial | null;
-  /** 그 영역 궁에 든 사화(출생 시간 있음 — 12장 자미 한 문장 자리). */
+  /** 그 영역 궁에 든 사화(출생 시간 있음 — 13장 자미 한 문장 자리). */
   readonly stars: readonly { readonly mutagen: MutagenId; readonly star: StarId; readonly mutagenKo: string; readonly starKo: string; readonly palaceKo: string }[];
   readonly because: string;
 };
@@ -410,6 +439,8 @@ export type HowTrait = {
   readonly friendPoints: number | null;
   /** 기록 없음 갈래: 그 성향 차원 · 쪽을 말하는 모습 재료 하나(MBTI · 명궁 · 일간 — 9장 해설 재료). 측정이면 null. */
   readonly look: HowMaterial | null;
+  /** R-2.1(9장 「테스트로 본 나 × 올해」): 먼저 고른 까닭(친구 차이 10점 이상 · 입력 MBTI와 엇갈림). 올해 운 차례로 고른 성향이면 없음. */
+  readonly first?: string;
 };
 export type HowPlan = {
   readonly version: typeof HOW_VERSION;
@@ -424,7 +455,7 @@ export type HowPlan = {
   readonly self: { readonly trait: HowTrait; readonly group: string; readonly because: string } | null;
   /** 3장 시간 없음 「네 별 × 내 결」(사화마다 — 같은 쪽으로 센 차원이 없으면 그 사화 없음). 시간 있음이면 빈 목록. */
   readonly mine: readonly HowMine[];
-  /** 정답지 차원 쏠림(결합 쌍 · 12장 · 3장이 쓴 차원 수 — 조합 감사). */
+  /** 정답지 차원 쏠림(결합 쌍 · 13장 · 3장이 쓴 차원 수 — 조합 감사). */
   readonly dimUse: Readonly<Partial<Record<PersonaId, number>>>;
 };
 
@@ -433,7 +464,7 @@ export const groupOfGod = (tg: TenGod): string => Object.entries(GROUP_GODS).fin
 /** timeline.ts GROUP_FACETS와 같은 표(십성 묶음 → 측정 면 — annualView가 시험으로 대조). */
 export const HOW_GROUP_FACETS: Readonly<Record<string, readonly FacetId[]>> = { PEER: ["lead", "drive", "guard"], OUTPUT: ["emo", "imag", "mood"], WEALTH: ["gain", "guard", "plan"], OFFICER: ["worry", "plan", "trust"], RESOURCE: ["inq", "sense"] };
 
-function whatOf(f: Fortune, id: AreaId): HowWhat {
+export function whatOf(f: Fortune, id: AreaId): HowWhat {
   const a = f.areas.find(x => x.id === id)!, Y = f.yearUnit;
   const lucks = a.lucks.map(l => l.name), quietLuck = lucks.length ? null : LUCK_OF[TEN_GOD_LUCK[Y.stemGod]].name;
   const label = (k: string) => f.months.find(m => m.key === k)?.label ?? k;
@@ -447,7 +478,7 @@ const SRC_RANK: Readonly<Record<HowSource, number>> = { self: 0, friend: 1, mbti
  * 계획 한 벌(화면 · 브리프 · 검사가 같은 입력으로 부른다).
  *  결합 쌍: 한 줄 영역 → 영역 차례(AREAS)대로, 그 영역 차원 가운데 「그 쪽」 값이 있는 것 — 책에서 덜 쓴 차원(쏠림 막기) → |값| 큰 것 → 근거 차례(나 → 친구 → MBTI → 명궁 → 일간 — INT-5.1) → 차원 차례 · 첫 값에 맞는 재료가 없으면 같은 차원 · 같은 쪽 뒤 근거 값(alts).
  *   그 차원 · 쪽을 말하는(꼬리표 · 주인) 아직 안 쓴 재료가 있을 때만 쌍(장면 · 강점 — 그 영역 장면 domain 먼저, 공통 강점 다음). 없으면 다음 차원 · 끝내 없으면 근거 하나(single).
- *  12장: 한 줄 영역의 결합 쌍 축 먼저(그 축에 살리는 재료가 남지 않았으면 그 영역의 다음 축) · 살리고(강점 · 장면) · 조심(조심 · 그늘) — 10장과 다른 재료.
+ *  13장: 한 줄 영역의 결합 쌍 축 먼저(그 축에 살리는 재료가 남지 않았으면 그 영역의 다음 축) · 살리고(강점 · 장면) · 조심(조심 · 그늘) — 10장과 다른 재료.
  */
 export function howPlanOf(x: HowInput, k: HowKnowledge = howKnowledge()): HowPlan {
   const p = howProfileOf(x, k), mats = howMaterials(p, k).filter(m => fitsProfile(m, p)), looks = howLooks(p, k).filter(m => fitsProfile(m, p));
@@ -483,7 +514,7 @@ export function howPlanOf(x: HowInput, k: HowKnowledge = howKnowledge()): HowPla
     const weak = cs.some(h => h.band === "slight");
     if (got) pairs[a] = got; else single.push({ area: a, why: `그 영역 차원 값은 있으나 그 값 · 출처에 맞는 남은 재료가 없음${weak ? "(측정 60~69 — 강한 장면 재료를 붙이지 않음)" : ""}`, because: whatBecause(what) });
   }
-  // 12장: 한 줄 영역 축 그대로(쌍이 없으면 12장 결합 쌍 없음).
+  // 13장: 한 줄 영역 축 그대로(쌍이 없으면 13장 결합 쌍 없음).
   let line: HowLinePair | null = null;
   const lp = x.lineArea ? pairs[x.lineArea] : undefined;
   if (x.lineArea && lp) {
@@ -504,7 +535,7 @@ export function howPlanOf(x: HowInput, k: HowKnowledge = howKnowledge()): HowPla
     }
   }
   // 9장 성향 — 기록 없음 갈래는 그 차원 · 쪽을 말하는 모습 재료 하나(그 성향 묶음의 annual-mbti 첫 줄 · 장면 · 강점).
-  //  기존 재료가 없거나 10 · 12장이 먼저 썼으면 INT-5.3 모습 줄(looks.json — 같은 판정 materialFits · 묶음 common 또는 그 성향 묶음).
+  //  기존 재료가 없거나 10 · 13장이 먼저 썼으면 INT-5.3 모습 줄(looks.json — 같은 판정 materialFits · 묶음 common 또는 그 성향 묶음).
   const lookOf = (h: HowValue, group: string): HowMaterial | null =>
     looks.filter(m => !used.has(m.id) && (m.domain === "common" || m.domain === group) && materialFits(m, h, p)).sort((a, b) => a.id.localeCompare(b.id))[0] ?? null;
   const Y = x.fortune.yearUnit, traits = howTraitsOf(p, Y.stemGod, Y.branchGod, x.lens, k).map(t => {
@@ -541,6 +572,9 @@ export function howPlanOf(x: HowInput, k: HowKnowledge = howKnowledge()): HowPla
  *  측정 면은 묶음에 고를 면이 모자라도 다른 묶음에서 채우지 않는다(timeline traitsOf와 같음).
  *  기록 없음 면은 셋이 될 때까지 대응 차원이 있는 다른 성향(사교 · 거리 · 갈등 · 기준처럼 어느 묶음에도 없는 면)에서 채우고 올해 천간 테마와 맞댄다 —
  *  기록 없음 갈래도 같은 품질(INT-5 4 — 빈칸 없음): 대응 차원이 있는 면이 하나도 없으면 그대로 비운다(지어내지 않음).
+ * R-2.1(INTERP-01 §33 b · §34 — 9장 「테스트로 본 나 × 올해」): 기록(내 값)이 있으면 23성향 가운데 ① 나와 친구 값 차이 10점 이상(친구 값은 annual-lens-2 그대로 — 친구 답 6개 이상)
+ *  ② 입력 MBTI와 측정이 엇갈리는 성향(정답지 차원 against)을 먼저 고른다(차이 큰 순 → 엇갈림 → 성향 차례). 그다음 올해 운 차례(위). 칸 수는 위 차례로 정한 수 그대로.
+ *  기록이 없으면 지금 그대로. 먼저 고른 성향의 「올해」 테마는 그 성향이 든 십성 묶음(천간 → 지지 본기), 어느 묶음에도 없으면 천간.
  */
 export function howTraitsOf(p: HowProfile, stemGod: TenGod, branchGod: TenGod, lens: AnnualLens, k: HowKnowledge = howKnowledge()): HowTrait[] {
   const picked: HowTrait[] = [];
@@ -572,7 +606,19 @@ export function howTraitsOf(p: HowProfile, stemGod: TenGod, branchGod: TenGod, l
     for (const { c } of rest.slice(0, 3 - picked.length)) picked.push(c.t);
   }
   void k;
-  return picked;
+  const n = picked.length;
+  if (!n || !LENS_FACETS.some(f => lens.traits[f].me !== null)) return picked;
+  const gs = groupOfGod(stemGod), gb = groupOfGod(branchGod), inGroup = (g: string, f: LensFacet) => (HOW_GROUP_FACETS[g] as readonly string[]).includes(f);
+  const firsts = LENS_FACETS.flatMap((f, i) => {
+    if (lens.traits[f].me === null) return [];
+    const g = inGroup(gs, f) ? gs : inGroup(gb, f) ? gb : gs, c = itemOf(f, g, fromOf(g === gs ? stemGod : branchGod));
+    if (!c) return [];
+    const d = FACET_DIM[f].dim, against = d ? p.dims[d]?.against ?? null : null, pts = c.t.friendPoints ?? 0, gap = pts >= HOW_GAP_SAY;
+    if (!gap && !against) return [];
+    const first = [gap ? `친구와 ${pts}점 차이(친구 눈에 ${c.t.friendSay === "more" ? "더" : "덜"} 그 쪽)` : "", against ? `입력 MBTI ${against.type}와 엇갈림` : ""].filter(Boolean).join(" · ");
+    return [{ t: { ...c.t, first }, pts: gap ? pts : 0, against: !!against, i }];
+  }).sort((a, b) => b.pts - a.pts || Number(b.against) - Number(a.against) || a.i - b.i);
+  return [...firsts.map(x => x.t), ...picked.filter(t => !firsts.some(x => x.t.facet === t.facet))].slice(0, n);
 }
 
 // ---------- persona_mismatch 주인(writer/safety/persona.ts — 고치지 않고 쓴다) ----------

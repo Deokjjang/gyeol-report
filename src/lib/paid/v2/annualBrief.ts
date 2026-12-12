@@ -1,7 +1,7 @@
 import "server-only";
 /**
  * 신년운 브리프(MAT-3 · MAT-3.1 — SELECT-01 §2~§4 · SELECT-02 §2~§5 · MATERIALS-01 §5) — 서버 전용. 운 계산 결과 + 상황 + 측정 면 + 타로 배정 + 나의 한 줄 → 1층 계산 값 묶음 + 칸마다 고른 재료 단위(id · 글 · 종류 · 고른 까닭 · 신호 묶음).
- * R-2 작가(v17)가 받을 꼴 그대로다. MAT-3 · MAT-3.1에서는 Claude Code가 작가 대신 이 브리프로 시안 글을 쓴다(호출 0).
+ * R-2 작가(v17) · R-2.1(v18)이 받을 꼴 그대로다. MAT-3 · MAT-3.1에서는 Claude Code가 작가 대신 이 브리프로 시안 글을 쓴다(호출 0).
  * 결정론: 같은 책 열쇠(annual:P1:2027) · 같은 입력이면 같은 브리프. 같은 순위 후보는 책 열쇠 씨앗(hash32)으로 돌려 고른다.
  *
  * 고르는 순서(§3, 한 칸 안에서):
@@ -21,8 +21,8 @@ import { NOON_LINES } from "../order/birthTimeCopy";
 import { AREAS, LUCK_OF, LEVEL_KO, SHINSAL_KO, STAGE_KO, TEN_GOD_KO, areaLevelOf, type AreaId, type Fortune, type FortuneUnit, type Signal } from "./fortune";
 import { quarterCuts, type MeasureRow } from "./annualView";
 import { lensOfRows, type AnnualLens } from "./lens";
-import { BAND_KO, HOW_GAP_SAY, HOW_SOURCE_KO, bandSay, dayMasterName, howMaterials, howPlanOf, howWord, personaRow, poleOf, type HowMaterial, type HowPlan, type HowTrait, type HowValue, type HowWhat } from "./how";
-import { IF_FORM_MAX, USE_OPENING_KO, USE_OPENING_MAX, USE_TENDENCY_KO, isLifeRx, lifeRxHit, areaFormsOf, type UseOpening, type UseTendency } from "./useRules";
+import { BAND_KO, HOW_GAP_SAY, HOW_SOURCE_KO, bandSay, dayMasterName, easyPoleOf, easySayOf, howMaterials, howPlanOf, howWord, personaRow, whatOf, type HowMaterial, type HowPlan, type HowTrait, type HowValue, type HowWhat } from "./how";
+import { isLifeRx, lifeRxHit } from "./useRules";
 import { FACET_IDS } from "../measure/snapshot";
 import { TAROT, type TarotDraw } from "./tarot";
 import { GROUP_GODS } from "../products/common";
@@ -35,6 +35,8 @@ import { ELEMENT_ORDER } from "../../saju/detections/elementBalance";
 import type { TarotField, V2Kind, V2Requires, V2Unit } from "../../../data/paid/v2/schema";
 import type { AnnualLine, Decision, Masked } from "./annualInput";
 import { crisisOf } from "./lineWords";
+import { situationUnitMiss } from "./situationWords";
+import { marksNatal, periodMarksOf, type PeriodMark } from "./periodMarks";
 import tgpFile from "../../../data/knowledge-v5/timeline/ten-god-period.json";
 import { ziweiViewOf, type AnnualZiwei } from "./ziwei";
 import { annualCrossOf, crossAreaPath, isCrossPath, CROSS_GLANCE_PATH, CROSS_PHRASE, type AnnualCross, type CrossArea, type CrossRelation } from "./cross";
@@ -46,8 +48,13 @@ import { ANNUAL_STEPS, type AnnualStepId } from "./annualSlots";
 import { PALACE_NAMES, STAR_NAMES, type MajorStarId } from "../../ziwei/ids";
 import { SAJU_FOUNDATION_KNOWLEDGE } from "../../report-knowledge/sajuFoundationKnowledge";
 
-/** R-2: annual-brief-8 = 칸 계약에서 glance.lead · glance.monthLead를 뺌(LAY-1 정할 것 4 — 화면이 그리지 않는 결론 줄, 재료 0 · 계산 값만이던 칸). 나머지 고르기는 7과 같다. */
-export const ANNUAL_BRIEF_VERSION = "annual-brief-8" as const;
+/**
+ * R-2: annual-brief-8 = 칸 계약에서 glance.lead · glance.monthLead를 뺌(LAY-1 정할 것 4).
+ * R-2.1: annual-brief-9 = 칸마다 문장 틀 지시를 뺌(첫머리 틀 · 성향 말 꼴 · 「같은 틀 n번까지」 · 「올해 바탕 ○○운」 · % 금지 꼬리 — % 금지는 작가 지시 한 곳) ·
+ *  성향은 정답지 표 문구 대신 쉬운 말 한 구절(how.easySayOf) · 3장 별 칸에 사화 사전 단위 없음(별 뜻 · 별 × 궁 · 별 모습 · 별 그늘) · 머리에 원래 상황 말 ·
+ *  상황 낱말 거르기(situationWordMiss — 재료 고르는 층) · 9장 고르기(친구 차이 · MBTI 엇갈림 먼저 — how.ts) · 나의 한 줄 응원 칸(line.cheer) · 올해 · 달 신살 · 귀인 표시 재료(periodMarks).
+ */
+export const ANNUAL_BRIEF_VERSION = "annual-brief-9" as const;
 
 // ---------- 입력 ----------
 export type BriefJob = "employee" | "job_seeker" | "student" | "business" | "freelancer" | "other";
@@ -60,6 +67,11 @@ export function situationFromInput(jobStatus: string, relationshipStatus: string
   const LOVE: Readonly<Record<string, BriefLove>> = { single: "single", some: "single", dating: "dating", marriage_preparing: "dating", married: "married" };
   return { job: JOB[jobStatus] ?? null, love: LOVE[relationshipStatus] ?? null };
 }
+/** 주문서 원래 말(src/app/report/new 주문서 표 — 고객이 고른 말 그대로). 브리프 머리에 적는다(R-2.1 — 거르기는 6 · 3갈래 그대로). */
+export const RAW_SITUATION_KO = {
+  job: { student: "학생", job_seeker: "취준생", employee: "직장인", freelancer: "프리랜서", self_employed: "자영업", business_owner: "사업가", homemaker: "주부", unemployed: "무직", other: "기타" } as Readonly<Record<string, string>>,
+  love: { single: "솔로", some: "썸", dating: "연애 중", marriage_preparing: "결혼 준비", married: "기혼" } as Readonly<Record<string, string>>,
+};
 export const SITUATION_KO = {
   job: { employee: "직장인", job_seeker: "구직", student: "학생", business: "자영업 · 사업", freelancer: "프리랜서", other: "그 밖" } as Readonly<Record<BriefJob, string>>,
   love: { single: "솔로", dating: "연애 중", married: "기혼" } as Readonly<Record<BriefLove, string>>,
@@ -83,6 +95,8 @@ export type BriefInput = {
   readonly myeongri: AnnualMyeongri;
   /** ORD-1(선택): 임의 기준(정오) 책(결과지 isNoonSheet) — 2장 원국 · 지금 10년 · 채움 칸의 계산 값 끝에 「가정」 꼬리(작가가 확정처럼 쓰지 않게). */
   readonly assumed?: boolean;
+  /** R-2.1(선택): 주문서 원래 값(jobStatus · relationshipStatus 코드) — 브리프 머리에 원래 말로 적는다. 없으면 6 · 3갈래 말. */
+  readonly raw?: { readonly jobStatus: string; readonly relationshipStatus: string };
 };
 export const UNKNOWN_SITUATION = "상황 모름 — 신년운 브리프를 만들지 않아요(SELECT-02 §1: 일 상태 · 연애 상태 필수)";
 
@@ -223,10 +237,13 @@ export type BriefMonth = {
   readonly key: string; readonly label: string; readonly term: string; readonly ganji: string; readonly ganjiKo: string; readonly stemGod: string; readonly branchGod: string;
   readonly lucks: readonly BriefLuck[]; readonly top: readonly string[]; readonly good: number; readonly rest: number;
   readonly areas: Readonly<Record<AreaId, string>>; readonly signals: readonly string[]; readonly best: boolean; readonly restMonth: boolean;
+  /** R-2.1 넓힌 신살 · 귀인(periodMarks — 보기만, 운 세기 밖): 「망신살(연지 해(亥) 기준)」. */
+  readonly marks: readonly string[];
 };
 export type AnnualBrief = {
   readonly version: typeof ANNUAL_BRIEF_VERSION; readonly key: string; readonly seed: number; readonly callName: string;
-  readonly situation: BriefSituation & { readonly label: string };
+  /** label = 6 · 3갈래 말 · raw = 주문서 원래 말(R-2.1 — 「썸」 · 「결혼 준비」 · 「주부」 …, 입력이 없으면 label과 같은 말). */
+  readonly situation: BriefSituation & { readonly label: string; readonly raw: { readonly job: string; readonly love: string } };
   /** 1층 계산 값(단정해서 쓴다 — MATERIALS-03 §1). */
   readonly calc: {
     readonly year: number; readonly ganji: string; readonly ganjiKo: string; readonly term: string; readonly startKst: string;
@@ -236,10 +253,12 @@ export type AnnualBrief = {
     readonly areas: readonly { readonly id: AreaId; readonly name: string; readonly level: string; readonly n: number; readonly bestLabel: string; readonly bestMonths: readonly string[]; readonly lucks: readonly string[]; readonly signals: readonly string[] }[];
     readonly months: readonly BriefMonth[];
     readonly yearSignals: readonly string[];
+    /** R-2.1 올해 넓힌 신살 · 귀인(운 세기 밖) · 이 책에 나온 신살 · 귀인의 뜻 한 줄(knowledge-v5 쉬운 이름 — 이름 → 뜻). */
+    readonly yearMarks: readonly string[]; readonly markMeanings: Readonly<Record<string, string>>;
     readonly traits: readonly { readonly facet: string; readonly name: string; readonly desc: string; readonly branch: string; readonly me: number | null; readonly friend: number | null; readonly basis: string | null; readonly from: string; readonly gap: { readonly points: number; readonly friendHigher: boolean } | null;
       /** INT-5.1: 본문 세기 말(% 없이) · 친구 차이 한 줄(10점 미만 similar = 풀이 없음 · more/less = 사실 한 줄) · 차이 점수(비교 표 몫). */
       readonly say: string; readonly band: string | null; readonly friendSay: "similar" | "more" | "less" | null; readonly friendPoints: number | null }[];
-    /** INT-5 「어떻게」(how.ts — 화면 · 검사와 같은 계획): 정답지 값(근거 차례) · 결합 쌍 · 12장 쌍 · 3장 「네 별 × 내 결」. */
+    /** INT-5 「어떻게」(how.ts — 화면 · 검사와 같은 계획): 정답지 값(근거 차례) · 결합 쌍 · 13장 쌍 · 3장 「네 별 × 내 결」. */
     readonly how: BriefHowCalc;
     readonly tarot: { readonly n: number; readonly ko: string; readonly en: string; readonly roman: string; readonly reversed: boolean; readonly words: readonly string[] };
     /** 그해 가장 센 쉬어 갈 신호(위로 한 줄 — SELECT-02 §4). 없으면 null(가장 센 운의 뜻으로). */
@@ -253,10 +272,9 @@ export type AnnualBrief = {
     readonly cross: BriefCrossCalc;
   };
   readonly slots: readonly BriefSlot[];
-  /** INT-5.1 10장 영역 칸마다 첫머리 틀 · 성향 말 꼴(useRules.areaFormsOf — 책 열쇠 씨앗 · 같은 틀 한 장 두 번까지 · 「쪽이라면」 한 번까지). 계산 값이 아니라 calc 밖. */
-  readonly forms: readonly BriefUseForm[];
 };
 /** INT-5 「어떻게」 계산 값(글에 쓰는 값 — 근거 줄 그대로). */
+/** pole = 그 쪽의 쉬운 말 한 구절(R-2.1 — how.POLE_EASY · 정답지 표 문구가 아님). */
 export type BriefHowAxis = { readonly dim: string; readonly name: string; readonly side: string; readonly pole: string; readonly source: string; readonly basis: string; readonly word: string; readonly against: string | null;
   /** INT-5.1: 본문 근거 말(측정 = 그 성향 양끝 말 + 세기 말 · % 없음 · 정답지 차원 말로 바꾸지 않음) · 측정 세기. */
   readonly say: string; readonly band: string | null; readonly measured: boolean };
@@ -269,8 +287,6 @@ export type BriefHowCalc = {
   readonly mine: readonly { readonly mutagen: string; readonly star: string; readonly dim: string; readonly name: string; readonly starPole: string; readonly how: BriefHowAxis; readonly because: string }[];
   readonly self: string | null;
 };
-/** INT-5.1 10장 영역 칸 글 꼴(계산 값이 아니라 책 열쇠 씨앗 — calc 밖). */
-export type BriefUseForm = { readonly area: AreaId; readonly opening: UseOpening; readonly tendency: UseTendency | null };
 /** 결합 쌍(INTERP-01 §18): 근거 A(명리 — 운 이름 · 세기 · 좋은 달) · 근거 B(자미 — 사화 · 별 · 궁) · 영역 · 관계. */
 export type BriefCrossPair = {
   readonly area: AreaId; readonly name: string; readonly relation: CrossRelation; readonly phrase: string;
@@ -308,6 +324,8 @@ const h = (b: Book, id: string) => hash32(`${b.key}#${id}`);
 const tierOf = (u: Src, s: BriefSituation): 0 | 1 | 2 | null => {
   const t = condTier(u.requires, s);
   if (t === null) return null;
+  // R-2.1 상황 낱말(situationWords): 조건 없는 쪽의 글이 입력 상황 밖 생활 낱말(퇴근 · 클라이언트 · 배우자 …)을 담으면 고르지 않는다.
+  if (situationUnitMiss(u, s)) return null;
   if (u.legacy) return 2;
   if (u.domain === "marriage" && t !== 0) return null;
   return t;
@@ -443,7 +461,8 @@ const zwUnit = (l: PrincipleLine, kind: V2Kind, signal: string, ties = 1): Brief
  * 3장 칸 둘 묶음(장 머리 한 줄 · 사화 넷) — 자미 사전에서만 고른다. 같은 문장(재료 id)은 책에서 한 번.
  * INT-3(INTERP-01 §20 G1 · G2): 정의 되풀이를 없앤다 — 사화 뜻은 장 머리에 한 번(표 「쉬운 뜻」과 같은 자리), 사화마다 절은 원리 한 줄(사화 × 별 — 별 뜻이 재료) → 당신에게는(궁 — 쉬운 뜻은 계산 값) → 모습 → 그늘.
  *  장 머리: 그해 사화 규칙(뜻 · 모습) · 사화 넷의 뜻(신호 묶음 = 사화 하나) + 시간 있음이면 유년 명궁 틀(지금 맥락). 궁 뜻은 사전 정의가 아니라 계산 값(쉬운 뜻 · 예 — 자녀 단정 금지).
- *  사화마다: ① 별 뜻(원리 한 줄 재료) ② 시간 있음 — 그 사람 틀(지금 맥락) · 별 × 궁 칸 모습 1(INT-4.1 — 남은 칸 모습은 결합 칸 몫) ③ 별 모습 1 · 사화 모습 1 ④ 사화 그늘 1. 궁 규칙 · 궁 뜻(정의)은 고르지 않는다(궁 쉬운 뜻은 표 · 계산 값).
+ *  사화마다: ① 별 뜻(원리 한 줄 재료) ② 시간 있음 — 그 사람 틀(지금 맥락) · 별 × 궁 칸 모습 1(INT-4.1 — 남은 칸 모습은 결합 칸 몫) ③ 별 모습 1 ④ 별 그늘 1. 궁 규칙 · 궁 뜻(정의)은 고르지 않는다(궁 쉬운 뜻은 표 · 계산 값).
+ *  R-2.1(INTERP-01 §32): 별 칸에 사화 사전 단위(사화 모습 · 사화 그늘)를 주지 않는다 — 별 원리 한 줄(.why)이 사화 사전 문장에 기대 「사화 뜻 되풀이」로 걸렸다(사화 뜻은 장 머리 한 번). 그늘은 별 사전 그늘로.
  *  「남두 · 북두」 분류 낱말은 쓰지 않는다(별 뜻 원문에 있으면 칸 need에 적는다 — 낱말 검사가 막는다). 마무리 재료(시키는 문장)는 고르지 않는다(풀이 구간).
  */
 export const ZIWEI_CLASS_WORD = /남두|북두/;
@@ -469,7 +488,7 @@ function pickZiwei(b: Book, z: AnnualZiwei, d: ZiweiDict, put: (path: string, se
     : "그해 사화 규칙 뜻 · 모습 · 사화 넷의 뜻(장 머리에 한 번 — 출생 시간 없음: 궁 · 명반 낱말 없이)", take(head));
   // 사화 넷: 원리 한 줄(사화 × 별) → 당신에게는(궁) → 모습 → 그늘.
   for (const r of v.rows) {
-    const me = d.mutagens.get(r.mutagen)!, se = d.stars.get(r.star as MajorStarId);
+    const se = d.stars.get(r.star as MajorStarId);
     const sigS = `${r.mutagenKo} × ${r.starKo}(${STAR_NAMES[r.star].easy})`;
     const us: BriefUnit[] = [];
     if (se?.why && ok(se.why)) us.push(zwUnit(se.why, "뜻", sigS));
@@ -480,12 +499,13 @@ function pickZiwei(b: Book, z: AnnualZiwei, d: ZiweiDict, put: (path: string, se
       // INT-4.1: 칸 모습은 3장에서 1줄만 — 남은 줄은 5장 결합 칸의 자미 모습 재료(칸 → 궁 → 별 → 사화 차례).
       if (c) us.push(...pick(c.looks, 1).map(l => zwUnit(l, "강점", sigC)));
     }
-    if (se) us.push(...pick(se.looks, 1).map(l => zwUnit(l, "강점", sigS)));
-    us.push(...pick(me.looks, 1).map(l => zwUnit(l, "강점", sigS)), ...pick(me.shade, 1).map(l => zwUnit(l, "조심", sigS)));
+    if (se) us.push(...pick(se.looks, 1).map(l => zwUnit(l, "강점", sigS)), ...pick(se.shade, 1).map(l => zwUnit(l, "조심", sigS)));
     const cls = se?.why && ZIWEI_CLASS_WORD.test(se.why.text) ? " · 별 뜻 원문의 「남두 · 북두」 분류 낱말은 빼고" : "";
-    put(`ziwei.stars.${r.mutagen}`, "ziwei", known
-      ? `${r.mutagenKo} ${r.starKo} · ${r.palaceKo}(${r.palaceEasy} — ${r.palaceHint}${r.area ? ` → ${AREA_KO[r.area]}` : " — 영역 없음, 3장에서만"}) — 원리 한 줄 1(사화 × 별) · 당신에게는(궁) · 모습 · 그늘 1${cls}`
-      : `${r.mutagenKo} ${r.starKo} — 원리 한 줄 1(사화 × 별) · 모습 · 그늘 1(궁 · 명반 낱말 없이)${cls}`, take(us));
+    const sv = known
+      ? `${r.mutagenKo} ${r.starKo} · ${r.palaceKo}(${r.palaceEasy} — ${r.palaceHint}${r.area ? ` → ${AREA_KO[r.area]}` : " — 영역 없음, 3장에서만"})${cls}`
+      : `${r.mutagenKo} ${r.starKo}(출생 시간 없음 — 궁 · 명반 없음)${cls}`;
+    // R-2.1: 별 사전이 없는 별(문곡 · 문창 같은 보조성)은 재료 0 — 계산 값만(사화 사전 단위로 채우지 않는다).
+    put(`ziwei.stars.${r.mutagen}`, "ziwei", us.length ? sv : `${NEED.calc}(${sv})`, take(us));
   }
   return {
     year: v.year, stem: v.stem, branch: v.branch, hasChart: known, basis: `${z.basis.calcVersion} · 사화표 ${z.basis.mutagenTable}${z.basis.variantYear ? " · 학파 차이 있는 해" : " · 학파 차이 없는 해"}`,
@@ -754,21 +774,22 @@ const howUnit = (b: Book, m: HowMaterial, signal: string, key: string): BriefUni
   b.used.add(m.id);
   return { id: m.id, row: HOW_ROW_OF[m.src.split("-")[0]], kind: m.kind, domain: m.domain, text: m.text, legacy: false, why: { signal, rank: 0, cond: COND_KO[1], ties: 1, key } };
 };
-const whatText = (w: HowWhat): string => `${w.name} ${w.lucks.length ? `${w.lucks.join(" · ")} · ${w.level}` : `${w.level === "조용" ? "조용" : `${w.level} · 운 이름 없는 신호만`} · 올해 바탕 ${w.quietLuck}`}${w.bestMonths.length ? ` · ${w.bestLabel} ${w.bestMonths.join(" · ")}` : ""}`;
+/** 「무엇」 계산 값(R-2.1 — 「올해 바탕 ○○운」 틀 없이 사실만): 닿은 운 · 세기 · 좋은 달. 운 이름이 없는 영역은 그 사실과 근거 낱말(세운 천간 십성의 운). */
+const whatText = (w: HowWhat): string => `${w.name} ${w.level}${w.lucks.length ? ` · 운 ${w.lucks.join(" · ")}` : ` · 이 영역에 닿은 운 이름 없음(근거 낱말은 세운 천간의 운 ${w.quietLuck})`}${w.bestMonths.length ? ` · ${w.bestLabel} ${w.bestMonths.join(" · ")}` : ""}`;
+/** 결합 쌍 근거(R-2.1 — 칸 위 작은 표기 because는 화면 몫, 브리프에는 「무엇」 사실 × 「어떻게」 근거). */
+const pairCalc = (w: HowWhat, h: HowValue): string => `${whatText(w)} × ${h.basis} — ${personaRow(h.dim).name}`;
 const axisCalc = (h: HowValue): BriefHowAxis => {
   const side = h.v > 0 ? 1 : -1;
-  return { dim: h.dim, name: personaRow(h.dim).name, side: h.v === 0 ? "가운데" : side > 0 ? "+" : "−", pole: h.v === 0 ? "어느 쪽도 아님(균형)" : poleOf(h.dim, side), source: HOW_SOURCE_KO[h.source], basis: h.basis, word: howWord(h),
-    against: h.against ? `입력 MBTI ${h.against.type}는 반대 쪽(${poleOf(h.dim, h.against.v > 0 ? 1 : -1)}) — 측정을 앞에` : null,
-    say: h.say, band: h.band ? BAND_KO[h.band] || "보통" : null, measured: !!h.facet };
+  return { dim: h.dim, name: personaRow(h.dim).name, side: h.v === 0 ? "가운데" : side > 0 ? "+" : "−", pole: h.v === 0 ? "어느 쪽도 아님(균형)" : easyPoleOf(h.dim, side), source: HOW_SOURCE_KO[h.source], basis: h.basis, word: howWord(h),
+    against: h.against ? `입력 MBTI ${h.against.type}는 반대 쪽(「${easyPoleOf(h.dim, h.against.v > 0 ? 1 : -1)}」) — 측정을 앞에` : null,
+    say: easySayOf(h), band: h.band ? BAND_KO[h.band] || "보통" : null, measured: !!h.facet };
 };
-/** INT-5.1 본문 규칙(9 · 10 · 12장 칸 need 꼬리): % 숫자는 표 · 작은 근거 표기에만 · 측정은 그 성향 양끝 말 + 세기 말. */
-const NO_PCT = "본문에 % 숫자 없음(숫자는 표 · 칸 위 작은 근거 표기에만)";
-const sayNeed = (h: HowValue) => (h.facet ? `어떻게 말: ${h.say}(측정 — 그 성향 양끝 말 + 세기 말 · 정답지 차원 말 「${poleOf(h.dim, h.v > 0 ? 1 : -1)}」로 바꿔 쓰지 않음)` : `어떻게 말: ${h.say}(근거 말은 이 출처 그대로)`);
-/** 9장 성향 본문 말(세기 말 · 친구 차이 한 줄). */
+/** 9장 성향 한 마디(INT-5.1 규칙 2 — 세기 말: 60~69 「조금 더 ○ 쪽」 · 70~84 「○ 쪽」 · 85+ 「뚜렷하게 ○」 · 측정 쪽 말은 무료 테스트 말 그대로). */
 const traitSay = (t: HowTrait): string => (t.me !== null ? `${t.name} — ${bandSay(t.me, t.desc)}` : `${t.name} — 「${t.desc}」 쪽(${t.basis})`);
-const friendNeed = (t: HowTrait): string => t.friendSay === null ? "친구 답 없음 — 친구 말 없음"
-  : t.friendSay === "similar" ? `친구 차이 ${t.friendPoints}점(${HOW_GAP_SAY}점 미만) — 차이를 풀이하지 않음(「친구들도 비슷하게 봐요」 한마디 또는 말하지 않음)`
-  : `친구 차이 ${t.friendPoints}점(${HOW_GAP_SAY}점 이상) — 「친구들 눈에는 ${t.friendSay === "more" ? "더" : "덜"} ○○하게 비쳐요」 사실 한 줄만(차이를 운과 잇는 풀이 · 「…라는 뜻」 · 「운이 메워 주는 자리」 없음)`;
+/** 친구 차이(INT-5.1 규칙 1 — 10점 미만은 풀이하지 않음 · 10점 이상은 사실 한 줄만, 운과 잇는 풀이 없음). */
+const friendNeed = (t: HowTrait): string => t.friendSay === null ? "친구 답 없음"
+  : t.friendSay === "similar" ? `친구 차이 ${t.friendPoints}점(${HOW_GAP_SAY}점 미만 — 차이를 풀이하지 않음)`
+  : `친구 차이 ${t.friendPoints}점(${HOW_GAP_SAY}점 이상 — 친구 눈에 ${t.friendSay === "more" ? "더" : "덜"} 그렇게 보인다는 사실 한 줄만 · 운과 잇는 풀이 없음)`;
 /** 「올해 전체로」(INT-5 · INTERP-01 §5.4 채움 고리): 본문 첫 고리의 판정 — 넘침이면 그 기운을 흘리는 법 · 채움 · 빈칸 채움이면 채우는 법 · 보탬 · 흘림이면 그 길을 쓰는 법(명리 사전 마무리 문장 — 2장이 쓰지 않는 자리). 고리 없음이면 null. */
 function pickUseYear(b: Book, m: AnnualMyeongri, d: MyeongriDict): { readonly sig: string; readonly need: string; readonly units: readonly BriefUnit[] } | null {
   const plan = m.plan, i = plan.body[0];
@@ -819,11 +840,11 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
   if (L.crisis) put("line", "line", `${NEED.guide}(위기 낱말 — 운세 답 없음 · 8장은 한 줄과 잇지 않고 · 9장은 다시 부르지 않음)`, []);
   else putArea("line", [lineQuiet ? "조용 — 「크게 움직이는 해는 아니에요」(계산 값) · 세운 십성 × 그 영역 장면 1 · 쓰는 법 1" : "그 영역에 닿은 신호의 장면 1 · 해 볼 것 1(같은 신호)", `${L.kind} — ${ASK_AS[L.kind]}`, ...(L.decision ? [`${L.decision} 결정 — ${DECISION_ONLY}`] : [])].join(" · "),
     pickArea(b, "line", L.area, lineQuiet ? yearGods : touchOf(L.area), lineQuiet ? [] : yearGods, 1, 1));
-  // 12장 결합 쌍(INT-5): 어떻게 살리고 · 무엇을 조심(how.ts line — 한 줄 영역 축) · 그 영역 궁의 사화 한 문장(자미 사전 마무리 문장 — 3장 · 결합 칸이 쓰지 않는 자리).
+  // 13장 결합 쌍(INT-5): 어떻게 살리고 · 무엇을 조심(how.ts line — 한 줄 영역 축) · 그 영역 궁의 사화 한 문장(자미 사전 마무리 문장 — 3장 · 결합 칸이 쓰지 않는 자리).
   const lp = L.crisis ? null : plan.line;
   if (lp) {
     const sig = `${lp.how.basis} — ${lp.how.name}`, key = `HW|${lp.how.dim}|line`;
-    put("line.how", "line.how", `어떻게 살리고 · 무엇을 조심(결합 쌍 — 작은 표기: ${lp.because}): 살리는 재료 1${lp.mind ? " · 조심 재료 1" : "(조심 재료 없음 — 살리는 쪽만)"} · 두 근거 낱말(${lp.what.word} · ${howWord(lp.how)})을 한 칸에 · 성향 · MBTI는 경향 말로 · ${sayNeed(lp.how)} · ${NO_PCT}`,
+    put("line.how", "line.how", `결합 쌍(${pairCalc(lp.what, lp.how)}): 살리는 재료 1${lp.mind ? " · 조심 재료 1" : "(조심 재료 없음)"} · 근거 낱말 ${lp.what.word} · ${howWord(lp.how)} · 성향 ${easySayOf(lp.how)}`,
       [howUnit(b, lp.keep, sig, key), ...(lp.mind ? [howUnit(b, lp.mind, sig, `${key}|mind`)] : [])]);
     if (lp.stars.length) {
       const zd = ziweiDict(), st = lp.stars[0];
@@ -831,20 +852,23 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
       const sg = `${st.mutagenKo} ${st.starKo} · ${st.palaceKo}`;
       const us = l ? [zwUnit(l, "쓰는 법", sg)] : [];
       for (const u of us) b.used.add(u.id);
-      put("line.star", "line.star", `자미 한 문장(그 영역 궁의 올해 사화 — ${lp.stars.map(x => `${x.mutagenKo} ${x.starKo} · ${x.palaceKo}`).join(" / ")}): 자미 사전 마무리 문장 1 · 사화 뜻 · 궁 설명은 3장 몫`, us);
+      put("line.star", "line.star", `그 영역 궁의 올해 사화 — ${lp.stars.map(x => `${x.mutagenKo} ${x.starKo} · ${x.palaceKo}`).join(" / ")}`, us);
     }
   }
-  // INT-5.1 10장 영역 칸 글 꼴: 첫머리 틀 넷 · 성향 말 꼴 넷(책 열쇠 씨앗 — useRules).
-  const forms = areaFormsOf(input.key, F.areas.map(a => ({ area: a.id, hasMonths: a.bestMonths.length > 0, paired: !!plan.pairs[a.id] })));
+  // R-2.1: 13장 끝 응원 한 줄(line.cheer) — 계산 값만(그 영역 · 좋은 달 · 그 영역 운). 위기 낱말이면 없음.
+  if (!L.crisis) put("line.cheer", "line.cheer", `${NEED.calc}(응원 한 줄 — ${whatText(lp?.what ?? whatOf(F, L.area))} · 결과 약속 없이)`, []);
   // 4 영역 카드 6: 그 영역에 닿은 신호마다 그 영역 장면(2~3). 조용이면 세운 십성 × 그 영역 장면 1.
   //  INT-5: 그 영역 쓰는 법(첫 장면과 같은 신호 — 고르는 규칙 그대로)은 10장 쓰는 법 칸(use.areas.<영역>)으로 — 결합 쌍이면 「어떻게」 재료 1과 함께(how.ts pairs).
   for (const a of F.areas) {
     const sec = `areas.${a.id}`, quiet = a.n === 0, r = pickArea(b, sec, a.id, quiet ? yearGods : touchOf(a.id), quiet ? [] : yearGods, quiet ? 1 : 3, quiet ? 1 : 2);
-    put(sec, sec, quiet ? "조용 — 세운 십성 × 영역 장면 1(쓰는 법은 10장 use.areas)" : "그 영역 장면 2~3(첫 장면 = 그 영역 domain · 쓰는 법은 10장 use.areas)", r.units.filter(u => u.kind !== "쓰는 법"), r.keys);
-    const pr = plan.pairs[a.id], one = plan.single.find(x => x.area === a.id), fm = forms[a.id]!;
-    const open = `첫머리: ${USE_OPENING_KO[fm.opening]}(같은 틀은 10장에 ${USE_OPENING_MAX}번까지)`;
-    const need = pr ? `무엇 × 어떻게(결합 쌍 — 칸 위 표기: ${pr.because}): 운의 쓰는 법 1(첫 장면과 같은 신호) + 「어떻게」 재료 1 · 두 근거 낱말(${pr.what.word} · ${howWord(pr.how)})을 한 칸에 · ${open} · 성향 말 꼴: ${USE_TENDENCY_KO[fm.tendency ?? "pyeon"]}(「쪽이라면」은 10장에 ${IF_FORM_MAX}번까지) · ${sayNeed(pr.how)} · ${NO_PCT}`
-      : `무엇만(결합 쌍 아님 — ${one?.why ?? "「어떻게」 근거 없음"}): 운의 쓰는 법 1(첫 장면과 같은 신호 — 그 재료의 쓰는 법만 · 근거 없는 생활 · 건강 처방 없음) · ${open} · ${NO_PCT}`;
+    // R-2.1: 상황 거르개 뒤 장면이 하나도 남지 않으면(그 영역 장면이 고객 상황 밖 낱말뿐 · 남은 장면은 나의 한 줄이 먼저 씀) 계산 값만 — 「재료가 없는 칸은 계산 값만」.
+    const sc = r.units.filter(u => u.kind !== "쓰는 법");
+    const want = quiet ? "조용 — 세운 십성 × 영역 장면 1(쓰는 법은 10장 use.areas)" : "그 영역 장면 2~3(첫 장면 = 그 영역 domain · 쓰는 법은 10장 use.areas)";
+    put(sec, sec, sc.length ? want : `${NEED.calc}(${a.name} ${LEVEL_KO[a.level]} · ${a.lucks.map(l => l.name).join(" · ") || "닿은 운 없음"} — 상황에 맞는 장면 재료 없음)`, sc, r.keys);
+    // R-2.1: 칸마다 첫머리 틀 · 성향 말 꼴 지시 없음(INT-5.1 규칙 6 — 손글씨 시안용 틀이 작가에게 본보기가 됨). 계산 값 · 재료 · 근거 낱말만.
+    const pr = plan.pairs[a.id], one = plan.single.find(x => x.area === a.id);
+    const need = pr ? `결합 쌍(${pairCalc(pr.what, pr.how)}): 운의 쓰는 법 1 + 「어떻게」 재료 1 · 근거 낱말 ${pr.what.word} · ${howWord(pr.how)} · 성향 ${easySayOf(pr.how)}`
+      : `결합 쌍 아님(${one?.why ?? "「어떻게」 근거 없음"}): 운의 쓰는 법 1`;
     put(`use.areas.${a.id}`, `use.areas.${a.id}`, r.offTip ? `${need} · ${OFF_TIP}` : need,
       [...r.units.filter(u => u.kind === "쓰는 법"), ...(pr ? [howUnit(b, pr.material, `${pr.how.basis} — ${pr.how.name}`, `HW|${pr.how.dim}|${a.id}`)] : [])]);
   }
@@ -876,16 +900,17 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
     put(sec, sec, "그 달 1~2위 신호의 장면 1~2 · 쓰는 법 1(닿은 영역 먼저 — 순위 100 이상은 닿은 영역 밖)", [...scenes, ...take(b, sec, useC, 1)]);
   }
 
-  // 9 나와 올해의 결(INT-5 — 갈래마다 · INTERP-01 §26): 나 + 친구 = 차이가 반전 자리 · 나만 = 내 성향 × 올해 테마(계산 값만) · 기록 없음 = MBTI · 명궁 · 일간으로 읽은 그 성향 쪽 + 모습 재료 1(how.ts look).
+  // 9 테스트로 본 나 × 올해(INT-5 — 갈래마다 · INTERP-01 §26 · R-2.1 §33 b): 기록이 있으면 친구 차이 10점 이상 · 입력 MBTI와 엇갈린 성향을 먼저 고른다(how.ts howTraitsOf) · 나만 = 내 성향 × 올해 테마(계산 값만) · 기록 없음 = MBTI · 명궁 · 일간으로 읽은 그 성향 쪽 + 모습 재료 1(how.ts look).
   //  쓰는 법은 10장 「내 성향으로」(use.self) 한 곳에: 9장 첫 성향 쪽 × 그 성향을 고른 십성 묶음의 M6 1(없으면 입력 MBTI의 그 묶음 쓰는 법 — annual-mbti 「→」 뒤).
   const traits = plan.traits;
   for (const t of traits) {
     const val = t.me !== null ? `${t.name} ${t.me}%(${t.desc})` : `${t.name} — ${t.desc}(${t.basis})`;
-    // INT-5.1: 본문은 세기 말(% 없음) · 친구 차이는 10점 이상일 때만 사실 한 줄(풀이 없음) · 비교 표(나 · 친구 %)는 화면이 찍는다.
-    const say = `본문 말: ${traitSay(t)}${t.band === "slight" ? "(60~69 — 강한 성향 장면으로 그리지 않음)" : ""} · ${NO_PCT}`;
-    const need = t.branch === "friends" ? `${NEED.calc}(나 + 친구: 표 ${val} · 친구 ${t.friend}% · ${say} · ${friendNeed(t)} · ${t.from})`
-      : t.branch === "self" ? `${NEED.calc}(나만: 표 ${val} × ${t.from} 테마 · ${say} · 친구 말 없음)`
-      : t.look ? `기록 없음 — ${val} × ${t.from} 테마 · 모습 재료 1 · 측정 말(% · 친구) 없이 같은 품질 · 빈칸 · 「테스트를 안 해서」 같은 말 없음 · 경향 말로 · ${NO_PCT}` : `${NEED.calc}(기록 없음 — ${val} × ${t.from} 테마 · 측정 말 없이 · 경향 말로 · ${NO_PCT})`;
+    // INT-5.1: 본문은 세기 말(% 없음 — 작가 지시) · 친구 차이는 10점 이상일 때만 사실 한 줄(풀이 없음) · 비교 표(나 · 친구 %)는 화면이 찍는다.
+    const say = `성향 ${traitSay(t)}${t.band === "slight" ? "(60~69 — 강한 성향 장면으로 그리지 않음)" : ""}`;
+    const first = t.first ? ` · 먼저 고름: ${t.first}` : "";
+    const need = t.branch === "friends" ? `${NEED.calc}(나 + 친구: 표 ${val} · 친구 ${t.friend}% · ${say} · ${friendNeed(t)} · ${t.from}${first})`
+      : t.branch === "self" ? `${NEED.calc}(나만: 표 ${val} × ${t.from} · ${say}${first})`
+      : t.look ? `기록 없음 — ${val} × ${t.from} · 모습 재료 1` : `${NEED.calc}(기록 없음 — ${val} × ${t.from})`;
     put(`traits.items.${t.facet}`, "traits", need, t.look ? [howUnit(b, t.look, `${t.basis} — ${t.name}`, `HW|trait|${t.facet}`)] : []);
   }
   const st = plan.self;
@@ -896,10 +921,10 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
       const m = howMaterials(plan.profile).find(x => x.id === `mb.${plan.profile.mbti}.annual.${t.group}.use` && !b.used.has(x.id));
       if (m) su = [howUnit(b, m, st.because, `HW|self|${t.group}`)];
     }
-    put("use.self", "use.self", `${st.because} — 그 성향 쪽의 쓰는 법 1(M6 그 성향 × 십성 묶음 — 없으면 입력 MBTI의 그 묶음 쓰는 법) · 성향 쓰는 법은 책에서 이 한 곳 · 본문 말: ${traitSay(t)} · ${NO_PCT}`, su);
+    put("use.self", "use.self", `${st.because} — 그 성향 쪽의 쓰는 법 1 · 성향 ${traitSay(t)}`, su);
   }
   // 3장 시간 없음 「네 별 × 내 결」(INT-5): 사화마다 한 문장 — 계산 값만(별 dimensionTags × 그 사람 값이 같은 쪽으로 센 차원 — how.ts mine).
-  if (!input.ziwei.hasChart) for (const m of plan.mine) put(`ziwei.stars.${m.mutagen}.mine`, "ziwei", `${NEED.calc}(네 별 × 내 결: ${m.because} — 별도 그 사람도 「${poleOf(m.dim, m.side)}」 쪽 · 한 문장 · 성향은 경향 말로)`, []);
+  if (!input.ziwei.hasChart) for (const m of plan.mine) put(`ziwei.stars.${m.mutagen}.mine`, "ziwei", `${NEED.calc}(네 별 × 내 결: ${m.because} — 별도 그 사람도 「${easyPoleOf(m.dim, m.side)}」 쪽)`, []);
 
   // 8 운명 카드(SELECT-02 §2.2-2 · §3): 뽑힌 카드 · 방향의 T1 — 뜻 → 한 줄 영역의 카드 칸(셋째 문장은 7장 좋은 달과 잇는 계산 값). 카드는 각도, 운은 시기.
   const card = materials().tarot[input.tarot.n], side = input.tarot.reversed ? "reversed" : "upright";
@@ -910,12 +935,15 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
   }));
   // 9 올해 계획(SELECT-02 §2.2-3): 분기 한 줄은 달 카드에서. 그 영역 좋은 달이 든 분기 한 줄에서 나의 한 줄을 다시 부른다.
   const monthLabels = F.months.map(m => m.label), bestLabels = lineArea.bestMonths.map(labelOf), recall = recallOf(monthLabels, bestLabels, L.crisis);
+  // R-2.1 넓힌 신살 · 귀인(보기만 — 운 세기 밖): 계산 값 줄 + 뜻 한 줄(knowledge-v5 쉬운 이름). 정오 가정이면 시지는 보지 않는다.
+  const mn = marksNatal(input.myeongri.natal, input.assumed === true), md = myeongriDict(), markMeanings: Record<string, string> = {};
+  const markText = (ms: readonly PeriodMark[]) => ms.map(x => { const e = md.get("shinsal", x.code); if (e?.easy) markMeanings[x.ko] = e.easy.text; return `${x.ko}(${x.basis})`; });
   put("plan.quarters", "plan", recall ? `${NEED.months}(새 재료 없음) · ${recall.label} 분기 한 줄에서 나의 한 줄을 다시 부른다(${lineArea.name} ${lineArea.bestLabel} ${recall.months.join(" · ")})` : `${NEED.months}(새 재료 없음)`, []);
 
   const lucks = F.lucks.map(luckOf);
   return {
     version: ANNUAL_BRIEF_VERSION, key: input.key, seed: hash32(input.key), callName: input.callName,
-    situation: { ...sit, label: `${SITUATION_KO.job[sit.job]} · ${SITUATION_KO.love[sit.love]}` },
+    situation: { ...sit, label: `${SITUATION_KO.job[sit.job]} · ${SITUATION_KO.love[sit.love]}`, raw: { job: (input.raw && RAW_SITUATION_KO.job[input.raw.jobStatus]) || SITUATION_KO.job[sit.job], love: (input.raw && RAW_SITUATION_KO.love[input.raw.relationshipStatus]) || SITUATION_KO.love[sit.love] } },
     calc: {
       year: F.year, ganji: Y.ganji, ganjiKo: Y.ganjiKo, term: Y.term, startKst: Y.startKst, stemGod: TEN_GOD_KO[Y.stemGod], branchGod: TEN_GOD_KO[Y.branchGod],
       top: lucks.slice(0, 3), lucks, best: F.best.map(labelOf), rest: F.rest.map(labelOf),
@@ -924,17 +952,18 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
         key: m.key, label: m.label, term: m.term, ganji: m.ganji, ganjiKo: m.ganjiKo, stemGod: TEN_GOD_KO[m.stemGod], branchGod: TEN_GOD_KO[m.branchGod],
         lucks: m.lucks.map(luckOf), top: m.lucks.slice(0, 2).map(l => l.name), good: m.good, rest: m.rest,
         areas: Object.fromEntries(AREAS.map(a => [a.id, LEVEL_KO[areaLevelOf(a.id, m.areas[a.id])]])) as Record<AreaId, string>,
-        signals: m.signals.map(s => s.text), best: F.best.includes(m.key), restMonth: F.rest.includes(m.key),
+        signals: m.signals.map(s => s.text), best: F.best.includes(m.key), restMonth: F.rest.includes(m.key), marks: markText(periodMarksOf(mn, m.pillar)),
       })),
       yearSignals: Y.signals.map(s => s.text),
+      yearMarks: markText(periodMarksOf(mn, Y.pillar)), markMeanings,
       traits: traits.map(t => ({ facet: t.facet, name: t.name, desc: t.desc, branch: t.branch, me: t.me, friend: t.friend, basis: t.basis, from: t.from, gap: t.gap, say: traitSay(t), band: t.band ? BAND_KO[t.band] || "보통" : null, friendSay: t.friendSay, friendPoints: t.friendPoints })),
       how: {
         mbti: plan.profile.mbti, dayMaster: dayMasterName(plan.profile.dayMaster), stars: plan.profile.stars.map(x => STAR_NAMES[x].ko),
         values: Object.values(plan.profile.dims).flatMap(h => (h ? [axisCalc(h)] : [])),
-        pairs: Object.values(plan.pairs).map(pr => ({ area: pr!.area, what: whatText(pr!.what), whatWord: pr!.what.word, how: axisCalc(pr!.how), because: pr!.because })),
+        pairs: Object.values(plan.pairs).map(pr => ({ area: pr!.area, what: whatText(pr!.what), whatWord: pr!.what.word, how: axisCalc(pr!.how), because: pairCalc(pr!.what, pr!.how) })),
         single: plan.single.map(x => ({ area: x.area, why: x.why })),
-        line: lp ? { area: lp.area, how: axisCalc(lp.how), stars: lp.stars.map(x => `${x.mutagenKo} ${x.starKo} · ${x.palaceKo}`), because: lp.because } : null,
-        mine: input.ziwei.hasChart ? [] : plan.mine.map(m => ({ mutagen: m.mutagen, star: m.starKo, dim: m.dim, name: m.name, starPole: poleOf(m.dim, m.side), how: axisCalc(m.how), because: m.because })),
+        line: lp ? { area: lp.area, how: axisCalc(lp.how), stars: lp.stars.map(x => `${x.mutagenKo} ${x.starKo} · ${x.palaceKo}`), because: pairCalc(lp.what, lp.how) } : null,
+        mine: input.ziwei.hasChart ? [] : plan.mine.map(m => ({ mutagen: m.mutagen, star: m.starKo, dim: m.dim, name: m.name, starPole: easyPoleOf(m.dim, m.side), how: axisCalc(m.how), because: m.because })),
         self: st ? st.because : null,
       },
       tarot: { n: T.n, ko: T.ko, en: T.en, roman: T.roman, reversed: input.tarot.reversed, words: input.tarot.reversed ? T.reversed : T.upright },
@@ -951,17 +980,16 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
       cross: crossCalc,
     },
     slots: [...filled].sort((x, y) => bookOrder(x.path) - bookOrder(y.path)),
-    forms: F.areas.map(a => ({ area: a.id, opening: forms[a.id]!.opening, tendency: forms[a.id]!.tendency })),
   };
 }
 /** 책 차례(SELECT-02 §2.2 · INT-2 판 2.2): 표지 · 한눈에 · 큰 흐름 · 올해 네 별(3) · 영역 · 열두 달 · 내 결로 · 나의 한 줄 · 운명 카드 · 올해 계획. */
-export const BOOK_ORDER = ["cover", "glance", "flow", "ziwei", "areas", "months", "traits", "use", "line", "fate", "plan"] as const;
+export const BOOK_ORDER = ["cover", "glance", "flow", "ziwei", "areas", "months", "traits", "use", "plan", "fate", "line"] as const;
 const bookOrder = (path: string) => (BOOK_ORDER as readonly string[]).indexOf(path.split(".")[0]);
 
 // ---------- 브리프 검사(시험 · 측정이 쓴다) ----------
 export type BriefProblemKind =
   | "빈 칸" | "같은 단위" | "조건 어긋남" | "쓰는 법 둘" | "같은 신호 같은 영역 · 종류"
-  | "영역 카드 첫 장면" | "해 볼 것 신호" | "신호 묶음" | "위로 칸" | "7장 칸" | "8장 칸" | "9장 칸" | "3장 칸" | "2장 칸" | "풀이 칸 쓰는 법" | "결합 칸" | "결합 쌍" | "근거 없는 처방" | "첫머리 틀";
+  | "영역 카드 첫 장면" | "해 볼 것 신호" | "신호 묶음" | "위로 칸" | "7장 칸" | "8장 칸" | "9장 칸" | "3장 칸" | "2장 칸" | "풀이 칸 쓰는 법" | "결합 칸" | "결합 쌍" | "근거 없는 처방";
 export type BriefProblem = { readonly kind: BriefProblemKind; readonly path: string; readonly detail: string };
 /**
  * 모두 0이어야 한다(SELECT §7 · SELECT-02 §2 · §4 · §5).
@@ -1064,12 +1092,12 @@ export function briefProblems(br: AnnualBrief): BriefProblem[] {
   // INT-5: 10장 「올해 전체로」(use.year)는 채움 고리의 마무리 문장(명리 사전 closing)만 — 그 밖 명리 재료 0.
   for (const s of br.slots) if (!stepPaths.includes(s.path) && !isCrossPath(s.path)) for (const u of s.units) if (u.row === "MR" && !(s.path === "use.year" && mrClosing.has(u.id))) out.push({ kind: "2장 칸", path: s.path, detail: `${u.id} — 명리 사전 재료가 2장 · 결합 칸 밖에` });
   for (const old of ["flow.signal", "flow.situation"]) for (const s of br.slots) if (s.path.startsWith(old)) out.push({ kind: "2장 칸", path: s.path, detail: "INT-3에서 뺀 칸(신호 · 상황 문단 → 단계 칸)" });
-  // 풀이 칸 쓰는 법(INT-2 결정 ⑩): 쓰는 법은 마무리 칸(10장 use · 11장 달 카드 해 볼 것 · 12장 한 줄)만 — 성향 칸 · 단계 칸 · 3장 칸에 쓰는 법 0.
+  // 풀이 칸 쓰는 법(INT-2 결정 ⑩): 쓰는 법은 마무리 칸(10장 use · 11장 달 카드 해 볼 것 · 13장 한 줄)만 — 성향 칸 · 단계 칸 · 3장 칸에 쓰는 법 0.
   //  INT-5: 영역 카드(5장 areas.<영역> — 풀이)의 쓰는 법도 10장 use.areas로 옮겼다 — 영역 카드 칸에 쓰는 법 0.
   for (const s of br.slots) if (/^(traits\.items\.|flow\.steps\.|ziwei\.|areas\.[a-z]+$)/.test(s.path)) for (const u of s.units) if (u.kind === "쓰는 법") out.push({ kind: "풀이 칸 쓰는 법", path: s.path, detail: u.id });
-  // INT-5: 12장 자미 한 문장(line.star)은 그 사화 · 별의 마무리 문장(자미 사전 closing)만.
+  // INT-5: 13장 자미 한 문장(line.star)은 그 사화 · 별의 마무리 문장(자미 사전 closing)만.
   for (const s of br.slots) if (!zwPaths.includes(s.path) && !isCrossPath(s.path)) for (const u of s.units) if (u.row === "ZW" && !(s.path === "line.star" && closing.has(u.id))) out.push({ kind: "3장 칸", path: s.path, detail: `${u.id} — 자미 재료가 3장 · 결합 칸 밖에` });
-  // 결합 쌍(INT-5 · INTERP-01 §18): 10장 영역 칸 = 운의 쓰는 법 1 + (결합 쌍이면) 「어떻게」 재료 1 · 근거 하나뿐인 쌍 0 · 12장 how · star · 3장 mine 칸 = 계획 그대로 · 「어떻게」 재료는 10 · 12장 · 9장(기록 없음)만.
+  // 결합 쌍(INT-5 · INTERP-01 §18): 10장 영역 칸 = 운의 쓰는 법 1 + (결합 쌍이면) 「어떻게」 재료 1 · 근거 하나뿐인 쌍 0 · 13장 how · star · 3장 mine 칸 = 계획 그대로 · 「어떻게」 재료는 10 · 13장 · 9장(기록 없음)만.
   const hw = br.calc.how, pairAreas = new Set(hw.pairs.map(x => x.area));
   for (const a of br.calc.areas) {
     const p = `use.areas.${a.id}`, s = slot(p);
@@ -1085,16 +1113,10 @@ export function briefProblems(br: AnnualBrief): BriefProblem[] {
   const newPaths = br.slots.filter(s => /^(line\.(how|star)|ziwei\.stars\.[a-z]+\.mine|use\.(self|year))$/.test(s.path)).map(s => s.path);
   for (const p of newPaths) if (!hwWant.has(p)) out.push({ kind: "결합 쌍", path: p, detail: "계획(how.ts)에 없는 칸" });
   for (const p of hwWant) if (!newPaths.includes(p)) out.push({ kind: "결합 쌍", path: p, detail: "계획(how.ts)에 있는데 칸 없음" });
-  for (const s of br.slots) if (!/^(use\.areas\.|use\.self$|line\.how$|traits\.items\.)/.test(s.path)) for (const u of s.units) if (HOW_ROWS.has(u.row)) out.push({ kind: "결합 쌍", path: s.path, detail: `${u.id} — 「어떻게」 재료가 10 · 12장 · 9장 밖에` });
+  for (const s of br.slots) if (!/^(use\.areas\.|use\.self$|line\.how$|traits\.items\.)/.test(s.path)) for (const u of s.units) if (HOW_ROWS.has(u.row)) out.push({ kind: "결합 쌍", path: s.path, detail: `${u.id} — 「어떻게」 재료가 10 · 13장 · 9장 밖에` });
   for (const s of br.slots) if (/^traits\.items\./.test(s.path) && s.units.length && !br.calc.traits.some(t => `traits.items.${t.facet}` === s.path && t.branch === "none")) out.push({ kind: "결합 쌍", path: s.path, detail: "측정 성향 칸에 재료(측정 갈래는 계산 값만)" });
-  // INT-5.1 10장 글 규칙: 영역 칸 · 올해 전체로(세운 신호 대신 길)의 운 쓰는 법에 근거 없는 생활 · 건강 처방 0 · 첫머리 틀 한 장 두 번까지 · 「쪽이라면」 한 번까지.
+  // INT-5.1 10장 글 규칙: 영역 칸 · 올해 전체로(세운 신호 대신 길)의 운 쓰는 법에 근거 없는 생활 · 건강 처방 0. R-2.1: 첫머리 틀 검사는 틀과 함께 지움.
   for (const s of br.slots) if (/^use\.(areas\.|year$)/.test(s.path)) for (const u of s.units) if (u.kind === "쓰는 법" && !HOW_ROWS.has(u.row) && u.row !== "MR" && isLifeRx(u.text)) out.push({ kind: "근거 없는 처방", path: s.path, detail: `${u.id} 「${lifeRxHit(u.text)}」 — 생활 · 건강 처방(먹는 시각 · 잠 · 운동 · 횟수)` });
-  const oN = new Map<string, number>();
-  for (const f of br.forms) oN.set(f.opening, (oN.get(f.opening) ?? 0) + 1);
-  for (const [o, n] of oN) if (n > USE_OPENING_MAX) out.push({ kind: "첫머리 틀", path: "use.areas", detail: `${o} ${n}칸(한 장 ${USE_OPENING_MAX}번까지)` });
-  const ifN = br.forms.filter(f => f.tendency === "if").length;
-  if (ifN > IF_FORM_MAX) out.push({ kind: "첫머리 틀", path: "use.areas", detail: `「쪽이라면」 ${ifN}칸(한 장 ${IF_FORM_MAX}번까지)` });
-  if (br.forms.length !== br.calc.areas.length) out.push({ kind: "첫머리 틀", path: "use.areas", detail: `글 꼴 ${br.forms.length}칸 ≠ 영역 ${br.calc.areas.length}` });
   // 결합 칸(INT-4): 칸 = 판정(1장 한 줄은 겹침 영역이 있을 때만 · 5장은 결합 쌍마다) · 1장 한 줄은 계산 값만 · 5장은 명리 모습 0~1 + 자미 모습 0~1(다른 재료 · 쓰는 법 · 시키는 문장 0) ·
   //  근거 하나뿐인 쌍 0 · 출생 시간 없음 = 결합 칸 0.
   const cc = br.calc.cross, crossWant = new Set([...(cc.glance ? [CROSS_GLANCE_PATH] : []), ...cc.pairs.map(p => crossAreaPath(p.area))]);

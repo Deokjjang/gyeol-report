@@ -14,13 +14,13 @@ import { NOON_LINES } from "../order/birthTimeCopy";
 export const CODE_LINES = {
   /** 2장 원국 × 올해 표 아래 — 원리 한 줄. 뒤의 열쇠(TOUCH_KEYS)는 낱말 표(문장이 아님). */
   touchLegend: "아래 표시는 올해 글자가 그 자리와 이루는 관계입니다.",
-  /** 5 · 12장 근거 접기 — 그 영역에 닿은 신호가 0일 때(판 2.2 — 영역은 5장). */
+  /** 5 · 13장 근거 접기 — 그 영역에 닿은 신호가 0일 때(판 2.2 — 영역은 5장). */
   noSignal: "올해 기둥에는 이 영역을 가리키는 신호가 없습니다.",
   /** 1장 요약 상자(좋은 달 · 쉬어 갈 달 줄) · 5장 근거 접기 — 비긴 달을 모두 적었을 때. */
   tied: "점수가 같아 모두 적었습니다.",
 } as const;
 export const TOUCH_KEYS = "합 = 묶임 · 충 = 부딪힘 · 형 = 엇걸림";
-/** LAY-1: 나의 한 줄 장(12장)은 카드가 있어 비지 않는다 — 「이 장은 비워 두었어요」 → 「한 줄 답은 비워 두었어요」. */
+/** LAY-1: 나의 한 줄 장(LAY-1 12장 — R-2.1부터 13장) — 「이 장은 비워 두었어요」 → 「한 줄 답은 비워 두었어요」. */
 export const NOTICE_LINES = {
   noLine: "주문서에 나의 한 줄이 없어 한 줄 답은 비워 두었어요.",
   /** INT-2 3장(출생 시간 없음): 명반이 필요한 자리(장 끝 명반 접기 자리)에만 한 줄 — 궁 · 명반 낱말 없이. */
@@ -72,7 +72,7 @@ export function crossMadeText(hasChart: boolean): string {
     : "출생 시간이 없어 명리와 자미를 영역마다 맞춰 보지 않았습니다.";
 }
 /**
- * 13장 성향 · MBTI 읽기 줄(INT-5 · INTERP-01 §5.3 · §6 — 니다체): 쓰는 법의 「어떻게」는 성격 정답지 20가지 결로 읽고, 값을 찾는 차례를 적는다(how.ts howProfileOf와 같은 차례).
+ * 14장(만든 방법) 성향 · MBTI 읽기 줄(INT-5 · INTERP-01 §5.3 · §6 — 니다체): 쓰는 법의 「어떻게」는 성격 정답지 20가지 결로 읽고, 값을 찾는 차례를 적는다(how.ts howProfileOf와 같은 차례).
  *  출생 시간 없음: 명궁 주성은 시각이 있어야 정해져 차례에서 뺀다. MBTI 입력 없음: MBTI 단계 · 어긋남 문장을 뺀다(MBTI 낱말 0 — 쓰지 않은 재료는 적지 않는다, MAT-3 #12).
  */
 export function howMadeText(hasHour: boolean, hasMbti: boolean): string {
@@ -99,6 +99,6 @@ export function annualMade(v: Pick<AnnualView, "made" | "year" | "asOf" | "line"
       { key: "asOf", label: "기준일", text: `${v.asOf} 기준으로 만들었습니다. 같은 입력이면 언제 열어도 같은 값이 나옵니다.` },
       { key: "notice", label: "알림", text: "운세는 참고용 해석이며, 투자 · 의료 · 법률 판단을 대신하지 않습니다." },
     ],
-    back: "사주 · 자미두수 · 올해 운 · 20가지 성향과 나의 한 줄을 바탕으로 AI가 작성했습니다.",
+    back: "사주 · 자미두수 · 올해 운 · 23가지 성향과 나의 한 줄을 바탕으로 AI가 작성했습니다.",
   };
 }

@@ -77,6 +77,7 @@ const SHOWN: Readonly<Record<string, RegExp>> = {
   "올해 네 별": /data-ziwei-star="/, // INT-3(INT-2 결정 ⑧): 신년운 읽는 법의 자미 한 줄 → 3장 네 별
   "올해 운 · 이달 운": /data-month="[^"]+"[\s\S]*?부터/,
   "20가지 성향": /data-gl="s3-ring"|data-ring="|data-trait="[^"]+"[\s\S]*?\d+%/, // 종합은 3D 고리 · 신년운(LAY-1)은 9장 성향 글의 % 값
+  "23가지 성향": /data-trait="[^"]+"[\s\S]*?\d+%/, // R-2.1: 신년운은 23가지(새 성향 셋 포함 — 종합은 20가지 그대로)
   "영역 세기": /data-area="/,
   strength: /aria-label="세기 (은은|보통|뚜렷)"/,
   heat: /aria-label="달마다 영역별 신호 세기"/,

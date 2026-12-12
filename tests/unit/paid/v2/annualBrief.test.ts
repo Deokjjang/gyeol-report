@@ -277,9 +277,9 @@ describe("규칙 · 책 안(§4)", () => {
     }
     expect([...per.values()].every(n => n === 1)).toBe(true);
   });
-  it("칸 차례는 책 차례(표지 · 한눈에 · 큰 흐름 · 자미(INT-2 3장) · 영역 · 열두 달 · 6 내 결로 · (INT-5) 10장 쓰는 법 · 7 나의 한 줄 · 8 운명 카드 · 9 계획 — SELECT-02 §2.2)", () => {
+  it("칸 차례는 책 차례(표지 · 한눈에 · 큰 흐름 · 자미(INT-2 3장) · 영역 · 열두 달 · 9 내 결로 · 10 쓰는 법 · 11 계획 · 12 답의 카드 · 13 나의 한 줄 — R-2.1 책 차례)", () => {
     const order = [...new Set(B.slots.map(s => s.path.split(".")[0]))];
-    expect(order).toEqual(["cover", "glance", "flow", "ziwei", "areas", "months", "traits", "use", "line", "fate", "plan"]);
+    expect(order).toEqual(["cover", "glance", "flow", "ziwei", "areas", "months", "traits", "use", "plan", "fate", "line"]);
     expect([...BOOK_ORDER]).toEqual(order);
     expect(B.slots.some(s => s.path.startsWith("worry"))).toBe(false);
   });

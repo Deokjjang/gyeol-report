@@ -115,7 +115,7 @@ const MR: AnnualMyeongri = annualMyeongriOf(YUNA, 2027, annualDayunOf("乙", KNO
 const unitBrief = (lens: AnnualLens) => buildAnnualBrief({ key: "annual:T:2027", callName: "유나", fortune: computeFortune(fortuneInputOf(YUNA, 2027)), situation: { job: "employee", love: "single" }, measure: [], lens, tarot: TAROT,
   line: { kind: "소망", text: "올해는 부수입을 만들고 싶어요", area: "money", areaFrom: "낱말 표", suggested: "money", masked: [], crisis: false, decision: null }, ziwei: ZW, myeongri: MR });
 
-describe("3 결합 쌍(how.ts pairs) · 브리프 칸(annual-brief-8)", () => {
+describe("3 결합 쌍(how.ts pairs) · 브리프 칸(annual-brief-9)", () => {
   const LENSES: readonly [string, AnnualLens][] = [
     ["나 + 친구 · ENFP", lensOfRows([{ facet: "soc", me: 85, friend: 80 }, { facet: "plan", me: 20, friend: 30 }, { facet: "emo", me: 75, friend: 70 }], "ENFP")],
     ["나만 · MBTI 없음", lensOfRows([{ facet: "drive", me: 90, friend: null }, { facet: "trust", me: 25, friend: null }], null)],
@@ -219,18 +219,18 @@ for (const p of PEOPLE) {
       const mats = [...Object.values(plan.pairs).map(x => x!.material.text), ...(plan.line ? [plan.line.keep.text, plan.line.mind?.text ?? ""] : [])].filter(Boolean);
       expect(new Set(mats).size).toBe(mats.length);
     });
-    it(p === "P1x" ? "기록 없음 갈래 화면: 9장 비교표 없음 · 끝에 작게 「무료 성향 테스트를 하면 …」 · %(측정 값) · MBTI 0 · 빈말 0 · 13장 MBTI 낱말 0" : "측정 갈래 화면: 9장 비교표(나 · 친구) · 「더 깊어져요」 줄 없음 · 13장은 입력한 MBTI 그 유형만", () => {
-      const ch9 = chapterOf(html, 9), ch10 = chapterOf(html, 10), ch12 = chapterOf(html, 12), ch13 = chapterOf(html, 13);
+    it(p === "P1x" ? "기록 없음 갈래 화면: 9장 비교표 없음 · 끝에 작게 「무료 성향 테스트를 하면 …」 · %(측정 값) · MBTI 0 · 빈말 0 · 14장 MBTI 낱말 0" : "측정 갈래 화면: 9장 비교표(나 · 친구) · 「더 깊어져요」 줄 없음 · 14장은 입력한 MBTI 그 유형만", () => {
+      const ch9 = chapterOf(html, 9), ch10 = chapterOf(html, 10), ch13 = chapterOf(html, 13), ch14 = chapterOf(html, 14); // R-2.1: 13 나의 한 줄 · 14 만든 방법
       expect(ch9.includes("data-trait-table")).toBe(p !== "P1x");
       expect(ch9.includes(NOTICE_LINES.lensDeeper)).toBe(p === "P1x");
       expect(ch9.match(/data-trait="/g)?.length).toBe(plan.traits.length);
       expect(ch10.match(/data-use-area="/g)?.length).toBe(6);
       expect(ch10.match(/data-pair=""/g)?.length ?? 0).toBe(Object.keys(plan.pairs).length);
-      expect(ch12.includes("data-line-how")).toBe(!!plan.line);
+      expect(ch13.includes("data-line-how")).toBe(!!plan.line);
       if (p === "P1x") {
-        for (const ch of [ch9, ch10, ch12]) { expect(ch).not.toMatch(/\d+%/); expect(ch).not.toMatch(MBTI_ANY); expect(ch).not.toMatch(EMPTY_TALK); }
-        expect(ch13).not.toMatch(/MBTI/);
-      } else expect([...new Set([...ch13.matchAll(MBTI_ANY)].map(m => m[0]))]).toEqual([lens.mbti.type]);
+        for (const ch of [ch9, ch10, ch13]) { expect(ch).not.toMatch(/\d+%/); expect(ch).not.toMatch(MBTI_ANY); expect(ch).not.toMatch(EMPTY_TALK); }
+        expect(ch14).not.toMatch(/MBTI/);
+      } else expect([...new Set([...ch14.matchAll(MBTI_ANY)].map(m => m[0]))]).toEqual([lens.mbti.type]);
     });
     it("3장: 시간 없는 책은 사화 별마다 「네 별 × 내 결」 한 문장(계획에 있는 사화만 · 별 이름 + 어떻게 낱말) · 시간 있는 책은 0", () => {
       const ch3 = chapterOf(html, 3);

@@ -1,10 +1,10 @@
 /**
- * R-2 — 신년운 2027 칸 작가(paid-writer-v17, INTERP-01 §13-7 · §31). 새 검사 · 새 층 · 새 재료 없음: 브리프(annualBrief)를 읽고 칸 계약(annualSlots)을 채운다.
- *  - 지시: 칸마다 역할(그 칸이 답할 질문)만 — 분량 숫자 없음(영역 · 달 해설은 「적어도 장면 둘」 최소만). 세기는 말로(claimsCheck LEVEL_SAY 표) · 점 기호(●○) 금지 · 1장 운 설명은 운 이름으로 시작.
- *  - 입력: 브리프(작가 도구가 읽기 꼴로 붙인다) + 이 책의 칸 목록(annualFieldsOf — 브리프 칸 경로에서). 출력: JSON 하나(칸 경로 → 글). assembleAnnualSlots가 칸 꼴로 모은다(source "writer").
- *  - 칸 계약에서 뺀 칸: glance.lead · glance.monthLead(LAY-1 정할 것 4 — 화면이 그리지 않는 결론 줄). 옛 시안 파일에는 남아 있어도 된다(선택 칸).
- *  - max_tokens는 분량 상한에서 계산하지 않는다 — 넉넉한 비용 안전 상한(작가 도구가 지금 작가 설정 C4 maxTokens를 그대로 넘긴다). 끝난 이유가 length면 잘린 것(annualCallClass) — 그 책은 발행하지 않는다.
- * 호출은 이 파일이 하지 않는다(tools/paid/r2-writer.ts가 tools/llm/budget.ts를 지나 부른다).
+ * R-2.1 — 신년운 2027 칸 작가(paid-writer-v18, INTERP-01 §32 ~ §35). 브리프(annualBrief)를 읽고 칸 계약(annualSlots)을 채운다.
+ *  v17 → v18(원인 제거 · 빼고 정리 — 칸 목록 · 브리프 · 작가 지시가 같은 것을 따로 지시하던 것을 한 곳으로):
+ *  - 칸 목록(annualFieldsOf)은 그 칸이 답할 질문만 — 문장을 어떻게 시작하라는 지시 없음(1장 운 설명의 「운 이름으로 시작」 §16 결정만 그대로).
+ *  - 지시는 짧게: 할 일 · 두 구간 · 말(점점 풀어 가는 쉬운 말 · 세기 말 표 · 굵게 · 되풀이) · 사실 · 안전 · 고객 상황 · 마지막 장 · 낼 꼴.
+ *  - 세기 말 표는 claimsCheck LEVEL_SAY 그대로(보통은 세기를 말하지 않음). 재료가 없는 칸은 계산 값만(「그 장의 다른 재료로」 지움).
+ * 호출은 이 파일이 하지 않는다(tools/paid/r2-writer.ts가 tools/llm/budget.ts를 지나 부른다). max_tokens는 작가 도구가 C4 설정을 그대로 넘긴다 — 끝난 이유가 length면 잘린 것(annualCallClass).
  */
 import type { AnnualBrief } from "./annualBrief";
 import { ANNUAL_STEPS, type AnnualSlots, type AnnualStepId, type AText, type AStar, type AStep } from "./annualSlots";
@@ -14,18 +14,24 @@ import { MUTAGENS, type MutagenId } from "../../ziwei/ids";
 import { classifyCall, type CallClass } from "../../writer/runner";
 import type { StreamCompletionResult } from "../../llm";
 
-export const ANNUAL_WRITER_VERSION = "paid-writer-v17";
+export const ANNUAL_WRITER_VERSION = "paid-writer-v18";
 /** 지시 첫 줄 = 유료 작가 머리(tools/llm/budget.ts PAID_WRITER_HEAD — 원장 종류 「paid」). */
 export const ANNUAL_WRITER_HEAD = "너는 결리포트 유료 리포트의 작가다";
 
 /**
  * 신년 작가 호출 판정(R-2 — INTERP-01 §13-7 잘림 막기): 끝난 이유가 length면 본문이 있어도 「truncated」(잘림 — 그 글은 쓰지 않고 다시 쓰기 또는 실패).
- *  runner classifyCall(세운 · 대운 · 종합이 쓰는 기본 동작 — length여도 장이 다 있으면 성공)은 고치지 않고, 신년 작가만 여기서 감싼다.
+ *  R-2.1(INTERP-01 §32 8): 글을 0자 받고 연결이 끊기면(runner connection — stream_interrupted 등 · 본문 없음) 「empty_cut」 — 신년 작가 도구만 한 번 다시 부른다.
+ *  생각만 하다 한도에 닿은 것(thinking_exhausted) · 다른 오류(other)는 같은 입력으로 다시 불러도 같아 그대로 둔다.
+ *  runner classifyCall(세운 · 대운 · 종합이 쓰는 기본 동작)은 고치지 않고, 신년 작가만 여기서 감싼다.
  */
-export function annualCallClass(r: Pick<StreamCompletionResult, "text" | "finishReason" | "error" | "observed">): CallClass | "truncated" | undefined {
+export function annualCallClass(r: Pick<StreamCompletionResult, "text" | "finishReason" | "error" | "observed">): CallClass | "truncated" | "empty_cut" | undefined {
   if (r.finishReason === "length" && r.text.trim().length > 0) return "truncated";
-  return classifyCall(r);
+  const c = classifyCall(r);
+  if (c === "connection" && r.text.trim().length === 0) return "empty_cut";
+  return c;
 }
+/** 0자 끊김이면 같은 입력으로 다시 부르는 횟수(신년 작가만 — R-2.1). */
+export const ANNUAL_EMPTY_RETRY = 1;
 
 /** 칸 하나: 경로 · 역할(그 칸이 답할 질문) · 니다체 원리 칸이면 why(출처 id 배열을 「<경로>.src」로 받는다). */
 export type AnnualField = { readonly path: string; readonly role: string; readonly why?: true };
@@ -38,110 +44,101 @@ const STEP_ROLE: Readonly<Record<AnnualStepId, string>> = {
   fill: "채움 — 올해 기운이 내 판의 많은 것 · 모자란 것에 무엇을 하나",
 };
 
-/** 이 책의 칸 목록(브리프 칸 경로가 정한다 — 있는 칸만). 위기 한 줄이면 7장 칸(line.*) 없음. */
+/** 이 책의 칸 목록(브리프 칸 경로가 정한다 — 있는 칸만). 칸마다 그 칸이 답할 질문만(R-2.1). 위기 한 줄이면 나의 한 줄 칸(line.*) 없음. */
 export function annualFieldsOf(br: AnnualBrief): AnnualField[] {
   const P = new Set(br.slots.map(s => s.path)), out: AnnualField[] = [], add = (path: string, role: string, why?: true) => out.push({ path, role, ...(why ? { why } : {}) });
   const sub = (pre: string) => [...P].filter(p => p.startsWith(pre) && !p.slice(pre.length).includes(".")).map(p => p.slice(pre.length));
-  add("cover.line", "표지 한 문장 — 올해는 이 사람에게 어떤 해인가(1위 운이 하는 일 · 굵게 **…** 한 곳)");
+  add("cover.line", "표지 한 문장 — 올해는 이 사람에게 어떤 해인가(굵게 **…** 한 곳)");
   for (const id of sub("glance.lucks.")) add(`glance.lucks.${id}`, `1장 운 설명 — ${LUCK_OF[id as LuckId]?.name ?? id}은 올해 이 사람에게 어떤 모습으로 오나(이 운 이름으로 시작)`);
   add("glance.comfort", "1장 위로 한 줄 — 올해 가장 센 쉬어 갈 신호의 다른 얼굴은 무엇인가");
-  add("glance.monthBody", "1장 달 — 가장 좋은 달과 쉬어 갈 달은 왜 그 달인가(그 달 신호)");
+  add("glance.monthBody", "1장 달 — 가장 좋은 달과 쉬어 갈 달은 왜 그 달인가");
   if (P.has("glance.cross")) add("glance.cross", "1장 두 풀이가 함께 가리키는 곳 — 명리와 자미가 어느 영역을 같은 쪽으로 가리키나");
   for (const k of ANNUAL_STEPS) {
-    add(`flow.steps.${k}.why`, `2장 ${STEP_ROLE[k]} — 원리 한 줄(니다체 · 브리프 그 칸의 원리 재료)`, true);
-    add(`flow.steps.${k}.lead`, `2장 ${STEP_ROLE[k]} — 결론(「${br.callName}님에게는 …」으로 시작)`);
+    add(`flow.steps.${k}.why`, `2장 ${STEP_ROLE[k]} — 원리 한 줄`, true);
+    add(`flow.steps.${k}.lead`, `2장 ${STEP_ROLE[k]} — 결론`);
     add(`flow.steps.${k}.body`, `2장 ${STEP_ROLE[k]} — 그 모습과 그늘`);
   }
   add("flow.bridge", "2장 다리 — 다섯 단계가 1장의 어느 운들로 이어지나");
-  add("ziwei.lead", "3장 머리 — 올해 네 별(사화)은 무엇이고, 올해 내 자리는 어디인가(사화 뜻은 이 칸에서 한 번)");
+  add("ziwei.lead", "3장 머리 — 올해 네 별(사화)은 무엇이고 어떻게 읽나, 올해 내 자리는 어디인가(사화 뜻은 이 칸에서 한 번)");
   for (const m of MUTAGENS) {
-    add(`ziwei.stars.${m}.why`, "3장 별 — 원리 한 줄(사화 × 별을 한 문장 · 니다체)", true);
-    add(`ziwei.stars.${m}.lead`, `3장 별 — 결론(「${br.callName}님에게는 …」 · 시간 있음이면 궁)`);
+    add(`ziwei.stars.${m}.why`, "3장 별 — 원리 한 줄(이 사화가 이 별에 붙으면 무엇이 되나)", true);
+    add(`ziwei.stars.${m}.lead`, "3장 별 — 결론(시간 있음이면 그 궁)");
     add(`ziwei.stars.${m}.body`, "3장 별 — 그 별이 올해 보이는 모습 · 그늘");
     if (P.has(`ziwei.stars.${m}.mine`)) add(`ziwei.stars.${m}.mine`, "3장 별 × 내 결 — 이 별의 쪽과 내 성향이 같은 쪽으로 만나는 한 문장");
   }
   for (const a of AREAS) {
     if (!P.has(`areas.${a.id}`)) continue;
-    add(`areas.${a.id}.lead`, `5장 ${a.name} — 올해 얼마나 움직이고(세기 말) 무엇에서 오나`);
-    add(`areas.${a.id}.body`, `5장 ${a.name} — 그 영역에서 어떤 장면이 생기나(적어도 장면 둘)`);
+    add(`areas.${a.id}.lead`, `5장 ${a.name} — 올해 이 영역은 어떤 해인가`);
+    add(`areas.${a.id}.body`, `5장 ${a.name} — 그 영역에서 어떤 장면이 생기나`);
     if (P.has(`areas.${a.id}.cross`)) add(`areas.${a.id}.cross`, `5장 ${a.name} 두 풀이 — 명리와 자미가 이 영역에서 겹치나 엇갈리나, 그래서 어떤 모습인가`);
   }
   add("months.lead", "6장 머리 — 열두 달 가운데 가장 진한 달은 언제, 어느 영역인가");
   add("months.body", "6장 머리 — 달 × 영역 표를 어떻게 읽고, 한 영역의 꼭대기 달은 언제인가");
   for (const k of sub("months.cards.")) {
     add(`months.cards.${k}.line`, "달 — 이 달을 한 줄로");
-    add(`months.cards.${k}.body`, "달 — 이 달 1~2위 신호가 어떤 장면으로 오나(적어도 장면 둘)");
+    add(`months.cards.${k}.body`, "달 — 이 달에 어떤 장면이 오나");
     add(`months.cards.${k}.tip`, "달 — 이 달에 해 볼 것 하나(11장 계획 목록에 모인다)");
   }
   for (const f of sub("traits.items.")) {
-    add(`traits.items.${f}.lead`, "9장 성향 — 이 성향이 올해 운과 같은 쪽인가 다른 쪽인가");
-    add(`traits.items.${f}.body`, "9장 성향 — 그 결이 올해 어떤 모습으로 나오나");
+    add(`traits.items.${f}.lead`, "9장 테스트로 본 나 — 이 성향은 어떤 결이고, 올해 운과 같은 쪽인가 다른 쪽인가");
+    add(`traits.items.${f}.body`, "9장 테스트로 본 나 — 그 결이 올해 어떤 모습으로 나오나");
   }
   for (const a of AREAS) if (P.has(`use.areas.${a.id}`)) add(`use.areas.${a.id}`, `10장 ${a.name} 쓰는 법 — 올해 이 영역 운을 무엇으로 · 어떻게 쓰나`);
   add("use.year", "10장 올해 전체로 — 내 판의 많은 것 · 모자란 것을 올해 어떻게 쓰나");
   if (P.has("use.self")) add("use.self", "10장 내 성향으로 — 9장 첫 성향으로 올해 운을 어떻게 쓰나");
-  if (!br.calc.line.crisis) {
-    add("line.lead", "12장 나의 한 줄 답 — 그 바람 · 고민의 영역은 올해 어떤 흐름인가");
-    add("line.body", "12장 나의 한 줄 답 — 그 영역에 닿은 신호가 어떤 장면으로 오고, 언제가 좋은가");
-    add("line.tip", "12장 나의 한 줄 — 무엇부터 해 볼까 하나");
-    if (P.has("line.how")) add("line.how", "12장 어떻게 살리고 · 무엇을 조심 — 운과 성향(또는 MBTI · 별) 두 근거를 한 칸에");
-    if (P.has("line.star")) add("line.star", "12장 자미 한 문장 — 그 영역 궁의 올해 별");
-  }
-  add("fate.lead", "12장 운명 카드 — 카드 이름 · 방향");
-  add("fate.body", "12장 운명 카드 — 카드 뜻이 이 사람의 올해 그 영역에 무엇을 말하고, 좋은 달로 어떻게 이어지나");
   add("plan.lead", "11장 계획 머리 — 한 해를 어떤 차례로 쓰나");
-  for (let i = 0; i < 4; i++) add(`plan.quarters.${i}`, `11장 ${i + 1}분기 한 줄 — 그 분기 달 카드에서 무엇을 하나`);
+  for (let i = 0; i < 4; i++) add(`plan.quarters.${i}`, `11장 ${i + 1}분기 — 그 분기의 결 한두 문장(아래 달 팁을 다시 나열하지 않음)`);
   add("plan.note", "11장 끝 — 다 못 해도 되는 까닭 한 줄");
+  add("fate.lead", "12장 답의 카드 — 카드 이름 · 방향");
+  add("fate.body", "12장 답의 카드 — 카드 뜻이 이 사람의 올해 그 영역에 무엇을 말하고, 좋은 달로 어떻게 이어지나");
+  if (!br.calc.line.crisis) {
+    add("line.lead", "13장 나의 한 줄 · 풀이 — 그 바람 · 고민의 영역은 올해 어떤 흐름이고 좋은 달은 언제인가(근거와 함께)");
+    add("line.body", "13장 나의 한 줄 · 해석 — 그 영역에 어떤 장면이 오나");
+    if (P.has("line.how")) add("line.how", "13장 나의 한 줄 · 조언 — 운과 성향(또는 MBTI · 별) 두 근거로, 어떻게 살리고 무엇을 조심하나");
+    if (P.has("line.star")) add("line.star", "13장 나의 한 줄 — 그 영역 궁의 올해 별은 무엇을 하나");
+    add("line.tip", "13장 나의 한 줄 · 조언 — 무엇부터 해 볼까 하나");
+    if (P.has("line.cheer")) add("line.cheer", "13장 나의 한 줄 · 끝 — 응원 한 문장(결과 약속 없이 이 사람 근거에 기대어)");
+  }
   return out;
 }
 
-/** 세기 말 표(LEVEL_SAY — claimsCheck 규칙 2가 엔진 값과 대조하는 말). */
-export const levelSayTable = (): string => ["| 세기 값 | 본문에 쓰는 말 |", "| --- | --- |", ...LEVEL_NAME.map(l => `| ${l} | ${LEVEL_SAY[l]} |`)].join("\n");
+/** 세기 말(claimsCheck LEVEL_SAY — 규칙 2가 엔진 값과 대조하는 말). 보통은 말하지 않는다(R-2.1). */
+export const levelSayLine = (): string => `${LEVEL_NAME.filter(l => LEVEL_SAY[l]).map(l => `${l} → 「${LEVEL_SAY[l]}」`).join(" · ")}. 보통은 세기를 따로 말하지 않는다`;
 
-/** 작가 지시(시스템). 분량 숫자 없음 — 칸 역할 · 말투 · 지키는 것 · 낼 꼴. */
+/** 작가 지시(시스템) — v18: 짧게(할 일 · 두 구간 · 말 · 사실 · 안전 · 상황 · 마지막 장 · 낼 꼴). 분량 숫자 없음. */
 export function annualWriterSystem(): string {
   return [
     `${ANNUAL_WRITER_HEAD} — 신년운 2027 책의 칸 작가(${ANNUAL_WRITER_VERSION}).`,
     "",
     "# 할 일",
-    "- 브리프(계산 값 · 칸마다 고른 재료)를 읽고, 「칸 목록」의 칸마다 글을 채운다. 그림 · 표 · 점 · 요약 상자 · 운 이름 줄 · 근거 줄은 화면 코드가 그린다 — 너는 글 칸만 쓴다.",
-    "- 해석은 브리프 재료(사전에서 고른 단위)를 이어 쓴다. 새 해석을 만들지 않는다. 계산 값은 단정하고, 계산 · 재료에 없는 것은 쓰지 않는다. 재료가 없는 칸은 계산 값과 그 장의 다른 재료로만 쓴다.",
-    "- 분량은 칸 역할을 다 할 만큼. 정해진 글자 수 · 문장 수는 없다. 칸 하나는 한 문단(칸 안에서 줄을 바꾸지 않는다).",
-    "- 영역 해설 · 달 해설은 적어도 장면 둘.",
+    "- 브리프(계산 값 · 칸마다 고른 재료)를 읽고 「칸 목록」의 칸마다 그 질문에 답하는 글을 쓴다. 그림 · 표 · 근거 줄 · 고객의 한 줄은 화면이 그린다.",
+    "- 그 칸에 준 재료만 이어 쓴다. 다른 칸 · 다른 달 재료를 옮기지 않는다. 재료가 없는 칸은 계산 값만으로 짧게 쓴다.",
+    "- 칸 하나는 한 문단. 분량은 질문에 답할 만큼.",
     "",
-    "# 책의 두 구간",
-    "- 풀이 구간(1 · 2 · 3 · 5 · 6 · 8 · 9장 — cover · glance · flow · ziwei · areas · months의 line · body · traits): 값이 말하는 성향 · 모습을 있는 그대로. 좋은 면과 그늘을 둘 다 그 사람의 모습으로. 해결책 · 처방 문장을 쓰지 않는다(「~세요 · ~어 봐요 · ~면 좋아요 · ~해야 해요 · ~려면 · 균형을 위해 · ~는 게 좋아요 · ~두면」 꼴 없음). 흔들림(충 · 형 · 쉬어 갈 달)은 사고가 아니라 판이 바뀌는 때 · 비워지는 때로.",
-    "- 마무리 구간(10 · 11 · 12장 — use · plan · months의 tip · line · fate): 그래서 어떻게. 쓰는 법 · 해 볼 것은 여기서만, 어느 운 · 어떤 성향 때문인지 한 마디와 함께.",
+    "# 두 구간",
+    "- 풀이(1 · 2 · 3 · 5 · 6 · 8 · 9장): 값이 말하는 모습과 그늘을 있는 그대로. 해결책 · 처방 문장(~세요 · ~어 봐요 · ~면 좋아요 · ~해야 해요)을 쓰지 않는다.",
+    "- 마무리(10 · 11 · 12 · 13장): 그래서 어떻게. 쓰는 법은 여기서만, 어느 운 · 성향 때문인지 한 마디와 함께.",
     "",
-    "# 말투 · 강조",
-    "- 해요체. 원리 한 줄 칸(경로가 .why로 끝나는 칸)만 니다체.",
-    "- 초 · 중등도 읽는 쉬운 직설체. 「~일 수도 있어요」를 습관처럼 붙이지 않는다.",
-    "- 부르는 말은 「(브리프 이름)님」.",
-    "- 굵게 **…**: 장마다 두세 곳 — 그 장의 결론 구절 · 처음 나오는 운 이름(화면이 운 이름 하나는 스스로 굵게 한다). 문장 전체를 굵게 하지 않는다.",
-    "- 밑줄 __…__: 「○○님에게는 …」으로 시작하는 구절에만, 장마다 한두 곳까지(2장 · 3장 결론 칸 가운데 골라서).",
+    "# 말",
+    "- 해요체. 경로가 .why로 끝나는 칸만 니다체. 부르는 말은 「(브리프 이름)님」.",
+    "- 쉬운 말은 점점 풀어 간다: 1 · 2장과 3장 머리는 원래 이름(간지 · 십성 · 사화 · 궁)에 그 뜻과 읽는 법을 초등학생도 알 말로 이어 준다. 5장부터는 쉬운 말로만 쓰고, 간지 · 십성 · 신살 · 궁 이름은 화면 근거 줄의 몫이라 꼭 필요할 때만 쓴다.",
+    `- 세기는 말로: ${levelSayLine()}. 점 기호(● ○)는 쓰지 않는다.`,
+    "- 굵게 **…**: 장마다 두세 곳, 구절만(문장 전체는 아님).",
+    "- 같은 문장 · 같은 틀을 되풀이하지 않는다(달 이름만 바뀐 문장 포함). 「○○님에게는」은 장마다 한 곳까지, 「~기보다」는 한 문장에 한 번까지.",
     "",
-    "# 세기는 말로",
-    "- 점 기호(● ○)를 글에 쓰지 않는다. 운 · 영역 · 달의 세기는 브리프 계산 값 그대로, 아래 표의 말로만 쓴다(다른 세기의 말을 섞지 않는다).",
-    levelSayTable(),
-    "",
-    "# 1장 운 설명",
-    "- glance.lucks.<운> 칸은 그 운 이름(브리프 「들어오는 운」 이름 — 예: 「재능·표현운은 …」)으로 시작한다. 십성 · 글자 이름으로 시작하지 않는다.",
-    "",
-    "# 지키는 것(검사가 본다)",
-    "- 예언 금지: 특정 날짜의 사건 못 박기 · 사건 확정, 보장 · 확률, 죽음 · 사고 · 큰 병 · 불안 팔기, 투자 · 의료 · 법률 지시, 실존 인물.",
-    "- 소망 · 결과 약속 금지: 「이뤄져요 · 될 거예요 · 흐름이 끊기지 않아요」처럼 결과를 보장하지 않는다.",
-    "- 달 이름 · 가장 좋은 달 · 쉬어 갈 달 · 운 이름 · 십성 · 간지 · 궁 · 별은 브리프 값 그대로. 브리프에 없는 운 · 신살 · 궁을 말하지 않는다.",
-    "- 출생 시간 없음(명반 없음)이면 궁 · 명반 낱말을 쓰지 않는다 — 「올해 네 별이 하는 일」로 쓴다. 시주 이야기를 하지 않는다.",
-    "- 사화 뜻(화록 · 화권 · 화과 · 화기가 무엇인지)은 3장 머리(ziwei.lead)에서 한 번만. 별 칸 원리 한 줄은 사화 × 별을 한 문장으로.",
-    "- 성향 · MBTI: 본문에 % 숫자를 쓰지 않는다(숫자는 표 몫). 「~쪽이에요 · ~편이에요」 같은 경향 말로. 브리프에 측정값 · MBTI가 없으면 그 근거를 만들지 않는다. 친구가 본 나는 브리프에 친구 값이 있을 때만.",
-    "- 고객의 한 줄(12장 나의 한 줄)을 글에 옮겨 적지 않는다(화면이 자기 자리에 그대로 찍는다). 그 바람 · 고민의 영역 · 흐름으로 답한다.",
-    "- 같은 문장 · 같은 꼴 되풀이 금지(달 이름만 바뀐 문장 포함). 한 문장에 「~기보다」는 한 번까지.",
-    "- 시안 · 칸 · 브리프 · 재료 · 단위 · 경로 같은 만드는 쪽 낱말, 단위 id를 글에 쓰지 않는다.",
+    "# 사실 · 안전",
+    "- 값(운 이름 · 세기 · 달 · 간지 · 십성 · 신살 · 별 · 궁)은 브리프 그대로. 브리프에 없는 것은 말하지 않는다. 출생 시간 없음이면 궁 · 명반 · 시주를 말하지 않는다.",
+    "- 예언(날짜 · 사건 확정) · 보장 · 결과 약속 · 불안 팔기 · 투자 · 의료 · 법률 지시를 하지 않는다. 몸 처방(음식 · 수면 · 운동 · 약)은 재료에 있어도 쓰지 않는다.",
+    "- 센 신살(백호 · 양인 · 괴강 등): 강점과 그늘을 같이 쓰고 피 · 사고 · 수술 같은 말은 쓰지 않는다. 그늘은 마무리 구간에서 쓰는 법으로 돌려 보완한다.",
+    "- 고객 상황: 브리프 머리의 일 상태 · 연애 상태에 맞는 장면만. 안 맞는 재료 장면은 맞게 바꾸거나 뺀다. 입력에 없는 직장 · 배우자 · 자녀를 정하지 않는다.",
+    "- 성향 · MBTI는 % 숫자 없이 경향 말로. 측정값 · MBTI · 친구 값은 브리프에 있을 때만.",
+    "- 마지막 장(13장 나의 한 줄): 고객의 한 줄은 옮겨 적지 않는다. 풀이 · 해석 → 조언 → 응원 한 줄 차례로 끝낸다.",
+    "- 시안 · 칸 · 브리프 · 재료 · 단위 · 경로 같은 만드는 쪽 낱말과 단위 id를 글에 쓰지 않는다.",
     "",
     "# 낼 꼴",
-    "- JSON 객체 하나만 낸다(앞뒤 설명 · 코드 울타리 없이). 열쇠 = 칸 목록의 경로 그대로, 값 = 그 칸 글(문자열).",
-    "- 원리 한 줄 칸(.why)은 「<경로>.src」 열쇠도 함께: 그 줄이 기댄 브리프 단위 id 배열(예: [\"dayMaster:乙#meaning.0\"]). 기댄 단위가 없으면 빈 배열.",
-    "- 칸 목록에 없는 열쇠를 만들지 않는다. 모든 칸을 채운다.",
+    "- JSON 객체 하나만(앞뒤 설명 · 코드 울타리 없이). 열쇠 = 칸 경로 그대로, 값 = 그 칸 글.",
+    "- .why 칸은 「<경로>.src」도 함께: 그 줄이 기댄 브리프 단위 id 배열(기댄 단위가 없으면 빈 배열).",
+    "- 칸 목록에 없는 열쇠를 만들지 않고, 모든 칸을 채운다.",
   ].join("\n");
 }
 
@@ -182,7 +179,7 @@ export function assembleAnnualSlots(br: AnnualBrief, fields: readonly AnnualFiel
   const step = (pre: string): AStep => ({ source, ...why(`${pre}.why`), lead: t(`${pre}.lead`), body: t(`${pre}.body`) });
   const year = br.calc.year, callName = br.callName;
   return {
-    v: 2, book, note: `R-2 신년 작가(${ANNUAL_WRITER_VERSION}) 글 — 브리프 ${br.version} · ${br.key}`,
+    v: 2, book, note: `신년 작가(${ANNUAL_WRITER_VERSION}) 글 — 브리프 ${br.version} · ${br.key}`,
     cover: { source, title: `${year} 신년운`, name: `${callName}의 책`, line: t("cover.line"), cue: "내려서 읽기" },
     glance: { lucks: Object.fromEntries(sub("glance.lucks.").map(id => [id, at(`glance.lucks.${id}`)])) as Partial<Record<LuckId, AText>>, comfort: at("glance.comfort"), monthBody: at("glance.monthBody"), ...(has("glance.cross") ? { cross: at("glance.cross") } : {}) },
     flow: { steps: Object.fromEntries(ANNUAL_STEPS.map(k => [k, step(`flow.steps.${k}`)])) as Record<AnnualStepId, AStep>, bridge: at("flow.bridge") },
@@ -191,7 +188,7 @@ export function assembleAnnualSlots(br: AnnualBrief, fields: readonly AnnualFiel
     months: { lead: at("months.lead"), body: at("months.body"), cards: Object.fromEntries(sub("months.cards.").map(k => [k, { source, line: t(`months.cards.${k}.line`), body: t(`months.cards.${k}.body`), tip: t(`months.cards.${k}.tip`) }])) },
     traits: { items: Object.fromEntries(sub("traits.items.").map(f => [f, { source, lead: t(`traits.items.${f}.lead`), body: t(`traits.items.${f}.body`) }])) },
     use: { areas: Object.fromEntries(AREAS.filter(a => has(`use.areas.${a.id}`)).map(a => [a.id, at(`use.areas.${a.id}`)])) as Record<AreaId, AText>, year: at("use.year"), ...(has("use.self") ? { self: at("use.self") } : {}) },
-    line: br.calc.line.crisis ? null : { source, lead: t("line.lead"), body: t("line.body"), tip: t("line.tip"), ...(has("line.how") ? { how: t("line.how") } : {}), ...(has("line.star") ? { star: t("line.star") } : {}) },
+    line: br.calc.line.crisis ? null : { source, lead: t("line.lead"), body: t("line.body"), tip: t("line.tip"), ...(has("line.how") ? { how: t("line.how") } : {}), ...(has("line.star") ? { star: t("line.star") } : {}), ...(has("line.cheer") ? { cheer: t("line.cheer") } : {}) },
     fate: { source, lead: t("fate.lead"), body: t("fate.body") },
     plan: { lead: at("plan.lead"), quarters: [0, 1, 2, 3].map(i => ({ source, text: t(`plan.quarters.${i}`) })), note: at("plan.note") },
     back: { source, end: "END OF BOOK", title: `${callName}의 ${year}년` },

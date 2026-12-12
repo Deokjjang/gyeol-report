@@ -358,7 +358,7 @@ describe.skipIf(!annualHave)("R-1.3: 그린 신년운(유나 2027, 로컬 .cache
   it("띠(nav) 하나 · 모든 장 scroll-margin-top이 띠 높이 이상", () => {
     expect(els.filter(n => n.tag === "nav").length).toBe(1);
     const chapters = els.filter(n => n.classes.includes("chapter"));
-    expect(chapters.length).toBe(11); // INT-2 판 2.2: 3장(올해 네 별)이 더해져 10 → 11(0장 표지는 chapter 클래스 없음)
+    expect(chapters.length).toBe(12); // INT-2 판 2.2: 3장(올해 네 별)이 더해져 10 → 11 · R-2.1: 12 답의 카드 · 13 나의 한 줄로 나눠 12(0장 표지는 chapter 클래스 없음)
     for (const c of chapters) expect(cascade(c, RULES).value["scroll-margin-top"]).toBe("calc(var(--nav-h) + 8px)");
   });
   it("히트맵 칸은 세기 넷(0~3)만 · 색은 토큰", () => {

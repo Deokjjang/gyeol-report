@@ -6,7 +6,9 @@
  *   - 차례: ① 두 권 첫 호출(사람마다 1번) → ② 끝난 이유가 length면 잘림(annualCallClass — 그 글은 쓰지 않는다) → 남은 상한 안에서 다시 쓰기
  *     → ③ 관문(checkAnnualBook 문제 · 칸 빠짐)에 걸린 권은 남은 상한 안에서 걸린 칸만 다시 쓴다(한 권에 한 번). 그래도 걸리면 그대로 두고 보고(발행 · 저장 · DB 없음 — 로컬 산출물만).
  *   - 칸 글: MAT31_BOOKS.<id>.slots(.cache) · 첫 원고 칸은 .cache/r2/out/<id>-first-slots.json · 원문 · 사용량은 .cache/r2/out/<id>-call<n>.json.
- * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/r2-writer.ts prompt | run --budget 4 [R2C R2A]
+ * R-2.1: --set r21 = R21C(유나 — R2C 책 · 칸 파일만 따로) · R21F(민재 프리랜서 · 기혼 · 기록 ①②③) — .cache/r21(호출 수 · 원문 따로, 상한 4). 기본 --set r2(R-2 그대로).
+ *  0자 끊김(annualCallClass empty_cut — 글 0자로 끊긴 호출)은 같은 입력으로 한 번 다시 부른다(ANNUAL_EMPTY_RETRY — 신년 작가만 · 공용 runner는 그대로). 다시 부른 것도 상한에 센다.
+ * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/r2-writer.ts prompt | run --budget 4 [--set r2 | r21] [R2C R2A | R21C R21F]
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,16 +17,26 @@ import { loadDevEnv } from "../llm/env";
 import type { StreamCompletionInput, StreamCompletionResult } from "../../src/lib/llm";
 import { SETTINGS } from "../../src/lib/paid/book";
 import { rawKey, thinkingKey } from "../../src/lib/writer/runner";
-import { annualCallClass, annualFieldsOf, annualRepairUser, annualWriterGaps, annualWriterSystem, annualWriterUser, assembleAnnualSlots, parseAnnualWriter, type AnnualField } from "../../src/lib/paid/v2/annualWriter";
+import { ANNUAL_EMPTY_RETRY, annualCallClass, annualFieldsOf, annualRepairUser, annualWriterGaps, annualWriterSystem, annualWriterUser, assembleAnnualSlots, parseAnnualWriter, type AnnualField } from "../../src/lib/paid/v2/annualWriter";
 import type { AnnualSlots } from "../../src/lib/paid/v2/annualSlots";
 import type { AnnualBrief } from "../../src/lib/paid/v2/annualBrief";
 import { briefMarkdown, briefOfFixture, MAT31_BOOKS } from "./v2-brief";
 import { mat31Book } from "./v2-mat31-check";
 
 export const R2_PEOPLE = ["R2C", "R2A"] as const;
-export type R2Id = (typeof R2_PEOPLE)[number];
+/** 시험 세트: 사람 · 산출 폴더(호출 수 · 원문). R-2.1은 R-2 원고 · 호출 수와 섞이지 않게 따로. */
+export const R2_SETS = {
+  r2: { people: R2_PEOPLE, dir: ".cache/r2" },
+  r21: { people: ["R21C", "R21F"] as const, dir: ".cache/r21" },
+} as const;
+export type R2SetId = keyof typeof R2_SETS;
+export type R2Id = (typeof R2_SETS)[R2SetId]["people"][number];
 export const R2_CALL_CAP = 4;
-const SCOPE = "paid-v1", SCOPE_CAP = 25, DIR = ".cache/r2", OUT = join(DIR, "out"), CALLS = join(DIR, "calls.json");
+const SCOPE = "paid-v1", SCOPE_CAP = 25;
+let SET: R2SetId = "r2";
+const DIR = () => R2_SETS[SET].dir, OUT = () => join(DIR(), "out"), CALLS = () => join(DIR(), "calls.json");
+/** 칸 파일 안 책 이름(R-2 · R-2.1 같은 꼴). */
+const bookNameOf = (id: R2Id) => `paid-v1-local-${id.startsWith("R21") ? "r21" : "r2"}-annual-${id.slice(-1)}-2027`;
 const THINKING = { type: "adaptive", effort: (SETTINGS.C4.effort ?? "high") as "high" } as const;
 
 /** 작가가 읽는 브리프 글: 브리프 읽기 꼴(briefMarkdown)에서 고른 까닭 줄 · 브리프 검사 절을 뺀다(만드는 쪽 기록 — 글감이 아님). */
@@ -40,18 +52,18 @@ const req = (system: string, user: string): StreamCompletionInput => ({ provider
 
 type CallRec = { readonly id: R2Id; readonly n: number; readonly kind: "first" | "rewrite" | "repair"; readonly key: string; readonly finish: string; readonly cls: string | null; readonly ms: number; readonly firstTextMs: number | null;
   readonly usage: StreamCompletionResult["usage"]; readonly thinkingTokens: number | null; readonly costUsd: number; readonly chars: number; readonly cached: boolean; readonly error?: string };
-const readCalls = (): CallRec[] => (existsSync(CALLS) ? (JSON.parse(readFileSync(CALLS, "utf8")) as CallRec[]) : []);
+const readCalls = (): CallRec[] => (existsSync(CALLS()) ? (JSON.parse(readFileSync(CALLS(), "utf8")) as CallRec[]) : []);
 const liveCalls = () => readCalls().filter(c => !c.cached).length;
 
 /** 한 번 부른다(상한 · 예산 관문 · 원문 저장소). 같은 입력이 저장소에 있으면 부르지 않고 그 원문(상한에 세지 않음). */
-async function callOnce(id: R2Id, kind: CallRec["kind"], system: string, user: string, budget: number): Promise<{ readonly text: string; readonly rec: CallRec } | null> {
+async function callOnce(id: R2Id, kind: CallRec["kind"], system: string, user: string, budget: number, attempt = 0): Promise<{ readonly text: string; readonly rec: CallRec } | null> {
   const input = req(system, user), key = rawKey(input.model, system, user, thinkingKey(input.thinking));
   const gate = budgetGate({ scope: SCOPE, run: `r2-annual-${id}`, runBudget: budget, stage: `R-2 신년 작가 ${id} ${kind}` });
-  const n = readCalls().filter(c => c.id === id).length + 1, out = join(OUT, `${id}-call${n}.json`);
+  const n = readCalls().filter(c => c.id === id).length + 1, out = join(OUT(), `${id}-call${n}.json`);
   const hit = await gate.cache.get(key);
   if (hit && hit.finish === "complete") {
     const rec: CallRec = { id, n, kind, key, finish: "complete", cls: null, ms: 0, firstTextMs: null, usage: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 }, thinkingTokens: null, costUsd: 0, chars: hit.text.length, cached: true };
-    writeFileSync(CALLS, JSON.stringify([...readCalls(), rec], null, 1));
+    writeFileSync(CALLS(), JSON.stringify([...readCalls(), rec], null, 1));
     return { text: hit.text, rec };
   }
   if (liveCalls() >= R2_CALL_CAP) { console.log(`멈춤: 호출 상한 ${R2_CALL_CAP}번을 다 썼다(${id} ${kind} 부르지 않음)`); return null; }
@@ -60,10 +72,11 @@ async function callOnce(id: R2Id, kind: CallRec["kind"], system: string, user: s
   const r = await gate.stream(input);
   const cls = annualCallClass(r) ?? null;
   const rec: CallRec = { id, n, kind, key, finish: r.finishReason, cls, ms: Date.now() - t0, firstTextMs: r.observed?.firstTextMs ?? null, usage: r.usage, thinkingTokens: r.observed?.thinkingTokens ?? null, costUsd: r.costUsd ?? 0, chars: r.text.length, cached: false, ...(r.error ? { error: r.error.code } : {}) };
-  writeFileSync(CALLS, JSON.stringify([...readCalls(), rec], null, 1));
+  writeFileSync(CALLS(), JSON.stringify([...readCalls(), rec], null, 1));
   writeFileSync(out, JSON.stringify({ rec, text: r.text, refusals: gate.refusals() }, null, 1));
   if (r.finishReason === "complete" && r.text) await gate.cache.put({ key, kind: kind === "first" ? "first" : "repair", provider: input.provider, model: input.model, finish: r.finishReason, text: r.text, costUsd: r.costUsd ?? 0 }, { system, user });
   console.log(`받음: ${id} ${kind} · 끝 ${r.finishReason}${cls ? `(${cls})` : ""}${r.error ? ` · 오류 ${r.error.code}` : ""} · ${Math.round(rec.ms / 1000)}초 · 출력 ${r.usage.outputTokens}토큰 · $${(r.costUsd ?? 0).toFixed(4)} · ${r.text.length}자`);
+  if (cls === "empty_cut" && attempt < ANNUAL_EMPTY_RETRY) { console.log(`${id} ${kind}: 글 0자로 끊김 — 같은 입력으로 한 번 다시 부른다(${attempt + 1}/${ANNUAL_EMPTY_RETRY})`); return callOnce(id, kind, system, user, budget, attempt + 1); }
   return cls ? { text: "", rec } : { text: r.text, rec };
 }
 
@@ -85,7 +98,7 @@ function badPaths(fields: readonly AnnualField[], problems: readonly { readonly 
 }
 
 type Draft = { readonly x: ReturnType<typeof writerInput>; got: Record<string, string | string[]> | null; truncated: boolean };
-const slotsOf = (x: Draft["x"], id: R2Id, g: Record<string, string | string[]>): AnnualSlots => assembleAnnualSlots(x.br, x.fields, g, `paid-v1-local-r2-annual-${id.slice(2)}-2027`);
+const slotsOf = (x: Draft["x"], id: R2Id, g: Record<string, string | string[]>): AnnualSlots => assembleAnnualSlots(x.br, x.fields, g, bookNameOf(id));
 
 /** 1단계 — 첫 원고(사람마다 한 번). 잘림이면 글을 쓰지 않고 표시만(2단계가 남은 상한 안에서 다시 쓴다). */
 async function writeFirst(id: R2Id, budget: number, kind: "first" | "rewrite" = "first"): Promise<Draft> {
@@ -94,8 +107,8 @@ async function writeFirst(id: R2Id, budget: number, kind: "first" | "rewrite" = 
   const r = await callOnce(id, kind, x.system, user, budget);
   if (!r) return d;
   if (!r.text) { d.truncated = r.rec.cls === "truncated"; console.log(`${id}: 원고 없음(${r.rec.cls ?? r.rec.finish})`); return d; }
-  try { d.got = parseAnnualWriter(r.text); } catch (e) { console.log(`${id}: JSON 아님 — ${String(e)}`); writeFileSync(join(OUT, `${id}-parse-error.txt`), r.text); return d; }
-  writeFileSync(join(OUT, `${id}-first-slots.json`), `${JSON.stringify(slotsOf(x, id, d.got), null, 1)}\n`);
+  try { d.got = parseAnnualWriter(r.text); } catch (e) { console.log(`${id}: JSON 아님 — ${String(e)}`); writeFileSync(join(OUT(), `${id}-parse-error.txt`), r.text); return d; }
+  writeFileSync(join(OUT(), `${id}-first-slots.json`), `${JSON.stringify(slotsOf(x, id, d.got), null, 1)}\n`);
   writeFileSync(MAT31_BOOKS[id].slots, `${JSON.stringify(slotsOf(x, id, d.got), null, 1)}\n`);
   const g = gateOf(id, x.fields, d.got);
   console.log(`${id}: 첫 원고 관문 — 문제 ${g.problems.length} · 칸 빠짐 ${g.gaps.missing.length} · 목록 밖 ${g.gaps.extra.length} · 브리프 ${g.r.brief.length}`);
@@ -111,7 +124,7 @@ async function repair(id: R2Id, d: Draft, budget: number): Promise<void> {
   const bad = [...new Set([...badPaths(x.fields, g.problems), ...g.gaps.missing])];
   const now = (p: string) => (typeof got[p] === "string" ? (got[p] as string) : "");
   const items = bad.map(p => ({ path: p, now: now(p), why: [...g.problems.filter(q => badPaths(x.fields, [q]).includes(p)).map(q => `${q.group} · ${q.why}`), ...(g.gaps.missing.includes(p) ? ["비어 있음"] : [])].join(" / ") || "관문" }));
-  writeFileSync(join(OUT, `${id}-repair-request.json`), JSON.stringify({ problems: g.problems, missing: g.gaps.missing, items }, null, 1));
+  writeFileSync(join(OUT(), `${id}-repair-request.json`), JSON.stringify({ problems: g.problems, missing: g.gaps.missing, items }, null, 1));
   if (!items.length) { console.log(`${id}: 고칠 칸을 칸 목록에서 찾지 못함 — 그대로 둔다`); return; }
   const fix = await callOnce(id, "repair", x.system, annualRepairUser(x.briefText, x.fields, items), budget);
   if (!fix || !fix.text) { console.log(`${id}: 다시 쓰기 없음(상한 · 실패) — 첫 원고 그대로`); return; }
@@ -126,13 +139,16 @@ async function repair(id: R2Id, d: Draft, budget: number): Promise<void> {
 }
 
 async function main() {
-  const a = process.argv.slice(2), mode = a[0], ids = (a.filter(x => (R2_PEOPLE as readonly string[]).includes(x)) as R2Id[]);
-  const people = ids.length ? ids : [...R2_PEOPLE];
-  mkdirSync(join(DIR, "prompt"), { recursive: true }); mkdirSync(OUT, { recursive: true });
+  const a = process.argv.slice(2), mode = a[0], si = a.indexOf("--set");
+  if (si >= 0) { if (!(a[si + 1] in R2_SETS)) throw new Error(`--set ${a[si + 1]} — r2 | r21`); SET = a[si + 1] as R2SetId; }
+  const setPeople = R2_SETS[SET].people as readonly R2Id[], ids = a.filter(x => (setPeople as readonly string[]).includes(x)) as R2Id[];
+  const people = ids.length ? ids : [...setPeople];
+  mkdirSync(join(DIR(), "prompt"), { recursive: true }); mkdirSync(OUT(), { recursive: true });
   if (mode === "prompt") {
     for (const id of people) {
       const x = writerInput(id);
-      writeFileSync(join(DIR, "prompt", `${id}-system.txt`), x.system); writeFileSync(join(DIR, "prompt", `${id}-user.txt`), x.user);
+      writeFileSync(join(DIR(), "prompt", `${id}-system.txt`), x.system); writeFileSync(join(DIR(), "prompt", `${id}-user.txt`), x.user);
+      writeFileSync(join(DIR(), "prompt", `${id}-brief.md`), briefMarkdown(x.br)); writeFileSync(join(DIR(), "prompt", `${id}-fields.json`), `${JSON.stringify(x.fields, null, 1)}\n`);
       console.log(`${id}: 칸 ${x.fields.length} · 지시 ${x.system.length}자 · 입력 ${x.user.length}자 · 최악 $${worstCost(req(x.system, x.user)).toFixed(4)} · 키 ${rawKey(SETTINGS.C4.model, x.system, x.user, thinkingKey(THINKING))}`);
     }
     return;

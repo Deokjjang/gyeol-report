@@ -30,20 +30,20 @@ describe("구간 표(sections.ts)", () => {
     expect(ANNUAL_CHAPTERS).toBe(SECTION_TABLE.annual.v2);
     const of = (s: string) => ANNUAL_CHAPTERS.filter(c => c.section === s && c.drawn).map(c => c.name);
     expect(of("풀이")).toEqual(["한눈에", "올해 기운이 내 판에 닿는 법", "올해 네 별", "영역별 운", "열두 달 상반기", "열두 달 하반기", "나와 올해의 결"]);
-    expect(of("마무리")).toEqual(["올해를 쓰는 법", "올해 계획", "답의 카드 · 나의 한 줄"]);
+    expect(of("마무리")).toEqual(["올해를 쓰는 법", "올해 계획", "답의 카드", "나의 한 줄"]); // R-2.1: 12 답의 카드(타로만) · 13 나의 한 줄(마지막 장)
     expect(of("고정")).toEqual(["표지", "만든 방법"]);
-    expect(ANNUAL_CHAPTERS.map(c => c.n)).toEqual([...Array(14).keys()]);
+    expect(ANNUAL_CHAPTERS.map(c => c.n)).toEqual([...Array(15).keys()]);
     expect(ANNUAL_CHAPTERS.filter(c => !c.drawn).map(c => [c.n, c.slots.length])).toEqual([[4, 0], [7, 0]]);
     expect(Object.fromEntries(ANNUAL_NAV.map(c => [c.n, c.q]))).toEqual({
       1: "올해 무슨 운이 와?", 2: "왜 그런 운이야?", 3: "올해 네 별은 무엇을 해?", 5: "일 · 돈 · 사랑 · 사람 · 컨디션 · 변화는?", 6: "언제 무엇이 와?", 8: "남은 반년은?",
-      9: "올해와 내 성향은 어떻게 맞물려?", 10: "그래서 어떻게 써?", 11: "뭐부터 해?", 12: "나의 한 줄은?", 13: "어떻게 믿어?",
+      9: "올해와 내 성향은 어떻게 맞물려?", 10: "그래서 어떻게 써?", 11: "뭐부터 해?", 12: "카드는 뭐라고 해?", 13: "나의 한 줄은?", 14: "어떻게 믿어?",
     });
   });
-  it("판 2 차례(INTERP-01 §8)도 같은 표에: 0 · 13 고정, 1~9 풀이, 10~12 마무리", () => {
+  it("판 2 차례(INTERP-01 §8 · R-2.1)도 같은 표에: 0 · 14 고정, 1~9 풀이, 10~13 마무리", () => {
     const v2 = SECTION_TABLE.annual.v2;
-    expect(v2.map(c => c.n)).toEqual([...Array(14).keys()]);
-    expect(v2.filter(c => c.section === "마무리").map(c => c.n)).toEqual([10, 11, 12]);
-    expect(v2.filter(c => c.section === "고정").map(c => c.n)).toEqual([0, 13]);
+    expect(v2.map(c => c.n)).toEqual([...Array(15).keys()]);
+    expect(v2.filter(c => c.section === "마무리").map(c => c.n)).toEqual([10, 11, 12, 13]);
+    expect(v2.filter(c => c.section === "고정").map(c => c.n)).toEqual([0, 14]);
     expect(v2.filter(c => c.section === "풀이").length).toBe(9);
   });
   it("글 칸 · 브리프 칸 경로 → 장(화면이 그리는 자리와 같다 — 마디가 가장 긴 꼴이 이긴다)", () => {
@@ -56,7 +56,7 @@ describe("구간 표(sections.ts)", () => {
       // INT-5: 10장 해 볼 것(areas.*.tip · flow.tip · traits.tip)은 쓰는 법 칸(use.*)으로 — 옛 tip 경로는 칸이 없다(areas.work.tip은 이제 5장 영역 칸 밑 경로).
       "use.areas.work.text": 10, "use.year.text": 10, "use.self.text": 10, "areas.work.tip": 5,
       "plan.lead.text": 11, "plan.quarters.0.text": 11, "months.cards.m3.tip": 11, "months.cards.m12.tip": 11, "plan.note.text": 11,
-      "fate.lead": 12, "fate.body": 12, "fate": 12, "line": 12, "line.tip": 12, "line.how": 12, "line.star": 12, "back.end": 13,
+      "fate.lead": 12, "fate.body": 12, "fate": 12, "line": 13, "line.tip": 13, "line.how": 13, "line.star": 13, "line.cheer": 13, "back.end": 14,
     };
     expect(Object.fromEntries(Object.keys(at).map(p => [p, annualChapterOf(p)?.n]))).toEqual(at);
     expect(annualChapterOf("fate.body")?.section).toBe("마무리");
@@ -193,7 +193,7 @@ describe("강조 — 밑줄 표기 · 렌더 · 검사", () => {
 });
 
 describe("처방 · 고르기 구간 · 보조 · 길이", () => {
-  it("처방 문장 · 해 볼 것 칸은 풀이 구간에서만 문제(마무리 구간은 그대로) — LAY-1: 해 볼 것 칸은 모두 마무리(10 · 11 · 12)에 놓인다", () => {
+  it("처방 문장 · 해 볼 것 칸은 풀이 구간에서만 문제(마무리 구간은 그대로) — LAY-1: 해 볼 것 칸은 모두 마무리(10 · 11 · 13)에 놓인다", () => {
     const r = base([
       { path: "use.areas.work.text", text: "십 분을 넣어 보세요." },
       { path: "months.cards.m3.tip", text: "사내 교육으로 먼저 맛봐요." },
@@ -206,7 +206,7 @@ describe("처방 · 고르기 구간 · 보조 · 길이", () => {
     expect(r.problems.filter(p => p.group === "처방 칸")).toEqual([]);
     expect(r.chapters.find(c => c.n === 10)!.tipSlots).toBe(1);
     expect(r.chapters.find(c => c.n === 11)!.tipSlots).toBe(1);
-    expect(r.chapters.find(c => c.n === 12)!.prescription).toBe(1);
+    expect(r.chapters.find(c => c.n === 13)!.prescription).toBe(1); // R-2.1: 나의 한 줄은 13장
     // 규칙은 그대로: 풀이 장에 해 볼 것 꼴 칸이 오면 잡는다(가상 경로 — 2장 「flow」 꼴).
     expect(base([{ path: "flow.steps.natal.tip", text: "적어 두세요." }]).problems.filter(p => p.group === "처방 칸").map(p => [p.ch, p.path])).toEqual([[2, "flow.steps.natal.tip"]]);
   });
@@ -220,7 +220,7 @@ describe("처방 · 고르기 구간 · 보조 · 길이", () => {
     // LAY-1: 운명 카드(fate)는 12장(마무리)으로 · 카드 칸(영역 · 달)의 쓰는 법 단위는 해 볼 것 재료라 해 볼 것이 그려지는 장(10 · 11)에서 본다.
     //  해 볼 것 자리가 없는 칸(성향 · 2장 단계 — INT-3)에서 고른 쓰는 법은 그대로 풀이 구간 오류.
     expect(r.problems.filter(p => p.group === "고르기 구간").map(p => [p.ch, p.path])).toEqual([[9, "traits.items.imag"], [2, "flow.steps.year"]]);
-    expect(Object.fromEntries(r.chapters.filter(c => c.pickedUse).map(c => [c.n, c.pickedUse]))).toEqual({ 2: 1, 9: 1, 10: 1, 11: 1, 12: 2 });
+    expect(Object.fromEntries(r.chapters.filter(c => c.pickedUse).map(c => [c.n, c.pickedUse]))).toEqual({ 2: 1, 9: 1, 10: 1, 11: 1, 12: 1, 13: 1 });
     expect(r.chapters.find(c => c.n === 5)!.pickedUse).toBe(0);
     // INT-5: 영역 카드(5장 — 풀이)에는 해 볼 것 자리가 없다 — 영역 카드 칸에서 고른 쓰는 법은 풀이 구간 오류(쓰는 법은 10장 use.areas).
     expect(base([], { brief: { slots: [{ path: "areas.work", units: [u("b", "쓰는 법")] }] } }).problems.filter(p => p.group === "고르기 구간").map(p => [p.ch, p.path])).toEqual([[5, "areas.work"]]);

@@ -30,11 +30,11 @@ describe("장 표 · 칸 자리(sections.ts 판 2.2 — INT-2)", () => {
     expect([annualChapterOf("months.cards.m9.body")?.n, annualChapterOf("months.cards.m9.tip")?.n]).toEqual([8, 11]);
     expect([annualChapterOf("flow.steps.fill.body")?.n, annualChapterOf("use.year.text")?.n]).toEqual([2, 10]); // INT-3: 2장 칸 = 해석 사슬 단계(flow.steps.*)
     expect([annualChapterOf("traits.items.imag.body")?.n, annualChapterOf("use.self.text")?.n]).toEqual([9, 10]);
-    expect([annualChapterOf("ziwei.stars.gi.mine")?.n, annualChapterOf("line.how")?.n, annualChapterOf("line.star")?.n]).toEqual([3, 12, 12]);
+    expect([annualChapterOf("ziwei.stars.gi.mine")?.n, annualChapterOf("line.how")?.n, annualChapterOf("line.star")?.n]).toEqual([3, 13, 13]); // R-2.1: 나의 한 줄은 13장
   });
   it("그리는 장 번호(kicker · 목차)는 1부터 차례대로 — 표지 · 그리지 않는 장(4 · 7 타로 자리)은 번호 없음", () => {
-    expect(ANNUAL_NAV.map(c => [c.n, visibleNo(c.n)])).toEqual([[1, 1], [2, 2], [3, 3], [5, 4], [6, 5], [8, 6], [9, 7], [10, 8], [11, 9], [12, 10], [13, 11]]);
-    for (const n of [0, 4, 7, 14]) expect(visibleNo(n), `ch${n}`).toBeNull();
+    expect(ANNUAL_NAV.map(c => [c.n, visibleNo(c.n)])).toEqual([[1, 1], [2, 2], [3, 3], [5, 4], [6, 5], [8, 6], [9, 7], [10, 8], [11, 9], [12, 10], [13, 11], [14, 12]]);
+    for (const n of [0, 4, 7, 15]) expect(visibleNo(n), `ch${n}`).toBeNull();
   });
   it("시각 자료(목록) 안 칸 = 영역 쓰는 법(INT-5 use.areas — 옛 영역 해 볼 것) · 달 해 볼 것 · 분기 계획 — 굵게 자리를 두지 않는다", () => {
     for (const p of ["use.areas.work.text", "months.cards.m0.tip", "plan.quarters.2.text"]) expect(isAnnualInVisual(p), p).toBe(true);
@@ -84,9 +84,9 @@ describe("굵게 자리(chapterBold — 화면과 검사가 같은 함수)", () 
 });
 
 describe("검사 · 측정(LAY-1)", () => {
-  it("생성 글 안 점 기호(●○) → 경고(작가 규칙은 R-2) · 고정 글은 보지 않는다", () => {
+  it("생성 글 안 점 기호(●○) → 오류(R-2.1 — 작가 지시에도 있음) · 고정 글은 보지 않는다", () => {
     const r = checkInterpAnnual({ texts: [{ path: "areas.work.lead", text: "일·학업은 은은(●○○)해요." }, { path: "back.end", text: "●●●" }], callName: "유나", isFixedSlot: p => p.startsWith("back.") });
-    expect(r.problems.filter(p => p.rule === "글 안 점 기호").map(p => [p.grade, p.path])).toEqual([["경고", "areas.work.lead"]]);
+    expect(r.problems.filter(p => p.rule === "글 안 점 기호").map(p => [p.grade, p.path])).toEqual([["오류", "areas.work.lead"]]);
     expect(r.chapters.find(c => c.n === 5)!.dots).toBe(1);
   });
   it(`장마다 본문 시각 자료 ${VISUAL_MAX}개까지 — 넘으면 오류(표지는 보지 않는다)`, () => {
@@ -133,7 +133,7 @@ describe.skipIf(!have)("그린 화면 갈래(유나 시안 — 로컬 .cache)", 
         expect(visualProblems(rows)).toEqual([]);
         const friends = v.traits.some(t => t.friend !== null);
         // INT-2: 3장 네 별 표는 출생 시간이 있을 때만(시간 없음 — 시각 자료 0).
-        expect(Object.fromEntries(rows.filter(r => r.n > 0).map(r => [r.n, r.visuals]))).toEqual({ 1: 1, 2: 1, 3: v.ziwei.hasChart ? 1 : 0, 5: 1, 6: 1, 8: 0, 9: friends ? 1 : 0, 10: 1, 11: 1, 12: 0, 13: 1 });
+        expect(Object.fromEntries(rows.filter(r => r.n > 0).map(r => [r.n, r.visuals]))).toEqual({ 1: 1, 2: 1, 3: v.ziwei.hasChart ? 1 : 0, 5: 1, 6: 1, 8: 0, 9: friends ? 1 : 0, 10: 1, 11: 1, 12: 0, 13: 0, 14: 1 }); // R-2.1: 12 답의 카드 · 13 나의 한 줄(위기면 장이 없어 0) · 14 만든 방법
       });
       it("그리는 칸 글은 장 표가 정한 그 장에 나온다 · 그리지 않는 칸(R-2)은 화면에 없다", () => {
         const S = v.slots, texts = annualTexts(S).filter(t => !/^(cover|back)\./.test(t.path));
@@ -147,7 +147,7 @@ describe.skipIf(!have)("그린 화면 갈래(유나 시안 — 로컬 .cache)", 
         for (const t of annualTexts(S).filter(t => ANNUAL_UNSHOWN.some(u => t.path.startsWith(`${u}.`)))) expect(plain(h).includes(stripEmphasis(t.text)), t.path).toBe(false);
       });
       it(`굵게: 장마다 ${BOLD_CAP}곳까지 · 운 이름 정확 일치 · 같은 이름은 장마다 한 번 · 시각 자료 · 소제목 · 결론 줄 CSS 굵게 없음`, () => {
-        for (const n of DRAWN.filter(n => n > 0 && n < 13)) {
+        for (const n of DRAWN.filter(n => n > 0 && n < 14)) {
           const ch = chapterHtml(h, n), strong = [...ch.matchAll(/<strong>([^<]+)<\/strong>/g)].map(m => m[1]);
           expect(strong.length, `ch${n}`).toBeLessThanOrEqual(BOLD_CAP);
           expect(new Set(strong).size, `ch${n}`).toBe(strong.length);
@@ -174,10 +174,11 @@ describe.skipIf(!have)("그린 화면 갈래(유나 시안 — 로컬 .cache)", 
     });
   }
 
-  it("한 줄 없음: 12장은 카드 → 고지 한 줄(한 줄 답 · 다시 부르기 없음)", () => {
-    const h = html(views["한 줄 없음"]!), ch12 = chapterHtml(h, 12);
-    expect(plain(ch12)).toContain(NOTICE_LINES.noLine);
-    expect(ch12).not.toMatch(/data-customer|data-line-area|data-block="tip"|쪽으로 읽기/);
+  it("한 줄 없음: 12장은 카드만 · 13장(나의 한 줄)은 고지 한 줄(한 줄 답 · 다시 부르기 없음 — R-2.1)", () => {
+    const h = html(views["한 줄 없음"]!), ch12 = chapterHtml(h, 12), ch13 = chapterHtml(h, 13);
+    expect(plain(ch12)).not.toContain(NOTICE_LINES.noLine);
+    expect(plain(ch13)).toContain(NOTICE_LINES.noLine);
+    for (const ch of [ch12, ch13]) expect(ch).not.toMatch(/data-customer|data-line-area|data-block="tip"|쪽으로 읽기/);
     expect(chapterHtml(h, 11)).not.toContain("data-recall");
   });
   it("위기 한 줄: 안내 글(전화 연결 그대로)이 카드보다 먼저 · 카드는 「기다리는 동안 고른 한 장」 · 운세 답 없음", () => {
@@ -188,6 +189,7 @@ describe.skipIf(!have)("그린 화면 갈래(유나 시안 — 로컬 .cache)", 
     for (const g of CRISIS_GUIDE) expect(plain(ch12.slice(0, cardAt))).toContain(g);
     for (const n of ["109", "112", "119"]) expect(ch12.slice(0, cardAt)).toContain(`href="tel:${n}"`);
     expect(ch12).toContain("기다리는 동안 고른 한 장");
+    expect(h).not.toContain('id="ch13"'); // R-2.1: 위기 한 줄이면 나의 한 줄 장(13)은 없다(응원 한 줄 없음)
     expect(ch12).not.toMatch(/data-line-area|data-line-note|data-block="tip"|해 볼 것|근거 보기|쪽으로 읽기/);
     // 운세 답 칸(line.*)은 비어 있고, 생성 글 한 줄 답이 화면 어디에도 없다.
     expect(views["위기 한 줄"]!.slots.line).toBeNull();

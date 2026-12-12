@@ -6,8 +6,9 @@
  * MAT-3.1(SELECT-02 §2.2): 나의 한 줄(검증된 입력 — annualInput)을 받아 7장 그림(한 줄 영역의 세기 · 좋은 달 · 쉬어 갈 달 · 닿는 운) · 8장 카드 칸 · 9장 다시 부를 분기를 만든다.
  *  고객의 한 줄 글자는 그대로 넘긴다(화면이 React 글자로 찍는다 — HTML로 해석하지 않음). 위기 한 줄이면 7장은 고정 안내 글(lineText), 8 · 9장은 한 줄과 잇지 않는다.
  * INT-5: 성향 기록은 발행 때 고정한 렌즈(lens.ts AnnualLens — 결과지 측정 줄에서)로 읽고, 「어떻게」 값 · 결합 쌍은 how.ts howPlanOf(브리프 · 검사와 같은 함수)로 —
- *  9장 성향(갈래마다) · 10장 「어느 운 · 어떤 성향 때문에」 한 마디 · 12장 결합 쌍 · 3장 시간 없음 「네 별 × 내 결」 자리.
+ *  9장 성향(갈래마다) · 10장 「어느 운 · 어떤 성향 때문에」 한 마디 · 13장 결합 쌍 · 3장 시간 없음 「네 별 × 내 결」 자리.
  */
+import { PERIOD_MARKS_GROUP, marksNatal, periodMarksLine, periodMarksOf, type PeriodMark } from "./periodMarks";
 import { computeFortune, fortuneInputOf, rulesTable, areaLevelOf, LUCK_OF, AREAS, TEN_GOD_KO, TEN_GOD_LUCK, charKo, type Fortune, type FortuneUnit, type UnitLuck, type NatalPillars, type AreaId, type Level } from "./fortune";
 import { isNoonSheet, NOON_LINES } from "../order/birthTimeCopy";
 import { FACET_IDS, FACET_TEXT, type FacetId } from "../measure/snapshot";
@@ -124,7 +125,9 @@ export type NatalCol = {
   readonly key: ChartPosition; readonly label: string; readonly me: boolean; readonly stem: string; readonly stemKo: string; readonly stemEl: Element;
   readonly branch: string; readonly branchKo: string; readonly branchEl: Element; readonly topGod: string; readonly botGod: string; readonly touches: readonly Touch[];
 };
-export type MonthView = FortuneUnit & { readonly termLine: string; readonly ganjiLine: string; readonly before: string | null; readonly top: readonly UnitLuck[]; readonly isBest: boolean; readonly isRest: boolean };
+export type MonthView = FortuneUnit & { readonly termLine: string; readonly ganjiLine: string; readonly before: string | null; readonly top: readonly UnitLuck[]; readonly isBest: boolean; readonly isRest: boolean;
+  /** R-2.1 넓힌 신살 · 귀인(보기만 — periodMarks) · 달 카드 근거 줄 한 줄(화면은 이 줄만 — 엔진 표를 화면 묶음에 싣지 않는다). */
+  readonly marks: readonly PeriodMark[]; readonly marksLine: string | null };
 export type AnnualView = {
   readonly id: string; readonly seed: number; readonly callName: string; readonly title: string; readonly asOf: string; readonly year: number;
   readonly slots: AnnualSlots; readonly fortune: Fortune;
@@ -266,16 +269,19 @@ function howViewOf(lens: AnnualLens, plan: HowPlan, f: Fortune, z: MyeongriView)
 
 /** ziwei = 발행 때 고정한 자미 값(v2-ziwei-fix — 화면은 다시 계산하지 않는다). 책 해 · 출생 시간 유무와 어긋나면 factsProblems에 남긴다.
  *  myeongri = 발행 때 고정한 명리 값(INT-3 v2-myeongri-fix — 대운은 결과지와 엔진이 같을 때만 고정). 책 해 · 원국과 어긋나면 factsProblems에 남긴다. */
+/** R-2.1: 2장 근거 묶음 끝에 올해 신살 · 귀인(넓힌 표 — 보기만). 없으면 그대로. */
+const withMarks = (c: ChainView, ms: readonly PeriodMark[]): ChainView => (ms.length ? { ...c, why: [...c.why, { name: PERIOD_MARKS_GROUP, lines: ms.map(m => `${m.ko} — ${m.basis}`) }] } : c);
 export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot: TarotDraw, line: AnnualLine | null, ziwei: AnnualZiwei, myeongri: AnnualMyeongri, lens?: AnnualLens): AnnualView {
   const sheet = book.draft.sheet, natal = natalOf(sheet), spec = book.evidencePacket.fixture?.spec ?? "";
   const year = Number(/:(\d{4})$/.exec(spec)?.[1] ?? /(\d{4})/.exec(book.draft.title)?.[1]);
   const fortune = computeFortune(fortuneInputOf(natal, year)), y = fortune.yearUnit, dm = natal.day.stem, mv = myeongriViewOf(myeongri), assumed = isNoonSheet(sheet);
-  const prevYear = getAnnualPillar(year - 1);
+  const prevYear = getAnnualPillar(year - 1), mn = marksNatal(natal, assumed);
+  const marksOf = (p: Pillar) => { const marks = periodMarksOf(mn, p); return { marks, marksLine: periodMarksLine(marks) }; };
 
   const monthView = (u: FortuneUnit): MonthView => ({
     ...u, termLine: `${u.term}부터`, ganjiLine: `${u.ganjiKo}월`,
     before: u.startKst < y.startKst ? `입춘 전 · 올해 운은 아직 ${year - 1} ${charKo(prevYear.stem)}${charKo(prevYear.branch)}년` : null,
-    top: u.lucks.slice(0, 2), isBest: fortune.best.includes(u.key), isRest: fortune.rest.includes(u.key),
+    top: u.lucks.slice(0, 2), isBest: fortune.best.includes(u.key), isRest: fortune.rest.includes(u.key), ...marksOf(u.pillar),
   });
   const months = fortune.months.map(monthView), byKey = new Map(months.map(m => [m.key, m] as const));
 
@@ -328,7 +334,7 @@ export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, tarot:
     line: lineView,
     ziwei: ziweiViewOf(ziwei),
     myeongri: mv,
-    chain: chainOf(y, mv, dm, assumed),
+    chain: withMarks(chainOf(y, mv, dm, assumed), periodMarksOf(mn, y.pillar)),
     cross: annualCrossOf(fortune, ziwei),
     assumed,
   };

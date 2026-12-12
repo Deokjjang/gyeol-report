@@ -3,7 +3,7 @@
  *  - 풀이: 값이 말하는 성향 · 특징 · 모습(공감). 해결책 · 처방 문장을 쓰지 않는다.
  *  - 마무리: 그래서 어떻게(조화) — 쓰는 법 · 계획 · 나의 한 줄 답이 모인다. 재료 종류 「쓰는 법 · 조언」은 여기서만 고른다.
  *  - 고정: 작가가 쓰지 않는 글(표지 · 만든 방법). 만든 방법 같은 근거 글은 모두 니다체.
- * LAY-1: 신년 차례 = 판 2(INTERP-01 §8). INT-2: 판 2.2 — 자미 장(올해 네 별)을 명리 장 바로 뒤 3장으로(늘 그린다 — 출생 시간 없음도 「올해 네 별이 하는 일」로).
+ * LAY-1: 신년 차례 = 판 2(INTERP-01 §8). R-2.1(INTERP-01 §34): 나의 한 줄을 답의 카드(12)에서 떼어 마지막 장(13 — 한 줄 → 풀이 · 해석 → 조언 → 응원)으로, 만든 방법은 14. 장 순서 · 화면은 LAY-2. INT-2: 판 2.2 — 자미 장(올해 네 별)을 명리 장 바로 뒤 3장으로(늘 그린다 — 출생 시간 없음도 「올해 네 별이 하는 일」로).
  *  4 · 7(타로 ① · 타로 ②)은 표에 자리만 두고 그리지 않는다(drawn false — 재료가 생기는 TAROT-02 · INT-6 때 그린다).
  *  data-ch = 표의 n. 화면에 보이는 장 번호(kicker) · 목차는 그리는 장만 1부터 차례대로(visibleNo).
  * slots = 그 장에 놓이는 글 칸 경로 꼴(읽는 차례대로). 「*」는 마디 하나. 경로 하나에 꼴이 여럿 맞으면 마디가 가장 긴 꼴이 이긴다(「months.cards.*.tip」 > 「months.cards」).
@@ -14,7 +14,7 @@
 export type Section = "풀이" | "마무리" | "고정";
 export type ChapterRow = {
   readonly n: number; readonly name: string; readonly section: Section;
-  /** 장 머리 질문(해요체 — INTERP-01 §2). 12장은 나의 한 줄 종류마다 화면이 고른다(annualLineQuestion). */
+  /** 장 머리 질문(해요체 — INTERP-01 §2). 13장(나의 한 줄)은 한 줄 종류마다 화면이 고른다(annualLineQuestion). */
   readonly q: string;
   /** 지금 화면이 그리는가(false = 자리만). */
   readonly drawn: boolean;
@@ -41,14 +41,17 @@ export const SECTION_TABLE = {
       { n: 9, name: "나와 올해의 결", section: "풀이", q: "올해와 내 성향은 어떻게 맞물려?", drawn: true, slots: ["traits"] },
       { n: 10, name: "올해를 쓰는 법", section: "마무리", q: "그래서 어떻게 써?", drawn: true, slots: ["use.areas", "use.year", "use.self"] },
       { n: 11, name: "올해 계획", section: "마무리", q: "뭐부터 해?", drawn: true, slots: ["plan.lead", "plan.quarters", "months.cards.*.tip", "plan.note"] },
-      { n: 12, name: "답의 카드 · 나의 한 줄", section: "마무리", q: "나의 한 줄은?", drawn: true, slots: ["fate", "line"] },
-      { n: 13, name: "만든 방법", section: "고정", q: "어떻게 믿어?", drawn: true, slots: ["back"] },
+      { n: 12, name: "답의 카드", section: "마무리", q: "카드는 뭐라고 해?", drawn: true, slots: ["fate"] },
+      { n: 13, name: "나의 한 줄", section: "마무리", q: "나의 한 줄은?", drawn: true, slots: ["line"] },
+      { n: 14, name: "만든 방법", section: "고정", q: "어떻게 믿어?", drawn: true, slots: ["back"] },
     ],
   },
 } as const satisfies Readonly<Record<string, Readonly<Record<string, readonly ChapterRow[]>>>>;
 
 /** 신년 차례(판 2.2 — INTERP-01 §8). 배열 자리 = n. */
 export const ANNUAL_CHAPTERS: readonly ChapterRow[] = SECTION_TABLE.annual.v2;
+/** 만든 방법 장(코드 글 — 화면 · 검사). R-2.1: 13 → 14(나의 한 줄 장을 뗌). */
+export const MADE_CH: number = ANNUAL_CHAPTERS.find(c => c.name === "만든 방법")!.n;
 /** 시각 자료(목록) 안에 찍히는 칸 — 10장 「영역별 쓰는 법」 목록(INT-5 use.areas — 영역마다 무엇 × 어떻게) · 11장 분기 체크 목록. */
 export const ANNUAL_IN_VISUAL: readonly string[] = ["use.areas", "months.cards.*.tip", "plan.quarters"];
 /** 칸은 있지만 화면이 그리지 않는 칸 — 1장 요약 상자 값을 되풀이하는 결론 줄(LAY-1 · R-2에서 칸 정리). */
