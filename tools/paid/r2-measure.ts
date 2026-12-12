@@ -15,7 +15,9 @@
  * R-2.3(--set r23): R23C · R23F(작가 v19 · 브리프 10) × 지난 책 전부(R21C · R21F · R2C · R2A). 원고는 C.md(R23C) · F.md(R23F), 호출은 .cache/r23/calls.json.
  *  출처에 「값 틀」을 따로 센다(INTERP-01 §38 4 — 숫자만 · 관문 아님): 재료 · 사전 · 고정 · 지시가 아닌 문장 가운데, 값 낱말(달 · 분기 · 달 판정 이름 · 세기 말 · 운 이름 · 영역 이름 · 십성 · 부르는 이름)이 하나 이상이고
  *  값 낱말을 가린 나머지(공백 · 문장부호 · 가운뎃점 빼고)가 VALUE_FRAME_MAX자 이하인 문장(「좋은 달은 7월이에요」 · 「돈은 올해 뚜렷하게 움직이는 영역이에요」). 그 밖은 작가 말.
- * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/r2-measure.ts --out <폴더> [--set r2 | r21 | r23] [--prompts <폴더>,<폴더>]
+ * PKG-1 04(--set r24): R24C · R24F(작가 v20 · 브리프 11) × 지난 책 전부(R23C · R23F · R21C · R21F · R2C · R2A). 원고는 R24C.md · R24F.md, 호출은 .cache/r24/calls.json.
+ *  출처에 「씨앗」(PKG-1 01 seeds.json — 작가가 본 짧은 말)을 더했다: 재료 원문 · 씨앗 · 사전 · 고정 가운데 가장 닮은 하나.
+ * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/r2-measure.ts --out <폴더> [--set r2 | r21 | r23 | r24] [--prompts <폴더>,<폴더>]
  * 출력: <폴더>/measure.json · <폴더>/measure.md · <폴더>/../C.md · <폴더>/../A.md(r21이면 F.md — 장마다 걸린 것 · 「판정: OK / 부족(이유)」 빈칸)
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -40,13 +42,15 @@ const SETS = {
   r21: { books: ["R21C", "R2C", "R21F", "R2A"], calls: ".cache/r21/calls.json", title: "R-2.1", out: [["R21C", "C.md", "R-2.1 C — 유나(직장인 · 솔로 · ENFP · 시간 있음 · 기록 ①②④) 2027 신년운 — 작가 v18 원고"], ["R21F", "F.md", "R-2.1 F — 민재(프리랜서 · 기혼 · ISTJ · 시간 있음 · 기록 나 + 친구 ①②③ · 친구 7명) 2027 신년운 — 작가 v18 원고"]] },
   // R-2.3: 이번 두 권 다음 차례가 기준(R21C × R21F — 비교 두 권 자리) · 그 뒤 R-2 두 권.
   r23: { books: ["R23C", "R23F", "R21C", "R21F", "R2C", "R2A"], calls: ".cache/r23/calls.json", title: "R-2.3", out: [["R23C", "C.md", "R-2.3 C — 유나(직장인 · 솔로 · ENFP · 시간 있음 · 기록 ①②④) 2027 신년운 — 작가 v19 원고(브리프 10)"], ["R23F", "F.md", "R-2.3 F — 민재(프리랜서 · 기혼 · ISTJ · 시간 있음 · 기록 나 + 친구 ①②③ · 친구 7명) 2027 신년운 — 작가 v19 원고(브리프 10)"]] },
+  // PKG-1 04: 이번 두 권 다음이 기준(R23C × R23F — 비교 두 권 자리, 재료 29 → 목표 13 이하) · 그 뒤 지난 책.
+  r24: { books: ["R24C", "R24F", "R23C", "R23F", "R21C", "R21F", "R2C", "R2A"], calls: ".cache/r24/calls.json", title: "PKG-1 04", out: [["R24C", "R24C.md", "PKG-1 04 C — 유나(직장인 · 솔로 · ENFP · 시간 있음 · 기록 ①②④) 2027 신년운 — 작가 v20 원고(브리프 11)"], ["R24F", "R24F.md", "PKG-1 04 F — 민재(프리랜서 · 기혼 · ISTJ · 시간 있음 · 기록 나 + 친구 ①②③ · 친구 7명) 2027 신년운 — 작가 v20 원고(브리프 11)"]] },
 } as const;
-type Id = "R2C" | "R2A" | "P1" | "P2" | "R21C" | "R21F" | "R23C" | "R23F";
+type Id = "R2C" | "R2A" | "P1" | "P2" | "R21C" | "R21F" | "R23C" | "R23F" | "R24C" | "R24F";
 let SET: keyof typeof SETS = "r2";
 const BOOKS = (): readonly Id[] => SETS[SET].books;
 /** 원고가 없는 권은 건너뛴다(시험 — 작가 부르기 전 도구 확인). */
 const ready = (id: Id) => existsSync(MAT31_BOOKS[id].slots);
-const LABEL: Record<Id, string> = { R2C: "C 유나(작가)", R2A: "A 민재(작가)", P1: "시안 유나 P1", P2: "시안 민재 P2", R21C: "C 유나 R-2.1(v18)", R21F: "F 민재 R-2.1(v18)", R23C: "C 유나 R-2.3(v19)", R23F: "F 민재 R-2.3(v19)" };
+const LABEL: Record<Id, string> = { R2C: "C 유나(작가)", R2A: "A 민재(작가)", P1: "시안 유나 P1", P2: "시안 민재 P2", R21C: "C 유나 R-2.1(v18)", R21F: "F 민재 R-2.1(v18)", R23C: "C 유나 R-2.3(v19)", R23F: "F 민재 R-2.3(v19)", R24C: "C 유나 PKG-1(v20)", R24F: "F 민재 PKG-1(v20)" };
 const UNIT_HIT = 0.25, SIMILAR = 0.6;
 const plain = (t: string) => t.replace(/\*\*|__/g, "");
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -57,7 +61,7 @@ const NEW_FACETS = ["clash", "strict", "gaze"] as const, SKIPPED3 = ["mood", "co
 /** 출처 문장 닮음 문턱(재료 · 사전 · 고정 — 문장 하나끼리 dice) · 지시 글 그대로 겹침 최소(공백 뺀 글자). */
 const SOURCE_HIT = 0.5, LEAK_MIN = 10;
 /** 같은 사람 책끼리(유나 = C · 민재 = A · F)는 같은 값이라 겹침이 당연한 쪽 — 표에 따로 적는다. */
-const PERSON: Record<Id, string> = { R2C: "유나", R21C: "유나", R23C: "유나", P1: "유나", R2A: "민재", R21F: "민재", R23F: "민재", P2: "민재" };
+const PERSON: Record<Id, string> = { R2C: "유나", R21C: "유나", R23C: "유나", R24C: "유나", P1: "유나", R2A: "민재", R21F: "민재", R23F: "민재", R24F: "민재", P2: "민재" };
 type G = ReturnType<typeof bigrams>;
 type SrcRow = { readonly tag: string; readonly g: G };
 let dictRows: SrcRow[] | null = null;
@@ -107,7 +111,7 @@ function valueFrameOf(s: string, re: RegExp): string | null {
 }
 /** 한 권의 출처 찾개: 문장 → 출처 꼬리표(가장 닮은 재료 · 사전 · 고정 하나 + 지시 겹침). 없으면 「값 틀」(R-2.3) · 「작가 말」. */
 function sourcer(id: Id, r: ReturnType<typeof mat31Book>, br: ReturnType<typeof briefOfFixture>): (s: string) => string[] {
-  const units: SrcRow[] = br.slots.flatMap(sl => sl.units.flatMap(u => sentencesOf(u.text).map(x => ({ tag: `재료 ${u.id}`, g: bigrams(x) }))));
+  const units: SrcRow[] = br.slots.flatMap(sl => sl.units.flatMap(u => [...sentencesOf(u.text).map(x => ({ tag: `재료 ${u.id}`, g: bigrams(x) })), ...(u.seed ? [{ tag: `씨앗 ${u.id}`, g: bigrams(u.seed) }] : [])]));
   const fixed: SrcRow[] = annualFixedTexts(r.view).flatMap(f => sentencesOf(f.text).map(x => ({ tag: `고정 ${f.path}`, g: bigrams(x) })));
   const prompt = promptOf(id), rows = [...units, ...dictSents(), ...fixed], vre = valueRe(br.callName);
   return (s: string) => {
@@ -234,7 +238,7 @@ function crossAll(thisIds: readonly Id[], ms: readonly M[]) {
   }
   return pairs;
 }
-const KINDS = ["재료", "사전", "고정", "지시", "값 틀", "작가"] as const;
+const KINDS = ["재료", "씨앗", "사전", "고정", "지시", "값 틀", "작가"] as const;
 function crossMd(pairs: ReturnType<typeof crossAll>): string[] {
   const L = ["## 이번 책 × 지난 책 전부 — 같은 문장 · 비슷한 문장(≥0.6)과 출처(이번 책 문장 기준 · 관문 아님)", "",
     `출처: 재료 단위 id · 사전 · 고정 글은 문장 하나끼리 dice ≥ ${SOURCE_HIT}, 지시는 그 권 지시(시스템 + 브리프 머리 · 칸 질문)와 공백 빼고 ${LEAK_MIN}자 이상 그대로 겹침, 넷 다 아니면 값 틀(값 낱말 1개 이상 · 가린 나머지 ${VALUE_FRAME_MAX}자 이하) · 그 밖은 작가 말.`, "",
@@ -251,9 +255,9 @@ function crossMd(pairs: ReturnType<typeof crossAll>): string[] {
 function main() {
   const a = process.argv.slice(2), out = a.includes("--out") ? a[a.indexOf("--out") + 1] : null;
   if (!out) throw new Error("--out <폴더>");
-  if (a.includes("--set")) { const v = a[a.indexOf("--set") + 1]; if (!(v in SETS)) throw new Error(`--set ${v} — r2 | r21 | r23`); SET = v as keyof typeof SETS; }
+  if (a.includes("--set")) { const v = a[a.indexOf("--set") + 1]; if (!(v in SETS)) throw new Error(`--set ${v} — r2 | r21 | r23 | r24`); SET = v as keyof typeof SETS; }
   if (a.includes("--prompts")) PROMPT_DIRS = a[a.indexOf("--prompts") + 1].split(",");
-  if (SET === "r21" || SET === "r23") { LABEL.R2C = "C 유나 R-2(v17 · 지금 검사)"; LABEL.R2A = "A 민재 R-2(v17 · 지금 검사 · 다른 조건)"; }
+  if (SET === "r21" || SET === "r23" || SET === "r24") { LABEL.R2C = "C 유나 R-2(v17 · 지금 검사)"; LABEL.R2A = "A 민재 R-2(v17 · 지금 검사 · 다른 조건)"; }
   mkdirSync(out, { recursive: true });
   if (!BOOKS().every(ready)) {
     // 원고 없는 권이 있으면 있는 권만 재고 끝(도구 확인용 — 보고 표는 네 권이 다 있을 때만).

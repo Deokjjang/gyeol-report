@@ -14,7 +14,8 @@
  *  - ?product=annual&person=R2C · R2A — R-2 작가 품질 시험 두 권(신년 작가 글 · .cache/paid/v2/r2-annual-{C,A}-2027-slots.json)
  *  - ?product=annual&person=R21C · R21F — R-2.1 작가 v18 두 권(.cache/paid/v2/r21-annual-{C,F}-2027-slots.json · 파일은 tools/paid/v2-brief.ts MAT31_BOOKS와 같다)
  *  - ?product=annual&person=R23C · R23F — R-2.3 작가 v19 두 권(R21C · R21F 입력 그대로 · 칸 .cache/paid/v2/r23-annual-{C,F}-2027-slots.json)
- *  주소 값은 product · person(P2 · P1t0 · P1x · R2C · R2A · R21C · R21F · R23C · R23F) · cards · rev · deck만 읽는다(나의 한 줄은 주소 · 로그로 다니지 않는다 — 입력 파일에서만 읽고, 오류 화면에도 글을 찍지 않는다).
+ *  - ?product=annual&person=R24C · R24F — PKG-1 04 작가 v20 두 권(R21C · R21F 입력 그대로 · 칸 .cache/paid/v2/r24-annual-{C,F}-2027-slots.json)
+ *  주소 값은 product · person(P2 · P1t0 · P1x · R2C · R2A · R21C · R21F · R23C · R23F · R24C · R24F) · cards · rev · deck만 읽는다(나의 한 줄은 주소 · 로그로 다니지 않는다 — 입력 파일에서만 읽고, 오류 화면에도 글을 찍지 않는다).
  * 열리는 곳: 로컬 개발(next dev) 또는 책 시험 모드(pnpm paid:trial — PAID_BOOK_TRIAL=1 · 로컬 Supabase · Vercel 아님, src/lib/paid/v2/trial.ts).
  * 그 밖(Vercel · 그냥 next start)은 proxy가 먼저 404, 여기서도 한 번 더 notFound. Vercel 빌드는 deploy-strip이 이 파일을 뺀다.
  * 자료는 모두 커밋하지 않는 로컬 .cache 파일이다.
@@ -57,10 +58,11 @@ const FILES = {
   annualR21CSlots: ".cache/paid/v2/r21-annual-C-2027-slots.json",
   annualR21F: ".cache/paid/reader/r21-annual-F-2027.json", annualR21FSlots: ".cache/paid/v2/r21-annual-F-2027-slots.json", annualR21FLens: ".cache/paid/v2/r21-annual-F-2027-lens.json",
   annualR23CSlots: ".cache/paid/v2/r23-annual-C-2027-slots.json", annualR23FSlots: ".cache/paid/v2/r23-annual-F-2027-slots.json",
+  annualR24CSlots: ".cache/paid/v2/r24-annual-C-2027-slots.json", annualR24FSlots: ".cache/paid/v2/r24-annual-F-2027-slots.json",
 } as const;
 type Rel = (typeof FILES)[keyof typeof FILES];
 /** 신년운 시안 사람별 파일(MAT-3.1 — 칸 v2만 읽는다. 칸 v1 파일은 7장 꼴이 달라 그리지 않는다). INT-2: 자미 값 · 시간 없음 유나(P1t0). INT-3: 명리 값(2장 해석 사슬). INT-5: 성향 렌즈 · 기록 없음 유나(P1x). */
-const ANNUAL: Readonly<Record<"P1" | "P2" | "P1t0" | "P1x" | "R2C" | "R2A" | "R21C" | "R21F" | "R23C" | "R23F", { readonly book: Rel; readonly slots: Rel; readonly input: Rel; readonly ziwei: Rel; readonly myeongri: Rel; readonly lens: Rel }>> = {
+const ANNUAL: Readonly<Record<"P1" | "P2" | "P1t0" | "P1x" | "R2C" | "R2A" | "R21C" | "R21F" | "R23C" | "R23F" | "R24C" | "R24F", { readonly book: Rel; readonly slots: Rel; readonly input: Rel; readonly ziwei: Rel; readonly myeongri: Rel; readonly lens: Rel }>> = {
   P1: { book: FILES.annual, slots: FILES.annualSlots, input: FILES.annualInput, ziwei: FILES.annualZiwei, myeongri: FILES.annualMyeongri, lens: FILES.annualLens },
   P2: { book: FILES.annualP2, slots: FILES.annualP2Slots, input: FILES.annualP2Input, ziwei: FILES.annualP2Ziwei, myeongri: FILES.annualP2Myeongri, lens: FILES.annualP2Lens },
   P1t0: { book: FILES.annualP1t0, slots: FILES.annualP1t0Slots, input: FILES.annualInput, ziwei: FILES.annualP1t0Ziwei, myeongri: FILES.annualP1t0Myeongri, lens: FILES.annualP1t0Lens },
@@ -74,6 +76,9 @@ const ANNUAL: Readonly<Record<"P1" | "P2" | "P1t0" | "P1x" | "R2C" | "R2A" | "R2
   /** R-2.3 작가 v19 두 권: R21C · R21F와 같은 입력 · 칸만 따로. */
   R23C: { book: FILES.annualR2C, slots: FILES.annualR23CSlots, input: FILES.annualInput, ziwei: FILES.annualZiwei, myeongri: FILES.annualMyeongri, lens: FILES.annualR2CLens },
   R23F: { book: FILES.annualR21F, slots: FILES.annualR23FSlots, input: FILES.annualP2Input, ziwei: FILES.annualP2Ziwei, myeongri: FILES.annualP2Myeongri, lens: FILES.annualR21FLens },
+  /** PKG-1 04 작가 v20 두 권: R21C · R21F와 같은 입력 · 칸만 따로. */
+  R24C: { book: FILES.annualR2C, slots: FILES.annualR24CSlots, input: FILES.annualInput, ziwei: FILES.annualZiwei, myeongri: FILES.annualMyeongri, lens: FILES.annualR2CLens },
+  R24F: { book: FILES.annualR21F, slots: FILES.annualR24FSlots, input: FILES.annualP2Input, ziwei: FILES.annualP2Ziwei, myeongri: FILES.annualP2Myeongri, lens: FILES.annualR21FLens },
 };
 
 /** 로컬 .cache 파일(경로 고정 · 빌드 추적 밖 — turbopackIgnore). 없으면 null. */
@@ -109,7 +114,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     );
   }
   if (q.product === "annual") {
-    const person = q.person === "P2" || q.person === "P1t0" || q.person === "P1x" || q.person === "R2C" || q.person === "R2A" || q.person === "R21C" || q.person === "R21F" || q.person === "R23C" || q.person === "R23F" ? q.person : "P1", f = ANNUAL[person];
+    const person = q.person === "P2" || q.person === "P1t0" || q.person === "P1x" || q.person === "R2C" || q.person === "R2A" || q.person === "R21C" || q.person === "R21F" || q.person === "R23C" || q.person === "R23F" || q.person === "R24C" || q.person === "R24F" ? q.person : "P1", f = ANNUAL[person];
     const [book, rawSlots, rawInput, rawZiwei, rawMyeongri, rawLens] = await Promise.all([readJson<AnnualBookLike>(f.book), readJson<AnnualSlots>(f.slots), readJson<unknown>(f.input), readJson<unknown>(f.ziwei), readJson<unknown>(f.myeongri), readJson<unknown>(f.lens)]);
     /** INT-5: 칸 계약이 바뀌어(10장 use) 옛 칸 파일은 그리지 않는다. */
     const slots = rawSlots?.v === 2 && rawSlots.flow?.steps && rawSlots.use?.areas ? rawSlots : null, ziwei = isAnnualZiwei(rawZiwei) ? rawZiwei : null, myeongri = isAnnualMyeongri(rawMyeongri) ? rawMyeongri : null, lens = isAnnualLens(rawLens) ? rawLens : null;
