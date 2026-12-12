@@ -1221,7 +1221,7 @@ describe("공유 카드 사진(MAIN-06 [3]) — 저장소 · 검사는 가짜(�
     // 다른 테스트는 그대로(테스트마다 따로).
     expect((await cardsOf(f)).cards[2]).toEqual({ line: null, mode: "cover", photo: null });
   });
-  it("하루 3번(칸마다): 폭주 제한 칸 photo:own(사람 · 테스트) — 4번째는 「잠시 뒤에 다시 해 주세요.」 · 검사 · 저장 없음", async () => {
+  it("하루 3번(칸마다): 폭주 제한 칸 photo:own(사람 · 테스트) — 4번째는 「하루에 세 번까지 올릴 수 있어요」(MAIN-06.1 [5]) · 검사 · 저장 없음", async () => {
     const f = await ready();
     f.rate.hits = 3;
     expect((await upload(f, 2, JPEG())).status).toBe(200);
@@ -1230,7 +1230,7 @@ describe("공유 카드 사진(MAIN-06 [3]) — 저장소 · 검사는 가짜(�
     const before = f.moderate.mock.calls.length, files = f.files.size;
     const r = await upload(f, 2, JPEG());
     expect(r.status).toBe(429);
-    expect(await r.json()).toEqual({ code: "PHOTO_LIMIT", error: "잠시 뒤에 다시 해 주세요." });
+    expect(await r.json()).toEqual({ code: "PHOTO_LIMIT", error: "하루에 세 번까지 올릴 수 있어요" });
     expect([f.moderate.mock.calls.length, f.files.size]).toEqual([before, files]);
     // 칸이 다르면 다른 칸으로 센다 · 내리기는 횟수 제한이 없다.
     const k2 = f.rate.keys.at(-1); f.rate.hits = 1;

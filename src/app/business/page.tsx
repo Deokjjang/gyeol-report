@@ -16,7 +16,7 @@ const businessInfoRows = [
   ["고객센터", GYEOL_BUSINESS_INFO.customerServicePhone],
   ["이메일", GYEOL_BUSINESS_INFO.supportContactEmail],
   ["홈페이지", GYEOL_BUSINESS_INFO.domain],
-  ["호스팅 제공자", GYEOL_BUSINESS_INFO.hostingProvider],
+  ["호스팅서비스 제공자", GYEOL_BUSINESS_INFO.hostingProvider],
 ] as const;
 
 export default function BusinessPage() {

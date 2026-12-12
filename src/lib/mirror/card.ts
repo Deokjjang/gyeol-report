@@ -33,29 +33,31 @@ export function sceneText(share: SceneShare, name: string): { count: string; tex
 
 /** 「민지는 어떤 사람일까?」 — 링크 미리보기 og:title · 카카오 공유 제목(REDESIGN-01 3장: 한마디 「ㅇㅇ」만 제목으로 나가던 것을 바꿨다). */
 export const askTitle = (name: string): string => fillName("{이름:은는} 어떤 사람일까?", name);
-/** 친구 첫 화면(FriendApp) · 링크 미리보기 · 카카오 설명 기본값(MAIN-03 10 — 짧게: 첫 묶음 20문항 약 2분, 이름이 남지 않는다). */
+/** 친구 첫 화면(FriendApp) 질문 아래 줄(MAIN-03 10 — 짧게: 첫 묶음 약 2분, 이름이 남지 않는다). 링크 미리보기 · 카카오 설명은 테이프 글(tapeText — MAIN-06.1 [4]). */
 export const SHARE_DESCRIPTION = "약 2분 · 익명";
-/** og:description · 카카오 설명: 한마디가 있으면 한마디, 없으면 SHARE_DESCRIPTION. */
-export const shareDescription = (line: string | null): string => normalizeLine(line ?? "") || SHARE_DESCRIPTION;
 
 /**
- * 카카오톡 공유 피드(21.5 · MAIN-06 [4]): 「○○은 어떤 사람일까?」 · 한 줄(그 테스트 테이프 글 — 비우면 「약 2분 · 익명」) · 「답하러 가기」 — 카드 · 단추 모두 내 링크.
+ * 카카오톡 공유 피드(21.5 · MAIN-06 [4]): 「○○은 어떤 사람일까?」 · 그 테스트 테이프 글(한 줄 — 비우면 그 테스트 질문, MAIN-06.1 [4]) · 「답하러 가기」 — 카드 · 단추 모두 내 링크.
  * 그림 = 표지 쪽이면 그 테스트 링크 미리보기 그림(1200×630), 내 사진 쪽이면 카카오에 올린 그림(Kakao.Share.uploadImage가 준 주소 · 크기).
  */
-export function kakaoFeed(o: { name: string; line: string | null; url: string; image: string; width?: number; height?: number }) {
+export function kakaoFeed(o: { name: string; line: string | null; test: ShareTest; url: string; image: string; width?: number; height?: number }) {
   const link = { mobileWebUrl: o.url, webUrl: o.url };
-  return { objectType: "feed" as const, content: { title: askTitle(o.name), description: shareDescription(o.line), imageUrl: o.image, imageWidth: o.width ?? 1200, imageHeight: o.height ?? 630, link }, buttons: [{ title: "답하러 가기", link }] };
+  return { objectType: "feed" as const, content: { title: askTitle(o.name), description: tapeText(o.line, o.test), imageUrl: o.image, imageWidth: o.width ?? 1200, imageHeight: o.height ?? 630, link }, buttons: [{ title: "답하러 가기", link }] };
 }
 
 /**
  * 공유 카드 글자 블록(REDESIGN-01 2장 · MAIN-06 [1], 1080 폭 기준 px — 좌우 여백 72 · 아래 여백 96, 큰 글자는 단계마다 하나만). 카드는 표지 그림 또는 내 사진 위에 이것을 그린다.
- *  - 친구 답 전(self): 「내가 본 나」(26, 흐림) · 이름(56, 최대 2줄) · 주소(30)
- *  - 싱크로율(sync): 「싱크로율」(26, 흐림) · 71%(168) · 「내가 본 나」 이름 한 줄(38) · 주소
+ *  - 친구 답 전(self): 「내가 본 나」(26, 흐림) · 이름(56) · 주소(30)
+ *  - 싱크로율(sync): 「싱크로율」(26, 흐림) · 71%(168) · 「내가 본 나」 이름(38 — 둘째 줄부터는 이름표 뒤에 맞춘다) · 주소
  *  - 전체 열림(compare): 「내가 본 나」 이름(44) · 「남이 본 나」 이름(44) · 71% 싱크로율(80) · 주소
+ *  - 이름 줄 수(NAME_LINES, MAIN-06.1 [1]): 글 칸(CARD_TEXT_W)에서 넘치면 접는다 — 실제 결 이름 721개는 아이폰 글꼴로 모두 두 줄 안.
+ *    한글 폭이 넓은 기기 글꼴(1em)에서는 셋째 줄이 필요한 이름이 있어(친구 답 전 22 · 싱크로율 12) 말줄임으로 이름 끝이 잘리지 않게 셋째 줄까지 둔다.
  *  - 위: 왼쪽 = 「친구 수 보이기」를 켰을 때만 친구 수(30 — @아이디는 뺐다, 아래 주소와 겹침), 오른쪽 결리포트 로고(조금 크게).
  *  - 한 줄(예전 「한마디」)은 아래 글자 블록에서 빼고 테이프에 쓴다(tapeText). 장면 카드(보고서 장면)는 근거 줄 · 장면 문장 · 주소.
  */
 export type CardTone = "main" | "sub" | "dim";
+/** 이름 블록 최대 줄 수(위 「이름 줄 수」). */
+export const NAME_LINES = 3;
 export type CardBlock = {
   role: "label" | "name" | "sync" | "self" | "count" | "link" | "scene";
   text: string; size: number; tone: CardTone; weight: number; /** 최대 줄 수(넘치면 말줄임). */ lines: number;
@@ -66,6 +68,11 @@ export type CardBlock = {
 /** count = 위 왼쪽 친구 수(스위치를 껐거나 친구가 없으면 null). */
 export type CardText = { count: string | null; stage: "self" | "sync" | "compare" | "scene"; blocks: CardBlock[] };
 export const CARD_MARGIN = { side: 72, bottom: 96, top: 88 } as const;
+/**
+ * 글 칸 너비(MAIN-06.1 [1], 1080 폭 기준): 표지 오른쪽 아래 「ME!」 글씨(① ② ③ 같은 자리 — 카드 x 548부터, 세로 1451~1750) 앞 28px에서 끊는다(왼쪽 72 → 오른쪽 520).
+ * 넘치는 이름은 접는다(글씨 크기는 그대로 — 줄 수는 NAME_LINES). 표지 카드 · 사진 카드 · 미리보기(같은 캔버스) 모두 같은 너비. 맨 아래 주소 줄만 표지 아래 검정 바탕이라 전체 너비.
+ */
+export const CARD_TEXT_W = 448;
 /** 친구 수 줄(MAIN-02: 하늘 · 은하 말 없이 숫자만). */
 export const friendsLine = (n: number): string => `친구 ${n}명이 답해 줬어요`;
 export function cardText(o: { handle: string; state: CardState; showCount: boolean; host?: string; scene?: { count: string; text: string } | null }): CardText {
@@ -77,19 +84,19 @@ export function cardText(o: { handle: string; state: CardState; showCount: boole
     { role: "scene", text: o.scene.text, size: 52, tone: "main", weight: 500, lines: 5, gap: 32 }, link] };
   if (s.selfName && s.othersName && pct) return { count, stage: "compare", blocks: [
     { role: "label", text: "내가 본 나", size: 26, tone: "dim", weight: 400, lines: 1, gap: 8 },
-    { role: "name", text: s.selfName, size: 44, tone: "main", weight: 500, lines: 2, gap: 24 },
+    { role: "name", text: s.selfName, size: 44, tone: "main", weight: 500, lines: NAME_LINES, gap: 24 },
     { role: "label", text: "남이 본 나", size: 26, tone: "dim", weight: 400, lines: 1, gap: 8 },
-    { role: "name", text: s.othersName, size: 44, tone: "main", weight: 500, lines: 2, gap: 24 },
+    { role: "name", text: s.othersName, size: 44, tone: "main", weight: 500, lines: NAME_LINES, gap: 24 },
     { role: "sync", text: pct, size: 80, tone: "main", weight: 300, lines: 1, suffix: { text: "싱크로율", size: 30, tone: "sub" }, gap: 24 },
     link] };
   if (pct) return { count, stage: "sync", blocks: [
     { role: "label", text: "싱크로율", size: 26, tone: "dim", weight: 400, lines: 1, gap: 0 },
     { role: "sync", text: pct, size: 168, tone: "main", weight: 300, lines: 1, gap: 16 },
-    ...(s.selfName ? [{ role: "self" as const, text: s.selfName, size: 38, tone: "main" as const, weight: 500, lines: 1, prefix: { text: "내가 본 나", size: 26, tone: "dim" as const }, gap: 24 }] : []),
+    ...(s.selfName ? [{ role: "self" as const, text: s.selfName, size: 38, tone: "main" as const, weight: 500, lines: NAME_LINES, prefix: { text: "내가 본 나", size: 26, tone: "dim" as const }, gap: 24 }] : []),
     link] };
   return { count, stage: "self", blocks: [
     { role: "label", text: "내가 본 나", size: 26, tone: "dim", weight: 400, lines: 1, gap: 8 },
-    { role: "name", text: s.selfName ?? "나의 모든 결", size: 56, tone: "main", weight: 500, lines: 2, gap: 24 },
+    { role: "name", text: s.selfName ?? "나의 모든 결", size: 56, tone: "main", weight: 500, lines: NAME_LINES, gap: 24 },
     link] };
 }
 
@@ -111,5 +118,5 @@ export const EMPTY_CARD: ShareCardView = { line: null, mode: "cover", photo: nul
 export type ShareCardsView = { photo: boolean; cards: Record<ShareTest, ShareCardView>; blocked: ShareTest[] };
 /** 사진 크기 · 횟수(FREE-01 §6): 폰에서 긴 변 1600px JPEG로 줄여 올림 · 원본 15MB 넘으면 거절 · 서버 2MB · 올리기는 칸마다 하루 3번(내리기는 제한 없음). */
 export const PHOTO_RULES = { edge: 1600, sourceMax: 15 * 1024 * 1024, serverMax: 2 * 1024 * 1024, perDay: 3 } as const;
-/** 사진 안내(MAIN-06 [3]): 검사에 걸림. */
-export const PHOTO_BLOCKED = "이 사진은 쓸 수 없어요";
+/** 사진 안내(MAIN-06 [3] · MAIN-06.1 [5], 해요체): 검사에 걸림(운영자가 표지로 바꾼 뒤 한 줄도 같은 말) · 원본 15MB 넘음 · 크기 말고 다른 까닭으로 못 엶 · 칸마다 하루 3번 넘음. */
+export const PHOTO_BLOCKED = "이 사진은 쓸 수 없어요", PHOTO_TOO_BIG = "사진이 너무 커요", PHOTO_UNREADABLE = "이 사진은 열 수 없어요", PHOTO_DAILY = "하루에 세 번까지 올릴 수 있어요";

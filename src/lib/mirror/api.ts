@@ -11,7 +11,7 @@ import type { AccountPort } from "../account/handler";
 import { publicRequestOrigin } from "../account/origin";
 import { ACCOUNT_POLICY_VERSIONS, accountSession, validConsentSubmission } from "../account/policy";
 import { FRIEND_ROUTES, handleFriend, keyedHex, LIMITED_MESSAGE, RATE, rateKey, type BoardSession, type FriendStore } from "./friend";
-import { DEFAULT_CROP, EMPTY_CARD, isShareTest, PHOTO_BLOCKED, PHOTO_RULES, validCrop, type CardState, type PhotoCheck, type PhotoCrop, type ShareCardView, type ShareTest } from "./card";
+import { DEFAULT_CROP, EMPTY_CARD, isShareTest, PHOTO_BLOCKED, PHOTO_DAILY, PHOTO_RULES, validCrop, type CardState, type PhotoCheck, type PhotoCrop, type ShareCardView, type ShareTest } from "./card";
 import type { MirrorPhotos, Moderate } from "./photos";
 import { buildResultSheet, cardState, finishedFriends, isSheet, recordDue, reflectedSessions, reflectFriends, type ResultSheet, type Stage, type StoredSheet } from "./report";
 import { hash32 } from "./hash";
@@ -601,7 +601,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       const jpeg = new Uint8Array(await request.arrayBuffer());
       if (jpeg.length > PHOTO_RULES.serverMax) return json({ code: "INPUT_TOO_LARGE", error: "입력을 확인해 주세요." }, 413);
       if (jpeg.length < 4 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8 || jpeg[2] !== 0xff) return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 415);
-      if (await store.rateHit(rateKey("photo", "own", `${user.id}:${test}`), 86_400) > PHOTO_RULES.perDay) return json({ code: "PHOTO_LIMIT", error: LIMITED_MESSAGE }, 429);
+      if (await store.rateHit(rateKey("photo", "own", `${user.id}:${test}`), 86_400) > PHOTO_RULES.perDay) return json({ code: "PHOTO_LIMIT", error: PHOTO_DAILY }, 429);
       const verdict = await moderate(jpeg);
       if (verdict === "block") return json({ code: "PHOTO_BLOCKED", error: PHOTO_BLOCKED }, 422);
       const path = newPhotoPath(user.id, test);

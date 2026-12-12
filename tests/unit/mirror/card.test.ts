@@ -2,19 +2,20 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import * as card from "../../../src/lib/mirror/card";
-import { cardText, DEFAULT_CROP, friendsLine, kakaoFeed, PHOTO_RULES, tapeText } from "../../../src/lib/mirror/card";
+import { CARD_MARGIN, CARD_TEXT_W, cardText, DEFAULT_CROP, friendsLine, kakaoFeed, NAME_LINES, PHOTO_BLOCKED, PHOTO_DAILY, PHOTO_RULES, PHOTO_TOO_BIG, PHOTO_UNREADABLE, SHARE_DESCRIPTION, tapeText } from "../../../src/lib/mirror/card";
 import { COVER_LABELS } from "../../../src/lib/mirror/mainLinks";
 import { TEST_OG } from "../../../src/lib/mirror/meta";
-import { COVER_H, COVER_TOP, cropAt, drawCard, drawKakaoPhoto, KAKAO_H, KAKAO_W, moveCrop, photoRect, SHADE_SLOPE, SHADE_STRIP, shadeAt, TAPE_Y, tapeYOnCover } from "../../../src/components/mirror/share/drawCard";
+import { COVER_H, COVER_TOP, cropAt, drawCard, drawKakaoPhoto, KAKAO_H, KAKAO_W, moveCrop, photoRect, SHADE_END, SHADE_SLOPE, SHADE_STRIP, shadeAt, TAPE_Y, tapeYOnCover, wrap } from "../../../src/components/mirror/share/drawCard";
 
 const read = (f: string) => readFileSync(f, "utf8");
-/** 캔버스 대역: 부른 그리기 명령만 적어 둔다(글자 폭은 글자 수 × 20). */
-function fakeCtx() {
+/** 캔버스 대역: 부른 그리기 명령만 적어 둔다(글자 폭은 글자 수 × 20 — sized면 지금 글꼴 크기로: 한글 1em · 빈칸 0.25em · 그 밖 0.6em, 넓은 기기 글꼴 가정). */
+const sizedWidth = (x: string, font: string) => { const px = Number(/(\d+)px/.exec(font)?.[1] ?? 10); return [...x].reduce((a, ch) => a + px * (/[가-힣]/.test(ch) ? 1 : ch === " " ? 0.25 : 0.6), 0); };
+function fakeCtx(sized = false) {
   const calls: { m: string; a: unknown[] }[] = [], t: Record<string, unknown> = { font: "10px x" }, fonts: string[] = [];
   const ctx = new Proxy(t, {
     get(_, k: string) {
       if (k in t) return t[k];
-      if (k === "measureText") return (x: string) => ({ width: x.length * 20 });
+      if (k === "measureText") return (x: string) => ({ width: sized ? sizedWidth(x, String(t.font)) : x.length * 20 });
       if (k === "createLinearGradient") return () => ({ addColorStop() {} });
       if (k === "getImageData") return (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) });
       return (...a: unknown[]) => { calls.push({ m: k, a: k === "fillText" ? [...a, t.font] : a }); };
@@ -132,14 +133,22 @@ describe("공유 카드 글(MAIN-02 · MAIN-06)", () => {
 });
 
 describe("공유 카드 글자(REDESIGN-01 2장 · MAIN-06)", () => {
-  it("카카오톡 공유: 「○○은 어떤 사람일까?」 · 한 줄(비면 「약 2분 · 익명」) · 「답하러 가기」 — 표지 쪽은 그 테스트 미리보기 그림 1200×630, 사진 쪽은 카카오에 올린 그림 크기", () => {
+  it("카카오톡 공유: 「○○은 어떤 사람일까?」 · 한 줄(비면 그 테스트 질문 — 테이프와 같은 규칙, MAIN-06.1 [4]) · 「답하러 가기」 — 표지 쪽은 그 테스트 미리보기 그림 1200×630, 사진 쪽은 카카오에 올린 그림 크기", () => {
     const url = "https://gyeolreport.com/@minji.k", image = "https://gyeolreport.com/og/og-answerme-1200x630.jpg";
-    const f = kakaoFeed({ name: "민지", line: null, url, image });
-    expect(f.content.title).toBe("민지는 어떤 사람일까?"); expect(f.content.description).toBe("약 2분 · 익명");
+    const f = kakaoFeed({ name: "민지", line: null, test: 1, url, image });
+    expect(f.content.title).toBe("민지는 어떤 사람일까?"); expect(f.content.description).toBe("나 회피형이야?");
+    expect(([1, 2, 3] as const).map(test => kakaoFeed({ name: "민지", line: "   ", test, url, image }).content.description)).toEqual(["나 회피형이야?", "나 리더형이야?", "내 유머 방식은?"]);
+    for (const test of [1, 2, 3] as const) for (const line of [null, "", "  나  진짜?  "]) expect(kakaoFeed({ name: "민지", line, test, url, image }).content.description).toBe(tapeText(line, test));
+    expect(SHARE_DESCRIPTION).toBe("약 2분 · 익명"); // 친구 첫 화면 질문 아래 줄은 그대로
+    expect(Object.keys(card)).not.toContain("shareDescription");
     expect([f.content.imageUrl, f.content.imageWidth, f.content.imageHeight]).toEqual([image, 1200, 630]);
     expect(f.buttons).toEqual([{ title: "답하러 가기", link: { mobileWebUrl: url, webUrl: url } }]); expect(f.content.link.webUrl).toBe(url);
-    expect(kakaoFeed({ name: "덕민", line: "  나는 어떤 사람이야?  ", url, image }).content).toMatchObject({ title: "덕민은 어떤 사람일까?", description: "나는 어떤 사람이야?" });
-    expect(kakaoFeed({ name: "민지", line: null, url, image: "https://k.kakaocdn.net/x.jpg", width: 800, height: 400 }).content).toMatchObject({ imageWidth: 800, imageHeight: 400 });
+    expect(kakaoFeed({ name: "덕민", line: "  나는 어떤 사람이야?  ", test: 2, url, image }).content).toMatchObject({ title: "덕민은 어떤 사람일까?", description: "나는 어떤 사람이야?" });
+    expect(kakaoFeed({ name: "민지", line: null, test: 3, url, image: "https://k.kakaocdn.net/x.jpg", width: 800, height: 400 }).content).toMatchObject({ imageWidth: 800, imageHeight: 400 });
+    // 링크 미리보기(og:description)도 같은 규칙 — 그 테스트 한 줄, 비면 그 테스트 질문(/@아이디는 ①).
+    expect(read("src/app/u/[handle]/page.tsx")).toContain('description = on ? tapeText(d.cards[test ?? 1].line, test ?? 1) : "나의 모든 결"');
+    // 카톡 단추는 그 테스트를 넘긴다(표지 · 사진 둘 다).
+    expect(read("src/components/mirror/share/ShareSheet.tsx").match(/kakaoFeed\(\{ name: p\.name, line: feedLine, test, url,/g)).toHaveLength(2);
     expect(TEST_OG[2]).toMatchObject({ url: "/og/og-leader-1200x630.jpg", width: 1200, height: 630 });
     expect(TEST_OG[3]).toMatchObject({ url: "/og/og-humor-1200x630.jpg", width: 1200, height: 630 });
     const sheet = read("src/components/mirror/share/ShareSheet.tsx");
@@ -155,25 +164,29 @@ describe("공유 카드 글자(REDESIGN-01 2장 · MAIN-06)", () => {
     expect(sheet).toMatch(/navigator\.share\(\{ files: \[f0\] \}\)\.then\(\(\) => p\.say\(PHOTO_SAVED\)/);
     expect(sheet).not.toMatch(/instagram|인스타/i);
     expect(sheet).toMatch(/kakao: !!kakaoKey && !onTrialHost\(location\.hostname\)/);
-    // 원본 15MB 넘으면 받지 않는다 · 긴 변 1600 JPEG · 2MB 이하.
-    expect(sheet).toContain("if (f0.size > PHOTO_RULES.sourceMax) { p.say(OPEN_FAIL); return; }");
+    // 원본 15MB 넘으면 받지 않는다(「사진이 너무 커요」) · 그 밖에 못 엶 = 「이 사진은 열 수 없어요」(MAIN-06.1 [5]) · 긴 변 1600 JPEG · 2MB 이하.
+    expect(sheet).toContain("if (f0.size > PHOTO_RULES.sourceMax) { p.say(PHOTO_TOO_BIG); return; }");
+    expect(sheet).toContain('catch (e) { p.say((e as Error)?.message === "TOO_LARGE" ? PHOTO_TOO_BIG : PHOTO_UNREADABLE); return; }');
+    expect(sheet).not.toMatch(/OPEN_FAIL|사진을 열지 못했습니다/);
+    expect([PHOTO_TOO_BIG, PHOTO_UNREADABLE, PHOTO_DAILY, PHOTO_BLOCKED]).toEqual(["사진이 너무 커요", "이 사진은 열 수 없어요", "하루에 세 번까지 올릴 수 있어요", "이 사진은 쓸 수 없어요"]);
+    expect(read("src/lib/mirror/api.ts")).toContain('json({ code: "PHOTO_LIMIT", error: PHOTO_DAILY }, 429)');
     expect(sheet).toContain("PHOTO_RULES.edge / Math.max(src.width, src.height)");
     expect(sheet).toContain("b.size <= PHOTO_RULES.serverMax");
   });
   const base = { handle: "minji.k", showCount: true };
-  it("친구 답 전: 「내가 본 나」(26, 흐림) · 이름(56, 2줄) · 주소(30) — 한 줄은 테이프로 옮겨 아래 블록에 없다", () => {
+  it("친구 답 전: 「내가 본 나」(26, 흐림) · 이름(56, 넘치면 접음) · 주소(30) — 한 줄은 테이프로 옮겨 아래 블록에 없다", () => {
     const t = cardText({ ...base, state: { selfName: "설명은 세 줄까지만 듣는 몽상가", othersName: null, agreement: null, friends: 0 } });
     expect(t.stage).toBe("self");
     expect(t.blocks.map(b => [b.role, b.size, b.tone])).toEqual([["label", 26, "dim"], ["name", 56, "main"], ["link", 30, "sub"]]);
-    expect(t.blocks[1].lines).toBe(2);
+    expect(t.blocks[1].lines).toBe(NAME_LINES);
     expect(t.blocks.at(-1)!.text).toBe("gyeolreport.com/@minji.k");
     expect(t.count).toBeNull(); // 친구가 없으면 스위치를 켜도 없음
   });
-  it("싱크로율: 「싱크로율」(26) · 71%(168, 큰 글자 하나) · 「내가 본 나」 이름 한 줄(38) · 주소 — 친구 수는 위 줄(스위치)", () => {
+  it("싱크로율: 「싱크로율」(26) · 71%(168, 큰 글자 하나) · 「내가 본 나」 이름(38, 넘치면 접음) · 주소 — 친구 수는 위 줄(스위치)", () => {
     const t = cardText({ ...base, state: { selfName: "몽상가", othersName: null, agreement: 71, friends: 100 } });
     expect(t.stage).toBe("sync");
     expect(t.blocks.map(b => [b.role, b.size])).toEqual([["label", 26], ["sync", 168], ["self", 38], ["link", 30]]);
-    expect(t.blocks[0].text).toBe("싱크로율"); expect(t.blocks[1].text).toBe("71%"); expect(t.blocks[2].lines).toBe(1); expect(t.blocks[2].prefix?.text).toBe("내가 본 나");
+    expect(t.blocks[0].text).toBe("싱크로율"); expect(t.blocks[1].text).toBe("71%"); expect(t.blocks[2].lines).toBe(NAME_LINES); expect(t.blocks[2].prefix?.text).toBe("내가 본 나");
     expect(t.count).toBe(friendsLine(100)); expect(friendsLine(100)).toBe("친구 100명이 답해 줬어요");
     expect(t.blocks.filter(b => b.size >= 80)).toHaveLength(1);
   });
@@ -184,5 +197,41 @@ describe("공유 카드 글자(REDESIGN-01 2장 · MAIN-06)", () => {
     expect(t.blocks[4].suffix?.text).toBe("싱크로율");
     expect(t.blocks.every(b => b.gap % 8 === 0)).toBe(true);
     expect(t.count).toBeNull();
+  });
+  // MAIN-06.1 [1]: 실제 결 이름 중 가장 넓은 것(선물도 쓸모로 고르는 분위기메이커 · 15자) · 14자 예 · 띄어쓰기 없는 14자.
+  const LONG = ["선물도 쓸모로 고르는 분위기메이커", "샤워 중 세계관 짜는 분위기메이커", "가나다라마바사아자차카타파하"];
+  it("MAIN-06.1 [1]: 긴 이름 — 글 칸은 표지 「ME!」(x 548~) 앞 520에서 끊고 넘치면 접는다(말줄임 없음 · 글씨 크기 그대로) · 주소 줄만 전체 너비 · 표지 · 사진 카드 같은 규칙", () => {
+    expect(CARD_MARGIN.side + CARD_TEXT_W).toBe(520); expect(SHADE_END).toBe(520);
+    const states = [{ ...NONE, selfName: LONG[0] }, { ...NONE, selfName: LONG[1], agreement: 71, friends: 3 }, { selfName: LONG[0], othersName: LONG[1], agreement: 71, friends: 3 }, { ...NONE, selfName: LONG[2] }];
+    for (const state of states) for (const bg of [{ cover: COVER }, { photo: PHOTO, sticker: { font: "Archivo", label: "나 회피형이야?" } }]) {
+      const x = fakeCtx(true), text = cardText({ handle: "minji.kim.2026", state, showCount: false });
+      drawCard(x.ctx, { text, ...bg });
+      const body = x.calls.filter(c => c.m === "fillText" && (c.a[2] as number) > 1000 && c.a[0] !== "나 회피형이야?"), link = body.at(-1)!;
+      expect(link.a[0]).toBe("gyeolreport.com/@minji.kim.2026"); // 주소는 글 칸보다 넓어도 그대로(표지 아래 검정)
+      expect(sizedWidth(String(link.a[0]), String(link.a[3]))).toBeGreaterThan(CARD_TEXT_W);
+      for (const c of body.slice(0, -1)) expect((c.a[1] as number) + sizedWidth(String(c.a[0]), String(c.a[3])), String(c.a[0])).toBeLessThanOrEqual(520);
+      expect(body.some(c => String(c.a[0]).includes("…"))).toBe(false);
+      // 이름 줄을 이으면 원래 이름(빈칸 차이만) — 이름 글씨는 단계 크기 그대로.
+      const names = text.blocks.filter(b => b.role === "name" || b.role === "self"), rows = body.filter(c => String(c.a[3]).startsWith(`500 ${names[0].size}px`));
+      expect(new Set(names.map(b => b.size)).size).toBe(1);
+      expect(rows.length).toBeGreaterThanOrEqual(2 * names.length); expect(rows.length).toBeLessThanOrEqual(NAME_LINES * names.length);
+      expect(rows.map(c => c.a[0]).join("").replace(/\s/g, "")).toBe(names.map(b => b.text).join("").replace(/\s/g, ""));
+    }
+    // 싱크로율 단계: 「내가 본 나」 이름표는 첫 줄에만, 둘째 줄은 이름표 뒤 자리에 맞춘다.
+    const y = fakeCtx(true); drawCard(y.ctx, { text: cardText({ handle: "minji.k", state: { ...NONE, selfName: LONG[1], agreement: 71, friends: 3 }, showCount: false }), cover: COVER });
+    const self = y.calls.filter(c => c.m === "fillText" && String(c.a[3]).startsWith("500 38px"));
+    expect(y.calls.filter(c => c.m === "fillText" && c.a[0] === "내가 본 나")).toHaveLength(1);
+    expect(self.length).toBeGreaterThanOrEqual(2); expect(new Set(self.map(c => c.a[1])).size).toBe(1); expect(self[0].a[1]).toBeGreaterThan(72);
+  });
+  it("MAIN-06.1 [1]: 실제 결 이름은 아이폰 글꼴 기준 두 줄 안(브라우저 측정은 보고서) — 넓은 글꼴(한글 1em)에서도 NAME_LINES 안, 글 칸 그늘은 520 뒤로 옅어져 「ME!」(x 600~)에 없다", () => {
+    const sized = (px: number) => ({ measureText: (x: string) => ({ width: sizedWidth(x, `${px}px`) }) });
+    for (const n of LONG) {
+      expect(wrap(sized(56), n, CARD_TEXT_W).length).toBeLessThanOrEqual(NAME_LINES);
+      expect(wrap(sized(44), n, CARD_TEXT_W).length).toBeLessThanOrEqual(NAME_LINES);
+    }
+    // 긴 주소 줄(글 칸 밖으로 긴 줄)도 그늘 끝을 「ME!」 쪽으로 밀지 않는다.
+    const rows = [{ top: 1316, bottom: 1374, right: 516 }, { top: 1784, bottom: 1824, right: 980 }];
+    expect(shadeAt(rows, 520).weight).toBe(1);
+    for (let x = 600; x <= 1050; x += SHADE_STRIP) expect(shadeAt(rows, x).weight, String(x)).toBe(0);
   });
 });

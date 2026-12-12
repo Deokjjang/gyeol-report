@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
 import { mirrorAppPath, mirrorRoutesEnabled } from "../../../lib/mirror/gate";
-import { askTitle, shareDescription } from "../../../lib/mirror/card";
+import { askTitle, tapeText } from "../../../lib/mirror/card";
 import { TEST_OG } from "../../../lib/mirror/meta";
 import { mirrorRequestOrigin } from "../../../lib/mirror/trial";
 import { handleProblem, normalizeHandle } from "../../../lib/mirror/profileRules";
@@ -37,10 +37,10 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
   if (!mirrorRoutesEnabled()) return { robots: { index: false, follow: false } };
   const test = await testOf(searchParams), d = await lookup(params, test);
   // 미리보기(MAIN-01 §12 · MAIN-06 [5]): 그림은 그 테스트 표지 그림(/@아이디/2 · /3 = ② · ③, 번호 없으면 ① — 결과 · 이름 · 사진 없음, 고정 그림이라 ?v= 꼬리 없음).
-  //  og:title 「민지는 어떤 사람일까?」 · og:description 그 테스트 한 줄(없으면 SHARE_DESCRIPTION — 문구 규칙은 그대로). 답 받기를 껐으면 이름 없는 기본 미리보기.
+  //  og:title 「민지는 어떤 사람일까?」 · og:description 그 테스트 테이프 글(한 줄 — 비우면 그 테스트 질문, MAIN-06.1 [4] · 카톡 설명과 같은 규칙). 답 받기를 껐으면 이름 없는 기본 미리보기.
   //  og:image는 이 요청이 들어온 주소로 절대 주소를 만든다(시험 서버 = 터널 주소, 운영 = gyeolreport.com — 회색 그림 원인 now-10).
   const on = d.receiving;
-  const og = TEST_OG[test ?? 1], title = on ? askTitle(d.name) : "결리포트", description = on ? shareDescription(d.cards[test ?? 1].line) : "나의 모든 결";
+  const og = TEST_OG[test ?? 1], title = on ? askTitle(d.name) : "결리포트", description = on ? tapeText(d.cards[test ?? 1].line, test ?? 1) : "나의 모든 결";
   const h = await headers(), origin = mirrorRequestOrigin(h.get("x-forwarded-host") ?? h.get("host"), h.get("x-forwarded-proto"));
   const images = [{ url: new URL(og.url, origin).toString(), width: og.width, height: og.height, alt: title }];
   return {

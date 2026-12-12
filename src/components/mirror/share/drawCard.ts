@@ -3,13 +3,14 @@
  *  - 표지 카드: 그 테스트(① ② ③) 표지 그림(비율 880:1300 — ②는 질감 원본에서 뽑은 card.jpg)을 카드 폭에 맞춰 위 줄 아래에 놓고 나머지는 검정. AI 표기는 카드에 넣지 않는다(MAIN-01 §13).
  *    그림을 못 받으면 검정 바탕만.
  *  - 위 줄: 왼쪽은 「친구 수 보이기」가 켜져 있을 때만 친구 수(아이디는 넣지 않는다 — 주소에 있다), 오른쪽 로고(결리포트 46 · GYEOL REPORT 17).
- *  - 글자: cardText(src/lib/mirror/card.ts)가 정한 블록. 1080 폭 기준 좌우 72 · 아래 96.
+ *  - 글자: cardText(src/lib/mirror/card.ts)가 정한 블록. 1080 폭 기준 왼쪽 72 · 아래 96 · 글 칸 너비 CARD_TEXT_W(표지 「ME!」 앞에서 끊음 — 넘치는 이름은 두 줄, MAIN-06.1 [1]).
+ *    맨 아래 주소 줄만 전체 너비(표지 아래 검정 바탕).
  *  - 글자 뒤 그림자(MAIN-06 [1]): 어두운 그라데이션은 글자 줄 밑에만 — 세로 띠마다 그 띠에 걸린 가장 위 줄부터 진해지고, 줄이 끝난 오른쪽은 비스듬히 내려가
  *    표지 오른쪽 아래 「ME!」는 어둡게 하지 않는다.
  *  - 사진 카드(MAIN-01 §12): 내 사진(맞춘 자리 — PhotoCrop) 위에 「ANSWER ME!」 스티커와 테이프 라벨. 테이프는 표지 카드와 같은 자리(MAIN-06 [1]).
  *  - 테이프 라벨: 그 테스트의 한 줄(비면 그 테스트 질문 — tapeText). 연필(고치기)은 화면이 tape 자리 위에 따로 띄운다(저장 그림에는 없다).
  */
-import { CARD_MARGIN, type CardBlock, type CardText, type CardTone, type PhotoCrop } from "../../../lib/mirror/card";
+import { CARD_MARGIN, CARD_TEXT_W, type CardBlock, type CardText, type CardTone, type PhotoCrop } from "../../../lib/mirror/card";
 
 export const CARD_W = 1080, CARD_H = 1920;
 /** 표지 그림 자리: 카드 폭에 맞춰 위 줄(로고 · GYEOL REPORT) 아래부터. */
@@ -78,10 +79,9 @@ export function drawCard(ctx: CanvasRenderingContext2D, o: CardInput): { luma: n
   const W = CARD_W, H = CARD_H, font = o.font ?? FONT;
   ctx.save();
   ctx.clearRect(0, 0, W, H);
-  // 아래 글자 블록: 줄을 먼저 나눠 높이 · 줄 끝을 잰다(그림자가 줄을 따라 깔린다).
-  const maxW = W - 2 * X;
+  // 아래 글자 블록: 줄을 먼저 나눠 높이 · 줄 끝을 잰다(그림자가 줄을 따라 깔린다). 글 칸 = CARD_TEXT_W, 주소 줄만 전체 너비.
   const laid: Laid[] = o.text.blocks.map(b => {
-    const room = maxW - (b.prefix ? prefixWidth(ctx, b, font) : 0) - (b.suffix ? suffixWidth(ctx, b, font) : 0);
+    const room = (b.role === "link" ? W - 2 * X : CARD_TEXT_W) - (b.prefix ? prefixWidth(ctx, b, font) : 0) - (b.suffix ? suffixWidth(ctx, b, font) : 0);
     ctx.font = `${b.weight} ${b.size}px ${font}`;
     return { b, rows: fit(ctx, b.text, room, b.lines), lh: Math.round(b.size * (b.size >= 80 ? 1.0 : 1.32)) };
   });
@@ -129,10 +129,11 @@ export function drawCard(ctx: CanvasRenderingContext2D, o: CardInput): { luma: n
   let y = startY;
   for (const l of laid) {
     const b = l.b;
-    for (const row of l.rows) {
+    for (const [i, row] of l.rows.entries()) {
       const base = y + Math.round(l.lh * (b.size >= 80 ? 0.86 : 0.8));
       let x = X;
-      if (b.prefix) { ctx.font = `400 ${b.prefix.size}px ${font}`; ctx.fillStyle = TONE[b.prefix.tone]; ctx.fillText(b.prefix.text, x, base); x += ctx.measureText(b.prefix.text).width + 14; }
+      // 이름표(「내가 본 나」)는 첫 줄에만 — 둘째 줄은 이름표 뒤 자리에 맞춘다.
+      if (b.prefix) { ctx.font = `400 ${b.prefix.size}px ${font}`; ctx.fillStyle = TONE[b.prefix.tone]; if (i === 0) ctx.fillText(b.prefix.text, x, base); x += ctx.measureText(b.prefix.text).width + 14; }
       ctx.font = `${b.weight} ${b.size}px ${font}`; ctx.fillStyle = TONE[b.tone]; ctx.fillText(row, b.role === "sync" ? x - b.size * 0.04 : x, base);
       if (b.suffix) { const w = ctx.measureText(row).width; ctx.font = `400 ${b.suffix.size}px ${font}`; ctx.fillStyle = TONE[b.suffix.tone]; ctx.fillText(b.suffix.text, x + w + 16, base); }
       y += l.lh;
@@ -146,14 +147,14 @@ export function drawCard(ctx: CanvasRenderingContext2D, o: CardInput): { luma: n
 /**
  * 글자 밑 그림자 띠(폭 SHADE_STRIP): 띠마다 그 위치에 걸친 줄 가운데 가장 위 줄부터 아래로 진해진다(위 SHADE_FEATHER는 부드럽게).
  *  - 짧은 줄(「내가 본 나」 같은 작은 이름표) 옆은 위 끝이 1px당 SHADE_SLOPE만큼 완만히 내려가 세로 선이 생기지 않는다.
- *  - 글자 덩어리 오른쪽 끝(가장 긴 줄 끝 + SHADE_PAD) 뒤는 같은 높이에서 옆으로 옅어진다(표지 SHADE_FADE — 오른쪽 아래 「ME!」는 글자가 겹친 곳 말고는 어둡게 하지 않는다,
- *    사진 SHADE_FADE_PHOTO — 「ME!」가 위 스티커라 넓게).
+ *  - 글자 덩어리 오른쪽 끝(가장 긴 줄 끝 + SHADE_PAD, 글 칸 끝 SHADE_END를 넘지 않음 — 긴 이름 · 주소 줄이 끝을 「ME!」 쪽으로 밀지 않게) 뒤는 같은 높이에서 옆으로 옅어진다
+ *    (표지 SHADE_FADE — 오른쪽 아래 「ME!」는 어둡게 하지 않는다, 사진 SHADE_FADE_PHOTO — 「ME!」가 위 스티커라 넓게).
  */
-export const SHADE_STRIP = 4, SHADE_PAD = 40, SHADE_FEATHER = 140, SHADE_SLOPE = 1.2, SHADE_FADE = 80, SHADE_FADE_PHOTO = 260;
+export const SHADE_STRIP = 4, SHADE_PAD = 40, SHADE_FEATHER = 140, SHADE_SLOPE = 1.2, SHADE_FADE = 80, SHADE_FADE_PHOTO = 260, SHADE_END = CARD_MARGIN.side + CARD_TEXT_W;
 /** 띠 x의 그림자: top = 진해지기 시작하는 높이(위로 SHADE_FEATHER만큼 부드럽게), weight = 0~1(글자 덩어리 끝 뒤 옆으로 옅어짐). */
 export function shadeAt(rows: readonly ShadeRow[], x: number, fade = SHADE_FADE): { top: number; weight: number } {
   if (!rows.length) return { top: CARD_H, weight: 0 };
-  const end = Math.max(...rows.map(r => r.right + SHADE_PAD)), at = Math.min(x, end);
+  const end = Math.min(SHADE_END, Math.max(...rows.map(r => r.right + SHADE_PAD))), at = Math.min(x, end);
   let top = CARD_H;
   for (const r of rows) top = Math.min(top, r.top + Math.max(0, at - (r.right + SHADE_PAD)) * SHADE_SLOPE);
   return { top, weight: x <= end ? 1 : clamp(1 - (x - end) / fade, 0, 1) };

@@ -16,7 +16,7 @@ export const BUSINESS_ROWS = [
   ["상호명", business.businessName], ["서비스명", business.serviceNameKo], ["대표자명", business.representativeKo],
   ["사업자등록번호", business.businessRegistrationNumber], ["통신판매업 신고번호", business.mailOrderSalesRegistrationNumber],
   ["사업장 주소", business.businessAddressKo], ["고객센터", business.customerServicePhone],
-  ["이메일", business.supportContactEmail], ["홈페이지", business.domain], ["호스팅 제공자", business.hostingProvider],
+  ["이메일", business.supportContactEmail], ["홈페이지", business.domain], ["호스팅서비스 제공자", business.hostingProvider],
 ] as const;
 
 export function BusinessDetails() {

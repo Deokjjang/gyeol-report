@@ -5,7 +5,7 @@
  *  - 저장값은 테스트마다(MAIN-06 [2] · [3]): 한 줄 · 고른 쪽(표지 / 내 사진) · 사진 · 맞춘 자리. 열 때 share-cards로 받아 그대로 보인다.
  *  - 한 줄 = 테이프 연필(MAIN-01 §15.2): 테이프의 연필을 누르면 그 자리에서 쓴다. 비우면 그 테스트 질문. 거르기에 걸리면 「'○○' 부분은 쓸 수 없어요」.
  *  - 내 사진: 폰에서 긴 변 1600 JPEG로 줄여(원본 15MB 넘으면 받지 않음 · 보내는 것은 2MB 이하) 비공개 저장소에 올린다 — 올리는 동안 검사(서버).
- *    걸리면 「이 사진은 쓸 수 없어요」 · 원래대로. 미리보기 오른쪽 위 작은 ×(저장 그림에는 없음) = 확인 창 없이 내리기(그 칸 표지 · 저장소에서 바로 지움).
+ *    걸리면 「이 사진은 쓸 수 없어요」 · 원래대로. 원본 15MB 넘음 = 「사진이 너무 커요」 · 그 밖에 못 엶(디코드 실패 등) = 「이 사진은 열 수 없어요」(MAIN-06.1 [5]). 미리보기 오른쪽 위 작은 ×(저장 그림에는 없음) = 확인 창 없이 내리기(그 칸 표지 · 저장소에서 바로 지움).
  *    저장소 · 검사 키가 없는 곳이면 「내 사진」 탭을 숨긴다(서버가 photo: false).
  *  - 카카오톡: 보이는 대로 — 표지 쪽은 그 테스트 링크 미리보기 그림, 사진 쪽은 맞춘 자리의 가운데 2:1(800×400)을 카카오에 올려(Kakao.Share.uploadImage) 그 그림으로.
  *    운영 키와 도메인 등록이 필요해 시험 서버 · 키 없는 곳에서는 숨긴다.
@@ -16,7 +16,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type WheelEvent as RWheelEvent } from "react";
 import Script from "next/script";
-import { cardText, DEFAULT_CROP, EMPTY_CARD, kakaoFeed, PHOTO_BLOCKED, PHOTO_RULES, tapeText, type CardState, type PhotoCrop, type ShareCardView, type ShareCardsView } from "../../../lib/mirror/card";
+import { cardText, DEFAULT_CROP, EMPTY_CARD, kakaoFeed, PHOTO_BLOCKED, PHOTO_RULES, PHOTO_TOO_BIG, PHOTO_UNREADABLE, tapeText, type CardState, type PhotoCrop, type ShareCardView, type ShareCardsView } from "../../../lib/mirror/card";
 import { TEST_OG } from "../../../lib/mirror/meta";
 import { charCount, LINE_MAX, lineProblem, normalizeLine } from "../../../lib/mirror/profileRules";
 import { onTrialHost } from "../../../lib/mirror/trial";
@@ -41,8 +41,8 @@ export function countFirstShare() {
 }
 /** 안내(MAIN-06 [4]에 적힌 것): 공유 목록이 없는 기기의 링크 복사 · 사진 저장이 끝났을 때. */
 export const LINK_COPIED = "링크 복사됨", PHOTO_SAVED = "사진 저장됨";
-/** 기존 안내(그대로): 사진을 못 열었을 때(원본 15MB 넘음 포함) · 카드가 아직 · 복사 실패 · 그 밖 실패 · 연결 끊김. */
-const OPEN_FAIL = "사진을 열지 못했습니다. 다른 사진을 골라 주세요.", NOT_READY = "카드를 만드는 중이에요. 잠시 뒤에 다시 눌러 주세요.", COPY_FAIL = "링크를 복사하지 못했습니다";
+/** 기존 안내(그대로): 카드가 아직 · 복사 실패 · 그 밖 실패 · 연결 끊김. 사진 안내는 card.ts(PHOTO_*). */
+const NOT_READY = "카드를 만드는 중이에요. 잠시 뒤에 다시 눌러 주세요.", COPY_FAIL = "링크를 복사하지 못했습니다";
 const RETRY = "잠시 후 다시 시도해 주세요.", OFFLINE = "연결이 끊겼습니다. 다시 시도해 주세요.";
 /** 카카오 공유(21.5): 기존 책 공유와 같은 SDK · 같은 키(NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY). */
 const kakaoKey = process.env.NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY?.trim();
@@ -222,7 +222,7 @@ export function ShareSheet(p: ShareSheetProps) {
     initKakao();
     if (!window.Kakao?.isInitialized()) { shareLink(); return; }
     remember(); webEvent("mirror_share", { channel: "kakao" }); void persist();
-    const kakao = window.Kakao.Share as KakaoShare, feedLine = line || null;
+    const kakao = window.Kakao.Share as KakaoShare, feedLine = line || null, test = t;
     if (usePhoto && pic) {
       try {
         const c = document.createElement("canvas"); c.width = KAKAO_W; c.height = KAKAO_H;
@@ -231,21 +231,22 @@ export function ShareSheet(p: ShareSheetProps) {
         if (!jpeg || jpeg.size > 5 * 1024 * 1024 || !kakao.uploadImage) throw new Error("KAKAO_IMAGE");
         const dt = new DataTransfer(); dt.items.add(new File([jpeg], "card.jpg", { type: "image/jpeg" }));
         const o = (await kakao.uploadImage({ file: dt.files })).infos.original;
-        kakao.sendDefault(kakaoFeed({ name: p.name, line: feedLine, url, image: o.url, width: o.width, height: o.height }));
+        kakao.sendDefault(kakaoFeed({ name: p.name, line: feedLine, test, url, image: o.url, width: o.width, height: o.height }));
       } catch { p.say(RETRY); }
       return;
     }
     const og = TEST_OG[t];
-    try { kakao.sendDefault(kakaoFeed({ name: p.name, line: feedLine, url, image: new URL(og.url, url).toString(), width: og.width, height: og.height })); } catch { shareLink(); }
+    try { kakao.sendDefault(kakaoFeed({ name: p.name, line: feedLine, test, url, image: new URL(og.url, url).toString(), width: og.width, height: og.height })); } catch { shareLink(); }
   }
 
-  // 사진 고르기: 원본 15MB 넘으면 받지 않는다 → 줄여서 바로 카드에 보이고, 뒤에서 올린다(검사 포함). 실패 · 걸림이면 원래대로.
+  // 사진 고르기: 원본 15MB 넘으면 받지 않는다(「사진이 너무 커요」) → 줄여서 바로 카드에 보이고, 뒤에서 올린다(검사 포함). 실패 · 걸림이면 원래대로.
+  //  줄이기 실패: 폰이 그림을 못 엶(형식 · 깨진 파일) = 「이 사진은 열 수 없어요」, 줄여도 2MB를 넘음(크기) = 「사진이 너무 커요」.
   async function pick(fl: FileList | null) {
     const f0 = fl?.[0];
     if (!f0 || !f0.type.startsWith("image/")) return;
-    if (f0.size > PHOTO_RULES.sourceMax) { p.say(OPEN_FAIL); return; }
+    if (f0.size > PHOTO_RULES.sourceMax) { p.say(PHOTO_TOO_BIG); return; }
     let shrunk: { pic: Pic; jpeg: Blob };
-    try { shrunk = await shrink(f0); } catch { p.say(OPEN_FAIL); return; }
+    try { shrunk = await shrink(f0); } catch (e) { p.say((e as Error)?.message === "TOO_LARGE" ? PHOTO_TOO_BIG : PHOTO_UNREADABLE); return; }
     const before = { pic, mode, crop, hasPhoto };
     setPic(shrunk.pic); setCrop(DEFAULT_CROP); setMode("photo"); setUploading(true);
     let res: Response | null = null, body: { card?: ShareCardView; error?: string } = {};

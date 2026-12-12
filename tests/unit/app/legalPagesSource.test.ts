@@ -38,7 +38,7 @@ describe("legal page sources", () => {
       "2026-인천연수구-2118",
       "050-6664-8562",
       "통신판매업 신고번호",
-      "호스팅 제공자",
+      "호스팅서비스 제공자",
       "Vercel Inc.",
     ];
 
@@ -61,11 +61,12 @@ describe("legal page sources", () => {
       "홈페이지",
       "고객센터",
       "이메일",
-      "호스팅 제공자",
+      "호스팅서비스 제공자",
       "GYEOL_BUSINESS_INFO.supportContactEmail",
       "GYEOL_BUSINESS_INFO.hostingProvider",
     ];
     const removedMarkers = [
+      "호스팅 제공자", // MAIN-06.1 [7]: 법령 말 「호스팅서비스 제공자」로
       "과세유형",
       "일반과세자",
       "개인정보보호 책임자",
@@ -93,7 +94,7 @@ describe("legal page sources", () => {
       "고객센터",
       "이메일",
       "통신판매업 신고번호",
-      "호스팅 제공자",
+      "호스팅서비스 제공자",
     ];
 
     for (const marker of expectedMarkers) {

@@ -33,7 +33,7 @@ describe("BusinessFooter", () => {
 
     const hiddenDetailText = [
       "시행일",
-      "호스팅 제공자",
+      "호스팅서비스 제공자",
       "Vercel Inc.",
       "과세" + "유형",
       "일반" + "과세자",

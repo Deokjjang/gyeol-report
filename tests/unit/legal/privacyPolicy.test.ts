@@ -14,6 +14,7 @@ import {
   privacyPolicyPaymentNoticeKo,
   privacyPolicyProcessorRows,
   privacyPolicyPurposeItems,
+  privacyPolicyMirrorPhotoItems,
   privacyPolicyRetentionRows,
   privacyPolicySections,
   privacyPolicySensitiveInfoLimitKo,
@@ -85,6 +86,9 @@ describe("privacy policy (v5 최종3)", () => {
     expect([...privacyPolicyProcessorRows.flat(), ...privacyPolicyOverseasRows.flat()].join("\n")).not.toMatch(/임시/);
     const openai = privacyPolicyOverseasRows.find(r => r[0].startsWith("OpenAI, LLC · 미국 · "))!;
     expect(openai[1]).toBe("「남이 본 나」 공유 카드에 고른 사진(긴 변 1600px로 줄인 JPEG)");
+    // MAIN-06.1 [6]: 사진이 쓰이는 곳 = 카드 · 카카오톡 · 친구 첫 화면 셋만 — 목적 줄에 셋, 사진 절 · 목적 · 항목에 기록 링크 · 기록 화면 없음.
+    expect(privacyPolicyPurposeItems.join("\n")).toContain("공유 카드에 고른 사진(선택)을 카드·카카오톡·친구 첫 화면에 보여 주고 올릴 때 검사하기");
+    expect([...privacyPolicyPurposeItems, ...privacyPolicyCollectionRows.flat(), ...privacyPolicyMirrorPhotoItems].filter(line => line.includes("사진") && /기록 (링크|화면)/.test(line))).toEqual([]);
     for (const absent of ["생년월일", "리포트", "이름"]) expect(openai[1]).not.toContain(absent);
     expect(copy.split("\n").filter(line => !line.includes("문서 버전 2026-11-05.1")).join("\n")).not.toMatch(/임시 리포트|임시본/);
     // OpenAI가 나오는 줄은 지난 판 변경 이력과 사진 검사(위탁·국외 이전·사진 항목)뿐이다.
@@ -121,7 +125,7 @@ describe("privacy policy (v5 최종3)", () => {
     const sources = privacyPolicyCollectionRows.map(([source]) => source);
     for (const source of ["「남이 본 나」 가입·프로필", "「남이 본 나」 내 답", "「남이 본 나」 친구 답(공개 링크로 답한 사람)", "「남이 본 나」 기기·남용 방지"]) expect(sources).toContain(source);
     const items = privacyPolicyCollectionItems.join("\n");
-    for (const item of ["MBTI(선택)", "만 14세 이상 확인 일시", "기본 질문 60개, 더 답하는 질문 25개, 「나만 아는 나」 질문 15개", "다시 하기 이력(이전 답 포함)", "단어 3개", "친밀도(아는 사이·친구·가까운 사이 중 하나)", "브라우저 식별값(되돌릴 수 없게 바꾼 값)", "IP 주소 원래 값은 저장하지 않음"]) expect(items).toContain(item);
+    for (const item of ["MBTI(선택)", "만 14세 이상 확인 일시", "테스트 질문의 답과 답한 시각", "다시 하기 이력(이전 답 포함)", "단어 3개", "친밀도(아는 사이·친구·가까운 사이 중 하나)", "브라우저 식별값(되돌릴 수 없게 바꾼 값)", "IP 주소 원래 값은 저장하지 않음"]) expect(items).toContain(item);
     const rows = Object.fromEntries(privacyPolicyRetentionRows.map(([k, v]) => [k, v]));
     expect(rows["「남이 본 나」 요청 수를 세는 값"]).toMatch(/^하루가 지나면 지움/);
     expect(rows["「남이 본 나」 탈퇴한 회원의 아이디(글자만, 계정과 연결 없음)"]).toMatch(/^계속 보관/);
@@ -159,7 +163,7 @@ describe("privacy policy (v5 최종3)", () => {
       "같은 브라우저에서 답하다가 중간에 나간 뒤 다시 열면 「다시 하기」가 보입니다.",
       "한 묶음을 다 보낸 뒤 다시 열었을 때는 화면에 「다시 하기」가 없습니다.",
       "친구 답은 한 묶음을 끝까지 답한 단위로 셉니다.",
-      "한 묶음(질문 20개, 회원이 유머·맞춤 질문까지 마쳤다면 마지막 묶음은 25개)을 다 답하기 전의 답은 그 브라우저 안에만 임시로 두고",
+      "한 묶음을 다 답하기 전의 답은 그 브라우저 안에만 임시로 두고", // MAIN-06.1 [3]: 묶음 크기 숫자를 뺐다
     ]) expect(s16Text).toContain(marker);
     expect(s16Text).not.toContain("쿠키를 지우기 전에 「다시 하기」로 지워 주세요");
   });
@@ -185,7 +189,7 @@ describe("privacy policy (v5 최종3)", () => {
   it("R9 24.3: 로그인 전 답 — 항목 · 7일 · 매일 정리 · 로그인하면 옮기고 지움 · 다시 하기 · 넘김 · 로그인 전엔 공유 없음", () => {
     expect(privacyPolicyPurposeItems.join("\n")).toContain("로그인 전 답 임시 보관과 로그인 뒤 계정에 붙이기");
     const items = Object.fromEntries(privacyPolicyCollectionRows.map(([k, v]) => [k, v]));
-    expect(items["「남이 본 나」 로그인 전 답"]).toBe("로그인하기 전에 답한 기본 질문 60개, 더 답하는 질문 25개, 「나만 아는 나」 질문 15개의 답과 답한 시각, 나를 나타내는 단어 3개, 질문 순서 값·화면 표시용 값(무작위로 만든 값), 처음·마지막으로 답한 시각, 그 브라우저의 식별값(되돌릴 수 없게 바꾼 값). 이름·연락처·계정 정보는 받지 않음");
+    expect(items["「남이 본 나」 로그인 전 답"]).toBe("로그인하기 전에 답한 테스트 질문의 답과 답한 시각, 나를 나타내는 단어 3개, 질문 순서 값·화면 표시용 값(무작위로 만든 값), 처음·마지막으로 답한 시각, 그 브라우저의 식별값(되돌릴 수 없게 바꾼 값). 이름·연락처·계정 정보는 받지 않음");
     const keep = Object.fromEntries(privacyPolicyRetentionRows.map(([k, v]) => [k, v]));
     expect(keep["「남이 본 나」 로그인 전 답"]).toMatch(/^마지막으로 답한 때부터 7일\. 7일 안에 로그인하면 그 계정의 내 답으로 옮기고\(이미 측정을 끝낸 계정은 새 「다시 하기」로\) 로그인 전 기록은 바로 지움\. 로그인하지 않으면 7일이 지난 뒤로는 쓰지 않고 매일 한 번 정리할 때 지움/);
     expect(privacyPolicyCookieRows.find(([kind]) => kind === "「남이 본 나」 브라우저 식별값")?.[1]).toContain("로그인 전 답을 그 브라우저에 묶어 두기");
@@ -193,6 +197,7 @@ describe("privacy policy (v5 최종3)", () => {
     // MAIN-02: 은하 · 하늘 화면을 뺐다 — 하늘 그림 새로 고침 표시 · 은하 모양 값 · 친구 은하 누르기는 방침에서도 빠진다(저장 칸은 표시용 · 순서 값으로 그대로).
     const legacy = [privacyPolicyPurposeItems.join("\n"), ...privacyPolicyCollectionRows.flat(), ...privacyPolicyCookieRows.flat(), ...policyText(privacyPolicySections)].join("\n");
     for (const gone of ["은하", "하늘 그림", "하늘 화면", "질문 85개", "질문 17개", "답 17개", "8초", "성향마다 1개", "한 번의 질문"]) expect(legacy).not.toContain(gone); // MAIN-03 8 · 9: 묶음 · 묶음별 무효
+    for (const gone of ["질문 60개", "질문 25개", "질문 15개", "질문 20개"]) expect(legacy).not.toContain(gone); // MAIN-06.1 [3]: 옛 숫자(MEASURE-01 테스트 넷 전)
     const s16 = privacyPolicySections.find(s => s.titleKo.startsWith("16. "))!;
     const s16Text = policyText([s16]).join("\n");
     for (const marker of [
