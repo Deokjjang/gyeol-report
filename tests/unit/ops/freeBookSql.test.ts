@@ -243,13 +243,27 @@ describe("무료 「남이 본 나」 단계 수 세기(R9 24.4)", () => {
     const { FUNNEL_STEPS } = await import("../../../src/lib/analytics/funnelModel");
     await h.db.exec("reset role");
     try { await h.db.exec(readFileSync("supabase/migrations/20261210120000_v5_funnel_mind_steps.sql", "utf8")); } finally { await h.db.exec("set role service_role"); }
-    const now = FUNNEL_STEPS.filter(x => x.startsWith("m_"));
+    const now = FUNNEL_STEPS.filter(x => x.startsWith("m_") && x !== "m_friend_annual"); // m_friend_annual은 다음 migration(20261212130000)
     expect(now).toEqual(["m_try", "m_q_first", "m_q_half", "m_q_core", "m_q_all", "m_record", "m_login_ask", "m_login_done", "m_share_first", "m_friend_first", "m_friend_try", "m_rec_annual"]);
+    expect(await funnel.call("hit", { step: "m_friend_annual", source: "meta", campaign: "mind_02" })).toMatchObject({ ok: false, code: "STEP" });
     for (const step of now) expect(await funnel.call("hit", { step, source: "meta", campaign: "mind_02" }), step).toEqual({ ok: true });
     for (const step of ["m_example", "m_q_seventeen", "m_q_fiftyone"]) expect(await funnel.call("hit", { step, source: "meta", campaign: "mind_02" }), step).toMatchObject({ ok: false, code: "STEP" });
     expect(await funnel.call("hit", { step: "free_view", source: "meta", campaign: "mind_02" })).toEqual({ ok: true });
     const rows = await h.all<{ step: string; n: number }>("select step, n from funnel_daily where campaign='mind_02' order by step");
     expect(Object.fromEntries(rows.map(r => [r.step, r.n]))).toEqual({ ...Object.fromEntries(now.map(x => [x, 1])), free_view: 1 });
     expect((await h.one<{ n: number }>("select n from funnel_daily where campaign='mirror_r9' and step='m_example'")).n).toBe(2);
+  });
+  it("MAIN-05.1(20261212130000): m_friend_annual(친구 · 막다른 화면 2027 배너)을 받는다 — 앞 단계는 그대로 · 화면 목록과 같다 · 쌓인 행은 그대로", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { FUNNEL_STEPS } = await import("../../../src/lib/analytics/funnelModel");
+    await h.db.exec("reset role");
+    try { await h.db.exec(readFileSync("supabase/migrations/20261212130000_v5_funnel_friend_annual.sql", "utf8")); } finally { await h.db.exec("set role service_role"); }
+    const now = FUNNEL_STEPS.filter(x => x.startsWith("m_"));
+    expect(now.at(-1)).toBe("m_friend_annual");
+    for (const step of now) expect(await funnel.call("hit", { step, source: "meta", campaign: "main_051" }), step).toEqual({ ok: true });
+    for (const step of ["m_example", "m_friend_annuals", "m_friend_2027"]) expect(await funnel.call("hit", { step, source: "meta", campaign: "main_051" }), step).toMatchObject({ ok: false, code: "STEP" });
+    const rows = await h.all<{ step: string; n: number }>("select step, n from funnel_daily where campaign='main_051' order by step");
+    expect(Object.fromEntries(rows.map(r => [r.step, r.n]))).toEqual(Object.fromEntries(now.map(x => [x, 1])));
+    expect((await h.one<{ n: number }>("select n from funnel_daily where campaign='mind_02' and step='m_rec_annual'")).n).toBe(1);
   });
 });

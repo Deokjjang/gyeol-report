@@ -69,7 +69,13 @@ describe("퍼널 API(/api/funnel)", () => {
     const mind = readFileSync("supabase/migrations/20261210120000_v5_funnel_mind_steps.sql", "utf8");
     const [, mindOld, mindNew] = /select pg_temp\.mmind_patch\([\s\S]*?::regprocedure,\s*\$p\$([\s\S]*?)\$p\$,\s*\$p\$([\s\S]*?)\$p\$\);/.exec(mind)!;
     expect(afterFree.slice(-names(mindOld).length)).toEqual(names(mindOld));
-    expect([...afterFree.slice(0, -names(mindOld).length), ...names(mindNew)]).toEqual([...FUNNEL_STEPS]);
+    const afterMind = [...afterFree.slice(0, -names(mindOld).length), ...names(mindNew)];
+    // MAIN-05.1 [6]: 20261212130000이 그 꼬리 끝에 m_friend_annual 하나를 더한다(파일만 — 적용은 배포 때, MEASURE-01 migration 2개 다음).
+    const friend = readFileSync("supabase/migrations/20261212130000_v5_funnel_friend_annual.sql", "utf8");
+    const [, friendOld, friendNew] = /select pg_temp\.mfriend_patch\([\s\S]*?::regprocedure,\s*\$p\$([\s\S]*?)\$p\$,\s*\$p\$([\s\S]*?)\$p\$\);/.exec(friend)!;
+    expect(afterMind.slice(-names(friendOld).length)).toEqual(names(friendOld));
+    expect(names(friendNew)).toEqual([...names(friendOld), "m_friend_annual"]);
+    expect([...afterMind.slice(0, -names(friendOld).length), ...names(friendNew)]).toEqual([...FUNNEL_STEPS]);
     for (const step of FUNNEL_STEPS) expect(step).toMatch(/^[a-z_]{2,24}$/); // funnel_daily.step 규칙(숫자 없음)
   });
 });

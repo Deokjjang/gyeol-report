@@ -115,7 +115,7 @@ describe("친구 흐름", () => {
     const r = await call(f, "friend-start", { closeness: 2, test: 3 });
     expect(r.body.test).toBe(3);
     expectFacetRound(r.body.round, 3, 5);
-    expect(r.body.session).toMatchObject({ asked: 0, stage: 0, next: 25, canMore: true, rounds: 0, finished: [], words: [] });
+    expect(r.body.session).toMatchObject({ asked: 0, stage: 0, next: 25, canMore: true, rounds: 0, words: [] });
   });
   it("주인이 끝낸 친구 테스트가 없으면(링크만 먼저 보냄): 랜딩은 test null · 시작 · 묶음 · 끝내기 · 다시 하기는 409 NOT_READY(MEASURE-01 4)", async () => {
     const f = fakeStore();
@@ -124,7 +124,7 @@ describe("친구 흐름", () => {
     for (const q of MAIN_QUESTIONS) f.self.delete(q.id);
     const r = await call(f, "friend");
     expect(r).toMatchObject({ status: 200, body: { test: null, tests: [], remaining: 0, full: false, session: null, agreement: null } });
-    expect((await call(f, "friend", {}, { device: dev("a") })).body).toMatchObject({ test: null, session: { asked: 0, canMore: false, next: 0, rounds: 0, finished: [], words: [] } });
+    expect((await call(f, "friend", {}, { device: dev("a") })).body).toMatchObject({ test: null, session: { asked: 0, canMore: false, next: 0, rounds: 0, words: [] } });
     for (const [action, body] of [["friend-start", { closeness: 2 }], ["friend-round", {}], ["friend-finish", { answers: [] }], ["friend-reset", { closeness: 1 }]] as const) {
       const x = await call(f, action, { ...body }, { device: dev(action === "friend-start" ? "n" : "a") });
       expect(x).toMatchObject({ status: 409, body: { code: "NOT_READY", test: null } });
@@ -147,7 +147,7 @@ describe("친구 흐름", () => {
     const r = await call(f, "friend-start", { closeness: 2 });
     expect(r.body.test).toBe(1);
     expectFacetRound(r.body.round, 1, 4);
-    expect(r.body.session).toMatchObject({ asked: 0, stage: 0, next: 32, canMore: true, rounds: 0, finished: [], words: [] });
+    expect(r.body.session).toMatchObject({ asked: 0, stage: 0, next: 32, canMore: true, rounds: 0, words: [] });
     expect(r.body.round[0].situation).toContain("민지");
     expect(r.body.round.every((q: { id: string }) => QUESTION_BY_ID.get(q.id)!.friend)).toBe(true);
     expect(f.sessions[0].round).toEqual(r.body.round.map((q: { id: string }) => q.id));
@@ -176,12 +176,12 @@ describe("친구 흐름", () => {
     expectFacetRound(r1, 1, 4);
     const d1 = await finishRound(f, r1);
     expect(d1.status).toBe(200);
-    expect(d1.body).toMatchObject({ test: 1, remaining: 42 - 4 * 6, full: false, session: { asked: 32, stage: 1, next: 24, canMore: true, rounds: 1, finished: [], words: W(1) } });
+    expect(d1.body).toMatchObject({ test: 1, remaining: 42 - 4 * 6, full: false, session: { asked: 32, stage: 1, next: 24, canMore: true, rounds: 1, words: W(1) } });
     const r2 = (await call(f, "friend-round")).body.round as Q[];
     expectFacetRound(r2, 1, 3);
     expect(new Set([...facetRuns(r1), ...facetRuns(r2)])).toEqual(new Set(testOf(1).facets));
     const d2 = await finishRound(f, r2, { words: null });
-    expect(d2.body).toMatchObject({ remaining: 0, full: true, session: { asked: 56, stage: 2, next: 0, canMore: false, rounds: 2, finished: [1], words: W(1) } });
+    expect(d2.body).toMatchObject({ remaining: 0, full: true, session: { asked: 56, stage: 2, next: 0, canMore: false, rounds: 2, words: W(1) } });
     expect((await call(f, "friend-round")).body.code).toBe("ROUND_DONE");
     // 주인이 끝내지 않은 ②를 달라고 해도 ①(더 낼 문항 없음).
     expect((await call(f, "friend-round", { test: 2 })).body).toMatchObject({ code: "ROUND_DONE", test: 1, round: [] });
@@ -190,13 +190,13 @@ describe("친구 흐름", () => {
     expect((await call(f, "friend", { test: 2 })).body).toMatchObject({ test: 1, tests: [1] });
     // 주인이 ②를 다 끝내면 ②가 열린다(다음 묶음 = 3성향 24, 「24개 더 답하기」).
     for (const q of testQuestions(2)) f.self.set(q.id, { questionId: q.id, version: q.version, level: 3 });
-    expect((await call(f, "friend", { test: 2 })).body).toMatchObject({ test: 2, tests: [1, 2], remaining: 36, full: false, session: { asked: 0, stage: 2, next: 24, canMore: true, rounds: 0, finished: [1], words: [] } });
+    expect((await call(f, "friend", { test: 2 })).body).toMatchObject({ test: 2, tests: [1, 2], remaining: 36, full: false, session: { asked: 0, stage: 2, next: 24, canMore: true, rounds: 0, words: [] } });
     const r3 = (await call(f, "friend-round", { test: 2 })).body.round as Q[];
     expectFacetRound(r3, 2, 3);
     expect((await finishRound(f, r3, { test: 2 })).body).toMatchObject({ test: 2, remaining: 36 - 3 * 6, full: false, session: { asked: 24, stage: 3, next: 24, canMore: true, rounds: 1, words: W(2) } });
     const r4 = (await call(f, "friend-round", { test: 2 })).body.round as Q[];
     expectFacetRound(r4, 2, 3);
-    expect((await finishRound(f, r4, { test: 2, words: null })).body).toMatchObject({ remaining: 0, full: true, session: { asked: 48, stage: 4, next: 0, canMore: false, rounds: 2, finished: [1, 2] } });
+    expect((await finishRound(f, r4, { test: 2, words: null })).body).toMatchObject({ remaining: 0, full: true, session: { asked: 48, stage: 4, next: 0, canMore: false, rounds: 2 } });
     expect(f.sessions[0].answers).toHaveLength(56 + 48);
     expect(f.sessions[0].words).toEqual([...W(1), ...W(2)]);
   });
@@ -294,11 +294,11 @@ describe("친구 흐름", () => {
     expect((await call(f, "friend-finish", { answers: a3, words: W(1), test: 3 })).body.code).toBe("WORDS_INVALID");
     const d3 = await finishRound(f, r3.body.round, { test: 3 });
     // ③은 성향마다 5문항 — 친구 한 명으로는 성향마다 5개라 6개(FACET_OPEN_ANSWERS)에 하나씩 모자란다(남은 5).
-    expect(d3.body).toMatchObject({ test: 3, remaining: 5, full: false, session: { asked: 25, stage: 1, next: 0, canMore: false, rounds: 1, finished: [3], words: W(3) } });
+    expect(d3.body).toMatchObject({ test: 3, remaining: 5, full: false, session: { asked: 25, stage: 1, next: 0, canMore: false, rounds: 1, words: W(3) } });
     // ①로 돌아오면 ① 첫 묶음을 새로 낸다(아직 ① 답 없음 — 32).
     const back = await call(f, "friend-round", { test: 1 });
     expectFacetRound(back.body.round, 1, 4);
-    expect(back.body.session).toMatchObject({ asked: 0, stage: 1, next: 32, rounds: 0, finished: [3], words: [] });
+    expect(back.body.session).toMatchObject({ asked: 0, stage: 1, next: 32, rounds: 0, words: [] });
     await finishRound(f, back.body.round, { test: 1 });
     expect(f.sessions).toHaveLength(1);
     expect(f.sessions[0].words).toEqual([...W(3), ...W(1)]);
@@ -324,7 +324,7 @@ describe("친구 흐름", () => {
     expect(honest[16]).toBe(24_000);
     expect(roundAnswers([{ questionId: "soc-3", version: 1, level: 3, t: -5 }], ["soc-3"])).toEqual([{ questionId: "soc-3", version: 1, level: 3, t: null }]);
   });
-  it("한 사람 최대 129(다섯 묶음 ① 32 · 24 · ② 24 · 24 · ③ 25), 그 뒤 새 문항은 없다 · stage = 테스트 합 · finished = 다 답한 테스트(MEASURE-01 6)", async () => {
+  it("한 사람 최대 129(다섯 묶음 ① 32 · 24 · ② 24 · 24 · ③ 25), 그 뒤 새 문항은 없다 · stage = 테스트 합(MEASURE-01 6)", async () => {
     const f = fakeStore();
     const sizes: number[] = [], stages: number[] = [];
     let { body } = await call(f, "friend-start", { closeness: 3 });
@@ -344,7 +344,7 @@ describe("친구 흐름", () => {
     expect(f.sessions[0].answers).toHaveLength(129);
     expect(f.sessions[0].rounds).toBe(5);
     expect(f.sessions[0].words).toEqual([...W(1), ...W(2), ...W(3)]);
-    const done = { stage: 5, next: 0, canMore: false, finished: [1, 2, 3] };
+    const done = { stage: 5, next: 0, canMore: false };
     expect((await call(f, "friend", { test: 1 })).body).toMatchObject({ remaining: 0, full: true, session: { ...done, asked: 56, rounds: 2, words: W(1) } });
     expect((await call(f, "friend", { test: 2 })).body).toMatchObject({ remaining: 0, full: true, session: { ...done, asked: 48, rounds: 2, words: W(2) } });
     // ③은 성향마다 5문항이라 친구 한 명으로는 성향마다 5개 — 6개 기준에 하나씩 모자란다(남은 5 · 다 열림 아님).
@@ -430,7 +430,7 @@ describe("친구 흐름", () => {
     const seed = f.sessions[0].galaxySeed;
     const r = await call(f, "friend-reset", { closeness: 3 });
     expect(r.body.round).toHaveLength(32);
-    expect(r.body.session).toMatchObject({ asked: 0, stage: 0, rounds: 0, finished: [], words: [] });
+    expect(r.body.session).toMatchObject({ asked: 0, stage: 0, rounds: 0, words: [] });
     expect(f.sessions[0]).toMatchObject({ galaxySeed: seed, closeness: 3 as Closeness, words: null, answers: [] });
     expect((await call(f, "friend", { test: 2 })).body.session).toMatchObject({ asked: 0, stage: 0, next: 24, words: [] });
   });

@@ -43,15 +43,15 @@ const find = (n: unknown, hit: (e: El & { type: { name?: string } }) => boolean,
   return out;
 };
 
-import { GUEST_KEEP_LINE, GuestStartNote, LOGIN_ASK, LoginAsk, LoginScreen, MIND_INTRO, MindIntro, FacetPage, FriendPage, TAP_GUARD_MS, TEST_INTRO, WordsScreen, type TraitCell } from "../../../src/components/mirror/screens";
+import { ACCENT, GUEST_KEEP_LINE, GuestStartNote, LOGIN_ASK, LoginAsk, LoginScreen, MIND_INTRO, MindIntro, FacetPage, FriendPage, TAP_GUARD_MS, TEST_INTRO, WordsScreen, type TraitCell } from "../../../src/components/mirror/screens";
 import { friendSentence } from "../../../src/lib/mirror/text";
 import { FACET_BY_ID, firstRoundSize, QUESTIONS, questionsOf, testOf, testQuestions, type FacetId, type TestId } from "../../../src/data/mirror/questions";
 import { WORD_LIST, wordsOfTest } from "../../../src/data/mirror/names";
 import { facetQuestions, wordOrder, type Level } from "../../../src/lib/mirror/measure";
-import { buildResultSheet, PAIR_LINE } from "../../../src/lib/mirror/report";
+import { asksFriends, buildResultSheet, HIDDEN_LOCKED, NEXT_TITLE, NOT_YET_LINE, pairLine, SYNC_LOCKED } from "../../../src/lib/mirror/report";
 import type { RecordSheets } from "../../../src/lib/mirror/api";
 import OwnerGate, { BrowserGate, handoffNext, withUtm } from "../../../src/components/mirror/BrowserGate";
-import { GuestLoginCard, Record as RecordScreen, RecordCovers, recordTest } from "../../../src/components/mirror/record/Record";
+import { AskList, GuestLoginCard, Record as RecordScreen, type RecordOwner } from "../../../src/components/mirror/record/Record";
 import { Footer } from "../../../src/components/mirror/Footer";
 import { Landing, ResultScene, Scene } from "../../../src/components/mirror/friend/FriendApp";
 import { AnnualCard } from "../../../src/components/mirror/record/AnnualCard";
@@ -210,7 +210,7 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(app).toMatch(/claimMark\.take\(\)\) \{ const c = await claim\(\)/);
     expect(app).toMatch(/\(boot\.ask \|\| claimed\) && p === "home"/);
     // MAIN-01 §3 끝 → MEASURE-01: 로그인 전이면 처음 끝낸 테스트에서만 로그인(인앱이면 관문) — 두 번째 테스트부터는 홈. 로그인 상태면 홈 + 공유 카드(④는 친구가 없어 기록만).
-    expect(app).toMatch(/if \(guest\) \{\n\s+if \(first\.current\) \{ funnel\("m_login_ask"\); claimMark\.set\(\); gateBack\.current = "home"; setPhase\(inApp \? "gate" : "login"\); return; \}\n\s+setPhase\("home"\); return;\n\s+\}\n\s+setPhase\("home"\); if \(t !== 4\) setSheet\(true\);/);
+    expect(app).toMatch(/if \(guest\) \{\n\s+if \(first\.current\) \{ funnel\("m_login_ask"\); claimMark\.set\(\); gateBack\.current = "home"; setPhase\(inApp \? "gate" : "login"\); return; \}\n\s+setPhase\("home"\); return;\n\s+\}\n\s+setPhase\("home"\); if \(t !== 4\) setCard\(t\);/);
     expect(app).toContain("first.current = !doneOf(session).length;");
   });
   it("테스트 소개(MEASURE-01 4 · MAIN-03 5 니다체 · MAIN-05 [6]): ① ② ③ 제목 ANSWER ME! · 부제 「테스트 이름 · n문항」, ④ 제목 「나만 아는 나」 · 세 줄(맨 위 = 연구 바탕 + 진단 검사 아님 · 가운데 = 「N가지를 봅니다 — 성향」 · 셋째 = ① ② ③ 내가 본 나 × 친구가 본 나 · ④ 나만 답함) · 아래 고지 줄 없음 · 「인터뷰 시작」 · 위쪽 애시드 띠 — 예시 기록 화면은 없다", () => {
@@ -371,61 +371,91 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     }
     expect(new Set([1, 2, 3].flatMap(t => wordsOfTest(t as 1 | 2 | 3))).size).toBe(WORD_LIST.length); // 묶음끼리 겹치지 않고 47개를 다 쓴다
   });
-  it("기록(MEASURE-01 8 · FREE-01 §13): 맨 위 표지 넷 줄(끝낸 = data-done 1 · 지금 보는 = aria-current) · 그 아래 한 테스트 결과지만 · ①을 끝내고 ②를 안 했으면 ① 보기에 PAIR_LINE · MBTI 비교는 ① ② 둘 다 끝냈을 때 ① · ② 보기에만", () => {
+  it("기록 한 장(MAIN-05.1 [2]): 테스트별 보기 · 표지 넷 줄 · 맨 위 큰 답 줄 없음 — 숫자 칸 → 요약 → 성향(① ② ③ ④ 묶음) → MBTI → 지도 → 단어 → 큰 단추 → 2027 배너 · 안 한 테스트 자리에 NOT_YET_LINE + 「하러 가기」 · 주인 넷 다 · ①만 · ③만 · ④만 · ① ② ③", () => {
     const self = new Map(QUESTIONS.map(q => [q.id, { questionId: q.id, version: q.version, level: (q.no % 4) as Level }]));
-    const sheets = (done: TestId[], last: TestId | null): RecordSheets => {
-      const input = { seed: "u", name: "민지", date: "2026-12-12T00:00:00Z", mbti: "INFP" as const, self, selfWords: [26, 2, 5, 6, 11, 13, 0, 4, 9], sessions: [] };
-      return { sheet: buildResultSheet({ ...input, tests: done }), tests: Object.fromEntries(done.map(t => [t, buildResultSheet({ ...input, tests: done, scope: t })])), done, last };
-    };
+    const words: Record<TestId, number[]> = { 1: [26, 2, 5], 2: [6, 11, 13], 3: [0, 4, 9], 4: [] };
+    // 서버처럼 끝낸 테스트 답만 넘긴다(compareSelf).
+    const mine = (done: TestId[]) => new Map([...self].filter(([id]) => done.some(t => testQuestions(t).some(q => q.id === id))));
+    const sheet = (done: TestId[]) => buildResultSheet({ seed: "u", name: "민지", date: "2026-12-12T00:00:00Z", mbti: "INFP", self: mine(done), selfWords: done.flatMap(t => words[t]), sessions: [], tests: done });
+    const OWNER: RecordOwner = { ask: () => undefined, askTest: () => undefined, start: () => undefined };
     // 기록 화면(Record)은 열 때 서버에서 받는다 — 받은 값 칸(useState 첫 칸)을 채워 그린다(불러오기 효과는 돌리지 않는다).
-    const record = (data: RecordSheets | null, test?: TestId | null) => {
+    const record = (data: RecordSheets | null) => {
       fresh(); H.slots[0] = { v: data };
-      const out = draw(RecordScreen, { onShare: () => undefined, test, onPick: () => undefined }); H.due = [];
+      const out = draw(RecordScreen, { owner: OWNER, action: data && asksFriends(data.sheet) ? <button type="button" data-ask>친구에게 물어보기</button> : null }); H.due = [];
       return renderToStaticMarkup(<>{out}</>);
     };
-    const covers = (html: string) => [...html.matchAll(/<button[^>]*data-cover-test="(\d)"[^>]*>/g)].map(m => [Number(m[1]), /data-done="1"/.test(m[0]) ? 1 : 0, /aria-current="true"/.test(m[0])]);
-    // ①만 끝냄: 표지 줄(① 색 · 나머지 흐림) · ① 결과지 하나 · ② 한 줄 · MBTI 없음 · ① 지도만.
-    const one = record(sheets([1], 1));
-    expect(one.match(/data-record-covers/g)).toHaveLength(1); expect(one).toContain('aria-label="테스트"');
-    expect(covers(one)).toEqual([[1, 1, true], [2, 0, false], [3, 0, false], [4, 0, false]]);
-    for (const t of [1, 2, 3, 4] as const) expect(one).toContain(`<small>${testOf(t).title}</small>`);
-    expect(one.match(/data-sheet-scope="(\d)"/g)).toEqual(['data-sheet-scope="1"']);
-    expect(one).toContain(`data-record-test="1">${testOf(1).title}<`);
-    expect([...one.matchAll(/data-indicator="([a-z]+)"/g)].map(m => m[1]).sort()).toEqual([...testOf(1).facets].sort());
-    expect(one.match(/data-pair-line/g)).toHaveLength(1); expect(one).toContain(`${PAIR_LINE} ›`);
-    expect(one.indexOf("data-pair-line")).toBeGreaterThan(one.indexOf("data-record-covers")); expect(one.indexOf("data-pair-line")).toBeLessThan(one.indexOf("data-sheet-head"));
-    expect(one).not.toContain("data-sheet-mbti");
-    expect(one).toContain('data-map="가까운 관계"'); expect(one).not.toContain('data-map="나만 아는 나"'); expect(one).not.toContain("data-sheet-humor");
-    expect(one).toContain('data-num="agreement"');
-    // ① ② 둘 다: ② 한 줄 사라짐 · ① · ② 보기에 MBTI. 기본 보기 = 가장 최근에 끝낸 테스트(last).
-    const pair = sheets([1, 2], 2), p1 = record(pair, 1), p2 = record(pair);
-    expect(covers(p1)).toEqual([[1, 1, true], [2, 1, false], [3, 0, false], [4, 0, false]]);
-    expect(covers(p2)).toEqual([[1, 1, false], [2, 1, true], [3, 0, false], [4, 0, false]]);
-    for (const h of [p1, p2]) { expect(h).not.toContain("data-pair-line"); expect(h).toContain("data-sheet-mbti"); }
-    expect(p2.match(/data-sheet-scope="(\d)"/g)).toEqual(['data-sheet-scope="2"']);
-    // ① ③: ① 보기에는 ② 한 줄, ③ 보기에는 없음 · ③ 보기는 유머만(지도 · MBTI 없음).
-    const odd = sheets([1, 3], 3), o1 = record(odd, 1), o3 = record(odd);
-    expect(o1).toContain("data-pair-line"); expect(o3).not.toContain("data-pair-line");
-    expect(o3).toContain("data-sheet-humor"); expect(o3).not.toContain("data-sheet-maps"); expect(o3).not.toContain("data-sheet-mbti");
-    // ④만: 숫자 칸 없음 · 머리 한 줄 「친구에게 묻지 않는 테스트」 · 나만 아는 나 지도 · 다음 사다리 없음.
-    const four = record(sheets([4], 4));
-    expect(covers(four)).toEqual([[1, 0, false], [2, 0, false], [3, 0, false], [4, 1, true]]);
+    const groups = (html: string) => [...html.matchAll(/data-test-group="(\d)"[^>]*data-done="(\d)"/g)].map(m => [Number(m[1]), Number(m[2])]);
+    const starts = (html: string) => [...html.matchAll(/data-start-test="(\d)"/g)].map(m => Number(m[1]));
+    const order = (html: string, keys: string[]) => { const at = keys.map(k => html.indexOf(k)); expect(at.every(x => x >= 0), keys.filter((_, i) => at[i] < 0).join()).toBe(true); expect([...at].sort((a, b) => a - b)).toEqual(at); };
+    for (const gone of ["data-record-covers", "data-sheet-scope", "data-cover-test", "data-record-test", "data-record-answer-line", "data-mirror-footer", "data-pair-go"]) {
+      for (const done of [[1], [1, 2, 3, 4]] as TestId[][]) expect(record({ sheet: sheet(done) }), gone).not.toContain(gone);
+    }
+    // 넷 다: 하러 가기 · pairLine 없음 · MBTI · 지도 둘 · 성향 23개.
+    const all = record({ sheet: sheet([1, 2, 3, 4]) });
+    expect(groups(all)).toEqual([[1, 1], [2, 1], [3, 1], [4, 1]]); expect(starts(all)).toEqual([]);
+    expect(all.match(/data-indicator="/g)).toHaveLength(23); expect(all).toContain("23개 지표");
+    expect(all).not.toContain("data-pair-line");
+    order(all, ["data-sheet-head", 'data-num="agreement"', "data-sheet-summary", "data-name-self", 'data-test-group="1"', 'data-test-group="2"', 'data-test-group="3"', "data-humor", 'data-test-group="4"', "data-sheet-mbti", 'data-map="가까운 관계"', 'data-map="나만 아는 나"', 'data-ask="true"', "data-rec-annual"]); // 단어 칸(친구 답이 있을 때)은 지도 다음 — report.test 순서 시험
+    // 묶음 머리 = 테스트 이름, 묶음 색 = 그 테스트 색.
+    for (const t of [1, 2, 3, 4] as const) expect(all).toMatch(new RegExp(`style="--accent:${ACCENT[t]}"[^>]*data-test-group="${t}"`));
+    // ①만: ② ③ = NOT_YET_LINE + 하러 가기(/mind?test=N) · ④ = HIDDEN_LOCKED + 하러 가기 · pairLine(②) · MBTI 없음 · ① 지도 + 나만 아는 나 잠김.
+    const one = record({ sheet: sheet([1]) });
+    expect(groups(one)).toEqual([[1, 1], [2, 0], [3, 0], [4, 0]]); expect(starts(one)).toEqual([2, 3, 4]);
+    for (const t of [2, 3]) expect(one).toContain(`data-not-yet-test="${t}">${NOT_YET_LINE} <a class`);
+    expect(one).toContain(`data-not-yet-test="4">${HIDDEN_LOCKED} <a class`);
+    for (const t of [2, 3, 4]) expect(one).toMatch(new RegExp(`href="/mind\\?test=${t}"[^>]*data-start-test="${t}">하러 가기<`));
+    expect(one).toContain(`data-pair-line="true">${pairLine([1])}<`); expect(pairLine([1])).toBe(`「${testOf(2).title}」까지 하면 결 이름 · MBTI 비교가 열려요`);
+    expect(one).not.toContain("data-sheet-mbti"); expect(one).not.toContain("data-name-self");
+    expect(one).toContain('data-map="가까운 관계"'); expect(one).toContain('data-map="나만 아는 나"');
+    expect(one.match(/data-indicator="/g)).toHaveLength(7); expect(one).toContain("7개 지표");
+    // 중간 유도: 잠긴 곳의 기존 안내 줄 끝 「물어보기」 — 숫자 칸(싱크로율) · ① 묶음 끝.
+    expect(one).toContain(`${SYNC_LOCKED} <button type="button" class`); expect(one).toMatch(/data-ask-link="agreement"/);
+    expect(one).toContain(`data-group-locked="1">${NEXT_TITLE} <button`); expect(one).toMatch(/data-ask-link="test-1">물어보기</);
+    // ③만: pairLine(① · ② 둘 다) · 유머는 ③ 묶음 안 · 가까운 관계 지도 없음.
+    const three = record({ sheet: sheet([3]) });
+    expect(groups(three)).toEqual([[1, 0], [2, 0], [3, 1], [4, 0]]); expect(starts(three)).toEqual([1, 2, 4]);
+    expect(three).toContain(`data-pair-line="true">「${testOf(1).title}」 · 「${testOf(2).title}」까지 하면`);
+    expect(three.indexOf("data-humor")).toBeGreaterThan(three.indexOf('data-test-group="3"')); expect(three.indexOf("data-humor")).toBeLessThan(three.indexOf('data-test-group="4"'));
+    expect(three).not.toContain('data-map="가까운 관계"'); expect(three).not.toContain("data-sheet-mbti");
+    // ① ② ③: MBTI(친구 칸 잠김 줄 끝 물어보기) · ④만 하러 가기.
+    const t123 = record({ sheet: sheet([1, 2, 3]) });
+    expect(starts(t123)).toEqual([4]); expect(t123).toContain("data-sheet-mbti"); expect(t123).not.toContain("data-pair-line");
+    expect(t123).toContain(`data-mbti-locked="true">${NEXT_TITLE} <button`); expect(t123).toMatch(/data-ask-link="mbti"/);
+    // ④만: 숫자 칸 · 물어보기(큰 단추 · 중간 유도) · 요약 칩 없음 · 머리 한 줄 · MBTI 칸 숨김 · 나만 아는 나 지도.
+    const four = record({ sheet: sheet([4]) });
     expect(four).not.toContain("data-num="); expect(four).toContain("내 답 25문항 · 친구에게 묻지 않는 테스트");
-    expect(four).toContain('data-map="나만 아는 나"'); expect(four).not.toContain('data-map="가까운 관계"');
-    for (const gone of ["data-sheet-mbti", "data-pair-line", "data-sheet-next", "data-sheet-johari"]) expect(four, gone).not.toContain(gone);
-    // 아직 끝낸 테스트가 없음 · 고른 테스트가 안 한 것이면 가장 최근에 끝낸 것.
+    for (const gone of ["data-ask", 'data-ask="true"', "data-sheet-mbti", "data-sheet-next", "data-sheet-johari", "data-group-locked", 'data-map="가까운 관계"', ">대표 결<"]) expect(four, gone).not.toContain(gone);
+    expect(four).toContain('data-map="나만 아는 나"'); expect(starts(four)).toEqual([1, 2, 3]);
+    expect(four).toContain(`data-pair-line="true">${pairLine([4])}<`);
+    // 친구 값이 다 열리면 중간 유도는 사라진다(안내 줄째로).
+    const s123 = sheet([1, 2, 3]);
+    const open = { ...s123, head: { ...s123.head, agreement: 70, friends: 3, answers: 129 }, indicators: s123.indicators.map(x => ({ ...x, others: 50 })), mbti: { ...s123.mbti, friendsOpen: true } };
+    const opened = record({ sheet: open });
+    for (const gone of ["data-ask-link", "data-group-locked", "data-mbti-locked"]) expect(opened, gone).not.toContain(gone);
     expect(record(null)).toContain("data-record-empty");
-    expect(recordTest(sheets([1], 1), 3)).toBe(1); expect(recordTest(sheets([1, 3], 1), 3)).toBe(3); expect(recordTest({ tests: {}, done: [], last: null })).toBeNull();
-    // 기록 링크(onPick 없음): 끝낸 테스트만 눌러 바꿔 본다 · 안 한 테스트는 흐린 그림만(누를 수 없음).
-    const link = renderToStaticMarkup(<RecordCovers done={[1, 3]} current={3} view={() => undefined} />);
-    // MAIN-05 [7]: 기록 링크에는 ④(나만 아는 나) 칸이 아예 없다 — 주인 기록은 넷 그대로(위 covers).
-    expect([...link.matchAll(/<button[^>]*data-cover-test="(\d)"[^>]*>/g)].map(m => [Number(m[1]), / disabled=""/.test(m[0])])).toEqual([[1, false], [2, true], [3, false]]);
-    expect(link).not.toContain(testOf(4).title);
-    expect(read("src/components/mirror/MirrorApp.tsx")).toContain("<Record test={viewing} onPick={pickCover} onShare={() => setSheet(true)} action={askBtn} />");
-    // 「친구에게 물어보기」는 공유할 친구 테스트(① ② ③ 중 끝낸 것)가 있을 때만 — ④만 끝냈으면 숨김.
-    // MAIN-05 [7]: ④ 결과를 보고 있을 때도 숨긴다(④는 친구에게 묻지 않는 테스트).
-    expect(read("src/components/mirror/MirrorApp.tsx")).toContain("const askBtn = shareTest && viewing !== 4 ? <div className={s.homeAsk}><button");
-    expect(read("src/components/mirror/MirrorApp.tsx")).toContain("const shareTest = ([viewing, member?.profile?.share.test ?? null, ...done].find(t => t === 1 || t === 2 || t === 3) ?? undefined)");
+    // 테스트별 기록 보기 코드 · 고정 물어보기 · 기록 끝 푸터 · 성향 겹친 두 줄은 없다.
+    const rec = read("src/components/mirror/record/Record.tsx"), css = read("src/components/mirror/record/record.module.css"), mcss = read("src/components/mirror/mirror.module.css"), app = read("src/components/mirror/MirrorApp.tsx");
+    for (const gone of ["RecordCovers", "recordTest", "scope", "coverAnswer", "PAIR_LINE", "<Footer"]) expect(rec, gone).not.toContain(gone);
+    for (const gone of ["homeAsk", "otherTests", "pickCover", "viewing"]) { expect(mcss + app, gone).not.toContain(gone); }
+    expect(css).not.toMatch(/\.ind \{[^}]*border-bottom/); expect(css).toContain(".ind + .ind { border-top: 1px solid var(--line); }");
+    expect(app).toContain("<Record owner={owner} action={askBtn} />");
+  });
+  it("친구에게 물어보기(MAIN-05.1 [3]): 끝낸 ① ② ③ 하나면 바로 그 카드 · 둘 이상이면 목록(작은 표지 + 이름 · ④ 없음 · 제목 문구 없이 닫기) · 로그인 전이면 LOGIN_ASK 먼저", () => {
+    const list = renderToStaticMarkup(<AskList tests={[1, 3]} onPick={() => undefined} onClose={() => undefined} />);
+    expect([...list.matchAll(/data-ask-test="(\d)"/g)].map(m => Number(m[1]))).toEqual([1, 3]);
+    for (const t of [1, 3] as const) { expect(list).toContain(`<small>${testOf(t).title}</small>`); expect(list).toMatch(new RegExp(`style="--accent:${ACCENT[t]}"[^>]*data-ask-test="${t}"`)); }
+    expect(list).toContain('src="/covers/answerme/static.jpg"'); expect(list).not.toContain(testOf(4).title);
+    expect(plain(list)).toBe(`${testOf(1).title}${testOf(3).title}닫기`); // 제목 · 안내 문장 없음
+    expect(list).toContain("data-ask-list-close");
+    const app = read("src/components/mirror/MirrorApp.tsx");
+    expect(app).toContain("if (asked.length === 1) setCard(asked[0]); else if (asked.length > 1) setList(true);");
+    expect(app).toContain("ask: member ? () => openAsk(done) : askLogin,");
+    expect(app).toContain("askTest: member ? t => setCard(t) : askLogin,");
+    expect(app).toContain("<ShareSheet handle={handle} name={member.profile.name} test={card}");
+    // ④만 끝낸 주인: 큰 단추 · 머리 공유 아이콘 · 기록 링크 미리 받기 없음.
+    expect(app).toContain("const askBtn = asks ? <button");
+    expect(app).toContain("const shareAction = !asks ? null");
+    expect(app).toContain("const asks = done.some(t => t !== 4);");
   });
   it("단어 3개(MAIN-04 1 — MAIN-03 별하늘을 d3514c41 모습 · 동작으로 되돌림): 친구 결과 · 마지막 = 싱크로율 글 + 큰 숫자, 기록 낱말 칸 = 칸 셋 · 별하늘 코드 없음", () => {
     const app = read("src/components/mirror/friend/FriendApp.tsx"), rec = read("src/components/mirror/record/Record.tsx"), css = read("src/components/mirror/mirror.module.css");
@@ -436,8 +466,9 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(app).toContain("<p className={s.resultNum} data-agreement={agree}>{agree}<small>%</small></p>");
     expect(css).toMatch(/\.resultNum \{ margin: 0; font-size: 64px;/);
     for (const k of ['<JCell title="같이 고른 단어" list={s.johari.open} />', '<JCell title="친구들만 고른 단어" list={s.johari.blind} cap={JOHARI_CAP} />', '<JCell title="나만 고른 단어" list={s.johari.hidden} />']) expect(rec).toContain(k);
-    // 결과 끝 작은 한 줄(MAIN-03 4, margin-top:auto)과 여백을 나눠 글자 묶음이 d3514c41처럼 화면 가운데에.
-    expect(css).toContain(".friendRoot .resultScene > .resultBlock { margin-top: auto; }");
+    // MAIN-05.1 [4]: 글자 묶음은 남는 높이 가운데(margin-block:auto) — 배너 · 푸터는 바닥에 붙는다(고정 X).
+    expect(css).toContain(".bottomed > .bottomedBody { margin-block: auto; }");
+    expect(css).not.toContain(".friendRoot .resultScene > .resultBlock { margin-top: auto; }");
   });
   it("친구 첫 화면(MAIN-03 10): 표지 크게 · 세로 가운데 · 「약 2분 · 익명」 · 동의 줄은 작게(11px clickwrap 그대로)", () => {
     const app = read("src/components/mirror/friend/FriendApp.tsx"), css = read("src/components/mirror/mirror.module.css");
@@ -476,7 +507,7 @@ describe("MAIN-05 [5] 작은 푸터 · 2027 카드(친구 끝 화면)", () => {
     expect(plain(mini)).toBe("이용약관 · 개인정보처리방침 · 사업자정보 · 문의");
     expect(links(full).slice(0, 4)).toEqual([...MINI.slice(0, 3), ["문의하기", SUPPORT_CHAT_URL]]);
   });
-  it("푸터는 친구 첫 화면(다시 온 화면) · 친구 결과 · 친구 마지막 · 기록 끝에만 — 로그인 · 소개 · 질문 · 단어 · 관계 · 상태 화면에는 없다", () => {
+  it("푸터는 메인 · 친구 첫 화면(다시 온 화면) · 친구 결과 · 친구 마지막에만(MAIN-05.1 [4]) — 기록 · 로그인 · 소개 · 질문 · 단어 · 관계 · 상태 화면에는 없다", () => {
     vi.stubGlobal("location", { hostname: "gyeolreport.com", href: "https://gyeolreport.com/mind", search: "", pathname: "/mind" });
     vi.stubGlobal("navigator", { userAgent: IPHONE });
     const login = renderToStaticMarkup(<LoginScreen next="/mind" />);
@@ -491,39 +522,40 @@ describe("MAIN-05 [5] 작은 푸터 · 2027 카드(친구 끝 화면)", () => {
     for (const name of ["close", "owner", "gone", "wait", "off"]) expect(renderToStaticMarkup(<Scene name={name} banner={name === "wait" || name === "off"}><p>줄</p></Scene>), name).not.toContain("data-mirror-footer");
     const app = read("src/components/mirror/friend/FriendApp.tsx");
     expect(app.match(/<Footer kind="mini" \/>/g)).toHaveLength(2); // Landing · ResultScene 각 한 번
-    expect(read("src/components/mirror/record/Record.tsx").match(/<Footer kind="mini" \/>/g)).toHaveLength(1);
+    expect(read("src/components/mirror/record/Record.tsx")).not.toMatch(/<Footer|import \{ Footer \}/); // 기록 끝 푸터 없앰(MAIN-05.1 [2])
   });
-  it("2027 카드 = 기록과 같은 카드(AnnualCard): 친구 결과 · 마지막(큰 단추 아래 · 푸터 위) · 기다림 · 답 받기 꺼짐 — 친구 화면은 퍼널 m_rec_annual을 세지 않는다", () => {
+  it("2027 카드 = 기록과 같은 카드(AnnualCard): 친구 결과 · 마지막(큰 단추 아래 · 푸터 위) · 기다림 · 답 받기 꺼짐 · 잠시 후(막다른 화면) — 친구 화면은 퍼널 m_friend_annual로 센다(MAIN-05.1 [6])", () => {
     for (const name of ["result", "final"]) {
       const html = renderToStaticMarkup(<ResultScene name={name} agree={72} label="민지와 나의 싱크로율" lead={name === "final" ? "고마워요" : undefined}><a href="/mind" data-measure-me>나도 해 보기</a></ResultScene>);
       expect(html.match(/data-rec-annual="true"/g), name).toHaveLength(1);
-      expect(html).toContain('data-annual-uncounted=""');
+      expect(html).toContain('data-annual-step="m_friend_annual"');
       const card = html.indexOf("data-rec-annual"), cta = html.indexOf("나도 해 보기"), foot = html.indexOf("data-mirror-footer");
       expect(cta).toBeLessThan(card); expect(card).toBeLessThan(foot);
       expect(html).toMatch(/<section class="[^"]*scene[^"]*scroll[^"]*"/); // 390 × 짧은 화면: 잘리지 않고 장면 안에서 스크롤
     }
-    for (const name of ["wait", "off"]) {
+    for (const name of ["wait", "off", "gone"]) {
       const html = renderToStaticMarkup(<Scene name={name} banner><p>아직 답할 질문이 없어요</p></Scene>);
       expect(html.match(/data-rec-annual="true"/g), name).toHaveLength(1);
       expect(html.indexOf("data-rec-annual")).toBeGreaterThan(html.indexOf("아직 답할 질문이 없어요"));
+      expect(html).toContain('data-annual-step="m_friend_annual"');
     }
-    for (const name of ["close", "owner", "gone"]) expect(renderToStaticMarkup(<Scene name={name}><p>줄</p></Scene>), name).not.toContain("data-rec-annual");
+    for (const name of ["close", "owner"]) expect(renderToStaticMarkup(<Scene name={name}><p>줄</p></Scene>), name).not.toContain("data-rec-annual");
     const app = read("src/components/mirror/friend/FriendApp.tsx");
-    expect(app.match(/<AnnualCard count=\{false\} \/>/g)).toHaveLength(2); // ResultScene(결과 · 마지막) · Scene banner(기다림 · 꺼짐)
-    expect(app).toContain('<Scene name="wait" banner>'); expect(app).toContain('<Scene name="off" banner>');
+    expect(app.match(/<AnnualCard step="m_friend_annual" \/>/g)).toHaveLength(2); // ResultScene(결과 · 마지막) · Scene banner(기다림 · 꺼짐 · 잠시 후)
+    for (const name of ["wait", "off", "gone"]) expect(app).toContain(`<Scene name="${name}" banner>`);
     expect(app).not.toMatch(/import[^;]*from "\.\.\/record\/Record"/); // 결과지 코드(report.ts · 문장 뱅크)는 친구 화면에 오지 않는다
-    // 기록 카드는 그대로 센다 · 친구 카드는 세지 않는다(퍼널은 탭마다 한 번 — 세션 저장소 표시로 본다).
-    const press = (count: boolean | undefined) => {
+    // 기록 카드 = m_rec_annual · 친구 · 막다른 화면 카드 = m_friend_annual(퍼널은 탭마다 한 번 — 세션 저장소 표시로 본다).
+    const press = (step: "m_rec_annual" | "m_friend_annual" | undefined) => {
       const store = new Map<string, string>(), mem = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
       vi.stubGlobal("window", { sessionStorage: mem, localStorage: mem, dispatchEvent: () => true });
       fresh();
-      const out = draw(AnnualCard, count === undefined ? {} : { count });
+      const out = draw(AnnualCard, step === undefined ? {} : { step });
       const btn = find(out, e => e.type === "button")[0];
       (btn.props.onClick as () => void)();
       vi.unstubAllGlobals();
-      return store.get("gyeol-funnel-v1:m_rec_annual") ?? null;
+      return [store.get("gyeol-funnel-v1:m_rec_annual") ?? null, store.get("gyeol-funnel-v1:m_friend_annual") ?? null];
     };
-    expect([press(undefined), press(true), press(false)]).toEqual(["1", "1", null]);
-    expect(renderToStaticMarkup(<AnnualCard />)).not.toContain("data-annual-uncounted");
+    expect([press(undefined), press("m_rec_annual"), press("m_friend_annual")]).toEqual([["1", null], ["1", null], [null, "1"]]);
+    expect(renderToStaticMarkup(<AnnualCard />)).toContain('data-annual-step="m_rec_annual"');
   });
 });

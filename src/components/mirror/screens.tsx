@@ -382,11 +382,11 @@ export const TEST_INTRO: Readonly<Record<TestId, TestIntro>> = {
 };
 /** 예전 이름(MAIN-01 §13): ① 소개. */
 export const MIND_INTRO = TEST_INTRO[1];
-/** 테스트 강조색(MAIN-05 [4]) = 그 표지의 ANSWER · ME! 글자 색: ① 연두(셰이더 lime) · ② 리소 노랑(잉크 TY) · ③ 보라(.58, .4, 1) · ④ 형광 민트(「CH 04」 글자). */
-export const ACCENT: Readonly<Record<TestId, string>> = { 1: "#CCFF33", 2: "#FFFA0D", 3: "#9466FF", 4: "#C2FFDC" };
+/** 테스트 강조색(MAIN-05 [4]) = 그 표지의 ANSWER · ME! 글자 색: ① 연두(셰이더 lime) · ② 리소 노랑(잉크 TY) · ③ 보라(.58, .4, 1) · ④ 파랑(「JUST ME?」 글자 — MAIN-05.1). */
+export const ACCENT: Readonly<Record<TestId, string>> = { 1: "#CCFF33", 2: "#FFFA0D", 3: "#9466FF", 4: "#4A66FF" };
 /** 화면 뿌리에 거는 강조색(--accent — mirror.module.css가 진행 막대 · 성향 글자 · 고른 단어 · 기록 강조에 쓴다). 테스트를 모르면 ①. */
 export const accentStyle = (t: TestId | null | undefined): CSSProperties => ({ ["--accent" as string]: ACCENT[t ?? 1] });
-/** 테스트마다 표지 그림 폴더(public/covers/…): ① 기자 · ② 하늘 남자 · ③ 모나리자 · ④ 브라운관 고양이(MAIN-05 — 메인 표지와 같은 정지 그림). */
+/** 테스트마다 표지 그림 폴더(public/covers/…): ① 기자 · ② 하늘 남자 · ③ 모나리자 · ④ TV 머리 사진(MAIN-05.1 — 메인 표지와 같은 정지 그림). */
 export const COVER_DIR: Readonly<Record<TestId, string>> = { 1: "answerme", 2: "leader", 3: "humor", 4: "solo" };
 /** 표지 정지 그림(메인 표지의 첫 장면 그대로). */
 export function TestCover({ test, className }: { test: TestId; className?: string }) {

@@ -1,11 +1,11 @@
 // 결 리포트 결과지(REDESIGN-03 v3): 1장 표기 · 2.1 칩 · 2.2 지도 경계 · 4장 단계별 노출 · 5장 분포 3명 · 반영 규칙 · 자동 점검 · 공유 카드 · 링크 미리보기.
-// MEASURE-01: 테스트 넷(① 56 · ② 48 · ③ 25 · ④ 25) — 테스트 하나 보기(scope) · 끝낸 테스트(tests) · ① ② 둘 다(pair) · 성향마다 친구 답 6개 열림 · 성향 단위 친구 묶음.
-import { readFileSync } from "node:fs";
+// MEASURE-01: 테스트 넷(① 56 · ② 48 · ③ 25 · ④ 25) — 끝낸 테스트(tests) · ① ② 둘 다(pair) · 성향마다 친구 답 6개 열림 · 성향 단위 친구 묶음.
+// MAIN-05.1 [2]: 테스트별 보기(scope)는 없앴다 — 기록은 한 장(성향은 테스트 ① ② ③ ④ 묶음 · 질문 차례, 요약은 끝낸 ① ② ③으로).
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { JOHARI_CAP, RecordSheet } from "../../../src/components/mirror/record/Record";
-import { BASE_FACETS, FACETS, FACET_TEST, FRIEND_TEST_IDS, HUMOR_FACETS, QUESTION_BY_ID, QUESTIONS, testOf, testQuestions, type FacetId, type TestId } from "../../../src/data/mirror/questions";
+import { JOHARI_CAP, RecordSheet, type RecordOwner } from "../../../src/components/mirror/record/Record";
+import { BASE_FACETS, FACETS, FACET_TEST, FRIEND_TEST_IDS, HUMOR_FACETS, QUESTION_BY_ID, QUESTIONS, TESTS, testOf, testQuestions, type FacetId, type TestId } from "../../../src/data/mirror/questions";
 import { BALANCED_NAME, NAME_DICT, WORD_LIST, WORD_TEST, wordsOfTest } from "../../../src/data/mirror/names";
 import { BANNED, C, NAME_ADDON, NAME_LINE, NAME_LINE_AVOID } from "../../../src/data/mirror/reportBank";
 import { hash32, seededRandom } from "../../../src/lib/mirror/hash";
@@ -16,8 +16,8 @@ import {
 } from "../../../src/lib/mirror/measure";
 import { cardFace, sceneText, type CardState } from "../../../src/lib/mirror/card";
 import {
-  buildResultSheet, cardState, COMING_SOON, COVER_OTHERS, coverAnswer, evidenceRows, finishedFriends, headLine, heldText, HIDDEN_LOCKED, ISSUE_MARK, ITEM_MIN_PEOPLE, leanLabel, MBTI_NOTE, nameLine, nextLeftText, NOT_YET_LINE, PAIR_LINE, PENDING_LINE, rawPercent, recordDue, reflectedSessions, reflectFriends,
-  sheetProblems, sheetToText, stageProblems, stepText, SYNC_LOCKED, typeChip, type ReflectedFriend, type ResultSheet, type StoredSheet,
+  asksFriends, buildResultSheet, cardState, COMING_SOON, evidenceRows, FACET_ORDER, finishedFriends, headLine, heldText, HIDDEN_LOCKED, ISSUE_MARK, ITEM_MIN_PEOPLE, leanLabel, MBTI_NOTE, nameLine, nextLeftText, NOT_YET_LINE, pairLine, PENDING_LINE, rawPercent,
+  recordDue, reflectedSessions, reflectFriends, sheetProblems, sheetToText, stageProblems, stepText, SYNC_LOCKED, testGroups, typeChip, type ReflectedFriend, type ResultSheet, type StoredSheet,
 } from "../../../src/lib/mirror/report";
 
 type P = Partial<Record<FacetId, number>>;
@@ -52,6 +52,10 @@ const make = (sessions: (FriendSession & { words: number[] | null })[], extra: P
   buildResultSheet({ seed: "u", name: "민지", date: D, mbti: "INFP", self: selfOf(base, "s"), selfWords: SELF_WORDS, sessions, ...extra });
 /** 그 테스트들 문항만 답한 내 답. */
 const selfIn = (tests: readonly TestId[]) => new Map([...selfOf(base, "s")].filter(([id]) => tests.includes(testOfId(id))));
+/** 그 테스트들만 끝낸 주인(MAIN-05.1): 내 답 · 단어 · 끝낸 테스트. */
+const only = (...tests: TestId[]) => ({ self: selfIn(tests), selfWords: tests.flatMap(t => (t === 1 ? W1 : t === 2 ? W2 : t === 3 ? W3 : [])), tests });
+/** 화면 시험용 주인 할 일(누르지 않는다). */
+const OWNER: RecordOwner = { ask: () => undefined, askTest: () => undefined, start: () => undefined };
 /** MBTI 표 글(「■ MBTI 비교」부터 다음 「■」 전까지). */
 const mbtiPart = (s: ResultSheet) => sheetToText(s).split("■ MBTI 비교")[1]?.split("■")[0] ?? null;
 
@@ -236,18 +240,18 @@ describe("R7 22.2b 이름 아래 한 줄: 명사 첫 문장 + 구절 쪽 덧붙�
 });
 
 describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
-  const cases: [string, (FriendSession & { words: number[] })[], ResultSheet["stage"], TestId | undefined][] = [
-    // MEASURE-01 6: 싱크로율 = 그 테스트 친구 첫 묶음(① 32 · ② 24 · ③ 25) · 성향별 비교 = 그 성향 친구 답 6개 · 전체 = 열린 성향이 모두 6개.
+  const cases: [string, (FriendSession & { words: number[] })[], ResultSheet["stage"], TestId[] | undefined][] = [
+    // MEASURE-01 6: 싱크로율 = 친구 첫 묶음(① 32 · ② 24 · ③ 25) · 성향별 비교 = 그 성향 친구 답 6개 · 전체 = 열린 성향(내가 끝낸 친구 테스트의 성향)이 모두 6개.
     // ③은 성향마다 5문항이라 친구 한 명 첫 묶음(25)은 싱크로율만, ① ②는 성향마다 8문항이라 첫 묶음이 그 성향들을 바로 연다.
     ["혼자", [], "solo", undefined], ["③ 첫 묶음 한 명", friends(1, 1, seen, "s17", 2, [], [3]), "words", undefined], ["① 첫 묶음 한 명", friends(1, 1, seen, "s51", 2, [], [1]), "domains", undefined],
     ["두 명이 묶음 다", friends(2, 5, seen, "s85"), "full", undefined], ["40명", friends(40, 2, seen, "s40"), "full", undefined],
-    // 테스트 하나 보기(기록 화면): 그 테스트 친구 답으로 단계를 센다.
-    ["① 보기 · 혼자", [], "solo", 1], ["① 보기 · 첫 묶음", friends(1, 1, seen, "s51", 2, [], [1]), "domains", 1], ["① 보기 · 두 묶음", friends(1, 2, seen, "s56", 2, [], [1]), "full", 1],
-    ["② 보기 · 첫 묶음", friends(1, 1, seen, "s24", 2, [], [2]), "domains", 2], ["③ 보기 · 한 명", friends(1, 1, seen, "s17", 2, [], [3]), "words", 3], ["③ 보기 · 두 명", friends(2, 1, seen, "s50", 2, [], [3]), "full", 3],
-    ["③ 보기 · ① 친구만", friends(3, 2, seen, "s0", 2, [], [1]), "solo", 3],
+    // 테스트 일부만 끝낸 주인(친구는 주인이 끝낸 테스트에만 답한다).
+    ["①만 · 혼자", [], "solo", [1]], ["①만 · 첫 묶음", friends(1, 1, seen, "s51", 2, [], [1]), "domains", [1]], ["①만 · 두 묶음", friends(1, 2, seen, "s56", 2, [], [1]), "full", [1]],
+    ["②만 · 첫 묶음", friends(1, 1, seen, "s24", 2, [], [2]), "domains", [2]], ["③만 · 한 명", friends(1, 1, seen, "s17", 2, [], [3]), "words", [3]], ["③만 · 두 명", friends(2, 1, seen, "s50", 2, [], [3]), "full", [3]],
+    ["① ③ · ③ 두 명", friends(2, 1, seen, "s13", 2, [], [3]), "domains", [1, 3]], ["④만", [], "solo", [4]],
   ];
-  it.each(cases)("%s: 단계 · 노출이 4장 표와 같고 점검 0건", (_, sessions, stage, scope) => {
-    const s = make(sessions, scope ? { scope } : {});
+  it.each(cases)("%s: 단계 · 노출이 4장 표와 같고 점검 0건", (_, sessions, stage, tests) => {
+    const s = make(sessions, tests ? only(...tests) : {});
     expect(s.stage).toBe(stage);
     expect(stageProblems(s)).toEqual([]);
     expect(sheetProblems(s)).toEqual([]);
@@ -263,24 +267,24 @@ describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
     expect(solo.summary.words).toBeNull(); expect(solo.johari).toBeUndefined();
     expect(w.head.agreement).not.toBeNull(); expect(w.next?.top).toBe(false); expect(w.summary.words?.length).toBeGreaterThan(0); expect(w.johari).toBeDefined();
   });
-  it("다음 사다리(MEASURE-01 6): 테스트 하나 보기는 그 테스트 첫 묶음 · 성향 수 × 6 — ① [32, 42] · ② [24, 36] · ③ [25, 30] · 첫 묶음 뒤 남은 개수 = 성향마다 6개까지", () => {
-    const at = (t: TestId, sessions: Sess[] = []) => make(sessions, { scope: t }).next!;
-    expect(([1, 2, 3] as const).map(t => [at(t).steps.map(x => x.at), at(t).left])).toEqual([[[32, 42], 32], [[24, 36], 24], [[25, 30], 25]]);
-    for (const t of [1, 2, 3] as const) expect(at(t).steps.map(x => x.label)).toEqual(["싱크로율", "성향별 비교"]);
-    // ① 첫 묶음(4성향 32): 싱크로율 · 성향별 비교가 함께 켜지고, 남은 3성향 × 6 = 18.
+  it("다음 사다리(MEASURE-01 6 · MAIN-05.1): 한 테스트만 끝낸 주인은 그 테스트 첫 묶음 · 성향 수 × 6 — ① [42] · ② [36](두 칸이 같은 친구 수라 한 칸) · ③ [25, 30] · 첫 묶음 뒤 남은 개수 = 성향마다 6개까지", () => {
+    const at = (t: TestId, sessions: Sess[] = []) => make(sessions, only(t)).next!;
+    expect(([1, 2, 3] as const).map(t => [at(t).steps.map(x => x.at), at(t).left])).toEqual([[[42], 32], [[36], 24], [[25, 30], 25]]);
+    expect(([1, 2, 3] as const).map(t => at(t).steps.map(x => x.label))).toEqual([["싱크로율 · 성향별 비교"], ["싱크로율 · 성향별 비교"], ["싱크로율", "성향별 비교"]]);
+    // ① 첫 묶음(4성향 32): 싱크로율 · 성향별 비교가 함께 켜지고(한 칸 켬), 남은 3성향 × 6 = 18.
     const one = at(1, friends(1, 1, seen, "n1", 2, [], [1]));
-    expect(one).toMatchObject({ top: false, left: 18 }); expect(one.steps.map(x => x.open)).toEqual([true, true]);
+    expect(one).toMatchObject({ top: false, left: 18 }); expect(one.steps.map(x => x.open)).toEqual([true]);
     // ③ 한 명(25 — 성향마다 5): 싱크로율만 켜지고 남은 5성향 × 1 = 5.
     const three = at(3, friends(1, 1, seen, "n3", 2, [], [3]));
     expect(three).toMatchObject({ top: false, left: 5 }); expect(three.steps.map(x => x.open)).toEqual([true, false]);
-    // ④는 친구에게 묻지 않아 사다리 자체가 없다.
-    expect(make([], { scope: 4 }).next).toBeUndefined();
+    // ④만 끝낸 주인은 친구에게 묻지 않아 사다리 자체가 없다.
+    expect(make([], only(4)).next).toBeUndefined();
   });
   it("사다리 사람 수(MAIN-05 [7] — 조건은 그대로 답 수, 말만 사람 수): 칸 = 「친구 n명」(싱크로율 1명 · 성향별 비교 = 성향마다 ⌈6 ÷ 문항 수⌉명 — ① ② 1 · ③ 2) · 아래 줄 = 다음 칸까지 친구 n명", () => {
-    const at = (sessions: Sess[] = [], scope?: TestId) => make(sessions, scope ? { scope } : {}).next!;
+    const at = (sessions: Sess[] = [], t?: TestId) => make(sessions, t ? only(t) : {}).next!;
     const people = (n: ReturnType<typeof at>) => n.steps.map(x => x.people);
-    // 혼자: ① ② 성향은 8문항(한 명이 끝까지 답하면 6개 넘음) · ③ 성향은 5문항(두 명) — 전체 결과지는 셋 중 가장 많은 2명.
-    expect([people(at([], 1)), people(at([], 2)), people(at([], 3)), people(at([]))]).toEqual([[1, 1], [1, 1], [1, 2], [1, 2]]);
+    // 혼자: ① ② 성향은 8문항(한 명이 끝까지 답하면 6개 넘음 — 두 칸이 같은 1명이라 한 칸) · ③ 성향은 5문항(두 명) — 넷 다 끝낸 주인은 셋 중 가장 많은 2명.
+    expect([people(at([], 1)), people(at([], 2)), people(at([], 3)), people(at([]))]).toEqual([[1], [1], [1, 2], [1, 2]]);
     for (const n of [at([], 1), at([], 3), at([])]) {
       expect(n.leftPeople).toBe(1);
       expect(nextLeftText(n)).toBe("친구 1명이 답하면 다음 칸이 열려요");
@@ -293,28 +297,37 @@ describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
     const three = at(friends(1, 1, seen, "n3", 2, [], [3]), 3);
     expect([three.leftPeople, nextLeftText(three)]).toEqual([1, "친구 1명이 더 답하면 다음 칸이 열려요"]);
     // ③ 두 명이면 성향마다 10개 → 전체 열림(사다리 없음) — 「③은 2명」과 같은 조건.
-    expect(make(friends(2, 1, seen, "n3b", 2, [], [3]), { scope: 3 }).next).toBeUndefined();
-    // 사람 수 = 지금 조건(답 수)에서 나온 값: 칸마다 people × 성향 문항 수 ≥ 6.
-    for (const t of [1, 2, 3] as const) expect(at([], t).steps[1].people * testOf(t).per).toBeGreaterThanOrEqual(FACET_OPEN_ANSWERS);
+    expect(make(friends(2, 1, seen, "n3b", 2, [], [3]), only(3)).next).toBeUndefined();
+    // 사람 수 = 지금 조건(답 수)에서 나온 값: 마지막 칸 people × 성향 문항 수 ≥ 6.
+    for (const t of [1, 2, 3] as const) expect(at([], t).steps.at(-1)!.people * testOf(t).per).toBeGreaterThanOrEqual(FACET_OPEN_ANSWERS);
     // 화면 · 글 어디에도 답 수 조건 말(「친구 답 n개」 칸 · 「성향마다 친구 답 6개」 · 「다음 칸까지 친구 답」) · 사다리 「공유하기」가 없다.
     expect(SYNC_LOCKED).toBe("친구 1명이 답하면 열려요");
-    for (const s of [make([]), make([], { scope: 1 }), make(friends(1, 1, seen, "n3", 2, [], [3]), { scope: 3 })]) {
+    for (const s of [make([]), make([], only(1)), make(friends(1, 1, seen, "n3", 2, [], [3]), only(3))]) {
       const text = sheetToText(s);
       expect(text).toMatch(/[○●] 친구 1명 → 싱크로율/);
       expect(text).not.toMatch(/\[공유하기\]|성향마다 친구 답|다음 칸까지 친구 답|○ \d+ →|● \d+ →/);
-      const html = renderToStaticMarkup(createElement(RecordSheet, { sheet: s, onShare: () => undefined }));
-      expect(html).toContain("<b>친구 1명</b><span>싱크로율</span>");
+      const html = renderToStaticMarkup(createElement(RecordSheet, { sheet: s, owner: OWNER }));
+      expect(html).toContain("<b>친구 1명</b><span>싱크로율");
       expect(html).toContain(`data-next-left="true">${nextLeftText(s.next!)}<`);
       expect(html).not.toMatch(/data-sheet-share|>공유하기<|친구 답 \d+개<\/b>/);
     }
   });
-  it("결과지 끝 순서(MAIN-05 [5]): 큰 단추(action) → 2027 배너 → 작은 푸터 — 푸터가 맨 아래", () => {
-    const html = renderToStaticMarkup(createElement(RecordSheet, { sheet: make([]), onShare: () => undefined, action: createElement("div", { "data-ask-slot": "" }) }));
+  it("두 칸이 같은 친구 수면 한 칸(MAIN-05.1 [2]): 「친구 1명 → 싱크로율 · 성향별 비교」 — 다른 수면(③ 끝냄: 1명 · 2명) 두 칸 그대로", () => {
+    const one = make([], only(1, 2)).next!, three = make([], only(1, 3)).next!;
+    expect(one.steps).toEqual([{ at: 78, people: 1, label: "싱크로율 · 성향별 비교", open: false }]); // at = ① ② 13성향 × 6
+    expect(three.steps.map(x => [x.people, x.label])).toEqual([[1, "싱크로율"], [2, "성향별 비교"]]);
+    expect(sheetToText(make([], only(1, 2)))).toContain("  ○ 친구 1명 → 싱크로율 · 성향별 비교\n");
+    const html = renderToStaticMarkup(createElement(RecordSheet, { sheet: make([], only(1, 2)), owner: OWNER }));
+    expect(html.match(/data-step=/g)).toHaveLength(1);
+  });
+  it("결과지 끝 순서(MAIN-05.1 [2] · [4]): 큰 단추(action) → 2027 배너(m_rec_annual)가 맨 끝 — 푸터 없음", () => {
+    const html = renderToStaticMarkup(createElement(RecordSheet, { sheet: make([]), owner: OWNER, action: createElement("div", { "data-ask-slot": "" }) }));
     const at = (k: string) => html.indexOf(k);
     expect(at("data-ask-slot")).toBeGreaterThan(-1);
     expect(at("data-ask-slot")).toBeLessThan(at("data-rec-annual"));
-    expect(at("data-rec-annual")).toBeLessThan(at("data-mirror-footer"));
-    expect(html.slice(html.indexOf("</footer>") + "</footer>".length)).toBe("</div>");
+    expect(html).toContain('data-annual-step="m_rec_annual"');
+    expect(html).not.toContain("data-mirror-footer");
+    expect(html.endsWith("</button></section></div>")).toBe(true);
   });
   it("단어 칸(21.6): 같이 고른 단어 · 친구들만 고른 단어 · 나만 고른 단어 셋 — 아무도 안 고른 단어(아직 모르는 나) 칸 없음", () => {
     const w = make(friends(3, 1, seen, "j"));
@@ -342,11 +355,11 @@ describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
     expect(few.johari!.blind.length).toBeLessThanOrEqual(JOHARI_CAP);
     expect(renderToStaticMarkup(createElement(RecordSheet, { sheet: few }))).not.toContain("data-johari-more");
   });
-  it("A 머리 작은 글자: 「내 답 154문항 · 친구 n명 반영」(테스트 하나 보기면 그 테스트 문항 수 56 · 48 · 25, ④는 「친구에게 묻지 않는 테스트」) · 날짜 · 호 · 발행일 없음(4.1)", () => {
+  it("A 머리 작은 글자: 「내 답 154문항 · 친구 n명 반영」(한 테스트만 끝냈으면 그 문항 수 56 · 48 · 25, ④만이면 「친구에게 묻지 않는 테스트」) · 날짜 · 호 · 발행일 없음(4.1)", () => {
     const s = make(friends(3, 1, seen, "h"));
     expect(headLine(s)).toBe("내 답 154문항 · 친구 3명 반영");
-    expect(([1, 2, 3] as const).map(t => headLine(make(friends(3, 1, seen, "h"), { scope: t })))).toEqual(["내 답 56문항 · 친구 3명 반영", "내 답 48문항 · 친구 3명 반영", "내 답 25문항 · 친구 3명 반영"]);
-    expect(headLine(make(friends(3, 1, seen, "h"), { scope: 4 }))).toBe("내 답 25문항 · 친구에게 묻지 않는 테스트");
+    expect(([1, 2, 3] as const).map(t => headLine(make(friends(3, 1, seen, "h", 2, [], [t]), only(t))))).toEqual(["내 답 56문항 · 친구 3명 반영", "내 답 48문항 · 친구 3명 반영", "내 답 25문항 · 친구 3명 반영"]);
+    expect(headLine(make([], only(4)))).toBe("내 답 25문항 · 친구에게 묻지 않는 테스트");
     expect(sheetToText(s)).not.toMatch(ISSUE_MARK);
     expect(ISSUE_MARK.test("결 보고서 3호 · No. 7KQ4P · 2026.12.07")).toBe(true);
   });
@@ -437,10 +450,12 @@ describe("결과지 단계별 노출(4장 표) · 자동 점검(7장)", () => {
     expect(t).toContain("| E/I |  | I "); expect(t).not.toMatch(/^ {2}입력 /m); expect(t).toContain(`\n  내 답 ${b.mbti.self}\n`);
     expect(a.mbti.friendsOpen).toBe(false); expect(c.mbti.friendsOpen).toBe(true); expect(c.mbti.others).toMatch(/^[EI][NS][FT][JP]$/);
   });
-  it("결과지 유형 글자 = 2.2 규칙 함수(요약 칩 · 지도)", () => {
+  it("결과지 유형 글자 = 2.2 규칙 함수(요약 칩 · 지도) — 요약 유형에 ④(나만 아는 나)는 없고 지도에만(MAIN-05.1 [2])", () => {
     const s = make(friends(5, 2, seen, "t")), v = (f: FacetId) => s.indicators.find(x => x.facet === f)!.self!;
     expect(s.summary.types.find(x => x.label === "가까운 관계")!.value).toBe(mapTypeLabel(attachment(v("check"), v("dist")), ATTACHMENT_LABEL));
-    expect(s.summary.types.find(x => x.label === "나만 아는 나")!.value).toBe(mapTypeLabel(focusType(v("gain"), v("guard")), FOCUS_LABEL));
+    expect(s.summary.types.map(x => x.label)).toEqual(["가까운 관계", "유머"]);
+    expect(s.maps.focus!.selfType).toBe(mapTypeLabel(focusType(v("gain"), v("guard")), FOCUS_LABEL));
+    expect(sheetProblems({ ...s, maps: { ...s.maps, focus: { ...s.maps.focus!, selfType: "x" } } })).toContain("나만 아는 나 유형 틀림");
   });
 });
 
@@ -528,7 +543,6 @@ describe("공유 카드(D6)", () => {
 describe("MEASURE-01: 테스트 넷 — 끝낸 테스트 · 테스트 하나 보기 · ① ② 둘 다", () => {
   const sheetOf = (self: ReturnType<typeof selfOf>, selfWords: number[] | null, sessions: Sess[] = [], extra: Partial<Parameters<typeof buildResultSheet>[0]> = {}) =>
     buildResultSheet({ seed: "u", name: "민지", date: D, mbti: "INFP", self, selfWords, sessions, ...extra });
-  const ko = (a: string, b: string) => a.localeCompare(b, "ko");
 
   it("끝낸 테스트(MEASURE-01 8): 그 테스트 문항 다 + (① ② ③) 그 묶음 단어 3개 · ④는 문항만 — 단어가 모자라거나 다른 묶음 단어면 안 끝남 · pair = ① ② 둘 다", () => {
     const all = selfOf(base, "s");
@@ -543,125 +557,105 @@ describe("MEASURE-01: 테스트 넷 — 끝낸 테스트 · 테스트 하나 보
     for (const w of SELF_WORDS) expect(WORD_TEST[w], WORD_LIST[w]).toBe(W1.includes(w) ? 1 : W2.includes(w) ? 2 : 3);
   });
 
-  it("테스트 하나 보기(MEASURE-01 8): 지표 · 유형 · 지도 · 유머 · 싱크로율 · 친구 답 수 · 단어가 그 테스트 것만 · 점검 0건", () => {
-    const sessions = friends(3, 2, seen, "sc");
-    const want: Record<TestId, { n: number; types: string[]; attach: boolean; focus: boolean; humor: readonly FacetId[] }> = {
-      1: { n: 7, types: ["가까운 관계"], attach: true, focus: false, humor: [] }, 2: { n: 6, types: [], attach: false, focus: false, humor: [] },
-      3: { n: 5, types: ["유머"], attach: false, focus: false, humor: HUMOR_FACETS }, 4: { n: 5, types: ["나만 아는 나"], attach: false, focus: true, humor: [] },
-    };
-    for (const t of [1, 2, 3, 4] as const) {
-      const s = make(sessions, { scope: t }), w = want[t];
-      expect(s.scope).toBe(t);
-      expect(s.indicators.map(x => x.facet).sort()).toEqual([...testOf(t).facets].sort());
-      expect(s.indicators).toHaveLength(w.n);
-      expect(s.summary.types.map(x => x.label), `${t}`).toEqual(w.types);
-      expect([!!s.maps.attach, !!s.maps.focus], `${t}`).toEqual([w.attach, w.focus]);
-      expect(s.humor.bars.map(b => b.facet)).toEqual([...w.humor]);
-      for (const f of s.open) expect(FACET_TEST[f]).toBe(t);
-      for (const c of s.summary.top) expect(s.indicators.some(x => x.chip === c.label) || c.label === "균형", c.label).toBe(true);
-      expect(s.head.selfAnswers).toBe(testQuestions(t).length);
-      // 싱크로율 · 친구 답 수 = 그 테스트 친구 답으로.
-      const inT = sessions.map(x => ({ ...x, answers: x.answers.filter(a => testOfId(a.questionId) === t) }));
-      expect(s.head.answers).toBe(inT.reduce((n, x) => n + x.answers.length, 0));
-      expect(s.head.agreement).toBe(t === 4 ? null : Math.round(overallAgreement(selfOf(base, "s"), inT)!));
-      // 단어: 그 테스트 묶음만(친구 · 나) — 내 단어 칸(같이 고른 · 나만 고른) = 그 테스트의 내 단어 3개.
-      if (t === 4) { expect(s.summary.words).toBeNull(); expect(s.johari).toBeUndefined(); continue; }
-      const pool = new Set(wordsOfTest(t).map(i => WORD_LIST[i])), j = s.johari!;
-      const labels = [...s.summary.words!, ...j.open, ...j.blind, ...j.hidden].map(c => c.label);
-      expect(labels.length).toBeGreaterThan(0);
-      for (const l of labels) expect(pool.has(l), `${t} ${l}`).toBe(true);
-      expect([...j.open, ...j.hidden].map(c => c.label).sort(ko)).toEqual([W1, W2, W3][t - 1].map(i => WORD_LIST[i]).sort(ko));
-      expect(stageProblems(s), `${t}`).toEqual([]); expect(sheetProblems(s), `${t}`).toEqual([]);
-    }
-    // 저장용 전체 결과지는 그대로 23성향 · 지도 둘 · 유머.
-    const whole = make(sessions);
-    expect(whole.scope).toBeUndefined(); expect(whole.indicators).toHaveLength(FACETS.length);
-    expect(whole.summary.types.map(x => x.label)).toEqual(["가까운 관계", "나만 아는 나", "유머"]);
+  it("기록 한 장(MAIN-05.1 [2]): 성향 23개 = 테스트 ① ② ③ ④ 묶음 · 질문 차례 · 요약(대표 결 · 유형)은 끝낸 ① ② ③으로 — ④ 안 섞음 · 점검 0건", () => {
+    const sessions = friends(3, 2, seen, "sc"), whole = make(sessions);
+    expect(FACET_ORDER).toEqual(TESTS.flatMap(t => t.facets));
+    expect(whole.indicators.map(x => x.facet)).toEqual([...FACET_ORDER]);
+    expect(testGroups(whole).map(g => [g.test, g.list.length])).toEqual([[1, 7], [2, 6], [3, 5], [4, 5]]);
+    for (const g of testGroups(whole)) for (const x of g.list) expect(FACET_TEST[x.facet]).toBe(g.test);
+    // ④ 섬세 칩(섬세형)이 내 값에 있어도 요약 대표 결 · 유형에는 없다.
+    expect(whole.indicators.find(x => x.facet === "sense")!.chip).toBe("섬세형");
+    for (const c of [...whole.summary.top, ...(whole.summary.topOthers ?? [])]) expect(["섬세형", "무던형"]).not.toContain(c.label);
+    expect(whole.summary.types.map(x => x.label)).toEqual(["가까운 관계", "유머"]);
+    expect(stageProblems(whole)).toEqual([]); expect(sheetProblems(whole)).toEqual([]);
+    // 끝낸 테스트로만: ③만 끝낸 주인 → 대표 결은 ③ 이름 있는 성향(맞춤)만 · 유형 = 유머만.
+    const s3 = make([], only(3));
+    for (const c of s3.summary.top) expect(["카멜레온형", "한결형", "균형"]).toContain(c.label);
+    expect(s3.summary.types.map(x => x.label)).toEqual(["유머"]);
+    // ①만: 유형 = 가까운 관계만 · 유머 스타일 없음.
+    const s1 = make([], only(1));
+    expect(s1.summary.types.map(x => x.label)).toEqual(["가까운 관계"]); expect(s1.humor.style).toBeNull();
+    // 친구 값 · 싱크로율 · 단어는 전체 반영본 하나(테스트마다 나눠 세지 않는다).
+    expect(whole.head.agreement).toBe(Math.round(overallAgreement(selfOf(base, "s"), sessions)!));
+    expect(whole.head.answers).toBe(sessions.reduce((n, x) => n + x.answers.length, 0));
+    expect(whole.head.selfAnswers).toBe(QUESTIONS.length);
+    expect(stageProblems({ ...whole, summary: { ...whole.summary, types: [...whole.summary.types, { label: "나만 아는 나", value: "x" }] } })).toContain("요약에 ④ 유형");
+    expect(stageProblems({ ...whole, summary: { ...whole.summary, top: [{ label: "섬세형" }] } })).toContain("요약 대표 결에 ④ 성향");
   });
 
-  it("결 이름 · MBTI 비교(FREE-01 §1 · MEASURE-01 8): ① ② 둘 다 끝냈을 때 ① · ② 보기에만 — ③ · ④ 보기 · ①만 끝냈을 때는 없음(저장용 전체 결과지의 MBTI 표는 늘)", () => {
+  it("결 이름 · MBTI 비교(FREE-01 §1): ① ② 둘 다 끝냈을 때만 — ①만 · ②만 · ③ · ④ 조합에는 없음", () => {
     const sessions = friends(2, 5, seen, "nm"), self = selfOf(base, "s");
-    for (const t of [1, 2] as const) {
-      const s = make(sessions, { scope: t }), text = sheetToText(s);
-      expect(s.summary.names.self).toBe(nameOf(selfScores(self), "u")!.text); expect(s.summary.names.selfLine).not.toBeNull();
-      expect(s.summary.names.others).toBe(cardState(self, sessions, "u").othersName); expect(s.summary.names.others).not.toBeNull();
+    for (const extra of [{}, only(1, 2), only(1, 2, 3)]) {
+      const s = make(sessions, extra), text = sheetToText(s);
+      expect(s.summary.names.self).toBe(nameOf(selfScores(self), "u")!.text); // 결 이름은 기본 10면(① ②)으로 — ③ ④는 이름을 바꾸지 않는다 expect(s.summary.names.selfLine).not.toBeNull();
       expect(s.mbti.shown).toBe(true);
-      // 친구 칸은 ① · ② 넷 면을 함께 본다(테스트 하나 보기에서도 전체 친구 답의 열린 면 — 그 테스트 면만 쓰면 친구 유형이 끝내 안 나온다).
-      expect(s.mbti.rows.map(r => r.others)).toEqual(make(sessions).mbti.rows.map(r => r.others));
-      expect(s.mbti.others).toMatch(/^[EI][NS][FT][JP]$/);
-      expect(text).toContain("■ MBTI 비교"); expect(text).toContain(`  내가 본 나 — ${s.summary.names.self}`); expect(text).toContain(`  남이 본 나 — ${s.summary.names.others}`);
+      expect(text).toContain("■ MBTI 비교"); expect(text).toContain(`  내가 본 나 — ${s.summary.names.self}`);
     }
-    for (const t of [3, 4] as const) {
-      const s = make(sessions, { scope: t }), text = sheetToText(s);
-      expect(s.summary.names).toEqual({ self: null, others: null, selfLine: null, othersLine: null });
-      expect(s.mbti.shown).toBe(false);
+    const s = make(sessions);
+    expect(s.summary.names.others).toBe(cardState(self, sessions, "u").othersName); expect(s.summary.names.others).not.toBeNull();
+    expect(s.mbti.others).toMatch(/^[EI][NS][FT][JP]$/); expect(sheetToText(s)).toContain(`  남이 본 나 — ${s.summary.names.others}`);
+    for (const tests of [[1], [2], [1, 3], [3], [3, 4], [4], [1, 3, 4]] as TestId[][]) {
+      const x = make(friends(2, 5, seen, "nm", 2, [], tests.filter(t => t !== 4)), only(...tests)), text = sheetToText(x);
+      expect(x.pair, `${tests}`).toBe(false);
+      expect(x.summary.names, `${tests}`).toEqual({ self: null, others: null, selfLine: null, othersLine: null });
+      expect(x.mbti.shown, `${tests}`).toBe(false);
       expect(text).not.toContain("■ MBTI 비교"); expect(text).not.toMatch(/내가 본 나 —|남이 본 나 —/);
+      expect(stageProblems(x), `${tests}`).toEqual([]);
     }
-    // ①만 끝낸 주인: ① 보기에도 결 이름 · MBTI 비교가 없다. 저장용 전체 결과지의 MBTI 표는 그대로(빈 칸은 빈 대로).
-    const one = sheetOf(selfIn([1]), W1, friends(2, 5, seen, "nm", 2, [], [1]), { scope: 1 });
-    expect(one).toMatchObject({ pair: false, tests: [1] }); expect(one.mbti.shown).toBe(false);
-    expect(one.summary.names).toEqual({ self: null, others: null, selfLine: null, othersLine: null });
-    expect(sheetToText(one)).not.toContain("■ MBTI 비교");
-    expect(stageProblems(one)).toEqual([]);
-    const whole = sheetOf(selfIn([1]), W1);
-    expect(whole.mbti.shown).toBe(true); expect(whole.summary.names.self).toBeNull(); expect(sheetToText(whole)).toContain("■ MBTI 비교");
   });
 
-  it("PAIR_LINE(FREE-01 §13): ①을 끝내고 ②를 안 했으면 ① 보기 · 전체 글의 머리 줄 아래 한 줄 — ②를 끝내면 사라짐 · ② · ③ 보기에는 없음", () => {
-    const sheet = (tests: TestId[], scope?: TestId) => sheetOf(selfOf(base, "s"), SELF_WORDS, [], { tests, ...(scope ? { scope } : {}) });
-    expect(PAIR_LINE).toBe("「나 리더형이야?」까지 하면 결 이름 · MBTI 비교가 열려요"); // MAIN-05 [7]: 기호 대신 ② 테스트 이름
-    expect(PAIR_LINE.startsWith(`「${testOf(2).title}」`)).toBe(true);
-    for (const [tests, scope] of [[[1], 1], [[1], undefined], [[1, 3], 1], [[1, 3, 4], undefined]] as const) {
-      const s = sheet([...tests], scope), lines = sheetToText(s).split("\n");
-      expect(lines, `${tests} ${scope}`).toContain(PAIR_LINE);
-      expect(lines.indexOf(PAIR_LINE)).toBe(lines.indexOf(headLine(s)) + 2); // 머리 줄 · 빈 줄 다음
+  it("pairLine(FREE-01 §13 → MAIN-05.1 [2]): ① · ② 중 안 한 테스트 이름으로 한 줄(둘 다 빠지면 둘 다) — 글 출력은 요약의 결 이름 자리 · ① ② 둘 다 끝내면 없음", () => {
+    expect(pairLine([1])).toBe("「나 리더형이야?」까지 하면 결 이름 · MBTI 비교가 열려요");
+    expect(pairLine([2, 3])).toBe("「나 회피형이야?」까지 하면 결 이름 · MBTI 비교가 열려요");
+    expect(pairLine([3])).toBe("「나 회피형이야?」 · 「나 리더형이야?」까지 하면 결 이름 · MBTI 비교가 열려요");
+    expect(pairLine([4])).toBe(pairLine([3]));
+    expect(pairLine([1, 2])).toBeNull(); expect(pairLine([1, 2, 3, 4])).toBeNull();
+    for (const tests of [[1], [3], [1, 3, 4], [4]] as TestId[][]) {
+      const lines = sheetToText(make([], only(...tests))).split("\n"), at = lines.indexOf(`  ${pairLine(tests)}`);
+      expect(at, `${tests}`).toBeGreaterThan(lines.indexOf("■ 요약"));
+      expect(at, `${tests}`).toBeLessThan(lines.findIndex(l => l.startsWith("■ 지표")));
     }
-    for (const [tests, scope] of [[[1, 2], 1], [[1, 2], undefined], [[1, 3], 3], [[2], 2], [[3], 3], [[4], 4]] as const) expect(sheetToText(sheet([...tests], scope)), `${tests} ${scope}`).not.toContain(PAIR_LINE);
+    for (const tests of [[1, 2], [1, 2, 3], [1, 2, 3, 4]] as TestId[][]) expect(sheetToText(make([], only(...tests)))).not.toContain("까지 하면 결 이름");
   });
 
-  it("글 출력 — 테스트 하나 보기(MEASURE-01 8): 제목에 테스트 이름 · 지표 수 · 그 테스트의 지도 · 유머만(① 가까운 관계 · ③ 유머 · ④ 나만 아는 나)", () => {
-    const sessions = friends(3, 2, seen, "tx");
-    for (const t of [1, 2, 3, 4] as const) {
-      const text = sheetToText(make(sessions, { scope: t }));
-      expect(text.split("\n")[0]).toBe(`민지의 결 리포트 · ${testOf(t).title}`);
-      expect(text).toContain(`■ 지표 ${testOf(t).facets.length}개`);
-      expect([text.includes("가까운 관계 지도"), text.includes("나만 아는 나 지도"), text.includes("  유머 — 대표 스타일")], `${t}`).toEqual([t === 1, t === 4, t === 3]);
-    }
-    const whole = sheetToText(make(sessions));
-    expect(whole.split("\n")[0]).toBe("민지의 결 리포트");
-    for (const k of ["가까운 관계 지도", "나만 아는 나 지도", "  유머 — 대표 스타일", `■ 지표 ${FACETS.length}개`]) expect(whole).toContain(k);
+  it("글 출력 — 기록 한 장: 성향은 테스트 묶음 차례(① ② ③ ④) · 안 한 테스트는 NOT_YET_LINE(④는 HIDDEN_LOCKED) 한 줄 · 유머는 ③ 묶음 안 · 지도(① 가까운 관계 · ④ 나만 아는 나)", () => {
+    const text = sheetToText(make(friends(3, 2, seen, "tx")));
+    expect(text.split("\n")[0]).toBe("민지의 결 리포트");
+    const heads = TESTS.map(t => text.indexOf(`  [${t.title}]`));
+    expect(heads.every(x => x > 0)).toBe(true); expect([...heads].sort((a, b) => a - b)).toEqual(heads);
+    expect(text).toContain(`■ 지표 ${FACETS.length}개`);
+    const humor = text.indexOf("  유머 — 대표 스타일");
+    expect(humor).toBeGreaterThan(heads[2]); expect(humor).toBeLessThan(heads[3]);
+    for (const k of ["■ 지도", "가까운 관계 지도", "나만 아는 나 지도"]) expect(text).toContain(k);
+    expect(text).not.toMatch(/^ {2}\[(에너지|관계|일|생각|마음|가까운 관계|유머|맞춤)\]$/m); // 예전 면 묶음 이름 줄 없음
+    const one = sheetToText(make([], only(1)));
+    expect(one).toContain(`■ 지표 ${testOf(1).facets.length}개`);
+    for (const t of [2, 3] as const) expect(one).toContain(`  [${testOf(t).title}]\n    ${NOT_YET_LINE}`);
+    expect(one).toContain(`  [${testOf(4).title}]\n    ${HIDDEN_LOCKED}`);
+    expect(one).not.toContain("  유머 — 대표 스타일");
+    expect(one).toContain("가까운 관계 지도"); expect(one).toContain(`  나만 아는 나 지도 — ${HIDDEN_LOCKED}`);
   });
 
-  it("④ 보기(FREE-01 §1 — 친구에게 묻지 않는 테스트): 친구 부분 없음 · 머리 한 줄 「친구에게 묻지 않는 테스트」 · 다음 사다리 없음 · 점검 0건(④만 끝낸 주인의 전체 결과지도)", () => {
-    const s = make(friends(3, 2, seen, "h4"), { scope: 4 });
-    expect(s.stage).toBe("solo");
+  it("④만 끝낸 주인(FREE-01 §1 — 친구에게 묻지 않는 테스트): 친구 부분 · 숫자 칸 줄 · 사다리 없음 · 머리 한 줄 「친구에게 묻지 않는 테스트」 · 요약 칩 없음 · 결 이름 자리에 pairLine · 점검 0건", () => {
+    const s = make([], only(4));
+    expect(asksFriends(s)).toBe(false); expect(asksFriends(make([], only(3)))).toBe(true);
+    expect(s).toMatchObject({ tests: [4], pair: false, stage: "solo" });
     expect(s.head).toMatchObject({ agreement: null, friends: 0, answers: 0 });
     expect(s.next).toBeUndefined(); expect(s.johari).toBeUndefined(); expect(s.summary.words).toBeNull(); expect(s.summary.topOthers).toBeNull();
-    for (const x of s.indicators) { expect(x.others, x.name).toBeNull(); expect(x.friends, x.name).toBeNull(); expect(x.friendFact, x.name).toBeNull(); }
-    expect(s.maps.focus!.others).toBeNull();
+    expect(s.summary.top).toEqual([]); expect(s.summary.types).toEqual([]);
+    expect(s.maps.focus!.others).toBeNull(); expect(s.maps.attach).toBeNull();
     expect(headLine(s)).toBe("내 답 25문항 · 친구에게 묻지 않는 테스트");
-    // 친구에게 묻지 않으니 「다음에 열리는 것」이 없는 게 맞다 — 점검이 그것을 문제로 잡으면 안 된다.
-    expect(stageProblems(s)).toEqual([]);
-    expect(sheetProblems(s)).toEqual([]);
-    const only4 = sheetOf(selfIn([4]), null);
-    expect(only4).toMatchObject({ tests: [4], stage: "solo" }); expect(only4.next).toBeUndefined();
-    expect(stageProblems(only4)).toEqual([]);
+    expect(stageProblems(s)).toEqual([]); expect(sheetProblems(s)).toEqual([]);
+    const text = sheetToText(s);
+    expect(text).not.toContain("싱크로율"); expect(text).not.toMatch(/\[친구 \d+명\]|\[친구 답 \d+개\]/); expect(text).not.toContain(SYNC_LOCKED);
+    expect(text).toContain(`  ${pairLine([4])}`);
   });
 
-  it("④ 보기 글 출력: 싱크로율 · 친구 수 · 친구 답 칸 줄이 없다(화면 RecordSheet처럼 머리 한 줄만 — 「친구가 첫 묶음을 답하면 열려요」를 쓰지 않는다)", () => {
-    const text = sheetToText(make([], { scope: 4 }));
-    expect(text).toContain("내 답 25문항 · 친구에게 묻지 않는 테스트");
-    expect(text).not.toContain("싱크로율");
-    expect(text).not.toMatch(/\[친구 \d+명\]|\[친구 답 \d+개\]/);
-    expect(text).not.toContain(SYNC_LOCKED);
-  });
-
-  it("MBTI 표 빈 칸(FREE-01 §5): 나온 칸만 채우고 빈 칸은 빈 대로 — 「—」 · 「-」 없음(입력 없음 · 내 값 없음 · 친구 값 없음)", () => {
-    // ①만 끝냄: 공감(T/F)만 내 값이 있고 사교 · 상상 · 계획은 비어 있다.
-    const one = sheetOf(selfIn([1]), W1), t = mbtiPart(one)!;
+  it("MBTI 표 빈 칸(FREE-01 §5): 나온 칸만 채우고 빈 칸은 빈 대로 — 「—」 · 「-」 없음(입력 없음 · 친구 값 없음)", () => {
+    const all = sheetOf(selfOf(base, "s"), SELF_WORDS), t = mbtiPart(all)!;
     expect(t).not.toMatch(/—|\| -|- \|/);
-    expect(t).toContain("  | E/I | I |  |"); expect(t).toMatch(/\| T\/F \| F \| F \d+%/);
-    expect(t.split("\n")[t.split("\n").findIndex(l => l.includes("| J/P |")) + 1]).toBe("  입력 INFP");
+    expect(t).toMatch(/\| T\/F \| F \| F \d+%/);
+    expect(t.split("\n")[t.split("\n").findIndex(l => l.includes("| J/P |")) + 1]).toBe(`  입력 INFP · 내 답 ${all.mbti.self}`);
     // 입력 없음 · 친구 열(친구 값이 열린 줄만 채움).
     const none = sheetOf(selfOf(base, "s"), SELF_WORDS, friends(1, 2, seen, "mb", 2, [], [1]), { mbti: null }), u = mbtiPart(none)!; // ① 친구만 — 공감(T/F)만 친구 값
     expect(none.mbti.friendsOpen).toBe(true); expect(none.mbti.rows.some(r => r.others === null)).toBe(true);
@@ -675,7 +669,7 @@ describe("MEASURE-01: 테스트 넷 — 끝낸 테스트 · 테스트 하나 보
     const r = seededRandom(hash32("o6"));
     const A: Sess = { id: "A", closeness: 2, words: [W3[0], 15, 24], answers: testQuestions(3).map(q => ({ questionId: q.id, version: q.version, level: lvl(seen[q.facet] ?? 50, r) })) };
     const mood1 = QUESTION_BY_ID.get("mood-1")!, B: Sess = { id: "B", closeness: 2, words: [], answers: [{ questionId: mood1.id, version: mood1.version, level: 2 }] };
-    const five = make([A], { scope: 3 }), six = make([A, B], { scope: 3 });
+    const five = make([A], only(3)), six = make([A, B], only(3));
     expect(five.stage).toBe("words"); expect(five.open).toEqual([]);
     expect(six.stage).toBe("domains"); expect(six.open).toEqual(["mood"]);
     expect(six.indicators.filter(x => x.others !== null).map(x => x.facet)).toEqual(["mood"]);
@@ -696,14 +690,19 @@ describe("MEASURE-01: 테스트 넷 — 끝낸 테스트 · 테스트 하나 보
     for (const f of HUMOR_FACETS) expect(stageProblems({ ...h, open: h.open.filter(x => x !== f) }), f).toContain("domains 단계에 유머 친구 값(유머 4성향이 열리기 전)");
   });
 
-  it("점검(MEASURE-01 8): 테스트 하나 보기에 다른 테스트 성향 · 결 이름 · MBTI 비교(① ② 둘 다 끝내기 전 · ③ · ④ 보기)가 섞이면 잡는다", () => {
-    const sessions = friends(2, 5, seen, "mx"), s3 = make(sessions, { scope: 3 }), s1 = make(sessions, { scope: 1 });
-    const soc = make([], { scope: 2 }).indicators.find(x => x.facet === "soc")!;
-    expect(stageProblems(s3)).toEqual([]); expect(stageProblems(s1)).toEqual([]);
-    expect(stageProblems({ ...s3, indicators: [...s3.indicators, soc] })).toContain("다른 테스트 성향: 사교");
-    expect(stageProblems({ ...s3, summary: { ...s3.summary, names: s1.summary.names } })).toContain("결 이름(① · ② 둘 다 끝내기 전 · ③ · ④ 보기)");
-    expect(stageProblems({ ...s3, mbti: { ...s3.mbti, shown: true } })).toContain("MBTI 비교(① · ② 둘 다 끝내기 전 · ③ · ④ 보기)");
-    expect(stageProblems({ ...s1, pair: false })).toEqual(expect.arrayContaining(["결 이름(① · ② 둘 다 끝내기 전 · ③ · ④ 보기)", "MBTI 비교(① · ② 둘 다 끝내기 전 · ③ · ④ 보기)"]));
+  it("점검(MAIN-05.1 [2]): 결 이름 · MBTI 비교가 ① ② 둘 다 끝내기 전에 보이면 잡는다", () => {
+    const s = make(friends(2, 5, seen, "mx")), one = make(friends(2, 5, seen, "mx", 2, [], [1, 3]), only(1, 3));
+    expect(stageProblems(s)).toEqual([]); expect(stageProblems(one)).toEqual([]);
+    expect(stageProblems({ ...one, summary: { ...one.summary, names: s.summary.names } })).toContain("결 이름(① · ② 둘 다 끝내기 전)");
+    expect(stageProblems({ ...one, mbti: { ...one.mbti, shown: true } })).toContain("MBTI 비교(① · ② 둘 다 끝내기 전)");
+    expect(stageProblems({ ...s, pair: false })).toEqual(expect.arrayContaining(["결 이름(① · ② 둘 다 끝내기 전)", "MBTI 비교(① · ② 둘 다 끝내기 전)"]));
+  });
+
+  it("친구 값은 내가 끝낸 친구 테스트의 성향만: 끝내지 않은 테스트에 친구 답이 있어도(옛 답) 전체 열림에서도 친구 값이 생기지 않는다", () => {
+    const s = make(friends(2, 5, seen, "own"), only(1));
+    expect(s.stage).toBe("full");
+    for (const f of [...testOf(2).facets, ...testOf(3).facets]) expect(s.indicators.find(i => i.facet === f)!.others, f).toBeNull();
+    expect(s.open.every(f => FACET_TEST[f] === 1)).toBe(true);
   });
 
   it("새 성향(갈등 · 기준 · 시선 — MEASURE-01 2): 뱅크 결론 칸이 없어도 결과지가 깨지지 않는다 — 표기 · 근거 · 사실 줄은 그대로, 없는 뱅크 칸의 한 줄 뜻은 빈 채로 · 깨진 값 0", () => {
@@ -719,9 +718,9 @@ describe("MEASURE-01: 테스트 넷 — 끝낸 테스트 · 테스트 하나 보
     expect(clash.others).not.toBeNull(); expect(Math.abs(clash.others! - clash.self!)).toBeGreaterThanOrEqual(20);
     expect(sheetProblems(s)).toEqual([]);
     expect(sheetToText(s)).toContain("  갈등  (부딪힘을 피함 ↔ 바로 꺼내 풀기)  ○ 나 ");
-    expect(sheetProblems(make(friends(3, 2, { ...seen, clash: 98 }, "nf"), { scope: 1 }))).toEqual([]);
-    // ④ 보기(기준 · 시선): 깨진 값 0(④ 보기의 점검은 따로 — 위 「④ 보기」 시험).
-    const four = make([], { scope: 4 });
+    expect(sheetProblems(make(friends(3, 2, { ...seen, clash: 98 }, "nf", 2, [], [1]), only(1)))).toEqual([]);
+    // ④만 끝낸 주인(기준 · 시선): 깨진 값 0(④만의 점검은 따로 — 위 「④만 끝낸 주인」 시험).
+    const four = make([], only(4));
     for (const f of ["strict", "gaze"] as const) expect(four.indicators.find(i => i.facet === f)!.self, f).not.toBeNull();
     expect(sheetToText(four).split("\n").filter(l => /undefined|NaN|null|\{[^}]*\}/.test(l))).toEqual([]);
   });
@@ -739,56 +738,20 @@ describe("MEASURE-01: 테스트 넷 — 끝낸 테스트 · 테스트 하나 보
     expect(stageProblems(s)).toEqual([]);
   });
 
-  it("①만 끝낸 주인: 친구가 ① 두 묶음(56)을 다 답하면 전체 열림 — 다음에 열리는 것 없음 · 점검 0건 · ② ③ 친구 값 없음 · 남이 본 나 이름은 ① ② 둘 다 끝내야(카드 이름도 없음) / 그 전(① 첫 묶음)에는 다음 사다리 [32, 42]", () => {
+  it("①만 끝낸 주인: 친구가 ① 두 묶음(56)을 다 답하면 전체 열림 — 다음에 열리는 것 없음 · 점검 0건 · ② ③ 친구 값 없음 · 남이 본 나 이름은 ① ② 둘 다 끝내야(카드 이름도 없음) / 그 전(① 첫 묶음)에는 다음 사다리 한 칸 [42](친구 1명 — MAIN-05.1)", () => {
     const self = selfIn([1]), done = friends(1, 2, seen, "c56", 2, [], [1]), s = sheetOf(self, W1, done);
     expect(s.stage).toBe("full"); expect(s.next).toBeUndefined(); expect(s.summary.names.others).toBeNull();
     for (const f of [...testOf(2).facets, ...testOf(3).facets]) expect(s.indicators.find(i => i.facet === f)!.others, f).toBeNull();
     expect(stageProblems(s)).toEqual([]); expect(sheetProblems(s)).toEqual([]);
     expect(cardState(self, done, "u")).toMatchObject({ selfName: null, othersName: null });
-    expect(sheetOf(self, W1, done, { scope: 1 }).stage).toBe("full");
     const before = sheetOf(self, W1, friends(1, 1, seen, "c32", 2, [], [1]));
     expect(before.stage).toBe("domains");
-    expect(before.next!.steps.map(x => [x.at, x.people, x.label])).toEqual([[32, 1, "싱크로율"], [42, 1, "성향별 비교"]]);
+    expect(before.next!.steps.map(x => [x.at, x.people, x.label])).toEqual([[42, 1, "싱크로율 · 성향별 비교"]]);
     expect(before.next!.left).toBe(18);
   });
 });
 
-describe("MAIN-05 [7] 표지 질문의 답 · [6] 맞춤법", () => {
-  it("결과지 맨 위 답(coverAnswer — 이미 있는 값만): ① 가까운 관계 유형 · ② 주도 칩 · ③ 유머 방식 · ④ 나만 아는 나 유형 · 친구 값은 열렸을 때만 · 전체 결과지는 없음", () => {
-    const solo = (t: TestId) => make([], { scope: t });
-    const lead = (s: ResultSheet) => s.indicators.find(x => x.facet === "lead")!;
-    expect(coverAnswer(solo(1))).toEqual({ self: solo(1).maps.attach!.selfType, others: null });
-    expect(coverAnswer(solo(2))).toEqual({ self: lead(solo(2)).chip, others: null });
-    expect(["리더형", "조력형", "균형"]).toContain(coverAnswer(solo(2))!.self);
-    expect(coverAnswer(solo(3))).toEqual({ self: solo(3).humor.style, others: null });
-    expect(coverAnswer(solo(4))).toEqual({ self: solo(4).maps.focus!.selfType, others: null });
-    expect(coverAnswer(make([]))).toBeNull(); // 테스트 하나 보기가 아님
-    // 친구 값: 그 값이 결과지에 열린 때만(① 두 묶음 한 명 = 확인 · 거리 열림).
-    const open1 = make(friends(1, 2, seen, "ca1", 2, [], [1]), { scope: 1 });
-    expect(coverAnswer(open1)).toEqual({ self: open1.maps.attach!.selfType, others: open1.maps.attach!.othersType });
-    expect(coverAnswer(open1)!.others).toBeTruthy();
-    // 글 출력: 제목 다음 줄 「나 회피형이야? → ○○ (친구들이 본 나 — ○○)」.
-    const lines = sheetToText(open1).split("\n");
-    expect(lines[1]).toBe(`${testOf(1).title} → ${open1.maps.attach!.selfType} (${COVER_OTHERS} — ${open1.maps.attach!.othersType})`);
-    expect(sheetToText(solo(4)).split("\n")[1]).toBe(`${testOf(4).title} → ${solo(4).maps.focus!.selfType}`);
-    // 화면: 테스트 이름(kicker) 바로 아래 · 「○○의 결 리포트」 제목 위 — 크게(40px · --accent, 없으면 연두).
-    for (const t of [1, 2, 3, 4] as const) {
-      const html = renderToStaticMarkup(createElement(RecordSheet, { sheet: solo(t), onShare: () => undefined }));
-      const at = html.indexOf(`data-sheet-answer="${t}"`);
-      expect(at, `${t}`).toBeGreaterThan(html.indexOf(`data-record-test="${t}"`));
-      expect(at, `${t}`).toBeLessThan(html.indexOf("data-record-title"));
-      expect(html).toContain(`<b>${coverAnswer(solo(t))!.self}</b>`);
-      expect(html).not.toContain("data-sheet-answer-others");
-    }
-    const withOthers = renderToStaticMarkup(createElement(RecordSheet, { sheet: open1, onShare: () => undefined }));
-    expect(withOthers).toContain(`data-sheet-answer-others="true">${COVER_OTHERS} — ${open1.maps.attach!.othersType}</small>`);
-    // 값이 없으면 그리지 않는다.
-    const empty = { ...solo(3), humor: { ...solo(3).humor, style: null } };
-    expect(coverAnswer(empty)).toBeNull();
-    expect(renderToStaticMarkup(createElement(RecordSheet, { sheet: empty, onShare: () => undefined }))).not.toContain("data-sheet-answer");
-    const css = readFileSync("src/components/mirror/record/record.module.css", "utf8");
-    expect(css).toMatch(/\.answer b \{[^}]*font-size: 40px;[^}]*color: var\(--accent\)/);
-  });
+describe("MAIN-05 [6] 맞춤법", () => {
   it("얻기 「더 나아질 기회를 좇음」 — 뱅크(reportBankC.json)를 직접 고친 3곳 · 「쫓길 수 있어요」(쫓기다)만 남는다", () => {
     const raw = JSON.stringify(BANK_C);
     expect((BANK_C as { facets: Record<string, { high: string }> }).facets.gain.high).toBe("더 나아질 기회를 좇음");

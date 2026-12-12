@@ -227,6 +227,9 @@ select.input { appearance: none; -webkit-appearance: none; }
 /* ---------- 층(기록 · 계정) ---------- */
 .page { position: fixed; inset: 0; z-index: 7; overflow-y: auto; background: transparent; box-sizing: border-box; padding: calc(16px + env(safe-area-inset-top, 0px)) max(var(--side), env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(var(--side), env(safe-area-inset-left, 0px)); animation: up .45s var(--ease) both; }
 .pg { max-width: var(--max); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+/* 기록 · 기록 링크(MAIN-05.1 [4]): 층 높이를 채우는 세로 줄 — 내용이 짧아도 2027 배너가 바닥에(배너는 고정하지 않는다). */
+.pg.pgFill { display: flex; flex-direction: column; min-height: 100%; }
+.pgFill > * { min-width: 0; }
 .pghead { display: flex; align-items: center; gap: 8px; min-height: 48px; }
 .pghead h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
 .back { display: inline-flex; align-items: center; column-gap: 4px; height: 48px; margin-left: -16px; padding: 0 16px; border: 0; background: transparent; cursor: pointer; font-size: 15px; color: var(--mist) !important; text-decoration: none; }
@@ -240,18 +243,21 @@ select.input { appearance: none; -webkit-appearance: none; }
 /* ---------- 친구 흐름(11.9 — 더 얇게): 큰 버튼 48 · 보조 44 · 본문 15 · 질문 제목 20 · 관계 줄 44 ---------- */
 .friendRoot .cta { height: 48px; }
 .friendRoot .btn2 { height: 44px; }
-/* 친구: 이 테스트 이름(첫 화면 제목 위) · 다 답한 뒤 주인이 끝낸 다른 테스트(MEASURE-01 6). */
+/* 친구: 이 테스트 이름(첫 화면 제목 위). */
 .friendTest { margin: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--accent); }
-.otherTests { display: grid; gap: 8px; margin-top: 8px; }
-.otherTests .sub { margin: 0; text-align: center; }
 .friendRoot .qtitle { font-size: 20px; }
 /* MAIN-02: 하늘 배경이 없어 관계 · 결과 · 상태 화면의 글자 묶음은 화면 가운데에. */
 .friendRoot .intro, .friendRoot .resultScene { justify-content: center; }
 .friendRoot .resultBlock { max-height: none; }
-/* MAIN-03: 결과 끝 작은 한 줄(.footer margin-top:auto)이 남는 높이를 다 가져가 글자 묶음이 위로 붙지 않게 — 위 · 아래 여백을 반씩. */
-.friendRoot .resultScene > .resultBlock { margin-top: auto; }
-/* MAIN-05 [5]: 친구 끝 화면의 2027 카드(기록과 같은 카드) — 큰 단추 아래 · 푸터 위. 화면이 낮으면 장면이 스크롤한다(.scroll). */
-.friendAnnual { flex: none; margin: 24px 0; }
+/* MAIN-05 [5]: 친구 끝 화면의 2027 카드(기록과 같은 카드). 화면이 낮으면 장면이 스크롤한다(.scroll). */
+.friendAnnual { flex: none; margin: 24px 0 0; }
+/*
+ * MAIN-05.1 [4] 바닥 규칙(고정 X): 글자 묶음(.bottomedBody)은 남는 높이의 가운데, 2027 배너 · 푸터는 바닥에 붙는다 — 짧으면 푸터 맨 밑 · 배너 바로 위,
+ * 길면 내용 끝 → 배너 → 푸터. 푸터 없는 화면은 배너가 맨 밑.
+ */
+.bottomed > .bottomedBody { margin-block: auto; }
+.bottomed > .friendAnnual { align-self: stretch; }
+.bottomed > .footer { margin-top: 16px; }
 .closeList { display: grid; gap: 8px; margin-top: 24px; }
 .closeOpt { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 44px; box-sizing: border-box; padding: 10px 24px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--surface); font-size: 15px; text-align: left; cursor: pointer; }
 /* 관계 고르기 예시(19.8): 각 칸 아래 작고 흐리게. */
@@ -342,17 +348,14 @@ select.input { appearance: none; -webkit-appearance: none; }
 .mindTitle { margin: 0; font-weight: 400; font-size: 44px; line-height: 1; letter-spacing: .01em; color: var(--accent); }
 /* MEASURE-01: 「나만 아는 나」 소개 제목(한글 — 시리즈 영문 글꼴 대신 본문 글꼴 굵게). */
 .mindTitleKo { font-size: 36px; font-weight: 700; letter-spacing: -.01em; }
-/* 표지 자리표(② ③ ④ — 표지 그림은 MAIN-05 · 표지 작업 몫): 숫자 하나만. */
-/* 기록 맨 위 표지 넷 줄(FREE-01 §13): 끝낸 테스트는 색, 안 한 테스트는 흐리게. 숫자 · 「미완성」 말 없음. */
-.covers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; }
+/* 표지 칸(작은 표지 + 테스트 이름 — 예전 기록 맨 위 표지 넷 줄의 칸, MAIN-05.1부터 「친구에게 물어보기」 목록에서만). */
 .coverTile { display: grid; gap: 6px; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
 .coverTile > picture { display: block; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
 .coverTile > picture img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
 .coverTile small { font-size: 11px; line-height: 1.3; color: var(--mist); }
-.coverTile[data-done="0"] > picture { opacity: .35; filter: grayscale(1); }
-.coverTile[aria-current="true"] > picture { border-color: var(--accent); }
-.coverTile[aria-current="true"] small { color: var(--pearl); }
-.pairLine { margin: 0 0 14px; font-size: 13px; color: var(--mist); }
+/* 친구에게 물어보기 목록(MAIN-05.1 [3]): 작은 표지 + 테스트 이름(그 테스트 색) — 칸은 가운데로 모은다. */
+.askTiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 112px)); justify-content: center; gap: 12px; }
+.askTiles .coverTile small { font-size: 13px; color: var(--accent); text-align: center; }
 .mindSub { margin: 8px 0 24px; font-size: 17px; font-weight: 600; color: var(--pearl); }
 .mindLines { margin: 0 0 16px; padding: 0; list-style: none; display: grid; gap: 12px; }
 .mindLines li { display: grid; gap: 2px; padding-left: 12px; border-left: 2px solid var(--accent); }
@@ -393,7 +396,6 @@ select.input { appearance: none; -webkit-appearance: none; }
 .homeHead .headAction { margin: 0; }
 .moreRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); font-size: 15px; text-align: left; cursor: pointer; }
 .moreRow small { color: var(--accent); font-size: 13px; white-space: nowrap; }
-.homeAsk { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 3; }
 /* 친구 첫 화면(MAIN-03 10): 표지 크게 · 한 덩어리를 세로 가운데로. 내용이 화면보다 길면 위에서부터 스크롤(wrap이 내용만큼 늘어난다). */
 .friendLanding .wrap { justify-content: center; padding-bottom: 8px; }
 /* MAIN-05 [5]: 첫 화면 끝 작은 푸터(.footer margin-top:auto)가 남는 높이를 다 가져가지 않게 맨 위 칸도 auto — 덩어리는 그대로 세로 가운데, 푸터는 바닥 · 최소 24px 띄움. */

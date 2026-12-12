@@ -379,13 +379,10 @@ describe("내 측정", () => {
     expect(rec.sheet.next).toMatchObject({ top: true, left: 24 }); // 친구 첫 묶음(① 32 · ② 24 · ③ 25) 중 가장 작은 것
     expect(rec.sheet.head).toMatchObject({ friends: 0, answers: 0, pending: 0 });
     expect(JSON.stringify(rec)).not.toMatch(/reflection|issueNo|issuedAt/);
-    // 기록 응답(MEASURE-01 8): 전체 결과지 + 끝낸 테스트마다 그 테스트만 그린 결과지 · 끝낸 테스트 · 가장 최근에 끝낸 테스트.
-    expect(Object.keys(rec).sort()).toEqual(["done", "last", "sheet", "tests"]);
-    expect(rec).toMatchObject({ done: [1, 2, 3], last: 3 });
+    // 기록 응답(MAIN-05.1 [2]): 결과지 한 장(테스트별 보기 없음) — 끝낸 테스트 · ① ② 둘 다 끝냈는지가 결과지 안에.
+    expect(Object.keys(rec)).toEqual(["sheet"]);
+    expect(rec.sheet).toMatchObject({ tests: [1, 2, 3], pair: true });
     expect(rec.sheet.scope).toBeUndefined();
-    expect(Object.keys(rec.tests)).toEqual(["1", "2", "3"]);
-    for (const t of [1, 2, 3]) expect(rec.tests[t], String(t)).toMatchObject({ scope: t, tests: [1, 2, 3], pair: true });
-    expect([1, 2, 3].map(t => rec.tests[t].next.left)).toEqual([32, 24, 25]);
     expect(f.issues).toHaveLength(3);
   });
   it("④ 나만 아는 나(MEASURE-01): 단어 없음(400) · 다 답하고 끝내면 그때 결과지 · 스냅샷 한 장(처음 끝낸 테스트여도) · 친구 칸 없음 · 고정하지 않는다", async () => {
@@ -402,13 +399,15 @@ describe("내 측정", () => {
     expect((f.snapshots[0] as Snap).tests).toEqual({ v: 1, done: [4], words: {}, friendWords: {} });
     expect(f.snapshots[0].self.gain).toBe(100); expect(f.snapshots[0].self.emo).toBeNull();
     const rec = await (await run(f, "record")).json();
-    expect(rec).toMatchObject({ done: [4], last: 4 });
-    expect(Object.keys(rec.tests)).toEqual(["4"]);
-    expect(rec.tests[4]).toMatchObject({ scope: 4, tests: [4], pair: false });
-    expect(rec.tests[4].next).toBeUndefined(); // 친구에게 묻지 않는 테스트 — 「친구가 답하면 …」 칸 없음
+    expect(rec.sheet).toMatchObject({ tests: [4], pair: false });
+    expect(rec.sheet.next).toBeUndefined(); // 친구에게 묻지 않는 테스트만 — 「친구가 답하면 …」 칸 없음
+    // ④만 끝낸 주인: 기록 링크를 만들지 않는다(링크로 보일 게 없다 — MAIN-05.1 [2]).
+    const link = await post(f, "record-link");
+    expect(link.status).toBe(409); expect((await link.json()).code).toBe("RECORD_EMPTY");
+    expect(f.links.size).toBe(0);
     // 끝낸 뒤에도 다시 답하면 결과지에 바로(내 답은 반영 대기가 없다).
     await answerAll(f, T[4], 0);
-    const gain = (await (await run(f, "record")).json()).tests[4].indicators.find((x: { facet: string }) => x.facet === "gain");
+    const gain = (await (await run(f, "record")).json()).sheet.indicators.find((x: { facet: string }) => x.facet === "gain");
     expect(gain.self).toBe(0);
   });
   it("다시 하기: 새 시도(이전 답 보관) · ① ② ③ 답은 비고 ④는 남는다 · 끝낸 테스트(비교용)는 그대로 · 하나도 끝내기 전 · 새 시도를 끝내기 전에는 다시 눌러도 하나", async () => {
@@ -437,7 +436,7 @@ describe("내 측정", () => {
     expect(during.self).toMatchObject({ attempt: 2, mainCompletedAt: null, tests: [1, 2], current: [] });
     expect(during.card.agreement).toBe(100);
     const mid = await (await run(f, "record")).json();
-    expect(mid.sheet.head.agreement).toBe(100); expect(mid.done).toEqual([1, 2]);
+    expect(mid.sheet.head.agreement).toBe(100); expect(mid.sheet.tests).toEqual([1, 2]);
     // 새 시도에서 ①만 반대로(0) 다시 끝낸다: ①은 새 시도 답, ②는 그대로 앞 시도 답으로 비교한다.
     await finish(f, 1, 0);
     const after = await (await run(f, "session")).json();
@@ -445,7 +444,10 @@ describe("내 측정", () => {
     // 문항 일치 = 100 − |0 − 67| = 33(① 4성향) · 100(② 3성향) → 성향끼리 평균 (4 × 33 + 3 × 100) ÷ 7 = 61.7 → 62.
     expect(after.card.agreement).toBe(62);
     const rec = await (await run(f, "record")).json();
-    expect([rec.tests[1].head.agreement, rec.tests[2].head.agreement]).toEqual([33, 100]);
+    // 기록 한 장(MAIN-05.1 [2])도 같은 값: ①은 새 시도 답(0), ②는 앞 시도 답(67).
+    expect(rec.sheet.head.agreement).toBe(62);
+    const selfOf = (id: string) => rec.sheet.indicators.find((x: { facet: string }) => x.facet === id).self;
+    expect([selfOf("emo"), selfOf("soc")]).toEqual([0, 67]);
     expect(f.issues.map(i => i.issueNo)).toEqual([1, 2, 3]);
   });
   it("결과지 반영(v3 4.1 · 5장): 친구 1명은 바로 · 2번째는 대기 줄 · 3번째에 함께 · 내 답은 바로 · 반영할 때마다 내부 기록 + 스냅샷 · 응답에 반영본 없음", async () => {
@@ -519,7 +521,7 @@ describe("내 측정", () => {
     // ②를 끝낸 시도가 없어진다 — 지금 시도에서도, 비교(기록)에서도 빠진다.
     expect(view.self).toMatchObject({ tests: [1], current: [1] });
     const rec = await (await run(f, "record")).json();
-    expect(rec.done).toEqual([1]); expect(rec.tests[2]).toBeUndefined();
+    expect(rec.sheet.tests).toEqual([1]); expect(rec.sheet.indicators.find((x: { facet: string }) => x.facet === "soc").self).toBeNull();
     // 안 끝난 테스트라 이어서 답한다(그동안 ②의 다른 문항도 고칠 수 있다). 단어는 그대로라 바뀐 문항에 답하면 다시 끝 → 고정.
     expect((await post(f, "answer", { questionId: "soc-4", version: 1, level: 2 })).status).toBe(200);
     expect((await post(f, "answer", { questionId: "soc-3", version: 1, level: 2 })).status).toBe(200);
@@ -527,7 +529,7 @@ describe("내 측정", () => {
     expect(view.self).toMatchObject({ tests: [1, 2], current: [1, 2], last: 2 });
     for (const id of ["soc-3", "soc-4"]) expect((await post(f, "answer", { questionId: id, version: 1, level: 0 })).status, id).toBe(409);
     // 다시 하기 뒤 새 시도에서 ②를 반대로(0) 끝낸 다음, 그 시도의 soc-3만 옛 판이 되면 — ② 비교는 ②를 끝낸 앞 시도(답 2 → 67)로 돌아간다.
-    const soc = async () => (await (await run(f, "record")).json()).tests[2].indicators.find((x: { facet: string }) => x.facet === "soc").self;
+    const soc = async () => (await (await run(f, "record")).json()).sheet.indicators.find((x: { facet: string }) => x.facet === "soc").self;
     await post(f, "retake");
     await finish(f, 2, 0);
     expect(await soc()).toBe(0);
@@ -815,11 +817,9 @@ describe("로그인 전 측정(R9 24.1 · 24.3)", () => {
     expect(sheet.head.agreement).toBeNull();
     const html = renderToStaticMarkup(createElement(RecordSheet, { sheet }));
     expect(html).not.toContain("data-sheet-share");
-    // 로그인한 기록과 같은 꼴(MEASURE-01 8): 끝낸 테스트마다 그 테스트만 그린 결과지 · 끝낸 테스트 · 가장 최근에 끝낸 테스트.
-    expect(Object.keys(rec).sort()).toEqual(["done", "last", "sheet", "tests"]);
-    expect(rec).toMatchObject({ done: [1, 2, 3], last: 3 });
-    expect(Object.keys(rec.tests)).toEqual(["1", "2", "3"]);
-    for (const t of [1, 2, 3]) expect(rec.tests[t], String(t)).toMatchObject({ scope: t, head: { name: GUEST_NAME, friends: 0, agreement: null } });
+    // 로그인한 기록과 같은 꼴(MAIN-05.1 [2]): 결과지 한 장 · 끝낸 테스트는 결과지 안에.
+    expect(Object.keys(rec)).toEqual(["sheet"]);
+    expect(sheet).toMatchObject({ tests: [1, 2, 3], pair: true });
   });
 
   it("로그인한 브라우저는 guest-* 를 쓰지 않는다(409) · 로그인 전에 주인 동작은 401", async () => {
@@ -1016,7 +1016,7 @@ describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)
   it("친구 0 · 1명(+대기 1명) · 2명(둘 다 반영): 친구 답 없이 다시 그린 결과지 — 싱크로율 · 친구가 본 대표 결 · 나/친구 비교 · 친구만 고른 단어 0 · 3명부터는 주인 기록과 같은 값 · 주인 전용(다음 단계 · 대기 줄) 없음", async () => {
     const board: BoardSession[] = [];
     const f = await done(board), t = await tokenOf(f);
-    type View = { name: string; handle: string; receiving: boolean; friendsHidden: boolean; sheet: ResultSheet; tests: Record<string, ResultSheet>; done: TestId[]; last: TestId | null };
+    type View = { name: string; handle: string; receiving: boolean; friendsHidden: boolean; sheet: ResultSheet };
     const view = async () => { const r = await (await open(f, `?t=${t}`)).json(); expect(JSON.stringify(r)).not.toMatch(/reflection|issueNo|u-1/); return r as View; };
     const noFriends = (s: ResultSheet) => {
       expect(s.head).toMatchObject({ friends: 0, answers: 0, agreement: null, pending: 0 });
@@ -1025,11 +1025,10 @@ describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)
       expect(s.indicators.every(x => x.others === null && x.othersLabel === null)).toBe(true);
       expect(s.mbti.friendsOpen).toBe(false); expect(s.johari).toBeUndefined(); expect(s.next).toBeUndefined();
     };
-    // 테스트마다 결과지(MEASURE-01 8)도 같은 규칙: 3명 전에는 어느 테스트 보기에도 친구 답이 없다.
-    const noFriendsAll = (x: View) => { noFriends(x.sheet); for (const k of x.done) noFriends(x.tests[k]); };
+    // 기록은 한 장(MAIN-05.1 [2]) — 테스트별 보기 · 끝낸 테스트 목록 칸이 따로 없다.
+    const noFriendsAll = (x: View) => { expect(Object.keys(x).sort()).toEqual(["friendsHidden", "handle", "name", "receiving", "sheet"]); noFriends(x.sheet); };
     let v = await view();
-    expect(v).toMatchObject({ name: "민지", handle: "minji.k", receiving: true, friendsHidden: true, done: [1, 2], last: 2 });
-    expect(Object.keys(v.tests)).toEqual(["1", "2"]);
+    expect(v).toMatchObject({ name: "민지", handle: "minji.k", receiving: true, friendsHidden: true, sheet: { tests: [1, 2], pair: true } });
     noFriendsAll(v);
     board.push(A());
     expect((await (await run(f, "record")).json()).sheet.head).toMatchObject({ friends: 1, pending: 0 });
@@ -1053,8 +1052,6 @@ describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)
     // 링크에는 ④(나만 아는 나) 칸이 없다(MAIN-05 [7] — 이 주인은 ④를 안 했어도 전체 결과지의 ④ 성향 줄 「「나만 아는 나」를 하면 열려요」까지 뺀다).
     const strip = (x: ResultSheet) => { const { next: _next, ...rest } = withoutHidden(x); void _next; return { ...rest, head: { ...x.head, pending: 0 } }; };
     expect(v.sheet).toEqual(strip(own));
-    expect(v).toMatchObject({ done: ownRec.done, last: ownRec.last });
-    for (const k of ownRec.done as TestId[]) expect(v.tests[k], String(k)).toEqual(strip(ownRec.tests[k]));
     expect(v.sheet.summary.topOthers).toBeTruthy();
   });
 
@@ -1065,7 +1062,7 @@ describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)
     board.push(B());
     const hidden = (await (await open(f, `?t=${t}`)).json()) as { friendsHidden: boolean; sheet: ResultSheet };
     const own = (await (await run(f, "record")).json()).sheet as ResultSheet;
-    const ownerHtml = renderToStaticMarkup(createElement(RecordSheet, { sheet: own, onShare: () => undefined }));
+    const ownerHtml = renderToStaticMarkup(createElement(RecordSheet, { sheet: own, owner: { ask: () => undefined, askTest: () => undefined, start: () => undefined } }));
     // MAIN-05 [7]: 사다리 안 큰 「공유하기」는 주인 기록에서도 뺐다(공유 = 머리 아이콘 · 큰 단추 = 「친구에게 물어보기」).
     expect(ownerHtml).not.toContain("data-sheet-share"); expect(ownerHtml).toContain("data-sheet-next"); expect(ownerHtml).toContain("data-pending-line");
     const html = renderToStaticMarkup(createElement(RecordSheet, { sheet: hidden.sheet, friendsHidden: hidden.friendsHidden }));
@@ -1086,31 +1083,33 @@ describe("기록 링크(R8 23.1 — 켜고 끄기 없음 · 탈퇴하면 지움)
     expect(renderToStaticMarkup(createElement(RecordView, { token: t, name: "민지", handle: "minji.k", receiving: false, appPath: "/" }))).not.toContain("답해 주기");
   });
 
-  it("④(나만 아는 나)는 주인만(MAIN-05 [7]): 기록 링크 응답(JSON)에 ④ 테스트 · 성향 · 지도 · 유형이 한 글자도 없다 · ④가 마지막이면 남은 테스트부터 · ④만 끝냈으면 404 · 주인 기록은 그대로", async () => {
+  it("④(나만 아는 나)는 주인만(MAIN-05 [7] · MAIN-05.1 [2]): 기록 링크 응답(JSON)에 ④ 테스트 · 성향 · 지도 · 유형이 한 글자도 없다 · 요약은 주인과 같다 · ④만 끝냈으면 링크를 만들지 않고(409) 옛 링크는 404 · 주인 기록은 그대로", async () => {
     const f = await done([A(), B(), C()]);
     await finish(f, 4); // 주인은 ①·②·④를 끝냈고 ④가 가장 최근
-    const own = await (await run(f, "record")).json() as { done: TestId[]; last: TestId | null; tests: Record<string, ResultSheet>; sheet: ResultSheet };
-    expect(own).toMatchObject({ done: [1, 2, 4], last: 4 });
-    expect(own.tests["4"].maps.focus).toBeTruthy(); expect(own.sheet.indicators.some(x => x.facet === "gain" && x.self !== null)).toBe(true); // 주인 화면은 그대로
+    const own = (await (await run(f, "record")).json()).sheet as ResultSheet;
+    expect(own.tests).toEqual([1, 2, 4]);
+    expect(own.maps.focus).toBeTruthy(); expect(own.indicators.some(x => x.facet === "gain" && x.self !== null)).toBe(true); // 주인 화면은 그대로
     const t = await tokenOf(f), r = await open(f, `?t=${t}`);
     expect(r.status).toBe(200);
-    const raw = await r.text(), v = JSON.parse(raw) as { done: TestId[]; last: TestId | null; tests: Record<string, ResultSheet>; sheet: ResultSheet };
-    expect(v).toMatchObject({ done: [1, 2], last: 1 }); expect(Object.keys(v.tests)).toEqual(["1", "2"]);
+    const raw = await r.text(), v = (JSON.parse(raw) as { sheet: ResultSheet }).sheet;
+    expect(v.tests).toEqual([1, 2]);
     for (const id of HIDDEN_FACETS) expect(raw, id).not.toMatch(new RegExp(`"${id}"|facet:${id}:`));
     for (const word of [testOf(4).title, HIDDEN_LOCKED, "얻기", "지키기", "섬세", "기준", "시선"]) expect(raw, word).not.toContain(word);
-    for (const x of [v.sheet, v.tests["1"], v.tests["2"]]) {
-      expect(x.maps.focus).toBeNull(); expect(x.tests).not.toContain(4);
-      expect(x.indicators.some(i => (HIDDEN_FACETS as readonly string[]).includes(i.facet))).toBe(false);
-      expect(x.summary.types.map(y => y.label)).not.toContain(testOf(4).title);
-    }
-    // 전체 결과지의 내 답 수도 ④ 답을 세지 않는다(주인 기록은 센다).
-    expect(own.sheet.head.selfAnswers - v.sheet.head.selfAnswers).toBe(testQuestions(4).length);
-    // ④만 끝낸 주인: 링크에 보일 결과가 없다 → 404(없는 주소).
+    expect(v.maps.focus).toBeNull();
+    expect(v.indicators.some(i => (HIDDEN_FACETS as readonly string[]).includes(i.facet))).toBe(false);
+    expect(v.summary.types.map(y => y.label)).not.toContain(testOf(4).title);
+    // 요약(결 이름 · 대표 결 · 유형)은 끝낸 ① ② ③으로만 계산 — 주인과 같다.
+    expect(v.summary).toEqual(own.summary);
+    // 내 답 수는 ④ 답을 세지 않는다(주인 기록은 센다).
+    expect(own.head.selfAnswers - v.head.selfAnswers).toBe(testQuestions(4).length);
+    // ④만 끝낸 주인: 링크로 보일 결과가 없다 → 링크를 만들지 않는다(409). 예전에 받아 둔 링크는 404(없는 주소).
     const solo = fakes({ snapshot: consented });
     await post(solo, "profile", profileBody()); await finish(solo, 4);
-    const t4 = await tokenOf(solo);
-    expect((await open(solo, `?t=${t4}`)).status).toBe(404);
-    expect((await (await run(solo, "record")).json()).done).toEqual([4]); // 주인은 그대로 ④를 본다
+    expect((await post(solo, "record-link")).status).toBe(409);
+    const old = `rl_${"a".repeat(32)}`;
+    solo.links.set("u-1", old);
+    expect((await open(solo, `?t=${old}`)).status).toBe(404);
+    expect((await (await run(solo, "record")).json()).sheet.tests).toEqual([4]); // 주인은 그대로 ④를 본다
   });
 
   it("폭주 제한: 친구 링크 열기(view)와 같은 값(기기 300 · IP 3000 / 시간)을 「record」 칸으로 따로 센다 → 넘으면 429", async () => {

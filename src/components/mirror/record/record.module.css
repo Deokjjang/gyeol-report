@@ -2,7 +2,10 @@
  * 결 리포트 결과지(REDESIGN-03): 글자 단계 제목 28 / 소제목 17 / 본문 15 / 작은 글자 13, 줄간격 1.6.
  * 색 · 둥근 값은 mirror.module.css .root 토큰 변수만. 세로 여백은 8의 배수, 가로는 4의 배수(표 칸 12).
  */
-.record { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-bottom: 40px; line-height: 1.6; animation: rise .8s cubic-bezier(.2, .75, .1, 1) both; }
+/* MAIN-05.1 [4]: 세로 줄(flex) — 내용이 짧으면 맨 끝 2027 배너가 바닥에(.annual margin-top:auto), 길면 내용 끝 → 큰 단추 → 배너. 푸터는 없다. */
+.record { flex: 1 0 auto; display: flex; flex-direction: column; gap: 24px; line-height: 1.6; animation: rise .8s cubic-bezier(.2, .75, .1, 1) both; }
+.record > * { min-width: 0; }
+.record > .annual { margin-top: auto; }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 .sub { margin: 0; font-size: 13px; color: var(--faint); line-height: 1.6; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -12,13 +15,6 @@
 /* A. 머리 */
 .head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .title { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -.02em; line-height: 1.4; }
-/* 한 테스트 보기(MEASURE-01 8): 제목 위 테스트 이름 · ①만 끝냈을 때 ② 한 줄(누르면 ② 소개). */
-.kicker { margin: 0 0 2px; font-size: 13px; font-weight: 500; color: var(--accent); }
-.pairGo { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
-/* 표지 질문의 답(MAIN-05 [7]): 테스트 이름 바로 아래 크게 — 색은 그 테스트 강조색(--accent) · 친구 값은 작은 한 줄. */
-.answer { display: grid; gap: 4px; margin-top: -8px; }
-.answer b { font-size: 40px; font-weight: 700; line-height: 1.25; letter-spacing: -.02em; color: var(--accent); text-wrap: balance; overflow-wrap: anywhere; }
-.answer small { font-size: 15px; line-height: 1.6; color: var(--mist); }
 /* 애시드 순간(MAIN-02): 기록 첫 화면 머리 제목에서만 짧게(0.7초, 표지 글리치와 같은 계단) — 연두 · 색 어긋남 뒤 보통 글자. */
 .head .title { animation: acidTitle .7s steps(1) both; }
 @keyframes acidTitle {
@@ -50,17 +46,28 @@
 .names { display: grid; gap: 0; }
 .names p { margin: 0; font-size: 15px; color: var(--mist); }
 .names .nameLine { margin: 2px 0 8px; font-size: 13px; color: var(--faint); line-height: 1.6; }
+/* ① · ② 중 안 한 테스트가 있을 때 결 이름 자리 한 줄(주인만). */
+.names .pairLine { font-size: 13px; color: var(--mist); }
+/* 중간 유도 · 하러 가기(MAIN-05.1 [2]): 기존 안내 줄 끝의 작은 글자 링크 — 누르는 높이는 줄 높이 그대로(밑줄). */
+.askLink { display: inline; padding: 0; border: 0; background: none; font: inherit; color: var(--pearl); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* 부분 */
 .part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
 .part h3 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+/* 테스트 묶음(MAIN-05.1 [2]): 묶음 머리 · 막대 점은 그 테스트 색(--accent를 묶음에 건다), 바탕은 기록 공통. */
 .group { display: grid; gap: 0; }
+.group + .group { margin-top: 16px; }
 /* 화면 밖 묶음은 배치를 미룬다(기록을 열 때 레이아웃이 한 프레임에 몰리지 않게 — REDESIGN-01 1.9). */
 .group { content-visibility: auto; contain-intrinsic-size: auto 560px; }
+.group[data-done="0"] { contain-intrinsic-size: auto 80px; }
+.group .groupHead { padding-bottom: 4px; font-size: 15px; font-weight: 600; color: var(--accent); }
+.notYet, .groupLocked { margin: 0; padding: 8px 0; font-size: 13px; line-height: 1.6; color: var(--mist); }
 .group h4, .map h4, .humor h4, .jcell h4 { margin: 0; font-size: 13px; font-weight: 500; color: var(--faint); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 /* C. 지표 */
-.ind { display: grid; gap: 8px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+/* 성향 사이에만 선 하나(MAIN-05.1 — 예전 마지막 성향 아래 선 + 다음 부분 위 선이 겹치던 두 줄을 없앰). */
+.ind { display: grid; gap: 8px; padding: 16px 0; }
+.ind + .ind { border-top: 1px solid var(--line); }
 .indHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
 .indHead b { font-size: 17px; font-weight: 600; }
 .bar { display: grid; gap: 0; }
@@ -162,9 +169,11 @@
 .cover strong { margin-top: 12px; font-size: 15px; font-weight: 800; line-height: 1.2; letter-spacing: -.5px; white-space: pre-line; word-break: keep-all; }
 .cover small:last-child { margin-top: auto; }
 /* 기록 링크로 보는 화면(R8 23.1): 결과지 아래 「나도 해 보기」 · 「OO에게 답해 주기」. */
-.viewerCta { display: grid; gap: 8px; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
-/* MAIN-05 [5]: 결과지 안(배너 · 푸터 위)에서는 칸 사이 간격만 — 아래 여백은 결과지가 없을 때(불러오는 중 · 오류 · 없는 주소)만. */
-.record .viewerCta { padding-bottom: 0; }
+.viewerCta { display: grid; gap: 8px; }
+/* 막다른 화면(없는 주소 · 오류 — MAIN-05.1 [4]): 문구 · 단추는 남는 높이의 가운데, 2027 배너는 바닥. */
+.dead { flex: 1 0 auto; display: flex; flex-direction: column; gap: 24px; }
+.deadBody { display: grid; gap: 24px; margin-block: auto; text-align: center; }
+.missing { margin: 0; font-size: 17px; line-height: 1.6; }
 
 /* 로그인 전 기록 맨 위 로그인 안내(R9 24.1 4). */
 .loginCard { display: grid; gap: 8px; padding: 16px; border-radius: var(--r-card); border: 1px solid var(--line); background: var(--surface); text-align: center; }

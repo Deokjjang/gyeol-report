@@ -9,7 +9,8 @@
  *  - 기기 픽셀 비율 최대 2 · 캔버스 폭 최대 1000. 캔버스 크기는 레이아웃 크기로 잰다(벽 카드의 기울임 · 축소와 무관).
  *  - start="near"는 화면에 들어오기 시작할 때 그림을 받고 시작한다. 움직임 그림(텍스처)은 그 표지의 정지 그림을 다 받은 뒤에 받는다(LCP와 다투지 않게).
  *    near 표지는 정지 그림부터 첫 표지(eager — LCP) 정지 그림이 다 온 뒤에 받는다(문 gate · 못 열리면 3초 뒤) — 벽 옆 장 · ④가 화면에 걸쳐 있어도 대역폭을 나눠 쓰지 않게.
- *  - 라벨(테이프) · 「2027」 · 「CH 04」 글자는 HTML이다. 표지 안에 한글 · 결리포트 로고는 넣지 않는다.
+ *  - 라벨(테이프) · 「2027」 · ④ 제목 「JUST ME?」는 HTML이다(④ 화면 구석 「CH 04」만 셰이더). 표지 안에 한글 · 결리포트 로고는 넣지 않는다.
+ *  - 표지 모듈이 fx를 주면(④ 지지직 — MAIN-05.1) 장면마다 겉 칸에 data-fx(on · shift)를 붙인다 — HTML 제목이 그림과 같은 장면에 어긋나게.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { anton, archivo } from "./coverFonts";
@@ -24,7 +25,7 @@ type Meta = {
   glitch?: { first: number; level: number };
   /** ANSWER · ME! 글자 그림을 쓰는가(① ② ③). */
   letters?: boolean;
-  /** 누를 때 겉 칸에 잠깐 붙는 반응(2027 = 깃발 글자 튐 · ④ = 「CH 04」 깜빡). */
+  /** 누를 때 겉 칸에 잠깐 붙는 반응(2027 = 깃발 글자 튐). */
   press?: { cls: string; ms: number };
   load: () => Promise<{ default: CoverDef<unknown> }>;
 };
@@ -33,7 +34,7 @@ const COVERS: Record<CoverKind, Meta> = {
   answerme: { ratio: "983 / 1452", h: 1300, bg: s.covAm, vib: [14, 40, 20], dropDecay: 2.6, glitch: { first: 4500, level: 0.6 }, letters: true, load: () => import("./covers/answerme") },
   leader: { ratio: "983 / 1452", h: 1300, bg: s.covAm, vib: [14, 40, 20], dropDecay: 2.6, letters: true, load: () => import("./covers/leader") },
   humor: { ratio: "983 / 1452", h: 1300, bg: s.covAm, vib: [14, 40, 20], dropDecay: 2.6, letters: true, load: () => import("./covers/humor") },
-  solo: { ratio: "983 / 1452", h: 1300, bg: s.covTv, vib: [10, 30, 10], dropDecay: 2.6, press: { cls: s.flip, ms: 520 }, load: () => import("./covers/solo") },
+  solo: { ratio: "983 / 1452", h: 1300, bg: s.covAm, vib: [10, 30, 10], dropDecay: 2.6, load: () => import("./covers/solo") },
   y2027: { ratio: "983 / 1302", h: 1165, bg: s.cov27, vib: [18, 40, 18, 40, 30], dropDecay: 2.4, glitch: { first: 4200, level: 0.7 }, press: { cls: s.drop, ms: 260 }, load: () => import("./covers/y2027") },
 };
 /** 첫 표지 정지 그림이 오면 열리는 문(페이지에 하나). near 표지는 열린 뒤에 정지 그림 · 움직임 그림을 받는다. */
@@ -43,10 +44,10 @@ const vibrate = (p: readonly number[]) => { try { navigator.vibrate?.([...p]); }
 const load = (src: string) => new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.decoding = "async"; i.onload = () => res(i); i.onerror = rej; i.src = src; });
 /** 받은 텍스처는 페이지 안에서 다시 쓴다(벽에서 표지를 오가도 다시 받지 않게). */
 const images = new Map<CoverKind, Promise<HTMLImageElement[]>>();
-const loadAll = (kind: CoverKind, files: readonly string[]) => {
+const loadAll = (kind: CoverKind, files: readonly string[], still: HTMLImageElement | null) => {
   let p = images.get(kind);
-  // webp를 못 받으면 같은 이름의 jpg로(있는 표지만 — ② ③ ④).
-  if (!p) { p = Promise.all(files.map(f => { const u = `${BASE}/${kind}/${f}`; return load(u).catch(e => (u.endsWith(".webp") ? load(u.replace(/\.webp$/, ".jpg")) : Promise.reject(e))); })); p.catch(() => images.delete(kind)); images.set(kind, p); }
+  // webp를 못 받으면 같은 이름의 jpg로(있는 표지만 — ② ③ ④). 정지 그림이 곧 텍스처면(④) 이미 받은 그림을 그대로 쓴다(두 번 받지 않게).
+  if (!p) { p = Promise.all(files.map(f => { const u = `${BASE}/${kind}/${f}`; if (f.startsWith("static.") && still?.complete && still.naturalWidth) return Promise.resolve(still); return load(u).catch(e => (u.endsWith(".webp") ? load(u.replace(/\.webp$/, ".jpg")) : Promise.reject(e))); })); p.catch(() => images.delete(kind)); images.set(kind, p); }
   return p;
 };
 
@@ -103,7 +104,7 @@ export function LivingCover({ kind, start = "eager", active = true, className, l
     let gl: WebGLRenderingContext | null = null, def: CoverDef<unknown> | null = null, st: unknown = null, raf = 0, dead = false, visible = false, began = false;
     const txt = document.createElement("canvas"); txt.width = 1024; txt.height = 1536;
     let px = 0, py = 0, cx = 0, cy = 0, lastMove = -1e9, boxW = 0, boxH = 0;
-    let drop = 0, glitch = 0, glitchAt = performance.now() + (meta.glitch?.first ?? 0);
+    let drop = 0, glitch = 0, glitchAt = performance.now() + (meta.glitch?.first ?? 0), fx = "";
     let last = performance.now();
 
     const sizeGL = () => {
@@ -122,6 +123,7 @@ export function LivingCover({ kind, start = "eager", active = true, className, l
       glitch *= Math.exp(-dt * 14); drop *= Math.exp(-dt * meta.dropDecay);
       const f: Frame = { t, now, dt, cx, cy, drop, glitch, w: canvas.width, h: canvas.height };
       def.frame(gl, st, f);
+      if (def.fx) { const v = def.fx(st) ?? ""; if (v !== fx) { fx = v; if (v) el.dataset.fx = v; else delete el.dataset.fx; } }
       if (!began) { began = true; setLive(true); }
       if (visible && !document.hidden) raf = requestAnimationFrame(frame);
     };
@@ -152,7 +154,7 @@ export function LivingCover({ kind, start = "eager", active = true, className, l
     const begin = () => {
       // WebGL이 없으면 움직임 그림을 받지 않는다(정지 그림 그대로 — 쓸모없는 전송 없음). 같은 속성으로 다시 부르면 같은 맥락이 돌아온다(init).
       if (!canvas.getContext("webgl", { antialias: false, premultipliedAlpha: false })) return;
-      Promise.all([meta.load(), stillReady()]).then(([m]) => dead ? null : loadAll(kind, m.default.files).then(imgs => [m.default, imgs] as const)).then(r => {
+      Promise.all([meta.load(), stillReady()]).then(([m]) => dead ? null : loadAll(kind, m.default.files, still.current).then(imgs => [m.default, imgs] as const)).then(r => {
         if (!r || dead) return;
         try { init(r[0], r[1]); } catch { gl = null; def = null; }
       }).catch(() => undefined);
@@ -179,7 +181,7 @@ export function LivingCover({ kind, start = "eager", active = true, className, l
     return () => {
       dead = true; stop(); io.disconnect(); seen.disconnect(); ro.disconnect();
       el.removeEventListener("pointermove", onMove); canvas.removeEventListener("webglcontextlost", onLost); document.removeEventListener("visibilitychange", onVis);
-      hitRef.current = () => undefined;
+      hitRef.current = () => undefined; delete el.dataset.fx;
       // 그래픽 메모리를 바로 돌려준다(벽에서 표지를 바꾸거나 페이지를 떠나면). 이 차례에 만든 맥락만 — 돌려준 캔버스는 다시 켤 때 새 칸으로 바꾼다.
       if (gl) { try { (gl as WebGLRenderingContext).getExtension("WEBGL_lose_context")?.loseContext(); } catch { /* 없음 */ } setLive(false); setGen(n => n + 1); }
     };

@@ -3,10 +3,11 @@
  * 뒤 별(MAIN-05 [4] — 메인 MainHub에서 뺀 공용 부품): y2027 시안의 별 120개 · 같은 씨앗. 은하 없음.
  * 메인과 검은 바탕 mirror 화면(소개 · 질문 · 단어 · 기록 · 친구 흐름 · 로그인)에 화면마다 하나. 화면이 숨으면 멈추고, 움직임 줄이기면 한 번만 그린다.
  * 크기는 캔버스 자신의 칸(className이 정한다 — 메인은 화면 고정, mirror는 뿌리 칸을 덮음).
+ * dim = 글 많은 화면(기록 · 결과 · 소개 · 질문 · 단어 — MAIN-05.1 [4])은 밝기 50%(캔버스 불투명도만 — 그리는 별은 같다).
  */
 import { useEffect, useRef } from "react";
 
-export function Stars({ className }: { className: string }) {
+export function Stars({ className, dim = false }: { className: string; dim?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current, x = c?.getContext("2d");
@@ -30,5 +31,5 @@ export function Stars({ className }: { className: string }) {
     addEventListener("resize", onResize); document.addEventListener("visibilitychange", onVis);
     return () => { if (raf) cancelAnimationFrame(raf); removeEventListener("resize", onResize); document.removeEventListener("visibilitychange", onVis); };
   }, []);
-  return <canvas ref={ref} className={className} aria-hidden="true" data-stars />;
+  return <canvas ref={ref} className={className} style={{ opacity: dim ? 0.5 : 1, transition: "opacity .4s" }} aria-hidden="true" data-stars data-stars-dim={dim ? "" : undefined} />;
 }

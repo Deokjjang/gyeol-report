@@ -16,6 +16,8 @@ export type CoverDef<S = unknown> = {
   text?(g: GL, s: S, txt: HTMLCanvasElement): void;
   /** 누름: 그 표지만의 반응(공통 드롭 · 글리치 · 진동은 틀이 한다). */
   hit?(s: S, now: number): void;
+  /** 방금 그린 장면에 맞춰 겉 칸(HTML 글자)에 붙일 표시(data-fx) — ④ 지지직(MAIN-05.1): on · shift. 없으면 붙이지 않는다. */
+  fx?(s: S): string | null;
 };
 
 export const VERTEX = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";

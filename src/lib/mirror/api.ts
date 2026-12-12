@@ -5,7 +5,7 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { FACET_TEST, isTestId, QUESTION_BY_ID, selfCurrent, TEST_IDS, testOf, type TestId } from "../../data/mirror/questions";
+import { FACET_TEST, isTestId, QUESTION_BY_ID, selfCurrent, testOf, type TestId } from "../../data/mirror/questions";
 import { funnelTag, type FunnelStep } from "../analytics/funnelModel";
 import type { AccountPort } from "../account/handler";
 import { publicRequestOrigin } from "../account/origin";
@@ -97,22 +97,14 @@ export const GUEST_NAME = "나";
 export function guestSheet(d: GuestDraft, now: Date): ResultSheet | null {
   return guestRecord(d, now)?.sheet ?? null;
 }
-/** 로그인 전 기록: 끝낸 테스트만 모은 답으로(로그인한 기록과 같은 꼴 — 테스트마다 결과지). 끝낸 테스트가 없으면 null. */
+/** 로그인 전 기록: 끝낸 테스트만 모은 답으로(로그인한 기록과 같은 꼴). 끝낸 테스트가 없으면 null. */
 export function guestRecord(d: GuestDraft, now: Date): RecordSheets | null {
   const done = mergeDone([{ attempt: 1, words: d.words, answers: d.answers }], d.answers.filter(a => QUESTION_BY_ID.get(a.questionId)?.friend === null));
   if (!done || !d.mainCompletedAt) return null;
-  return recordSheets({ seed: d.personSeed, name: GUEST_NAME, attempt: 1, date: now.toISOString(), mbti: null, pending: 0, self: new Map(done.answers.map(a => [a.questionId, a])), selfWords: done.words, sessions: [] }, done);
+  return { sheet: buildResultSheet({ seed: d.personSeed, name: GUEST_NAME, attempt: 1, date: now.toISOString(), mbti: null, pending: 0, self: new Map(done.answers.map(a => [a.questionId, a])), selfWords: done.words, sessions: [], tests: done.tests }) };
 }
-/**
- * 기록 화면 값(MEASURE-01 8 · FREE-01 §13): sheet = 전체 결과지(내부 기록 · 스냅샷과 같은 값), tests = 끝낸 테스트마다 그 테스트만 그린 결과지,
- * done = 끝낸 테스트, last = 가장 최근에 끝낸 테스트(기록 첫 보기). 안 한 테스트의 결과지는 없다(빈 칸 · 「하러 가기」 칸을 따로 두지 않는다).
- */
-export type RecordSheets = { sheet: ResultSheet; tests: Partial<Record<TestId, ResultSheet>>; done: TestId[]; last: TestId | null };
-export function recordSheets(input: Parameters<typeof buildResultSheet>[0], done: Pick<DoneState, "tests" | "last">, sheet = buildResultSheet({ ...input, tests: done.tests })): RecordSheets {
-  const tests: RecordSheets["tests"] = {};
-  for (const t of TEST_IDS) if (done.tests.includes(t)) tests[t] = buildResultSheet({ ...input, tests: done.tests, scope: t });
-  return { sheet, tests, done: [...done.tests], last: done.last };
-}
+/** 기록 화면 값(MAIN-05.1 [2] — 기록은 한 장): 끝낸 테스트 전부를 그린 결과지 하나(내부 기록 · 스냅샷과 같은 값). 테스트별 보기는 없앴다. */
+export type RecordSheets = { sheet: ResultSheet };
 /** 저장된 기록 한 줄. report는 R4 뒤 결과지(+ 반영본), 그 전은 옛 보고서(attempt만 읽는다). issueNo는 내부 순번(화면에 쓰지 않는다). */
 export type StoredIssue = { issueNo: number; issuedAt: string; stage: Stage; report: StoredSheet | { kind?: undefined; attempt?: number } };
 /**
@@ -219,8 +211,8 @@ export type RecordView = { name: string; handle: string; receiving: boolean; /**
 /**
  * 기록 링크로 보는 결과지: 주인 기록과 같은 값(지금 반영본 — 스냅샷이 아니다). 주인 전용(다음 단계 사다리 · 반영 대기 줄)은 뺀다.
  * 반영된 친구가 3명 전이면 친구 답 없이 다시 그린 결과지(혼자 결과지)를 준다 — 친구 답에서 나온 글 · 수가 한 글자도 섞이지 않게.
- * ④(나만 아는 나)는 주인만 본다(MAIN-05 [7]): ④ 답을 빼고 그린다 — 테스트 목록 · 마지막 테스트 · 전체 결과지(성향 · 지도 · 유형 · 내 답 수)에도 ④가 없다.
- *   ④만 끝낸 주인의 링크는 보여 줄 결과가 없어 404(없는 주소).
+ * ④(나만 아는 나)는 주인만 본다(MAIN-05 [7]): ④ 답을 빼고 그린다 — 끝낸 테스트 목록 · 결과지(성향 · 지도 · 유형 · 내 답 수)에도 ④가 없다.
+ *   요약은 주인과 같다(요약은 끝낸 ① ② ③으로만 계산 — MAIN-05.1 [2]). ④만 끝낸 주인에게는 링크를 만들지 않는다(record-link 409) — 옛 링크는 404(없는 주소).
  */
 export async function recordView(store: MirrorStore, token: string, now: Date): Promise<RecordView | null> {
   if (!RECORD_TOKEN_RE.test(token)) return null;
@@ -233,16 +225,14 @@ export async function recordView(store: MirrorStore, token: string, now: Date): 
   const rv = await reflectNow(store, userId, profile, self, board, now);
   if (!rv) return null;
   const hidden = rv.sheet.head.friends < RECORD_FRIENDS_MIN;
-  // 마지막에 끝낸 테스트가 ④면 남은 테스트 중 첫 테스트(표 순서)부터 보인다.
-  const done = { tests: shown, last: self.done.last !== null && shown.includes(self.done.last) ? self.done.last : shown[0] };
   const mine = new Map([...compareSelf(self)].filter(([id]) => { const q = QUESTION_BY_ID.get(id); return !q || FACET_TEST[q.facet] !== 4; }));
-  const base = recordSheets({
+  const base = buildResultSheet({
     seed: seedOf(userId, profile), name: profile.name, attempt: self.done.attempt, date: now.toISOString(), mbti: profile.mbti, pending: 0,
-    self: mine, selfWords: self.done.words, sessions: hidden ? [] : rv.sessions,
-  }, done);
-  const strip = (x: ResultSheet): ResultSheet => { const out: ResultSheet = { ...withoutHidden(x), head: { ...x.head, pending: 0 } }; delete out.next; return out; };
-  const tests: RecordSheets["tests"] = Object.fromEntries(Object.entries(base.tests).map(([t, x]) => [t, strip(x!)]));
-  return { name: profile.name, handle: profile.handle, receiving: profile.receiving, friendsHidden: hidden, sheet: strip(base.sheet), tests, done: base.done, last: base.last };
+    self: mine, selfWords: self.done.words, sessions: hidden ? [] : rv.sessions, tests: shown,
+  });
+  const sheet: ResultSheet = { ...withoutHidden(base), head: { ...base.head, pending: 0 } };
+  delete sheet.next;
+  return { name: profile.name, handle: profile.handle, receiving: profile.receiving, friendsHidden: hidden, sheet };
 }
 
 /**
@@ -528,16 +518,13 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     //  발행에 실패해 최근 기록이 옛 보고서 꼴이면 지금 값으로 그린 결과지를 그대로 보인다(저장하지 않음).
     if (action === "record") {
       const rv = await reflectNow(store, user.id, profile, self, await store.board(user.id), now);
-      if (!rv || !self.done) return json({ sheet: null, tests: {}, done: [], last: null });
-      // 테스트마다 그 테스트만 그린 결과지(FREE-01 §13) — 친구 답은 같은 반영본.
-      return json(recordSheets({
-        seed: seedOf(user.id, profile), name: profile.name, attempt: self.done.attempt, date: now.toISOString(), mbti: profile.mbti, pending: rv.pending,
-        self: compareSelf(self), selfWords: self.done.words, sessions: rv.sessions,
-      }, self.done, rv.sheet));
+      // 기록은 한 장(MAIN-05.1 [2]): 끝낸 테스트 전부를 그린 결과지(내부 기록과 같은 값).
+      return json(rv ? { sheet: rv.sheet } satisfies RecordSheets : { sheet: null });
     }
     // 기록 링크(R8 23.1 · R9 24.7): 처음 부를 때(기록을 열 때 미리) 한 번 만들고, 그 뒤로는 같은 링크. 결과지가 없으면(85 + 단어 전) 만들지 않는다.
+    //  MAIN-05.1 [2]: 친구에게 묻는 테스트(① ② ③)를 하나도 안 끝냈으면(④만) 링크로 보일 게 없어 만들지 않는다(예전에는 만들고 404).
     if (action === "record-link") {
-      if (!self.done) return json({ code: "RECORD_EMPTY", error: "내 질문을 다 답하면 결과지가 열려요." }, 409);
+      if (!self.done || !self.done.tests.some(t => t !== 4)) return json({ code: "RECORD_EMPTY", error: "내 질문을 다 답하면 결과지가 열려요." }, 409);
       const token = await store.recordLink(user.id, newRecordToken());
       return token && RECORD_TOKEN_RE.test(token) ? json({ path: recordPath(token) }) : json({ code: "STORAGE_UNAVAILABLE", error: "잠시 후 다시 시도해 주세요." }, 503);
     }

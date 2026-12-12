@@ -3,20 +3,13 @@
 .cov:focus-visible { box-shadow: 0 0 0 2px #F2F2F2, 0 30px 80px rgba(0, 0, 0, .6); }
 .covAm { background: #0a0a0a; }
 .cov27 { background: #140308; }
-/* ④ 심야 브라운관(시안 .tv): 화면 위 가는 주사선 한 겹(HTML) · 화면 글자는 VT323(「CH 04」 · 「JUST ME」 + 깜빡이는 커서). 누르면 「CH 04」가 깜빡(.flip). */
-.covTv { background: #090a0a; container-type: inline-size; }
-.covTv::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0 1px, transparent 1px 3px); }
-.osd { position: absolute; inset: 0; z-index: 3; pointer-events: none; font-weight: 400; color: #C2FFDC; text-shadow: 0 0 .6cqw rgba(140, 255, 190, .9), 0 0 2.4cqw rgba(90, 255, 170, .45), .4cqw .4cqw 0 rgba(0, 0, 0, .5); }
-.osd .ch { position: absolute; left: 9%; top: 6.4%; font-size: 7.4cqw; line-height: 1; letter-spacing: .05em; }
-.osd .wd { position: absolute; left: 8.4%; bottom: 7.2%; font-size: 18.5cqw; font-weight: 400; white-space: nowrap; line-height: .8; letter-spacing: .02em; }
-.osd .cur { display: inline-block; width: .42em; height: .7em; margin-left: .08em; background: currentColor; box-shadow: 0 0 .6cqw rgba(140, 255, 190, .9); vertical-align: -.02em; animation: cur 1.06s steps(1) infinite; }
-@keyframes cur { 50% { opacity: 0; } }
-.flip .ch { animation: chb .52s steps(1); }
-@keyframes chb { 0%, 40% { opacity: 0; } 20%, 60%, 100% { opacity: 1; } }
+/* ④ 제목 「JUST ME?」(MAIN-05.1): 왼쪽 세로 · 표지 높이 꽉 · #4A66FF(④ 강조색). 지지직의 표지 전체 어긋남 장면(data-fx="shift" — 1~2장면)에는 그림과 같이 가로로 어긋나고 색이 갈라진다. */
+.just { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: #4A66FF; }
+.cov[data-fx="shift"] .just { transform: translateX(-1.8%); filter: drop-shadow(3px 0 rgba(255, 40, 90, .85)) drop-shadow(-3px 0 rgba(40, 225, 255, .85)); }
 /* ④ · 2027 표지: 벽 가운데 표지보다 조금 크게(칸의 88%) · 가운데 · 높이는 화면의 80%까지. */
 .feat { width: min(88%, calc(80svh * 983 / 1452)); margin-inline: auto; }
 .feat.cov27 { width: min(88%, calc(80svh * 983 / 1302)); }
-.covTv.feat, .wall .cov { border-radius: 6px; box-shadow: 0 26px 60px rgba(0, 0, 0, .7); }
+.solo .cov, .wall .cov { border-radius: 6px; box-shadow: 0 26px 60px rgba(0, 0, 0, .7); }
 
 /* 포스터 벽(MAIN-05 3 · 시안 .wall): 세 장이 살짝 겹치고 살짝 기울어 있다 · 가로 스냅(한 장씩 멈춤) · 가운데만 앞으로(기울임 0 · 크기 1) · 옆은 어둡게 ·
    테이프는 가운데 장의 이음매에. 칸 폭의 78%가 한 장 — 앞뒤 빈 칸(::before · ::after)으로 첫 장 · 끝 장도 가운데에 선다. */
@@ -55,7 +48,7 @@
 .drop .ttl b { transform: rotate(-10deg) skewX(-12deg) scale(1.1); }
 
 @media (prefers-reduced-motion: reduce) {
-  .tag, .ttl b span, .osd .cur, .flip .ch { animation: none !important; }
+  .tag, .ttl b span { animation: none !important; }
   .ttl b, .card, .dim, .tape { transition: none !important; }
 }
 

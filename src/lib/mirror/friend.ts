@@ -158,8 +158,7 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
       closeness: r.closeness, galaxySeed: r.galaxySeed, asked: inThis.length, stage: friendRounds(all), words: test ? testWords(r.words, test) : [], ended: !!r.endedAt,
       canMore: !!test && canAskMore(test, all),
       /** 다음 묶음 크기(「24개 더 답하기」). */ next: test ? nextRoundSize(test, all) : 0,
-      /** 이 테스트에서 끝낸 묶음 수 · 이 친구가 다 답한 테스트(「다른 질문도 답해 볼래요?」는 주인이 끝낸 것 중 남은 것). */ rounds: test ? testRounds(test, all) : 0,
-      finished: tests.filter(t => !canAskMore(t, all)),
+      /** 이 테스트에서 끝낸 묶음 수. */ rounds: test ? testRounds(test, all) : 0,
     };
   };
 

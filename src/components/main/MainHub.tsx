@@ -3,7 +3,7 @@
  * 새 메인(MAIN-01 §1 · §8 · §9 · §12 · §13 · MAIN-02 2 · MAIN-03 1~4): 정식 공개 "/" · 숨은 공개 /start.
  *  - 맨 위: 원래 로고 + 메뉴(☰, 메인에만) — 스크롤하면 같이 올라가 사라진다. 칩 바(리퀴드 글래스)만 위에 붙고, 스크롤에 따라 현재 칩이 옮겨 간다.
  *  - 메뉴 시트(§13): 묶음 셋 — 「내 기록 · 내 서재」 · 「계정 · 로그아웃」 · 「문의하기(카카오톡 채팅)」. 로그인 전에는 로그인이 있어야 하는 칸을 빼고 「로그인」 · 「문의하기」만(겹치지 않게 — 덕짱).
- *  - 순서(MAIN-05 3): 포스터 벽(① ② ③ ANSWER ME! 표지 + 테이프 라벨) → ④ 「나만 아는 나」 브라운관 표지 → 넉넉한 여백 + 가운데 흐린 문장 → 2027 표지 → 전체 푸터(이 화면에만).
+ *  - 순서(MAIN-05 3): 포스터 벽(① ② ③ ANSWER ME! 표지 + 테이프 라벨) → ④ 「나만 아는 나」 TV 머리 사진 표지(MAIN-05.1) → 넉넉한 여백 + 가운데 흐린 문장 → 2027 표지 → 전체 푸터(이 화면에만).
  *  - 벽 아래에는 번호 단추 · 글줄이 없다. 표지를 누르면 /mind?test=N. ④ · 2027 아래 설명 한 줄은 가운데. 표지 안에 한글 · 결리포트 로고는 넣지 않는다.
  *  - 푸터의 카카오톡은 채널(친구 추가 · 소식), 메뉴의 카카오톡은 문의 채팅(덕짱).
  *  - 배경은 검정 + 별(은하 없음). 움직임 줄이기면 별도 멈춘다.
@@ -12,7 +12,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LivingCover, type CoverKind } from "./LivingCover";
-import { vt323 } from "./coverFonts";
 import { Wordmark } from "../mirror/Wordmark";
 import { Stars } from "../mirror/Stars";
 import MetaSettingsLink from "../analytics/MetaSettingsLink";
@@ -78,8 +77,8 @@ export function MainHub() {
       <section id="mind" className={s.sec} aria-label="심리·성향">
         <PosterWall onOpen={toMind} />
         <div className={s.solo}>
-          <LivingCover kind="solo" start="near" className={s.feat} label={`${COVER_LABELS[4]} · JUST ME 테스트 시작하기`} alt="JUST ME — 심야 브라운관 화면 속 고양이 표지" onPress={() => toMind(4)}>
-            <div className={`${s.osd} ${vt323.className}`} aria-hidden="true"><span className={s.ch}>CH 04</span><b className={s.wd}>JUST ME<i className={s.cur} /></b></div>
+          <LivingCover kind="solo" start="near" className={s.feat} label={`${COVER_LABELS[4]} · JUST ME? 테스트 시작하기`} alt="JUST ME? — 유채꽃밭의 커다란 휴대폰 위에 선, 브라운관 TV를 머리에 쓴 정장 차림 가상 인물 표지" onPress={() => toMind(4)}>
+            <JustMe />
           </LivingCover>
           <p className={s.desc} data-main-solo-line>{COVER_LABELS[4]}</p>
         </div>
@@ -97,11 +96,22 @@ export function MainHub() {
   </div>;
 }
 
+/**
+ * ④ 제목 「JUST ME?」(MAIN-05.1 [1]): 왼쪽 세로로 표지 높이 꽉(아래 → 위로 읽힘) · Archivo Black(표지 칸의 글꼴) · #4A66FF · 사람을 가리지 않는 왼쪽 띠.
+ * HTML(SVG 글자)이라 정지 그림 · 움직임 줄이기에도 그대로 있다. 지지직의 표지 전체 어긋남 장면(data-fx="shift")에는 같이 어긋나고 색이 갈라진다(CSS).
+ */
+const JUST = { pad: 26, size: 236, base: 214 } as const;
+function JustMe() {
+  return <svg className={s.just} viewBox="0 0 983 1452" aria-hidden="true" data-cover-title>
+    <text x={-(1452 - JUST.pad)} y={JUST.base} transform="rotate(-90)" fontSize={JUST.size} textLength={1452 - 2 * JUST.pad} lengthAdjust="spacingAndGlyphs">JUST ME?</text>
+  </svg>;
+}
+
 /** 벽의 세 장(시안 그대로: 기울기 · 테이프 자리). 라벨은 테스트 제목. */
 const WALL: readonly { kind: CoverKind; test: 1 | 2 | 3; r: number; tapes: readonly ("L" | "T" | "R")[]; alt: string }[] = [
   { kind: "answerme", test: 1, r: -1.6, tapes: ["T", "R"], alt: "ANSWER ME! 마이크를 내민 가상 인물 콜라주 표지" },
   { kind: "leader", test: 2, r: 1.2, tapes: ["L", "T", "R"], alt: "ANSWER ME! 하늘에서 말을 거는 남자와 헤엄치는 붕어빵 리소 인쇄 표지" },
-  { kind: "humor", test: 3, r: -0.9, tapes: ["L", "T"], alt: "ANSWER ME! 윙크하며 헤드셋 이어컵을 든 모나리자 실크스크린 표지" },
+  { kind: "humor", test: 3, r: -0.9, tapes: ["L", "T"], alt: "ANSWER ME! 윙크하며 헤드셋 이어컵을 든 모나리자 표지" },
 ];
 /**
  * 포스터 벽(MAIN-05 3 · 시안 the wall): 가로 스냅으로 한 장씩. 앞으로 나오는 장(on)은 넘기는 동안 가장 가까운 장을 따라가고,

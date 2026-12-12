@@ -81,7 +81,9 @@ describe("공개 관문 두 개(routes · root)", () => {
   });
   it("MAIN-02 · MAIN-05 첫 화면 속도: 표지 모듈은 따로 받고 · 움직임 그림(텍스처)은 그 표지 정지 그림을 받은 뒤 · 벽 첫 장만 바로(high) · 나머지는 화면에 들어올 때(low + lazy) · 벽은 가운데 한 장만 WebGL", () => {
     const src = readFileSync("src/components/main/LivingCover.tsx", "utf8");
-    expect(src).toMatch(/Promise\.all\(\[meta\.load\(\), stillReady\(\)\]\)\.then\(\(\[m\]\) => dead \? null : loadAll\(kind, m\.default\.files\)/);
+    expect(src).toMatch(/Promise\.all\(\[meta\.load\(\), stillReady\(\)\]\)\.then\(\(\[m\]\) => dead \? null : loadAll\(kind, m\.default\.files, still\.current\)/);
+    // 정지 그림이 곧 텍스처인 표지(④ — MAIN-05.1)는 받은 정지 그림을 그대로 쓴다(같은 그림을 두 번 받지 않게).
+    expect(src).toContain('if (f.startsWith("static.") && still?.complete && still.naturalWidth) return Promise.resolve(still);');
     for (const k of ["answerme", "leader", "humor", "solo", "y2027"]) expect(src).toContain(`load: () => import("./covers/${k}")`);
     expect(src).not.toContain('rootMargin: "100% 0px"');
     // WebGL이 없으면 텍스처를 받지 않는다(정지 그림 그대로).
