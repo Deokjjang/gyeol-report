@@ -2,19 +2,18 @@
 /**
  * 새 메인(MAIN-01 §1 · §8 · §9 · §12 · §13 · MAIN-02 2 · MAIN-03 1~4): 정식 공개 "/" · 숨은 공개 /start.
  *  - 맨 위: 원래 로고 + 메뉴(☰, 메인에만) — 스크롤하면 같이 올라가 사라진다. 칩 바(리퀴드 글래스)만 위에 붙고, 스크롤에 따라 현재 칩이 옮겨 간다.
- *  - 메뉴 시트(§13): 묶음 셋 — 「내 기록 · 내 서재」 · 「계정 · 로그아웃」 · 「문의하기(카카오톡 채팅)」. 로그인 전에는 로그인이 있어야 하는 칸을 빼고 「로그인」 · 「문의하기」만(겹치지 않게 — 덕짱).
+ *  - 메뉴(§13 · MAIN-05.2 [5] — ☰ 아래 작은 목록): 묶음 셋 — 「내 기록 · 내 서재」 · 「계정 · 로그아웃」 · 「문의하기(카카오톡 채팅)」. 로그인 전에는 로그인이 있어야 하는 칸을 빼고 「로그인」 · 「문의하기」만(겹치지 않게 — 덕짱).
  *  - 순서(MAIN-05 3): 포스터 벽(① ② ③ ANSWER ME! 표지 + 테이프 라벨) → ④ 「나만 아는 나」 TV 머리 사진 표지(MAIN-05.1) → 넉넉한 여백 + 가운데 흐린 문장 → 2027 표지 → 전체 푸터(이 화면에만).
  *  - 벽 아래에는 번호 단추 · 글줄이 없다. 표지를 누르면 /mind?test=N. ④ · 2027 아래 설명 한 줄은 가운데. 표지 안에 한글 · 결리포트 로고는 넣지 않는다.
  *  - 푸터의 카카오톡은 채널(친구 추가 · 소식), 메뉴의 카카오톡은 문의 채팅(덕짱).
  *  - 배경은 검정 + 별(은하 없음). 움직임 줄이기면 별도 멈춘다.
  *  - 2027을 누르면 비트 드롭 → 연결 주소(Y2027_HREF)가 비어 있으면 「곧 열려요」, 차 있으면 그 주소로.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LivingCover, type CoverKind } from "./LivingCover";
 import { Wordmark } from "../mirror/Wordmark";
 import { Stars } from "../mirror/Stars";
-import MetaSettingsLink from "../analytics/MetaSettingsLink";
 import { THREADS_PATH, X_PATH } from "../legal/SocialIconLinks";
 import { useHideSiteFooter } from "../mirror/siteFooter";
 import { MIRROR_APP_PATH } from "../../lib/mirror/gate";
@@ -32,6 +31,7 @@ export function MainHub() {
   const router = useRouter();
   useHideSiteFooter();
   const [at, setAt] = useState<SectionId>("mind"), [soon, setSoon] = useState(false), [menu, setMenu] = useState(false);
+  const closeMenu = useCallback(() => setMenu(false), []);
   const bar = useRef<HTMLElement>(null), chips = useRef<Partial<Record<SectionId, HTMLButtonElement | null>>>({}), soonTimer = useRef(0);
 
   // 검정 바탕(스크롤 끝 튕김에도 흰 바탕이 비치지 않게) · 테스트 화면을 미리 받아 둔다.
@@ -69,6 +69,7 @@ export function MainHub() {
       <button type="button" className={s.acct} aria-label="메뉴" aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)} data-main-menu>
         <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
       </button>
+      {menu ? <MenuSheet onClose={closeMenu} /> : null}
     </header>
     <nav ref={bar} className={s.chap} aria-label="섹션" data-main-chips>
       {SECTIONS.map(x => <button key={x.id} ref={el => { chips.current[x.id] = el; }} type="button" className={`${s.chip} ${at === x.id ? s.chipOn : ""}`} aria-current={at === x.id ? "true" : undefined} onClick={() => jump(x.id)} data-main-chip={x.id}>{x.label}</button>)}
@@ -92,12 +93,11 @@ export function MainHub() {
       </section>
     </main>
     <MainFooter />
-    {menu ? <MenuSheet onClose={() => setMenu(false)} /> : null}
   </div>;
 }
 
 /**
- * ④ 제목 「JUST ME?」(MAIN-05.1 [1]): 왼쪽 세로로 표지 높이 꽉(아래 → 위로 읽힘) · Archivo Black(표지 칸의 글꼴) · #4A66FF · 사람을 가리지 않는 왼쪽 띠.
+ * ④ 제목 「JUST ME?」(MAIN-05.1 [1]): 왼쪽 세로로 표지 높이 꽉(아래 → 위로 읽힘) · Archivo Black(표지 칸의 글꼴) · #5A74FF(MAIN-05.2 — 대비 4.5 넘게 조금 밝힘) · 사람을 가리지 않는 왼쪽 띠.
  * HTML(SVG 글자)이라 정지 그림 · 움직임 줄이기에도 그대로 있다. 지지직의 표지 전체 어긋남 장면(data-fx="shift")에는 같이 어긋나고 색이 갈라진다(CSS).
  */
 const JUST = { pad: 26, size: 236, base: 214 } as const;
@@ -167,16 +167,17 @@ export function menuGroups(who: "guest" | "member"): MenuItem[][] {
     : [[{ label: "로그인", data: "login", href: `${MIRROR_APP_PATH}?login=1` }], ask];
 }
 /**
- * 메뉴 시트(§13): 열 때마다 /auth/session으로 로그인 여부만 본다(메인 첫 화면에는 세션 요청 · 계정 코드를 싣지 않는다).
- * 회원 = 「내 기록 · 내 서재」 / 「계정 · 로그아웃」 / 「문의하기」, 로그인 전 = 「로그인」 / 「문의하기」.
+ * 메뉴(§13 · FREE-01 §8 · MAIN-05.2 [5]): 오른쪽 위 ☰ 아래에 뜨는 작은 목록(글자 13px · 칸 40px) — 항목은 그대로. 바깥을 누르거나 Esc면 닫힌다.
+ * 열 때마다 /auth/session으로 로그인 여부만 본다(메인 첫 화면에는 세션 요청 · 계정 코드를 싣지 않는다).
+ * 회원 = 「내 기록 · 내 서재」 / 「계정 · 로그아웃」 / 「문의하기」, 로그인 전 = 「로그인」 / 「문의하기」(묶음 사이 가는 선).
  */
 export function MenuSheet({ onClose }: { onClose: () => void }) {
   const [who, setWho] = useState<Who>("unknown"), [busy, setBusy] = useState(false);
-  const first = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let live = true;
     void fetch("/auth/session", { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(d => { if (live) setWho(d?.status === "member" || d?.status === "needs_consent" ? "member" : "guest"); }, () => { if (live) setWho("guest"); });
-    first.current?.focus();
+    box.current?.focus();
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     addEventListener("keydown", key);
     return () => { live = false; removeEventListener("keydown", key); };
@@ -190,31 +191,35 @@ export function MenuSheet({ onClose }: { onClose: () => void }) {
     setWho("guest");
   }
   const row = (i: MenuItem) => i.href
-    ? <a key={i.data} className={s.sheetRow} href={i.href} data-menu={i.data} {...(i.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : null)}>{i.label}{i.sub ? <small>{i.sub}</small> : null}</a>
-    : <button key={i.data} type="button" className={s.sheetRow} disabled={busy} onClick={() => void logout()} data-menu={i.data}>{i.label}</button>;
-  return <div className={s.sheetBack} onClick={e => { if (e.target === e.currentTarget) onClose(); }} data-main-menu-sheet={who}>
-    <div className={s.sheet} role="dialog" aria-modal="true" aria-label="메뉴">
-      <div className={s.sheetHead}><span>메뉴</span><button ref={first} type="button" className={s.sheetClose} onClick={onClose} aria-label="닫기">
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg></button></div>
-      {who === "unknown" ? <div className={s.sheetGroup} aria-busy="true"><span className={s.sheetRow} /></div> : menuGroups(who).map(g => <div key={g[0].data} className={s.sheetGroup}>{g.map(row)}</div>)}
+    ? <a key={i.data} className={s.menuRow} href={i.href} data-menu={i.data} {...(i.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : null)}>{i.label}{i.sub ? <small>{i.sub}</small> : null}</a>
+    : <button key={i.data} type="button" className={s.menuRow} disabled={busy} onClick={() => void logout()} data-menu={i.data}>{i.label}</button>;
+  // 머리(.top) 안에 그린다: 목록은 ☰ 바로 아래(머리와 같이 움직여 광고 안내 카드가 위에 있어도 어긋나지 않는다), 막은 화면 전체(누르면 닫힘).
+  return <>
+    <div className={s.menuBack} onClick={onClose} aria-hidden="true" data-main-menu-back />
+    <div ref={box} className={s.menu} role="dialog" aria-modal="true" aria-label="메뉴" tabIndex={-1} data-main-menu-sheet={who}>
+      {who === "unknown" ? <div className={s.menuGroup} aria-busy="true"><span className={s.menuRow} /></div> : menuGroups(who).map(g => <div key={g[0].data} className={s.menuGroup}>{g.map(row)}</div>)}
     </div>
-  </div>;
+  </>;
 }
 
 /**
- * 사업자 정보(기존 BusinessFooter와 같은 항목 · 같은 표기 — 상호 · 주소 · 전화 · 이메일은 앞말 없이) — 펼치면 작은 글씨로 이어 쓴다(MAIN-04 2: 11px). [앞말, 값].
- * 값 칸에 data-business-line(캡처에서 가린다). 항목은 한 덩어리로 다음 줄로 넘어가고(주소만 안에서 끊길 수 있다), 줄 첫머리의 「·」는 가린다(main.module.css .mfBizText).
+ * 사업자 정보(기존 BusinessFooter와 같은 항목 · 같은 표기 — 상호 · 주소 · 전화 · 이메일은 앞말 없이) — 펼치면 제목 없이 작은 글씨(11px)로 꽉 맞춰 이어 쓴다(MAIN-05.2 [4]). [앞말, 값].
+ * 값 칸에 data-business-line(캡처에서 가린다). 한 문단 글 흐름이라 줄이 끝까지 찬다: 항목 사이 「 · 」 앞은 줄바꿈 없는 빈칸(줄 첫머리에 「·」가 오지 않게),
+ * 번호 · 전화 · 이메일 같은 값은 한 덩어리(nowrap), 주소만 안에서 끊길 수 있다.
  */
 const BUSINESS_ITEMS: readonly (readonly [string, string])[] = [
   ["", B.businessName], ["대표", B.representativeKo], ["사업자등록번호", B.businessRegistrationNumber], ["통신판매업 신고번호", B.mailOrderSalesRegistrationNumber],
   ["", B.businessAddressKo], ["", B.customerServicePhone], ["", B.supportContactEmail],
 ];
-const INSTAGRAM = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>;
-const KAKAO = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.5 2 10.8c0 2.7 1.8 5 4.5 6.5L5.4 21l4.4-2.5c.7.1 1.4.2 2.2.2 5.5 0 10-3.5 10-7.9S17.5 3 12 3Z" /></svg>;
-const glyph = (d: string) => <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d={d} /></svg>;
+const INSTAGRAM = <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1.1" fill="currentColor" stroke="none" /></svg>;
+const KAKAO = <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.5 2 10.8c0 2.7 1.8 5 4.5 6.5L5.4 21l4.4-2.5c.7.1 1.4.2 2.2.2 5.5 0 10-3.5 10-7.9S17.5 3 12 3Z" /></svg>;
+const glyph = (d: string) => <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d={d} /></svg>;
 /**
- * 메인 전체 푸터(§13 · MAIN-04 2) — 이 화면에만. ① SNS(X · 인스타 · 스레드) + 카카오톡 채널 ② 「사업자 정보 ▾」 접힘(서재 푸터의 접기 모양 — 위아래 가는 선, 오른쪽 표시가 돈다)
- * ③ 이용약관 · 개인정보처리방침 · 광고 설정(기존 부품). AI 표기 · 결리포트 글자 · ©는 두지 않는다(AI 표기는 이용약관에).
+ * 메인 전체 푸터(FREE-01 §8 · MAIN-01 §15.1 · MAIN-05.2 [4]) — 이 화면에만. 글자는 11px(하한).
+ *  ① 「사업자 정보 ▾」 한 줄(작은 글씨) — 펼치면 제목 없이 정보(항목 7개)만 꽉 맞춰 이어 써서 390px에서 3줄. 「전화 상담은 제공하지 않습니다.」는
+ *     11px로는 3줄에 들어가지 않아(4줄) 여기서는 빼고 사업자 정보 화면(BusinessFooter)에만 둔다.
+ *  ② 맨 아래 한 줄: 왼쪽 작게 줄인 SNS 아이콘(X · 인스타 · 스레드) + 카카오톡 채널 → 그 옆 「이용약관 · 개인정보처리방침」.
+ * 「광고 설정」은 여기 없고 개인정보처리방침 맨 위 설정 칸에 있다(AdSettingsBox). AI 표기 · 결리포트 글자 · ©는 두지 않는다(AI 표기는 이용약관에).
  */
 export function MainFooter() {
   const icons = [
@@ -224,16 +229,17 @@ export function MainFooter() {
     { key: "kakao", href: KAKAO_CHANNEL_URL, label: "결리포트 카카오톡 채널", icon: KAKAO },
   ];
   return <footer className={s.mf} data-main-footer>
-    <nav className={s.mfIcons} aria-label="결리포트 소셜과 카카오톡 채널">
-      {icons.map(i => i.href ? <a key={i.key} href={i.href} target="_blank" rel="noopener noreferrer" aria-label={i.label} className={s.mfIcon} data-social={i.key}>{i.icon}</a> : null)}
-    </nav>
     <details className={s.mfBiz} data-main-business>
       <summary>사업자 정보 <span aria-hidden="true">▾</span></summary>
       <p className={s.mfBizText}>
-        {BUSINESS_ITEMS.map(([k, v]) => <span key={v} className={v === B.businessAddressKo ? s.mfWrap : undefined} {...(v === B.customerServicePhone ? { "aria-label": `고객센터 ${v}` } : null)}>{k ? `${k} ` : null}<span data-business-line>{v}</span></span>)}
-        <span>전화 상담은 제공하지 않습니다.</span>
+        {BUSINESS_ITEMS.map(([k, v], i) => <span key={v}>{i ? "\u00a0· " : null}<span className={v === B.businessAddressKo ? undefined : s.mfKeep} {...(v === B.customerServicePhone ? { "aria-label": `고객센터 ${v}` } : null)}>{k ? `${k} ` : null}<span data-business-line>{v}</span></span></span>)}
       </p>
     </details>
-    <nav className={s.mfLinks} aria-label="정책 링크"><a href="/terms">이용약관</a><a href="/privacy"><b>개인정보처리방침</b></a><MetaSettingsLink className={s.mfAd} /></nav>
+    <div className={s.mfBase}>
+      <nav className={s.mfIcons} aria-label="결리포트 소셜과 카카오톡 채널">
+        {icons.map(i => i.href ? <a key={i.key} href={i.href} target="_blank" rel="noopener noreferrer" aria-label={i.label} className={s.mfIcon} data-social={i.key}>{i.icon}</a> : null)}
+      </nav>
+      <nav className={s.mfLinks} aria-label="정책 링크"><a href="/terms">이용약관</a><a href="/privacy"><b>개인정보처리방침</b></a></nav>
+    </div>
   </footer>;
 }

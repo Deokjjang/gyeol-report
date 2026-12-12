@@ -243,8 +243,6 @@ select.input { appearance: none; -webkit-appearance: none; }
 /* ---------- 친구 흐름(11.9 — 더 얇게): 큰 버튼 48 · 보조 44 · 본문 15 · 질문 제목 20 · 관계 줄 44 ---------- */
 .friendRoot .cta { height: 48px; }
 .friendRoot .btn2 { height: 44px; }
-/* 친구: 이 테스트 이름(첫 화면 제목 위). */
-.friendTest { margin: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--accent); }
 .friendRoot .qtitle { font-size: 20px; }
 /* MAIN-02: 하늘 배경이 없어 관계 · 결과 · 상태 화면의 글자 묶음은 화면 가운데에. */
 .friendRoot .intro, .friendRoot .resultScene { justify-content: center; }
@@ -348,14 +346,15 @@ select.input { appearance: none; -webkit-appearance: none; }
 .mindTitle { margin: 0; font-weight: 400; font-size: 44px; line-height: 1; letter-spacing: .01em; color: var(--accent); }
 /* MEASURE-01: 「나만 아는 나」 소개 제목(한글 — 시리즈 영문 글꼴 대신 본문 글꼴 굵게). */
 .mindTitleKo { font-size: 36px; font-weight: 700; letter-spacing: -.01em; }
-/* 표지 칸(작은 표지 + 테스트 이름 — 예전 기록 맨 위 표지 넷 줄의 칸, MAIN-05.1부터 「친구에게 물어보기」 목록에서만). */
-.coverTile { display: grid; gap: 6px; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
-.coverTile > picture { display: block; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
-.coverTile > picture img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+/* 표지 칸(작은 표지 + 테스트 이름 — 「친구에게 물어보기」 목록에서만): 표지 전체(880:1300)를 작게. */
+.coverTile { display: grid; align-content: start; gap: 6px; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.coverTile > picture { display: block; aspect-ratio: 880 / 1300; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
+.coverTile > picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .coverTile small { font-size: 11px; line-height: 1.3; color: var(--mist); }
-/* 친구에게 물어보기 목록(MAIN-05.1 [3]): 작은 표지 + 테스트 이름(그 테스트 색) — 칸은 가운데로 모은다. */
-.askTiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 112px)); justify-content: center; gap: 12px; }
-.askTiles .coverTile small { font-size: 13px; color: var(--accent); text-align: center; }
+/* 친구에게 물어보기 목록(MAIN-05.1 [3] · MAIN-05.2 [3]): 끝낸 테스트 표지를 한 줄로 나란히(셋이면 셋, 둘이면 둘) · 가운데 · 표지 아래 테스트 이름(그 테스트 색). */
+.askTiles { display: flex; justify-content: center; gap: 12px; }
+.askTiles .coverTile { flex: 0 1 96px; }
+.askTiles .coverTile small { font-size: 13px; color: var(--accent); text-align: center; word-break: keep-all; }
 .mindSub { margin: 8px 0 24px; font-size: 17px; font-weight: 600; color: var(--pearl); }
 .mindLines { margin: 0 0 16px; padding: 0; list-style: none; display: grid; gap: 12px; }
 .mindLines li { display: grid; gap: 2px; padding-left: 12px; border-left: 2px solid var(--accent); }
@@ -401,13 +400,19 @@ select.input { appearance: none; -webkit-appearance: none; }
 /* MAIN-05 [5]: 첫 화면 끝 작은 푸터(.footer margin-top:auto)가 남는 높이를 다 가져가지 않게 맨 위 칸도 auto — 덩어리는 그대로 세로 가운데, 푸터는 바닥 · 최소 24px 띄움. */
 .friendLanding .wrap > :first-child { margin-top: auto; }
 .friendLanding .footer { padding-top: 24px; }
-.coverBig { align-self: center; height: min(50svh, 440px); aspect-ratio: 880 / 1300; margin: 0 0 24px; flex: none; overflow: hidden; border-radius: 6px; background: #0a0a0a; box-shadow: 0 0 0 1px var(--line); }
+.coverBig { position: relative; align-self: center; height: min(50svh, 440px); aspect-ratio: 880 / 1300; margin: 0 0 24px; flex: none; overflow: hidden; border-radius: 6px; background: #0a0a0a; box-shadow: 0 0 0 1px var(--line); }
 .coverBig picture, .coverBig img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .coverBig img { animation: acidIn .7s steps(1) both; }
+/* 표지 테이프(MAIN-05.2 [2]): 메인 벽 .tag(main.module.css)와 같은 자리 · 같은 꼴 — 오른쪽 4% · 위 60% · 5도 · 종이 · 검은 900 16px · 각진 그림자 · 위 양쪽 테이프 조각 · 0.36초 끓음. 글 = 그 테스트 질문. */
+.coverTag { position: absolute; right: 4%; top: 60%; z-index: 1; padding: 7px 11px 8px; background: #F6F3EA; color: #111; font: 900 16px/1 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; letter-spacing: -.03em; transform: rotate(5deg); box-shadow: 3px 4px 0 rgba(0, 0, 0, .55); animation: boil .36s steps(1) infinite; white-space: nowrap; pointer-events: none; }
+.coverTag::before, .coverTag::after { content: ""; position: absolute; top: -7px; width: 26px; height: 13px; background: rgba(230, 230, 210, .75); }
+.coverTag::before { left: -8px; transform: rotate(-22deg); }
+.coverTag::after { right: -8px; transform: rotate(18deg); }
+@keyframes boil { 0% { transform: rotate(5deg) translate(0, 0); } 33% { transform: rotate(5.6deg) translate(.6px, -.4px); } 66% { transform: rotate(4.5deg) translate(-.4px, .5px); } }
 .friendLanding .title, .friendLanding .sub { text-align: center; }
 .friendLanding .sub { margin-top: 8px; }
 .friendLanding .cta { margin-top: 24px; }
 @media (prefers-reduced-motion: reduce) {
-  .acid img, .coverBig img, .stamp { animation: none; }
+  .acid img, .coverBig img, .coverTag, .stamp { animation: none; }
 }
 

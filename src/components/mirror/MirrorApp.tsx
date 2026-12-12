@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isTestId, TEST_IDS, testOf, testQuestions, type FacetId, type Question, type TestId } from "../../data/mirror/questions";
 import { facetQuestions, nameOf, selfScores, testWords, type Level } from "../../lib/mirror/measure";
-import { tapeAttach, tapeLabel, type CardState } from "../../lib/mirror/card";
+import type { CardState } from "../../lib/mirror/card";
 import { holdMetaCard } from "../../lib/analytics/metaConsent";
 import { copyText, mirrorApi, toSelfAnswers, useHideSiteFooter, useKeyboardFocus, type GuestView, type Member, type SessionView } from "./client";
 import { accentStyle, FacetPage, GuestStartNote, LoginAsk, LoginScreen, MindIntro, ReturnScreen, SignupScreen, takeRelogin, WordsScreen, type TraitCell } from "./screens";
@@ -143,8 +143,6 @@ export default function MirrorApp({ appPath = "/mind" }: { appPath?: "/mind" }) 
   const done = doneOf(session);
   const scores = useMemo(() => selfScores(toSelfAnswers(answers)), [answers]);
   const name = useMemo(() => nameOf(scores, seed)?.text ?? "", [scores, seed]);
-  // 공유 카드 테이프 라벨(§12 · MAIN-03 7): 기록의 가까운 관계 이름(report.ts와 같은 반올림) — 「사이」면 가까운 쪽 하나, 아직 없으면 「나 회피형이야?」.
-  const attach = scores.check != null && scores.dist != null ? tapeAttach(Math.round(scores.check), Math.round(scores.dist)) : null;
 
   useEffect(() => {
     document.documentElement.style.overflow = "hidden"; document.body.style.overflow = "hidden";
@@ -334,7 +332,7 @@ export default function MirrorApp({ appPath = "/mind" }: { appPath?: "/mind" }) 
     </div></section> : null}
     {ask ? <LoginAsk onLogin={goLogin} onClose={() => setAsk(false)} /> : null}
     {list && member ? <AskList tests={friendTests} onPick={t => { setList(false); setCard(t); }} onClose={() => setList(false)} /> : null}
-    {card && member?.profile ? <ShareSheet handle={handle} name={member.profile.name} test={card} tag={tapeLabel(member.profile.name, attach)} share={member.profile.share} state={liveCard}
+    {card && member?.profile ? <ShareSheet handle={handle} name={member.profile.name} test={card} share={member.profile.share} state={liveCard}
       onSaved={share => setSession(v => v && v.account !== "guest" && v.profile ? { ...v, profile: { ...v.profile, share } } : v)} onClose={() => setCard(null)} say={say} /> : null}
     <div className={`${s.toast} ${toast ? s.toastOn : ""}`} role="status" aria-live="polite">{toast}</div>
   </div>;

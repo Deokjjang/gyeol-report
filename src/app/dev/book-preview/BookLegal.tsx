@@ -3,6 +3,7 @@ import { GYEOL_BUSINESS_INFO as business } from "../../../lib/legal/businessInfo
 import { termsPolicyDescriptionKo, termsPolicySections } from "../../../lib/legal/termsPolicy";
 import { privacyPolicyProcessingScopeKo, privacyPolicySections } from "../../../lib/legal/privacyPolicy";
 import { PolicyBlocks } from "../../../components/legal/PolicyBlocks";
+import { MetaSettingsBox } from "../../../components/analytics/MetaSettingsLink";
 import { refundPolicyHistoryLinesKo, refundPolicyRequiredNotices, refundPolicyStateRows } from "../../../lib/legal/refundPolicy";
 import { REFUND_POLICY_TOP_LINES, SUPPORT_CHAT_LABEL, SUPPORT_CHAT_URL } from "../../../lib/legal/socialLinks";
 import s from "./book.module.css";
@@ -33,7 +34,9 @@ const DETAIL_LINKS: Record<string, { index: number; label: string }> = { "사업
 export function LegalDocument({ index, onNavigate }: { index: number; onNavigate?: (index: number) => void }) {
   if (index === 0) return <div className={s.legalDocument}><p>{termsPolicyDescriptionKo}</p>{termsPolicySections.map(section => <PolicySection title={section.titleKo} key={section.titleKo}>{section.bodyKo.map(p => <p key={p}>{p}</p>)}{DETAIL_LINKS[section.titleKo] ? <button type="button" className={s.policyCrossLink} onClick={() => onNavigate?.(DETAIL_LINKS[section.titleKo].index)}>{DETAIL_LINKS[section.titleKo].label}</button> : null}</PolicySection>)}</div>;
   // 개인정보처리방침(최종3): 원문 sections를 그대로 그린다(/privacy 예전 화면과 같은 원본).
+  // MAIN-05.2 [4]: 맨 위 「광고 설정」 칸(메인 푸터에서 옮김 — 창을 열 수 있는 곳에서만 보인다).
   if (index === 1) return <div className={s.legalDocument}>
+    <MetaSettingsBox className={s.adSettings} />
     <p>{privacyPolicyProcessingScopeKo}</p>
     {privacyPolicySections.map(section => <PolicySection title={section.titleKo} key={section.titleKo}><PolicyBlocks blocks={section.blocks} /></PolicySection>)}
     {/* 운영 Q: 끝의 「개인정보 문의처」(고객센터 전화·이메일) 줄은 뺐다 — 연락처는 원문 8번(권리 행사)·12번(보호책임자)에 그대로 있다. */}

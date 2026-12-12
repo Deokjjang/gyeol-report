@@ -374,6 +374,9 @@
 .legalAccordion summary span { font-size: 18px; }
 .legalAccordion details[open] > summary span { transform: rotate(45deg); }
 .legalDocument { font-size: 12px; line-height: 1.9; overflow-wrap: anywhere; padding-bottom: 20px; }
+/* 개인정보처리방침 맨 위 「광고 설정」 칸(MAIN-05.2 [4]): 칸 전체가 단추. */
+.adSettings { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; margin: 4px 0 16px; padding: 0 16px; border: 1px solid var(--rule); border-radius: 10px; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--black); text-align: left; cursor: pointer; }
+.adSettings span { font-size: 16px; font-weight: 400; color: var(--muted); }
 .legalDocument section { margin-top: 24px; }
 .legalDocument h3 { font-size: 13px; font-weight: 650; margin: 16px 0 8px; }
 .legalDocument p + p { margin-top: 8px; }

@@ -8,7 +8,8 @@
  *  - ✎ · 「친구 수」(21.5): 카드 위에 띄우면 좁은 폰에서 주소 줄을 가려, 카드 바로 아래 줄로 옮겼다(한마디 고치기 칸은 그대로 카드의 한마디 자리에).
  *  - 복사 · 카카오 뒤 토스트: 「링크를 복사해 뒀어요 · 스토리에선 링크 스티커에 붙여 넣으면 바로 답을 받아요」. 처음 공유한 때의 친구 수를 기억해 둔다(SHARED_KEY).
  * 주인은 인앱에 남지 않는다(21.4 — 입구 관문이 기본 브라우저로 넘긴다) — 인앱 띠 「브라우저로 열면 …」은 없앴다.
- * 카드(스토리 비율 9:16, drawCard): 「표지」 = ANSWER ME 표지 정지 그림 위에 글자 블록(cardText), 「내 사진」 = 내 사진 위에 「ANSWER ME!」 · 테이프 라벨 스티커(MAIN-01 §12).
+ * 카드(스토리 비율 9:16, drawCard): 「표지」 = 그 테스트(① ② ③) 표지 정지 그림 위에 글자 블록(cardText), 「내 사진」 = 내 사진 위에 「ANSWER ME!」(그 테스트 글자 색) · 테이프 라벨 스티커(MAIN-01 §12).
+ * 테이프 = 그 테스트 질문(MAIN-05.2 [1] — 「나 회피형이야?」 · 「나 리더형이야?」 · 「내 유머 방식은?」, 결과 이름은 쓰지 않는다: 친구 답에 선입견 · 내 결과 노출을 막는다).
  * 하늘 · 은하 그림은 없앴다(MAIN-02). 사진은 이 기기 안에서만 카드에 합쳐진다.
  * 버튼을 누른 순간의 복사 · 공유는 await 없이 바로 부른다(아이폰 사파리는 기다린 뒤의 클립보드 · 공유를 막는다) — 카드 PNG는 미리 만들어 둔다.
  */
@@ -23,6 +24,8 @@ import { copyText, linkHost, mirrorApi, myLink } from "../client";
 import { CARD_H, CARD_W, drawCard, photoRect, type CardBox, type CardPhoto } from "./drawCard";
 import { archivo } from "../../main/coverFonts";
 import s from "../mirror.module.css";
+import { COVER_LABELS } from "../../../lib/mirror/mainLinks";
+import { ACCENT, COVER_DIR } from "../screens";
 import { webEvent } from "../../../lib/analytics/web";
 import { funnel } from "../../../lib/analytics/funnel";
 
@@ -49,14 +52,14 @@ const ICON = {
 export type ShareSettings = { line: string | null; showCount: boolean; test?: TestId | null };
 export type ShareSheetProps = {
   handle: string; name: string; state: CardState; share: ShareSettings;
-  /** 공유하는 테스트(MEASURE-01 6): 링크가 /@아이디/1 · 2 · 3으로, 설정 저장에 「마지막 공유 테스트」로 함께. 없으면 /@아이디. */ test?: 1 | 2 | 3;
-  /** 테이프 라벨 글(card.ts tapeLabel — 표지 · 사진 카드 둘 다, MAIN-03 7). */ tag: string;
+  /** 공유하는 테스트(MEASURE-01 6): 링크가 /@아이디/1 · 2 · 3으로, 설정 저장에 「마지막 공유 테스트」로 함께, 카드 표지 · 테이프도 그 테스트(MAIN-05.2). 없으면 /@아이디 · ①. */ test?: 1 | 2 | 3;
   onSaved?: (x: ShareSettings) => void; onClose: () => void; say: (m: string) => void;
 };
-/** 표지 카드 배경(정지 그림 880×1300). */
-const COVER_SRC = "/covers/answerme/static.jpg";
+/** 표지 카드 배경 = 그 테스트 표지 정지 그림(메인 표지 첫 장면 — 폭 576~880 · 비율 880:1300). */
+const coverSrc = (t: 1 | 2 | 3) => `/covers/${COVER_DIR[t]}/static.jpg`;
 
 export function ShareSheet(p: ShareSheetProps) {
+  const t = p.test ?? 1, tag = COVER_LABELS[t];
   const [line, setLine] = useState(p.share.line ?? ""), [showCount, setShowCount] = useState(p.share.showCount), [editing, setEditing] = useState(false);
   const [mode, setMode] = useState<"cover" | "photo">("cover"), [photo, setPhoto] = useState<CardPhoto | null>(null), [lineBox, setLineBox] = useState<CardBox | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null), fileInput = useRef<HTMLInputElement>(null), blob = useRef<Blob | null>(null), saved = useRef<ShareSettings>(p.share);
@@ -75,9 +78,9 @@ export function ShareSheet(p: ShareSheetProps) {
     img.decoding = "async";
     img.onload = () => { if (live) setCover(img); };
     img.onerror = () => { if (live) setCover(null); };
-    img.src = COVER_SRC;
+    img.src = coverSrc(t);
     return () => { live = false; };
-  }, []);
+  }, [t]);
   // 카카오톡 단추: 키가 있고 시험 서버가 아닐 때만(21.5 — 시험 서버 주소는 카카오에 등록되지 않는다). 사진 저장: 아이폰만 그림 파일 공유 창.
   const [env] = useState(() => {
     const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
@@ -90,12 +93,12 @@ export function ShareSheet(p: ShareSheetProps) {
     if (!ctx || cover === undefined) return;
     const out = drawCard(ctx, {
       text, photo: usePhoto ? photo : null, cover: cover ? { image: cover, width: cover.naturalWidth, height: cover.naturalHeight } : null,
-      sticker: { font: archivo.style.fontFamily, label: p.tag },
+      sticker: { font: archivo.style.fontFamily, label: tag, color: ACCENT[t] },
     });
     setLineBox(out.line);
     blob.current = null;
     canvas.current!.toBlob(b => { blob.current = b; }, "image/png");
-  }, [text, cover, usePhoto, photo, p.tag]);
+  }, [text, cover, usePhoto, photo, tag, t]);
   useEffect(() => {
     let live = true;
     const sticker = document.fonts.load(`400 150px ${archivo.style.fontFamily}`, "ANSWER ME!").catch(() => []);

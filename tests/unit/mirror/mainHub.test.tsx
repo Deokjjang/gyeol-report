@@ -1,4 +1,4 @@
-// MAIN-03 1~4 · MAIN-04 2 · 4: 메인 메뉴 시트 묶음 · 메인 전체 푸터(SNS · 카카오톡 채널 → 사업자 정보 접힘 → 약관 · 방침 · 광고 설정) · 칩 「2027」 · AI 표기는 약관에만 · 유료 구역 문장.
+// MAIN-03 1~4 · MAIN-04 2 · 4 · MAIN-05.2: 메인 메뉴 묶음(☰ 아래 작은 목록) · 메인 전체 푸터(사업자 정보 접힘 → SNS · 카카오톡 채널 + 약관 · 방침, 광고 설정은 처리방침 맨 위) · 칩 「2027」 · AI 표기는 약관에만 · 유료 구역 문장.
 import { describe, expect, it } from "vitest";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -25,40 +25,68 @@ describe("메인 메뉴(§13)", () => {
   });
 });
 
-describe("메인 전체 푸터(MAIN-03 4 · MAIN-04 2)", () => {
+describe("메인 전체 푸터(FREE-01 §8 · MAIN-01 §15.1 · MAIN-05.2 [4])", () => {
   const html = renderToStaticMarkup(<MainFooter />), text = html.replace(/<[^>]+>/g, " ");
-  it("SNS 아이콘 X · 인스타 · 스레드 + 카카오톡은 채널 주소(문의 채팅 아님)", () => {
+  const css = read("src/components/main/main.module.css");
+  it("SNS 아이콘 X · 인스타 · 스레드 + 카카오톡은 채널 주소(문의 채팅 아님) — 작게 줄임(칸 28px · 그림 13~14px)", () => {
     expect([...html.matchAll(/data-social="([a-z]+)"/g)].map(m => m[1])).toEqual(["x", "instagram", "threads", "kakao"]);
     for (const href of [SOCIAL_LINKS.x, SOCIAL_LINKS.instagram, SOCIAL_LINKS.threads, KAKAO_CHANNEL_URL]) expect(html).toContain(`href="${href}"`);
     expect(html).not.toContain(SUPPORT_CHAT_URL);
+    expect(css).toMatch(/\.mfIcon \{[^}]*width: 28px; height: 28px;/);
+    for (const m of html.matchAll(/<svg[^>]*width="(\d+)"/g)) expect(Number(m[1])).toBeLessThanOrEqual(14);
   });
-  it("이용약관 · 개인정보처리방침(광고 설정은 기존 부품 — 운영 주소에서만 보임)", () => {
-    expect(html).toContain('href="/terms"'); expect(html).toContain('href="/privacy"');
-    expect(read("src/components/main/MainHub.tsx")).toContain("<MetaSettingsLink className={s.mfAd} />");
+  it("맨 아래 한 줄 = 왼쪽 SNS 아이콘 + 그 옆 「이용약관 · 개인정보처리방침」 — 「광고 설정」은 없다(개인정보처리방침 맨 위로)", () => {
+    const base = html.slice(html.indexOf("</details>"));
+    expect(base.indexOf('data-social="x"')).toBeGreaterThan(-1);
+    expect(base.indexOf('data-social="kakao"')).toBeLessThan(base.indexOf('href="/terms"'));
+    expect(base.indexOf('href="/terms"')).toBeLessThan(base.indexOf('href="/privacy"'));
+    expect(html.trimEnd().endsWith("</nav></div></footer>")).toBe(true); // 정책 링크가 맨 끝
+    expect(css).toMatch(/\.mfBase \{ display: flex; align-items: center; justify-content: space-between;/);
+    expect(read("src/components/main/MainHub.tsx")).not.toContain("MetaSettingsLink");
+    expect(text).not.toContain("광고 설정");
   });
-  it("「사업자 정보 ▾」는 처음에 접혀 있고, 안에 기존 사업자 정보가 그대로(BusinessFooter 항목 7개 + 전화 상담 안내) — 펼치면 11px 이어 쓰기", () => {
+  it("그 위 「사업자 정보 ▾」 한 줄 — 처음에 접혀 있고, 펼치면 제목 없이 정보만(BusinessFooter 항목 7개 — 전화 상담 안내는 3줄에 안 들어가 뺌) 11px로 꽉 이어 쓰기", () => {
     const details = html.slice(html.indexOf("<details"), html.indexOf("</summary>"));
+    expect(html.indexOf("<details")).toBeLessThan(html.indexOf('data-social="x"'));
     expect(details).toContain("data-main-business"); expect(details).toContain("<summary>사업자 정보"); expect(details).toContain("▾");
     expect(details).not.toMatch(/<details[^>]*\sopen/);
-    for (const v of [B.businessName, `대표 ${B.representativeKo}`, `사업자등록번호 ${B.businessRegistrationNumber}`, `통신판매업 신고번호 ${B.mailOrderSalesRegistrationNumber}`, B.businessAddressKo, B.customerServicePhone, B.supportContactEmail, "전화 상담은 제공하지 않습니다."]) expect(text.replace(/\s+/g, " "), v).toContain(v);
+    for (const v of [B.businessName, `대표 ${B.representativeKo}`, `사업자등록번호 ${B.businessRegistrationNumber}`, `통신판매업 신고번호 ${B.mailOrderSalesRegistrationNumber}`, B.businessAddressKo, B.customerServicePhone, B.supportContactEmail]) expect(text.replace(/\s+/g, " "), v).toContain(v);
+    expect(text).not.toContain("전화 상담은 제공하지 않습니다.");
     expect(html).toContain(`aria-label="고객센터 ${B.customerServicePhone}"`); // BusinessFooter처럼 보이는 앞말 없이, 읽기 프로그램에는 「고객센터」
     expect(html.match(/data-business-line/g)).toHaveLength(7);
-    // 항목은 한 덩어리로 줄을 넘고(flex-wrap), 줄 첫머리의 「·」는 잘라 낸 왼쪽 띠에 들어간다.
-    const css = read("src/components/main/main.module.css");
-    expect(css).toMatch(/\.mfBizText \{ display: flex; flex-wrap: wrap; margin: 0 0 0 -10px;[^}]*clip-path: inset\(0 0 0 10px\); font-size: 11px;/);
-    expect(css).toMatch(/\.mfBizText > span::before \{ content: "·"; position: absolute; left: -7px;/);
+    // 한 문단 글 흐름(줄이 끝까지 찬다): 「 · 」 앞은 줄바꿈 없는 빈칸 → 줄 첫머리에 「·」가 오지 않는다. 주소 밖 값은 한 덩어리.
+    expect(html.match(/\u00a0· /g)).toHaveLength(6);
+    expect(css).toMatch(/\.mfBizText \{ margin: 0 0 6px; font-size: 11px;/); expect(css).toMatch(/\.mfKeep \{ white-space: nowrap; \}/);
   });
-  it("차례: SNS 아이콘(+ 카카오톡) → 「사업자 정보 ▾」 → 이용약관 · 개인정보처리방침 · 광고 설정", () => {
-    const at = (x: string) => html.indexOf(x);
-    expect(at('data-social="x"')).toBeGreaterThan(-1);
-    expect(at('data-social="kakao"')).toBeLessThan(at("data-main-business"));
-    expect(at("</details>")).toBeLessThan(at('href="/terms"'));
-    expect(at('href="/terms"')).toBeLessThan(at('href="/privacy"'));
-    expect(html.trimEnd().endsWith("</nav></footer>")).toBe(true); // 정책 링크 줄이 맨 끝
+  it("푸터 글자는 11px(하한) · 2027 카드와 사이 48px", () => {
+    expect(css).toMatch(/\.mf \{[^}]*margin: 48px auto 0;[^}]*font-size: 11px;/);
+    for (const m of css.slice(css.indexOf("/* 메인 전체 푸터")).matchAll(/font-size: (\d+)px/g)) expect(Number(m[1])).toBeGreaterThanOrEqual(11);
   });
   it("AI 한 줄 · 결리포트 글자 · ©는 없다(AI 표기는 이용약관에만)", () => {
     expect(text).not.toMatch(/AI로 만든|가상 인물|©|GYEOL REPORT|결리포트/); // 보이는 글만(아이콘 aria-label은 태그 안)
     expect(read("src/lib/mirror/mainLinks.ts")).not.toContain("AI_COVER_LINE");
+  });
+  it("「광고 설정」은 개인정보처리방침 맨 위 칸(같은 창을 여는 단추 — 창을 열 수 있는 곳에서만 보임)", () => {
+    const legal = read("src/app/dev/book-preview/BookLegal.tsx"), at = legal.indexOf("if (index === 1)");
+    expect(legal.slice(at, legal.indexOf("{privacyPolicyProcessingScopeKo}", at))).toContain("<MetaSettingsBox className={s.adSettings} />");
+    const link = read("src/components/analytics/MetaSettingsLink.tsx");
+    expect(link).toMatch(/export function MetaSettingsBox[\s\S]*useSyncExternalStore\(subscribe, available[\s\S]*onClick=\{openSettings\}/);
+    expect(link).toContain("const openSettings = () => window.dispatchEvent(new Event(META_SETTINGS_EVENT));");
+  });
+});
+
+describe("메인 메뉴 · 접기(FREE-01 §8 · MAIN-05.2 [5])", () => {
+  const hub = read("src/components/main/MainHub.tsx"), css = read("src/components/main/main.module.css");
+  it("☰ 아래 작은 목록: 머리 안에 그린다 · 글자 13px · 칸 40px · 바깥을 누르면 닫힘(항목은 menuGroups 그대로)", () => {
+    expect(hub).toContain("{menu ? <MenuSheet onClose={closeMenu} /> : null}\n    </header>");
+    expect(css).toMatch(/\.menuRow \{[^}]*min-height: 40px;[^}]*font: 500 13px/);
+    expect(css).toMatch(/\.menu \{ position: absolute;/); expect(css).not.toMatch(/\.sheet\b/);
+    expect(hub).toContain("<div className={s.menuBack} onClick={onClose}");
+  });
+  it("「더 보기」로 편 곳에는 「접기」", () => {
+    const rec = read("src/components/mirror/record/Record.tsx");
+    expect(rec).toContain("onClick={() => setAll(true)} data-johari-more");
+    expect(rec).toContain("onClick={() => setAll(false)} data-johari-less>접기</button>");
   });
 });
 
@@ -95,8 +123,11 @@ describe("MAIN-05 메인 배치 · 테스트별 색", () => {
     for (const t of TEST_IDS) expect(COVER_LABELS[t]).toBe(testOf(t).title);
     expect(hub).not.toContain("data/mirror/questions");
   });
-  it("강조색 = 표지 글자 색: ① 연두 · ② 리소 노랑 · ③ 보라 · ④ 파랑 #4A66FF(MAIN-05.1 — 「JUST ME?」 글자색)", () => {
-    expect(ACCENT).toEqual({ 1: "#CCFF33", 2: "#FFFA0D", 3: "#9466FF", 4: "#4A66FF" });
+  it("강조색 = 표지 글자 색: ① 연두 · ② 리소 노랑 · ③ 보라 · ④ 파랑 #5A74FF(MAIN-05.1 「JUST ME?」 글자색 → MAIN-05.2 [7] 조금 밝힘)", () => {
+    expect(ACCENT).toEqual({ 1: "#CCFF33", 2: "#FFFA0D", 3: "#9466FF", 4: "#5A74FF" });
+    // 검은 바탕 · 표면(#0B0B0D) 작은 글자 대비 4.5 이상.
+    const lum = (h: string) => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    for (const bg of ["#000000", "#0B0B0D"]) expect((lum(ACCENT[4]) + 0.05) / (lum(bg) + 0.05), bg).toBeGreaterThanOrEqual(4.5);
     expect(accentStyle(null)).toEqual({ "--accent": "#CCFF33" });
     const css = read("src/components/mirror/mirror.module.css");
     for (const sel of [".traits i.traitDone", ".facetLab b", ".word.chipOn", ".mindTitle"]) expect(css, sel).toMatch(new RegExp(`${sel.replace(/\./g, "\\.")} \\{[^}]*var\\(--accent\\)`));
@@ -129,7 +160,7 @@ describe("MAIN-05.1 표지 ③ · ④ · 그림 정리", () => {
     expect(css).toContain(`.cov[data-fx="shift"] .just { transform: translateX(-${(SHIFT * 100).toFixed(1)}%);`);
     expect(shell).toContain("if (def.fx) {");
   });
-  it("④ 제목 「JUST ME?」: 왼쪽 세로 · 표지 높이 꽉 · Archivo Black(표지 칸 글꼴) · #4A66FF = ④ 강조색 · 옛 브라운관 글자(osd · VT323 HTML) 없음", () => {
+  it("④ 제목 「JUST ME?」: 왼쪽 세로 · 표지 높이 꽉 · Archivo Black(표지 칸 글꼴) · #5A74FF = ④ 강조색 · 옛 브라운관 글자(osd · VT323 HTML) 없음", () => {
     expect(hub).toContain("<JustMe />");
     expect(hub).toMatch(/transform="rotate\(-90\)"[^>]*textLength=\{1452 - 2 \* JUST\.pad\}[^>]*lengthAdjust="spacingAndGlyphs">JUST ME\?</);
     expect(css).toMatch(new RegExp(`\\.just \\{[^}]*fill: ${ACCENT[4]};`));

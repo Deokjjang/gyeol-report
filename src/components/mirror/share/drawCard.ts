@@ -1,11 +1,11 @@
 /**
  * 공유 카드 9:16(1080×1920) — 구조(REDESIGN-01 2장: 위 줄 @아이디 · 로고, 아래 글자 블록, 내 사진 모드) 그대로, 배경만 바꿨다(MAIN-01 §5 · MAIN-02).
- *  - 표지 카드: ANSWER ME 표지 정지 그림(covers/answerme/static, 880×1300)을 카드 폭에 맞춰 위 줄 아래에 놓고 나머지는 검정. AI 표기는 카드에 넣지 않는다(MAIN-01 §13 — 메인 푸터 · 이용약관 한 줄).
+ *  - 표지 카드: 그 테스트(① ② ③) 표지 정지 그림(covers/{answerme,leader,humor}/static — 비율 880:1300)을 카드 폭에 맞춰 위 줄 아래에 놓고 나머지는 검정(MAIN-05.2). AI 표기는 카드에 넣지 않는다(MAIN-01 §13 — 메인 푸터 · 이용약관 한 줄).
  *    그림을 못 받으면 검정 바탕만 — 하늘 · 은하는 그리지 않는다.
  *  - 글자: cardText(src/lib/mirror/card.ts)가 정한 블록을 그 위에 따로 그린다. 1080 폭 기준 좌우 72 · 아래 96.
  *  - 글자 블록 뒤(7.7): 카드 아래 45%에 검정 그라데이션.
- *  - 사진 카드(MAIN-01 §12): 내 사진(꽉 채움) 위에 「ANSWER ME!」(표지 글자 — Archivo Black · 연두 · 흰 스티커 테두리) 스티커와
- *    테이프 라벨(「{이름:은는} {애착 이름}일까?」 — card.ts tapeLabel)을 얹는다. 작은 은하는 뺐다. 사진은 이 기기 밖으로 나가지 않는다.
+ *  - 사진 카드(MAIN-01 §12): 내 사진(꽉 채움) 위에 「ANSWER ME!」(표지 글자 — Archivo Black · 그 테스트 글자 색 · 흰 스티커 테두리) 스티커와
+ *    테이프 라벨(그 테스트 질문 — MAIN-05.2 [1])을 얹는다. 작은 은하는 뺐다. 사진은 이 기기 밖으로 나가지 않는다.
  *  - 표지 카드에도 같은 테이프 라벨(MAIN-03 7): 메인 표지 .tag 자리처럼 표지 그림 60% 높이 · 오른쪽(표지에 이미 ANSWER ME 글자가 있어 스티커는 없음).
  *    아래 45% 그라데이션은 그 자리가 밝을수록 진하게. 글자는 흰색 + 엷은 그림자.
  */
@@ -19,7 +19,7 @@ export type CardPhoto = { image: CanvasImageSource; width: number; height: numbe
 export type CardInput = {
   text: CardText; photo?: CardPhoto | null; font?: string;
   /** 표지 정지 그림(880×1300). 없으면 검정 바탕. */ cover?: { image: CanvasImageSource; width: number; height: number } | null;
-  /** 스티커: 「ANSWER ME!」 글꼴(Archivo Black — next/font 이름, 사진 카드만) · 테이프 라벨 글(표지 · 사진 카드 둘 다). */ sticker?: { font: string; label: string } | null;
+  /** 스티커: 「ANSWER ME!」 글꼴(Archivo Black — next/font 이름) · 글자 색(그 테스트 강조색 — 없으면 ① 연두, 사진 카드만) · 테이프 라벨 글(표지 · 사진 카드 둘 다). */ sticker?: { font: string; label: string; color?: string } | null;
 };
 /** 한마디가 그려진 자리(카드 픽셀) — 화면이 고치기 칸을 그 위에 띄운다. endX · endY = 마지막 줄 글자 끝. */
 export type CardBox = { x: number; y: number; w: number; h: number; endX: number; endY: number };
@@ -52,7 +52,7 @@ export function drawCard(ctx: CanvasRenderingContext2D, o: CardInput): { luma: n
     shade(ctx, gradientAlpha(luma ?? 0.5));
     const top = ctx.createLinearGradient(0, 0, 0, 260); top.addColorStop(0, "rgba(0,0,0,.45)"); top.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = top; ctx.fillRect(0, 0, W, 260);
-    if (o.sticker) { answerSticker(ctx, o.sticker.font); tape(ctx, o.sticker.label, font, TAPE_Y_PHOTO); }
+    if (o.sticker) { answerSticker(ctx, o.sticker.font, o.sticker.color ?? LIME); tape(ctx, o.sticker.label, font, TAPE_Y_PHOTO); }
   } else if (o.cover) {
     // 표지: 카드 폭에 맞춰 위 줄 아래부터(위 줄 글자가 표지 글자 위에 겹치지 않게), 남는 아래는 검정 — 글자 블록이 그 위에.
     const coverH = Math.round(o.cover.height * (W / o.cover.width));
@@ -101,13 +101,13 @@ export function drawCard(ctx: CanvasRenderingContext2D, o: CardInput): { luma: n
   return { luma, line };
 }
 
-/** 표지 연두(ANSWER ME 셰이더 lime = vec3(.8, 1, .2)) · 테이프 종이 · 테이프 조각(메인 .tag와 같은 값). */
+/** ① 표지 연두(ANSWER ME 셰이더 lime = vec3(.8, 1, .2) — 스티커 색 기본값) · 테이프 종이 · 테이프 조각(메인 .tag와 같은 값). */
 const LIME = "#CCFF33", TAPE = "#F6F3EA", TAPE_BIT = "rgba(230,230,210,.75)";
 /**
  * 「ANSWER ME!」 스티커(사진 카드 · MAIN-01 §12): 위 줄 아래 왼쪽, 표지처럼 가로로 좁힌 Archivo Black 두 줄(「ME!」는 오른쪽 끝 맞춤) —
- * 흰 테두리(스티커) → 검은 그림자 → 연두 글자 순. 살짝 기울인다.
+ * 흰 테두리(스티커) → 검은 그림자 → 글자(그 테스트 색) 순. 살짝 기울인다.
  */
-function answerSticker(ctx: CanvasRenderingContext2D, family: string) {
+function answerSticker(ctx: CanvasRenderingContext2D, family: string, color: string) {
   ctx.save();
   ctx.shadowColor = "rgba(0,0,0,0)";
   ctx.translate(X - 6, 236); ctx.rotate(-4 * Math.PI / 180); ctx.scale(0.86, 1.22);
@@ -118,7 +118,7 @@ function answerSticker(ctx: CanvasRenderingContext2D, family: string) {
   for (const [t, x, y] of rows) ctx.strokeText(t, x, y);
   ctx.fillStyle = "#000";
   for (const [t, x, y] of rows) ctx.fillText(t, x + 9, y + 10);
-  ctx.fillStyle = LIME;
+  ctx.fillStyle = color;
   for (const [t, x, y] of rows) ctx.fillText(t, x, y);
   ctx.restore();
 }

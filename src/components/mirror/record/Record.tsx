@@ -1,6 +1,6 @@
 "use client";
 /**
- * 기록 = 결 리포트 결과지(REDESIGN-03) — MAIN-05.1 [2]: 테스트별 보기 없이 **한 장**. 차례: 숫자 칸(싱크로율 · 친구 · 친구 답) → 요약(결 이름 + 이름 아래 한 줄)
+ * 기록 = 결 리포트 결과지(REDESIGN-03) — MAIN-05.1 [2]: 테스트별 보기 없이 **한 장**. 차례: 숫자 칸(싱크로율 · 친구 · 친구 답) → 요약(맨 위 결 이름 크게 + 이름 아래 한 줄 — MAIN-05.2 [6])
  *   → 성향(테스트 ① ② ③ ④ 묶음 · 질문 차례, 묶음마다 그 테스트 색) → MBTI → 지도 → 고른 단어 → (사다리) → 큰 단추 「친구에게 물어보기」 → 2027 배너. 푸터 없음.
  * 주인만: ④ 성향 · 「나만 아는 나」 지도(④를 안 했으면 HIDDEN_LOCKED), 안 한 테스트 묶음 자리에 NOT_YET_LINE + 「하러 가기」, ① · ② 중 안 한 게 있으면 결 이름 자리에 pairLine.
  *   친구 답이 모자라 잠긴 곳(숫자 칸 · 테스트 묶음 끝 · MBTI)의 기존 안내 줄 끝에 작은 「물어보기」(다 열리면 사라짐). ①②③을 하나도 안 끝냈으면(④만) 숫자 칸 · 물어보기가 없다.
@@ -56,7 +56,7 @@ export function Record({ source = "record", lead, owner, action }: { source?: "r
 
 /**
  * 친구에게 물어보기 목록(MAIN-05.1 [3]): 끝낸 ① ② ③이 둘 이상일 때 — 작은 표지 + 테스트 이름(그 테스트 색) · 제목 문구 없이 닫기만. 누르면 그 테스트 공유 카드.
- * (예전 기록 맨 위 표지 넷 줄의 칸 모양을 그대로 쓴다 — ④는 없다.)
+ * 표지는 작게 한 줄로 나란히(MAIN-05.2 [3] — 셋이면 셋, 둘이면 둘). ④는 없다.
  */
 export function AskList({ tests, onPick, onClose }: { tests: readonly (1 | 2 | 3)[]; onPick: (t: 1 | 2 | 3) => void; onClose: () => void }) {
   return <div className={s0.askBack} onClick={onClose} role="presentation" data-ask-list>
@@ -108,8 +108,14 @@ export function RecordSheet({ sheet: s, owner, friendsHidden = false, action, an
     </header>
     {owner && s.next?.top ? <Next s={s} /> : null}
 
-    {/* 2. 요약(끝낸 ① ② ③으로 — ④ 안 섞음) · 결 이름 + 이름 아래 한 줄(① · ② 중 안 한 게 있으면 그 자리에 pairLine — 주인만) */}
+    {/* 2. 요약(끝낸 ① ② ③으로 — ④ 안 섞음). 맨 위에 결 이름 크게 + 이름 아래 한 줄(MAIN-05.2 [6]) — 남이 본 이름이 열렸으면 그 아래.
+         ① · ② 중 안 한 게 있으면 그 자리에 pairLine(주인만 — 기록 링크는 이름도 pairLine도 없음). */}
     <section className={r.card} data-sheet-summary>
+      {s.summary.names.self || missing ? <div className={r.names} data-sheet-names>
+        {s.summary.names.self ? <NameView label="내가 본 나" name={s.summary.names.self} line={s.summary.names.selfLine} who="self" /> : null}
+        {s.summary.names.others ? <NameView label="남이 본 나" name={s.summary.names.others} line={s.summary.names.othersLine} who="others" /> : null}
+        {missing ? <p className={r.pairLine} data-pair-line>{missing}</p> : null}
+      </div> : null}
       {asks ? <>
         <Row label="대표 결"><Chips list={s.summary.top} /></Row>
         {s.summary.topOthers ? <Row label="친구들이 본 대표 결"><Chips list={s.summary.topOthers} /></Row> : null}
@@ -118,14 +124,6 @@ export function RecordSheet({ sheet: s, owner, friendsHidden = false, action, an
         {s.summary.split ? <Row label="가장 크게 갈린 3개">{s.summary.split.length ? <Pairs list={s.summary.split} /> : <p className={r.sub}>20점 넘게 갈린 면이 없어요</p>}</Row> : null}
         {s.summary.same ? <Row label="가장 같게 본 3개">{s.summary.same.length ? <Pairs list={s.summary.same} /> : <p className={r.sub}>같게 본 면이 아직 없어요</p>}</Row> : null}
       </> : null}
-      <div className={r.names}>
-        {/* 이름 아래 한 줄(R7 22.2b): 이름마다 두 문장. */}
-        {s.summary.names.self ? <p data-name-self>내가 본 나 — {s.summary.names.self}</p> : null}
-        {s.summary.names.self && s.summary.names.selfLine ? <p className={r.nameLine} data-name-line="self">{s.summary.names.selfLine}</p> : null}
-        {s.summary.names.others ? <p data-name-others>남이 본 나 — {s.summary.names.others}</p> : null}
-        {s.summary.names.others && s.summary.names.othersLine ? <p className={r.nameLine} data-name-line="others">{s.summary.names.othersLine}</p> : null}
-        {missing ? <p className={r.pairLine} data-pair-line>{missing}</p> : null}
-      </div>
     </section>
 
     {/* 3. 성향: 테스트 ① ② ③ ④ 묶음 · 질문 차례 — 묶음 머리 · 막대는 그 테스트 색 */}
@@ -302,13 +300,23 @@ function MapBox({ title, m }: { title: string; m: MapView | null }) {
   </div>;
 }
 
-/** 친구들만 고른 단어 칸에 처음 보이는 수(MAIN-04 1) — 넘으면 「더 보기」로 나머지를 편다. */
+/** 결 이름 한 덩어리(요약 맨 위 — MAIN-05.2 [6]): 작은 이름표 · 큰 이름 · 이름 아래 한 줄(R7 22.2b — 두 문장). */
+function NameView({ label, name, line, who }: { label: string; name: string; line: string | null; who: "self" | "others" }) {
+  return <div className={r.nameBox}>
+    <p className={r.nameLab}>{label}</p>
+    <p className={r.name} {...{ [`data-name-${who}`]: "" }}>{name}</p>
+    {line ? <p className={r.nameLine} data-name-line={who}>{line}</p> : null}
+  </div>;
+}
+
+/** 친구들만 고른 단어 칸에 처음 보이는 수(MAIN-04 1) — 넘으면 「더 보기」로 나머지를 펴고, 편 뒤에는 「접기」(MAIN-05.2 [5]). */
 export const JOHARI_CAP = 6;
 function JCell({ title, list, cap }: { title: string; list: readonly Chip[]; cap?: number }) {
   const [all, setAll] = useState(false), shown = cap && !all ? list.slice(0, cap) : list;
   return <div className={r.jcell} data-johari={title}><h4>{title}</h4>
     {list.length ? <Chips list={shown} /> : <p className={r.sub}>없음</p>}
-    {shown.length < list.length ? <button type="button" className={r.jmore} onClick={() => setAll(true)} data-johari-more={list.length - shown.length}>더 보기</button> : null}
+    {shown.length < list.length ? <button type="button" className={r.jmore} onClick={() => setAll(true)} data-johari-more={list.length - shown.length}>더 보기</button>
+      : cap && all && list.length > cap ? <button type="button" className={r.jmore} onClick={() => setAll(false)} data-johari-less>접기</button> : null}
   </div>;
 }
 

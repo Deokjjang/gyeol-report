@@ -395,6 +395,8 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(groups(all)).toEqual([[1, 1], [2, 1], [3, 1], [4, 1]]); expect(starts(all)).toEqual([]);
     expect(all.match(/data-indicator="/g)).toHaveLength(23); expect(all).toContain("23개 지표");
     expect(all).not.toContain("data-pair-line");
+    // MAIN-05.2 [6]: 결 이름은 요약 맨 위(대표 결 칩 · 유형 · 고른 말보다 먼저), 크게.
+    order(all, ["data-sheet-summary", "data-sheet-names", "내가 본 나</p>", "data-name-self", "data-name-line=\"self\"", ">대표 결<"]);
     order(all, ["data-sheet-head", 'data-num="agreement"', "data-sheet-summary", "data-name-self", 'data-test-group="1"', 'data-test-group="2"', 'data-test-group="3"', "data-humor", 'data-test-group="4"', "data-sheet-mbti", 'data-map="가까운 관계"', 'data-map="나만 아는 나"', 'data-ask="true"', "data-rec-annual"]); // 단어 칸(친구 답이 있을 때)은 지도 다음 — report.test 순서 시험
     // 묶음 머리 = 테스트 이름, 묶음 색 = 그 테스트 색.
     for (const t of [1, 2, 3, 4] as const) expect(all).toMatch(new RegExp(`style="--accent:${ACCENT[t]}"[^>]*data-test-group="${t}"`));
@@ -405,6 +407,7 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(one).toContain(`data-not-yet-test="4">${HIDDEN_LOCKED} <a class`);
     for (const t of [2, 3, 4]) expect(one).toMatch(new RegExp(`href="/mind\\?test=${t}"[^>]*data-start-test="${t}">하러 가기<`));
     expect(one).toContain(`data-pair-line="true">${pairLine([1])}<`); expect(pairLine([1])).toBe(`「${testOf(2).title}」까지 하면 결 이름 · MBTI 비교가 열려요`);
+    order(one, ["data-sheet-summary", "data-sheet-names", "data-pair-line", ">대표 결<"]); // 결 이름 자리(요약 맨 위)에 pairLine
     expect(one).not.toContain("data-sheet-mbti"); expect(one).not.toContain("data-name-self");
     expect(one).toContain('data-map="가까운 관계"'); expect(one).toContain('data-map="나만 아는 나"');
     expect(one.match(/data-indicator="/g)).toHaveLength(7); expect(one).toContain("7개 지표");
@@ -447,6 +450,11 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(list).toContain('src="/covers/answerme/static.jpg"'); expect(list).not.toContain(testOf(4).title);
     expect(plain(list)).toBe(`${testOf(1).title}${testOf(3).title}닫기`); // 제목 · 안내 문장 없음
     expect(list).toContain("data-ask-list-close");
+    // MAIN-05.2 [3]: 표지를 작게 한 줄로 나란히(셋이면 셋, 둘이면 둘) — 감싸 내리지 않는 줄 · 칸 96px · 표지 전체 비율.
+    const mcss = read("src/components/mirror/mirror.module.css");
+    expect(mcss).toContain(".askTiles { display: flex; justify-content: center; gap: 12px; }"); expect(mcss).toContain(".askTiles .coverTile { flex: 0 1 96px; }");
+    expect(mcss).toMatch(/\.coverTile > picture \{[^}]*aspect-ratio: 880 \/ 1300;/);
+    expect(renderToStaticMarkup(<AskList tests={[1, 2, 3]} onPick={() => undefined} onClose={() => undefined} />).match(/data-ask-test=/g)).toHaveLength(3);
     const app = read("src/components/mirror/MirrorApp.tsx");
     expect(app).toContain("if (asked.length === 1) setCard(asked[0]); else if (asked.length > 1) setList(true);");
     expect(app).toContain("ask: member ? () => openAsk(done) : askLogin,");
@@ -476,18 +484,23 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(app).toContain('fetchPriority="high"'); expect(app).not.toContain("2분이면 끝나요");
     expect(css).toMatch(/\.friendLanding \.wrap \{ justify-content: center;/);
     expect(css).toMatch(/\.coverBig \{[^}]*height: min\(50svh, 440px\)/);
+    // MAIN-05.2 [2]: 표지 아래 형광 테스트 이름 줄은 없고, 표지에 메인 벽과 같은 테이프(그 테스트 질문 · 오른쪽 4% · 위 60% · 5도 · 900 16px).
+    expect(app).not.toMatch(/friendTest|data-friend-test-title/); expect(css).not.toContain(".friendTest");
+    expect(app).toContain("<span className={s.coverTag} data-friend-tape>{testOf(test ?? 1).title}</span>");
+    const main = read("src/components/main/main.module.css"), rule = (c: string, sel: string) => c.match(new RegExp(`^\\${sel} \\{([^}]*)\\}`, "m"))![1].replace(/z-index: \d+; /, "");
+    expect(rule(css, ".coverTag")).toBe(rule(main, ".tag"));
+    for (const t of [1, 2, 3] as const) expect(renderToStaticMarkup(<Landing title="민지는 어떤 사람일까?" test={t}>{null}</Landing>)).toContain(`data-friend-tape="true">${testOf(t).title}</span>`);
     expect(css).toMatch(/\.startNote \{ margin-top: 12px; \}/); // 글자 크기는 .clickwrap(11px) 그대로 — 13px 덮어쓰기 없음
     expect(css).toMatch(/\.clickwrap \{[^}]*font-size: 11px/);
   });
-  it("공유 카드(MAIN-02): [표지 | 내 사진] — 표지 = ANSWER ME 정지 그림, 사진 = 「ANSWER ME!」 · 테이프 라벨 스티커, 하늘 · 은하 렌더 없음 · 첫 공유는 한 번만 센다", () => {
+  it("공유 카드(MAIN-02 · MAIN-05.2): [표지 | 내 사진] — 표지 = 그 테스트 정지 그림, 사진 = 「ANSWER ME!」(그 테스트 색) · 테이프 라벨(그 테스트 질문) 스티커, 하늘 · 은하 렌더 없음 · 첫 공유는 한 번만 센다", () => {
     const sheet = read("src/components/mirror/share/ShareSheet.tsx"), draw = read("src/components/mirror/share/drawCard.ts");
     expect(sheet).toContain('data-share-mode="cover"'); expect(sheet).toContain('data-share-mode="photo"'); expect(sheet).toContain('type="file"');
-    expect(sheet).toContain('const COVER_SRC = "/covers/answerme/static.jpg";');
-    expect(sheet).toMatch(/sticker: \{ font: archivo\.style\.fontFamily, label: p\.tag \}/);
+    expect(sheet).toContain("const coverSrc = (t: 1 | 2 | 3) => `/covers/${COVER_DIR[t]}/static.jpg`;");
+    expect(sheet).toMatch(/sticker: \{ font: archivo\.style\.fontFamily, label: tag, color: ACCENT\[t\] \}/);
     const code = (x: string) => x.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, ""); // 주석의 설명(은하를 뺐다)은 빼고 본다
     for (const gone of ["shot", "galaxy", "sky", "photoGalaxy", "paintStars"]) { expect(code(sheet), gone).not.toContain(gone); expect(code(draw), gone).not.toContain(gone); }
-    expect(read("src/components/mirror/MirrorApp.tsx")).toContain("tag={tapeLabel(member.profile.name, attach)}");
-    expect(read("src/components/mirror/MirrorApp.tsx")).toContain("tapeAttach(Math.round(scores.check), Math.round(scores.dist))"); // MAIN-03 7: 「사이」면 가까운 쪽 하나
+    expect(read("src/components/mirror/MirrorApp.tsx")).toContain("<ShareSheet handle={handle} name={member.profile.name} test={card} share="); // 테이프는 시트가 그 테스트 질문으로(결과 이름 규칙 없음)
     expect(sheet).toMatch(/const SHARE_FIRST_KEY = "gyeol-mirror-share-first-v1"/);
     expect(sheet).toMatch(/export function countFirstShare\(\)/);
   });

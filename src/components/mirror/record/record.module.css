@@ -43,11 +43,16 @@
 .pairs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .pairs li { display: grid; gap: 0; font-size: 13px; color: var(--mist); }
 .pairs b { font-size: 15px; font-weight: 500; color: var(--pearl); }
-.names { display: grid; gap: 0; }
-.names p { margin: 0; font-size: 15px; color: var(--mist); }
-.names .nameLine { margin: 2px 0 8px; font-size: 13px; color: var(--faint); line-height: 1.6; }
+/* 결 이름(MAIN-05.2 [6]): 요약 상자 맨 위 — 작은 이름표 · 큰 이름(22) · 이름 아래 한 줄. 남이 본 이름은 그 아래. 아래 요약 줄과 가는 선으로 나눈다. */
+.names { display: grid; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.names:last-child { padding-bottom: 0; border-bottom: 0; }
+.names p { margin: 0; }
+.nameBox { display: grid; gap: 4px; }
+.nameLab { font-size: 13px; color: var(--faint); }
+.name { font-size: 22px; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; color: var(--pearl); }
+.nameLine { font-size: 15px; color: var(--mist); line-height: 1.6; }
 /* ① · ② 중 안 한 테스트가 있을 때 결 이름 자리 한 줄(주인만). */
-.names .pairLine { font-size: 13px; color: var(--mist); }
+.names .pairLine { font-size: 15px; color: var(--mist); }
 /* 중간 유도 · 하러 가기(MAIN-05.1 [2]): 기존 안내 줄 끝의 작은 글자 링크 — 누르는 높이는 줄 높이 그대로(밑줄). */
 .askLink { display: inline; padding: 0; border: 0; background: none; font: inherit; color: var(--pearl); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 

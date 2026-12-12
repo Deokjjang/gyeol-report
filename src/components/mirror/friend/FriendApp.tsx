@@ -238,15 +238,17 @@ export default function FriendApp({ data, appPath, test: want = null }: { data: 
 }
 
 /**
- * 첫 화면 · 다시 온 화면(MAIN-03 10): 그 테스트 표지를 크게(MAIN-05 — ① ② ③ 정지 그림 · 테스트를 모르면 ① · 세로 그림 전체 — 들어올 때 애시드 한 번) · 제목 · 「약 2분 · 익명」 · 버튼 · 작은 동의 줄을
+ * 첫 화면 · 다시 온 화면(MAIN-03 10): 그 테스트 표지를 크게(MAIN-05 — ① ② ③ 정지 그림 · 테스트를 모르면 ① · 세로 그림 전체 — 들어올 때 애시드 한 번)
+ * + 표지 위 테이프(그 테스트 질문 — 메인 벽과 같은 자리 · 꼴, MAIN-05.2 [2]) · 제목 · 「약 2분 · 익명」 · 버튼 · 작은 동의 줄을
  * 한 덩어리로 세로 가운데에(위로 몰리지 않게). 화면이 낮으면 표지가 줄어든다(svh). 맨 아래 작은 푸터(MAIN-05 [5] — 덩어리는 그대로 가운데).
  */
 export function Landing({ title, name = "landing", test, children }: { title: string; name?: string; test?: TestId | null; children: ReactNode }) {
   return <section className={cx(s.scene, s.scroll, s.friendLanding)} data-friend-screen={name} data-friend-test={test ?? undefined}><div className={s.wrap}>
-    <div className={s.coverBig} aria-hidden="true" data-acid data-friend-cover>
+    <div className={s.coverBig} data-acid data-friend-cover>
       <picture><source srcSet={`/covers/${COVER_DIR[test ?? 1]}/static.webp`} type="image/webp" /><img src={`/covers/${COVER_DIR[test ?? 1]}/static.jpg`} alt="" width={880} height={1300} decoding="async" fetchPriority="high" /></picture>
+      {/* 테이프(MAIN-05.2 [2]): 메인 벽과 같은 자리 · 꼴 · 그 테스트 질문(표지 아래 형광 테스트 이름 줄은 없앴다). */}
+      <span className={s.coverTag} data-friend-tape>{testOf(test ?? 1).title}</span>
     </div>
-    {test ? <p className={s.friendTest} data-friend-test-title>{testOf(test).title}</p> : null}
     <h1 className={s.title} data-friend-title>{title}</h1>
     <p className={s.sub} data-friend-sub>{SHARE_DESCRIPTION}</p>
     {children}

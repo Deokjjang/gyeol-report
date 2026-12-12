@@ -3,8 +3,8 @@
 .cov:focus-visible { box-shadow: 0 0 0 2px #F2F2F2, 0 30px 80px rgba(0, 0, 0, .6); }
 .covAm { background: #0a0a0a; }
 .cov27 { background: #140308; }
-/* ④ 제목 「JUST ME?」(MAIN-05.1): 왼쪽 세로 · 표지 높이 꽉 · #4A66FF(④ 강조색). 지지직의 표지 전체 어긋남 장면(data-fx="shift" — 1~2장면)에는 그림과 같이 가로로 어긋나고 색이 갈라진다. */
-.just { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: #4A66FF; }
+/* ④ 제목 「JUST ME?」(MAIN-05.1): 왼쪽 세로 · 표지 높이 꽉 · #5A74FF(④ 강조색 — MAIN-05.2 [7]: 검은 바탕 작은 글자 대비 4.5 넘게). 지지직의 표지 전체 어긋남 장면(data-fx="shift" — 1~2장면)에는 그림과 같이 가로로 어긋나고 색이 갈라진다. */
+.just { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: #5A74FF; }
 .cov[data-fx="shift"] .just { transform: translateX(-1.8%); filter: drop-shadow(3px 0 rgba(255, 40, 90, .85)) drop-shadow(-3px 0 rgba(40, 225, 255, .85)); }
 /* ④ · 2027 표지: 벽 가운데 표지보다 조금 크게(칸의 88%) · 가운데 · 높이는 화면의 80%까지. */
 .feat { width: min(88%, calc(80svh * 983 / 1452)); margin-inline: auto; }
@@ -61,7 +61,7 @@
 }
 .hub * { box-sizing: border-box; min-width: 0; }
 .stars { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
-.top { display: flex; align-items: center; justify-content: space-between; max-width: 440px; margin: 0 auto; height: calc(64px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 20px 0; }
+.top { position: relative; z-index: 8; display: flex; align-items: center; justify-content: space-between; max-width: 440px; margin: 0 auto; height: calc(64px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 20px 0; }
 .acct { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--pearl); cursor: pointer; }
 /* 칩 바: 위에 붙는 리퀴드 글래스(투명 + 흐림). 광고 안내 카드는 페이지 흐름 맨 위에 있어 카드가 보이는 동안에도 칩 바를 가리지 않는다. */
 .chap { position: sticky; top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 6; display: flex; gap: 8px; width: max-content; max-width: calc(100% - 24px); margin: 0 0 0 max(12px, calc(50% - 208px)); padding: 6px; overflow-x: auto; scrollbar-width: none;
@@ -81,36 +81,31 @@
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); font: 600 15px/1.2 var(--font); color: #fff; white-space: nowrap; animation: soonIn .25s cubic-bezier(.2, .75, .1, 1) both; pointer-events: none; }
 @keyframes soonIn { from { opacity: 0; transform: translate(-50%, -40%); } }
 
-/* 메뉴 시트(MAIN-03 1): 아래에서 올라오는 짧은 시트 — 집 스타일 표면(#0B0B0D) · 선 .12 · 묶음마다 둥근 칸. */
-.sheetBack { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .55); animation: fadeIn .18s ease-out both; }
-.sheet { display: grid; gap: 10px; width: 100%; max-width: 440px; padding: 14px 14px calc(18px + env(safe-area-inset-bottom, 0px)); border-radius: 22px 22px 0 0; border: 1px solid var(--line); border-bottom: 0;
-  background: rgba(11, 11, 13, .94); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); animation: sheetUp .26s cubic-bezier(.2, .75, .1, 1) both; }
-.sheetHead { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 2px 8px; font-size: 13px; color: var(--faint); }
-.sheetClose { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--mist); cursor: pointer; }
-.sheetGroup { display: grid; border-radius: 14px; background: rgba(255, 255, 255, .045); overflow: hidden; }
-.sheetRow { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 18px; border: 0; background: none; font: 500 15px/1.3 var(--font); color: var(--pearl); text-align: left; text-decoration: none; cursor: pointer; }
-.sheetRow + .sheetRow { border-top: 1px solid var(--line); }
-.sheetRow small { font-size: 12px; font-weight: 400; color: var(--faint); }
-.sheetRow:disabled { opacity: .5; }
-@keyframes fadeIn { from { opacity: 0; } }
-@keyframes sheetUp { from { transform: translateY(24px); opacity: 0; } }
+/* 메뉴(MAIN-05.2 [5] — 예전 아래 시트 대신): ☰ 바로 아래 오른쪽에 뜨는 작은 목록 · 글자 13px · 칸 40px · 묶음 사이 가는 선. 바깥(투명 막)을 누르면 닫힌다. */
+.menuBack { position: fixed; inset: 0; z-index: 1; }
+.menu { position: absolute; z-index: 2; top: calc(56px + env(safe-area-inset-top, 0px)); right: 20px; min-width: 168px; padding: 4px 0; border-radius: 12px; border: 1px solid var(--line);
+  background: rgba(16, 16, 18, .96); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 12px 32px rgba(0, 0, 0, .5); outline: none; transform-origin: top right; animation: menuIn .16s cubic-bezier(.2, .75, .1, 1) both; }
+.menuGroup { display: grid; padding: 2px 0; }
+.menuGroup + .menuGroup { border-top: 1px solid var(--line); }
+.menuRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0 14px; border: 0; background: none; font: 500 13px/1.3 var(--font); color: var(--pearl); text-align: left; text-decoration: none; cursor: pointer; }
+.menuRow small { font-size: 11px; font-weight: 400; color: var(--faint); }
+.menuRow:disabled { opacity: .5; }
+@keyframes menuIn { from { transform: scale(.96) translateY(-4px); opacity: 0; } }
 
-/* 메인 전체 푸터(MAIN-04 2): SNS · 카카오톡 채널 / 사업자 정보 접힘(서재 푸터 모양 — 펼치면 11px 이어 쓰기) / 약관 · 방침 · 광고 설정. */
-.mf { display: grid; gap: 14px; max-width: 440px; margin: 96px auto 0; padding: 0 20px calc(28px + env(safe-area-inset-bottom, 0px)); text-align: center; font-size: 12px; line-height: 1.6; color: var(--faint); }
-.mfIcons { display: flex; justify-content: center; gap: 10px; }
-.mfIcon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); color: var(--mist); }
-.mfLinks { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; }
-.mfLinks > * + *::before { content: "·"; margin: 0 8px; color: var(--faint); text-decoration: none; display: inline-block; }
-.mfLinks a, .mfAd { min-height: 32px; display: inline-flex; align-items: center; padding: 0; border: 0; background: none; font: inherit; color: var(--mist); text-decoration: none; cursor: pointer; }
-.mfLinks b { font-weight: 600; }
-.mfBiz { border-block: 1px solid var(--line); text-align: left; }
-.mfBiz summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; list-style: none; cursor: pointer; color: var(--mist); }
+/* 메인 전체 푸터(FREE-01 §8 · MAIN-01 §15.1 · MAIN-05.2 [4]): 글자 11px(하한). 위 「사업자 정보 ▾」 한 줄(펼치면 제목 없이 꽉 맞춰 이어 쓰기) /
+   맨 아래 한 줄 = 왼쪽 작게 줄인 SNS · 카카오톡 채널 아이콘 + 그 옆 「이용약관 · 개인정보처리방침」. 2027 카드와 사이는 48px(예전 96px). */
+.mf { display: grid; gap: 2px; max-width: 440px; margin: 48px auto 0; padding: 10px 20px calc(20px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); font-size: 11px; line-height: 1.6; color: var(--faint); }
+.mfBiz summary { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; list-style: none; cursor: pointer; color: var(--mist); }
 .mfBiz summary::-webkit-details-marker { display: none; }
-.mfBiz summary span { transition: transform .2s ease; }
+.mfBiz summary span { display: inline-block; transition: transform .2s ease; }
 .mfBiz[open] summary span { transform: rotate(180deg); }
-/* 사업자 정보 이어 쓰기: 항목은 한 덩어리로 줄을 넘고, 사이 「·」는 왼쪽 틈(10px)에 그린다 — 글 칸을 틈만큼 왼쪽으로 내밀고 그 띠를 잘라 줄 첫머리의 「·」는 보이지 않게. */
-.mfBizText { display: flex; flex-wrap: wrap; margin: 0 0 0 -10px; padding: 0 0 14px; clip-path: inset(0 0 0 10px); font-size: 11px; line-height: 1.6; color: var(--mist); }
-.mfBizText > span { position: relative; margin-left: 10px; white-space: nowrap; }
-.mfBizText > span::before { content: "·"; position: absolute; left: -7px; color: var(--faint); }
-.mfBizText > .mfWrap { white-space: normal; }
-@media (prefers-reduced-motion: reduce) { .chip { transition: none; } .soon, .sheetBack, .sheet { animation: none; } .mfBiz summary span { transition: none; } }
+.mfBizText { margin: 0 0 6px; font-size: 11px; line-height: 1.6; color: var(--mist); word-break: keep-all; overflow-wrap: anywhere; }
+.mfKeep { white-space: nowrap; }
+.mfBase { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mfIcons { display: flex; gap: 6px; }
+.mfIcon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); color: var(--mist); }
+.mfLinks { display: flex; align-items: center; white-space: nowrap; }
+.mfLinks > * + *::before { content: "·"; margin: 0 6px; color: var(--faint); display: inline-block; }
+.mfLinks a { min-height: 32px; display: inline-flex; align-items: center; color: var(--mist); text-decoration: none; }
+.mfLinks b { font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .chip { transition: none; } .soon, .menu { animation: none; } .mfBiz summary span { transition: none; } }
