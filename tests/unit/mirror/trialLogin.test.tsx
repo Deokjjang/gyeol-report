@@ -501,11 +501,11 @@ describe("로그인 전 흐름 화면(R9 24.1 · 24.2 · 24.5 · 24.7)", () => {
     expect(css).toMatch(/\.startNote \{ margin-top: 12px; \}/); // 글자 크기는 .clickwrap(11px) 그대로 — 13px 덮어쓰기 없음
     expect(css).toMatch(/\.clickwrap \{[^}]*font-size: 11px/);
   });
-  it("공유 카드(MAIN-02 · MAIN-05.2): [표지 | 내 사진] — 표지 = 그 테스트 정지 그림, 사진 = 「ANSWER ME!」(그 테스트 색) · 테이프 라벨(그 테스트 질문) 스티커, 하늘 · 은하 렌더 없음 · 첫 공유는 한 번만 센다", () => {
+  it("공유 카드(MAIN-02 · MAIN-05.2): [표지 | 내 사진] — 표지 = 그 테스트 정지 그림, 사진 = 표지와 같은 틀(ANSWER · ME! 그 테스트 색) · 테이프 라벨(그 테스트 질문), 하늘 · 은하 렌더 없음 · 첫 공유는 한 번만 센다", () => {
     const sheet = read("src/components/mirror/share/ShareSheet.tsx"), draw = read("src/components/mirror/share/drawCard.ts");
     expect(sheet).toContain('data-share-mode="cover"'); expect(sheet).toContain('data-share-mode="photo"'); expect(sheet).toContain('type="file"');
     expect(sheet).toContain('export const coverSrc = (t: 1 | 2 | 3) => t === 2 ? "/covers/leader/card.jpg" : `/covers/${COVER_DIR[t]}/static.jpg`;');
-    expect(sheet).toMatch(/sticker: \{ font: archivo\.style\.fontFamily, label, color: ACCENT\[t\] \}/);
+    expect(sheet).toMatch(/frame: \{ font: archivo\.style\.fontFamily, label, test: t \}/);
     // 「내 사진」 탭은 서버가 쓸 수 있다고 할 때만(저장소 · 검사 키가 없으면 숨김).
     expect(sheet).toContain("const photoTab = !!view?.photo;"); expect(sheet).toMatch(/\{photoTab \? <div className=\{s\.pill\} role="tablist"/);
     const code = (x: string) => x.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, ""); // 주석의 설명(은하를 뺐다)은 빼고 본다

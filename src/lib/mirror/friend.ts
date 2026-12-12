@@ -225,13 +225,13 @@ export async function handleFriend(ctx: FriendCtx, action: string): Promise<Next
       if (!list) return json({ code: "ANSWER_INVALID", error: "문항이 바뀌었습니다. 화면을 새로 고쳐 주세요." }, 400);
       if (await limited(ctx, "finish")) return busy();
       const now = (ctx.now ?? Date.now)(), from = Math.min(row.roundAt ?? now, now), stamped = stampRound(list, from, now);
-      if (!await store.saveFriendRound(row.id, stamped)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+      if (!await store.saveFriendRound(row.id, stamped)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
       answers = [...row.answers, ...stamped];
       countedMine = [...countedMine, ...stamped];
     } else if (!row.answers.some(inTest(test))) return json({ code: "NO_ANSWERS", error: "먼저 답해 주세요." }, 409);
     // 남은 문항이 없으면(같은 끝내기를 다시 보냄 · 네트워크 재시도) 저장된 답 그대로 끝낸다. 단어는 그 테스트 몫만 바꿔 넣는다.
     const finalWords = testWords(row.words, test).length || !given ? row.words : withTestWords(row.words, test, given);
-    if (!await store.finishFriendSession(row.id, finalWords, friendRounds(new Set(answers.map(a => a.questionId))))) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+    if (!await store.finishFriendSession(row.id, finalWords, friendRounds(new Set(answers.map(a => a.questionId))))) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
     // 첫 친구 답(R9 24.4): 이 주인에게 끝낸 친구 답이 하나도 없다가 처음 생긴 때 한 번. 요청은 친구 브라우저라 유입은 direct로 센다(주인 유입을 모른다).
     if (firstFriend && countedMine.length) ctx.funnel?.(["m_friend_first"], owner.userId, { direct: true });
     const session: FriendSession = { id: row.id, closeness: row.closeness, answers };

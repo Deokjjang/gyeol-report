@@ -223,7 +223,7 @@ function NewSignup({ session, onSaved }: { session: Member; onSaved: (next: Sess
     const r = await mirrorApi<SessionView & { ok: true }>("profile", { method: "POST", body: { name: n, handle: h, mbti, age14: true } });
     setBusy(false);
     if (!r.ok) {
-      setError(r.data.error ?? "저장하지 못했습니다. 다시 시도해 주세요.");
+      setError(r.data.error ?? "저장하지 못했어요. 다시 시도해 주세요.");
       // 동의 기록이 사라졌거나 새 판이면 1단계로 돌아가 고지와 함께 다시 받는다.
       if (r.data.code === "CONSENT_REQUIRED") { setConsented(false); setStep(0); return; }
       if (r.data.code === "HANDLE_TAKEN") { taken(); setError(""); setStep(1); }
@@ -298,7 +298,7 @@ function UpdateScreen({ session, entry, onSaved }: { session: Member; entry: Ext
     if (!r.ok) {
       if (r.data.code === "CONSENT_REQUIRED") { setStep("terms"); setError(r.data.error ?? ""); return; }
       if (r.data.code === "HANDLE_TAKEN") { taken(); return; }
-      setError(r.data.error ?? "저장하지 못했습니다. 다시 시도해 주세요."); return;
+      setError(r.data.error ?? "저장하지 못했어요. 다시 시도해 주세요."); return;
     }
     onSaved(r.data);
   }

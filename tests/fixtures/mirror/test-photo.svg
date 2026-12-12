@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600" viewBox="0 0 1200 1600">
+  <!-- 시험용 중립 「내 사진」(MAIN-06.2 [2]): 그러데이션 바탕 + 단순한 사람 모양. 표지 그림 · 실제 사람 사진이 아니다 — 캡처 · 시험은 이 그림만 쓴다. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6f8fb5"/>
+      <stop offset="0.55" stop-color="#b9c7d6"/>
+      <stop offset="1" stop-color="#e8dccb"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f4b5e"/>
+      <stop offset="1" stop-color="#2b3444"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1600" fill="url(#bg)"/>
+  <ellipse cx="600" cy="1560" rx="620" ry="540" fill="url(#body)"/>
+  <rect x="540" y="880" width="120" height="170" rx="40" fill="#8d6e5a"/>
+  <ellipse cx="600" cy="700" rx="190" ry="235" fill="#a88068"/>
+  <path d="M410 690c0-170 80-260 190-260s190 90 190 260c-30-90-70-150-190-150s-160 60-190 150z" fill="#2a2420"/>
+</svg>

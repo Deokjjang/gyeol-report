@@ -14,7 +14,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { anton, archivo } from "./coverFonts";
-import type { CoverDef, Frame } from "./covers/gl";
+import { LETTERS, type CoverDef, type Frame } from "./covers/gl";
 import s from "./main.module.css";
 
 export type CoverKind = "answerme" | "leader" | "humor" | "solo" | "y2027";
@@ -56,10 +56,13 @@ function drawText(letters: boolean, c: HTMLCanvasElement, family: string) {
   const x = c.getContext("2d"); if (!x) return;
   x.clearRect(0, 0, 1024, 1536);
   if (!letters) return;
-  x.globalCompositeOperation = "lighter"; x.textAlign = "center";
-  x.font = `400 300px ${family}, "Arial Black", Impact, sans-serif`;
-  x.fillStyle = "rgb(255,0,0)"; x.save(); x.translate(512, 392); x.scale(0.68, 1.5); x.fillText("ANSWER", 0, 0); x.restore();
-  x.fillStyle = "rgb(0,255,0)"; x.save(); x.translate(990, 1462); x.scale(0.8, 1.25); x.textAlign = "right"; x.fillText("ME!", 0, 0); x.restore();
+  x.globalCompositeOperation = "lighter";
+  x.font = `400 ${LETTERS.size}px ${family}, "Arial Black", Impact, sans-serif`;
+  // 「ANSWER」 빨강 채널 · 「ME!」 초록 채널.
+  for (const [key, fill] of [["answer", "rgb(255,0,0)"], ["me", "rgb(0,255,0)"]] as const) {
+    const g = LETTERS[key];
+    x.fillStyle = fill; x.save(); x.translate(g.x, g.y); x.scale(g.sx, g.sy); x.textAlign = g.align; x.fillText(g.text, 0, 0); x.restore();
+  }
 }
 
 type Props = {

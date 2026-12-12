@@ -229,7 +229,7 @@ export default function MirrorApp({ appPath = "/mind" }: { appPath?: "/mind" }) 
   async function finishTest(t: TestId) {
     const r = await mirrorApi<SessionView>(guest ? "guest-complete" : "complete", { method: "POST", body: { test: t } });
     setEnding(false);
-    if (!r.ok) { say(r.data.error ?? "저장하지 못했습니다. 다시 시도해 주세요."); return; }
+    if (!r.ok) { say(r.data.error ?? "저장하지 못했어요. 다시 시도해 주세요."); return; }
     apply(r.data);
     if (t !== 4) { setPhase("words"); return; }
     counted(r.data); webEvent("mirror_done", { stage: "100" }); end(4);
@@ -247,7 +247,7 @@ export default function MirrorApp({ appPath = "/mind" }: { appPath?: "/mind" }) 
     if (busy) return; setBusy(true);
     const r = await mirrorApi<SessionView>(guest ? "guest-words" : "words", { method: "POST", body: { test, words } });
     setBusy(false);
-    if (!r.ok) { say(r.data.error ?? "저장하지 못했습니다. 다시 시도해 주세요."); return; }
+    if (!r.ok) { say(r.data.error ?? "저장하지 못했어요. 다시 시도해 주세요."); return; }
     webEvent("mirror_done", { stage: "85" });
     apply(r.data); counted(r.data); end(test);
   }

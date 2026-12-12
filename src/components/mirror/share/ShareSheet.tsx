@@ -1,13 +1,13 @@
 "use client";
 /**
- * 공유 시트(REDESIGN-01 11.6 · 21.5 · R9 24.5 · MAIN-02 · MAIN-06): 위 줄 [표지 | 내 사진] · 오른쪽 X(닫기) → 카드 미리보기 → 카드 바로 아래 「친구 수」 →
+ * 공유 시트(REDESIGN-01 11.6 · 21.5 · R9 24.5 · MAIN-02 · MAIN-06 · MAIN-06.2): 위 줄 [표지 | 내 사진] · 오른쪽 X(닫기) → 카드 미리보기 → 카드 바로 아래 「친구 수」 →
  * 아래 아이콘(지름 56 · 간격 32 · 글자 없음): 카카오톡 · 공유 · 사진 저장.
  *  - 저장값은 테스트마다(MAIN-06 [2] · [3]): 한 줄 · 고른 쪽(표지 / 내 사진) · 사진 · 맞춘 자리. 열 때 share-cards로 받아 그대로 보인다.
  *  - 한 줄 = 테이프 연필(MAIN-01 §15.2): 테이프의 연필을 누르면 그 자리에서 쓴다. 비우면 그 테스트 질문. 거르기에 걸리면 「'○○' 부분은 쓸 수 없어요」.
  *  - 내 사진: 폰에서 긴 변 1600 JPEG로 줄여(원본 15MB 넘으면 받지 않음 · 보내는 것은 2MB 이하) 비공개 저장소에 올린다 — 올리는 동안 검사(서버).
  *    걸리면 「이 사진은 쓸 수 없어요」 · 원래대로. 원본 15MB 넘음 = 「사진이 너무 커요」 · 그 밖에 못 엶(디코드 실패 등) = 「이 사진은 열 수 없어요」(MAIN-06.1 [5]). 미리보기 오른쪽 위 작은 ×(저장 그림에는 없음) = 확인 창 없이 내리기(그 칸 표지 · 저장소에서 바로 지움).
  *    저장소 · 검사 키가 없는 곳이면 「내 사진」 탭을 숨긴다(서버가 photo: false).
- *  - 카카오톡: 보이는 대로 — 표지 쪽은 그 테스트 링크 미리보기 그림, 사진 쪽은 맞춘 자리의 가운데 2:1(800×400)을 카카오에 올려(Kakao.Share.uploadImage) 그 그림으로.
+ *  - 카카오톡: 보이는 대로 — 표지 쪽은 그 테스트 링크 미리보기 그림, 사진 쪽은 사진 카드(표지와 같은 틀)의 가운데 2:1(800×400)을 카카오에 올려(Kakao.Share.uploadImage) 그 그림으로.
  *    운영 키와 도메인 등록이 필요해 시험 서버 · 키 없는 곳에서는 숨긴다.
  *  - 공유: 폰 공유 목록(링크만). 없는 기기는 링크 복사 + 「링크 복사됨」.
  *  - 사진 저장: 아이폰은 그림 파일 공유 창(「이미지 저장」 한 번이면 사진첩 — 웹은 사진첩에 바로 못 쓴다), 안드로이드 · 데스크톱은 바로 내려받기. 끝났을 때만 「사진 저장됨」.
@@ -26,7 +26,7 @@ import { copyText, linkHost, mirrorApi, myLink } from "../client";
 import { CARD_H, CARD_W, drawCard, drawKakaoPhoto, KAKAO_H, KAKAO_W, moveCrop, type TapeBox } from "./drawCard";
 import { archivo } from "../../main/coverFonts";
 import s from "../mirror.module.css";
-import { ACCENT, COVER_DIR } from "../screens";
+import { COVER_DIR } from "../screens";
 import { webEvent } from "../../../lib/analytics/web";
 import { funnel } from "../../../lib/analytics/funnel";
 
@@ -42,8 +42,8 @@ export function countFirstShare() {
 /** 안내(MAIN-06 [4]에 적힌 것): 공유 목록이 없는 기기의 링크 복사 · 사진 저장이 끝났을 때. */
 export const LINK_COPIED = "링크 복사됨", PHOTO_SAVED = "사진 저장됨";
 /** 기존 안내(그대로): 카드가 아직 · 복사 실패 · 그 밖 실패 · 연결 끊김. 사진 안내는 card.ts(PHOTO_*). */
-const NOT_READY = "카드를 만드는 중이에요. 잠시 뒤에 다시 눌러 주세요.", COPY_FAIL = "링크를 복사하지 못했습니다";
-const RETRY = "잠시 후 다시 시도해 주세요.", OFFLINE = "연결이 끊겼습니다. 다시 시도해 주세요.";
+const NOT_READY = "카드를 만드는 중이에요. 잠시 뒤에 다시 눌러 주세요.", COPY_FAIL = "링크를 복사하지 못했어요";
+const RETRY = "잠시 후 다시 시도해 주세요.", OFFLINE = "연결이 끊겼어요. 다시 시도해 주세요.";
 /** 카카오 공유(21.5): 기존 책 공유와 같은 SDK · 같은 키(NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY). */
 const kakaoKey = process.env.NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY?.trim();
 type KakaoShare = KakaoSdk["Share"] & { uploadImage?(o: { file: FileList }): Promise<{ infos: { original: { url: string; width: number; height: number } } }> };
@@ -146,7 +146,7 @@ export function ShareSheet(p: ShareSheetProps) {
     if (!ctx || !ready) return;
     const out = drawCard(ctx, {
       text, photo: usePhoto && pic ? { ...pic, crop } : null, cover: cover ? { image: cover, width: cover.naturalWidth, height: cover.naturalHeight } : null,
-      sticker: { font: archivo.style.fontFamily, label, color: ACCENT[t] },
+      frame: { font: archivo.style.fontFamily, label, test: t },
     });
     setTapeBox(out.tape);
     blob.current = null;
@@ -217,7 +217,7 @@ export function ShareSheet(p: ShareSheetProps) {
     download(f0); p.say(PHOTO_SAVED);
   }
   const initKakao = () => { try { if (kakaoKey && window.Kakao && !window.Kakao.isInitialized()) window.Kakao.init(kakaoKey); } catch { /* 키 · SDK 문제 → 공유로 */ } };
-  /** 카카오톡(MAIN-06 [4]): 보이는 대로. 표지 쪽 = 그 테스트 링크 미리보기 그림, 사진 쪽 = 맞춘 자리 가운데 2:1을 카카오에 올린 그림. 문구 = 「○○은 어떤 사람일까?」 · 한 줄 · 「답하러 가기」. */
+  /** 카카오톡(MAIN-06 [4]): 보이는 대로. 표지 쪽 = 그 테스트 링크 미리보기 그림, 사진 쪽 = 사진 카드 가운데 2:1을 카카오에 올린 그림. 문구 = 「○○은 어떤 사람일까?」 · 한 줄 · 「답하러 가기」. */
   async function kakaoShare() {
     initKakao();
     if (!window.Kakao?.isInitialized()) { shareLink(); return; }
@@ -225,8 +225,10 @@ export function ShareSheet(p: ShareSheetProps) {
     const kakao = window.Kakao.Share as KakaoShare, feedLine = line || null, test = t;
     if (usePhoto && pic) {
       try {
+        // 보이는 사진 카드 그림(미리보기 캔버스)의 가운데 2:1 — 카드와 같은 그림.
+        if (!canvas.current) throw new Error("KAKAO_IMAGE");
         const c = document.createElement("canvas"); c.width = KAKAO_W; c.height = KAKAO_H;
-        drawKakaoPhoto(c.getContext("2d")!, { ...pic, crop });
+        drawKakaoPhoto(c.getContext("2d")!, canvas.current);
         const jpeg = await toBlob(c, "image/jpeg", 0.88);
         if (!jpeg || jpeg.size > 5 * 1024 * 1024 || !kakao.uploadImage) throw new Error("KAKAO_IMAGE");
         const dt = new DataTransfer(); dt.items.add(new File([jpeg], "card.jpg", { type: "image/jpeg" }));

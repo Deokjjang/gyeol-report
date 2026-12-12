@@ -59,6 +59,15 @@ export function fit(g: GL, loc: WebGLUniformLocation | null, win: readonly [numb
 }
 /** 그림 창(시안 README · 운영 ① 그대로). */
 export const WIN_POSTER = [0.02, 0.03, 0.96, 0.945] as const;
+/**
+ * 표지 글자 그림(ANSWER · ME! — LivingCover drawText, 1024×1536 그림 좌표)의 자리 · 크기: 300px Archivo Black를 sx × sy로 늘려 기준선(x, y)에 —
+ * ANSWER는 가운데 맞춤, ME!는 오른쪽 맞춤. 공유 카드 내 사진 틀(drawCard frameLayer)이 같은 값을 쓴다(MAIN-06.2).
+ */
+export const LETTERS = {
+  size: 300,
+  answer: { text: "ANSWER", x: 512, y: 392, sx: 0.68, sy: 1.5, align: "center" },
+  me: { text: "ME!", x: 990, y: 1462, sx: 0.8, sy: 1.25, align: "right" },
+} as const;
 
 /** 공용 셰이더 조각(시안 COMMON): 해시 · 값 잡음 · 회전 · 타원. */
 export const COMMON = `const vec2 S=vec2(1024.,1536.);

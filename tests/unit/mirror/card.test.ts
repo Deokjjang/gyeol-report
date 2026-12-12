@@ -5,7 +5,8 @@ import * as card from "../../../src/lib/mirror/card";
 import { CARD_MARGIN, CARD_TEXT_W, cardText, DEFAULT_CROP, friendsLine, kakaoFeed, NAME_LINES, PHOTO_BLOCKED, PHOTO_DAILY, PHOTO_RULES, PHOTO_TOO_BIG, PHOTO_UNREADABLE, SHARE_DESCRIPTION, tapeText } from "../../../src/lib/mirror/card";
 import { COVER_LABELS } from "../../../src/lib/mirror/mainLinks";
 import { TEST_OG } from "../../../src/lib/mirror/meta";
-import { COVER_H, COVER_TOP, cropAt, drawCard, drawKakaoPhoto, KAKAO_H, KAKAO_W, moveCrop, photoRect, SHADE_END, SHADE_SLOPE, SHADE_STRIP, shadeAt, TAPE_Y, tapeYOnCover, wrap } from "../../../src/components/mirror/share/drawCard";
+import { buildFrame, COVER_H, COVER_TOP, coverMap, cropAt, drawCard, drawKakaoPhoto, FRAME_STYLE, FRAME_TIME, KAKAO_H, KAKAO_W, moveCrop, photoRect, SHADE_END, SHADE_SLOPE, SHADE_STRIP, shadeAt, TAPE_Y, tapeYOnCover, wrap } from "../../../src/components/mirror/share/drawCard";
+import { LETTERS, WIN_POSTER } from "../../../src/components/main/covers/gl";
 
 const read = (f: string) => readFileSync(f, "utf8");
 /** 캔버스 대역: 부른 그리기 명령만 적어 둔다(글자 폭은 글자 수 × 20 — sized면 지금 글꼴 크기로: 한글 1em · 빈칸 0.25em · 그 밖 0.6em, 넓은 기기 글꼴 가정). */
@@ -39,23 +40,20 @@ describe("공유 카드 글(MAIN-02 · MAIN-06)", () => {
     expect(Object.keys(card)).not.toContain("tapeLabel"); expect(Object.keys(card)).not.toContain("cardFace"); expect(Object.keys(card)).not.toContain("DEFAULT_LINE");
     const sheet = read("src/components/mirror/share/ShareSheet.tsx");
     expect(sheet).toContain("const label = tapeText(draftNorm !== null && !draftErr ? draftNorm : line, t);");
-    expect(sheet).toContain("sticker: { font: archivo.style.fontFamily, label, color: ACCENT[t] }");
+    expect(sheet).toContain("frame: { font: archivo.style.fontFamily, label, test: t }");
     // ② 카드는 576 정지 그림이 아니라 질감 원본에서 뽑은 880 그림(흐리지 않게). ① · ③은 그대로.
     expect(sheet).toContain('t === 2 ? "/covers/leader/card.jpg" : `/covers/${COVER_DIR[t]}/static.jpg`');
     expect(sheet).not.toMatch(/한마디|data-share-line-edit|cardFace/);
     expect(read("src/components/mirror/MirrorApp.tsx")).not.toMatch(/tapeLabel|tapeAttach|\btag=/);
     const text = cardText({ handle: "minji", state: NONE, showCount: false });
-    const fills = (color?: string) => { const x = fakeCtx(), seen: unknown[] = []; const ctx = new Proxy(x.ctx as object, { set(o, k, v) { if (k === "fillStyle") seen.push(v); (o as Record<string, unknown>)[k as string] = v; return true; } }) as CanvasRenderingContext2D;
-      drawCard(ctx, { text, photo: PHOTO, sticker: { font: "Archivo", label: tapeText(null, 2), color } }); return { seen, calls: x.calls }; };
-    const two = fills("#FFFA0D");
-    expect(two.seen).toContain("#FFFA0D"); expect(two.seen).not.toContain("#CCFF33");
-    expect(two.calls.some(c => c.m === "fillText" && c.a[0] === "나 리더형이야?")).toBe(true);
-    expect(fills().seen).toContain("#CCFF33"); // 색을 안 주면 ① 연두
+    // 테이프 글은 그 테스트의 한 줄(사진 카드도 같은 자리에 같은 글).
+    const x = fakeCtx(); drawCard(x.ctx, { text, photo: PHOTO, frame: { font: "Archivo", label: tapeText(null, 2), test: 2 } });
+    expect(x.calls.some(c => c.m === "fillText" && c.a[0] === "나 리더형이야?")).toBe(true);
   });
-  it("MAIN-06 [1]: 사진 카드 테이프는 표지 카드와 같은 자리(표지 60% 높이 · 오른쪽) — 「ANSWER ME!」 스티커는 사진 카드만 · 연필 자리(tape)를 돌려준다", () => {
+  it("MAIN-06 [1] · MAIN-06.2 [1]: 사진 카드 테이프는 표지 카드와 같은 자리(표지 60% 높이 · 오른쪽) — 작은 「ANSWER ME!」 스티커는 없다 · 연필 자리(tape)를 돌려준다", () => {
     const text = cardText({ handle: "minji", state: { ...NONE, selfName: "쉬는 날도 바쁜 대장" }, showCount: false });
     const label = COVER_LABELS[1];
-    const a = fakeCtx(), outA = drawCard(a.ctx, { text, cover: COVER, sticker: { font: "Archivo", label } });
+    const a = fakeCtx(), outA = drawCard(a.ctx, { text, cover: COVER, frame: { font: "Archivo", label, test: 1 } });
     expect(a.calls.some(c => c.m === "fillText" && c.a[0] === label)).toBe(true);
     expect(a.calls.some(c => c.m === "strokeText" && c.a[0] === "ANSWER")).toBe(false);
     expect(COVER_H).toBe(Math.round(1300 * (1080 / 880)));
@@ -64,8 +62,8 @@ describe("공유 카드 글(MAIN-02 · MAIN-06)", () => {
     expect(TAPE_Y).toBeLessThan(1920 * 0.62); // 아래 글자 블록보다 위
     const b = fakeCtx(); drawCard(b.ctx, { text, cover: COVER });
     expect(b.calls.some(c => c.m === "fillText" && c.a[0] === label)).toBe(false);
-    const c = fakeCtx(), outC = drawCard(c.ctx, { text, photo: PHOTO, sticker: { font: "Archivo", label } });
-    expect(c.calls.some(x => x.m === "strokeText" && x.a[0] === "ANSWER")).toBe(true);
+    const c = fakeCtx(), outC = drawCard(c.ctx, { text, photo: PHOTO, frame: { font: "Archivo", label, test: 1 } });
+    expect(c.calls.some(x => x.m === "strokeText")).toBe(false); // 왼쪽 위 작은 스티커(흰 테두리 글자)는 없다
     expect(c.calls.some(x => x.m === "translate" && x.a[1] === TAPE_Y)).toBe(true);
     expect(outA.tape).toEqual(outC.tape);
     expect(outC.tape).toMatchObject({ cy: TAPE_Y, angle: 5 });
@@ -123,10 +121,10 @@ describe("공유 카드 글(MAIN-02 · MAIN-06)", () => {
     // 친구 첫 화면(880×1300) · 카톡 띠도 같은 점을 가운데에.
     const crop = { x: 0.4, y: 0.5, zoom: 2 }, f = photoRect({ ...p, crop }, 880, 1300);
     expect((440 - f.x) / f.w).toBeCloseTo(0.4);
-    const k = fakeCtx(); drawKakaoPhoto(k.ctx, { ...p, image: {} as CanvasImageSource, crop });
-    const d = k.calls.find(c => c.m === "drawImage")!.a as number[], cr = photoRect({ ...p, crop });
+    // 카톡 그림 = 다 그린 사진 카드(1080×1920)의 가운데 2:1 띠(y 690~1230)를 800×400으로(MAIN-06.2 [1]).
+    const k = fakeCtx(), cardImg = {} as CanvasImageSource; drawKakaoPhoto(k.ctx, cardImg);
     expect([KAKAO_W, KAKAO_H]).toEqual([800, 400]);
-    expect(d[1]).toBeCloseTo(cr.x * 800 / 1080); expect(d[2]).toBeCloseTo((cr.y - (1920 - 540) / 2) * 800 / 1080);
+    expect(k.calls.find(c => c.m === "drawImage")!.a).toEqual([cardImg, 0, 690, 1080, 540, 0, 0, 800, 400]);
     expect(COVER_TOP).toBe(184);
     expect(PHOTO_RULES).toEqual({ edge: 1600, sourceMax: 15 * 1024 * 1024, serverMax: 2 * 1024 * 1024, perDay: 3 });
   });
@@ -203,7 +201,7 @@ describe("공유 카드 글자(REDESIGN-01 2장 · MAIN-06)", () => {
   it("MAIN-06.1 [1]: 긴 이름 — 글 칸은 표지 「ME!」(x 548~) 앞 520에서 끊고 넘치면 접는다(말줄임 없음 · 글씨 크기 그대로) · 주소 줄만 전체 너비 · 표지 · 사진 카드 같은 규칙", () => {
     expect(CARD_MARGIN.side + CARD_TEXT_W).toBe(520); expect(SHADE_END).toBe(520);
     const states = [{ ...NONE, selfName: LONG[0] }, { ...NONE, selfName: LONG[1], agreement: 71, friends: 3 }, { selfName: LONG[0], othersName: LONG[1], agreement: 71, friends: 3 }, { ...NONE, selfName: LONG[2] }];
-    for (const state of states) for (const bg of [{ cover: COVER }, { photo: PHOTO, sticker: { font: "Archivo", label: "나 회피형이야?" } }]) {
+    for (const state of states) for (const bg of [{ cover: COVER }, { photo: PHOTO, frame: { font: "Archivo", label: "나 회피형이야?", test: 1 as const } }]) {
       const x = fakeCtx(true), text = cardText({ handle: "minji.kim.2026", state, showCount: false });
       drawCard(x.ctx, { text, ...bg });
       const body = x.calls.filter(c => c.m === "fillText" && (c.a[2] as number) > 1000 && c.a[0] !== "나 회피형이야?"), link = body.at(-1)!;
@@ -233,5 +231,89 @@ describe("공유 카드 글자(REDESIGN-01 2장 · MAIN-06)", () => {
     const rows = [{ top: 1316, bottom: 1374, right: 516 }, { top: 1784, bottom: 1824, right: 980 }];
     expect(shadeAt(rows, 520).weight).toBe(1);
     for (let x = 600; x <= 1050; x += SHADE_STRIP) expect(shadeAt(rows, x).weight, String(x)).toBe(0);
+  });
+});
+
+describe("내 사진 카드 = 표지 카드와 같은 틀(MAIN-06.2 [1])", () => {
+  /** 칸 대역: 그림 칸마다 같은 그리기 명령 기록(브라우저 밖에서도 buildFrame을 돌려 본다). */
+  function canvases() {
+    const all: ReturnType<typeof fakeCtx>[] = [];
+    const mk = (w: number, h: number) => { const c = fakeCtx(); all.push(c); return { width: w, height: h, getContext: () => c.ctx } as unknown as HTMLCanvasElement; };
+    return { mk, all };
+  }
+  it("표지 글자 자리는 표지 셰이더 글자 그림(LETTERS)을 표지가 놓이는 자리(카드 폭 · 위 줄 아래)로 옮긴 값 — ANSWER는 카드 가운데 · ME!는 오른쪽 끝", () => {
+    const m = coverMap();
+    expect(m.sx).toBeCloseTo(1.0988, 3); expect(m.sy).toBeCloseTo(1.0988, 3);
+    const at = (x: number, y: number) => [x * m.sx + m.x, y * m.sy + m.y];
+    expect(at(LETTERS.answer.x, LETTERS.answer.y)[0]).toBeCloseTo(540, 0); // ANSWER 가운데 = 카드 가운데
+    expect(at(LETTERS.me.x, LETTERS.me.y)[0]).toBeCloseTo(1065, 0); // ME! 오른쪽 끝
+    expect(at(0, WIN_POSTER[1] * 1536)[1]).toBeCloseTo(COVER_TOP, 5); // 그림 창 위 = 표지 위
+    expect(at(0, (WIN_POSTER[1] + WIN_POSTER[3]) * 1536)[1]).toBeCloseTo(COVER_TOP + COVER_H, 0); // 그림 창 아래 = 표지 아래
+    // 메인 표지(LivingCover)가 같은 LETTERS로 글자 그림을 그린다 — 두 곳이 어긋나지 않는다.
+    const living = read("src/components/main/LivingCover.tsx");
+    expect(living).toContain("LETTERS"); expect(living).not.toMatch(/translate\(512, 392\)|translate\(990, 1462\)/);
+  });
+  it("buildFrame: ANSWER(위 가득) 다음 ME!(아래) — 글꼴 300px · 같은 이동 · 늘리기 · 맞춤을 그림 좌표 변환 안에서(표지와 같은 모양)", () => {
+    for (const test of [1, 2, 3] as const) {
+      const { mk, all } = canvases();
+      expect(buildFrame(test, "Archivo", mk)).not.toBeNull();
+      const calls = all.flatMap(c => c.calls);
+      const texts = calls.filter(c => c.m === "fillText");
+      expect(texts.map(c => c.a[0])).toEqual(["ANSWER", "ME!"]);
+      expect(texts.every(c => String(c.a[3]).startsWith("400 300px Archivo"))).toBe(true);
+      const m = coverMap();
+      expect(calls.filter(c => c.m === "setTransform").map(c => c.a)).toEqual([[m.sx, 0, 0, m.sy, m.x, m.y], [m.sx, 0, 0, m.sy, m.x, m.y]]);
+      expect(calls.filter(c => c.m === "translate").map(c => c.a)).toEqual([[LETTERS.answer.x, LETTERS.answer.y], [LETTERS.me.x, LETTERS.me.y]]);
+      expect(calls.filter(c => c.m === "scale").map(c => c.a)).toEqual([[LETTERS.answer.sx, LETTERS.answer.sy], [LETTERS.me.sx, LETTERS.me.sy]]);
+    }
+    // 브라우저 밖(그림 칸을 못 만들 때)은 틀 없이 그린다 — 오류 없음.
+    expect(buildFrame(1, "Archivo", () => null)).toBeNull();
+  });
+  it("테스트마다 글자 색 · 그림자 · 망점이 표지 그대로 — ① 연두 ② 노랑 ③ 보라(강조색), ① ANSWER · ③ 둘 다 망점, ② 꽉 찬 색, 그림자 방향 표지 그대로", () => {
+    expect(FRAME_STYLE[1].answer.fill).toBe("#CCFF33"); expect(FRAME_STYLE[1].me.fill).toBe("#CCFF33");
+    expect(FRAME_STYLE[2].answer.fill).toBe("#FFFA0D"); expect(FRAME_STYLE[3].answer.fill).toBe("#9466FF");
+    expect([1, 2, 3].map(t => [FRAME_STYLE[t as 1].answer.dots, FRAME_STYLE[t as 1].me.dots])).toEqual([[true, false], [false, false], [true, true]]);
+    // ANSWER = 오른쪽 위(① ②) · ME! = 왼쪽 위(① ②) · ③ = 둘 다 오른쪽 아래.
+    expect([FRAME_STYLE[1].answer, FRAME_STYLE[2].answer].every(p => p.dx > 0 && p.dy < 0)).toBe(true);
+    expect([FRAME_STYLE[1].me, FRAME_STYLE[2].me].every(p => p.dx < 0 && p.dy < 0)).toBe(true);
+    expect([FRAME_STYLE[3].answer, FRAME_STYLE[3].me].every(p => p.dx > 0 && p.dy > 0)).toBe(true);
+    expect(FRAME_TIME).toEqual({ 1: 0, 2: 121 / 12, 3: 0 });
+    // 망점 무늬: 표지 셰이더 90칸(카드 폭 1080 → 칸 12px).
+    const { mk, all } = canvases(); buildFrame(3, "Archivo", mk);
+    expect(all.some(c => c.calls.some(x => x.m === "arc"))).toBe(true);
+    const { mk: mk2, all: all2 } = canvases(); buildFrame(2, "Archivo", mk2);
+    expect(all2.some(c => c.calls.some(x => x.m === "arc"))).toBe(false);
+  });
+  it("그림자 · 하단 글자 그림자 규칙은 표지 카드와 같다(ME! 쪽 SHADE_FADE) · 사진 카드 위 글자 블록은 그대로", () => {
+    const code = read("src/components/mirror/share/drawCard.ts").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    expect(code).not.toContain("SHADE_FADE_PHOTO");
+    expect(code).toMatch(/textShade\(ctx, rows, gradientAlpha\(luma \?\? 0\.5\)\);/);
+    expect(code).toMatch(/textShade\(ctx, rows, 0\.88\);/);
+  });
+});
+
+describe("MAIN-06.2 [2] [3] [4]: 시험 사진 · 해요체 안내 · 옛 숫자", () => {
+  const code = (f: string) => read(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+  it("시험 사진은 저장소 안에서 만든 중립 그림(그러데이션 + 사람 모양) — 표지 그림을 쓰지 않는다", () => {
+    const svg = read("tests/fixtures/mirror/test-photo.svg");
+    expect(svg).toContain("linearGradient"); expect(svg).toContain("<ellipse");
+    expect(svg).not.toMatch(/<image|href=|covers\/|\.jpg|\.webp|\.png/);
+  });
+  it("공유 시트 안내 넷(링크 복사 실패 · 연결 끊김 · 저장 실패 · 준비 중)은 해요체 — 시트 · 클라이언트 · 서버 모두", () => {
+    const sheet = read("src/components/mirror/share/ShareSheet.tsx");
+    expect(sheet).toContain('COPY_FAIL = "링크를 복사하지 못했어요"'); expect(sheet).toContain('OFFLINE = "연결이 끊겼어요. 다시 시도해 주세요."');
+    expect(read("src/components/mirror/client.ts")).toContain('error: "연결이 끊겼어요. 다시 시도해 주세요."');
+    expect(read("src/lib/mirror/api.ts")).toContain('error: "저장하지 못했어요. 다시 시도해 주세요."');
+    expect(read("src/lib/mirror/api.ts")).toContain('error: "준비 중이에요. 잠시 후 다시 시도해 주세요."');
+    for (const f of ["src/components/mirror/share/ShareSheet.tsx", "src/components/mirror/client.ts", "src/lib/mirror/api.ts", "src/lib/mirror/friend.ts", "src/components/mirror/MirrorApp.tsx", "src/components/mirror/account/MeApp.tsx", "src/components/mirror/screens.tsx"]) {
+      const c = code(f);
+      for (const old of ["링크를 복사하지 못했습니다", "연결이 끊겼습니다. 다시 시도해 주세요.", "준비 중입니다. 잠시 후 다시 시도해 주세요."]) expect(c, `${f} ${old}`).not.toContain(old);
+      expect(c.match(/(?<!동의를 )저장하지 못했습니다\. 다시 시도해 주세요\./g), f).toBeNull();
+    }
+  });
+  it("/me 다시 하기 · 인터뷰 줄에는 옛 문항 수 · 개수 · 시간이 없다", () => {
+    const me = code("src/components/mirror/account/MeApp.tsx");
+    expect(me).not.toMatch(/(60|85|15|100)\s*(문항|개)|약 8분/);
+    expect(me).toContain("필수 질문 다시 하기"); expect(me).toContain("<span>나만 아는 나</span>"); expect(me).toContain("필수 질문을 처음부터 다시 답해요.");
   });
 });

@@ -350,7 +350,7 @@ async function guestAction(action: string, c: GuestCtx): Promise<NextResponse> {
   if (action === "guest-complete") {
     // 테스트 하나 끝내기(MEASURE-01): 그 테스트 문항을 지금 판으로 다 답했어야 한다. 처음 끝낸 테스트면 그때가 「처음 끝낸 때」(로그인 안내).
     if (!selfTestAnswered(draftAnswers(draft), test)) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
-    if (!draft.mainCompletedAt && !await store.guestComplete(c.deviceHash)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+    if (!draft.mainCompletedAt && !await store.guestComplete(c.deviceHash)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
     const now2 = await current();
     return now2 ? json({ ok: true, account: "guest", guest: guestView(now2) }) : expired();
   }
@@ -358,7 +358,7 @@ async function guestAction(action: string, c: GuestCtx): Promise<NextResponse> {
   const words = Array.isArray(c.body.words) ? c.body.words : [];
   if (!validWords(words as number[], test)) return json({ code: "WORDS_INVALID", error: "3개를 골라 주세요." }, 400);
   if (!draft.mainCompletedAt || !selfTestAnswered(draftAnswers(draft), test)) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
-  if (!await store.guestWords(c.deviceHash, withTestWords(draft.words, test, words as number[]))) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+  if (!await store.guestWords(c.deviceHash, withTestWords(draft.words, test, words as number[]))) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
   const now3 = await current();
   return now3 ? json({ ok: true, account: "guest", guest: guestView(now3) }) : expired();
 }
@@ -385,7 +385,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
   const { account, store } = deps;
   const finish = (response: NextResponse) => { for (const [k, v] of Object.entries(noStore)) response.headers.set(k, v); return account ? account.finish(response) : response; };
   const json = (body: object, status = 200) => finish(NextResponse.json(body, { status }));
-  if (!account || !store) return json({ code: "MIRROR_UNAVAILABLE", error: "준비 중입니다. 잠시 후 다시 시도해 주세요." }, 503);
+  if (!account || !store) return json({ code: "MIRROR_UNAVAILABLE", error: "준비 중이에요. 잠시 후 다시 시도해 주세요." }, 503);
   const routes: Record<string, "GET" | "POST"> = { ...CORE_ROUTES, ...FRIEND_ROUTES, handoff: request.method === "GET" ? "GET" : "POST" };
   if (!routes[action]) return json({ code: "NOT_FOUND" }, 404);
   if (request.method !== routes[action]) return json({ code: "METHOD_NOT_ALLOWED" }, 405);
@@ -533,7 +533,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
         if (saved.code === "HANDLE_TAKEN") return json({ code: saved.code, error: HANDLE_MESSAGES.taken }, 409);
         if (saved.code === "HANDLE_COOLDOWN") return json({ code: saved.code, error: HANDLE_MESSAGES.cooldown, until: saved.until }, 409);
         if (saved.code === "AGE_REQUIRED") return json({ code: saved.code, error: "만 14세 이상만 쓸 수 있습니다." }, 400);
-        return json({ code: saved.code, error: "저장하지 못했습니다. 다시 시도해 주세요." }, saved.code === "INPUT_INVALID" ? 400 : 503);
+        return json({ code: saved.code, error: "저장하지 못했어요. 다시 시도해 주세요." }, saved.code === "INPUT_INVALID" ? 400 : 503);
       }
       return json({ ok: true, ...(await sessionView()) });
     }
@@ -547,7 +547,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     // 답 받기 스위치(SPEC 「계정과 푸터」 · 감사 R3): 끄면 친구 시작 · 답 · 끝내기가 막히고(NOT_RECEIVING), 링크 미리보기는 이름 · % 없는 기본 그림.
     if (action === "receiving") {
       if (typeof body.on !== "boolean") return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 400);
-      if (!await store.setReceiving(user.id, body.on)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+      if (!await store.setReceiving(user.id, body.on)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
       return json({ ok: true, ...(await sessionView()) });
     }
     // 공유 카드 설정(MAIN-06): 친구 수 스위치(모든 테스트 공통) · 마지막 공유 테스트 + 그 테스트의 한 줄 · 고른 쪽 · 맞춘 자리(준 칸만).
@@ -565,9 +565,9 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
         const row = (await store.shareCards(user.id)).find(r => r.test === test);
         if (!row?.photoPath) return json({ code: "PHOTO_NONE", error: "입력을 확인해 주세요." }, 409);
       }
-      if (!await store.saveShare(user.id, body.showCount, test)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+      if (!await store.saveShare(user.id, body.showCount, test)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
       if ((line !== undefined || mode || crop) && !await store.saveShareCard(user.id, test, { ...(line !== undefined ? { line: line || null } : {}), ...(mode ? { mode } : {}), ...(crop ? { crop } : {}) })) {
-        return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+        return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
       }
       return json({ share: { showCount: body.showCount, test } });
     }
@@ -594,7 +594,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
     if (action === "share-photo") {
       const test = Number(request.nextUrl.searchParams.get("test"));
       if (!isShareTest(test)) return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 400);
-      if (!await photoReady(deps)) return json({ code: "PHOTO_UNAVAILABLE", error: "준비 중입니다. 잠시 후 다시 시도해 주세요." }, 503);
+      if (!await photoReady(deps)) return json({ code: "PHOTO_UNAVAILABLE", error: "준비 중이에요. 잠시 후 다시 시도해 주세요." }, 503);
       const photos = deps.photos!, moderate = deps.moderate!;
       if (!/^image\/jpeg\b/i.test(request.headers.get("content-type") ?? "")) return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 415);
       if (Number(request.headers.get("content-length") ?? "0") > PHOTO_RULES.serverMax) return json({ code: "INPUT_TOO_LARGE", error: "입력을 확인해 주세요." }, 413);
@@ -605,9 +605,9 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       const verdict = await moderate(jpeg);
       if (verdict === "block") return json({ code: "PHOTO_BLOCKED", error: PHOTO_BLOCKED }, 422);
       const path = newPhotoPath(user.id, test);
-      if (!await photos.put(path, jpeg)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+      if (!await photos.put(path, jpeg)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
       const old = await store.setSharePhoto(user.id, test, path, verdict === "pass" ? "pass" : "pending");
-      if (old === false) { await photos.remove([path]).catch(() => false); return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503); }
+      if (old === false) { await photos.remove([path]).catch(() => false); return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503); }
       if (old && old !== path) await photos.remove([old]).catch(() => false);
       return json({ card: (await shareCardViews(await store.shareCards(user.id), photos))[test] });
     }
@@ -617,8 +617,8 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       if (!isShareTest(test)) return json({ code: "INPUT_INVALID", error: "입력을 확인해 주세요." }, 400);
       const row = (await store.shareCards(user.id)).find(r => r.test === test);
       if (row?.photoPath) {
-        if (!deps.photos || !await deps.photos.remove([row.photoPath]).catch(() => false)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
-        if (!await store.clearSharePhoto(user.id, test)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+        if (!deps.photos || !await deps.photos.remove([row.photoPath]).catch(() => false)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
+        if (!await store.clearSharePhoto(user.id, test)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
       }
       return json({ ok: true });
     }
@@ -663,7 +663,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       if (!selfTestAnswered(answers, test)) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
       if (action === "complete") {
         // 테스트 하나 끝내기(MEASURE-01): 처음 끝낸 테스트면 그 시도의 「처음 끝낸 때」를 남긴다(예전 85 완료 칸 — 로그인 · 공유).
-        if (!self.mainCompletedAt && !await store.completeMain(user.id, self.attempt)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+        if (!self.mainCompletedAt && !await store.completeMain(user.id, self.attempt)) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
         // ④(단어 없음)는 끝내기가 곧 테스트 끝 — 결과지 · 스냅샷을 그때 한 장.
         if (test === 4) { const fresh = await store.selfState(user.id); if (fresh.done) await reflectSheet(store, user.id, profile, fresh, await store.board(user.id), now); }
         return json({ ok: true, ...(await sessionView()) });
@@ -671,7 +671,7 @@ export async function handleMirror(request: NextRequest, action: string, deps: M
       const words = Array.isArray(body.words) ? body.words : [];
       if (!validWords(words as number[], test)) return json({ code: "WORDS_INVALID", error: "3개를 골라 주세요." }, 400);
       if (!self.mainCompletedAt) return json({ code: "SELF_INCOMPLETE", error: "아직 답하지 않은 질문이 있습니다." }, 409);
-      if (!await store.saveWords(user.id, self.attempt, withTestWords(self.words, test, words as number[]))) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했습니다. 다시 시도해 주세요." }, 503);
+      if (!await store.saveWords(user.id, self.attempt, withTestWords(self.words, test, words as number[]))) return json({ code: "STORAGE_UNAVAILABLE", error: "저장하지 못했어요. 다시 시도해 주세요." }, 503);
       // 측정 스냅샷(유료 연결부 1): 테스트를 끝낸 순간(답 + 단어) 내부 기록과 함께 한 장. 그 뒤는 반영할 때마다.
       const fresh = await store.selfState(user.id);
       await reflectSheet(store, user.id, profile, fresh, await store.board(user.id), now);

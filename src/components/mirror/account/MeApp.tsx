@@ -1,6 +1,6 @@
 "use client";
 /**
- * 새 내 계정 /me — 설정(REDESIGN-01 11.4 · 19.11): 1 프로필(이름 · @아이디 · MBTI → 프로필 편집) · 2 질문 다시 하기(→ 하위 화면: 필수 60문항 다시 하기 · 나만 아는 나 15문항) · 3 내 리포트(늘 — 서재).
+ * 새 내 계정 /me — 설정(REDESIGN-01 11.4 · 19.11): 1 프로필(이름 · @아이디 · MBTI → 프로필 편집) · 2 질문 다시 하기(→ 하위 화면: 필수 질문 다시 하기 · 나만 아는 나) · 3 내 리포트(늘 — 서재).
  *  푸터(links)는 화면 맨 아래에 붙는다. 혜택 알림은 어디에도 없다(11.3 — 쓰기만 멈춤, DB 칸은 그대로).
  *  프로필 편집(11.5): 이름 · @아이디 · MBTI(4글자) · 답 받기 · 로그인 계정(로고) · 로그아웃 · 탈퇴 — 계정 일은 전부 여기.
  *  안쪽 화면은 주소 끝(#edit · #library · #retake)으로 나눠 뒤로 가기가 된다.
@@ -97,8 +97,8 @@ export default function MeApp({ appPath, ticketShop }: { appPath: "/mind"; ticke
           <span className={m.who}><span className={s.avatar} aria-hidden="true">{[...name][0] ?? "나"}</span><span><b>{name || "회원"}</b>{p ? <span className={s.rowSub}>@{p.handle} · {p.mbti ?? "MBTI 모름"}</span> : null}</span></span>
           <small>›</small>
         </button>
-        {mirror && !p ? <a className={s.row} href={appPath} data-me-make-star><span>ANSWER ME! 인터뷰</span><small>필수 60문항 · 약 8분 ›</small></a> : null}
-        {/* 질문 다시 하기(19.11): 하위 화면으로 — 필수 60문항 다시 하기 · 나만 아는 나 15문항. */}
+        {mirror && !p ? <a className={s.row} href={appPath} data-me-make-star><span>ANSWER ME! 인터뷰</span><small>›</small></a> : null}
+        {/* 질문 다시 하기(19.11): 하위 화면으로 — 필수 질문 다시 하기 · 나만 아는 나. */}
         {p && mirror?.self.everCompleted ? <button type="button" className={s.row} onClick={() => go("retake")} data-me-row="retake"><span>질문 다시 하기</span><small>›</small></button> : null}
         {/* 내 리포트(19.11): 늘 둔다 → 서재(산 책). 비어 있으면 서재 자리에 리포트 배너. */}
         <button type="button" className={s.row} onClick={() => go("reports")} data-me-row="library"><span>내 리포트</span><small>›</small></button>
@@ -134,9 +134,9 @@ function SwitchRow({ label, sub, on, busy, onChange, data }: { label: string; su
   </label>;
 }
 
-/* ---------- 질문 다시 하기(19.11 하위 화면 — 「남이 본 나」 결과지가 있을 때): 필수 60문항 다시 하기 · 나만 아는 나 15문항 ---------- */
+/* ---------- 질문 다시 하기(19.11 하위 화면 — 「남이 본 나」 결과지가 있을 때): 필수 질문 다시 하기 · 나만 아는 나 ---------- */
 /** 다시 하기 확인(덕짱 4 답 4). 지난 시도 · 호 · 친구 답은 지우지 않는다(SPEC 「다시 하기」). */
-const RETAKE_CONFIRM = "필수 60개를 처음부터 다시 답해요. 지난 결과와 친구들 답은 그대로 남아요.";
+const RETAKE_CONFIRM = "필수 질문을 처음부터 다시 답해요. 지난 결과와 친구들 답은 그대로 남아요.";
 function Retake({ mirror, appPath, onBack, say }: { mirror: Member; appPath: string; onBack: () => void; say: (t: string) => void }) {
   const self = mirror.self, [busy, setBusy] = useState(false), [confirm, setConfirm] = useState(false);
   const hiddenDone = HIDDEN_QUESTIONS.every(q => self.answers[q.id] !== undefined);
@@ -148,13 +148,13 @@ function Retake({ mirror, appPath, onBack, say }: { mirror: Member; appPath: str
   }
   return <Page title="질문 다시 하기" onBack={onBack}>
     <div className={s.list} data-retake-menu>
-      {/* 필수 60문항: 새로 답하는 동안 기록이 닫혀 한 번 더 묻는다. 진행 중이면 이어서. */}
-      {!self.mainCompletedAt ? <a className={s.row} href={appPath} data-me-row="retake-85" data-retake="continue"><span>필수 60문항 다시 하기</span><small>이어서 하기 ›</small></a>
+      {/* 필수 질문: 새로 답하는 동안 기록이 닫혀 한 번 더 묻는다. 진행 중이면 이어서. */}
+      {!self.mainCompletedAt ? <a className={s.row} href={appPath} data-me-row="retake-85" data-retake="continue"><span>필수 질문 다시 하기</span><small>이어서 하기 ›</small></a>
         : confirm ? <div className={cx(s.row, s.rowStatic, m.confirm)} data-me-retake-confirm><span>{RETAKE_CONFIRM}</span>
           <span className={m.confirmBtns}><button type="button" className={cx(s.btn2, m.small)} disabled={busy} onClick={() => void startRetake()} data-me-retake-start>시작</button><button type="button" className={s.link} onClick={() => setConfirm(false)}>취소</button></span></div>
-        : <button type="button" className={s.row} onClick={() => setConfirm(true)} data-me-row="retake-85"><span>필수 60문항 다시 하기</span><small>›</small></button>}
-      {/* 15문항: 안 했으면 「하기」, 했으면 「다시 하기」 — 둘 다 같은 주소(다 답했으면 처음부터 다시). 필수 60문항을 다시 하는 중에는 두지 않는다. */}
-      {self.mainCompletedAt ? <a className={s.row} href={`${appPath}?test=hidden`} data-me-row="hidden" data-hidden-done={hiddenDone ? "1" : "0"}><span>나만 아는 나 15문항</span><small>{hiddenDone ? "다시 하기" : "하기"} ›</small></a> : null}
+        : <button type="button" className={s.row} onClick={() => setConfirm(true)} data-me-row="retake-85"><span>필수 질문 다시 하기</span><small>›</small></button>}
+      {/* 나만 아는 나: 안 했으면 「하기」, 했으면 「다시 하기」 — 둘 다 같은 주소(다 답했으면 처음부터 다시). 필수 질문을 다시 하는 중에는 두지 않는다. */}
+      {self.mainCompletedAt ? <a className={s.row} href={`${appPath}?test=hidden`} data-me-row="hidden" data-hidden-done={hiddenDone ? "1" : "0"}><span>나만 아는 나</span><small>{hiddenDone ? "다시 하기" : "하기"} ›</small></a> : null}
     </div>
   </Page>;
 }
@@ -213,7 +213,7 @@ function ProfileFields({ mirror, onSaved }: { mirror: Member; onSaved: (v: Membe
     const r = await mirrorApi<SessionView & { ok: true }>("profile", { method: "POST", body: { name: n, handle: h, mbti: mb.mbti } });
     setBusy(false);
     if (r.ok && r.data.account !== "guest") { onSaved(r.data as Member); return; }
-    setError(r.ok ? "저장하지 못했습니다." : r.data.error ?? "저장하지 못했습니다. 다시 시도해 주세요.");
+    setError(r.ok ? "저장하지 못했습니다." : r.data.error ?? "저장하지 못했어요. 다시 시도해 주세요.");
   }
   return <form className={s.form} onSubmit={e => { e.preventDefault(); void submit(); }} data-me-edit-form>
     <label className={s.field}><span>이름</span><CheckField state={name && nameErr ? "bad" : null} message={name && nameErr ? nameErr : "이름이나 닉네임 — 친구들에게 보여요"}>
@@ -234,7 +234,7 @@ function Receiving({ mirror, onView, say }: { mirror: Member; onView: (v: Member
     setBusy(true);
     const r = await mirrorApi<SessionView>("receiving", { method: "POST", body: { on } });
     setBusy(false);
-    if (r.ok && r.data.account !== "guest") onView(r.data as Member); else say(r.ok ? "저장하지 못했습니다." : r.data.error ?? "저장하지 못했습니다. 다시 시도해 주세요.");
+    if (r.ok && r.data.account !== "guest") onView(r.data as Member); else say(r.ok ? "저장하지 못했습니다." : r.data.error ?? "저장하지 못했어요. 다시 시도해 주세요.");
   }
   return <SwitchRow label="답 받기" sub={p.receiving ? "친구가 내 링크로 답할 수 있어요" : "지금은 답을 받지 않아요"} on={p.receiving} busy={busy} onChange={v => void receiving(v)} data={{ "data-me-receiving": p.receiving ? "on" : "off" }} />;
 }
