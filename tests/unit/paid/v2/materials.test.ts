@@ -3,11 +3,12 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MATERIAL_FILES, TAROT_FILES, materials, tarotCardV2, unitsOf } from "../../../../src/lib/paid/v2/materials";
-import { ALONE_HOME, QUIET_WORD, R1_KEYS, checkFolder, knowledgeIndex } from "../../../../src/lib/paid/v2/materialsCheck";
+import { ALONE_HOME, NOT_ROW_FILES, QUIET_WORD, R1_KEYS, checkFolder, knowledgeIndex } from "../../../../src/lib/paid/v2/materialsCheck";
 import { PAID_V2_TAROT_VERSION, SEAT_DOMAINS, SHINSAL_DOMAINS, SITUATIONS, TAROT_FIELDS, V2_FACETS, V2_GROUPS, V2_RELATIONS, V2_SEATS, V2_SHINSAL, V2_STAGES, V2_TEN_GODS, situationOf } from "../../../../src/data/paid/v2/schema";
 
 const DIR = "src/data/paid/v2";
-const jsonFiles = readdirSync(DIR).filter(f => f.endsWith(".json")).sort();
+/** PKG-1: 씨앗(seeds.json)은 재료 행 파일이 아니다 — 행 파일 목록에서 뺀다(꼴은 pkg1.test). */
+const jsonFiles = readdirSync(DIR).filter(f => f.endsWith(".json") && !NOT_ROW_FILES.has(f)).sort();
 
 describe("불러오기 — 서버 전용", () => {
   it("materials.ts는 import \"server-only\"로 시작하고, 폴더의 json 16개를 모두 싣는다(MAT-3.1 r1-rest-face · MAT-3.2 p1-period · p1s-money 더함)", () => {

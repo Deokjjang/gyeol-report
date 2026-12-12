@@ -189,24 +189,20 @@ describe.skipIf(!have)("그린 신년운(유나 2027, 로컬 .cache) — 표지 
     expect(ch0).toContain("performance.mark('book-first-text')");
     expect(ch0).not.toMatch(/data-scene|s1-book|coverRings/);
   });
-  it("12장(LAY-1 차례 v2 — 옛 8장) 운명 카드 = 애시드 카드(저장된 뽑기 그대로 · 앞 · 뒷면)", () => {
-    const ch12 = html.slice(html.indexOf('id="ch12"'), html.indexOf('id="ch13"'));
-    expect(ch12).toContain(`data-acid-card="${v!.tarot.card.n}"`);
-    expect(ch12).toContain("data-acid-back");
-    expect(ch12).toContain(`${v!.tarot.card.ko} · ${v!.tarot.card.roman} · ${v!.tarot.card.en} · ${v!.tarot.reversed ? "역방향" : "정방향"}`);
+  it("PKG-1 01: 운명 카드 칸 · 애시드 카드 0(책 장 안 — 타로는 02가 읽는 중 뽑기로 그린다)", () => {
+    const chapters = html.slice(html.indexOf('id="ch0"'));
+    expect(chapters).not.toMatch(/data-acid-card|data-acid-back|data-tarot|운명 카드/);
   });
-  it("공유 2장: 같은 애시드 틀 + 「2027」 · 운명 카드 · 대표 카드(올해 한 문장 · 운 TOP) · 고객의 한 줄은 넣지 않는다", () => {
+  it("공유 1장(PKG-1 01: 운명 카드 공유를 지움 — 대표 카드 공유도 02가 지운다): 애시드 틀 + 「2027」 · 대표 카드(올해 한 문장 · 운 TOP) · 고객의 한 줄은 넣지 않는다", () => {
     const f = sheet("fate"), b = sheet("back");
-    for (const x of [f, b]) {
+    expect(f).toBe("");
+    for (const x of [b]) {
       expect(x).toMatch(/data-share-card="(fate|back)"/);
       expect(x).toMatch(/aria-label="2027"/);
       expect(x).not.toContain(input!.ok ? input!.input.line!.text : "@@");
       expect(x).not.toContain("나의 한 줄");
       expect(x).not.toMatch(/<img|covers\/y2027/); // 사진 없음 — AI 표기 필요 없음
     }
-    expect(f).toContain(`data-acid-card="${v!.tarot.card.n}"`);
-    expect(f).toContain(`${v!.tarot.card.ko} · ${v!.tarot.card.roman}`);
-    for (const w of v!.tarot.words) expect(f).toContain(`>${w}<`);
     expect(b).toContain(slots!.cover.line.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>"));
     for (const l of v!.top3) expect(b).toContain(`>${l.name}<`);
   });

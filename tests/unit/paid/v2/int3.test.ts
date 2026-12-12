@@ -26,7 +26,6 @@ import { READING_GUIDES } from "../../../../src/lib/paid/v2/guide";
 import { annualTexts, checkAnnualLengths, type AnnualSlots, type AStep } from "../../../../src/lib/paid/v2/annualSlots";
 import { ANNUAL_PALACE_EASY } from "../../../../src/lib/paid/v2/ziwei";
 import { computeFortune, fortuneInputOf, type NatalPillars } from "../../../../src/lib/paid/v2/fortune";
-import { TAROT_DRAW_VERSION } from "../../../../src/lib/paid/v2/tarot";
 import { ALLOWED_NEW } from "../../../../tools/paid/protected-paths";
 import { MAT31_BOOKS } from "../../../../tools/paid/v2-brief";
 
@@ -146,7 +145,8 @@ describe("R-2.2 옮겨 적기 · 문단 말투(2장 단계 · 3장 별 = 한 절
       { path: "ziwei.stars.gi.body", text: "충은 정반대 기운이 맞부딪히는 관계입니다." },
       { path: "months.cards.m3.body", text: "회의 자리가 자주 바뀌어 손이 바빠지는 달이에요." },
     ], { principleLines: [P] });
-    expect(r.problems.filter(p => p.rule === "옮겨 적기").map(p => [p.grade, p.group, p.path])).toEqual([["경고", "보조", "flow.steps.touch.lead"], ["경고", "보조", "ziwei.stars.gi.body"]]);
+    // PKG-1 01: 1 · 2 · 3장의 용어 첫 뜻풀이(「충은 …」 — 용어가 주어)는 그 용어마다 한 번 뺀다 — 2장 첫 「충은」은 빠지고, 3장의 같은 용어 뜻풀이는 다시 경고.
+    expect(r.problems.filter(p => p.rule === "옮겨 적기").map(p => [p.grade, p.group, p.path])).toEqual([["경고", "보조", "ziwei.stars.gi.body"]]);
     expect(r.problems.filter(p => p.rule === "원리 한 줄 둘" || p.rule === "해설 니다 없음")).toEqual([]);
   });
   it("말투는 절(문단) 단위: 결론 · 해설 해요만으로 문제 0 · 해요 뒤 니다는 「니다는 앞쪽」", () => {
@@ -177,7 +177,7 @@ describe("두 책 같은 문장 — R-2.2: 원리 칸이 없어 예외 없음(�
 
 describe("사실 대조 규칙 7 자녀 · 낱말 남두/북두(claimsCheck)", () => {
   const F = computeFortune(fortuneInputOf(YUNA, 2027));
-  const claims = (text: string) => checkClaims([{ path: "ziwei.stars.gwa.body", text }], { fortune: F, tarot: { version: TAROT_DRAW_VERSION, n: 4, reversed: false, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" } });
+  const claims = (text: string) => checkClaims([{ path: "ziwei.stars.gwa.body", text }], { fortune: F });
   it("자녀 단정 문장 → 오류(규칙 7)", () => {
     for (const bad of ["자녀가 올해 크게 자라요.", "아이를 키우는 일이 늘어요.", "내 아이 일로 바빠져요.", "자식 걱정이 줄어요.", "올해는 출산 소식이 있어요."]) expect(claims(bad).filter(p => p.rule === "7 자녀").length, bad).toBeGreaterThan(0);
   });

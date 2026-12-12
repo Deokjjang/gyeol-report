@@ -19,7 +19,6 @@ import { AREAS, computeFortune, fortuneInputOf, type AreaId } from "@/lib/paid/v
 import { annualZiweiOf } from "@/lib/paid/v2/ziwei";
 import { buildAnnualBrief, briefProblems, HOW_ROWS, type BriefJob, type BriefLove } from "@/lib/paid/v2/annualBrief";
 import { parseAnnualInput } from "@/lib/paid/v2/annualInput";
-import { TAROT_DRAW_VERSION, type TarotDraw } from "@/lib/paid/v2/tarot";
 import { lensOfRows, LENS_BRANCH_KO, type AnnualLens, type LensBranch } from "@/lib/paid/v2/lens";
 import { AREA_SCENE_DOMAINS, FACET_DIM, fitsProfile, howKnowledge, howMaterials, howPlanOf, howProfileOf, howWord, leans, PERSONA_IDS, personaRow, sideOf, sourceOk, tagged as taggedMain, tooStrong, type HowMaterial, type HowPlan, type HowValue, type PersonaId } from "@/lib/paid/v2/how";
 import { isLifeRx } from "@/lib/paid/v2/useRules";
@@ -138,8 +137,7 @@ function bookOf(p: Person, i: number, b: Branch, seed: number, mbti: Mbti | null
   const lens = syntheticLens(b.lens, mbti, rnd);
   const { fortune, ziwei, myeongri, parsed } = base;
   const line = parsed.line;
-  const tarot: TarotDraw = { version: TAROT_DRAW_VERSION, n: i % 22, reversed: i % 2 === 1, drawnAt: `${AS_OF}T00:00:00.000Z`, by: "int5-audit" };
-  const br = buildAnnualBrief({ key: `annual:I${i + 1}:${YEAR}`, callName: `I${i + 1}`, fortune, situation: parsed.situation, measure: [], lens, tarot, line, ziwei, myeongri });
+  const br = buildAnnualBrief({ key: `annual:I${i + 1}:${YEAR}`, callName: `I${i + 1}`, fortune, situation: parsed.situation, measure: [], lens, line, ziwei, myeongri });
   const plan = howPlanOf({ lens, dayMaster: myeongri.dayMaster, ziwei, fortune, lineArea: line.crisis ? null : line.area }, K);
   const probs = briefProblems(br);
   // 같은 재료 되풀이(책 안): 결합 쌍 · 12장 · 9장 모습 재료 + 브리프 「같은 단위」.

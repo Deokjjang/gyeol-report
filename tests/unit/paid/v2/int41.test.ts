@@ -153,8 +153,8 @@ describe.skipIf(!haveAll)("4 겹침 + 화기 = mixed: 1장 한 줄에서 뺌 · 
     const gi = a.gi[0], giWord = `${gi.mutagenKo} ${gi.starKo}(${gi.palaceKo})`;
     expect(crossGiNote(a)).toBe(`같은 영역에 ${giWord}도 — 마음이 오래 머묾`);
     expect(crossSummary(a)).toBe(`일·학업 — 명리 뚜렷 × 화권 천동(관록궁) · 겹침(두 풀이가 함께 가리키는 곳) · 같은 영역에 ${giWord}도 — 마음이 오래 머묾`);
-    const x = fx("P2"), input = readAnnualInput(x.f.input), tarot = readJson<TarotDraw>(x.f.tarot);
-    const br: AnnualBrief = buildAnnualBrief({ key: "annual:P2mixed:2027", callName: x.book.draft.callName, fortune: F, situation: input.situation, measure: measureOf(x.book.draft.sheet), tarot, line: input.line, ziwei: Z, myeongri: x.M as AnnualMyeongri });
+    const x = fx("P2"), input = readAnnualInput(x.f.input);
+    const br: AnnualBrief = buildAnnualBrief({ key: "annual:P2mixed:2027", callName: x.book.draft.callName, fortune: F, situation: input.situation, measure: measureOf(x.book.draft.sheet), line: input.line, ziwei: Z, myeongri: x.M as AnnualMyeongri });
     expect(br.slots.some(s => s.path === "glance.cross")).toBe(false);
     const slot = br.slots.find(s => s.path === "areas.work.cross")!;
     expect(slot.need).toContain(CROSS_MIXED_RULE);
@@ -173,8 +173,8 @@ describe.skipIf(!haveAll)("4 겹침 + 화기 = mixed: 1장 한 줄에서 뺌 · 
     expect(crossMadeText(true)).toContain("명리 세기가 조용 · 은은한 영역인데 화록이 있으면");
     expect(crossMadeText(true)).toContain("함께 가리키는 영역에 화기도 있으면 그 화기도 함께 적고, 1장의 한 줄로는 고르지 않습니다.");
     for (const t of [crossMadeText(true), crossMadeText(false)]) expect(t).not.toMatch(/조용한데|은은한데/);
-    const x = fx("P1"), tarot = readJson<TarotDraw>(x.f.tarot);
-    const words = (t: string) => checkClaims([{ path: "areas.work.cross", text: t }], { fortune: x.F, tarot }).filter(p => p.rule === "낱말").map(p => p.why);
+    const x = fx("P1");
+    const words = (t: string) => checkClaims([{ path: "areas.work.cross", text: t }], { fortune: x.F }).filter(p => p.rule === "낱말").map(p => p.why);
     expect(words(`일·학업은 ${CROSS_PHRASE.quietEase}이에요.`)).toEqual([]);
     expect(words("일·학업은 운 신호는 조용한데 힘을 덜 들여도 풀려요.")).toHaveLength(1);
   });
@@ -201,8 +201,8 @@ describe.skipIf(!haveAll)("5 규칙 10 시주 쪽 = 출생 시간 없는 책 모
   });
   it("명리 값이 없으면 자미 명반 없음으로 안다(없으면 assumed만)", () => {
     const c = ctx("P1t0"), t = [{ path: "flow.steps.natal.body", text: "당신의 시주가 단단한 바탕이 돼요." }];
-    expect(checkClaims(t, { fortune: c.fortune, tarot: c.tarot, ziwei: c.ziwei }).filter(x => x.rule === "10 가정")).toHaveLength(1);
-    expect(checkClaims(t, { fortune: c.fortune, tarot: c.tarot }).filter(x => x.rule === "10 가정")).toEqual([]);
+    expect(checkClaims(t, { fortune: c.fortune, ziwei: c.ziwei }).filter(x => x.rule === "10 가정")).toHaveLength(1);
+    expect(checkClaims(t, { fortune: c.fortune }).filter(x => x.rule === "10 가정")).toEqual([]);
   });
 });
 

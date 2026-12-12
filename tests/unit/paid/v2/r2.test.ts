@@ -15,7 +15,6 @@ import { FACET_DIM } from "@/lib/paid/v2/how";
 import { checkClaims, LEVEL_NAME, LEVEL_SAY } from "@/lib/paid/v2/claimsCheck";
 import { r2Warnings } from "@/lib/paid/v2/interpRules";
 import { computeFortune, fortuneInputOf, type NatalPillars } from "@/lib/paid/v2/fortune";
-import { TAROT_DRAW_VERSION, type TarotDraw } from "@/lib/paid/v2/tarot";
 import { checkAnnualLengths } from "@/lib/paid/v2/annualSlots";
 import { checkAnnualBook } from "@/lib/paid/v2/annualCheck";
 import { annualCallClass, annualFieldsOf, annualWriterGaps, annualWriterSystem, annualWriterUser, ANNUAL_WRITER_HEAD, ANNUAL_WRITER_VERSION, assembleAnnualSlots, levelSayLine, parseAnnualWriter } from "@/lib/paid/v2/annualWriter";
@@ -61,8 +60,7 @@ describe("b 결과 단정 경고(c)는 작가 글에만 — 재료 문장에는 
 describe("c 운 세기 말(LEVEL_SAY) — 작가 지시 표 · claimsCheck 규칙 2가 엔진 값과 대조", () => {
   const YUNA: NatalPillars = { year: { stem: "己", branch: "卯" }, month: { stem: "丁", branch: "卯" }, day: { stem: "乙", branch: "丑" }, hour: { stem: "庚", branch: "辰" } };
   const F = computeFortune(fortuneInputOf(YUNA, 2027));
-  const DEVIL: TarotDraw = { version: TAROT_DRAW_VERSION, n: 15, reversed: false, drawnAt: "2026-12-08T13:58:00.000Z", by: "crypto.randomInt" };
-  const rules = (path: string, text: string) => [...new Set(checkClaims([{ path, text }], { fortune: F, tarot: DEVIL }).map(p => p.rule))];
+  const rules = (path: string, text: string) => [...new Set(checkClaims([{ path, text }], { fortune: F }).map(p => p.rule))];
   it("표: 조용 크게 움직이지 않는 · 은은 은은하게 · 뚜렷 뚜렷하게 — 보통은 세기 말 없음(R-2.1) · 지시에 그대로 실린다", () => {
     expect(LEVEL_NAME.map(l => LEVEL_SAY[l])).toEqual(["크게 움직이지 않는", "은은하게", undefined, "뚜렷하게"]);
     expect(annualWriterSystem()).toContain(levelSayLine());
@@ -193,7 +191,7 @@ describe("e 신년 작가(paid-writer-v19) — 칸 계약 · 지시 · 잘림 ·
     const r = mat31Book("P1");
     expect(r.problems.filter(p => p.group === "칸 검사")).toEqual([]);
     const two = { ...r.slots, cover: { ...r.slots.cover, line: "올해는 돈의 해예요. 재주가 돈으로 흘러요." } };
-    const x = checkAnnualBook({ slots: two, fortune: computeFortune(fortuneInputOf({ year: { stem: "己", branch: "卯" }, month: { stem: "丁", branch: "卯" }, day: { stem: "乙", branch: "丑" }, hour: { stem: "庚", branch: "辰" } }, 2027)), tarot: JSON.parse(readFileSync(MAT31_BOOKS.P1.tarot, "utf8")) as TarotDraw, callName: r.view.callName, input: r.input, ziwei: readZiwei(MAT31_BOOKS.P1.ziwei), myeongri: readMyeongri(MAT31_BOOKS.P1.myeongri) });
+    const x = checkAnnualBook({ slots: two, fortune: computeFortune(fortuneInputOf({ year: { stem: "己", branch: "卯" }, month: { stem: "丁", branch: "卯" }, day: { stem: "乙", branch: "丑" }, hour: { stem: "庚", branch: "辰" } }, 2027)), callName: r.view.callName, input: r.input, ziwei: readZiwei(MAT31_BOOKS.P1.ziwei), myeongri: readMyeongri(MAT31_BOOKS.P1.myeongri) });
     expect(x.problems.filter(p => p.group === "칸 검사")).toEqual([]);
     expect(x.interp.problems.filter(p => p.group === "길이")).toEqual([]);
     expect(Array.isArray(r.lengthWarnings)).toBe(true);

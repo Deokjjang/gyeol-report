@@ -35,6 +35,7 @@ export const ALLOWED_NEW: readonly { readonly re: RegExp; readonly why: string }
   { re: /^src\/data\/paid\/v2\/myeongri\/[^/]+\.json$/, why: "INT-3 명리 사전(이미지 2027 · 원리 보충)" },
   { re: /^src\/data\/paid\/v2\/how\/tags\.json$/, why: "INT-5.2 성격 꼬리표 보충(INTERP-01 §28 — 꼬리표만, 재료 글 그대로)" },
   { re: /^src\/data\/paid\/v2\/how\/looks\.json$/, why: "INT-5.3 9장 모습 줄(INTERP-01 §29 — 9장 모습 칸에만)" },
+  { re: /^src\/data\/paid\/v2\/seeds\.json$/, why: "PKG-1 01 재료 씨앗(단위 id → 무슨 일 · 어디서 · 누구와 짧은 말 — 원문 뜻 안에서만, 작가 글감만 바꿈)" },
 ];
 /** INT-5.3 knowledge-v5 한 줄 예외(덕짱 승인): [지금 구절, 기준 구절] · 고친 곳은 정확히 fixes개. */
 export const KNOWLEDGE_FIX = {

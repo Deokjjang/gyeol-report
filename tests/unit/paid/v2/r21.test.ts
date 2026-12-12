@@ -14,7 +14,6 @@ import { shinsalRulesFor } from "@/lib/saju/shinsalConstants";
 import { SAJU_CALENDAR_VERSION } from "@/lib/saju/calendarVersion";
 import { briefProblems, buildAnnualBrief, NEED } from "@/lib/paid/v2/annualBrief";
 import { annualFieldsOf, annualWriterSystem } from "@/lib/paid/v2/annualWriter";
-import { TAROT_DRAW_VERSION } from "@/lib/paid/v2/tarot";
 import { briefMarkdown, briefOfFixture, MAT31_BOOKS } from "../../../../tools/paid/v2-brief";
 import { mat31Book } from "../../../../tools/paid/v2-mat31-check";
 import { baseOf, syntheticLens } from "../../../../tools/paid/int5-audit";
@@ -82,7 +81,7 @@ describe("넓힌 신살 · 귀인(periodMarks) — 엔진 표 읽기만 · 운 �
 describe("재료가 없는 칸은 계산 값만 · 13장 응원 한 줄 · 브리프 머리 원래 상황 말", () => {
   it("상황 거르개로 그 영역 장면이 다 빠지면 영역 칸은 계산 값만(빈 칸 아님) — 합성 176번(구직 · 기혼 · 시간 모름 · 나의 한 줄 사람)", () => {
     const i = 175, p = syntheticPeople(320, 20261212)[i], base = baseOf(p, i);
-    const br = buildAnnualBrief({ key: "annual:I176:2027", callName: "I176", fortune: base.fortune, situation: base.parsed.situation, measure: [], lens: syntheticLens("none", "INTP" as never, () => 0.5), tarot: { version: TAROT_DRAW_VERSION, n: 1, reversed: false, drawnAt: "2026-12-12T00:00:00.000Z", by: "r21-test" }, line: base.parsed.line, ziwei: base.ziwei, myeongri: base.myeongri });
+    const br = buildAnnualBrief({ key: "annual:I176:2027", callName: "I176", fortune: base.fortune, situation: base.parsed.situation, measure: [], lens: syntheticLens("none", "INTP" as never, () => 0.5), line: base.parsed.line, ziwei: base.ziwei, myeongri: base.myeongri });
     expect(base.parsed.situation).toMatchObject({ job: "job_seeker", love: "married" });
     const s = br.slots.find(x => x.path === "areas.people")!;
     expect(s.need.startsWith(NEED.calc)).toBe(true);
@@ -128,7 +127,6 @@ describe("R-2.1 작은 고침 — 신살 · 귀인 핵심 묶음 · 규칙 4 바
   });
   it("규칙 4: 운 이름 없는 은은 · 뚜렷 영역 — howCheck ③이 요구하는 바탕 운 낱말을 claimsCheck가 잡지 않는다(다른 운은 그대로 잡는다)", () => {
     const K = howKnowledge(), people = syntheticPeople(320, 20261212);
-    const tarot = { version: TAROT_DRAW_VERSION, n: 1, reversed: false, drawnAt: "2026-12-12T00:00:00.000Z", by: "r21-test" } as const;
     let seen = 0;
     for (let i = 0; i < 60 && seen < 3; i++) {
       const base = baseOf(people[i], i), lens = syntheticLens("self", "INTP" as never, () => 0.5);
@@ -141,10 +139,10 @@ describe("R-2.1 작은 고침 — 신살 · 귀인 핵심 묶음 · 규칙 4 바
         const slots = { use: { areas: { [pr.area]: { text } } }, traits: { items: {} } } as unknown as AnnualSlots;
         const how = checkHow({ slots, texts: [{ path, text }], plan, lens, callName: `I${i + 1}`, hasChart: base.ziwei.hasChart, crisis: true }, K).problems.filter(p => p.rule === "근거 둘" && p.path === path);
         expect(how, `${i} ${pr.area}`).toEqual([]);
-        expect(checkClaims([{ path, text }], { fortune: base.fortune, tarot }).filter(p => p.rule === "4 운 있음"), `${i} ${pr.area}`).toEqual([]);
+        expect(checkClaims([{ path, text }], { fortune: base.fortune }).filter(p => p.rule === "4 운 있음"), `${i} ${pr.area}`).toEqual([]);
         // 그 영역에 닿지 않은 다른 운은 그대로 잡는다(검사가 운 이름을 읽고 있다는 확인).
         const Y = base.fortune.yearUnit, other = LUCKS.find(l => l.name !== pr.what.word && !Y.signals.some(s => s.luck === l.id) && !Y.lucks.some(x => x.id === l.id));
-        if (other) expect(checkClaims([{ path, text: `올해 ${other.name}이 들어와요.` }], { fortune: base.fortune, tarot }).some(p => p.rule === "4 운 있음")).toBe(true);
+        if (other) expect(checkClaims([{ path, text: `올해 ${other.name}이 들어와요.` }], { fortune: base.fortune }).some(p => p.rule === "4 운 있음")).toBe(true);
         seen++;
       }
     }

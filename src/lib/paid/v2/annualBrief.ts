@@ -1,6 +1,7 @@
 import "server-only";
 /**
- * 신년운 브리프(MAT-3 · MAT-3.1 — SELECT-01 §2~§4 · SELECT-02 §2~§5 · MATERIALS-01 §5) — 서버 전용. 운 계산 결과 + 상황 + 측정 면 + 타로 배정 + 나의 한 줄 → 1층 계산 값 묶음 + 칸마다 고른 재료 단위(id · 글 · 종류 · 고른 까닭 · 신호 묶음).
+ * 신년운 브리프(MAT-3 · MAT-3.1 — SELECT-01 §2~§4 · SELECT-02 §2~§5 · MATERIALS-01 §5) — 서버 전용. 운 계산 결과 + 상황 + 측정 면 + 나의 한 줄 → 1층 계산 값 묶음 + 칸마다 고른 재료 단위(id · 글 · 종류 · 고른 까닭 · 신호 묶음).
+ * PKG-1 01: 타로는 브리프에 없다(카드는 읽는 중에 뽑힌다 — 작가는 카드를 모른다). 단위에 씨앗(seeds.json — 무슨 일 · 어디서 · 누구와 짧은 말)이 있으면 seed로 함께 싣는다(고르기 · 검사는 원문 그대로, 작가 글감만 씨앗).
  * R-2 작가(v17) · R-2.1(v18)이 받을 꼴 그대로다. MAT-3 · MAT-3.1에서는 Claude Code가 작가 대신 이 브리프로 시안 글을 쓴다(호출 0).
  * 결정론: 같은 책 열쇠(annual:P1:2027) · 같은 입력이면 같은 브리프. 같은 순위 후보는 책 열쇠 씨앗(hash32)으로 돌려 고른다.
  *
@@ -16,7 +17,7 @@ import "server-only";
  * 큰 흐름 · 달 카드: 장면은 그 신호가 닿은 영역의 domain에서(닿은 영역이 없는 신호는 거르지 않음 — 쉬어 갈 12운성 등). 달 카드 · 해 볼 것은 거기서 못 찾으면 다른 영역 단위(순위 +100).
  * 조용한 영역은 세운 십성 × 그 영역 장면(MATERIALS-03 §4). 7장은 영역 카드보다 먼저 고른다(고객이 물은 영역의 가장 센 신호를 7장이 쓴다).
  */
-import { materials } from "./materials";
+import { materials, SEEDS } from "./materials";
 import { NOON_LINES } from "../order/birthTimeCopy";
 import { AREAS, LUCK_OF, LEVEL_KO, SHINSAL_KO, STAGE_KO, TEN_GOD_KO, areaLevelOf, type AreaId, type Fortune, type FortuneUnit, type Signal } from "./fortune";
 import { quarterCuts, type MeasureRow } from "./annualView";
@@ -24,7 +25,6 @@ import { lensOfRows, type AnnualLens } from "./lens";
 import { BAND_KO, HOW_GAP_SAY, HOW_SOURCE_KO, bandSay, dayMasterName, easyPoleOf, easySayOf, howMaterials, howPlanOf, howWord, personaRow, whatOf, type HowMaterial, type HowPlan, type HowTrait, type HowValue, type HowWhat } from "./how";
 import { isLifeRx, lifeRxHit } from "./useRules";
 import { FACET_IDS } from "../measure/snapshot";
-import { TAROT, type TarotDraw } from "./tarot";
 import { GROUP_GODS } from "../products/common";
 import { hash32 } from "../../mirror/hash";
 import type { EarthlyBranch, HeavenlyStem, TenGod } from "../../saju/types";
@@ -55,8 +55,10 @@ import { SAJU_FOUNDATION_KNOWLEDGE } from "../../report-knowledge/sajuFoundation
  *  상황 낱말 거르기(situationWordMiss — 재료 고르는 층) · 9장 고르기(친구 차이 · MBTI 엇갈림 먼저 — how.ts) · 나의 한 줄 응원 칸(line.cheer) · 올해 · 달 신살 · 귀인 표시 재료(periodMarks).
  * R-2.3: annual-brief-10 = 답의 카드를 12 · 13장에 나눔(12장 fate = 그 카드 그 방향 뜻만 · 그 영역 칸은 13장 line.lead 칸 — INTERP-01 §39 · §41) ·
  *  십성 · 일간 뜻 단위에서 이름 짓는 규칙(생 · 극 · 음양 같음/다름 · 음의/양의)을 넘기지 않음(foundation 정의를 잘라 하는 일 뜻만 · 명리 사전 「왜」는 규칙 문장을 건너뜀 — myeongriDict NAMING_RULE, INTERP-01 §40).
+ * PKG-1 01: annual-brief-11 = 타로를 브리프에서 뺌(input.tarot · T1 단위 · calc.tarot · 12장 fate 칸 · 13장 line.lead 카드 칸 — 작가는 카드를 모른다) ·
+ *  씨앗(seeds.json — 장면 · 쓰는 법 · 별 모습 · 해 글자 그림 단위, 1,000명 조합 뽑힘 90%) · 작가 글(briefMarkdown)에서 달 표 절기 칸 · 점수 숫자를 뺌.
  */
-export const ANNUAL_BRIEF_VERSION = "annual-brief-10" as const;
+export const ANNUAL_BRIEF_VERSION = "annual-brief-11" as const;
 
 // ---------- 입력 ----------
 export type BriefJob = "employee" | "job_seeker" | "student" | "business" | "freelancer" | "other";
@@ -88,7 +90,6 @@ export type BriefInput = {
   readonly measure: readonly MeasureRow[];
   /** INT-5: 발행 때 고정한 렌즈(lens.ts — 성향마다 갈래 · 값 · 입력 MBTI). 없으면 측정 줄에서(lensOfRows — MBTI 모름). */
   readonly lens?: AnnualLens;
-  readonly tarot: TarotDraw;
   /** 나의 한 줄(annualInput.ts parseAnnualInput이 거른 값 — SELECT-02 §2). */
   readonly line: AnnualLine;
   /** 3장 자미 값(INT-2 — 발행 때 고정한 AnnualZiwei. 출생 시간 없음이면 hasChart false). */
@@ -124,7 +125,7 @@ export function recallOf(monthLabels: readonly string[], bestLabels: readonly st
 // ---------- 재료 한 줄(v2 · knowledge-v5) ----------
 /** ZW = 자미 원리 사전(INT-2 — knowledge-v5/ziwei 어댑터 + 보충 파일, ziweiDict.ts). */
 /** INT-5 「어떻게」 재료 줄: MB = MBTI(프로필 signals · shadows · mbti-strengths · annual-mbti) · DM = 일간 · ZM = 명궁 주성(how.ts — 지식 DB 그대로). */
-type Row = "P1" | "P1s" | "P2" | "P3" | "P4" | "M6" | "C1" | "R1" | "T1" | "KV5" | "ZW" | "MR" | "MB" | "DM" | "ZM";
+type Row = "P1" | "P1s" | "P2" | "P3" | "P4" | "M6" | "C1" | "R1" | "KV5" | "ZW" | "MR" | "MB" | "DM" | "ZM";
 export const HOW_ROWS: ReadonlySet<string> = new Set(["MB", "DM", "ZM"]);
 type Src = {
   readonly id: string; readonly row: Row; readonly key: string; readonly kind: V2Kind; readonly domain: string; readonly seat?: string;
@@ -222,13 +223,16 @@ export type BriefWhy = {
   /** 관계(P2) 신호가 닿은 자리(그 자리 단위만 쓴다 — 해 볼 것 검사가 쓴다). */
   readonly seats?: readonly string[];
 };
-export type BriefUnit = { readonly id: string; readonly row: Row; readonly kind: V2Kind; readonly domain: string; readonly text: string; readonly legacy: boolean; readonly why: BriefWhy };
+/** seed(PKG-1): 씨앗(seeds.json) — 있으면 작가 글감은 이 짧은 말(briefMarkdown 작가 꼴), text는 원문 그대로(고르기 · 검사 · 재기). */
+export type BriefUnit = { readonly id: string; readonly row: Row; readonly kind: V2Kind; readonly domain: string; readonly text: string; readonly legacy: boolean; readonly why: BriefWhy; readonly seed?: string };
+/** 씨앗(PKG-1 01 — 씨앗 파일은 materials.ts SEEDS가 싣는다): 단위 id → 무슨 일 · 어디서 · 누구와 짧은 말(12~25자 명사구 · 원문 뜻 안에서만). */
+const withSeed = (u: BriefUnit): BriefUnit => (SEEDS[u.id] ? { ...u, seed: SEEDS[u.id] } : u);
 /** 신호 묶음(SELECT-02 §5-2 — 한 문단 = 신호 하나): 칸 안 단위를 신호별로, 처음 나온 차례대로. units도 이 차례다. */
 export type BriefGroup = { readonly signal: string; readonly key: string; readonly ids: readonly string[] };
 /** 영역 카드 · 7장이 본 재료 열쇠(닿은 신호 → 세운 십성 → 상황 P1s, 관계는 닿은 자리) — 해 볼 것 검사가 「그 영역 쓰는 법이 남았는지」를 다시 본다. */
 export type BriefKey = { readonly key: string; readonly signal: string; readonly seats?: readonly string[] };
 export type BriefSlot = { readonly path: string; readonly section: string; readonly need: string; readonly units: readonly BriefUnit[]; readonly groups: readonly BriefGroup[]; readonly keys?: readonly BriefKey[] };
-/** 7장 계산 값(SELECT-02 §2.2-1): 한 줄(가린 뒤 글 — 화면은 자기 칸에 글자 그대로, 생성 문장 안에 넣지 않는다) · 영역 세기 · 좋은 달 · 쉬어 갈 달 · 닿는 신호 · 8장 카드 칸 · 9장 다시 부를 분기. */
+/** 나의 한 줄 계산 값(SELECT-02 §2.2-1): 한 줄(가린 뒤 글 — 화면은 자기 칸에 글자 그대로, 생성 문장 안에 넣지 않는다) · 영역 세기 · 좋은 달 · 쉬어 갈 달 · 닿는 신호 · 계획 장 다시 부를 분기. PKG-1: 카드 칸(cardField)은 뺐다(카드는 읽는 중에 뽑힌다). */
 export type BriefLineCalc = {
   readonly kind: AnnualLine["kind"]; readonly text: string; readonly area: AreaId; readonly areaName: string; readonly areaFrom: AnnualLine["areaFrom"];
   readonly level: string; readonly n: number; readonly quiet: boolean; readonly bestLabel: string; readonly bestMonths: readonly string[];
@@ -236,7 +240,7 @@ export type BriefLineCalc = {
   readonly restMonths: readonly string[];
   readonly signals: readonly string[]; readonly lucks: readonly string[];
   readonly askAs: string; readonly crisis: boolean; readonly decision: Decision | null; readonly masked: readonly Masked[];
-  readonly cardField: TarotField; readonly recall: BriefRecall | null;
+  readonly recall: BriefRecall | null;
 };
 export type BriefLuck = { readonly id: string; readonly name: string; readonly basis: string; readonly level: string; readonly n: number; readonly lines: readonly string[] };
 export type BriefMonth = {
@@ -266,7 +270,6 @@ export type AnnualBrief = {
       readonly say: string; readonly band: string | null; readonly friendSay: "similar" | "more" | "less" | null; readonly friendPoints: number | null }[];
     /** INT-5 「어떻게」(how.ts — 화면 · 검사와 같은 계획): 정답지 값(근거 차례) · 결합 쌍 · 13장 쌍 · 3장 「네 별 × 내 결」. */
     readonly how: BriefHowCalc;
-    readonly tarot: { readonly n: number; readonly ko: string; readonly en: string; readonly roman: string; readonly reversed: boolean; readonly words: readonly string[] };
     /** 그해 가장 센 쉬어 갈 신호(위로 한 줄 — SELECT-02 §4). 없으면 null(가장 센 운의 뜻으로). */
     readonly restSignal: { readonly text: string; readonly key: string } | null;
     readonly line: BriefLineCalc;
@@ -767,17 +770,6 @@ function pickMyeongri(b: Book, m: AnnualMyeongri, Y: FortuneUnit, d: MyeongriDic
 }
 
 const luckOf = (l: { id: string; name: string; level: 0 | 1 | 2 | 3; n: number; lines: readonly string[] }): BriefLuck => ({ id: l.id, name: l.name, basis: LUCK_OF[l.id as keyof typeof LUCK_OF].basis, level: LEVEL_KO[l.level], n: l.n, lines: l.lines });
-/** 운명 카드 칸 → 브리프 종류(뜻 · 장면 · 쓰는 법). 영역 칸은 그 영역 domain 이름 그대로(올해는 공통). */
-const T1_KIND = (f: TarotField): V2Kind => (f === "meaning" ? "뜻" : f === "advice" ? "쓰는 법" : "장면");
-const T1_DOMAIN = (f: TarotField): string => (["work", "love", "relationships", "money", "condition"].includes(f) ? f : "common");
-/** 12장 답의 카드 칸(SELECT-02 §2.2-2): 그 카드 그 방향의 뜻만(이름 · 방향 · 뜻). 위기 낱말이면 한 줄과 잇지 않고 뜻 · 올해 · 조언(그대로).
- *  R-2.3(INTERP-01 §39 · §41 — 설계 §8 「답의 카드 → 나의 한 줄 최종 답」): 한 줄 영역의 카드 칸(AREA_CARD_FIELD)은 13장 line.lead 칸으로 옮겼다(한 단위를 두 칸에 주지 않음 · 12장과 13장이 좋은 달을 두 번 말하던 것). */
-export const fateFields = (line: { readonly area: AreaId; readonly crisis: boolean }): readonly TarotField[] => (line.crisis ? ["meaning", "year", "advice"] : ["meaning"]);
-/** 13장 나의 한 줄 풀이(line.lead)에 가는 카드 칸: 한 줄 영역의 카드 칸 하나. 위기 낱말이면 없음(13장 없음). */
-export const lineCardFields = (line: { readonly area: AreaId; readonly crisis: boolean }): readonly TarotField[] => (line.crisis ? [] : [AREA_CARD_FIELD[line.area]]);
-/** 계산 값 cardField: 한 줄 영역의 카드 칸(위기 낱말이면 12장 둘째 칸 「올해」 — 그대로). */
-const cardFieldOf = (line: { readonly area: AreaId; readonly crisis: boolean }): TarotField => (line.crisis ? "year" : AREA_CARD_FIELD[line.area]);
-
 // ---------- INT-5 「어떻게」 칸 ----------
 const HOW_ROW_OF: Readonly<Record<string, Row>> = { mbti: "MB", dm: "DM", star: "ZM" };
 /** how.ts 재료 → 브리프 단위(지식 DB 문장 그대로 · 조건 없는 문장만 — how.ts가 골랐다). */
@@ -852,15 +844,8 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
   if (L.crisis) put("line", "line", `${NEED.guide}(위기 낱말 — 운세 답 없음 · 8장은 한 줄과 잇지 않고 · 9장은 다시 부르지 않음)`, []);
   else putArea("line", [lineQuiet ? "조용 — 「크게 움직이는 해는 아니에요」(계산 값) · 세운 십성 × 그 영역 장면 1 · 쓰는 법 1" : "그 영역에 닿은 신호의 장면 1 · 해 볼 것 1(같은 신호)", `${L.kind} — ${ASK_AS[L.kind]}`, ...(L.decision ? [`${L.decision} 결정 — ${DECISION_ONLY}`] : [])].join(" · "),
     pickArea(b, "line", L.area, lineQuiet ? yearGods : touchOf(L.area), lineQuiet ? [] : yearGods, 1, 1));
-  // 답의 카드 단위(T1 — 뽑힌 카드 · 방향의 칸). 12장 fate = 뜻(위기 낱말이면 뜻 · 올해 · 조언) · 13장 line.lead = 한 줄 영역의 카드 칸(R-2.3 — 한 단위는 한 칸에).
-  const card = materials().tarot[input.tarot.n], side = input.tarot.reversed ? "reversed" : "upright", T = TAROT[input.tarot.n];
-  const t1 = (f: TarotField): BriefUnit => {
-    const id = `t1.${card.n}.${side}.${f}`; b.used.add(id);
-    return { id, row: "T1" as const, kind: T1_KIND(f), domain: T1_DOMAIN(f), text: card[side][f], legacy: false, why: { signal: `답의 카드 ${T.roman} ${T.ko} · ${input.tarot.reversed ? "역방향" : "정방향"}`, rank: 0, cond: COND_KO[1], ties: 1, key: `T1|${card.n}.${side}` } };
-  };
-  // 13장 풀이(line.lead — R-2.3, 설계 §8 「답의 카드 → 나의 한 줄 최종 답」): 그 영역 올해 흐름 · 좋은 달(계산 값) · 답의 카드가 그 영역에 하는 말(카드 칸)을 한 답으로.
-  if (!L.crisis) put("line.lead", "line.lead", `T1 그 카드 그 방향 칸(${AREA_CARD_FIELD[L.area]} — ${lineArea.name}) · 그 영역 올해 흐름 · ${lineArea.bestLabel}(계산 값)과 함께`, lineCardFields(L).map(t1));
-  // 13장 결합 쌍(INT-5): 어떻게 살리고 · 무엇을 조심(how.ts line — 한 줄 영역 축) · 그 영역 궁의 사화 한 문장(자미 사전 마무리 문장 — 3장 · 결합 칸이 쓰지 않는 자리).
+  // PKG-1 01: 답의 카드(T1) 단위는 없다 — 카드는 읽는 중에 뽑히고(타로 ②) 카드 해석은 재료 조립이 맡는다. 13장 line.lead에 넣던 카드 칸(R-2.3)도 되돌렸다.
+  // 나의 한 줄 결합 쌍(INT-5): 어떻게 살리고 · 무엇을 조심(how.ts line — 한 줄 영역 축) · 그 영역 궁의 사화 한 문장(자미 사전 마무리 문장 — 3장 · 결합 칸이 쓰지 않는 자리).
   const lp = L.crisis ? null : plan.line;
   if (lp) {
     const sig = `${lp.how.basis} — ${lp.how.name}`, key = `HW|${lp.how.dim}|line`;
@@ -946,8 +931,6 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
   // 3장 시간 없음 「네 별 × 내 결」(INT-5): 사화마다 한 문장 — 계산 값만(별 dimensionTags × 그 사람 값이 같은 쪽으로 센 차원 — how.ts mine).
   if (!input.ziwei.hasChart) for (const m of plan.mine) put(`ziwei.stars.${m.mutagen}.mine`, "ziwei", `${NEED.calc}(네 별 × 내 결: ${m.because} — 별도 그 사람도 「${easyPoleOf(m.dim, m.side)}」 쪽)`, []);
 
-  // 12 답의 카드(SELECT-02 §2.2-2 · §3): 뽑힌 카드 · 방향의 T1 뜻만(R-2.3 — 그 영역 칸 · 좋은 달과 잇는 말은 13장 line.lead). 위기 낱말이면 뜻 · 올해 · 조언(그대로). 카드는 각도, 운은 시기.
-  put("fate", "fate", L.crisis ? "T1 그 카드 그 방향 칸(뜻 · 올해 · 조언 — 위기 낱말: 한 줄과 잇지 않음)" : "T1 그 카드 그 방향 칸(뜻 — 이 카드가 어떤 카드인가)", fateFields(L).map(t1));
   // 9 올해 계획(SELECT-02 §2.2-3): 분기 한 줄은 달 카드에서. 그 영역 좋은 달이 든 분기 한 줄에서 나의 한 줄을 다시 부른다.
   const monthLabels = F.months.map(m => m.label), bestLabels = lineArea.bestMonths.map(labelOf), recall = recallOf(monthLabels, bestLabels, L.crisis);
   // R-2.1 넓힌 신살 · 귀인(보기만 — 운 세기 밖): 계산 값 줄 + 뜻 한 줄(knowledge-v5 쉬운 이름). 정오 가정이면 시지는 보지 않는다.
@@ -982,24 +965,23 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
         mine: input.ziwei.hasChart ? [] : plan.mine.map(m => ({ mutagen: m.mutagen, star: m.starKo, dim: m.dim, name: m.name, starPole: easyPoleOf(m.dim, m.side), how: axisCalc(m.how), because: m.because })),
         self: st ? st.because : null,
       },
-      tarot: { n: T.n, ko: T.ko, en: T.en, roman: T.roman, reversed: input.tarot.reversed, words: input.tarot.reversed ? T.reversed : T.upright },
       restSignal: restTop ? { text: restTop.text, key: restTop.ref.key } : null,
       line: {
         kind: L.kind, text: L.text, area: L.area, areaName: lineArea.name, areaFrom: L.areaFrom,
         level: LEVEL_KO[lineArea.level], n: lineArea.n, quiet: lineQuiet, bestLabel: lineArea.bestLabel, bestMonths: bestLabels, restMonths: F.rest.map(labelOf),
         signals: touchOf(L.area).map(s => s.text), lucks: lineArea.lucks.map(l => l.name),
         askAs: ASK_AS[L.kind], crisis: L.crisis, decision: L.decision, masked: L.masked,
-        cardField: cardFieldOf(L), recall,
+        recall,
       },
       ziwei: zwCalc,
       myeongri: mrCalc,
       cross: crossCalc,
     },
-    slots: [...filled].sort((x, y) => bookOrder(x.path) - bookOrder(y.path)),
+    slots: [...filled].sort((x, y) => bookOrder(x.path) - bookOrder(y.path)).map(sl => ({ ...sl, units: sl.units.map(withSeed) })),
   };
 }
-/** 책 차례(SELECT-02 §2.2 · INT-2 판 2.2): 표지 · 한눈에 · 큰 흐름 · 올해 네 별(3) · 영역 · 열두 달 · 내 결로 · 나의 한 줄 · 운명 카드 · 올해 계획. */
-export const BOOK_ORDER = ["cover", "glance", "flow", "ziwei", "areas", "months", "traits", "use", "plan", "fate", "line"] as const;
+/** 책 차례(SELECT-02 §2.2 · INT-2 판 2.2 · PKG-1 0 ~ 12): 표지 · 한눈에 · 큰 흐름 · 올해 네 별(3) · 영역 · 열두 달 · 내 결로 · 쓰는 법 · 올해 계획 · 나의 한 줄. 4장 올해의 카드는 작가 칸 없음. */
+export const BOOK_ORDER = ["cover", "glance", "flow", "ziwei", "areas", "months", "traits", "use", "plan", "line"] as const;
 const bookOrder = (path: string) => (BOOK_ORDER as readonly string[]).indexOf(path.split(".")[0]);
 
 // ---------- 브리프 검사(시험 · 측정이 쓴다) ----------
@@ -1158,13 +1140,8 @@ export function briefProblems(br: AnnualBrief): BriefProblem[] {
   else if (ln.crisis ? l7.units.length !== 0 || !l7.need.startsWith(NEED.guide)
     : l7.units.length !== 2 || l7.units.filter(u => u.kind === "장면").length !== 1 || l7.units.filter(u => u.kind === "쓰는 법").length !== 1 || !l7.need.includes(ln.askAs) || ln.askAs !== ASK_AS[ln.kind] || (!!ln.decision && !l7.need.includes(DECISION_ONLY)) || ln.quiet !== (ln.n === 0))
     out.push({ kind: "7장 칸", path: "line", detail: `${ln.crisis ? "위기" : `${ln.kind} · ${ln.area}${ln.decision ? ` · ${ln.decision}` : ""}`} · ${l7.units.map(u => `${u.kind} ${u.id}`).join(" / ") || "단위 없음"} · ${l7.need}` });
-  // 답의 카드 칸(SELECT-02 §2.2-2 · §3 · R-2.3): 12장 fate = 뜻(위기 낱말이면 뜻 · 올해 · 조언) · 13장 line.lead = 한 줄 영역의 카드 칸(위기 낱말이면 칸 없음). 한 단위는 한 칸에.
-  const side = br.calc.tarot.reversed ? "reversed" : "upright", idOf = (f: TarotField) => `t1.${br.calc.tarot.n}.${side}.${f}`;
-  const want = fateFields(ln).map(idOf), fate = slot("fate"), wantLine = lineCardFields(ln).map(idOf), lineLead = slot("line.lead");
-  if (!fate || fate.units.map(u => u.id).join(",") !== want.join(",") || ln.cardField !== cardFieldOf(ln))
-    out.push({ kind: "8장 칸", path: "fate", detail: `${fate?.units.map(u => u.id).join(" ") ?? "칸 없음"} — ${want.join(" ")}` });
-  if (ln.crisis ? !!lineLead : !lineLead || lineLead.units.map(u => u.id).join(",") !== wantLine.join(","))
-    out.push({ kind: "8장 칸", path: "line.lead", detail: `${lineLead ? lineLead.units.map(u => u.id).join(" ") || "단위 없음" : "칸 없음"} — ${wantLine.join(" ") || "칸 없음(위기 낱말)"}` });
+  // PKG-1 01: 타로 칸 없음 — 브리프에 카드 단위(t1.*) · fate 칸 · line.lead 카드 칸이 있으면 문제(작가는 카드를 모른다).
+  for (const sl of br.slots) if (sl.path === "fate" || sl.path === "line.lead" || sl.units.some(u => u.id.startsWith("t1."))) out.push({ kind: "8장 칸", path: sl.path, detail: `타로 칸 · 단위가 브리프에 있음(${sl.units.map(u => u.id).join(" ") || "단위 없음"})` });
   // 9장 칸(SELECT-02 §2.2-3).
   const rc = recallOf(br.calc.months.map(m => m.label), ln.bestMonths, ln.crisis), plan = slot("plan.quarters");
   if (JSON.stringify(rc) !== JSON.stringify(ln.recall) || !plan || (rc && !plan.need.includes(`${rc.label} 분기`)))

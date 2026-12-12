@@ -43,7 +43,7 @@ function load(person: keyof typeof MAT31_BOOKS) {
 export function mat31Book(person: keyof typeof MAT31_BOOKS) {
   const b = load(person), input = readAnnualInput(MAT31_BOOKS[person].input), slots = readSlots(MAT31_BOOKS[person].slots);
   const br = briefOfFixture(person, input), view = buildAnnualView(b.book, slots, b.tarot, input.line, b.ziwei, b.myeongri, b.lens);
-  const r = checkAnnualBook({ slots, fortune: b.fortune, tarot: b.tarot, callName: b.callName, input, ziwei: b.ziwei, myeongri: b.myeongri, brief: br, fixed: annualFixedTexts(view), order: annualOrderOf(view), assumed: view.assumed, how: { plan: view.how.plan, lens: b.lens } });
+  const r = checkAnnualBook({ slots, fortune: b.fortune, callName: b.callName, input, ziwei: b.ziwei, myeongri: b.myeongri, brief: br, fixed: annualFixedTexts(view), order: annualOrderOf(view), assumed: view.assumed, how: { plan: view.how.plan, lens: b.lens } });
   const brief = briefProblems(br);
   // INT-2: 6,000자 상한은 그 상한을 정할 때 있던 장(판 2.1 — 3장 자미 빼고)에만 그대로 건다. 3장 글자 수는 따로 낸다(판 2.2 전체 분량은 INTERP-01 §3 — R-3에서 경고로 정함).
   // INT-3: 같은 방식으로 2장 해석 사슬 칸(flow.steps.* · flow.bridge — 판 2.1의 flow 신호 문단을 바꾼 새 칸)도 상한 밖에 두고 따로 낸다(상한은 그대로 — 글을 자르는 장치가 아님).
@@ -65,7 +65,7 @@ export function mat31Sample(which: keyof typeof MAT31_SAMPLES) {
   const slots: AnnualSlots = { ...base, line: sample.line };
   // INT-5: 표본 입력의 한 줄 영역으로 계획을 다시 짠다(12장 결합 쌍 · 자미 한 문장은 그 영역 몫).
   const view = buildAnnualView(b.book, slots, b.tarot, input.line, b.ziwei, b.myeongri, b.lens);
-  const r = checkAnnualBook({ slots, fortune: b.fortune, tarot: b.tarot, callName: b.callName, input, ziwei: b.ziwei, myeongri: b.myeongri, how: { plan: view.how.plan, lens: b.lens } });
+  const r = checkAnnualBook({ slots, fortune: b.fortune, callName: b.callName, input, ziwei: b.ziwei, myeongri: b.myeongri, how: { plan: view.how.plan, lens: b.lens } });
   const brief = briefProblems(briefOfFixture(s.person, input));
   return { problems: r.problems.filter(p => p.path === "line" || p.path.startsWith("line.")), brief, line: sample.line, input };
 }

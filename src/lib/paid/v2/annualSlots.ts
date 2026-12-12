@@ -9,6 +9,8 @@
  *  13장 나의 한 줄 답에 어떻게 살리고 · 무엇을 조심(line.how — 결합 쌍) · 자미 한 문장(line.star — 그 영역 궁에 사화가 있을 때), 3장 시간 없음 별마다 「네 별 × 내 결」(ziwei.stars.*.mine)을 더한다.
  *  새 칸은 빈 칸만 오류(문장 수 관문 없음 — 「있어야 하는데 빔」 · 「없어야 하는데 있음」은 판정을 아는 annualCheck가 how.ts 계획으로 본다). 「어느 운 · 어떤 성향 때문에」 한 마디는 코드 글(화면이 찍는다).
  *  고객의 한 줄은 칸에 넣지 않는다 — 입력(주문 값 · 시안 입력 json)에만 있고 화면이 자기 자리에 글자 그대로 찍는다. 그래서 칸 검사 · 사실 대조 · 4층 · 금지어는 생성 글에만 돈다.
+ * PKG-1 01(INTERP-01 §44 · §50): 답의 카드 작가 칸(fate.lead · fate.body)을 계약에서 지운다 — 카드는 읽는 중에 뽑히고(작가는 카드를 모른다) 카드 해석은 재료 조립(타로 화면)이 맡는다.
+ *  옛 칸 파일(R-2 ~ R-2.3 원고)의 fate 칸은 글로 읽지 않는다(ANNUAL_REMOVED). 달 카드 되풀이 문제는 칸 경로(months.cards.mN.<칸>)를 그대로 준다(수리 흐름이 칸을 찾게).
  * R-2.2(INTERP-01 §37 2): 칸 10개를 계약에서 지운다 — 원리 칸 .why 9(2장 flow.steps.*.why 5 · 3장 ziwei.stars.*.why 4 — 니다체 교과서 정의가 lead와 한 문단에서 말투를 바꾸고 고객 간 같은 문장)
  *  · 6장 머리 표 읽는 법 months.body 1(화면 범례가 표 읽는 법을 보이고 꼭대기 달은 5장과 같은 말). 쉬운 풀이는 lead · body가 맡는다. 옛 칸 파일에 남은 그 칸은 글로 읽지 않는다(ANNUAL_REMOVED).
  */
@@ -26,8 +28,8 @@ export type AnnualStepId = (typeof ANNUAL_STEPS)[number];
 export const ANNUAL_STEP_KO: Readonly<Record<AnnualStepId, string>> = { natal: "타고난 판", decade: "지금 10년", year: "올해 기운", touch: "닿는 자리", fill: "올해 기운이 내 판에 하는 일" };
 /** 절 하나(2장 단계 · 3장 별): 결론(lead) → 해설(body — 모습 · 그늘). 화면은 한 문단으로 잇는다. R-2.2: 원리 한 줄 칸(why)을 지웠다 — 쉬운 뜻은 lead · body가 풀어 준다. */
 export type AStep = { readonly source: AnnualSource; readonly lead: string; readonly body: string };
-/** R-2.2: 계약에서 지운 칸(원리 칸 .why 9 · 6장 머리 months.body). 옛 칸 파일(R-2 · R-2.1 원고 · 시안)에 남아 있어도 글로 읽지 않는다(annualTexts · annualDraftList). */
-export const ANNUAL_REMOVED = /^(?:(?:flow\.steps|ziwei\.stars)\.[a-z]+\.why|months\.body)(?:\.|$)/;
+/** R-2.2: 계약에서 지운 칸(원리 칸 .why 9 · 6장 머리 months.body) · PKG-1: 답의 카드 칸(fate). 옛 칸 파일(R-2 ~ R-2.3 원고 · 시안)에 남아 있어도 글로 읽지 않는다(annualTexts · annualDraftList). */
+export const ANNUAL_REMOVED = /^(?:(?:flow\.steps|ziwei\.stars)\.[a-z]+\.why|months\.body|fate)(?:\.|$)/;
 /** 3장 별 절(INT-5): 출생 시간 없음 책에만 mine = 「네 별 × 내 결」 한 문장(별 dimensionTags × 그 사람 값이 같은 쪽으로 센 차원 — how.ts mine에 그 사화가 있을 때만). */
 export type AStar = AStep & { readonly mine?: string };
 /** 10장 쓰는 법 칸(INT-5): 영역마다 무엇 × 어떻게(결합 쌍이면 두 근거를 한 칸에 — 운 이름 · 성향 값) · 올해 전체로(채움 고리) · 내 성향으로(9장 첫 성향 × 올해 운). */
@@ -63,20 +65,18 @@ export type AnnualSlots = {
   readonly traits: { readonly items: Readonly<Record<string, { readonly source: AnnualSource; readonly lead: string; readonly body: string }>> };
   /** 10 올해를 쓰는 법(INT-5). */
   readonly use: AnnualUse;
-  /** 7(13장) 나의 한 줄: 결론 한 줄 · 해설 2~4문장 · 해 볼 것 1문장(고객의 한 줄은 여기 없다). 위기 한 줄이면 null — 화면은 운세 답 대신 고정 안내 글(annualInput CRISIS_GUIDE).
+  /** 11장 나의 한 줄: 결론 한 줄 · 해설 2~4문장 · 해 볼 것 1문장(고객의 한 줄은 여기 없다). 위기 한 줄이면 null — 화면은 운세 답 대신 고정 안내 글(annualInput CRISIS_GUIDE).
    *  INT-5: how = 어떻게 살리고 · 무엇을 조심(한 줄 영역의 결합 쌍 — how.ts line이 있을 때만) · star = 그 영역 궁의 사화 한 문장(출생 시간 있음 · 그 궁에 사화가 있을 때만). */
   readonly line: { readonly source: AnnualSource; readonly lead: string; readonly body: string; readonly tip: string; readonly how?: string; readonly star?: string;
     /** R-2.1(INTERP-01 §34): 마지막 장 끝 응원 한 줄(한 문장 · 결과 약속 없이 그 사람 근거에 기대어). 옛 시안에는 없다(선택 칸). 위기 한 줄이면 line 자체가 null. */
     readonly cheer?: string } | null;
-  /** 8 운명 카드: 첫 줄(카드 이름) · 해설 3문장(카드 뜻 → 한 줄 영역의 칸 → 7장 좋은 달로 잇기). */
-  readonly fate: { readonly source: AnnualSource; readonly lead: string; readonly body: string };
   /** 9 올해 계획: 분기 이름(「1월 ~ 3월」)은 코드가 달 카드에서 만들고, 칸에는 분기마다 한 줄만. */
   readonly plan: { readonly lead: AText; readonly quarters: readonly { readonly source: AnnualSource; readonly text: string }[]; readonly note: AText };
   readonly back: { readonly source: AnnualSource; readonly end: string; readonly title: string };
 };
 
 /** 칸 문장 수(02 §4 · §5). 결론 · 한 줄 · 해 볼 것 = 1, 영역 해설 2~4(02 §5 표는 2~3, §5.1 변화 카드 시안이 4문장), 달 해설 2, 운명 카드 3, 나의 한 줄 해설 2~4, 장 해설 문단 2~5(02 §5.1 3장 첫 문단이 5문장). */
-const N = { one: [1, 1], area: [2, 4], month: [2, 2], fate: [3, 3], line: [2, 4], para: [2, 5], trait: [2, 3] } as const;
+const N = { one: [1, 1], area: [2, 4], month: [2, 2], line: [2, 4], para: [2, 5], trait: [2, 3] } as const;
 
 export function checkAnnualLengths(s: AnnualSlots): SlotProblem[] {
   const out: SlotProblem[] = [];
@@ -118,10 +118,10 @@ export function checkAnnualLengths(s: AnnualSlots): SlotProblem[] {
   // INT-4 결합 칸: 있으면 비지 않아야 한다(있어야 하는지는 판정을 아는 annualCheck가 본다).
   if (s.glance.cross !== undefined) filled("glance", "cross", s.glance.cross?.text);
   chk("months", "lead", s.months.lead.text, N.one);
-  for (const [k, m] of Object.entries(s.months.cards)) { chk(`month.${k}`, "line", m.line, N.one); chk(`month.${k}`, "body", m.body, N.month); chk(`month.${k}`, "tip", m.tip, N.one); }
+  // PKG-1: 달 칸은 칸 경로를 그대로(months.cards.mN.<칸> — 수리 흐름이 칸을 찾게).
+  for (const [k, m] of Object.entries(s.months.cards)) { chk(`month.${k}`, `months.cards.${k}.line`, m.line, N.one); chk(`month.${k}`, `months.cards.${k}.body`, m.body, N.month); chk(`month.${k}`, `months.cards.${k}.tip`, m.tip, N.one); }
   for (const [k, t] of Object.entries(s.traits.items)) { chk(`trait.${k}`, "lead", t.lead, N.one); chk(`trait.${k}`, "body", t.body, N.trait); }
   if (s.line) { chk("line", "lead", s.line.lead, N.one); chk("line", "body", s.line.body, N.line); chk("line", "tip", s.line.tip, N.one); if (s.line.how !== undefined) filled("line", "how", s.line.how); if (s.line.star !== undefined) filled("line", "star", s.line.star); if (s.line.cheer !== undefined) filled("line", "cheer", s.line.cheer); }
-  chk("fate", "lead", s.fate.lead, N.one); chk("fate", "body", s.fate.body, N.fate);
   chk("plan", "lead", s.plan.lead.text, N.one); chk("plan", "note", s.plan.note.text, N.one);
   s.plan.quarters.forEach((q, i) => chk("plan", `quarters.${i}`, q.text, N.one));
   if (s.plan.quarters.length !== 4) out.push({ card: "plan", field: "quarters", why: `${s.plan.quarters.length}분기(4분기)` });
@@ -185,13 +185,13 @@ export function maskMonth(sentence: string): string {
     .replace(/\s+/g, " ").trim();
 }
 const sentencesOf = (t: string): string[] => t.replace(/\*\*|__/g, "").split(/(?<=[.?!…])\s+/).map(x => x.trim()).filter(Boolean);
-/** 달 카드끼리 같은 문장(가린 뒤 같음) — 한 줄 · 해설 · 해 볼 것 모두. */
+/** 달 카드끼리 같은 문장(가린 뒤 같음) — 한 줄 · 해설 · 해 볼 것 모두. PKG-1: field = 칸 경로(months.cards.mN.<칸>) — 수리 흐름이 그 칸을 찾는다(R-2.3 C 진짜 8이 끝 마디 body만 받아 수리에 못 감). */
 export function checkMonthRepeat(cards: Readonly<Record<string, { readonly line: string; readonly body: string; readonly tip: string }>>): SlotProblem[] {
   const seen = new Map<string, string>(), out: SlotProblem[] = [];
   for (const [k, c] of Object.entries(cards)) for (const [field, t] of [["line", c.line], ["body", c.body], ["tip", c.tip]] as const) for (const sen of sentencesOf(t)) {
     const key = maskMonth(sen), prev = seen.get(key);
-    if (prev) out.push({ card: `month.${k}`, field, why: `달 이름만 바뀐 문장 — ${prev}와 같음: 「${sen}」` });
-    else seen.set(key, `month.${k}.${field}`);
+    if (prev) out.push({ card: `month.${k}`, field: `months.cards.${k}.${field}`, why: `달 이름만 바뀐 문장 — ${prev}와 같음: 「${sen}」` });
+    else seen.set(key, `months.cards.${k}.${field}`);
   }
   return out;
 }

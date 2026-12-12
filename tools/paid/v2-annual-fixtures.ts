@@ -85,6 +85,9 @@ export const ANNUAL_FIXTURES = {
   /** R-2.3: R21C · R21F와 같은 사람 · 같은 입력(칸 파일만 따로 — 작가 v19 · 브리프 10). */
   R23C: { name: "R-2.3 C 유나(R21C 입력 그대로 — v19 칸 파일만 따로)", person: "R2C", ...MAT31_BOOKS.R23C },
   R23F: { name: "R-2.3 F 민재(R21F 입력 그대로 — v19 칸 파일만 따로)", person: "R21F", ...MAT31_BOOKS.R23F },
+  /** PKG-1 04: R21C · R21F와 같은 사람 · 같은 입력(칸 파일만 따로 — 작가 v20 · 브리프 11). */
+  R24C: { name: "PKG-1 C 유나(R21C 입력 그대로 — v20 칸 파일만 따로)", person: "R2C", ...MAT31_BOOKS.R24C },
+  R24F: { name: "PKG-1 F 민재(R21F 입력 그대로 — v20 칸 파일만 따로)", person: "R21F", ...MAT31_BOOKS.R24F },
 } as const;
 export type AnnualFixtureId = keyof typeof ANNUAL_FIXTURES;
 

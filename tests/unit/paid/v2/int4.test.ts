@@ -246,7 +246,7 @@ describe.skipIf(!haveAll)("2 · 3 결합 칸 · 결합 사실 대조", () => {
     const run = (p: (typeof books)[number], edit: (s: AnnualSlots) => AnnualSlots) => {
       const x = fx(p), input = readAnnualInput(x.f.input), tarot = readJson<TarotDraw>(x.f.tarot), slots = edit(x.slots);
       const lens = lensOfFixture(p, x.book), view = buildAnnualView(x.book, slots, tarot, input.line, x.Z, x.M, lens);
-      return checkAnnualBook({ slots, fortune: x.F, tarot, callName: x.book.draft.callName, input, ziwei: x.Z, myeongri: x.M, brief: briefOfFixture(p, input), fixed: annualFixedTexts(view), order: annualOrderOf(view), how: { plan: view.how.plan, lens } }).problems;
+      return checkAnnualBook({ slots, fortune: x.F, callName: x.book.draft.callName, input, ziwei: x.Z, myeongri: x.M, brief: briefOfFixture(p, input), fixed: annualFixedTexts(view), order: annualOrderOf(view), how: { plan: view.how.plan, lens } }).problems;
     };
     for (const p of books) expect(run(p, s => s), p).toEqual([]);
     const noGlance = run("P2", s => ({ ...s, glance: { ...s.glance, cross: undefined } }));
@@ -273,7 +273,7 @@ describe.skipIf(!haveAll)("4 브리프 결합 칸 · 13장 맞춰 보기 줄", (
   it("칸 = 판정(1장 한 줄은 겹침이 있을 때만 · 5장은 결합 쌍마다) · 1장은 계산 값만 · 5장은 명리 · 자미 모습 하나씩까지 · 검사 0", () => {
     for (const p of books) {
       const br = briefOfFixture(p), c = crossOfBook(p);
-      expect(br.version).toBe("annual-brief-10");
+      expect(br.version).toBe("annual-brief-11");
       const slots = br.slots.filter(s => isCrossPath(s.path));
       expect(slots.map(s => s.path), p).toEqual([...(c.glance ? [CROSS_GLANCE_PATH] : []), ...c.areas.map(a => crossAreaPath(a.area))]);
       expect(br.calc.cross.hasChart).toBe(c.hasChart);

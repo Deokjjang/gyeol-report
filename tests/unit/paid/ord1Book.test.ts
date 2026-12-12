@@ -14,7 +14,6 @@ import { annualMade, MYEONGRI_MADE } from "@/lib/paid/v2/annualFixed";
 import { computeFortune, fortuneInputOf } from "@/lib/paid/v2/fortune";
 import { annualDayunOf, annualMyeongriOf, myeongriViewOf, type DayunPick } from "@/lib/paid/v2/myeongri";
 import { checkClaims } from "@/lib/paid/v2/claimsCheck";
-import { TAROT_DRAW_VERSION, type TarotDraw } from "@/lib/paid/v2/tarot";
 import { annualZiweiOf } from "@/lib/paid/v2/ziwei";
 import { buildAnnualBrief, STEP_PATHS } from "@/lib/paid/v2/annualBrief";
 import type { AnnualLine } from "@/lib/paid/v2/annualInput";
@@ -28,7 +27,6 @@ const natal = natalOf(sheet), F = computeFortune(fortuneInputOf(natal, 2027));
 const NOW = () => new Date("2026-12-11T00:00:00.000Z");
 const KNOWN: DayunPick = { ok: true, value: { selectedCycle: { ganji: "庚辰", startYear: 2024, endYear: 2033 }, transition: null, notice: "" } as never };
 const MR = annualMyeongriOf(natal, 2027, annualDayunOf(natal.day.stem, KNOWN, [{ ganji: "庚辰", span: "2024~2033" }]), "ord1", NOW);
-const TAROT: TarotDraw = { version: TAROT_DRAW_VERSION, n: 15, reversed: false, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" };
 
 describe("결과지 → 화면 값: 임의 기준 책을 결과지 줄 하나로 알아본다", () => {
   it("결과지 원국은 6자(시주 없음) · isNoonSheet", () => {
@@ -68,7 +66,7 @@ describe("13장 만든 방법: 계산 기준 = 덕짱 문구(니다체) · 명�
 });
 
 describe("사실 대조 규칙 10(가정): 시주를 있는 것처럼 · 정오 원국 · 대운을 확정처럼 말하면 오류", () => {
-  const run = (text: string, assumed: boolean) => checkClaims([{ path: "flow.steps.natal.body", text }], { fortune: F, tarot: TAROT, assumed }).filter(p => p.rule === "10 가정").map(p => p.why);
+  const run = (text: string, assumed: boolean) => checkClaims([{ path: "flow.steps.natal.body", text }], { fortune: F, assumed }).filter(p => p.rule === "10 가정").map(p => p.why);
   it("걸림: 시주 · 時柱 · 정확한 원국 · 대운이 확실", () => {
     expect(run("당신의 시주가 단단한 바탕이 돼요.", true)).toHaveLength(1);
     expect(run("時柱의 경금이 받쳐 줘요.", true)).toHaveLength(1);
@@ -87,7 +85,7 @@ describe("브리프: 가정 책은 2장 원국 · 지금 10년 · 채움 칸 계
   const FACETS = [...new Set(Object.values(GROUP_FACETS).flat())];
   const MEASURE: MeasureRow[] = FACETS.map((facet, i) => ({ facet, me: [85, 20, 70, 35][i % 4], friend: null }));
   const LINE: AnnualLine = { kind: "소망", text: "올해는 내 작업으로 부수입을 만들고 싶어요", area: "money", areaFrom: "낱말 표", suggested: "money", masked: [], crisis: false, decision: null };
-  const brief = (assumed?: boolean) => buildAnnualBrief({ key: "annual:P1noon:2027", callName: "유나", fortune: F, situation: { job: "employee", love: "single" }, measure: MEASURE, tarot: TAROT, line: LINE,
+  const brief = (assumed?: boolean) => buildAnnualBrief({ key: "annual:P1noon:2027", callName: "유나", fortune: F, situation: { job: "employee", love: "single" }, measure: MEASURE, line: LINE,
     ziwei: annualZiweiOf(null, 2027, "test", NOW), myeongri: MR, ...(assumed === undefined ? {} : { assumed }) });
   const needOf = (b: ReturnType<typeof buildAnnualBrief>, path: string) => b.slots.find(s => s.path === path)!.need;
   it("natal · decade · fill만 꼬리 · year · touch는 그대로 · 가정 아니면 꼬리 없음(브리프 같은 값)", () => {

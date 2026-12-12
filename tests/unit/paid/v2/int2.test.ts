@@ -39,15 +39,15 @@ const Z0 = annualZiweiOf(null, 2027, "int2.test", NOW);
 const ko = { m: (m: keyof typeof MUTAGEN_NAMES) => MUTAGEN_NAMES[m].ko, s: (s: string) => STAR_NAMES[s as keyof typeof STAR_NAMES].ko, p: (p: keyof typeof PALACE_NAMES) => PALACE_NAMES[p].ko };
 
 describe("차례 판 2.2(sections.ts — INTERP-01 §8)", () => {
-  it("0 표지 · 1 한눈에 · 2 명리 · 3 자미 · 4 타로①(자리만) · 5 영역 · 6 상반기 · 7 타로②(자리만) · 8 하반기 · 9~14(R-2.1 12 답의 카드 · 13 나의 한 줄)", () => {
-    expect(ANNUAL_CHAPTERS.map(c => c.n)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+  it("0 표지 · 1 한눈에 · 2 명리 · 3 자미 · 4 올해의 카드(02가 그릴 때까지 자리만) · 5 영역 · 6 상반기 · 7 하반기 · 8~12(PKG-1: 11 나의 한 줄 · 12 만든 방법)", () => {
+    expect(ANNUAL_CHAPTERS.map(c => c.n)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     const c = (n: number) => ANNUAL_CHAPTERS[n];
     expect([c(3).name, c(3).drawn, c(3).slots]).toEqual(["올해 네 별", true, ["ziwei.lead", "ziwei.stars"]]);
-    expect([c(4).drawn, c(4).slots, c(7).drawn, c(7).slots]).toEqual([false, [], false, []]);
+    expect([c(4).name, c(4).drawn, c(4).slots, c(7).name, c(7).drawn]).toEqual(["올해의 카드", false, [], "열두 달 하반기", true]);
     expect([c(5).name, c(5).slots]).toEqual(["영역별 운", ["areas"]]);
     // INT-3: 2장 칸 = 해석 사슬 다섯 단계(읽는 차례) + 들어오는 운 다리(INTERP-01 §4).
     expect(c(2).slots).toEqual(["flow.steps.natal", "flow.steps.decade", "flow.steps.year", "flow.steps.touch", "flow.steps.fill", "flow.bridge"]);
-    expect(ANNUAL_NAV.map(x => x.n)).toEqual([1, 2, 3, 5, 6, 8, 9, 10, 11, 12, 13, 14]);
+    expect(ANNUAL_NAV.map(x => x.n)).toEqual([1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12]);
   });
 });
 
@@ -272,8 +272,7 @@ describe.each(PEOPLE.filter(have))("3장 올해 네 별 화면 · 검사(%s — 
   it("잘못된 자미 주장을 칸에 넣으면 사실 대조가 잡는다", () => {
     const wrongStar = MAJOR_STARS.find(s => s !== z.mutagens[0].star)!;
     const bad = { ...b.slots, ziwei: { ...b.slots.ziwei, stars: { ...b.slots.ziwei.stars, rok: { ...b.slots.ziwei.stars.rok, body: `화록이 붙은 ${STAR_NAMES[wrongStar].ko}은 한 해 내내 순해요.` } } } };
-    const tarot = JSON.parse(readFileSync(MAT31_BOOKS[p].tarot, "utf8")) as Parameters<typeof checkAnnualBook>[0]["tarot"];
-    const inp = { slots: bad, fortune: v.fortune, tarot, callName: v.callName, input: b.input, ziwei: z, myeongri: readMyeongri(MAT31_BOOKS[p].myeongri), fixed: annualFixedTexts(v), order: annualOrderOf(v) } as Parameters<typeof checkAnnualBook>[0];
+    const inp = { slots: bad, fortune: v.fortune, callName: v.callName, input: b.input, ziwei: z, myeongri: readMyeongri(MAT31_BOOKS[p].myeongri), fixed: annualFixedTexts(v), order: annualOrderOf(v) } as Parameters<typeof checkAnnualBook>[0];
     expect(checkAnnualBook(inp).problems.filter(x => x.group === "사실 대조").length).toBeGreaterThan(0);
     if (!known) {
       const bad2 = { ...b.slots, ziwei: { ...b.slots.ziwei, lead: { ...b.slots.ziwei.lead, text: `${b.slots.ziwei.lead.text} 올해 화록은 관록궁에 떨어져요.` } } };

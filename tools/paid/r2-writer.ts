@@ -31,10 +31,12 @@ export const R2_PEOPLE = ["R2C", "R2A"] as const;
 /** 시험 세트: 사람 · 산출 폴더(호출 수 · 원문). R-2.1은 R-2 원고 · 호출 수와 섞이지 않게 따로. */
 type PerBook = { readonly first: number; readonly repair: number; readonly retry: number };
 type R2Set<P extends readonly string[]> = { readonly people: P; readonly dir: string; readonly cap: number; readonly perBook: PerBook | null; readonly rewriteTruncated: boolean; readonly run: string | null; readonly title: string };
-export const R2_SETS: { readonly r2: R2Set<typeof R2_PEOPLE>; readonly r21: R2Set<readonly ["R21C", "R21F"]>; readonly r23: R2Set<readonly ["R23C", "R23F"]> } = {
+export const R2_SETS: { readonly r2: R2Set<typeof R2_PEOPLE>; readonly r21: R2Set<readonly ["R21C", "R21F"]>; readonly r23: R2Set<readonly ["R23C", "R23F"]>; readonly r24: R2Set<readonly ["R24C", "R24F"]> } = {
   r2: { people: R2_PEOPLE, dir: ".cache/r2", cap: 4, perBook: null, rewriteTruncated: true, run: null, title: "R-2" },
   r21: { people: ["R21C", "R21F"] as const, dir: ".cache/r21", cap: 6, perBook: { first: 1, repair: 1, retry: ANNUAL_EMPTY_RETRY }, rewriteTruncated: false, run: "r21-annual", title: "R-2.1" },
   r23: { people: ["R23C", "R23F"] as const, dir: ".cache/r23", cap: 6, perBook: { first: 1, repair: 1, retry: ANNUAL_EMPTY_RETRY }, rewriteTruncated: false, run: "r23-annual", title: "R-2.3" },
+  /** PKG-1 04: 작가 v20 · 브리프 11 — 상한 6 · $2.4(04-run). */
+  r24: { people: ["R24C", "R24F"] as const, dir: ".cache/r24", cap: 6, perBook: { first: 1, repair: 1, retry: ANNUAL_EMPTY_RETRY }, rewriteTruncated: false, run: "r24-annual", title: "PKG-1 04" },
 };
 export type R2SetId = keyof typeof R2_SETS;
 export type R2Id = (typeof R2_SETS)[R2SetId]["people"][number];
@@ -45,12 +47,12 @@ let SET: R2SetId = "r2";
 const CAP = () => R2_SETS[SET].cap;
 const DIR = () => R2_SETS[SET].dir, OUT = () => join(DIR(), "out"), CALLS = () => join(DIR(), "calls.json");
 /** 칸 파일 안 책 이름(R-2 · R-2.1 같은 꼴). */
-const bookNameOf = (id: R2Id) => `paid-v1-local-${id.startsWith("R23") ? "r23" : id.startsWith("R21") ? "r21" : "r2"}-annual-${id.slice(-1)}-2027`;
+const bookNameOf = (id: R2Id) => `paid-v1-local-${id.startsWith("R24") ? "r24" : id.startsWith("R23") ? "r23" : id.startsWith("R21") ? "r21" : "r2"}-annual-${id.slice(-1)}-2027`;
 const THINKING = { type: "adaptive", effort: (SETTINGS.C4.effort ?? "high") as "high" } as const;
 
-/** 작가가 읽는 브리프 글: 브리프 읽기 꼴(briefMarkdown)에서 고른 까닭 줄 · 브리프 검사 절을 뺀다(만드는 쪽 기록 — 글감이 아님). */
+/** 작가가 읽는 브리프 글: 브리프 작가 꼴(briefMarkdown writer — 씨앗이 있는 단위는 씨앗만)에서 고른 까닭 줄 · 브리프 검사 절을 뺀다(만드는 쪽 기록 — 글감이 아님). */
 export function writerBriefText(br: AnnualBrief): string {
-  const md = briefMarkdown(br), cut = md.indexOf("\n## 브리프 검사");
+  const md = briefMarkdown(br, { writer: true }), cut = md.indexOf("\n## 브리프 검사");
   return (cut >= 0 ? md.slice(0, cut) : md).split("\n").filter(l => !/^\s+- 까닭: /.test(l)).join("\n");
 }
 export function writerInput(id: R2Id): { readonly br: AnnualBrief; readonly fields: readonly AnnualField[]; readonly system: string; readonly user: string; readonly briefText: string } {
@@ -163,7 +165,7 @@ async function repair(id: R2Id, d: Draft, budget: number): Promise<void> {
 
 async function main() {
   const a = process.argv.slice(2), mode = a[0], si = a.indexOf("--set");
-  if (si >= 0) { if (!(a[si + 1] in R2_SETS)) throw new Error(`--set ${a[si + 1]} — r2 | r21 | r23`); SET = a[si + 1] as R2SetId; }
+  if (si >= 0) { if (!(a[si + 1] in R2_SETS)) throw new Error(`--set ${a[si + 1]} — r2 | r21 | r23 | r24`); SET = a[si + 1] as R2SetId; }
   const setPeople = R2_SETS[SET].people as readonly R2Id[], ids = a.filter(x => (setPeople as readonly string[]).includes(x)) as R2Id[];
   const people = ids.length ? ids : [...setPeople];
   mkdirSync(join(DIR(), "prompt"), { recursive: true }); mkdirSync(OUT(), { recursive: true });

@@ -21,7 +21,6 @@ import { computeZiweiChart } from "@/lib/ziwei/chart";
 import { annualZiweiOf } from "@/lib/paid/v2/ziwei";
 import { myeongriOfBirth } from "./v2-myeongri-fix";
 import { GROUP_FACETS, type MeasureRow } from "@/lib/paid/v2/annualView";
-import { TAROT_DRAW_VERSION, type TarotDraw } from "@/lib/paid/v2/tarot";
 
 const args = process.argv.slice(2);
 const out = args[0];
@@ -78,7 +77,8 @@ function main() {
     // INT-3: 명리 값(2장 단계 칸)도 같은 출생으로 엔진이 계산.
     const myeongri = myeongriOfBirth({ date, time, gender }, natal, YEAR, "spread-seed", () => new Date(`${ZW_AS_OF}T00:00:00.000Z`));
     const measure: MeasureRow[] = FACETS.map(facet => ({ facet, me: 5 + Math.floor(mRnd() * 91), friend: null }));
-    const tarot: TarotDraw = { version: TAROT_DRAW_VERSION, n: Math.floor(mRnd() * 22), reversed: mRnd() < 0.5, drawnAt: "2026-12-09T00:00:00.000Z", by: "spread-seed" };
+    // PKG-1 01: 브리프는 타로를 받지 않는다(카드는 읽는 중에 뽑힌다). 옛 카드 난수 자리는 남겨 난수 차례를 그대로 둔다.
+    mRnd(); mRnd();
     const key = `annual:S${i + 1}:${YEAR}`, sit = order[i];
     const areaId = AREAS[Math.floor(lRnd() * AREAS.length)].id, kindI = lRnd() < 0.5 ? 0 : 1;
     const rawLine = i % 20 === 7 ? CRISIS_LINE : i % 20 === 13 ? DECISION_LINES[Math.floor(i / 20) % DECISION_LINES.length] : { kind: kindI ? "소망" : "고민", text: LINES[areaId][kindI] };
@@ -89,13 +89,13 @@ function main() {
     const parsed = rawLine === CRISIS_LINE ? { ok: true as const, input: safetyNetInputOf(rawIn) } : first;
     if (!parsed.ok) throw new Error(`합성 입력 오류 S${i + 1}: ${parsed.errors.map(e => e.field).join(",")}`);
     const { line } = parsed.input;
-    const brief = buildAnnualBrief({ key, callName: `S${i + 1}`, fortune, situation: parsed.input.situation, measure, tarot, line, ziwei, myeongri });
+    const brief = buildAnnualBrief({ key, callName: `S${i + 1}`, fortune, situation: parsed.input.situation, measure, line, ziwei, myeongri });
     // 같은 사람을 상황 모름으로: 입력 검증 · 브리프 둘 다 막혀야 한다.
     if (!parseAnnualInput({ jobStatus: "", relationshipStatus: "", line: rawLine }).ok) blockedInput++;
-    try { buildAnnualBrief({ key, callName: `S${i + 1}`, fortune, situation: { job: null, love: null }, measure, tarot, line, ziwei, myeongri }); } catch (e) { if ((e as Error).message === UNKNOWN_SITUATION) blockedBrief++; }
+    try { buildAnnualBrief({ key, callName: `S${i + 1}`, fortune, situation: { job: null, love: null }, measure, line, ziwei, myeongri }); } catch (e) { if ((e as Error).message === UNKNOWN_SITUATION) blockedBrief++; }
     const us = brief.slots.flatMap(s => s.units);
     people.push({ id: i + 1, birth: `${date} ${time}`, natal: [natal.year, natal.month, natal.day, natal.hour].map(p => (p ? `${p.stem}${p.branch}` : "—")).join(" "), dayStem: natal.day.stem, sit, line, brief,
-      ids: new Set(us.map(u => u.id)), idsNoT1: new Set(us.filter(u => u.row !== "T1").map(u => u.id)) });
+      ids: new Set(us.map(u => u.id)), idsNoT1: new Set(us.map(u => u.id)) });
   }
 
   // ---- 책마다 ----
@@ -159,7 +159,6 @@ function main() {
   L.push("## 4. MAT-3.1 새 칸 · 글 규칙(SELECT-02 §2 · §4 · §5)", "",
     `- 7장: 고민 ${lines.filter(l => !l.crisis && l.kind === "고민").length} · 소망 ${lines.filter(l => !l.crisis && l.kind === "소망").length} · 위기 낱말(고정 안내) ${lines.filter(l => l.crisis).length} · 결정(흐름 · 시기만) ${lines.filter(l => l.decision).map(l => l.decision).join(" · ") || "0"} · 영역이 조용 ${lines.filter(l => !l.crisis && l.quiet).length}`,
     `- 7장 해 볼 것이 장면과 같은 신호: ${ls.filter(s => s.units.length === 2 && s.units[0].why.key === s.units[1].why.key).length}/${ls.filter(s => s.units.length === 2).length}`,
-    `- 8장 칸: ${["work", "money", "love", "relationships", "condition", "year"].map(f => `${f} ${lines.filter(l => l.cardField === f).length}`).join(" · ")}(위기 낱말은 올해 · 조언)`,
     `- 9장 다시 부를 분기: ${[0, 1, 2, 3].map(q => `${q + 1}분기 ${lines.filter(l => l.recall?.quarter === q).length}`).join(" · ")} · 없음 ${lines.filter(l => !l.recall).length}`,
     `- 위로 칸: 쉬어 갈 신호 R1 ${people.filter(p => p.brief.calc.restSignal).length} · 가장 센 운의 뜻 ${people.filter(p => !p.brief.calc.restSignal).length} · 신호 ${[...new Set(people.flatMap(p => (p.brief.calc.restSignal ? [p.brief.calc.restSignal.key] : [])))].map(k => `${k} ${people.filter(p => p.brief.calc.restSignal?.key === k).length}`).join(" · ")}`,
     `- 영역 카드 해 볼 것이 첫 장면과 같은 재료 열쇠: ${cards.filter(c => c.tip && c.sc[0] && c.tip.why.key === c.sc[0].why.key).length}/${cards.length} · 같은 신호(이름) ${cards.filter(c => c.tip && c.sc[0] && c.tip.why.signal === c.sc[0].why.signal).length}/${cards.length}`,

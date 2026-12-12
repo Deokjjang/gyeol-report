@@ -10,7 +10,7 @@
  *  ⑥ 「기록 없음」 빈말(오류): 9장 · 10장에 「테스트를 안 해서 · 기록이 없어 · 측정하지 않아」 같은 말(빈칸을 빈칸이라 말하는 글 — 9장 끝 고정 한 줄만 허용).
  * INT-5.1(INTERP-01 §27 판독 1~7 — 모두 오류):
  *  ⑦ 차이 풀이: 9장 성향 — 친구 답 없음이면 친구 말 0 · 10점 미만이면 차이를 풀이하지 않음(「비슷」 한마디만) · 10점 이상이면 친구 문장 한 줄 · 운과 잇는 풀이(「…라는 뜻」 · 「운이 메워」) 0.
- *  ⑧ 본문 숫자: 9 · 10 · 13장 생성 글에 % · 점 숫자 0(숫자는 비교 표 · 칸 위 작은 근거 표기에만).
+ *  ⑧ 본문 숫자: 나와 올해의 결 · 올해를 쓰는 법 · 나의 한 줄 장(PKG-1: 8 · 9 · 11장) 생성 글에 % · 점 숫자 0(숫자는 비교 표 · 칸 위 작은 근거 표기에만).
  *  ⑨ 세기 말: 측정 값 칸(9장 성향 · 10장 결합 쌍 · 13장 · 내 성향으로) — 60~69는 「조금 더」 꼴이 있어야 하고 「뚜렷하게」 0 · 70~84도 「뚜렷하게」 0.
  *  ⑩ 근거 없는 처방: 10장 영역 칸에 생활 · 건강 처방(먹는 시각 · 잠 · 운동 · 횟수 — useRules.isLifeRx) 0.
  *  ⑪ (R-2.1에서 지움) 첫머리 틀: 10장 영역 칸 첫머리 틀 · 「쪽이라면」 횟수 — 브리프 문장 틀과 함께 지웠다(되풀이는 책 안 규칙 「첫 두 어절 되풀이」).
@@ -22,7 +22,7 @@ import { leanPct } from "../measure/read";
 import { LENS_FACETS, lensText, type AnnualLens } from "./lens";
 import { dayMasterName, howKnowledge, howWord, ownerTagsOf, type HowBand, type HowKnowledge, type HowPlan } from "./how";
 import { STAR_NAMES, MAJOR_STARS } from "../../ziwei/ids";
-import { annualChapterOf } from "./sections";
+import { LINE_CH, annualCh, annualChapterOf } from "./sections";
 import { AWKWARD_JOIN, isLifeRx, lifeRxHit } from "./useRules";
 import { AREAS } from "./fortune";
 import type { AnnualSlots } from "./annualSlots";
@@ -42,6 +42,8 @@ const DM_NAMES = ["갑목", "을목", "병화", "정화", "무토", "기토", "�
 export const TENDENCY = /편이|편인|편이라|편이면|편이죠|편이에요|편일|쪽이|쪽으로 기울|경향|[라다]면|기 쉬|곤 해|곤 하|수도 있|때가 많|때가 있|편한|편해/;
 /** ⑦ 친구 문장이 차이를 운 · 뜻으로 잇는 꼴. */
 export const GAP_INTERP = /뜻|메워|메우|운이|운과|운을|운의|자리라|자리예요|자리에요|그래서 올해|덕분에/;
+/** ⑧ 본문 숫자를 보는 장(PKG-1: 이름으로 찾는다 — 장 번호가 당겨져도 같은 장). */
+const BODY_NUMBER_CH: readonly number[] = [annualCh("나와 올해의 결"), annualCh("올해를 쓰는 법"), LINE_CH];
 /** ⑧ 본문 숫자(% · 점). */
 export const BODY_NUMBER = /\d+\s?(?:%|퍼센트|점(?![심검수]))/;
 /** ⑥ 기록 없음 빈말. */
@@ -159,8 +161,8 @@ export function checkHow(x: HowCheckInput, k: HowKnowledge = howKnowledge()): { 
     if (fs.length > 1) add("차이 풀이", path, `${t.name}: 친구 차이 문장 ${fs.length}줄(10점 이상 — 사실 한 줄만)`);
     for (const sn of fs) if (GAP_INTERP.test(sn)) add("차이 풀이", path, `${t.name}: 친구 차이를 운 · 뜻과 이음(「${sn.match(GAP_INTERP)![0]}」 — 사실만)`, sn);
   }
-  // ⑧ 본문 숫자(9 · 10장 · 나의 한 줄(R-2.1 13장) 생성 글).
-  for (const t of x.texts) if ([9, 10, 13].includes(annualChapterOf(t.path)?.n ?? -1)) for (const sn of sentences(t.text)) if (BODY_NUMBER.test(sn)) add("본문 숫자", t.path, `「${sn.match(BODY_NUMBER)![0]}」 — 본문 숫자(표 · 작은 근거 표기에만)`, sn);
+  // ⑧ 본문 숫자(나와 올해의 결 · 올해를 쓰는 법 · 나의 한 줄 — 장 번호는 sections 표에서 이름으로).
+  for (const t of x.texts) if (BODY_NUMBER_CH.includes(annualChapterOf(t.path)?.n ?? -1)) for (const sn of sentences(t.text)) if (BODY_NUMBER.test(sn)) add("본문 숫자", t.path, `「${sn.match(BODY_NUMBER)![0]}」 — 본문 숫자(표 · 작은 근거 표기에만)`, sn);
   // ⑨ 세기 말(측정 값 칸).
   for (const b of bandSlotsOf(P)) {
     const tx = textOf(b.path); if (!tx) continue;

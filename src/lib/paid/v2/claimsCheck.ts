@@ -3,7 +3,8 @@ import "server-only";
  * 사실 대조(MAT-3 3 · SELECT-01 §5) — 서버 · 시험 전용. 신년운 글 칸 전부를 계산 값(fortune.ts · 영역 기준선 · 타로 배정)과 문장 단위로 대조한다.
  * 원칙: 「오류 없이 계산된 값을 근거로 제시하고 재미있게 풀어 준다」(MATERIALS-03 §0). MAT-2a · MAT-2a.1에서 손으로 찾은 칸 글 어긋남(23건)이 다시 생기지 않게 막는 기계 검사다.
  *
- * 문장의 자리(scope): months.cards.mK.* = 그 달, areas.<영역>.* · use.areas.<영역>.*(INT-5 10장) = 그 영역(올해), line.* = 나의 한 줄의 영역(올해 — lineArea, MAT-3.1), glance.lucks.<운> = 그 운(올해), fate.* = 운명 카드, 나머지 = 올해.
+ * 문장의 자리(scope): months.cards.mK.* = 그 달, areas.<영역>.* · use.areas.<영역>.*(INT-5 10장) = 그 영역(올해), line.* = 나의 한 줄의 영역(올해 — lineArea, MAT-3.1), glance.lucks.<운> = 그 운(올해), 나머지 = 올해.
+ * PKG-1 01: 「5 운명 카드」 → 「5 타로」 — 작가는 카드를 모른다(카드는 읽는 중에 뽑힌다 · 02). 생성 글 어느 칸이든 타로 카드 이름 꼴이 나오면 문제.
  * 규칙
  *  1 순위 — 「가장 센 · 가장 큰 · 1위 · 가장 자주」가 운 · 영역 이름과 같은 문장에 있으면 그 운 · 영역이 그 자리에서 1위(비김 포함)여야 한다.
  *  2 세기 — 세기 낱말(조용 · 은은 · 보통 · 뚜렷)이나 점(●○)이 운 · 영역 이름과 같은 문장에 있으면 계산 값과 같아야 한다(가장 가까운 앞 이름 → 칸의 이름 → 가장 가까운 뒤 이름에 붙인다).
@@ -40,7 +41,7 @@ import "server-only";
  * 일부러 보지 않는 것(MAT-3 보고 §4): 운을 다 말하지 않은 문장(빠진 운) · 맨 「합 · 충 · 형」 낱말과 그 횟수(엔진 관계 수는 factsCheck가 본다) · 측정 % 값.
  */
 import { AREAS, LUCKS, TEN_GOD_LUCK, areaLevelOf, type AreaId, type Fortune, type FortuneUnit, type LuckId } from "./fortune";
-import { TAROT, type TarotDraw } from "./tarot";
+import { TAROT } from "./tarot";
 import type { AnnualZiwei } from "./ziwei";
 import { fillSourceOf, type AnnualMyeongri, type FillKind, type FillSource } from "./myeongri";
 import type { FiveElement } from "../../saju/types";
@@ -50,7 +51,7 @@ import { annualCrossOf, isCrossPath, type AnnualCross, type CrossRelation } from
 import type { SlotProblem } from "./slots";
 import type { TenGod } from "../../saju/types";
 
-export type ClaimRule = "1 순위" | "2 세기" | "3 달 목록" | "4 운 있음" | "5 운명 카드" | "6 자미" | "7 자녀" | "8 채움" | "9 결합" | "10 가정" | "낱말";
+export type ClaimRule = "1 순위" | "2 세기" | "3 달 목록" | "4 운 있음" | "5 타로" | "6 자미" | "7 자녀" | "8 채움" | "9 결합" | "10 가정" | "낱말";
 /**
  * 10 시주: 시주를 있는 것처럼 말함. 아닌 꼴 — 바로 뒤(「(時柱)」 · 닫는 괄호 · 토씨 하나를 건너) 「없 · 빼 · 만들지 · 세우지 · 모르 · 정하지」,
  *  또는 「시주와 · 시주나 · 시주과」 뒤 같은 마디(쉼표 · 마침표 전 24자 안)에 「없이 · 없어 · 없고 · 없는 · 빼고 · 모르」(「시주와 자미두수 별 자리 없이」).
@@ -68,7 +69,7 @@ export const ZIWEI_CLASS_BAN = /남두|북두/g;
 export type ClaimProblem = { readonly rule: ClaimRule; readonly path: string; readonly sentence: string; readonly why: string };
 /** lineArea: 나의 한 줄의 영역(7장 칸 line.*의 자리). 없으면 line.*은 올해 자리. */
 /** assumed(ORD-1): 임의 기준(정오) 책 — 규칙 10(시주 · 확정 말)을 켠다. 시간 모름 책(A)은 myeongri.hasHour(없으면 ziwei.hasChart)로 규칙 10 시주 쪽만 켠다(INT-4.1). */
-export type ClaimsInput = { readonly fortune: Fortune; readonly tarot: TarotDraw; readonly lineArea?: AreaId; readonly ziwei?: AnnualZiwei; readonly myeongri?: AnnualMyeongri; readonly assumed?: boolean;
+export type ClaimsInput = { readonly fortune: Fortune; readonly lineArea?: AreaId; readonly ziwei?: AnnualZiwei; readonly myeongri?: AnnualMyeongri; readonly assumed?: boolean;
   /**
    * INT-5.1(선택): 「뚜렷하게」를 성향 세기 말(측정 85 이상 — 「뚜렷하게 ○○」)로 쓰는 칸(howCheck.clearBandPaths). 그 칸에서 같은 마디 앞에 운 · 영역 이름이 없는
    *  「뚜렷하게」는 운 · 영역 세기로 보지 않는다(앞에 운 · 영역 이름이 있으면 그대로 본다 — 「돈 칸이 뚜렷하게 …」).
@@ -104,8 +105,19 @@ const OTHERS = /나머지|다른 (?:영역|칸|운|달)|그 밖|그 외/;
 /** 운 이름 — 긴 이름부터(「이동운」이 「변화·이동운」 안에서 잡히지 않게). */
 const LUCK_NAMES = [...LUCKS].sort((a, b) => b.name.length - a.name.length);
 
+/** PKG-1 01: 운 이름 뒤 「을 바탕으로 · 에 힘입어 · 을 타고 · 덕분에」 — 그 뒤 세기 말은 운이 아니라 주어 영역의 것(규칙 2). */
+const LUCK_BASIS = /^[가-힣·]+운(?:과|와)?\s*(?:(?:을|를)\s*(?:바탕으로|토대로|타고|등에 업고)|에\s*힘입어|덕분에|의\s*힘으로)\s*$/;
+/** PKG-1 01: 「좋은 달에 쌓은 것은 · 좋은 달에 벌어 둔 건」 — 좋은 달이 때를 말하는 꼴(뒤에 다른 주제말 은/는). 규칙 3 달 목록이 뒤 달을 좋은 달로 붙이지 않는다. */
+const GOOD_ADVERB = /좋은 달에 [^,.]*?(?:것|건|일|힘|돈|흐름)(?:은|는) /;
+/** PKG-1 01 규칙 5: 타로 이름 꼴 — 「로마 숫자 + 이름」 · 「이름 카드」(「달 카드」는 달 카드 — 뺌) · 영어 이름 · 타로 · 정방향/역방향 · 답의 카드 · 운명 카드 · 올해의 카드. */
+const TAROT_PATS: readonly RegExp[] = [
+  ...TAROT.flatMap(c => [new RegExp(`(?<![A-Za-z0-9])${c.roman} ${c.ko}`), ...(c.ko === "달" ? [] : [new RegExp(`(?<![가-힣])${c.ko} 카드`)]), new RegExp(`(?<![A-Za-z])${c.en}(?![A-Za-z])`, "i")]),
+  /타로/, /정방향|역방향/, /답의 카드|운명 카드|올해의 카드/,
+];
+export const tarotHits = (S: string): string[] => [...new Set(TAROT_PATS.flatMap(re => { const m = re.exec(S); return m ? [m[0]] : []; }))];
+
 type Ent = { readonly t: "luck"; readonly id: LuckId; readonly at: number } | { readonly t: "area"; readonly id: AreaId; readonly at: number };
-type Ctx = { readonly month?: string; readonly area?: AreaId; readonly luck?: LuckId; readonly fate: boolean };
+type Ctx = { readonly month?: string; readonly area?: AreaId; readonly luck?: LuckId };
 
 /** 「·」 앞뒤 빈칸을 없애 이름 꼴을 하나로(「인연 · 계약운」 = 「인연·계약운」), 굵게 표시는 뺀다. */
 export const normalizeClaimText = (s: string): string => s.replace(/\*\*|__/g, "").replace(/\s*·\s*/g, "·");
@@ -119,15 +131,15 @@ const clausesOf = (s: string): { readonly text: string; readonly from: number }[
 };
 
 function ctxOf(path: string, lineArea?: AreaId): Ctx {
-  if (lineArea && path.startsWith("line.")) return { area: lineArea, fate: false };
+  if (lineArea && path.startsWith("line.")) return { area: lineArea };
   const m = /^months\.cards\.(m\d+)\./.exec(path);
-  if (m) return { month: m[1], fate: false };
+  if (m) return { month: m[1] };
   // INT-5: 10장 영역 쓰는 법 칸(use.areas.<영역>)도 그 영역 자리(옛 areas.<영역>.tip 자리와 같다).
   const a = /^(?:use\.)?areas\.(work|money|love|people|condition|change)\./.exec(path);
-  if (a) return { area: a[1] as AreaId, fate: false };
+  if (a) return { area: a[1] as AreaId };
   const l = /^glance\.lucks\.([a-zA-Z]+)\./.exec(path);
-  if (l) return { luck: l[1] as LuckId, fate: false };
-  return { fate: path.startsWith("fate.") };
+  if (l) return { luck: l[1] as LuckId };
+  return {};
 }
 
 function entitiesOf(s: string): Ent[] {
@@ -220,7 +232,9 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
         }
         // ③ 같은 마디의 가장 가까운 이름: 앞 이름이 다른 마디에 있고 같은 마디 뒤에 이름이 있으면 뒤 이름. 사이에 「나머지 · 다른 영역」이 있으면 붙이지 않는다.
         const cl = clausesOf(S).find(c => mk.at >= c.from && mk.at <= c.from + c.text.length)!;
-        const e0 = nearest(mk.at, 0, S.length), after = ents.find(x => x.at > mk.at && x.at < cl.from + cl.text.length);
+        const e1 = nearest(mk.at, 0, S.length), after = ents.find(x => x.at > mk.at && x.at < cl.from + cl.text.length);
+        // PKG-1 01(R-2.3 F 검사기 귀속): 「일·학업은 … 공부·도움운을 바탕으로 뚜렷하게」 — 운이 바탕 · 힘을 주는 말 뒤의 세기는 그 운이 아니라 주어 영역의 세기다.
+        const e0 = e1 && e1.t === "luck" && e1.at >= 0 && e1.at < mk.at && LUCK_BASIS.test(S.slice(e1.at, mk.at)) ? ents.filter(x => x.t === "area" && x.at < e1.at).pop() ?? (ctx.area ? implicit : null) : e1;
         const e = e0 && e0.at >= 0 && e0.at < cl.from && e0.at < mk.at && after ? after : e0;
         if (!e) continue;
         if (e.at >= 0 && e.at < mk.at && OTHERS.test(S.slice(e.at, mk.at))) continue;
@@ -282,7 +296,10 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
           // ⑥ R-2.2: 마디에 영역 이름이 없으면 같은 문장 앞 마디의 주어 영역(사이에 「나머지 · 다른 영역」이 없을 때) → 칸의 영역.
           const subj = ents.filter(e => e.t === "area" && e.at < cl.from).pop(), subjArea = subj && !OTHERS.test(S.slice(subj.at, cl.from)) ? subj : null;
           const areaHere = ents.find(e => e.t === "area" && e.at >= cl.from && e.at < end) ?? (/좋은 달|움직임이 큰/.test(cl.text) ? subjArea ?? (ctx.area ? implicit : null) : null);
-          if (/좋은 달|움직임이 큰 달/.test(cl.text) && areaHere?.t === "area") listCheck(area(areaHere.id).bestMonths, `${areaName(areaHere.id)}의 ${AREAS.find(a => a.id === areaHere.id)!.best}`, false);
+          // PKG-1 01(R-2.3 C 검사기 귀속): 「좋은 달에 쌓은 것은 9월에 …」 — 「좋은 달에」가 때를 말하고 뒤 달은 다른 주제말(은/는) 뒤에 오면 그 달은 좋은 달 목록이 아니다.
+          const goodAdv = GOOD_ADVERB.exec(cl.text), afterAdv = !!goodAdv && cMonths.every(x => x.at >= goodAdv.index + goodAdv[0].length);
+          if (afterAdv && !/쉬어 갈 달|쉬어 가|한 박자 쉬/.test(cl.text)) { /* 좋은 달 목록 대조 없음 */ }
+          else if (/좋은 달|움직임이 큰 달/.test(cl.text) && areaHere?.t === "area") listCheck(area(areaHere.id).bestMonths, `${areaName(areaHere.id)}의 ${AREAS.find(a => a.id === areaHere.id)!.best}`, false);
           else if (/쉬어 갈 달|쉬어 가|한 박자 쉬/.test(cl.text)) listCheck(F.rest, "쉬어 갈 달", false);
           else if (/좋은 달|좋은 신호가[^,]*모이|힘을 모으/.test(cl.text)) listCheck(F.best, "가장 좋은 달", false);
         }
@@ -309,22 +326,8 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
         else if (!luckIn(null, e.id)) bad("4 운 있음", S, `${luckName(e.id)}은 올해 운이 아니다(올해 운: ${F.lucks.map(l => l.name).join(" · ")})`);
       }
 
-      // 5 운명 카드
-      if (ctx.fate) {
-        const me = TAROT[input.tarot.n];
-        for (const c of TAROT) {
-          if (c.n === me.n) continue;
-          const pats = [`${c.ko} 카드`, `카드는 ${c.ko}`, `${c.roman} ${c.ko}`, c.en].concat(c.ko.length >= 2 ? [`${c.ko}는`, `${c.ko}은`, `${c.ko}가`, `${c.ko}의`] : []);
-          const hit = pats.find(p => new RegExp(`(?<![가-힣A-Za-z])${p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(S));
-          if (hit) bad("5 운명 카드", S, `「${hit}」 — 배정은 ${me.roman} ${me.ko}(${me.en}) ${input.tarot.reversed ? "역방향" : "정방향"}`);
-        }
-        if (input.tarot.reversed && /정방향/.test(S)) bad("5 운명 카드", S, "정방향 — 배정은 역방향");
-        if (!input.tarot.reversed && /역방향|거꾸로 (?:나온|뽑힌)/.test(S)) bad("5 운명 카드", S, "역방향 — 배정은 정방향");
-      }
-    }
-    if (path === "fate.lead") {
-      const me = TAROT[input.tarot.n], t = normalizeClaimText(text);
-      if (!t.includes(me.ko) && !t.includes(me.en)) bad("5 운명 카드", t, `첫 줄에 뽑힌 카드 이름(${me.ko})이 없다`);
+      // 5 타로(PKG-1 01): 작가 글에 타로 카드 이름 꼴이 나오면 문제 — 카드는 읽는 중에 뽑히고 해석은 재료 조립(02)이 맡는다.
+      for (const hit of tarotHits(S)) bad("5 타로", S, `「${hit}」 — 작가는 카드를 모른다(카드는 고르는 순간 뽑힌다)`);
     }
   }
   if (input.ziwei) out.push(...checkZiweiClaims(texts, input.ziwei));
@@ -347,6 +350,7 @@ const EL_WORD: Readonly<Record<string, FiveElement>> = { 목: "WOOD", 나무: "W
 /** 기운 낱말: 「목(나무)」 · 「나무 기운 · 목 기운」 · 「불로 · 물 쪽으로」(흘림의 받는 쪽). 맨 「불꽃 · 나무처럼」 같은 비유는 기운이 아니다. */
 const EL_RES: readonly RegExp[] = [/(?<![가-힣])(목|화|토|금|수)\((?:나무|불|흙|쇠|물)\)/g, /(?<![가-힣])(나무|불|흙|쇠|물|목|화|토|금|수) ?기운/g, /(?<![가-힣])(나무|불|흙|쇠|물)(?:로|으로|쪽)(?![가-힣])/g];
 const NEGATED = /기보다|않|아니/;
+const FILL_DEF = /^(?:빈칸 채움|채움|보탬|흘림|넘침|더함)(?:은|는|이란|이라는 건|이라는 것은) [^.]*(?:셈|뜻|말|일)이에요\.?$/;
 const QUIET_CLAIM = /크게 바뀌지 않|결이 (?:한쪽으로 )?쏠리지 않|아무 (?:일|변화)|건드리지 않|채우거나 [^,.]*않|타고난 결 그대로/;
 const FILL_KO: Readonly<Record<FiveElement, string>> = { WOOD: "목", FIRE: "화", EARTH: "토", METAL: "금", WATER: "수" };
 
@@ -365,6 +369,8 @@ export function checkFillClaims(texts: readonly { readonly path: string; readonl
     const inFill = path.startsWith("flow.steps.fill.");
     for (const S of sentencesOf(text)) {
       if (/니다\.?$/.test(S)) continue;
+      // PKG-1 01(R-2.3 C · F 검사기 귀속): 「채움은 … 맞춰 보는 셈이에요」 — 판정 낱말이 주어인 뜻풀이 문장은 판정이 아니다.
+      if (FILL_DEF.test(S)) continue;
       if (inFill && QUIET_CLAIM.test(S) && m.plan.rings.length) out.push({ rule: "8 채움", path, sentence: S, why: `「${QUIET_CLAIM.exec(S)![0]}」 꼴인데 책 값에 고리 ${m.plan.rings.length}개(${m.plan.rings.map(r => `${r.source} ${r.char} ${r.kinds.join("·")}`).join(" / ")})` });
       for (const cl of clausesOf(S)) {
         const t = cl.text, kinds: { k: FillKind; neg: boolean }[] = [];
@@ -468,13 +474,12 @@ export function checkZiweiClaims(texts: readonly { readonly path: string; readon
 // ---------- 운명 카드 이름 예외(SELECT §8) ----------
 /**
  * 불안 · 예언 검사에서 운명 카드 이름(한국어 · 영어 · 로마 숫자)을 뺀다 — 「XIII 죽음」 같은 카드 이름이 예언 금지(fear)에 걸리지 않게. annualSlots PROPHECY는 그대로 두고 글을 가린 뒤 부른다.
- * 어디서나: 「로마 숫자 + 이름」 · 「이름 카드」 · 영어 이름. 운명 카드 칸(fate.*)에서만: 낱말 경계의 한국어 이름(「죽음은 …」). 다른 칸의 맨 「죽음」은 그대로 걸린다.
+ * 어디서나: 「로마 숫자 + 이름」 · 「이름 카드」 · 영어 이름(PKG-1: 운명 카드 칸은 없다 — 이름 꼴 자체는 규칙 5 타로가 문제로 낸다). 맨 「죽음」은 그대로 걸린다.
  */
 export function maskTarotNames(path: string, text: string): string {
   let t = text;
   for (const c of TAROT) {
     t = t.split(`${c.roman} ${c.ko}`).join("□카드").split(`${c.ko} 카드`).join("□카드").split(c.en).join("□카드");
-    if (path.startsWith("fate.")) t = t.replace(new RegExp(`(?<![가-힣])${c.ko}(?=[은는이가의를도와,.·\\s)]|$)`, "g"), "□카드");
   }
   return t;
 }

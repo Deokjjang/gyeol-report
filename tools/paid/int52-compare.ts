@@ -11,13 +11,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { UncertainBirthTimeError } from "@/lib/saju/birthTimePrecision";
 import { buildAnnualBrief, HOW_ROWS } from "@/lib/paid/v2/annualBrief";
 import { howKnowledge, howPlanOf } from "@/lib/paid/v2/how";
-import { TAROT_DRAW_VERSION, type TarotDraw } from "@/lib/paid/v2/tarot";
 import { MBTI_TYPES } from "@/lib/paid/measure/snapshot";
 import type { LensBranch } from "@/lib/paid/v2/lens";
 import { baseOf, BRANCHES, branchKey, syntheticLens } from "./int5-audit";
 import { syntheticPeople } from "./fill-empty-rate";
 
-const YEAR = 2027, AS_OF = "2026-12-09";
+const YEAR = 2027;
 const LENS_BRANCHES: readonly LensBranch[] = ["none", "self", "friends"];
 function mulberry32(a: number) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0);
@@ -56,8 +55,7 @@ export function compare(n: number, seed: number): { rows: CompareRow[]; total: C
       const b = { lens: lb, mbti: mb, time: p.time !== null };
       const lens = syntheticLens(lb, mb ? type : null, mulberry32(seed + i * 7919 + LENS_BRANCHES.indexOf(lb) * 131 + (mb ? 17 : 0)));
       const { fortune, ziwei, myeongri, parsed } = base, line = parsed.line;
-      const tarot: TarotDraw = { version: TAROT_DRAW_VERSION, n: i % 22, reversed: i % 2 === 1, drawnAt: `${AS_OF}T00:00:00.000Z`, by: "int5-audit" };
-      const br = buildAnnualBrief({ key: `annual:I${i + 1}:${YEAR}`, callName: `I${i + 1}`, fortune, situation: parsed.situation, measure: [], lens, tarot, line, ziwei, myeongri });
+      const br = buildAnnualBrief({ key: `annual:I${i + 1}:${YEAR}`, callName: `I${i + 1}`, fortune, situation: parsed.situation, measure: [], lens, line, ziwei, myeongri });
       const plan = howPlanOf({ lens, dayMaster: myeongri.dayMaster, ziwei, fortune, lineArea: line.crisis ? null : line.area }, K);
       const r = get(branchKey(b));
       r.books++; r.pairs += Object.keys(plan.pairs).length; r.line += plan.line ? 1 : 0;

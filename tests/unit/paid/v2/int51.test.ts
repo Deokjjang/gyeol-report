@@ -19,7 +19,6 @@ import { AREAS, computeFortune, fortuneInputOf, type AreaId, type NatalPillars }
 import { annualZiweiOf } from "../../../../src/lib/paid/v2/ziwei";
 import { annualDayunOf, annualMyeongriOf, type DayunPick } from "../../../../src/lib/paid/v2/myeongri";
 import { natalOf, type AnnualBookLike } from "../../../../src/lib/paid/v2/annualView";
-import { TAROT_DRAW_VERSION, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import { LENS_FILES, MAT31_BOOKS } from "../../../../tools/paid/v2-brief";
 import { mat31Book } from "../../../../tools/paid/v2-mat31-check";
 
@@ -28,11 +27,9 @@ const YUNA: NatalPillars = { year: { stem: "己", branch: "卯" }, month: { stem
 const ZW = annualZiweiOf(null, 2027, "test", () => new Date("2026-12-12T00:00:00.000Z"));
 const KNOWN: DayunPick = { ok: true, value: { calculationVersion: "test", targetYear: 2027, selectedCycle: { ganji: "庚午", startYear: 2026, endYear: 2035 }, transition: null, evaluatedAtKst: null, activeCycleAtEvaluation: null, notice: "" } as never };
 const MR = annualMyeongriOf(YUNA, 2027, annualDayunOf("乙", KNOWN, [{ ganji: "庚午", span: "2026~2035" }]), "test", () => new Date("2026-12-12T00:00:00.000Z"));
-const TAROT: TarotDraw = { version: TAROT_DRAW_VERSION, n: 15, reversed: false, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" };
 const F = computeFortune(fortuneInputOf(YUNA, 2027));
 const brief = (key = "annual:T:2027", lens = lensOfRows([{ facet: "soc", me: 87, friend: 80 }, { facet: "plan", me: 64, friend: null }], "ENFP")): AnnualBrief =>
-  buildAnnualBrief({ key, callName: "유나", fortune: F, situation: { job: "employee", love: "single" }, measure: [], lens, tarot: TAROT,
-    line: { kind: "소망", text: "올해는 부수입을 만들고 싶어요", area: "money", areaFrom: "낱말 표", suggested: "money", masked: [], crisis: false, decision: null }, ziwei: ZW, myeongri: MR });
+  buildAnnualBrief({ key, callName: "유나", fortune: F, situation: { job: "employee", love: "single" }, measure: [], lens, line: { kind: "소망", text: "올해는 부수입을 만들고 싶어요", area: "money", areaFrom: "낱말 표", suggested: "money", masked: [], crisis: false, decision: null }, ziwei: ZW, myeongri: MR });
 
 describe("1 세기 말 · 값 차례 · 뒤 근거 값(how.ts)", () => {
   it("세기: 60~69 「조금 더」 · 70~84 보통 · 85 이상 「뚜렷하게」 · 59 밑은 없음(균형 0) — 본문 말에 숫자 없음", () => {
@@ -104,14 +101,14 @@ describe("3 브리프(annual-brief-9) — 글 꼴 지시 없음 · 처방 재료
 describe("4 사실 대조 — 성향 세기 말 「뚜렷하게」 면제 · 말투 경고 면제", () => {
   const P2 = MAT31_BOOKS.P2, haveP2 = Object.values(P2).every(f => existsSync(f)) && existsSync(LENS_FILES.P2);
   it.skipIf(!haveP2)("85 이상 칸에서 같은 마디 앞에 운 · 영역 이름이 없는 「뚜렷하게」는 운 · 영역 세기로 읽지 않는다(앞에 이름이 있으면 그대로 본다)", () => {
-    const book = JSON.parse(readFileSync(P2.book, "utf8")) as AnnualBookLike, tarot = JSON.parse(readFileSync(P2.tarot, "utf8")) as TarotDraw;
+    const book = JSON.parse(readFileSync(P2.book, "utf8")) as AnnualBookLike;
     const fortune = computeFortune(fortuneInputOf(natalOf(book.draft.sheet), 2027));
     const r = mat31Book("P2"), band = clearBandPaths(r.view.how.plan);
     expect(band).toContain("use.areas.people");
     expect(band).not.toContain("traits.items.trust");
     const people = fortune.areas.find(a => a.id === "people")!;
     expect(people.level).not.toBe(3);
-    const run = (text: string, bandPaths?: readonly string[]) => checkClaims([{ path: "use.areas.people.text", text }], { fortune, tarot, bandPaths }).filter(p => p.rule === "2 세기");
+    const run = (text: string, bandPaths?: readonly string[]) => checkClaims([{ path: "use.areas.people.text", text }], { fortune, bandPaths }).filter(p => p.rule === "2 세기");
     const trait = "추진이 뚜렷하게 끝까지 밀어붙이는 쪽으로 기우는 만큼, 맡은 일을 끝내요.";
     expect(run(trait)).not.toEqual([]);
     expect(run(trait, band)).toEqual([]);

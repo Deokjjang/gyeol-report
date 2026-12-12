@@ -191,7 +191,7 @@ describe("명리 사전 「모습」 해요체 옮김(INT-3.1 — 원문 knowled
     const natal: NatalPillars = { year: { stem: "甲", branch: "子" }, month: { stem: "丙", branch: "寅" }, day: { stem: "甲", branch: "子" }, hour: null };
     const my = annualMyeongriOf(natal, 2027, annualDayunOf("甲", { ok: false, error: "x" }, []), "int31.test", NOW);
     expect(my.climate.featureKey).toBe("甲:spring");
-    const br = buildAnnualBrief({ key: "int31:test", callName: "가나", fortune: computeFortune(fortuneInputOf(natal, 2027)), situation: inp.situation, measure: measureOf(book.draft.sheet), tarot: JSON.parse(readFileSync(f.tarot, "utf8")), line: inp.line, ziwei: readZiwei(f.ziwei), myeongri: my });
+    const br = buildAnnualBrief({ key: "int31:test", callName: "가나", fortune: computeFortune(fortuneInputOf(natal, 2027)), situation: inp.situation, measure: measureOf(book.draft.sheet), line: inp.line, ziwei: readZiwei(f.ziwei), myeongri: my });
     const natalSlot = br.slots.find(s => s.path === "flow.steps.natal")!;
     const you = natalSlot.units.filter(u => u.id.startsWith("int31:mr:") && u.id.includes("#forYou."));
     expect(you.map(u => u.id)).toContain("int31:mr:climate:甲:spring#forYou.0");

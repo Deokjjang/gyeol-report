@@ -17,7 +17,7 @@ import { NOTICE_LINES } from "../../../../src/lib/paid/v2/annualFixed";
 import { AREAS, computeFortune, fortuneInputOf, LUCK_OF, TEN_GOD_LUCK, type AreaId, type NatalPillars } from "../../../../src/lib/paid/v2/fortune";
 import { annualZiweiOf, type AnnualZiwei } from "../../../../src/lib/paid/v2/ziwei";
 import { annualDayunOf, annualMyeongriOf, type AnnualMyeongri, type DayunPick } from "../../../../src/lib/paid/v2/myeongri";
-import { TAROT_DRAW_VERSION, type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
+import { type TarotDraw } from "../../../../src/lib/paid/v2/tarot";
 import { MEASURE_AXES } from "../../../../src/lib/paid/crosswalk";
 import { briefOfFixture, LENS_FILES, lensOfFixture, MAT31_BOOKS, readLens } from "../../../../tools/paid/v2-brief";
 import { mat31Book, mat31Sample, MAT31_SAMPLES } from "../../../../tools/paid/v2-mat31-check";
@@ -109,11 +109,9 @@ describe("2 「어떻게」 값 차례 · 엇갈림(howProfileOf)", () => {
   });
 });
 
-const TAROT: TarotDraw = { version: TAROT_DRAW_VERSION, n: 15, reversed: false, drawnAt: "2026-12-08T00:00:00.000Z", by: "test" };
 const KNOWN: DayunPick = { ok: true, value: { calculationVersion: "test", targetYear: 2027, selectedCycle: { ganji: "庚午", startYear: 2026, endYear: 2035 }, transition: null, evaluatedAtKst: null, activeCycleAtEvaluation: null, notice: "" } as never };
 const MR: AnnualMyeongri = annualMyeongriOf(YUNA, 2027, annualDayunOf("乙", KNOWN, [{ ganji: "庚午", span: "2026~2035" }]), "test", () => new Date("2026-12-12T00:00:00.000Z"));
-const unitBrief = (lens: AnnualLens) => buildAnnualBrief({ key: "annual:T:2027", callName: "유나", fortune: computeFortune(fortuneInputOf(YUNA, 2027)), situation: { job: "employee", love: "single" }, measure: [], lens, tarot: TAROT,
-  line: { kind: "소망", text: "올해는 부수입을 만들고 싶어요", area: "money", areaFrom: "낱말 표", suggested: "money", masked: [], crisis: false, decision: null }, ziwei: ZW, myeongri: MR });
+const unitBrief = (lens: AnnualLens) => buildAnnualBrief({ key: "annual:T:2027", callName: "유나", fortune: computeFortune(fortuneInputOf(YUNA, 2027)), situation: { job: "employee", love: "single" }, measure: [], lens, line: { kind: "소망", text: "올해는 부수입을 만들고 싶어요", area: "money", areaFrom: "낱말 표", suggested: "money", masked: [], crisis: false, decision: null }, ziwei: ZW, myeongri: MR });
 
 describe("3 결합 쌍(how.ts pairs) · 브리프 칸(annual-brief-9)", () => {
   const LENSES: readonly [string, AnnualLens][] = [
@@ -173,7 +171,7 @@ describe("3 합성 표본(int5-audit 표본 앞 60명 — 엔진만)", () => {
         expect(w.word, `${i} ${a.id}`).not.toBe(a.name);
         if (!a.lucks.length) { noLuck++; expect([w.word, w.quietLuck], `${i} ${a.id}`).toEqual([baseLuck, baseLuck]); }
       }
-      const br = buildAnnualBrief({ key: `annual:T${i}:2027`, callName: `T${i}`, fortune, situation: parsed.situation, measure: [], lens, tarot: TAROT, line: parsed.line, ziwei, myeongri });
+      const br = buildAnnualBrief({ key: `annual:T${i}:2027`, callName: `T${i}`, fortune, situation: parsed.situation, measure: [], lens, line: parsed.line, ziwei, myeongri });
       const u = br.slots.find(x => x.path === "use.year")!;
       expect(u.units.length, `${i} use.year`).toBe(1);
       if (u.need.includes("사전 빈칸")) { gap++; expect([u.units[0].kind, u.units[0].row === "MR"]).toEqual(["쓰는 법", false]); }
@@ -220,7 +218,7 @@ for (const p of PEOPLE) {
       expect(new Set(mats).size).toBe(mats.length);
     });
     it(p === "P1x" ? "기록 없음 갈래 화면: 9장 비교표 없음 · 끝에 작게 「무료 성향 테스트를 하면 …」 · %(측정 값) · MBTI 0 · 빈말 0 · 14장 MBTI 낱말 0" : "측정 갈래 화면: 9장 비교표(나 · 친구) · 「더 깊어져요」 줄 없음 · 14장은 입력한 MBTI 그 유형만", () => {
-      const ch9 = chapterOf(html, 9), ch10 = chapterOf(html, 10), ch13 = chapterOf(html, 13), ch14 = chapterOf(html, 14); // R-2.1: 13 나의 한 줄 · 14 만든 방법
+      const ch9 = chapterOf(html, 8), ch10 = chapterOf(html, 9), ch13 = chapterOf(html, 11), ch14 = chapterOf(html, 12); // PKG-1: 8 나와 올해의 결 · 9 쓰는 법 · 11 나의 한 줄 · 12 만든 방법
       expect(ch9.includes("data-trait-table")).toBe(p !== "P1x");
       expect(ch9.includes(NOTICE_LINES.lensDeeper)).toBe(p === "P1x");
       expect(ch9.match(/data-trait="/g)?.length).toBe(plan.traits.length);

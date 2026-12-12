@@ -8,12 +8,11 @@
 import { writeFileSync } from "node:fs";
 import { UncertainBirthTimeError } from "@/lib/saju/birthTimePrecision";
 import { buildAnnualBrief, HOW_ROWS } from "@/lib/paid/v2/annualBrief";
-import { TAROT_DRAW_VERSION, type TarotDraw } from "@/lib/paid/v2/tarot";
 import { MBTI_TYPES } from "@/lib/paid/measure/snapshot";
 import { baseOf, syntheticLens } from "./int5-audit";
 import { syntheticPeople } from "./fill-empty-rate";
 
-const YEAR = 2027, AS_OF = "2026-12-09";
+const YEAR = 2027;
 function mulberry32(a: number) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10}%` : "—");
 
@@ -51,8 +50,7 @@ function main() {
     try { base = baseOf(p, i); } catch (e) { if (e instanceof UncertainBirthTimeError) return; throw e; }
     const type = MBTI_TYPES[Math.floor(i / 2) % MBTI_TYPES.length];
     const lens = syntheticLens("none", type, mulberry32(seed + i * 7919 + 0 * 131 + 17));
-    const tarot: TarotDraw = { version: TAROT_DRAW_VERSION, n: i % 22, reversed: i % 2 === 1, drawnAt: `${AS_OF}T00:00:00.000Z`, by: "int51-firstline" };
-    const br = buildAnnualBrief({ key: `annual:I${i + 1}:${YEAR}`, callName: `I${i + 1}`, fortune: base.fortune, situation: base.parsed.situation, measure: [], lens, tarot, line: base.parsed.line, ziwei: base.ziwei, myeongri: base.myeongri });
+    const br = buildAnnualBrief({ key: `annual:I${i + 1}:${YEAR}`, callName: `I${i + 1}`, fortune: base.fortune, situation: base.parsed.situation, measure: [], lens, line: base.parsed.line, ziwei: base.ziwei, myeongri: base.myeongri });
     per.push(keysOf(br));
   });
   const st = statsOf(per);

@@ -11,7 +11,6 @@ import { computeFortune, fortuneInputOf } from "@/lib/paid/v2/fortune";
 import { buildAnnualBrief, SITUATION_KO, type BriefSlot } from "@/lib/paid/v2/annualBrief";
 import { parseAnnualInput } from "@/lib/paid/v2/annualInput";
 import { GROUP_FACETS, type MeasureRow } from "@/lib/paid/v2/annualView";
-import { TAROT_DRAW_VERSION, type TarotDraw } from "@/lib/paid/v2/tarot";
 import { computeZiweiChart } from "@/lib/ziwei/chart";
 import { annualZiweiOf } from "@/lib/paid/v2/ziwei";
 import { myeongriOfBirth } from "./v2-myeongri-fix";
@@ -45,9 +44,10 @@ function main() {
     const ziwei = annualZiweiOf(computeZiweiChart({ birthDate: date, birthTime: time, birthTimeUnknown: false, gender }, ZW_AS_OF), YEAR, "spread-seed", () => new Date(`${ZW_AS_OF}T00:00:00.000Z`));
     const natal = { year: r.pillars.year, month: r.pillars.month, day: r.pillars.day, hour: r.pillars.hour ?? null };
     const measure: MeasureRow[] = FACETS.map(facet => ({ facet, me: 5 + Math.floor(mRnd() * 91), friend: null }));
-    const tarot: TarotDraw = { version: TAROT_DRAW_VERSION, n: Math.floor(mRnd() * 22), reversed: mRnd() < 0.5, drawnAt: "2026-12-09T00:00:00.000Z", by: "spread-seed" };
+    // PKG-1 01: 브리프는 타로를 받지 않는다(카드는 읽는 중에 뽑힌다). 옛 카드 난수 자리는 남겨 난수 차례를 그대로 둔다.
+    mRnd(); mRnd();
     const myeongri = myeongriOfBirth({ date, time, gender }, natal, YEAR, "spread-seed", () => new Date(`${ZW_AS_OF}T00:00:00.000Z`));
-    return { fortune: computeFortune(fortuneInputOf(natal, YEAR)), measure, tarot, ziwei, myeongri };
+    return { fortune: computeFortune(fortuneInputOf(natal, YEAR)), measure, ziwei, myeongri };
   });
   const card: Record<string, Cell> = {}, line: Record<string, Cell> = {};
   const shortList: string[] = [];
@@ -65,7 +65,7 @@ function main() {
     people.forEach((p, i) => {
       const parsed = parseAnnualInput({ jobStatus: job, relationshipStatus: love, line: LINE });
       if (!parsed.ok) throw new Error("입력 오류");
-      const br = buildAnnualBrief({ key: `annual:S${i + 1}:${YEAR}`, callName: `S${i + 1}`, fortune: p.fortune, situation: parsed.input.situation, measure: p.measure, tarot: p.tarot, line: parsed.input.line, ziwei: p.ziwei, myeongri: p.myeongri });
+      const br = buildAnnualBrief({ key: `annual:S${i + 1}:${YEAR}`, callName: `S${i + 1}`, fortune: p.fortune, situation: parsed.input.situation, measure: p.measure, line: parsed.input.line, ziwei: p.ziwei, myeongri: p.myeongri });
       const money = br.calc.areas.find(a => a.id === "money")!, quiet = money.n === 0;
       const saeng = p.fortune.yearUnit.signals.some(s => s.kind === "saeng");
       const cs = br.slots.find(s => s.path === "areas.money")!, ls = br.slots.find(s => s.path === "line")!;

@@ -20,7 +20,7 @@
  * 등급: 오류 · 경고. INT-1에서는 관문이 아니다 — 기존 관문(사실 · 모순 · 4층 · 깨진 문장 · 되풀이)만 막고, 이 검사는 기준선 파일로 남긴다(INT-4 · R-2 뒤 관문으로 올림).
  */
 import { annualBoldPlan, emphasisParts, stripEmphasis } from "./emphasis";
-import { ANNUAL_CHAPTERS, MADE_CH, annualChapterOf, annualReadingOrder, annualSlotPlace, paraKeyOf, type AnnualOrder, type ChapterRow, type Section } from "./sections";
+import { ANNUAL_CHAPTERS, LINE_CH, MADE_CH, annualCh, annualChapterOf, annualReadingOrder, annualSlotPlace, paraKeyOf, type AnnualOrder, type ChapterRow, type Section } from "./sections";
 import { bigrams, dice } from "./textSim";
 import { annualMade, CODE_LINES, NOTICE_LINES, USE_LINES } from "./annualFixed";
 import { READING_GUIDES } from "./guide";
@@ -165,6 +165,13 @@ export const ratherCount = (sentence: string): number => [...stripEmphasis(sente
  */
 export const LEVEL_PLAIN_RE = /(?<![가-힣])보통\s?세기|세기(?:가|는|도)?\s?보통(?![\s]?(?:때|날|사람))|(?<![가-힣])보통으로/g;
 export const levelPlainCount = (t: string): number => [...stripEmphasis(t).matchAll(LEVEL_PLAIN_RE)].length;
+/** PKG-1 01: 보통 세기 말을 허용하는 칸(5장 영역 머리). */
+const AREA_LEAD_PATH = /^areas\.[a-z]+\.lead$/;
+/** PKG-1 01: 「옮겨 적기」 경고에서 첫 뜻풀이 한 번을 빼는 용어(별 이름은 넣지 않는다 — 별 모습 · 그늘 문장은 경고 그대로). */
+const DEF_TERMS = ["간지", "십성", "삼합", "반합", "방합", "육합", "원진", "충", "형", "파", "해", "대운", "세운", "월운", "조후", "일간", "오행", "천간", "지지", "빈칸 채움", "채움", "보탬", "흘림", "넘침", "더함", "신살", "귀인", "사화", "화록", "화권", "화과", "화기", "명궁", "궁", "대한", "유년"];
+const TERM_DEF_RE = new RegExp(`^(?:여기서\\s|올해의?\\s|명리에서\\s|자미에서\\s)?(${[...DEF_TERMS].sort((a, b) => b.length - a.length).join("|")})(?:\\([^)]*\\))?(?:은|는|이란|란|이라는 건|이라는 것은|, 곧)\\s`);
+/** 문장 머리(또는 「여기서 · 올해(의) · 명리에서 · 자미에서」 뒤)에서 주어로 쓰인 용어. 없으면 null. */
+export const termDefOf = (s: string): string | null => TERM_DEF_RE.exec(stripEmphasis(s).trim())?.[1] ?? null;
 /** INT-5.3 c: 결과 단정(보장 말 보충) — 「끊기 · 무너지 · 틀어지 · 어긋나 · 흔들리 · 망가지 + 지 않아요 / 않습니다」. 경향 말(「덜 ~」)로. 경고. */
 export const RESULT_FIX_RE = /(?:끊기|무너지|틀어지|어긋나|흔들리|망가지)지\s?않(?:아요|습니다)/g;
 export const resultFixHits = (t: string): string[] => [...stripEmphasis(t).matchAll(RESULT_FIX_RE)].map(m => m[0]);
@@ -196,8 +203,8 @@ export function annualFixedTexts(v: Pick<AnnualView, "made" | "year" | "asOf" | 
     { ch: 5, path: "code.noSignal", role: "value", text: CODE_LINES.noSignal },
     ...(v.ziwei.hasChart ? [] : [{ ch: 3, path: "code.noTime", role: "notice" as const, text: NOTICE_LINES.noTime }]),
     { ch: 1, path: "code.tied", role: "value", text: CODE_LINES.tied },
-    { ch: 10, path: "code.useHead", role: "use", text: USE_LINES.head },
-    { ch: 12, path: "code.noLine", role: "notice", text: NOTICE_LINES.noLine },
+    { ch: annualCh("올해를 쓰는 법"), path: "code.useHead", role: "use", text: USE_LINES.head },
+    { ch: LINE_CH, path: "code.noLine", role: "notice", text: NOTICE_LINES.noLine },
     ...[...m.before, ...m.after].map(r => ({ ch: MADE_CH, path: `made.${r.key}`, role: (r.key === "chart" ? "label" : "made") as FixedRole, text: r.text })),
     { ch: MADE_CH, path: "made.back", role: "back", text: m.back },
   ];
@@ -277,7 +284,7 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
   for (const b of annualBoldPlan(x.texts, x.order).values()) m(b.ch).bold += b.parts.filter(p => p.k === "bold").length;
 
   const paras = new Map<string, { ch: ChapterRow; parts: { path: string; sents: string[]; tones: Tone[] }[] }>();
-  const plGrams = (x.principleLines ?? []).map(bigrams);
+  const plGrams = (x.principleLines ?? []).map(bigrams), termDefined = new Set<string>();
   for (const t of placed) {
     const ch = t.ch;
     const r = m(ch.n), fixedSlot = x.isFixedSlot(t.path), body = !fixedSlot;
@@ -302,7 +309,8 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
     for (const s of sents) {
       const rc = ratherCount(s);
       if (rc > RATHER_SENTENCE_CAP) add("경고", "보조", "~기보다 문장 상한", ch.n, t.path, `한 문장에 「~기보다」 ${rc}번(문장마다 ${RATHER_SENTENCE_CAP}번까지)`, s);
-      if (levelPlainCount(s)) add("경고", "보조", "보통 세기 말", ch.n, t.path, "보통을 세기로 말함(「보통 세기 · 세기는 보통 · 보통으로」 — R-2.1부터 보통은 세기를 말하지 않는다)", s);
+      // PKG-1 01: 5장 영역 머리(areas.*.lead)는 세기 낱말 「보통」을 쓰는 자리 — 거기서만 허용, 다른 칸은 경고 그대로.
+      if (levelPlainCount(s) && !AREA_LEAD_PATH.test(t.path)) add("경고", "보조", "보통 세기 말", ch.n, t.path, "보통을 세기로 말함(「보통 세기 · 세기는 보통 · 보통으로」 — R-2.1부터 보통은 세기를 말하지 않는다)", s);
       const fx = resultFixHits(s);
       if (fx.length) add("경고", "보조", "결과 단정", ch.n, t.path, `결과 단정 ${fx.map(f => `「${f}」`).join(" ")} — 경향 말(「덜 ~」)로`, s);
     }
@@ -315,7 +323,12 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
     if (isMonthTitlePath(t.path)) { const w = monthTitleProblem(t.text); if (w) add("경고", "말투", "달 제목 꼴", ch.n, t.path, w, stripEmphasis(t.text).trim()); }
     else if (ch.section !== "고정") tones.forEach((tn, i) => { if (tn === "그 밖" && !isTipPath(t.path) && !t.path.startsWith("plan.quarters")) add("경고", "말투", "니다 · 해요 밖", ch.n, t.path, `문장 끝이 니다 · 해요가 아님 「…${tail(sents[i]).slice(-8)}」`, sents[i]); });
     // R-2.2 옮겨 적기: 사전 원리 문장과 비슷한 문장(어느 칸이든 — 결합 칸은 아래 「결합 되풀이」가 본다).
-    if (!isCrossPath(t.path)) for (const s0 of sents) if (plGrams.some(g => dice(g, bigrams(s0)) >= PRINCIPLE_SIMILAR)) add("경고", "보조", "옮겨 적기", ch.n, t.path, "사전 원리 문장과 비슷함 — 사전 · 재료 글은 무슨 일이 생기는지만, 문장은 이 사람 장면으로 새로", s0);
+    // PKG-1 01: 1 · 2 · 3장에서 용어(간지 · 십성 · 관계 · 채움 · 사화 · 궁 …)를 처음 풀어 주는 문장(「채움은 …」 · 「화록이란 …」 — 용어가 주어)은 그 용어마다 한 번 뺀다. 별 이름 문장(별 모습 · 그늘)은 그대로 경고.
+    if (!isCrossPath(t.path)) for (const s0 of sents) if (plGrams.some(g => dice(g, bigrams(s0)) >= PRINCIPLE_SIMILAR)) {
+      const term = ch.n <= 3 ? termDefOf(s0) : null;
+      if (term && !termDefined.has(term)) { termDefined.add(term); continue; }
+      add("경고", "보조", "옮겨 적기", ch.n, t.path, "사전 원리 문장과 비슷함 — 사전 · 재료 글은 무슨 일이 생기는지만, 문장은 이 사람 장면으로 새로", s0);
+    }
     for (const s of sents) {
       const hs = prescriptionHits(s), hard = hs.filter(h => h.grade === "오류"), soft = hs.filter(h => h.grade === "경고");
       if (hard.length) r.rx++; else if (soft.length) r.rxSoft++;

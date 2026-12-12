@@ -18,7 +18,6 @@ import { annualCrossOf, CROSS_PHRASE, type AnnualCross, type CrossKind } from "@
 import { buildAnnualBrief, briefProblems, type AnnualBrief, type BriefJob, type BriefLove, type CrossLookFrom } from "@/lib/paid/v2/annualBrief";
 import { parseAnnualInput } from "@/lib/paid/v2/annualInput";
 import { GROUP_FACETS, type MeasureRow } from "@/lib/paid/v2/annualView";
-import { TAROT_DRAW_VERSION, type TarotDraw } from "@/lib/paid/v2/tarot";
 import type { AnnualMyeongri } from "@/lib/paid/v2/myeongri";
 import { myeongriOfBirth } from "./v2-myeongri-fix";
 import { syntheticPeople, type Person } from "./fill-empty-rate";
@@ -63,14 +62,13 @@ function rowOf(p: Person, i: number, seed: number): ComboRow | null {
   const chart = p.time ? computeZiweiChart({ birthDate: p.date, birthTime: p.time, birthTimeUnknown: false, gender: p.gender }, AS_OF) : null;
   const ziwei = annualZiweiOf(chart, YEAR, "combo-audit", now);
   const fortune = computeFortune(fortuneInputOf(natal, YEAR));
-  // 결합 판정에 닿지 않는 입력(상황 · 측정 · 카드 · 나의 한 줄)은 고정 씨앗으로 고르게.
+  // 결합 판정에 닿지 않는 입력(상황 · 측정 · 나의 한 줄)은 고정 씨앗으로 고르게.
   const rnd = mulberry32(seed + i * 7919);
   const job = JOBS[i % JOBS.length], love = LOVES[Math.floor(i / JOBS.length) % LOVES.length], area = AREAS[i % AREAS.length].id, kind = rnd() < 0.5 ? 0 : 1;
   const parsed = parseAnnualInput({ jobStatus: RAW_JOB[job], relationshipStatus: love, line: { kind: kind ? "소망" : "고민", text: LINES[area][kind] } });
   if (!parsed.ok) throw new Error(`합성 입력 오류 ${i}: ${parsed.errors.map(e => e.field).join(",")}`);
   const measure: MeasureRow[] = FACETS.map(facet => ({ facet, me: 5 + Math.floor(rnd() * 91), friend: null }));
-  const tarot: TarotDraw = { version: TAROT_DRAW_VERSION, n: Math.floor(rnd() * 22), reversed: rnd() < 0.5, drawnAt: `${AS_OF}T00:00:00.000Z`, by: "combo-audit" };
-  const brief = buildAnnualBrief({ key: `annual:C${i + 1}:${YEAR}`, callName: `C${i + 1}`, fortune, situation: parsed.input.situation, measure, tarot, line: parsed.input.line, ziwei, myeongri });
+  const brief = buildAnnualBrief({ key: `annual:C${i + 1}:${YEAR}`, callName: `C${i + 1}`, fortune, situation: parsed.input.situation, measure, line: parsed.input.line, ziwei, myeongri });
   return { i, time: p.time !== null, ziwei, myeongri, cross: annualCrossOf(fortune, ziwei), brief };
 }
 

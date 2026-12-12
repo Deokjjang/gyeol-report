@@ -9,7 +9,7 @@ import { AnnualV2 } from "../../../../src/components/paid/v2/AnnualV2";
 import { BookV2 } from "../../../../src/components/paid/v2/BookV2";
 import { buildAnnualView, type AnnualBookLike } from "../../../../src/lib/paid/v2/annualView";
 import { buildBookV2View, type StoredBookLike } from "../../../../src/lib/paid/v2/view";
-import { checkProphecy, checkRhythm, type AnnualSlots, type BlockKind } from "../../../../src/lib/paid/v2/annualSlots";
+import { annualTexts, checkProphecy, checkRhythm, type AnnualSlots, type BlockKind } from "../../../../src/lib/paid/v2/annualSlots";
 import type { BookSlots } from "../../../../src/lib/paid/v2/slots";
 import { checkBookRules, crossBook, FIXED_TEXT } from "../../../../src/lib/paid/v2/bookRules";
 import { ANNUAL_REMOVED } from "../../../../src/lib/paid/v2/annualSlots";
@@ -58,8 +58,8 @@ describe("운명 카드 이름은 불안 · 예언 검사에서 뺀다(SELECT §
     expect(checkProphecyExceptTarot([T("back.card", "죽음 카드 · DEATH")], "유나")).toEqual([]);
     expect(maskTarotNames("x", "XVIII 달 · THE MOON")).toBe("□카드 · □카드");
   });
-  it("맨 한국어 이름은 운명 카드 칸(fate.*)에서만 가린다 — 다른 칸의 「죽음」은 그대로 걸린다", () => {
-    expect(checkProphecyExceptTarot([T("fate.body", "죽음은 끝이 아니라 정리를 뜻하는 카드예요.")], "유나")).toEqual([]);
+  it("맨 한국어 이름은 어느 칸에서도 가리지 않는다(PKG-1 01: 운명 카드 칸이 없다) — 「죽음」은 그대로 걸린다", () => {
+    expect(checkProphecyExceptTarot([T("fate.body", "죽음은 끝이 아니라 정리를 뜻하는 카드예요.")], "유나").length).toBeGreaterThan(0);
     expect(checkProphecyExceptTarot([T("flow.paras.0", "죽음은 끝이 아니라 정리예요.")], "유나").length).toBeGreaterThan(0);
     // 낱말 안의 같은 글자(「달력」 · 「별일」)는 가리지 않는다. 맨 「한 달」은 가려지지만 그 자리의 다른 예언 꼴은 그대로 걸린다.
     expect(maskTarotNames("fate.body", "달력에 별일 없이 적어요.")).toBe("달력에 별일 없이 적어요.");
@@ -138,7 +138,7 @@ for (const p of ["P1", "P2"] as const) {
     });
     it("9장(LAY-1): 링 게이지 · 작은 고리 없음, 친구 답이 하나라도 있으면 「성향 · 나 · 친구들」 비교표 하나, 성향마다 결론 줄 → 해설", () => {
       expect(html).not.toMatch(/data-ring=|data-mini-ring=|data-gl="s3-ring"/);
-      const ch = chapterHtml(9), friends = v!.traits.some(t => t.friend !== null);
+      const ch = chapterHtml(8), friends = v!.traits.some(t => t.friend !== null);
       expect(ch.match(/data-trait-table=""/g)?.length ?? 0).toBe(friends ? 1 : 0);
       expect([...ch.matchAll(/data-trait="(\w+)"/g)].map(m => m[1])).toEqual(v!.traits.map(t => t.facet));
       for (const t of v!.traits) expect(ch, t.facet).toMatch(new RegExp(`data-trait="${t.facet}"><p[^>]*data-block="lead"[^>]*>[\\s\\S]*?</p><p[^>]*data-block="text"`));
@@ -150,9 +150,9 @@ for (const p of ["P1", "P2"] as const) {
       expect(notShown(READING_GUIDES.annual, outside)).toEqual([]);
       expect(html).not.toMatch(/확신도|●●●● 높음/);
     });
-    it("운명 카드는 저장된 뽑기 그대로 · 칸 글의 카드 이름 · 방향과 같다", () => {
-      expect(slots!.fate.lead).toContain(`${v!.tarot.card.roman} ${v!.tarot.card.ko}`);
-      expect(slots!.fate.lead).toContain(v!.tarot.reversed ? "역방향" : "정방향");
+    it("옛 시안 칸 파일의 운명 카드 칸(fate)은 읽지 않는다(PKG-1 01 — 생성 글 · 화면 모두 0)", () => {
+      expect(annualTexts(slots!).filter(t => t.path.startsWith("fate."))).toEqual([]);
+      expect(html).not.toMatch(/data-tarot|운명 카드/);
     });
   });
 }
