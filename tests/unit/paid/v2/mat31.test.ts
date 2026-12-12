@@ -193,7 +193,8 @@ for (const p of ["P1", "P2"] as const) {
       expect(q).toBe(br!.calc.line.recall?.quarter ?? null);
       expect(q).toBe(recallQuarterOf(r!.v.months.map(m => m.key), r!.v.line!.area.bestMonths));
       expect(q).not.toBeNull();
-      const items = [...chapterOf(r!.html, 10).matchAll(/<label[^>]*class="[^"]*"([^>]*)>/g)].map(m => m[1].includes("data-recall"));
+      // PKG-1 03 §9: 분기 줄은 체크 없는 문단(<p>) — 체크는 「해 볼 것」마다
+      const items = [...chapterOf(r!.html, 10).matchAll(/<p class="[^"]*yrPlanQ[^"]*"([^>]*)>/g)].map(m => m[1].includes("data-recall"));
       expect(items.map((x, i) => (x ? i : -1)).filter(i => i >= 0)).toEqual([q]);
       expect(b!.slots.plan.quarters[q!].text).toContain("나의 한 줄");
     });

@@ -141,7 +141,9 @@ describe.skipIf(![BOOK, SLOTS, INPUT, ZIWEI, MYEONGRI].every(f => existsSync(f))
     expect(checkRhythm(chapters)).toEqual([]);
   });
   it("공유 없음(PKG-1 02 — 카드 공유 · 뒷장 대표 카드 공유 단추 · 공유 시트 모두 지움)", () => {
-    expect(html).not.toMatch(/data-share|popoverTarget|popover="auto"|data-share-sheet/i);
+    expect(html).not.toMatch(/data-share|data-share-sheet/i);
+    // PKG-1 03: popover는 근거 낱말 말풍선 · 오행 카드만(공유 시트 아님)
+    expect([...html.matchAll(/<div [^>]*popover="auto"[^>]*>/g)].every(m => /data-gloss="g\d+"|data-el-card=""/.test(m[0]))).toBe(true);
     expect(count(/공유/g)).toBe(0);
   });
   it("신년운은 3D 없음(MAT-3.2 — 표지 WebGL 하나만): 장면 표시 · 3D 표시 · 책 캔버스 0, 기둥 넷 · 고리(성향 수)는 2D", () => {

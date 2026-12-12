@@ -37,6 +37,7 @@ export const ALLOWED_NEW: readonly { readonly re: RegExp; readonly why: string }
   { re: /^src\/data\/paid\/v2\/how\/looks\.json$/, why: "INT-5.3 9장 모습 줄(INTERP-01 §29 — 9장 모습 칸에만)" },
   { re: /^src\/data\/paid\/v2\/seeds\.json$/, why: "PKG-1 01 재료 씨앗(단위 id → 무슨 일 · 어디서 · 누구와 짧은 말 — 원문 뜻 안에서만, 작가 글감만 바꿈)" },
   { re: /^src\/data\/paid\/v2\/tarot-art\.json$/, why: "PKG-1 02 우리 타로 그림 설명(22장 × 정/역 — t1-tarot 그림 상징 칸은 라이더-웨이트 그림 설명이라 화면은 이 파일을 쓴다 · 기존 파일 그대로)" },
+  { re: /^src\/data\/paid\/annual-glossary\.json$/, why: "PKG-1 03 근거 낱말 한 줄 뜻 · 오행 안내(GLOSSARY-draft · 지식 DB 사전 · 운 규칙표에서 옮김 — tools/paid/build-glossary.ts가 만든다, 새로 쓴 뜻 없음)" },
 ];
 /** INT-5.3 knowledge-v5 한 줄 예외(덕짱 승인): [지금 구절, 기준 구절] · 고친 곳은 정확히 fixes개. */
 export const KNOWLEDGE_FIX = {

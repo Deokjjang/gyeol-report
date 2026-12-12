@@ -47,16 +47,18 @@ export const BOOK_TOKENS = {
 /**
  * 상품 포인트 색(SELECT-03 §5-2): CSS는 --accent(장 번호 · 세기 점 · 칩 · 히트맵 · 좋은 달 표시) · --rest(쉬어 갈 달) · --fate(종합 운명 카드)만 쓴다.
  *  PKG-1 02: 애시드 값(ACID · --acid-*)은 지웠다(신년운 애시드 카드 · 공유 카드가 없어짐). 운명 카드 보라(--fate · --violet)는 종합 책 FateCard · 자미 선이 써서 남긴다.
- *  - 신년운 = 메인 2027 표지의 마젠타(#FF3D8B — 「2027」 깃발 글자와 같은 값), 쉬어 갈 달은 마젠타와 헷갈리지 않게 차가운 회청색.
+ *  - 신년운(PKG-1 03 §1): 강조색은 2027 마젠타 #E8247C 하나(검정 위 대비 약 5:1). 쉬어 갈 달은 강조색이 아닌 무채 회색,
+ *    공용 CSS가 쓰는 보라(--violet — 원국 표 「충」 칩)도 신년 책 뿌리에서는 마젠타로 덮는다(오행 색 밖 강조색은 마젠타 하나). 금 #D6B268은 타로 테두리 · 숫자에만(tarot.module.css).
+ *    메인 화면 「2027」 깃발 글자(#FF3D8B)는 무료 쪽이라 그대로 둔다(HOLD).
  *  - 다른 상품(종합 등)은 지금 노랑 · 보라 그대로(각자 표지가 정해질 때 바꾼다).
- *  글자 대비(WCAG AA 4.5): 마젠타 · 회청색은 검정(--ink) 위 글자로, 그 색 바탕 위 글자는 검정으로만 쓴다(tests/unit/paid/v2/mat32Cover.test.ts).
+ *  글자 대비(WCAG AA 4.5): 마젠타 · 회색은 검정(--ink) 위 글자로, 그 색 바탕 위 글자는 검정으로만 쓴다(tests/unit/paid/v2/mat32Cover.test.ts · book03.test.ts).
  */
-export const ANNUAL_ACCENT = "#FF3D8B";
-export const REST_COOL = "#8FA3BF";
+export const ANNUAL_ACCENT = "#E8247C";
+export const REST_QUIET = "#9A9A9A";
 export type ProductTone = "default" | "annual";
-export const PRODUCT_TOKENS: Readonly<Record<ProductTone, Readonly<Record<"--accent" | "--rest" | "--fate", string>>>> = {
+export const PRODUCT_TOKENS: Readonly<Record<ProductTone, Readonly<Record<"--accent" | "--rest" | "--fate", string> & Partial<Record<"--violet", string>>>>> = {
   default: { "--accent": GOLD, "--rest": VIOLET, "--fate": VIOLET },
-  annual: { "--accent": ANNUAL_ACCENT, "--rest": REST_COOL, "--fate": ANNUAL_ACCENT },
+  annual: { "--accent": ANNUAL_ACCENT, "--rest": REST_QUIET, "--fate": ANNUAL_ACCENT, "--violet": ANNUAL_ACCENT },
 };
 
 /** 책 뿌리 style(무료 토큰 + 책 토큰 + 상품 포인트 색). */

@@ -154,9 +154,10 @@ const { rules: RAW, skipped } = parseCss(CSS);
 const RULES = RAW.map(rule => ({ rule, parts: parseSel(rule.sel) })).filter((r): r is { rule: Rule; parts: Part[] } => r.parts !== null);
 
 describe("CSS 엔진 스스로 확인", () => {
-  it("규칙을 읽고, 빼는 @-블록은 동작 줄이기 · keyframes뿐", () => {
+  // PKG-1 03: popover를 모르는 브라우저용 말풍선 숨김(@supports not selector(:popover-open))도 뺀다 — 이 엔진은 popover를 아는 브라우저 기준.
+  it("규칙을 읽고, 빼는 @-블록은 동작 줄이기 · keyframes · popover 없는 브라우저 대비뿐", () => {
     expect(RULES.length).toBeGreaterThan(150);
-    expect(skipped.every(s => /^@media \(prefers-reduced-motion: reduce\)|^@keyframes /.test(s)), skipped.join(" | ")).toBe(true);
+    expect(skipped.every(s => /^@media \(prefers-reduced-motion: reduce\)|^@keyframes |^@supports not selector\(:popover-open\)/.test(s)), skipped.join(" | ")).toBe(true);
   });
   it("겹침 계산: 더 구체적인 규칙 → 같으면 나중 규칙", () => {
     const tree = parseHtml('<div class="_a_9c5a85"><span class="_b_9c5a85">x</span><span>y</span></div>');

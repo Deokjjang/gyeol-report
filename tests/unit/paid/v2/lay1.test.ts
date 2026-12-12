@@ -162,9 +162,10 @@ describe.skipIf(!have)("그린 화면 갈래(유나 시안 — 로컬 .cache)", 
           expect(ch, `ch${n}`).not.toMatch(/data-block="tip"|<article|class="[^"]*_chips?_/);
           expect(ch.match(/근거 보기/g)?.length ?? 0, `ch${n}`).toBe(1);
         }
-        // 무리마다 첫 블록이 소제목, 그다음이 글 문단(R-2.2: 달은 소제목 → 달 카드 제목 줄(lead) → 해설 — 제목 줄만 본문과 뗌, 모양은 LAY-2).
+        // 무리마다 첫 블록이 소제목, 그다음이 글 문단(R-2.2: 달은 소제목 → 달 카드 제목 줄(lead) → 해설 — 제목 줄만 본문과 뗌.
+        //  PKG-1 03 §5 달 카드: 제목 줄(굵게) 뒤 근거 줄(data-month-why — 운 이름 · 세기 + 핵심 신살, 없는 달은 없음) → 해설).
         for (const [n, k, want] of [[5, "area", 6], [6, "month", 6], [7, "month", 7]] as const) {
-          const ch = chapterHtml(h, n), title = k === "month" ? `<p[^>]*data-block="lead">[^<]*(?:<[^p/][\\s\\S]*?)?</p>` : "";
+          const ch = chapterHtml(h, n), title = k === "month" ? `<p[^>]*data-block="lead">[^<]*(?:<[^p/][\\s\\S]*?)?</p>(?:<p[^>]*data-month-why=""[^>]*>[\\s\\S]*?</p>)?` : "";
           expect(ch.match(new RegExp(`data-${k}="`, "g"))?.length, `ch${n}`).toBe(want);
           expect(ch.match(new RegExp(`data-${k}="[^"]+"><div[^>]*data-block="sub">[\\s\\S]*?</div>${title}<p[^>]*data-block="text"`, "g"))?.length, `ch${n}`).toBe(want);
         }

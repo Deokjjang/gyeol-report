@@ -1,10 +1,11 @@
 // MAT-3.2 · R-1.4 시험(SELECT-03 §5): 포인트 색 토큰 · 글자 대비 · 표지 · 신년운 3D 없음.
 // PKG-1 02: 애시드 운명 카드(AcidCard) · 공유 카드(AnnualShare) · 애시드 값(ACID)을 지웠다 — 그 시험은 「없음」 확인으로 바꿨다(타로는 tarot02.test).
+// PKG-1 03 §1: 신년 강조색은 2027 마젠타 #E8247C 하나(메인 「2027」 글자 #FF3D8B는 무료 쪽이라 그대로 — HOLD) · 쉬어 갈 달은 무채 회색 · 신년 뿌리의 보라(--violet)도 마젠타.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ANNUAL_ACCENT, BOOK_TOKENS, FREE_TOKENS, GOLD, PRODUCT_TOKENS, REST_COOL, ROOT_STYLE, VIOLET, rootStyleOf } from "../../../../src/lib/paid/v2/tokens";
+import { ANNUAL_ACCENT, BOOK_TOKENS, FREE_TOKENS, GOLD, PRODUCT_TOKENS, REST_QUIET, ROOT_STYLE, VIOLET, rootStyleOf } from "../../../../src/lib/paid/v2/tokens";
 import { FateCard } from "../../../../src/components/paid/v2/FateCard";
 import { AnnualV2 } from "../../../../src/components/paid/v2/AnnualV2";
 import { buildAnnualView, type AnnualBookLike } from "../../../../src/lib/paid/v2/annualView";
@@ -31,20 +32,20 @@ describe("포인트 색 토큰(SELECT-03 §5-2)", () => {
     expect(PRODUCT_TOKENS.default).toEqual({ "--accent": GOLD, "--rest": VIOLET, "--fate": VIOLET });
     expect(ROOT_STYLE).toEqual(rootStyleOf("default"));
   });
-  it("신년운 = 마젠타 #FF3D8B(메인 2027 표지 「2027」 글자와 같은 값) · 쉬어 갈 달 = 차가운 회청색(보라 아님)", () => {
-    expect(PRODUCT_TOKENS.annual["--accent"]).toBe("#FF3D8B");
-    expect(ANNUAL_ACCENT).toBe("#FF3D8B");
+  it("신년운 = 마젠타 #E8247C 하나(PKG-1 03 §1) · 쉬어 갈 달 = 무채 회색 · 보라(--violet) · 운명(--fate)도 마젠타 · 메인 「2027」 글자는 그대로(HOLD)", () => {
+    expect(PRODUCT_TOKENS.annual["--accent"]).toBe("#E8247C");
+    expect(ANNUAL_ACCENT).toBe("#E8247C");
     const mainCss = readFileSync("src/components/main/main.module.css", "utf8");
     expect(/\.ttl b \{[^}]*color: #FF3D8B/.test(mainCss)).toBe(true);
-    expect(PRODUCT_TOKENS.annual["--rest"]).toBe(REST_COOL);
-    expect(REST_COOL).not.toBe(VIOLET);
-    const { h, s } = hsv(REST_COOL);
-    expect(h).toBeGreaterThanOrEqual(195); expect(h).toBeLessThanOrEqual(230); // 파랑 쪽(마젠타 330° · 보라 270°와 멀다)
-    expect(s).toBeLessThan(0.4); // 회색 기운
+    expect(PRODUCT_TOKENS.annual["--rest"]).toBe(REST_QUIET);
+    expect(hsv(REST_QUIET).s).toBe(0); // 무채(강조색이 아님)
     expect(PRODUCT_TOKENS.annual["--fate"]).toBe(ANNUAL_ACCENT);
+    expect(PRODUCT_TOKENS.annual["--violet"]).toBe(ANNUAL_ACCENT);
+    expect(rootStyleOf("annual")["--violet"]).toBe(ANNUAL_ACCENT);
+    expect(rootStyleOf("default")["--violet"]).toBe(VIOLET); // 종합은 보라 그대로
   });
-  it("글자 대비 AA(4.5): 마젠타 · 회청색 글자는 검정 · 면 위에서, 그 색 바탕 위 글자는 검정", () => {
-    for (const c of [ANNUAL_ACCENT, REST_COOL]) {
+  it("글자 대비 AA(4.5): 마젠타 · 회색 글자는 검정 · 면 위에서, 그 색 바탕 위 글자는 검정", () => {
+    for (const c of [ANNUAL_ACCENT, REST_QUIET]) {
       expect(contrast(c, INK), c).toBeGreaterThanOrEqual(4.5);
       expect(contrast(c, SURFACE), c).toBeGreaterThanOrEqual(4.5);
     }
@@ -117,9 +118,10 @@ describe.skipIf(!have)("그린 신년운(유나 2027, 로컬 .cache) — 표지 
   const html = v ? renderToStaticMarkup(createElement(AnnualV2, { v })) : "";
   const ch0 = html.slice(html.indexOf('id="ch0"'), html.indexOf('id="ch1"'));
 
-  it("뿌리 style에 신년운 포인트 색(--accent 마젠타 · --rest 회청색)", () => {
-    expect(html).toMatch(/--accent:#FF3D8B/);
-    expect(html).toMatch(new RegExp(`--rest:${REST_COOL}`));
+  it("뿌리 style에 신년운 포인트 색(--accent 마젠타 · --rest 회색 · --violet 마젠타)", () => {
+    expect(html).toMatch(/--accent:#E8247C/);
+    expect(html).toMatch(new RegExp(`--rest:${REST_QUIET}`));
+    expect(html).toMatch(/--violet:#E8247C/);
   });
   it("0장: 살아 있는 y2027 표지(정지 그림 먼저 · 「2027」 글자) · 예전 정보는 아래 작게 · 오른쪽 아래 AI 표기 · 첫 글 표시", () => {
     expect(ch0).toContain('data-cover="y2027"');
@@ -141,6 +143,8 @@ describe.skipIf(!have)("그린 신년운(유나 2027, 로컬 .cache) — 표지 
     expect([...chapters.matchAll(/data-tarot="(\w+)"/g)].map(m => m[1])).toEqual(["year", "answer"]);
   });
   it("공유 0(PKG-1 02 — 카드 공유 · 대표 카드 공유 단추 · 공유 시트 모두 지움)", () => {
-    expect(html).not.toMatch(/data-share|popover="auto"|data-share-card|공유하기/);
+    expect(html).not.toMatch(/data-share|data-share-card|공유하기/);
+    // PKG-1 03: popover는 근거 낱말 말풍선 · 오행 카드만(공유 시트 아님)
+    expect([...html.matchAll(/<div [^>]*popover="auto"[^>]*>/g)].every(m => /data-gloss="g\d+"|data-el-card=""/.test(m[0]))).toBe(true);
   });
 });

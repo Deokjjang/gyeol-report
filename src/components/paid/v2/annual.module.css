@@ -28,7 +28,7 @@
 .yrUseWhy { display: block; margin: 0 0 2px; font-size: var(--t-13); line-height: 1.45; color: var(--mist); }
 .yrPlanRow { display: grid; gap: 8px; padding: 14px 0 0; border-top: 1px solid var(--line); }
 .yrPlanRow:first-child { padding-top: 0; border-top: 0; }
-.yrTips { display: grid; gap: 4px; margin: 0; padding: 0 0 0 34px; list-style: none; font-size: var(--t-13); line-height: 1.55; color: var(--mist); }
+.yrTips { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: var(--t-15); line-height: 1.55; color: var(--mist); }
 .yrTipsKey { font-weight: 700; color: var(--pearl); }
 
 /* INT-2 3장 「올해 네 별」(자미 — zw*): 네 별 표(시간 있음만 · 사화 · 별 · 떨어진 궁 · 쉬운 뜻) · 유년 명궁 · 대한 줄 · 장 끝 명반 전체 접기(열두 궁 칸). */
@@ -46,3 +46,42 @@
 .zwCellMajor { color: var(--pearl); }
 .zwCellYear { font-weight: 800; color: var(--accent); }
 .zwCellMark { font-size: var(--t-foot); font-weight: 700; color: var(--accent); }
+
+/* PKG-1 03(LAY-2) — 오행 색 단추(el) · 근거 낱말 단추(term) · 말풍선(pop — popover, 화면 아래에 붙음) · 오행 안내 줄 · 오행 카드 · 달 카드 제목 줄 · 근거 줄 ·
+   3장 미니 명반 · 10장 「해 볼 것」 체크 · 11장 「○○ 이야기로 읽었어요」. 글자 대비 4.5 이상(말풍선 바탕 --surface 위 마젠타 · 오행 색 — book03.test.ts). */
+.yrEl, .yrTerm { margin: 0; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; cursor: pointer; }
+.yrEl { color: var(--c); }
+.yrTerm { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.yrTouchBtn { border: 0; font-family: inherit; line-height: 1; cursor: pointer; }
+.yrEl:focus-visible, .yrTerm:focus-visible, .yrTouchBtn:focus-visible, .yrElGuide:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.yrPop { position: fixed; inset: auto 12px calc(16px + env(safe-area-inset-bottom, 0px)); width: auto; max-width: 480px; max-height: 70vh; margin: 0 auto; padding: 14px 16px; overflow: auto;
+  border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--pearl); box-shadow: 0 18px 48px rgba(0, 0, 0, .6); font-size: var(--t-15); line-height: 1.55; }
+.yrPopHead { display: grid; gap: 4px; }
+.yrPopHead b { font-weight: 800; color: var(--pearl); }
+.yrPopHead span { color: var(--mist); }
+.yrPopFoot { padding-top: 12px; font-size: var(--t-13); line-height: 1.6; color: var(--mist); }
+.yrElRows { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.yrElRow { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 2px 8px; align-items: baseline; }
+.yrElDot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.yrElName { font-weight: 700; color: var(--c); }
+.yrElPct { font-weight: 700; color: var(--pearl); font-variant-numeric: tabular-nums; }
+.yrElText { grid-column: 2 / -1; font-size: var(--t-13); line-height: 1.5; color: var(--mist); }
+.yrElGuide { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; width: 100%; min-height: 44px; margin: 6px 0 0; padding: 8px 0 0; border: 0; border-top: 1px solid var(--line);
+  background: none; font: inherit; font-size: var(--t-13); text-align: left; color: var(--mist); cursor: pointer; }
+.yrElGuideKey { font-weight: 700; color: var(--pearl); text-decoration: underline dotted; text-underline-offset: 3px; }
+.yrElGuideItem { display: inline-flex; align-items: center; gap: 5px; color: var(--c); }
+.yrMonthLine { font-size: var(--t-15); line-height: var(--lh-body); font-weight: 800; color: var(--pearl); }
+.yrMonthWhy { font-size: var(--t-13); line-height: 1.7; color: var(--mist); }
+.zwMini { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(48px, auto)); gap: 4px; margin: 0 0 16px; }
+.zwMiniCell { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 6px; border-radius: 8px; border: 1px dashed var(--line); font-size: var(--t-foot); line-height: 1.35; color: var(--mist); }
+.zwMiniCell[data-on] { border: 1px solid var(--accent); }
+.zwMiniHead { display: flex; justify-content: space-between; gap: 2px; color: var(--pearl); }
+.zwMiniStar { color: var(--pearl); }
+.zwMiniStar b { font-weight: 800; color: var(--accent); }
+.zwMiniCenter { grid-row: 2 / 4; grid-column: 2 / 4; display: grid; place-items: center; text-align: center; font-size: var(--t-foot); line-height: 1.5; color: var(--faint); }
+.yrPlanQ { font-size: var(--t-15); line-height: 1.55; color: var(--pearl); }
+.yrPlanTip { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; }
+.yrPlanTip label { cursor: pointer; }
+.yrReadAs { font-size: var(--t-13); line-height: 1.5; color: var(--mist); }
+/* popover를 모르는 브라우저(iOS 16 이하 등): 말풍선 · 오행 카드가 늘 보이며 화면 아래에 쌓이지 않게 숨긴다(낱말 · 오행 색은 그대로 읽힌다 — 눌러도 열리지 않을 뿐). */
+@supports not selector(:popover-open) { .yrPop { display: none; } }

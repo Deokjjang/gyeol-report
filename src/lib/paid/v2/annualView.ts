@@ -277,7 +277,8 @@ export function buildAnnualView(book: AnnualBookLike, slots: AnnualSlots, line: 
   const marksOf = (p: Pillar) => { const marks = coreMarksOf(periodMarksOf(mn, p), CORE_MARKS_PER_MONTH); return { marks, marksLine: periodMarksLine(marks) }; };
 
   const monthView = (u: FortuneUnit): MonthView => ({
-    ...u, termLine: `${u.term}부터`, ganjiLine: `${u.ganjiKo}월`,
+    // PKG-1 03 §4: 월건은 한글 + 한자(「신축(辛丑)월」 — 화면이 한자를 글자마다 오행 색으로 칠한다).
+    ...u, termLine: `${u.term}부터`, ganjiLine: `${u.ganjiKo}(${u.ganji})월`,
     before: u.startKst < y.startKst ? `입춘 전 · 올해 운은 아직 ${year - 1} ${charKo(prevYear.stem)}${charKo(prevYear.branch)}년` : null,
     top: u.lucks.slice(0, 2), isBest: fortune.best.includes(u.key), isRest: fortune.rest.includes(u.key), ...marksOf(u.pillar),
   });

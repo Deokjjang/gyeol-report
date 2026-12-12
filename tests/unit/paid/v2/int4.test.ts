@@ -317,6 +317,8 @@ describe.skipIf(!haveAll)("2 · 5 화면 · 시안: 1장 한 줄 · 5장 결합 
     return { v, x, html, ch };
   };
   const plain = (t: string) => t.replace(/\*\*|__/g, "");
+  /** PKG-1 03: 근거 낱말 · 오행 색 단추를 걷어 낸 글자(낱말 줄 비교용). */
+  const words = (h: string) => h.replace(/<[^>]+>/g, "");
   it("민재: 1장에 「두 풀이가 함께 가리키는 곳」 한 줄(일·학업 · 화권 천동) · 5장 일·학업에 결합 문장과 관계 꼴", () => {
     const d = draw("P2");
     expect(d.v.cross).toEqual(crossOfBook("P2"));
@@ -325,10 +327,10 @@ describe.skipIf(!haveAll)("2 · 5 화면 · 시안: 1장 한 줄 · 5장 결합 
     expect(c1).toContain('data-cross="work"');
     expect(c1).toContain(CROSS_PHRASE.overlap);
     expect(c1).toContain(plain(d.x.slots.glance.cross!.text));
-    expect(c1).toContain("일·학업 · 명리 뚜렷 × 화권 천동");
+    expect(words(c1)).toContain("일·학업 · 명리 뚜렷 × 화권 천동");
     const c5 = d.ch(5);
     expect(c5).toContain(plain(d.x.slots.areas.work.cross!));
-    expect(c5).toContain(`두 풀이: ${crossSummary(d.v.cross.areas[0])}`);
+    expect(words(c5)).toContain(`두 풀이: ${crossSummary(d.v.cross.areas[0])}`);
   });
   it("유나: 1장 한 줄 없음(겹침 없음) · 5장 일·학업에 엇갈림 문장과 「운 신호가 은은한 영역인데 …」 · 유나 − 시간: 결합 칸 · 관계 꼴 0", () => {
     const y = draw("P1");

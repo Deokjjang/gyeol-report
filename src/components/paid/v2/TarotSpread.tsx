@@ -275,7 +275,7 @@ export function TarotSpread({ spot, ctx }: { spot: TarotSpot; ctx: ReadingCtx })
           <article key={i} className={t.reading} data-reading={i} data-fresh={fresh.includes(i) ? "" : undefined} data-rev={r.reversed ? "" : undefined}>
             <h3 className={t.readingHead}>
               <span className={t.readingSlot}>{r.slotName}</span>
-              <span className={t.readingName}>{r.roman} {r.ko}<span className={t.readingEn}>{r.en}</span>{r.reversed ? <span className={t.badge}>역방향</span> : null}</span>
+              <span className={t.readingName}><span className={t.roman}>{r.roman}</span> {r.ko}<span className={t.readingEn}>{r.en}</span>{r.reversed ? <span className={t.badge}>역방향</span> : null}</span>
             </h3>
             <div className={t.readingBody}>
               <p className={t.art}>{r.art}</p>

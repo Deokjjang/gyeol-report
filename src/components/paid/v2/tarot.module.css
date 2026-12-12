@@ -1,4 +1,5 @@
-/* PKG-1 02 타로 자리(TarotSpread.tsx) — 움직임은 transform · opacity만(60fps). 금 = 카드 틀 금(#D6B268 — tools/paid/build-tarot-cards.ts 틀과 같은 값). */
+/* PKG-1 02 타로 자리(TarotSpread.tsx) — 움직임은 transform · opacity만(60fps). 금 = 카드 틀 금(#D6B268 — tools/paid/build-tarot-cards.ts 틀과 같은 값).
+   PKG-1 03 §1: 금은 테두리 · 숫자(로마 숫자)에만 — 자리 이름 · 남은 장 수 줄은 펄, 풀이 자리 이름 · 역방향 표시는 마젠타(--accent). */
 .spread { --tg: #D6B268; --ratio: 1000 / 1714; position: relative; display: grid; gap: 18px; margin: 4px 0 8px; }
 
 /* 자리(① 여는 · 고비 · 남는 / ② 답의 카드) */
@@ -7,7 +8,7 @@
 .slot { display: grid; justify-items: center; gap: 8px; }
 .slotCard { position: relative; display: block; width: 100%; aspect-ratio: var(--ratio); perspective: 900px; }
 .slotEmpty { position: absolute; inset: 0; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--tg) 55%, transparent); background: color-mix(in srgb, var(--tg) 5%, transparent); }
-.slotName { font-size: var(--t-13); font-weight: 700; letter-spacing: .04em; color: var(--tg); }
+.slotName { font-size: var(--t-13); font-weight: 700; letter-spacing: .04em; color: var(--pearl); }
 
 /* 카드 한 장(뒷면 · 앞면) */
 .turn, .flip, .reveal { position: absolute; inset: 0; display: block; transform-style: preserve-3d; }
@@ -41,7 +42,7 @@
 .fanCard[data-center] .lift::after { opacity: 1; }
 .fanCard:focus-visible .lift::after { opacity: 1; }
 .hint { display: grid; gap: 2px; justify-items: center; text-align: center; font-size: var(--t-13); line-height: 1.55; color: var(--faint); }
-.hint > span:first-child { color: var(--tg); font-weight: 700; letter-spacing: .04em; }
+.hint > span:first-child { color: var(--pearl); font-weight: 700; letter-spacing: .04em; }
 .err { text-align: center; font-size: var(--t-13); color: var(--pearl); }
 .reveal[data-landed] .face { box-shadow: 0 12px 34px rgba(0, 0, 0, .6), 0 0 0 1px color-mix(in srgb, var(--tg) 40%, transparent); }
 
@@ -49,10 +50,11 @@
 .readings { display: grid; gap: 22px; }
 .reading { display: grid; gap: 10px; }
 .readingHead { display: grid; gap: 4px; margin: 0; }
-.readingSlot { font-size: var(--t-13); font-weight: 700; letter-spacing: .04em; color: var(--tg); }
+.readingSlot { font-size: var(--t-13); font-weight: 700; letter-spacing: .04em; color: var(--accent); }
+.roman { color: var(--tg); }
 .readingName { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: var(--t-22); font-weight: 700; color: var(--pearl); }
 .readingEn { font-size: var(--t-13); font-weight: 600; letter-spacing: .14em; color: var(--mist); }
-.badge { align-self: center; padding: 2px 8px; border-radius: 999px; font-size: var(--t-foot); font-weight: 700; letter-spacing: .06em; color: #000; background: var(--tg); }
+.badge { align-self: center; padding: 2px 8px; border-radius: 999px; font-size: var(--t-foot); font-weight: 700; letter-spacing: .06em; color: #000; background: var(--accent); }
 .readingBody { display: grid; gap: 10px; }
 .art { margin: 0; padding-left: 10px; border-left: 2px solid color-mix(in srgb, var(--tg) 55%, transparent); font-size: var(--t-13); line-height: 1.6; color: var(--faint); }
 .para { margin: 0; font-size: var(--t-15); line-height: var(--lh-body); color: var(--mist); }
