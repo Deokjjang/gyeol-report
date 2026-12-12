@@ -123,7 +123,7 @@
     -1
    ],
    "group": "common",
-   "text": "일을 시작할 때 자잘한 칸보다 이 일이 어디로 가는지 큰 그림부터 그리는 편이에요.",
+   "text": "일을 시작할 때 자잘한 부분보다 이 일이 어디로 가는지 큰 그림부터 그리는 편이에요.",
    "basis": {
     "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
     "key": "dayMaster:壬.forYou.base",
@@ -139,7 +139,7 @@
     1
    ],
    "group": "common",
-   "text": "예약이나 낼 돈의 날짜를 미리 달력에 적어 두고 하루 전에 챙기는 때가 많아요.",
+   "text": "생일이나 예약 날짜를 미리 달력에 적어 두고 하루 전에 한 번 더 챙기는 때가 많아요.",
    "basis": {
     "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
     "key": "dayMaster:己.scenes.marriage[0].text",
@@ -203,7 +203,7 @@
     1
    ],
    "group": "common",
-   "text": "새로운 걸 배우기 시작하면 끝낼 때까지의 순서부터 그려 두는 편이에요.",
+   "text": "여행을 갈 때는 목적지와 동선부터 정해 두고 움직이는 편이에요.",
    "basis": {
     "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
     "key": "dayMaster:甲.life",
@@ -347,7 +347,7 @@
     -1
    ],
    "group": "common",
-   "text": "좋은 기회라며 함께하자는 사람이 있어도 한동안 지켜본 뒤에 답을 주는 쪽이에요.",
+   "text": "낯선 사람에게는 한동안 반응을 아끼다가, 믿음이 생긴 뒤에야 마음을 여는 쪽이에요.",
    "basis": {
     "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
     "key": "dayMaster:戊.scenes.love[1].text",
@@ -411,7 +411,7 @@
     -1
    ],
    "group": "common",
-   "text": "새로 사귄 사람과는 말의 앞뒤가 맞는지 여러 번 확인한 뒤에야 속을 터놓는 쪽이에요.",
+   "text": "가까워지는 사이라도 말의 앞뒤가 맞는지 몇 번 확인한 뒤에야 속을 터놓는 쪽이에요.",
    "basis": {
     "path": "src/data/knowledge-v5/ziwei/stars-major-a2.json",
     "key": "zw:star:geomun.palaceNuance.myeong",
@@ -507,7 +507,7 @@
     1
    ],
    "group": "common",
-   "text": "여럿이 함께 하는 일에 끼면 손이 빨라지고 목소리에도 힘이 붙는 쪽이에요.",
+   "text": "사람들과 함께 움직이는 날에는 손이 빨라지고 목소리에도 힘이 붙는 쪽이에요.",
    "basis": {
     "path": "src/data/knowledge-v5/myeongri/day-master-02.json",
     "key": "dayMaster:丙.oneLiner",
@@ -651,7 +651,7 @@
     1
    ],
    "group": "common",
-   "text": "사람들이 모이는 자리를 직접 꾸린 날은 몸은 바빠도 마음이 가득 차는 쪽이에요.",
+   "text": "사람들과 밥을 먹으며 안부를 주고받은 날은 몸은 바빠도 마음이 가득 차는 쪽이에요.",
    "basis": {
     "path": "src/data/knowledge-v5/mbti/ESFJ.json",
     "key": "mbti:ESFJ.oneLiner",
@@ -875,7 +875,7 @@
     1
    ],
    "group": "common",
-   "text": "여럿 앞에서 재주를 보여 줄 기회가 오면 빼지 않고 먼저 나서는 편이에요.",
+   "text": "노래든 장기든 보여 줄 기회가 오면 빼지 않고 먼저 나서는 편이에요.",
    "basis": {
     "path": "src/data/knowledge-v5/ziwei/stars-major-a2.json",
     "key": "zw:star:tamrang.scenes.relationships[2].broad",
@@ -987,7 +987,7 @@
     -1
    ],
    "group": "common",
-   "text": "모두가 들뜬 자리에서도 내 기분은 표정에 크게 올리지 않는 쪽이에요.",
+   "text": "모두가 들뜬 자리에서도 내 기분은 표정에 잘 드러내지 않는 쪽이에요.",
    "basis": {
     "path": "src/data/knowledge-v5/mbti/INFJ.json",
     "key": "mbti:INFJ.signals.marriage[1].text",
@@ -1227,7 +1227,7 @@
     1
    ],
    "group": "common",
-   "text": "친구들과 수다를 떠는 사이 하고 싶은 일이 줄줄이 떠올라 눈이 더 반짝이는 편이에요.",
+   "text": "새 사람을 만나 이야기가 통하는 날에는 피곤했던 것도 잊고 눈이 반짝이는 편이에요.",
    "basis": {
     "path": "src/data/knowledge-v5/mbti/ENFP.json",
     "key": "mbti:ENFP.oneLiner",
@@ -1259,7 +1259,7 @@
     1
    ],
    "group": "common",
-   "text": "해 보고 싶은 일이 생기면 그날까지 먼저 해 둘 것을 마음속에 차례로 그려 두는 편이에요.",
+   "text": "해 보고 싶은 일이 생기면 그 일까지 가는 순서를 마음속에 차례로 그려 두는 편이에요.",
    "basis": {
     "path": "src/data/knowledge-v5/mbti/INFJ.json",
     "key": "mbti:INFJ.signals.alone[2].text",

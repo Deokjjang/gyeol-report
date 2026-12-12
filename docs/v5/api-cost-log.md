@@ -849,7 +849,11 @@
 | 2026-12-03 23:41 | paid v1 r6 종합 P1 · C4 · 지침 v14 · 생각 summarized paid | anthropic/claude-sonnet-5-5 | 31428 | 0 | 65336 | 0.71621600 | complete | req_011ChexUCbckz8E1KvhzqmZN | 43.20350059 |
 | 2026-12-04 10:55 | P3-7c 배관 종합 P1 · v15 · summarized · 8장 앞 일부러 끊고 이어 쓰기 paid | anthropic/claude-sonnet-5-5 | 31476 | 0 | 67063 | 0.73358200 | error:stream_interrupted | req_011ChfqsEYn3wM3UnjX1bNmb | 43.93708259 |
 | 2026-12-04 10:58 | P3-7c 배관 종합 P1 · v15 · summarized · 8장 앞 일부러 끊고 이어 쓰기 paid-continuation | anthropic/claude-sonnet-5-5 | 40101 | 0 | 6130 | 0.14150200 | complete | req_011ChfrcotgKR43PddqdSCFh | 44.07858459 |
-누적 합계: **$44.07858459** (P0-2 점검 상한 $0.10, 개발 총 상한 $8)
+| 2026-12-12 10:05 | R-2 신년 작가 R2C first paid | anthropic/claude-sonnet-5-5 | 37369 | 0 | 42278 | 0.49751800 | complete | req_011ChvvnjvrRndJ515e5k6wc | 44.57610259 |
+| 2026-12-12 10:09 | R-2 신년 작가 R2A first paid | anthropic/claude-sonnet-5-5 | 33020 | 0 | 2 | 0.06606000 | error:stream_interrupted | req_011Chvw7NxpKSqsifX15hT3n | 44.64216259 |
+| 2026-12-12 10:10 | R-2 신년 작가 R2C repair paid | anthropic/claude-sonnet-5-5 | 37105 | 0 | 12134 | 0.19555000 | complete | req_011ChvwRwiJjHAmrQ8T1JDhR | 44.83771259 |
+| 2026-12-12 10:15 | R-2 신년 작가 R2A first paid | anthropic/claude-sonnet-5-5 | 33020 | 0 | 41243 | 0.47847000 | complete | req_011ChvwYmRNgHTA5LyQLBDKn | 45.31618259 |
+누적 합계: **$45.31618259** (P0-2 점검 상한 $0.10, 개발 총 상한 $8)
 | 2026-11-11 11:26 | AM 7부 | anthropic/claude-sonnet-5-5 | 42122 | 0 | 19660 | 0.28432700 | complete | req_011CgvM5ZBFdKp5YdoM4NezC | 12.65846340 |
 | 2026-11-11 11:27 | AM 7부 review | anthropic/claude-haiku-5-5 | 25575 | 0 | 8712 | 0.00696285 | complete | req_011CgvMFk95irBJ8oSpmjZ1g | 12.66542625 |
 | 2026-11-11 11:27 | AM 7부 repair | anthropic/claude-sonnet-5-5 | 10886 | 0 | 2557 | 0.04764100 | complete | req_011CgvMJiaeotwQMpXnL8Wk1 | 12.71306725 |

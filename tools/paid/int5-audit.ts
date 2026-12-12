@@ -114,7 +114,7 @@ type BookRow = {
   readonly rx: readonly string[]; readonly openOver: readonly string[]; readonly ifOver: readonly string[];
   /** 영역 칸 첫 문장 열쇠(첫머리 틀 · 영역 · 틀 값 · 첫 운 쓰는 법 재료) — 고객 간 같은 첫 문장 비율. */
   readonly firstKeys: readonly string[];
-  /** INT-5.3 R-2 전 경고 셋(관문 아님 — interpRules r2Warnings): 브리프 단위 글(작가가 받는 재료 글)에서 「~기보다」 한 문장 두 번 · 운 세기 말 「보통으로」 · 결과 단정. 「칸 경로 단위 id」. */
+  /** INT-5.3 R-2 전 경고 셋(관문 아님 — interpRules r2Warnings): 브리프 단위 글(작가가 받는 재료 글)에서 「~기보다」 한 문장 두 번 · 운 세기 말 「보통으로」 · 결과 단정(R-2부터 재료 글에는 걸지 않음 — 늘 빈 목록). 「칸 경로 단위 id」. */
   readonly r2: { readonly rather: readonly string[]; readonly plain: readonly string[]; readonly fix: readonly string[] };
   readonly sample: readonly string[];
 };
@@ -181,7 +181,8 @@ function bookOf(p: Person, i: number, b: Branch, seed: number, mbti: Mbti | null
   const ifN = br.forms.filter(f => f.tendency === "if").length, ifOver = ifN > IF_FORM_MAX ? [`쪽이라면 ${ifN}칸`] : [];
   const r2 = { rather: [] as string[], plain: [] as string[], fix: [] as string[] };
   for (const s of br.slots) for (const u of s.units) {
-    const w = r2Warnings(u.text);
+    // R-2: 결과 단정(c)은 작가 글에만 — 재료 글(브리프 단위)에는 걸지 않는다(interpRules r2Warnings material).
+    const w = r2Warnings(u.text, { material: true });
     if (w.rather.length) r2.rather.push(`${s.path} ${u.id}`);
     if (w.plain) r2.plain.push(`${s.path} ${u.id}`);
     if (w.fix.length) r2.fix.push(`${s.path} ${u.id} ${w.fix.join(" · ")}`);
@@ -299,7 +300,8 @@ export function int5Markdown(n: number, seed: number, rows: readonly BookRow[], 
     L.push(`| ${k} | ${N} | ${sum(r => r.gapTalk.length)} | ${sum(r => r.pctSay.length)} | ${sum(r => r.weakStrong.length)} | ${sum(r => r.dimMiss.length)} | ${sum(r => r.srcMiss.length)} | ${sum(r => r.rx.length)} | ${sum(r => r.openOver.length)} | ${sum(r => r.ifOver.length)} | ${N ? Math.round((sum(r => r.pairs) / N) * 100) / 100 : 0} | ${sum(r => (r.lineMind ? 1 : 0))}/${sum(r => (r.line ? 1 : 0))} |`);
   }
   L.push("", "## 1c INT-5.3 R-2 전 경고 셋(관문 아님 — 건수만: 브리프 단위 글 · 작가가 받는 재료 글)", "");
-  L.push("합성 책에는 작가 글이 없다 — 세 경고(interpRules r2Warnings)는 브리프 단위 글(재료 · 사전 문장)에서 잰다. 실제 글은 시안 네 권(interpRules 검사)에서.", "");
+  L.push("합성 책에는 작가 글이 없다 — 세 경고(interpRules r2Warnings)는 브리프 단위 글(재료 · 사전 문장)에서 잰다. 실제 글은 시안 네 권(interpRules 검사)에서.", "",
+    "R-2(INTERP-01 §30 정할 것 1 (다)): 결과 단정은 작가 글에만 건다 — 재료 글에서는 세지 않는다(열은 늘 0).", "");
   L.push("| 갈래 | 책 | 「~기보다」 한 문장 두 번(단위) | 운 세기 말 「보통으로」(단위) | 결과 단정 「~지 않아요」(단위) | 셋 중 하나라도 걸린 책 |", "|---|---|---|---|---|---|");
   for (const b of BRANCHES) {
     const k = branchKey(b), rs = rows.filter(r => r.key === k), N = rs.length, sum = (f: (r: BookRow) => number) => rs.reduce((s0, r) => s0 + f(r), 0);

@@ -24,7 +24,7 @@ import type { AnnualOrderInput } from "./annualInput";
 import type { Fortune } from "./fortune";
 import type { TarotDraw } from "./tarot";
 import { crisisOf } from "./lineWords";
-import { checkInterpAnnual, PRINCIPLE_SIMILAR, sentencesOf, type BriefLike, type FixedText, type InterpResult } from "./interpRules";
+import { checkInterpAnnual, PRINCIPLE_SIMILAR, sentencesOf, type BriefLike, type FixedText, type InterpProblem, type InterpResult } from "./interpRules";
 import { bigrams, dice } from "./textSim";
 import type { AnnualOrder } from "./sections";
 import { myeongriDict } from "./myeongriDict";
@@ -89,6 +89,9 @@ export function lineEchoPaths(texts: readonly T[], line: string): string[] {
   return texts.filter(t => { const s = squash(t.text); return [...pieces].some(p => s.includes(p)); }).map(t => t.path);
 }
 
+/** R-2: 칸 문장 수 문제(checkAnnualLengths 「N문장(lo~hi문장)」)는 경고(해석 검사 「길이」 · 이 규칙 이름). 빈 칸은 그대로 칸 검사 오류. */
+export const SENTENCE_COUNT_WHY = /^\d+문장\(/;
+export const LENGTH_WARN_RULE = "칸 문장 수(R-2 경고)";
 export type AnnualCheckGroup = "칸 검사" | "사실 대조" | "4층" | "책 안 규칙" | "고객 글 분리" | "성향";
 export type AnnualCheckProblem = { readonly group: AnnualCheckGroup; readonly path: string; readonly why: string; readonly sentence?: string };
 export type AnnualCheckInput = {
@@ -111,7 +114,9 @@ export type AnnualCheckInput = {
 export function checkAnnualBook(x: AnnualCheckInput): { readonly problems: readonly AnnualCheckProblem[]; readonly texts: readonly T[]; readonly chars: number; readonly interp: InterpResult } {
   const texts = annualTexts(x.slots), line = x.input.line, out: AnnualCheckProblem[] = [];
   const add = (group: AnnualCheckGroup, path: string, why: string, sentence?: string) => out.push({ group, path, why, ...(sentence ? { sentence } : {}) });
-  for (const p of [...checkAnnualLengths(x.slots), ...checkAnnualDraftWords(x.slots), ...checkProphecyExceptTarot(texts, x.callName), ...checkMonthRepeat(x.slots.months.cards)]) add("칸 검사", p.field, p.why);
+  // R-2(INTERP-01 §3 · §13-7): 칸 문장 수는 경고로 내린다(빈 칸 · 분기 수만 칸 검사 오류) — 해석 검사 경고 「길이 · 칸 문장 수」.
+  const lengths = checkAnnualLengths(x.slots), countOnly = (p: { readonly why: string }) => SENTENCE_COUNT_WHY.test(p.why);
+  for (const p of [...lengths.filter(p => !countOnly(p)), ...checkAnnualDraftWords(x.slots), ...checkProphecyExceptTarot(texts, x.callName), ...checkMonthRepeat(x.slots.months.cards)]) add("칸 검사", p.field, p.why);
   const crisis = crisisOf(line);
   if (crisis && x.slots.line) add("칸 검사", "line", "위기 한 줄인데 7장 칸에 운세 답이 있다(고정 안내 글만)");
   if (!crisis && !x.slots.line) add("칸 검사", "line", "7장 칸이 비어 있다");
@@ -133,6 +138,7 @@ export function checkAnnualBook(x: AnnualCheckInput): { readonly problems: reado
   const interp0 = checkInterpAnnual({ texts, callName: x.callName, isFixedSlot: p => FIXED_TEXT.test(p), fixed: x.fixed, brief: x.brief, fortune: x.fortune, order: x.order, visuals: x.visuals, principleLines: principleWhyLines() });
   // 한 줄이 들어간 칸의 문제는 문장을 떼고 낸다(문제 목록 · 보고 · 로그에 한 줄 0) — 해석 검사도 같다.
   const howWarn = (hc?.warnings ?? []).map(w => ({ grade: "경고" as const, group: "성향" as const, rule: w.rule, ch: w.ch, path: w.path, why: w.why, sentence: w.sentence }));
-  const interp: InterpResult = { ...interp0, problems: [...interp0.problems, ...howWarn].map(p => (p.sentence && echo.includes(p.path) ? { grade: p.grade, group: p.group, rule: p.rule, ch: p.ch, path: p.path, why: p.why } : p)) };
+  const lenWarn: InterpProblem[] = lengths.filter(countOnly).map(p => ({ grade: "경고" as const, group: "길이" as const, rule: LENGTH_WARN_RULE, ch: 0, path: `${p.card}.${p.field}`, why: p.why }));
+  const interp: InterpResult = { ...interp0, problems: [...interp0.problems, ...howWarn, ...lenWarn].map(p => (p.sentence && echo.includes(p.path) ? { grade: p.grade, group: p.group, rule: p.rule, ch: p.ch, path: p.path, why: p.why } : p)) };
   return { problems: out.map(p => (p.sentence && echo.includes(p.path) ? { group: p.group, path: p.path, why: p.why } : p)), texts, chars, interp };
 }

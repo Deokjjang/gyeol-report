@@ -35,11 +35,11 @@ const MBTI_ANY = /(?<![A-Za-z])[EI][NS][FT][JP](?![A-Za-z])/g;
 const K = howKnowledge();
 
 describe("1 렌즈(lens.ts) · 성향 → 정답지 대응표(how.ts FACET_DIM)", () => {
-  it("성향 23 = 측정 20 + 새 성향 셋(갈등 · 시선 · 기준 — MEASURE-01 자리, 지금은 늘 기록 없음) · 갈래 셋", () => {
+  it("성향 23 = 측정 20 + 새 성향 셋(갈등 · 시선 · 기준 — R-2: 무료 실제 키 clash · gaze · strict) · 갈래 셋", () => {
     expect(LENS_FACETS.length).toBe(23);
-    expect([...FUTURE_FACETS]).toEqual(["conflict", "gaze", "standard"]);
+    expect([...FUTURE_FACETS]).toEqual(["clash", "gaze", "strict"]);
     const l = lensOfRows([{ facet: "soc", me: 80, friend: 70 }, { facet: "plan", me: 30, friend: null }], "ENFP");
-    expect([l.traits.soc.branch, l.traits.plan.branch, l.traits.imag.branch, l.traits.conflict.branch]).toEqual(["friends", "self", "none", "none"]);
+    expect([l.traits.soc.branch, l.traits.plan.branch, l.traits.imag.branch, l.traits.clash.branch]).toEqual(["friends", "self", "none", "none"]);
     expect(l.mbti.type).toBe("ENFP");
     expect(isAnnualLens(l)).toBe(true);
     expect(isAnnualLens({ ...l, version: "annual-lens-0" })).toBe(false);
@@ -48,7 +48,7 @@ describe("1 렌즈(lens.ts) · 성향 → 정답지 대응표(how.ts FACET_DIM)"
   it("대응표: 성향마다 근거 한 줄 · 차원은 정답지 20차원 안 · 맞는 차원이 없으면 null(억지로 잇지 않음) · DIM_FACET은 거꾸로 표", () => {
     for (const f of LENS_FACETS) { expect(FACET_DIM[f].why.length, f).toBeGreaterThan(8); if (FACET_DIM[f].dim) expect(PERSONA_IDS, f).toContain(FACET_DIM[f].dim); }
     const mapped = LENS_FACETS.filter(f => FACET_DIM[f].dim);
-    expect([...mapped].sort()).toEqual(["conflict", "dist", "drive", "emo", "lead", "plan", "soc", "standard", "trust"]);
+    expect([...mapped].sort()).toEqual(["clash", "dist", "drive", "emo", "lead", "plan", "soc", "strict", "trust"]);
     for (const f of mapped) expect(DIM_FACET[FACET_DIM[f].dim!]).toBe(f);
     expect(new Set(mapped.map(f => FACET_DIM[f].dim)).size).toBe(mapped.length);
     expect(AREA_FIXED_DIMS.condition!.dims).toEqual(["socialEnergy", "emotionalExpression"]);
@@ -115,7 +115,7 @@ const MR: AnnualMyeongri = annualMyeongriOf(YUNA, 2027, annualDayunOf("乙", KNO
 const unitBrief = (lens: AnnualLens) => buildAnnualBrief({ key: "annual:T:2027", callName: "유나", fortune: computeFortune(fortuneInputOf(YUNA, 2027)), situation: { job: "employee", love: "single" }, measure: [], lens, tarot: TAROT,
   line: { kind: "소망", text: "올해는 부수입을 만들고 싶어요", area: "money", areaFrom: "낱말 표", suggested: "money", masked: [], crisis: false, decision: null }, ziwei: ZW, myeongri: MR });
 
-describe("3 결합 쌍(how.ts pairs) · 브리프 칸(annual-brief-7)", () => {
+describe("3 결합 쌍(how.ts pairs) · 브리프 칸(annual-brief-8)", () => {
   const LENSES: readonly [string, AnnualLens][] = [
     ["나 + 친구 · ENFP", lensOfRows([{ facet: "soc", me: 85, friend: 80 }, { facet: "plan", me: 20, friend: 30 }, { facet: "emo", me: 75, friend: 70 }], "ENFP")],
     ["나만 · MBTI 없음", lensOfRows([{ facet: "drive", me: 90, friend: null }, { facet: "trust", me: 25, friend: null }], null)],

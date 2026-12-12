@@ -45,6 +45,7 @@ export const MUTAGEN_KO: readonly string[] = MUTAGENS.map(m => MUTAGEN_NAMES[m].
 const MUTAGEN_RE = nameRe(MUTAGEN_KO);
 /** INT-2 7A: 1장 운 한 줄 문단 앞의 운 이름(코드 값 · 굵게). 칸 글은 바꾸지 않고, 굵게 계획이 이 이름을 그 장 굵게로 센다(화면은 계획 조각을 그대로 그린다). */
 const GLANCE_LUCK = /^glance\.lucks\.([^.]+)\.text$/;
+const stripLead = (t: string) => t.trimStart().replace(/^(\*\*|__)/, "");
 export const glanceLuckPrefix = (path: string): string | null => { const id = GLANCE_LUCK.exec(path)?.[1]; return id && id in LUCK_OF ? LUCK_OF[id as keyof typeof LUCK_OF].name : null; };
 
 /**
@@ -86,7 +87,8 @@ export function annualBoldPlan(texts: readonly { readonly path: string; readonly
   for (const n of [...new Set(placed.map(t => t.ch.n))]) {
     const ts = placed.filter(t => t.ch.n === n);
     // 1장 운 한 줄: 앞에 운 이름(**이름**)을 붙인 글로 센다(INT-2 7A). 3장: 사화 이름이 「처음 나오는 이름」.
-    const shown = ts.map(t => { const name = glanceLuckPrefix(t.path); return name ? `**${name}** ${t.text}` : t.text; });
+    // R-2: 작가 지시 「1장 운 설명은 운 이름으로 시작」 — 칸 글이 그 이름으로 시작하면 앞 이름을 겹쳐 붙이지 않는다(시안 글은 십성 · 글자로 시작해 그대로).
+    const shown = ts.map(t => { const name = glanceLuckPrefix(t.path); return name && !stripLead(t.text).startsWith(name) ? `**${name}** ${t.text}` : t.text; });
     const names = ts.some(t => t.path.startsWith("ziwei.")) ? MUTAGEN_RE : LUCK_RE;
     chapterBold(shown, BOLD_CAP, names).forEach((parts, i) => out.set(ts[i].path, { ch: n, parts }));
   }

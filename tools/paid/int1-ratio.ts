@@ -8,7 +8,7 @@
  * LAY-1: 소제목(data-block="sub")은 「소제목」으로 따로(내용 분모에는 넣고 글 분자에는 넣지 않는다) · 장마다 본문 시각 자료 수(VISUAL_BLOCKS 맨 바깥 블록 — 타로 카드(data-tarot · 애시드 카드) 뺌)를 세어
  *  interpRules.visualProblems로 1개 넘는 장을 오류로 낸다(ratio.json visualProblems). 결론 줄은 블록 수(leads)와 화면 글자 굵기 700 이상인 수(leadsBold — LAY-1에서 CSS 굵게를 껐는지)를 따로 센다.
  * 실행: (개발 서버 next dev -p 3241) pnpm exec tsx tools/paid/int1-ratio.ts --host http://localhost:3241 --out <폴더>
- * 출력: <폴더>/ratio.json · <폴더>/ratio/<P1|P2>-chNN.jpg
+ * 출력: <폴더>/ratio.json · <폴더>/ratio/<P1|P2>-chNN.jpg (R-2: --people R2C,R2A)
  */
 import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -70,10 +70,12 @@ async function main() {
   const browser = await webkit.launch();
   const res: Record<string, RatioRow[]> = {};
   try {
-    for (const person of ["P1", "P2"] as const) {
+    // R-2: --people R2C,R2A(기본 P1,P2) — 개발 페이지 person 값 그대로.
+    const people = (opt("--people") ?? "P1,P2").split(",").filter(Boolean);
+    for (const person of people) {
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
       const page = await ctx.newPage();
-      await page.goto(`${host}/dev/book-v2?product=annual${person === "P2" ? "&person=P2" : ""}&tier=off`, { waitUntil: "networkidle", timeout: 120_000 });
+      await page.goto(`${host}/dev/book-v2?product=annual${person === "P1" ? "" : `&person=${person}`}&tier=off`, { waitUntil: "networkidle", timeout: 120_000 });
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
       await page.waitForTimeout(600);
       const raw = (await page.evaluate(MEASURE_IN_PAGE)) as Raw[];

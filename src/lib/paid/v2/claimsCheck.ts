@@ -7,6 +7,7 @@ import "server-only";
  * 규칙
  *  1 순위 — 「가장 센 · 가장 큰 · 1위 · 가장 자주」가 운 · 영역 이름과 같은 문장에 있으면 그 운 · 영역이 그 자리에서 1위(비김 포함)여야 한다.
  *  2 세기 — 세기 낱말(조용 · 은은 · 보통 · 뚜렷)이나 점(●○)이 운 · 영역 이름과 같은 문장에 있으면 계산 값과 같아야 한다(가장 가까운 앞 이름 → 칸의 이름 → 가장 가까운 뒤 이름에 붙인다).
+ *     R-2: 세기 말 표(LEVEL_SAY)의 「고르게」(보통) · 「크게 움직이지 않」(조용)도 세기 낱말로 본다.
  *  3 달 목록 — 「좋은 달 · 쉬어 갈 달 · 가장 밝은 · 가장 진한 · 움직임이 큰 · 가장 좋은 · 가장 많이 모이는」과 같은 마디의 「N월」은 그 목록(가장 좋은 달 · 쉬어 갈 달 · 영역의 좋은 달 · 「가장 진한 줄」은 여섯 영역 세기 합이 가장 큰 달)에 있어야 한다.
  *     올해 · 영역 자리에서 「가장」으로 달을 말하면 비긴 달을 모두 말해야 한다(MAT-2a.1 「비기면 모두」). 「N월부터 M월까지 내리 진한」은 그 달들이 모두 조용이 아니어야 한다.
  *  4 운 있음 — 운 이름은 그 마디 · 문장의 달(없으면 칸의 달)에 실제로 있는 운이어야 한다. 영역 칸에서 달이 없으면 그 영역에 닿은 올해 신호의 운(조용한 영역은 세운 십성의 운), 나머지는 올해 운.
@@ -69,7 +70,16 @@ export type ClaimsInput = { readonly fortune: Fortune; readonly tarot: TarotDraw
   readonly bandPaths?: readonly string[] };
 
 const LEVEL_WORD: Readonly<Record<string, number>> = { 조용: 0, 은은: 1, 보통: 2, 뚜렷: 3 };
-const LEVEL_NAME = ["조용", "은은", "보통", "뚜렷"] as const;
+export const LEVEL_NAME = ["조용", "은은", "보통", "뚜렷"] as const;
+/**
+ * R-2 운 세기 말(INTERP-01 §30 정할 것 2 · §31 — 새 장치가 아니라 작가 지시 표 + 규칙 2 낱말): 세기 값마다 본문에 쓰는 말 하나.
+ *  보통 = 「고르게」(R-2 지시), 나머지는 시안이 이미 쓰던 말(INT-5.3 §3-2): 조용 = 「크게 움직이지 않는」 · 은은 = 「은은하게」 · 뚜렷 = 「뚜렷하게」.
+ *  작가 지시(annualWriter)가 이 표를 그대로 싣고, 규칙 2가 이 말들도 세기 말로 알아보고 엔진 값과 대조한다(은은하게 · 뚜렷하게는 전부터 알아봄).
+ */
+export const LEVEL_SAY: Readonly<Record<(typeof LEVEL_NAME)[number], string>> = { 조용: "크게 움직이지 않는", 은은: "은은하게", 보통: "고르게", 뚜렷: "뚜렷하게" };
+/** 규칙 2가 더 알아보는 세기 말(LEVEL_SAY 가운데 세기 이름으로 시작하지 않는 말): 「고르게」 → 보통 · 「크게 움직이지 않」 → 조용. */
+const LEVEL_ADVERB_RE = /고르게|크게 움직이지 않/g;
+const LEVEL_ADVERB: Readonly<Record<string, number>> = { 고르게: 2, "크게 움직이지 않": 0 };
 /** 영역 이름(본이름 · 칸 · 영역 꼴). 「돈 · 변화 · 컨디션 · 사람 · 사랑 · 일」은 흔한 낱말이라 「칸 · 영역」이 붙을 때만 영역으로 본다. */
 const AREA_ALIASES: readonly { readonly id: AreaId; readonly re: RegExp }[] = [
   { id: "work", re: /일·학업|(?<![가-힣])일 (?:칸|영역)/g },
@@ -172,7 +182,8 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
 
       // 2 세기
       const marks = [...S.matchAll(/[●○]{3}/g)].map(m => ({ at: m.index!, v: [...m[0]].filter(c => c === "●").length, raw: m[0] }))
-        .concat([...S.matchAll(/(조용|은은|보통|뚜렷)(?=\s*\(|이에요|예요|이라|해요|하게|한 |이고|으로|,|\.|$)/g)].filter(m => !/^조용한 (?:영역|칸)/.test(S.slice(m.index!))).map(m => ({ at: m.index!, v: LEVEL_WORD[m[1]], raw: m[1] })));
+        .concat([...S.matchAll(/(조용|은은|보통|뚜렷)(?=\s*\(|이에요|예요|이라|해요|하게|한 |이고|으로|,|\.|$)/g)].filter(m => !/^조용한 (?:영역|칸)/.test(S.slice(m.index!))).map(m => ({ at: m.index!, v: LEVEL_WORD[m[1]], raw: m[1] })))
+        .concat([...S.matchAll(LEVEL_ADVERB_RE)].map(m => ({ at: m.index!, v: LEVEL_ADVERB[m[0]], raw: m[0] })));
       const bandSlot = !!input.bandPaths?.some(p => path === p || path.startsWith(`${p}.`));
       for (const mk of marks.filter((x, i, a) => !a.some((y, j) => j < i && Math.abs(y.at - x.at) <= 3 && y.v === x.v))) {
         if (bandSlot && S.startsWith("뚜렷하게", mk.at)) {

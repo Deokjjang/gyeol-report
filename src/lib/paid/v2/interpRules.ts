@@ -166,9 +166,13 @@ export const levelPlainCount = (t: string): number => [...stripEmphasis(t).match
 /** INT-5.3 c: 결과 단정(보장 말 보충) — 「끊기 · 무너지 · 틀어지 · 어긋나 · 흔들리 · 망가지 + 지 않아요 / 않습니다」. 경향 말(「덜 ~」)로. 경고. */
 export const RESULT_FIX_RE = /(?:끊기|무너지|틀어지|어긋나|흔들리|망가지)지\s?않(?:아요|습니다)/g;
 export const resultFixHits = (t: string): string[] => [...stripEmphasis(t).matchAll(RESULT_FIX_RE)].map(m => m[0]);
-/** 세 경고(한 칸 글) — 1,878권 감사 · 시안 표가 같은 셈을 쓴다. */
-export function r2Warnings(t: string): { readonly rather: readonly string[]; readonly plain: number; readonly fix: readonly string[] } {
-  return { rather: sentencesOf(t).filter(s => ratherCount(s) > RATHER_SENTENCE_CAP), plain: levelPlainCount(t), fix: resultFixHits(t) };
+/**
+ * 세 경고(한 칸 글) — 1,878권 감사 · 시안 표가 같은 셈을 쓴다.
+ * R-2(INTERP-01 §30 정할 것 1 (다)): 결과 단정(c)은 작가 글에만 건다 — 재료 원문 문장(material: 브리프 단위 글 · 사전 문장)에는 걸지 않는다(fix 빈 목록).
+ *  재료 원문의 「흔들리지 않아요」 꼴은 성격 묘사라 약속 문장이 아니다. 작가가 그 꼴을 글에 옮겨 쓰면 그 글(checkInterpAnnual — 칸 글)에서 걸린다.
+ */
+export function r2Warnings(t: string, o: { readonly material?: boolean } = {}): { readonly rather: readonly string[]; readonly plain: number; readonly fix: readonly string[] } {
+  return { rather: sentencesOf(t).filter(s => ratherCount(s) > RATHER_SENTENCE_CAP), plain: levelPlainCount(t), fix: o.material ? [] : resultFixHits(t) };
 }
 
 // ───────── ⑥ 길이 ─────────

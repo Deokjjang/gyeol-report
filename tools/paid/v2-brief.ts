@@ -15,6 +15,7 @@ import { measureOf, natalOf, type AnnualBookLike } from "@/lib/paid/v2/annualVie
 import { isTarotDraw, type TarotDraw } from "@/lib/paid/v2/tarot";
 import { isAnnualZiwei, type AnnualZiwei } from "@/lib/paid/v2/ziwei";
 import { isAnnualMyeongri, type AnnualMyeongri } from "@/lib/paid/v2/myeongri";
+import type { AnnualSlots } from "@/lib/paid/v2/annualSlots";
 
 /** 시안 두 권(SELECT §6 · MAT-3.1 7): 유나 = R-1.3 고정 자료 · 운명 카드(XV 악마), 민재 = 기존 신년운 고정 자료(c3) · MAT-3에서 한 번 뽑은 카드(다시 뽑지 않음). 입력 · 칸 글은 MAT-3.1.
  *  INT-2: 자미 값(ziwei — 발행 때 고정, tools/paid/v2-ziwei-fix.ts가 한 번 씀) · 시간 없음 유나 P1t0(유나에서 출생 시간만 뺀 한 권 — 입력 · 운명 카드는 유나 것, 책은 v2-annual-fixtures make-p1t0). */
@@ -24,11 +25,26 @@ export const MAT31_BOOKS = {
   P1t0: { book: ".cache/paid/reader/int2-annual-P1t0-2027.json", tarot: ".cache/paid/v2/r13-annual-P1-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P1-2027-input.json", slots: ".cache/paid/v2/int2-annual-P1t0-2027-slots.json", ziwei: ".cache/paid/v2/int2-annual-P1t0-2027-ziwei.json", myeongri: ".cache/paid/v2/int2-annual-P1t0-2027-myeongri.json" },
   /** INT-5 갈래 표본: 유나에서 성향 기록 · MBTI만 뺀 한 권(「기록 없음 · MBTI 없음」 — 시간 · 원국 · 자미 · 명리 · 입력 · 운명 카드는 유나 것). */
   P1x: { book: ".cache/paid/reader/int5-annual-P1x-2027.json", tarot: ".cache/paid/v2/r13-annual-P1-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P1-2027-input.json", slots: ".cache/paid/v2/int5-annual-P1x-2027-slots.json", ziwei: ".cache/paid/v2/r13-annual-P1-2027-ziwei.json", myeongri: ".cache/paid/v2/r13-annual-P1-2027-myeongri.json" },
+  /** R-2 작가 품질 시험 두 권(INTERP-01 §13-7): C = 유나(시간 있음 · MBTI ENFP) + MEASURE-01 꼴 기록 — 입력 · 운명 카드 · 자미 · 명리는 유나 것 / A = 민재 − 시간 − MBTI − 기록 — 입력 · 운명 카드는 민재 것.
+   *  칸(slots)은 신년 작가(annualWriter · tools/paid/r2-writer.ts)가 쓴 글(.cache만 — 커밋하지 않음). */
+  R2C: { book: ".cache/paid/reader/r2-annual-C-2027.json", tarot: ".cache/paid/v2/r13-annual-P1-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P1-2027-input.json", slots: ".cache/paid/v2/r2-annual-C-2027-slots.json", ziwei: ".cache/paid/v2/r13-annual-P1-2027-ziwei.json", myeongri: ".cache/paid/v2/r13-annual-P1-2027-myeongri.json" },
+  R2A: { book: ".cache/paid/reader/r2-annual-A-2027.json", tarot: ".cache/paid/v2/mat3-annual-P2-2027-tarot.json", input: ".cache/paid/v2/mat31-annual-P2-2027-input.json", slots: ".cache/paid/v2/r2-annual-A-2027-slots.json", ziwei: ".cache/paid/v2/r2-annual-A-2027-ziwei.json", myeongri: ".cache/paid/v2/r2-annual-A-2027-myeongri.json" },
 } as const;
 /** INT-5 발행 때 고정한 렌즈(tools/paid/v2-lens-fix.ts가 결과지에서 한 번 씀). */
 export const LENS_FILES: Readonly<Record<keyof typeof MAT31_BOOKS, string>> = {
   P1: ".cache/paid/v2/r13-annual-P1-2027-lens.json", P2: ".cache/paid/v2/c3-annual-P2-2027-lens.json", P1t0: ".cache/paid/v2/int2-annual-P1t0-2027-lens.json", P1x: ".cache/paid/v2/int5-annual-P1x-2027-lens.json",
+  /** R-2: C는 기록에서 읽은 렌즈(annualLensOfRecord — 23면 · 친구 답 6개 기준 · 끝낸 테스트), A는 결과지 길(기록 없음 — 모두 기록 없음). */
+  R2C: ".cache/paid/v2/r2-annual-C-2027-lens.json", R2A: ".cache/paid/v2/r2-annual-A-2027-lens.json",
 };
+/**
+ * 시안 칸 파일 읽기. R-2: 옛 시안(INT-5.3 전 P1x)의 9장 성향 열쇠 conflict · standard는 무료 실제 키 clash · strict로 읽는다(파일은 고치지 않는다 — 시안은 비교 기준으로만).
+ */
+export const LEGACY_TRAIT_KEY: Readonly<Record<string, string>> = { conflict: "clash", standard: "strict" };
+export function readSlots(path: string): AnnualSlots {
+  const s = JSON.parse(readFileSync(path, "utf8")) as AnnualSlots;
+  if (!Object.keys(s.traits?.items ?? {}).some(k => k in LEGACY_TRAIT_KEY)) return s;
+  return { ...s, traits: { ...s.traits, items: Object.fromEntries(Object.entries(s.traits.items).map(([k, v]) => [LEGACY_TRAIT_KEY[k] ?? k, v])) } };
+}
 /** 저장된 렌즈(꼴이 아니면 멈춘다 — 다시 읽지 않는다). */
 export function readLens(path: string): AnnualLens {
   const z = JSON.parse(readFileSync(path, "utf8")) as unknown;

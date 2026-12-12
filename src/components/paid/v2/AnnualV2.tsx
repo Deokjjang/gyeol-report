@@ -45,9 +45,11 @@ const DRAFT_NOTE: Readonly<Record<AnnualSource, string>> = {
   redesign: "PAID-REDESIGN-02 §5.1 시안 글 그대로",
   draft: "R-1.3 시안 글 — 02 규칙(해요체 · 운 이름 · 예언 기준)대로 계산 근거만으로 쓴 글. R-2에서 작가가 같은 칸을 채운다",
   example: "고객이 넣는 자리 — 예시 고민(이 책 주인이 넣은 것이 아님)",
+  writer: "R-2 신년 작가 글(paid-writer-v17)",
 };
 /** 「시안 글」 표시. 예시 칸(고객이 넣는 자리)은 폰에서도 보이게 표시 글자에 「예시 고민」을 붙인다(title은 폰에서 안 보인다). */
-const Draft = ({ sources }: { sources: readonly AnnualSource[] }) => <span className={s.draft} title={[...new Set(sources)].map(x => DRAFT_NOTE[x]).join(" / ")}>{sources.includes("example") ? "시안 글 · 예시 고민" : "시안 글"}</span>;
+/** R-2: 작가 글(source "writer")뿐인 자리에는 표시가 없다. */
+const Draft = ({ sources }: { sources: readonly AnnualSource[] }) => sources.every(x => x === "writer") ? null : <span className={s.draft} title={[...new Set(sources)].map(x => DRAFT_NOTE[x]).join(" / ")}>{sources.includes("example") ? "시안 글 · 예시 고민" : "시안 글"}</span>;
 const Down = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
 /** 강조 조각 → React 글자(<strong> · <u>만 — HTML로 해석하지 않는다). */
 const emNodes = (ps: readonly EmPart[]): ReactNode[] => ps.map((x, i) => (x.k === "bold" ? <strong key={i}>{x.s}</strong> : x.k === "under" ? <u key={i}>{x.s}</u> : <Fragment key={i}>{x.s}</Fragment>));

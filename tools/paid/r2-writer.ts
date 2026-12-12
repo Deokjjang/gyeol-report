@@ -1,0 +1,153 @@
+/**
+ * R-2 — 신년 작가 품질 시험 도구(INTERP-01 §13-7). 두 권: R2C(유나 · 시간 있음 · MBTI · MEASURE-01 기록) · R2A(민재 − 시간 − MBTI − 기록).
+ *  prompt: 작가 입력(지시 · 브리프 · 칸 목록)을 .cache/r2/prompt/에 쓰고 크기 · 최악 비용만 낸다(호출 0).
+ *  run --budget <USD>: 작가를 부른다 — tools/llm/budget.ts(범위 paid-v1 · 원장 · 비용 표) · 지금 작가 설정 C4(모델 · 생각 adaptive high · 출력 한도 그대로 — 분량에서 계산하지 않는 비용 안전 상한).
+ *   - 호출 상한은 코드로 4번(두 권 합 · 잘림 · 관문 실패로 다시 쓰는 것 포함 — .cache/r2/calls.json에 센다). 넘으면 부르지 않고 멈춘다.
+ *   - 차례: ① 두 권 첫 호출(사람마다 1번) → ② 끝난 이유가 length면 잘림(annualCallClass — 그 글은 쓰지 않는다) → 남은 상한 안에서 다시 쓰기
+ *     → ③ 관문(checkAnnualBook 문제 · 칸 빠짐)에 걸린 권은 남은 상한 안에서 걸린 칸만 다시 쓴다(한 권에 한 번). 그래도 걸리면 그대로 두고 보고(발행 · 저장 · DB 없음 — 로컬 산출물만).
+ *   - 칸 글: MAT31_BOOKS.<id>.slots(.cache) · 첫 원고 칸은 .cache/r2/out/<id>-first-slots.json · 원문 · 사용량은 .cache/r2/out/<id>-call<n>.json.
+ * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/r2-writer.ts prompt | run --budget 4 [R2C R2A]
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { budgetArg, budgetGate, ensureScope, readLedger, spent, worstCost } from "../llm/budget";
+import { loadDevEnv } from "../llm/env";
+import type { StreamCompletionInput, StreamCompletionResult } from "../../src/lib/llm";
+import { SETTINGS } from "../../src/lib/paid/book";
+import { rawKey, thinkingKey } from "../../src/lib/writer/runner";
+import { annualCallClass, annualFieldsOf, annualRepairUser, annualWriterGaps, annualWriterSystem, annualWriterUser, assembleAnnualSlots, parseAnnualWriter, type AnnualField } from "../../src/lib/paid/v2/annualWriter";
+import type { AnnualSlots } from "../../src/lib/paid/v2/annualSlots";
+import type { AnnualBrief } from "../../src/lib/paid/v2/annualBrief";
+import { briefMarkdown, briefOfFixture, MAT31_BOOKS } from "./v2-brief";
+import { mat31Book } from "./v2-mat31-check";
+
+export const R2_PEOPLE = ["R2C", "R2A"] as const;
+export type R2Id = (typeof R2_PEOPLE)[number];
+export const R2_CALL_CAP = 4;
+const SCOPE = "paid-v1", SCOPE_CAP = 25, DIR = ".cache/r2", OUT = join(DIR, "out"), CALLS = join(DIR, "calls.json");
+const THINKING = { type: "adaptive", effort: (SETTINGS.C4.effort ?? "high") as "high" } as const;
+
+/** 작가가 읽는 브리프 글: 브리프 읽기 꼴(briefMarkdown)에서 고른 까닭 줄 · 브리프 검사 절을 뺀다(만드는 쪽 기록 — 글감이 아님). */
+export function writerBriefText(br: AnnualBrief): string {
+  const md = briefMarkdown(br), cut = md.indexOf("\n## 브리프 검사");
+  return (cut >= 0 ? md.slice(0, cut) : md).split("\n").filter(l => !/^\s+- 까닭: /.test(l)).join("\n");
+}
+export function writerInput(id: R2Id): { readonly br: AnnualBrief; readonly fields: readonly AnnualField[]; readonly system: string; readonly user: string; readonly briefText: string } {
+  const br = briefOfFixture(id), fields = annualFieldsOf(br), briefText = writerBriefText(br);
+  return { br, fields, system: annualWriterSystem(), user: annualWriterUser(briefText, fields), briefText };
+}
+const req = (system: string, user: string): StreamCompletionInput => ({ provider: "anthropic", model: SETTINGS.C4.model, system, user, maxOutputTokens: SETTINGS.C4.maxTokens, timeoutMs: 1_200_000, cacheSystem: false, thinking: THINKING });
+
+type CallRec = { readonly id: R2Id; readonly n: number; readonly kind: "first" | "rewrite" | "repair"; readonly key: string; readonly finish: string; readonly cls: string | null; readonly ms: number; readonly firstTextMs: number | null;
+  readonly usage: StreamCompletionResult["usage"]; readonly thinkingTokens: number | null; readonly costUsd: number; readonly chars: number; readonly cached: boolean; readonly error?: string };
+const readCalls = (): CallRec[] => (existsSync(CALLS) ? (JSON.parse(readFileSync(CALLS, "utf8")) as CallRec[]) : []);
+const liveCalls = () => readCalls().filter(c => !c.cached).length;
+
+/** 한 번 부른다(상한 · 예산 관문 · 원문 저장소). 같은 입력이 저장소에 있으면 부르지 않고 그 원문(상한에 세지 않음). */
+async function callOnce(id: R2Id, kind: CallRec["kind"], system: string, user: string, budget: number): Promise<{ readonly text: string; readonly rec: CallRec } | null> {
+  const input = req(system, user), key = rawKey(input.model, system, user, thinkingKey(input.thinking));
+  const gate = budgetGate({ scope: SCOPE, run: `r2-annual-${id}`, runBudget: budget, stage: `R-2 신년 작가 ${id} ${kind}` });
+  const n = readCalls().filter(c => c.id === id).length + 1, out = join(OUT, `${id}-call${n}.json`);
+  const hit = await gate.cache.get(key);
+  if (hit && hit.finish === "complete") {
+    const rec: CallRec = { id, n, kind, key, finish: "complete", cls: null, ms: 0, firstTextMs: null, usage: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 }, thinkingTokens: null, costUsd: 0, chars: hit.text.length, cached: true };
+    writeFileSync(CALLS, JSON.stringify([...readCalls(), rec], null, 1));
+    return { text: hit.text, rec };
+  }
+  if (liveCalls() >= R2_CALL_CAP) { console.log(`멈춤: 호출 상한 ${R2_CALL_CAP}번을 다 썼다(${id} ${kind} 부르지 않음)`); return null; }
+  const t0 = Date.now();
+  console.log(`부름: ${id} ${kind} · 최악 $${worstCost(input).toFixed(4)} · 지시 ${system.length}자 · 입력 ${user.length}자 · 출력 한도 ${input.maxOutputTokens}`);
+  const r = await gate.stream(input);
+  const cls = annualCallClass(r) ?? null;
+  const rec: CallRec = { id, n, kind, key, finish: r.finishReason, cls, ms: Date.now() - t0, firstTextMs: r.observed?.firstTextMs ?? null, usage: r.usage, thinkingTokens: r.observed?.thinkingTokens ?? null, costUsd: r.costUsd ?? 0, chars: r.text.length, cached: false, ...(r.error ? { error: r.error.code } : {}) };
+  writeFileSync(CALLS, JSON.stringify([...readCalls(), rec], null, 1));
+  writeFileSync(out, JSON.stringify({ rec, text: r.text, refusals: gate.refusals() }, null, 1));
+  if (r.finishReason === "complete" && r.text) await gate.cache.put({ key, kind: kind === "first" ? "first" : "repair", provider: input.provider, model: input.model, finish: r.finishReason, text: r.text, costUsd: r.costUsd ?? 0 }, { system, user });
+  console.log(`받음: ${id} ${kind} · 끝 ${r.finishReason}${cls ? `(${cls})` : ""}${r.error ? ` · 오류 ${r.error.code}` : ""} · ${Math.round(rec.ms / 1000)}초 · 출력 ${r.usage.outputTokens}토큰 · $${(r.costUsd ?? 0).toFixed(4)} · ${r.text.length}자`);
+  return cls ? { text: "", rec } : { text: r.text, rec };
+}
+
+/** 관문(작가 부르기 뒤 — 같은 검사): 칸 빠짐 · checkAnnualBook 문제(칸 검사 · 사실 대조 · 4층 · 책 안 규칙 · 고객 글 분리 · 성향) · 브리프 검사. */
+export function gateOf(id: R2Id, fields: readonly AnnualField[], got: Readonly<Record<string, unknown>>) {
+  const r = mat31Book(id), gaps = annualWriterGaps(fields, got);
+  return { r, gaps, problems: r.problems, ok: r.problems.length === 0 && gaps.missing.length === 0 && r.brief.length === 0 };
+}
+/** 관문 문제의 칸 경로(checkAnnualBook은 칸 검사에서 끝 마디만 줄 때가 있다 — 칸 목록에서 그 끝 마디를 가진 칸으로 넓힌다). */
+function badPaths(fields: readonly AnnualField[], problems: readonly { readonly path: string }[]): string[] {
+  const all = fields.map(f => f.path), out = new Set<string>();
+  for (const p of problems) {
+    const q = p.path.replace(/\.text$/, "");
+    if (all.includes(q)) { out.add(q); continue; }
+    const pre = all.filter(f => f.startsWith(`${q}.`) || f.endsWith(`.${q}`));
+    if (pre.length && pre.length <= 6) pre.forEach(x => out.add(x));
+  }
+  return [...out];
+}
+
+type Draft = { readonly x: ReturnType<typeof writerInput>; got: Record<string, string | string[]> | null; truncated: boolean };
+const slotsOf = (x: Draft["x"], id: R2Id, g: Record<string, string | string[]>): AnnualSlots => assembleAnnualSlots(x.br, x.fields, g, `paid-v1-local-r2-annual-${id.slice(2)}-2027`);
+
+/** 1단계 — 첫 원고(사람마다 한 번). 잘림이면 글을 쓰지 않고 표시만(2단계가 남은 상한 안에서 다시 쓴다). */
+async function writeFirst(id: R2Id, budget: number, kind: "first" | "rewrite" = "first"): Promise<Draft> {
+  const x = writerInput(id), d: Draft = { x, got: null, truncated: false };
+  const user = kind === "first" ? x.user : `${x.user}\n\n(앞 호출은 출력 한도에서 잘렸다 — 칸 글은 칸 역할만큼만, JSON 하나로 끝까지 낸다.)`;
+  const r = await callOnce(id, kind, x.system, user, budget);
+  if (!r) return d;
+  if (!r.text) { d.truncated = r.rec.cls === "truncated"; console.log(`${id}: 원고 없음(${r.rec.cls ?? r.rec.finish})`); return d; }
+  try { d.got = parseAnnualWriter(r.text); } catch (e) { console.log(`${id}: JSON 아님 — ${String(e)}`); writeFileSync(join(OUT, `${id}-parse-error.txt`), r.text); return d; }
+  writeFileSync(join(OUT, `${id}-first-slots.json`), `${JSON.stringify(slotsOf(x, id, d.got), null, 1)}\n`);
+  writeFileSync(MAT31_BOOKS[id].slots, `${JSON.stringify(slotsOf(x, id, d.got), null, 1)}\n`);
+  const g = gateOf(id, x.fields, d.got);
+  console.log(`${id}: 첫 원고 관문 — 문제 ${g.problems.length} · 칸 빠짐 ${g.gaps.missing.length} · 목록 밖 ${g.gaps.extra.length} · 브리프 ${g.r.brief.length}`);
+  return d;
+}
+
+/** 3단계 — 관문에 걸린 칸만 한 번 다시 쓴다(남은 상한 안에서). */
+async function repair(id: R2Id, d: Draft, budget: number): Promise<void> {
+  if (!d.got) return;
+  const { x } = d; let got = d.got;
+  const g = gateOf(id, x.fields, got);
+  if (g.ok) return;
+  const bad = [...new Set([...badPaths(x.fields, g.problems), ...g.gaps.missing])];
+  const now = (p: string) => (typeof got[p] === "string" ? (got[p] as string) : "");
+  const items = bad.map(p => ({ path: p, now: now(p), why: [...g.problems.filter(q => badPaths(x.fields, [q]).includes(p)).map(q => `${q.group} · ${q.why}`), ...(g.gaps.missing.includes(p) ? ["비어 있음"] : [])].join(" / ") || "관문" }));
+  writeFileSync(join(OUT, `${id}-repair-request.json`), JSON.stringify({ problems: g.problems, missing: g.gaps.missing, items }, null, 1));
+  if (!items.length) { console.log(`${id}: 고칠 칸을 칸 목록에서 찾지 못함 — 그대로 둔다`); return; }
+  const fix = await callOnce(id, "repair", x.system, annualRepairUser(x.briefText, x.fields, items), budget);
+  if (!fix || !fix.text) { console.log(`${id}: 다시 쓰기 없음(상한 · 실패) — 첫 원고 그대로`); return; }
+  let patch: Record<string, string | string[]>;
+  try { patch = parseAnnualWriter(fix.text); } catch (e) { console.log(`${id}: 다시 쓰기 JSON 아님 — ${String(e)}`); return; }
+  const allowed = new Set(items.flatMap(i => [i.path, `${i.path}.src`]));
+  got = { ...got, ...Object.fromEntries(Object.entries(patch).filter(([k]) => allowed.has(k))) };
+  d.got = got;
+  writeFileSync(MAT31_BOOKS[id].slots, `${JSON.stringify(slotsOf(x, id, got), null, 1)}\n`);
+  const g2 = gateOf(id, x.fields, got);
+  console.log(`${id}: 다시 쓴 뒤 관문 — 문제 ${g2.problems.length} · 칸 빠짐 ${g2.gaps.missing.length}`);
+}
+
+async function main() {
+  const a = process.argv.slice(2), mode = a[0], ids = (a.filter(x => (R2_PEOPLE as readonly string[]).includes(x)) as R2Id[]);
+  const people = ids.length ? ids : [...R2_PEOPLE];
+  mkdirSync(join(DIR, "prompt"), { recursive: true }); mkdirSync(OUT, { recursive: true });
+  if (mode === "prompt") {
+    for (const id of people) {
+      const x = writerInput(id);
+      writeFileSync(join(DIR, "prompt", `${id}-system.txt`), x.system); writeFileSync(join(DIR, "prompt", `${id}-user.txt`), x.user);
+      console.log(`${id}: 칸 ${x.fields.length} · 지시 ${x.system.length}자 · 입력 ${x.user.length}자 · 최악 $${worstCost(req(x.system, x.user)).toFixed(4)} · 키 ${rawKey(SETTINGS.C4.model, x.system, x.user, thinkingKey(THINKING))}`);
+    }
+    return;
+  }
+  if (mode !== "run") throw new Error("prompt | run --budget <USD>");
+  const budget = budgetArg(a);
+  loadDevEnv();
+  ensureScope(SCOPE, SCOPE_CAP, "paid v1 생성 회차 전체(덕짱님 S2 결정 6, 2026-11-30: 전체 $25, 넘으면 멈추고 묻기)");
+  const l = readLedger();
+  console.log(`예산: 범위 ${SCOPE} 상한 $${l.scopes[SCOPE]?.cap} · 누적 $${spent(l, SCOPE).toFixed(4)} · 이번 실행 예산 $${budget} · 호출 상한 ${R2_CALL_CAP}(이미 ${liveCalls()})`);
+  const todo = people.filter(id => { if (existsSync(MAT31_BOOKS[id].slots)) { console.log(`${id}: 칸 파일이 이미 있음 ${MAT31_BOOKS[id].slots} — 부르지 않는다`); return false; } return true; });
+  const drafts = new Map<R2Id, Draft>();
+  for (const id of todo) drafts.set(id, await writeFirst(id, budget));
+  for (const id of todo) if (drafts.get(id)!.truncated) drafts.set(id, await writeFirst(id, budget, "rewrite"));
+  for (const id of todo) await repair(id, drafts.get(id)!, budget);
+  console.log(`끝: 호출 ${liveCalls()}/${R2_CALL_CAP} · 이번 실행 비용 $${readCalls().reduce((s, c) => s + c.costUsd, 0).toFixed(4)}`);
+}
+if (process.argv[1]?.endsWith("r2-writer.ts")) main().catch(e => { console.error(e); process.exit(1); });

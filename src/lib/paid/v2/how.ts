@@ -167,9 +167,10 @@ export const FACET_DIM: Readonly<Record<LensFacet, { readonly dim: PersonaId | n
   gain: { dim: null, why: "「더 나아질 기회를 좇음」 — 벌이기(riskTaking)와 닮았지만 동기(기회를 좇음)와 행동(일단 벌임)이 달라 잇지 않음" },
   guard: { dim: null, why: "「잃지 않게 지킴」 — 돈 쓰는 법(spendingControl)은 돈에만, 지키기는 모든 것이라 잇지 않음" },
   sense: { dim: null, why: "「자극을 깊게 받아들임」 — 정답지에 감각 민감 차원이 없다(반응 속도는 빠르기라 다름)" },
-  conflict: { dim: "conflictApproach", why: "「바로 꺼내 풀기 ↔ 부딪힘을 피함」 = 「다툼 때」(그 자리에서 꺼냄 ↔ 피함) — INTERP-01 §26 갈등 → 다툼 때" },
+  // R-2: 열쇠를 무료 실제 키로(conflict → clash · standard → strict — lens.ts FUTURE_FACETS). 대응은 그대로.
+  clash: { dim: "conflictApproach", why: "「바로 꺼내 풀기 ↔ 부딪힘을 피함」 = 「다툼 때」(그 자리에서 꺼냄 ↔ 피함) — INTERP-01 §26 갈등 → 다툼 때" },
   gaze: { dim: null, why: "「남의 평가가 오래 남음」 — 정답지에 없다(감정 회복은 다툼 · 서운함이라 다름)" },
-  standard: { dim: "detailFocus", why: "「나에게 엄격함 ↔ 너그러움」 — 정답지 「세부」가 perfectionism을 묶음(INTERP-01 §26 기준 → 세부)" },
+  strict: { dim: "detailFocus", why: "「나에게 엄격함 ↔ 너그러움」 — 정답지 「세부」가 perfectionism을 묶음(INTERP-01 §26 기준 → 세부)" },
 };
 export const DIM_FACET: Readonly<Partial<Record<PersonaId, LensFacet>>> = Object.fromEntries(LENS_FACETS.flatMap(f => (FACET_DIM[f].dim ? [[FACET_DIM[f].dim!, f]] : []))) as Partial<Record<PersonaId, LensFacet>>;
 

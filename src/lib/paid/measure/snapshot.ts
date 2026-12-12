@@ -3,6 +3,10 @@
  * 원본: mirror/02 `src/lib/mirror/measure.ts`의 `SnapshotBody` · `MeasureSnapshotV1`(schema 1) · `MeasureSnapshot`(schema 2, SNAPSHOT_SCHEMA = 2)와 `src/data/mirror/questions.ts`의 FACETS.
  * 원본이 바뀌면 tests/unit/paid/snapshotContract.test.ts가 깨진다 — 고칠 때는 원본과 함께 이 파일 · 시험의 고정 글을 같이 바꾼다.
  * 유료는 스냅샷을 읽기만 한다(점수 · 친구 갈림 계산은 무료 엔진 몫). S4-r3 답 3(2026-11-30): schema 2를 읽고 schema 1도 계속 읽는다.
+ * R-2(무료 기록 계약 — ~/Desktop/gyeol-review/mirror-01/MEASURE-01/record-contract.md §2 · §4): 원본 FACETS가 23면이 됐다(MEASURE-01 새 셋 clash · strict · gaze).
+ *  복사본은 23면(RECORD_FACET_IDS · RECORD_FACET_TEXT · RECORD_HIDDEN_FACETS)을 더하고, 옛 20면(FACET_IDS · FACET_TEXT · HIDDEN_FACETS)은 그대로 둔다 —
+ *  종합 · 궁합(paid-v1)의 결과지 · 판정 · 카드가 20면만 돌아서(새 셋을 넣으면 그 상품 결과지 · 작가 입력이 바뀐다). 23면은 신년 렌즈(v2/lens.ts)만 읽는다.
+ *  tests 칸(원본 SnapshotTests — 끝낸 테스트 · 테스트별 단어)은 선택 칸으로 읽는다(snapshotTestsOf — 옛 행에는 없다).
  */
 /** 유료가 읽는 가장 새 schema(원본 SNAPSHOT_SCHEMA). 1도 받는다. */
 export const PAID_SNAPSHOT_SCHEMA = 2;
@@ -41,6 +45,25 @@ export const FACET_TEXT: Readonly<Record<FacetId, { readonly group: string; read
   sense: { group: "나만 아는 나", name: "섬세", low: "자극에 무던함", high: "자극을 깊게 받아들임" },
 };
 
+/** R-2: 무료 원본의 새 셋(MEASURE-01). clash = 갈등(① · 친구도 답함) · strict = 기준 · gaze = 시선(④ · 나만 답함). */
+export const NEW_FACET_IDS = ["clash", "strict", "gaze"] as const;
+export type NewFacetId = (typeof NEW_FACET_IDS)[number];
+/** 원본 FACETS 23면(차례 그대로 — … trust · clash · plan … sense · strict · gaze). */
+export const RECORD_FACET_IDS = [
+  "soc", "lead", "emp", "trust", "clash", "plan", "drive", "imag", "inq", "emo", "worry",
+  "check", "dist", "mood", "cope", "tease", "selfdp", "adapt", "gain", "guard", "sense", "strict", "gaze",
+] as const;
+export type RecordFacetId = (typeof RECORD_FACET_IDS)[number];
+/** 원본 friend: false 다섯(나만 답하는 면). */
+export const RECORD_HIDDEN_FACETS: readonly RecordFacetId[] = ["gain", "guard", "sense", "strict", "gaze"];
+/** 새 셋 이름 · 양끝 — 원본 FACETS의 group · name · low · high 그대로. */
+export const NEW_FACET_TEXT: Readonly<Record<NewFacetId, { readonly group: string; readonly name: string; readonly low: string; readonly high: string }>> = {
+  clash: { group: "관계", name: "갈등", low: "부딪힘을 피함", high: "바로 꺼내 풀기" },
+  strict: { group: "나만 아는 나", name: "기준", low: "나에게 너그러움", high: "나에게 엄격함" },
+  gaze: { group: "나만 아는 나", name: "시선", low: "남의 시선에 무던함", high: "남의 평가가 오래 남음" },
+};
+export const RECORD_FACET_TEXT: Readonly<Record<RecordFacetId, { readonly group: string; readonly name: string; readonly low: string; readonly high: string }>> = { ...FACET_TEXT, ...NEW_FACET_TEXT };
+
 export const MBTI_TYPES = ["ISTJ", "ISFJ", "INFJ", "INTJ", "ISTP", "ISFP", "INFP", "INTP", "ESTP", "ESFP", "ENFP", "ENTP", "ESTJ", "ESFJ", "ENFJ", "ENTJ"] as const;
 export type Mbti = (typeof MBTI_TYPES)[number];
 export type Closeness = 1 | 2 | 3;
@@ -74,6 +97,25 @@ export type MeasureSnapshotV1 = SnapshotBody & { schema: 1 };
 /** schema 2: spread = 그 면 친구 점수 최대 − 최소, split = 무료 결정 37 「친구들 사이에서도 갈림」. 친구 답이 없는 면은 둘 다 없다. */
 export type MeasureSnapshotV2 = SnapshotBody & { schema: 2; spread: Partial<Record<FacetId, number>>; split: Partial<Record<FacetId, boolean>> };
 export type MeasureSnapshot = MeasureSnapshotV1 | MeasureSnapshotV2;
+
+/**
+ * R-2: 원본 SnapshotTests(MEASURE-01 테스트 표시 — record-contract §2) 꼴 그대로. 옛 행 · 옛 리더에는 없는 칸이라 몸통 꼴(SnapshotBody · V1 · V2)에 넣지 않고 따로 읽는다.
+ *  done = 끝낸 테스트(1 ① 나 회피형이야? · 2 ② 나 리더형이야? · 3 ③ 내 유머 방식은? · 4 ④ 나만 아는 나), words · friendWords = 테스트마다 단어(0~46번).
+ */
+export type TestId = 1 | 2 | 3 | 4;
+export type SnapshotTests = { tests: { v: 1; done: TestId[]; words: Partial<Record<1 | 2 | 3, number[]>>; friendWords: Partial<Record<1 | 2 | 3, { word: number; count: number }[]>> } };
+const isIntList = (x: unknown, lo: number, hi: number): x is number[] => Array.isArray(x) && x.every(n => Number.isInteger(n) && n >= lo && n <= hi);
+/** tests 칸(선택 칸): 있으면 꼴을 보고 돌려주고, 없거나 꼴이 아니면 null(다른 칸은 지금처럼 읽힌다). */
+export function snapshotTestsOf(s: MeasureSnapshot): SnapshotTests["tests"] | null {
+  const t = (s as MeasureSnapshot & Partial<SnapshotTests>).tests as unknown;
+  if (!t || typeof t !== "object") return null;
+  const z = t as { v?: unknown; done?: unknown; words?: unknown; friendWords?: unknown };
+  if (z.v !== 1 || !isIntList(z.done, 1, 4)) return null;
+  const words = (z.words && typeof z.words === "object" ? z.words : {}) as Record<string, unknown>, fw = (z.friendWords && typeof z.friendWords === "object" ? z.friendWords : {}) as Record<string, unknown>;
+  if (!Object.entries(words).every(([k, v]) => ["1", "2", "3"].includes(k) && isIntList(v, 0, 46))) return null;
+  if (!Object.entries(fw).every(([k, v]) => ["1", "2", "3"].includes(k) && Array.isArray(v) && v.every(w => !!w && typeof w === "object" && Number.isInteger((w as { word?: unknown }).word) && Number.isInteger((w as { count?: unknown }).count)))) return null;
+  return { v: 1, done: [...new Set(z.done as TestId[])].sort((a, b) => a - b), words: words as SnapshotTests["tests"]["words"], friendWords: fw as SnapshotTests["tests"]["friendWords"] };
+}
 
 /** 유료가 쓰는 스냅샷 묶음: 원본 행 id(mirror_snapshots.id)와 내용. 가짜 데이터는 id가 "fixture:" 로 시작한다. */
 export type SnapshotRecord = { readonly id: string; readonly data: MeasureSnapshot };

@@ -105,7 +105,7 @@ describe("2 10장 글 꼴(useRules) · 생활 처방 · 어색한 이음", () =>
   });
 });
 
-describe("3 브리프(annual-brief-7) — 글 꼴은 calc 밖 · 처방 재료 0 · 검사가 잡는다", () => {
+describe("3 브리프(annual-brief-8) — 글 꼴은 calc 밖 · 처방 재료 0 · 검사가 잡는다", () => {
   it("글 꼴(forms)은 책 열쇠 씨앗 — calc는 열쇠와 무관 · 영역 여섯 칸 모두 꼴 있음 · 브리프 검사 0", () => {
     const a = brief("annual:A:2027"), b = brief("annual:B:2027");
     expect(JSON.stringify(a.calc)).toBe(JSON.stringify(b.calc));

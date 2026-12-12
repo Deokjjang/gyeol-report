@@ -360,6 +360,15 @@ worktree `~/Developer/gyeol-worktrees/paid-01`, 브랜치 `paid/01` (origin/mast
   - tsc 0 · lint 0 · typecheck:all 25(P-4e · P-4d와 같은 자리).
 - 보고 `~/Desktop/gyeol-review/paid-01/U1-prep.md` · 전후 캡처 `~/Desktop/gyeol-review/paid-01/U1-prep/`(before · after · waiting).
 
+- R-2 준비(2026-12-12 · 무료 기록 계약 MEASURE-01 record-contract에 맞춤 — 덕짱 R-2 명령 [1] d):
+  - 유료 측정 복사본 `measure/snapshot.ts`에 23면 표(`RECORD_FACET_IDS` · `RECORD_FACET_TEXT` · `RECORD_HIDDEN_FACETS` — 새 셋 clash 친구도 답함 · strict · gaze 나만)와 `tests` 칸(`SnapshotTests` · `snapshotTestsOf`, 선택 칸)을 더했다.
+    옛 20면(`FACET_IDS` · `FACET_TEXT` · `HIDDEN_FACETS`)은 그대로 — 종합 결과지 · 궁합 · 판정이 이 표를 돌기 때문(종합 입력 · 결과지 해시 고정 시험 `tests/unit/paid/v2/r2.test.ts`).
+  - 신년 렌즈(`v2/lens.ts`, annual-lens-2): 새 셋 이름을 무료 실제 키로(conflict → clash · standard → strict) · 기록에서 바로 읽는 길 `annualLensOfRecord`(23면 · 끝낸 테스트 · 친구 답 6개부터 = 무료 FACET_OPEN_ANSWERS).
+    공용 `read.ts` OTHERS_MIN_ANSWERS(5 — 종합)는 그대로. `snapshotContract` 시험은 23면 · tests 꼴을 MEASURE-01 원본(origin/mirror/02)과 맞댄다.
+- R-2 작가 두 권(2026-12-12 · 신년 작가 `paid-writer-v17` = `v2/annualWriter.ts` 새로 · 덕짱 승인): 호출 4/4 · $1.2377(paid-v1 누적 $16.10/$25) · 관문 FAIL(C 유나 7 · A 민재 38 — A는 첫 호출 연결 끊김으로 수리 없음).
+  - A 사실 대조 17 중 14 · C 2 중 1은 글이 엔진과 맞고 검사기가 맥락(앞 문장 달 · 절기 달 이름 · 여러 마디 세기 귀속 · 「컨디션은」)을 못 읽음. 작가 지시 탓: 「○○님에게는」 첫머리 되풀이 · 사화 뜻 되풀이 · 달 카드끼리 재료 옮겨 쓰기(책 안 비슷한 문장 10 · 23).
+  - 보고 `~/Desktop/gyeol-review/paid-01/R-2.md` · 원고 `R-2/C.md` · `R-2/A.md`(판정 빈칸) · 잰 도구 `tools/paid/r2-measure.ts`.
+
 ## P-6 전 볼 것 (P-4e 답 2장 d)
 - ① 날짜에 걸린 시험 18건(tossConfirm 2 · chapterTitles 1 · accountOps 2 · freeBookFlow 1 · w3Safety 6 · eventTickets 6 등, v5 판매 닫힘(덕짱 12-03) 뒤 낡은 기대): master에 올리기 전에 시계를 고정해 0으로 만든다.
 - ② 세운 끝 문장의 시제: c3 세운(옛 지침 원고)의 「2027년은 … 해였어요」는 앞으로 올 해를 지난 일로 썼다. v16 세운에도 같은 꼴이 있는지 후보 검사로 본다.

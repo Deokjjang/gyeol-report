@@ -46,7 +46,8 @@ import { ANNUAL_STEPS, type AnnualStepId } from "./annualSlots";
 import { PALACE_NAMES, STAR_NAMES, type MajorStarId } from "../../ziwei/ids";
 import { SAJU_FOUNDATION_KNOWLEDGE } from "../../report-knowledge/sajuFoundationKnowledge";
 
-export const ANNUAL_BRIEF_VERSION = "annual-brief-7" as const;
+/** R-2: annual-brief-8 = 칸 계약에서 glance.lead · glance.monthLead를 뺌(LAY-1 정할 것 4 — 화면이 그리지 않는 결론 줄, 재료 0 · 계산 값만이던 칸). 나머지 고르기는 7과 같다. */
+export const ANNUAL_BRIEF_VERSION = "annual-brief-8" as const;
 
 // ---------- 입력 ----------
 export type BriefJob = "employee" | "job_seeker" | "student" | "business" | "freelancer" | "other";
@@ -811,8 +812,6 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
   const restTop = byPts(Y.signals.filter(s => s.rest))[0] ?? null;
   if (restTop) put("glance.comfort", "glance", "R1 1(그해 가장 센 쉬어 갈 신호의 다른 얼굴)", take(b, "glance", unitsOf("R1", restTop.ref.key).map(u => ({ u, rank: 0, tier: 1 as const, dom: 0, sig: restTop.text, sigKey: `R1|${restTop.ref.key}` })), 1));
   else put("glance.comfort", "glance", `${NEED.topMeaning}(쉬어 갈 신호 없음 — glance.lucks.${F.lucks[0].id}의 뜻을 위로 쪽으로 · 새 단위 없음)`, []);
-  put("glance.lead", "glance", `${NEED.calc}(TOP 3)`, []);
-  put("glance.monthLead", "glance", `${NEED.calc}(좋은 달 · 쉬어 갈 달 목록)`, []);
 
   // 고르는 차례: 7장(나의 한 줄) → 영역 카드(영역이 정해진 칸) → 영역이 없는 칸(큰 흐름 · 달 카드)은 남은 단위에서. 화면 · 브리프의 칸 차례는 책 차례(아래 BOOK_ORDER).
   // 7 나의 한 줄(SELECT-02 §2.2-1): 그 영역 계산 값 → 그 신호의 장면 1 → 해 볼 것 1. 조용이면 「크게 움직이는 해는 아니에요」 + 세운 십성 × 그 영역 장면 · 쓰는 법. 위기 낱말이면 고정 안내(운세 답 없음).

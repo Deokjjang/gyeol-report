@@ -14,7 +14,8 @@ import { DRAFT_WORDS, sentenceCount, type SlotProblem } from "./slots";
 import type { AreaId, LuckId } from "./fortune";
 import { MUTAGENS, type MutagenId } from "../../ziwei/ids";
 
-export type AnnualSource = "redesign" | "draft" | "example";
+/** R-2: "writer" = 신년 작가(annualWriter — paid-writer-v17)가 쓴 글(시안 표시 없음). */
+export type AnnualSource = "redesign" | "draft" | "example" | "writer";
 export type AText = { readonly source: AnnualSource; readonly text: string };
 /** 원리 한 줄(INT-3 · INTERP-01 §5.2 꼴 첫 칸 — 니다체). src = 그 줄이 기댄 사전 문장 id(명리 · 자미 원리 사전의 왜 — 두 책 사이 같은 문장 대조에서 뺄 때 본다). */
 export type APrinciple = { readonly text: string; readonly src: readonly string[] };
@@ -40,7 +41,8 @@ export type AnnualSlots = {
   readonly cover: { readonly source: AnnualSource; readonly title: string; readonly name: string; readonly line: string; readonly cue: string };
   /** 1 한눈에: 결론 · 운마다 한 줄(TOP 3에 든 운만 보인다) · 위로 한 줄 · 좋은 달 / 쉬어 갈 달 결론 · 해설. */
   readonly glance: {
-    readonly lead: AText; readonly lucks: Readonly<Partial<Record<LuckId, AText>>>; readonly comfort: AText; readonly monthLead: AText; readonly monthBody: AText;
+    /** R-2: 칸 계약에서 뺌(LAY-1 정할 것 4 — 화면이 그리지 않는 결론 줄). 옛 시안 파일에만 남는 선택 칸 — 작가는 쓰지 않는다. */
+    readonly lead?: AText; readonly lucks: Readonly<Partial<Record<LuckId, AText>>>; readonly comfort: AText; readonly monthLead?: AText; readonly monthBody: AText;
     /** INT-4 「두 풀이가 함께 가리키는 곳」 한 줄(cross.ts 판정에 겹침 영역이 있을 때만 — 없으면 칸이 없다). 빈 칸이 정상인 칸: 「있어야 하는데 빔」만 오류(annualCheck). */
     readonly cross?: AText;
   };
@@ -79,8 +81,11 @@ export function checkAnnualLengths(s: AnnualSlots): SlotProblem[] {
     else if (n < lo || n > hi) out.push({ card, field, why: `${n}문장(${lo === hi ? lo : `${lo}~${hi}`}문장)` });
   };
   chk("cover", "line", s.cover.line, N.one);
-  chk("glance", "lead", s.glance.lead.text, N.one); chk("glance", "comfort", s.glance.comfort.text, N.one);
-  chk("glance", "monthLead", s.glance.monthLead.text, N.one); chk("glance", "monthBody", s.glance.monthBody.text, [1, 2]);
+  // R-2: glance.lead · glance.monthLead는 칸 계약 밖(옛 시안에 있으면 그대로 본다).
+  if (s.glance.lead) chk("glance", "lead", s.glance.lead.text, N.one);
+  chk("glance", "comfort", s.glance.comfort.text, N.one);
+  if (s.glance.monthLead) chk("glance", "monthLead", s.glance.monthLead.text, N.one);
+  chk("glance", "monthBody", s.glance.monthBody.text, [1, 2]);
   for (const [k, t] of Object.entries(s.glance.lucks)) if (t) chk("glance", `lucks.${k}`, t.text, N.one);
   // 2 해석 사슬(INT-3): 단계 칸은 빈 칸만 오류(문장 수는 보지 않는다 — INTERP-01 §3 · §17). 원리 한 줄은 없어도 되지만 있으면 비지 않아야 한다. 다리 · 해 볼 것은 한 문장.
   const filled = (card: string, field: string, text: string | undefined) => { if (!text?.trim()) out.push({ card, field, why: "비어 있음" }); };

@@ -1,0 +1,161 @@
+/**
+ * R-2 [4] 잰다(호출 0) — 신년 작가 두 권(R2C · R2A)과 비교 기준 시안(P1 유나 · P2 민재 — 더 고치지 않음)을 같은 자로 잰다.
+ *  - 관문: checkAnnualBook 문제(묶음별) · 칸 빠짐 · 브리프 검사. 해석 검사(오류 · 경고 규칙별) · 분량 경고.
+ *  - 정보 밀도: 1,000자당 「서로 다른 해석 단위」 — (가) 쓴 재료 단위(칸 브리프 단위 글과 그 칸 문장의 바이그램 dice ≥ 0.25인 단위 id, 책 안 중복 없이)
+ *    · (나) 서로 다른 문장(같은 책 앞 문장과 dice < 0.6인 문장). 둘 다 참고 지표(관문 아님 — 이번에 새 검사를 만들지 않는다).
+ *  - 비슷한 문장: 책 안 dice ≥ 0.6 쌍 · 두 권 사이(crossBook — 같은 문장 · 0.6 이상).
+ *  - 결합 문장: 명리 × 자미(운 · 십성 말 + 별 · 사화 · 궁 말이 한 문장) · 운 × 성향(운 · 십성 말 + 성향 이름 · 양끝 말 · MBTI가 한 문장).
+ *  - 장별 글자 수 · 9장(성향) 칸과 재료 · C의 새 성향(clash · strict · gaze) · ③(안 함) 면이 책에 나온 곳.
+ *  - 호출: .cache/r2/calls.json(시간 · 토큰 · 비용).
+ * 실행: NODE_PATH=tools/llm/shim pnpm exec tsx --import ./tools/paid/server-only-stub.mjs tools/paid/r2-measure.ts --out <폴더>
+ * 출력: <폴더>/measure.json · <폴더>/measure.md · <폴더>/../C.md · <폴더>/../A.md(장마다 걸린 것 · 「판정: OK / 부족(이유)」 빈칸)
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { annualChapterOf, annualReadingOrder, annualOrderOf, ANNUAL_CHAPTERS, isAnnualUnshown } from "@/lib/paid/v2/sections";
+import { bigrams, dice } from "@/lib/paid/v2/textSim";
+import { crossBook, FIXED_TEXT } from "@/lib/paid/v2/bookRules";
+import { sentencesOf } from "@/lib/paid/v2/interpRules";
+import { GROUP_NAME, TEN_GOD_NAME } from "@/lib/paid/v2/materialsCheck";
+import { MUTAGEN_NAMES, PALACE_NAMES, STAR_NAMES } from "@/lib/ziwei/ids";
+import { MBTI_TYPES, RECORD_FACET_TEXT } from "@/lib/paid/measure/snapshot";
+import { briefOfFixture, MAT31_BOOKS } from "./v2-brief";
+import { mat31Book } from "./v2-mat31-check";
+
+const BOOKS = ["R2C", "R2A", "P1", "P2"] as const;
+type Id = (typeof BOOKS)[number];
+/** 원고가 없는 권은 건너뛴다(시험 — 작가 부르기 전 도구 확인). */
+const ready = (id: Id) => existsSync(MAT31_BOOKS[id].slots);
+const LABEL: Record<Id, string> = { R2C: "C 유나(작가)", R2A: "A 민재(작가)", P1: "시안 유나 P1", P2: "시안 민재 P2" };
+const UNIT_HIT = 0.25, SIMILAR = 0.6;
+const plain = (t: string) => t.replace(/\*\*|__/g, "");
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const anyOf = (words: readonly string[]) => new RegExp(words.filter(Boolean).map(w => esc(w).replace(/·/g, "[·\\s]?")).join("|"));
+const NEW_FACETS = ["clash", "strict", "gaze"] as const, SKIPPED3 = ["mood", "cope", "tease", "selfdp", "adapt"] as const;
+
+function measure(id: Id) {
+  const r = mat31Book(id), br = briefOfFixture(id);
+  const texts = r.texts.filter(t => !FIXED_TEXT.test(t.path) && !isAnnualUnshown(t.path) && plain(t.text).trim());
+  const chars = texts.reduce((n, t) => n + [...plain(t.text)].length, 0);
+  // 관문 · 해석 검사
+  const gate: Record<string, number> = {};
+  for (const p of r.problems) gate[p.group] = (gate[p.group] ?? 0) + 1;
+  const interp: Record<string, number> = {};
+  for (const p of r.interp.problems) { const k = `${p.grade} · ${p.group} · ${p.rule}`; interp[k] = (interp[k] ?? 0) + 1; }
+  // 정보 밀도 (가) 쓴 재료 단위
+  const units = new Set<string>(), unitRows: { path: string; units: number; used: number }[] = [];
+  for (const s of br.slots) {
+    const own = texts.filter(t => t.path === s.path || t.path.startsWith(`${s.path}.`)), sents = own.flatMap(t => sentencesOf(t.text)).map(x => bigrams(x));
+    if (!s.units.length) continue;
+    let used = 0;
+    for (const u of s.units) { const g = bigrams(u.text); if (sents.some(x => dice(x, g) >= UNIT_HIT)) { units.add(u.id); used++; } }
+    unitRows.push({ path: s.path, units: s.units.length, used });
+  }
+  // (나) 서로 다른 문장 · 책 안 비슷한 문장
+  const all = texts.flatMap(t => sentencesOf(t.text).map(s => ({ path: t.path, s, g: bigrams(s) })));
+  const similarIn: { a: string; b: string; pathA: string; pathB: string; score: number }[] = [];
+  let distinct = 0;
+  all.forEach((x, i) => {
+    let near = false;
+    for (let j = 0; j < i; j++) { const d = dice(all[j].g, x.g); if (d >= SIMILAR) { near = true; similarIn.push({ a: all[j].s, b: x.s, pathA: all[j].path, pathB: x.path, score: Math.round(d * 100) / 100 }); } }
+    if (!near) distinct++;
+  });
+  // 결합 문장
+  const lucks = [...new Set([...br.calc.lucks.map(l => l.name), ...Object.values(TEN_GOD_NAME), ...Object.values(GROUP_NAME), "대운", "일간", "명리", "사주"])];
+  const zw = [...new Set([...Object.values(STAR_NAMES).flatMap(s => [s.ko, s.easy]), ...Object.values(MUTAGEN_NAMES).flatMap(m => [m.ko, m.easy]), ...Object.values(PALACE_NAMES).map(p => p.ko), "자미", "사화"])];
+  const traitWords = [...new Set([...br.calc.traits.map(t => t.name), ...Object.values(RECORD_FACET_TEXT).flatMap(f => [f.low, f.high]), "MBTI", ...MBTI_TYPES])];
+  const reL = anyOf(lucks), reZ = anyOf(zw), reT = anyOf(traitWords);
+  const mxz = all.filter(x => reL.test(x.s) && reZ.test(x.s)), lxt = all.filter(x => reL.test(x.s) && reT.test(x.s));
+  // 장별 글자 수
+  const byCh = new Map<number, number>();
+  for (const t of texts) { const ch = annualChapterOf(t.path)?.n ?? -1; byCh.set(ch, (byCh.get(ch) ?? 0) + [...plain(t.text)].length); }
+  // 9장 · 새 성향 · ③
+  const traitSlots = br.slots.filter(s => s.path.startsWith("traits.items.")).map(s => ({ path: s.path, need: s.need, units: s.units.map(u => ({ id: u.id, kind: u.kind, text: u.text })), text: texts.filter(t => t.path.startsWith(`${s.path}.`)).map(t => `${t.path.slice(s.path.length + 1)}: ${plain(t.text)}`) }));
+  const facetHits = (ids: readonly string[]) => ids.map(f => { const ft = RECORD_FACET_TEXT[f as keyof typeof RECORD_FACET_TEXT], re = anyOf([ft.name, ft.low, ft.high]); return { facet: f, name: ft.name, hits: all.filter(x => re.test(x.s)).map(x => ({ path: x.path, s: x.s })) }; });
+  return {
+    id, label: LABEL[id], chars, charsV21: r.charsV21, lengthWarnings: r.lengthWarnings, gate, gateTotal: r.problems.length, problems: r.problems, brief: r.brief.length, interp,
+    interpErrors: r.interp.problems.filter(p => p.grade === "오류").length, interpWarnings: r.interp.problems.filter(p => p.grade === "경고").length, interpProblems: r.interp.problems,
+    sentences: all.length, distinct, distinctPer1k: Math.round((distinct / chars) * 1000 * 10) / 10, unitsUsed: units.size, unitsPer1k: Math.round((units.size / chars) * 1000 * 10) / 10,
+    unitTotal: new Set(br.slots.flatMap(s => s.units.map(u => u.id))).size, unitRows, similarIn: similarIn.sort((a, b) => b.score - a.score),
+    mxz: mxz.map(x => ({ path: x.path, s: x.s })), lxt: lxt.map(x => ({ path: x.path, s: x.s })),
+    byCh: [...byCh.entries()].sort((a, b) => a[0] - b[0]).map(([n, c]) => ({ n, name: ANNUAL_CHAPTERS.find(x => x.n === n)?.name ?? "?", chars: c })),
+    traitSlots, newFacets: facetHits(NEW_FACETS), skipped3: facetHits(SKIPPED3), texts, order: annualOrderOf(r.view),
+  };
+}
+type M = ReturnType<typeof measure>;
+
+/** 원고(읽기 좋은 꼴): 읽는 차례대로 장마다 칸 글 · 장 끝에 판정 빈칸. */
+function manuscript(m: M, title: string): string {
+  const L = [`# ${title}`, "", `- 글자 ${m.chars}자(표지 · 고정 칸 · 그리지 않는 칸 빼고) · 문장 ${m.sentences} · 관문 문제 ${m.gateTotal} · 해석 검사 오류 ${m.interpErrors} · 경고 ${m.interpWarnings}`, "- 칸 경로는 `작은 글씨`로 칸 앞에 적었습니다. 장 끝 「판정」은 덕짱님 판독 칸입니다.", ""];
+  const placed = annualReadingOrder(m.texts, m.order);
+  let ch = -1;
+  // 장 끝: 그 장 칸에 걸린 관문 문제 · 해석 검사 오류(경고는 measure.md) — 판독을 돕는 표시만.
+  const close = () => {
+    if (ch < 0) return;
+    const gate = m.problems.filter(p => annualChapterOf(p.path.replace(/\.text$/, ""))?.n === ch), err = m.interpProblems.filter(p => p.grade === "오류" && p.ch === ch);
+    if (gate.length || err.length) L.push("", `**검사에 걸린 것(${gate.length + err.length})**`, "", ...gate.map(p => `- 관문 [${p.group}] \`${p.path}\` ${p.why}`), ...err.map(p => `- 해석 오류 · ${p.rule} \`${p.path}\` ${p.why}`));
+    L.push("", "> 판정: OK / 부족(이유: )", "");
+  };
+  for (const t of placed) {
+    if (t.ch.n !== ch) { close(); ch = t.ch.n; L.push(`## ${t.ch.n}장 ${t.ch.name}`, "", ...(t.ch.q ? [`_${t.ch.q}_`, ""] : [])); }
+    L.push(`\`${t.path}\``, "", t.text.trim(), "");
+  }
+  close();
+  return L.join("\n");
+}
+
+function table(ms: readonly M[]): string {
+  const row = (name: string, f: (m: M) => string | number) => `| ${name} | ${ms.map(m => String(f(m))).join(" | ")} |`;
+  const L = [`| 잰 것 | ${ms.map(m => m.label).join(" | ")} |`, `|---|${ms.map(() => "---").join("|")}|`];
+  L.push(row("글자(표지 · 고정 빼고)", m => m.chars), row("6,000자 상한 대상 글자(경고)", m => m.charsV21), row("문장", m => m.sentences));
+  L.push(row("관문 문제(합)", m => m.gateTotal));
+  for (const g of ["칸 검사", "사실 대조", "4층", "책 안 규칙", "고객 글 분리", "성향"]) L.push(row(`　${g}`, m => m.gate[g] ?? 0));
+  L.push(row("브리프 검사", m => m.brief), row("해석 검사 오류", m => m.interpErrors), row("해석 검사 경고", m => m.interpWarnings));
+  L.push(row("서로 다른 문장 / 1,000자", m => `${m.distinct} · ${m.distinctPer1k}`), row("쓴 재료 단위 / 1,000자", m => `${m.unitsUsed}/${m.unitTotal} · ${m.unitsPer1k}`));
+  L.push(row("책 안 비슷한 문장(≥0.6) 쌍", m => m.similarIn.length), row("명리 × 자미 문장", m => m.mxz.length), row("운 × 성향 문장", m => m.lxt.length));
+  return L.join("\n");
+}
+
+function main() {
+  const a = process.argv.slice(2), out = a.includes("--out") ? a[a.indexOf("--out") + 1] : null;
+  if (!out) throw new Error("--out <폴더>");
+  mkdirSync(out, { recursive: true });
+  if (!BOOKS.every(ready)) {
+    // 원고 없는 권이 있으면 있는 권만 재고 끝(도구 확인용 — 보고 표는 네 권이 다 있을 때만).
+    for (const m of BOOKS.filter(ready).map(measure)) console.log(`${m.label}: 글자 ${m.chars} · 관문 ${m.gateTotal} ${JSON.stringify(m.gate)} · 해석 오류 ${m.interpErrors} 경고 ${m.interpWarnings} · 서로 다른 문장/1k ${m.distinctPer1k} · 재료 단위/1k ${m.unitsPer1k}(${m.unitsUsed}/${m.unitTotal}) · 비슷 ${m.similarIn.length} · 명리×자미 ${m.mxz.length} · 운×성향 ${m.lxt.length} · 장 ${JSON.stringify(m.byCh.map(x => [x.n, x.chars]))}`);
+    console.log(`원고 없음: ${BOOKS.filter(id => !ready(id)).join(", ")}`);
+    return;
+  }
+  const ms = BOOKS.map(measure), [c, A] = ms;
+  const cross = crossBook(c.texts, A.texts), crossDraft = crossBook(ms[2].texts, ms[3].texts);
+  const keys = [...new Set(ms.flatMap(m => Object.keys(m.interp)))].sort();
+  const calls = existsSync(".cache/r2/calls.json") ? (JSON.parse(readFileSync(".cache/r2/calls.json", "utf8")) as unknown[]) : [];
+  const md = [
+    "# R-2 잰 표(호출 0)", "", table(ms), "",
+    "## 해석 검사 규칙별(오류 · 경고)", "", `| 규칙 | ${ms.map(m => m.label).join(" | ")} |`, `|---|${ms.map(() => "---").join("|")}|`, ...keys.map(k => `| ${k} | ${ms.map(m => m.interp[k] ?? 0).join(" | ")} |`), "",
+    "## 장별 글자 수", "", `| 장 | ${ms.map(m => m.label).join(" | ")} |`, `|---|${ms.map(() => "---").join("|")}|`,
+    ...[...new Set(ms.flatMap(m => m.byCh.map(x => x.n)))].sort((x, y) => x - y).map(n => `| ${n}장 ${ANNUAL_CHAPTERS.find(x => x.n === n)?.name ?? "?"} | ${ms.map(m => m.byCh.find(x => x.n === n)?.chars ?? 0).join(" | ")} |`), "",
+    `## 두 권 사이 — 같은 문장 ${cross.same.length} · 비슷한 문장(≥0.6) ${cross.similar.length} (시안 P1 × P2: 같은 ${crossDraft.same.length} · 비슷 ${crossDraft.similar.length})`, "",
+    ...cross.same.map(x => `- 같음 \`${x.path}\` ${x.sentence}`), ...cross.similar.slice(0, 20).map(x => `- ${x.score} \`${x.pathA}\` ${x.a} ↔ \`${x.pathB}\` ${x.b}`), "",
+  ];
+  for (const m of ms.slice(0, 2)) {
+    md.push(`## ${m.label} — 관문 문제 ${m.gateTotal}`, "", ...m.problems.map(p => `- [${p.group}] \`${p.path}\` ${p.why}${p.sentence ? ` — 「${p.sentence}」` : ""}`), "");
+    md.push(`### 해석 검사(오류 · 경고) ${m.interpProblems.length}`, "", ...m.interpProblems.map(p => `- ${p.grade} · ${p.rule} · ${p.ch}장 \`${p.path}\` ${p.why}${p.sentence ? ` — 「${p.sentence}」` : ""}`), "");
+    if (m.lengthWarnings.length) md.push(...m.lengthWarnings.map(w => `- 분량 경고: ${w}`), "");
+    md.push(`### 책 안 비슷한 문장 ${m.similarIn.length}`, "", ...m.similarIn.map(x => `- ${x.score} \`${x.pathA}\` ${x.a} ↔ \`${x.pathB}\` ${x.b}`), "");
+    md.push(`### 결합 문장 — 명리 × 자미 ${m.mxz.length}`, "", ...m.mxz.map(x => `- \`${x.path}\` ${x.s}`), "", `### 결합 문장 — 운 × 성향 ${m.lxt.length}`, "", ...m.lxt.map(x => `- \`${x.path}\` ${x.s}`), "");
+    md.push("### 9장 성향 칸 — 재료와 글", "");
+    for (const t of m.traitSlots) md.push(`- **${t.path}** — ${t.need}`, ...t.units.map(u => `  - 재료 ${u.id}(${u.kind}): ${u.text}`), ...(t.units.length ? [] : ["  - 재료 없음(계산 값만)"]), ...t.text.map(x => `  - 글 ${x}`));
+    md.push("", "### 새 성향(clash · strict · gaze) · ③(안 함) 면이 나온 문장", "");
+    for (const f of [...m.newFacets, ...m.skipped3]) md.push(`- ${f.facet}(${f.name}) ${f.hits.length}${f.hits.length ? ": " + f.hits.slice(0, 4).map(h => `\`${h.path}\` ${h.s}`).join(" / ") : ""}`);
+    md.push("");
+  }
+  writeFileSync(join(out, "measure.md"), md.join("\n"));
+  writeFileSync(join(out, "measure.json"), JSON.stringify({ at: new Date().toISOString(), books: ms.map(({ texts: _t, ...m }) => { void _t; return m; }), cross, crossDraft, calls }, null, 1));
+  // 원고 두 권은 보고 폴더 맨 위(R-2/C.md · A.md — --out의 부모)에 둔다.
+  writeFileSync(join(out, "..", "C.md"), manuscript(c, "R-2 C — 유나(시간 있음 · MBTI ENFP · MEASURE-01 기록) 2027 신년운 — 작가 원고"));
+  writeFileSync(join(out, "..", "A.md"), manuscript(A, "R-2 A — 민재(시간 없음 · MBTI 없음 · 기록 없음) 2027 신년운 — 작가 원고"));
+  for (const m of ms) console.log(`${m.label}: 글자 ${m.chars} · 관문 ${m.gateTotal} ${JSON.stringify(m.gate)} · 해석 오류 ${m.interpErrors} 경고 ${m.interpWarnings} · 서로 다른 문장/1k ${m.distinctPer1k} · 재료 단위/1k ${m.unitsPer1k} · 비슷 ${m.similarIn.length} · 명리×자미 ${m.mxz.length} · 운×성향 ${m.lxt.length}`);
+  console.log(`두 권 사이: 같은 ${cross.same.length} · 비슷 ${cross.similar.length} → ${out}`);
+}
+main();
