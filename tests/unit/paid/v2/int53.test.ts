@@ -153,12 +153,15 @@ describe("3 knowledge-v5 ESTP 철자 한 줄(덕짱 승인 예외)", () => {
 
 describe("4 R-2 전 경고 셋(관문 아님 — EASY_SLOT_CAP과 같은 층)", () => {
   const run = (texts: InterpInput["texts"]) => checkInterpAnnual({ texts, callName: "유나", isFixedSlot: () => false }).problems;
-  it("a 한 문장 「~기보다」 두 번 · b 운 세기 말 「보통으로」 · c 결과 단정 「~지 않아요 · 않습니다」", () => {
+  it("a 한 문장 「~기보다」 두 번 · b 보통 세기 말(R-2.2 「보통 세기 · 보통으로」) · c 결과 단정 「~지 않아요 · 않습니다」", () => {
     expect(RATHER_SENTENCE_CAP).toBe(1);
     expect(ratherCount("다툼을 키우기보다 물러서고, 결론을 내기보다 미뤄요.")).toBe(2);
     expect(levelPlainCount("인연·계약운이 변화에 보통으로 닿으니")).toBe(1);
     expect(levelPlainCount("사랑은 올해 보통으로 흐르는 영역이라")).toBe(1);
-    expect(levelPlainCount("세기는 보통이에요. 고르게 닿으니")).toBe(0);
+    // R-2.2: 「보통 세기 · 세기는 보통 · 보통으로」 = 보통을 세기로 말함(걸림) · 「보통 때 · 보통은 · 보통 사람」은 세기 말이 아니다(안 걸림).
+    expect(levelPlainCount("세기는 보통이에요. 고르게 닿으니")).toBe(1);
+    expect(levelPlainCount("사랑·인연은 보통 세기예요. 컨디션은 보통 세기이고, 변화는 보통세기예요.")).toBe(3);
+    expect(levelPlainCount("보통 때보다 일이 많고, 보통은 미뤄 두던 일이에요. 보통 사람보다 빨라요. 세기가 보통 때와 같아요.")).toBe(0);
     expect(resultFixHits("흐름이 끊기지 않아요. 틀이 흔들리지 않습니다. 관계가 틀어지지 않아요.")).toEqual(["끊기지 않아요", "흔들리지 않습니다", "틀어지지 않아요"]);
     expect(resultFixHits("흐름이 덜 끊겨요. 흔들리지 않는 중심이에요.")).toEqual([]);
     const w = r2Warnings("다툼을 키우기보다 물러서고, 결론을 내기보다 미뤄요. 올해 보통으로 흘러요. 흐름이 끊기지 않아요.");
@@ -166,9 +169,9 @@ describe("4 R-2 전 경고 셋(관문 아님 — EASY_SLOT_CAP과 같은 층)", 
   });
   it("검사(checkInterpAnnual)는 셋 다 경고(오류 아님)로 낸다 · 고친 글은 0", () => {
     const bad = run([{ path: "use.areas.love.text", text: "다툼을 키우기보다 물러서고, 결론을 내기보다 미뤄요. 사랑은 올해 보통으로 흐르는 영역이라 좋아요. 흐름이 끊기지 않아요." }]);
-    const mine = bad.filter(p => ["~기보다 문장 상한", "운 세기 말 보통으로", "결과 단정"].includes(p.rule));
-    expect(mine.map(p => [p.grade, p.rule]).sort()).toEqual([["경고", "~기보다 문장 상한"], ["경고", "결과 단정"], ["경고", "운 세기 말 보통으로"]]);
+    const mine = bad.filter(p => ["~기보다 문장 상한", "보통 세기 말", "결과 단정"].includes(p.rule));
+    expect(mine.map(p => [p.grade, p.rule]).sort()).toEqual([["경고", "~기보다 문장 상한"], ["경고", "결과 단정"], ["경고", "보통 세기 말"]]);
     const good = run([{ path: "use.areas.love.text", text: "다툼을 키우기보다 물러서고, 결론은 하루 미뤄요. 사랑은 올해 고르게 흐르는 영역이라 좋아요. 흐름이 덜 끊겨요." }]);
-    expect(good.filter(p => ["~기보다 문장 상한", "운 세기 말 보통으로", "결과 단정"].includes(p.rule))).toEqual([]);
+    expect(good.filter(p => ["~기보다 문장 상한", "보통 세기 말", "결과 단정"].includes(p.rule))).toEqual([]);
   });
 });

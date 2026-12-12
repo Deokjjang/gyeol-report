@@ -96,9 +96,9 @@ const Why = ({ groups, children }: { groups: readonly WhyGroup[]; children?: Rea
     </div>
   </details>
 );
-/** 절 하나(INT-3 — 2장 단계 · 3장 별): 원리 한 줄 → 결론(「당신에게는」) → 해설을 한 문단으로. 굵게 · 밑줄 자리는 칸마다 그대로(boldOf). */
+/** 절 하나(INT-3 — 2장 단계 · 3장 별): 결론 → 해설을 한 문단으로(R-2.2: 원리 한 줄 칸은 지움 — 옛 칸 파일에 있어도 그리지 않는다). 굵게 · 밑줄 자리는 칸마다 그대로(boldOf). */
 const stepNodes = (B: (path: string, text: string) => ReactNode, p: string, t: AStep & { readonly mine?: string }): ReactNode => (
-  <>{t.why ? <>{B(`${p}.why.text`, t.why.text)} </> : null}{B(`${p}.lead`, t.lead)} {B(`${p}.body`, t.body)}{t.mine ? <> {B(`${p}.mine`, t.mine)}</> : null}</>
+  <>{B(`${p}.lead`, t.lead)} {B(`${p}.body`, t.body)}{t.mine ? <> {B(`${p}.mine`, t.mine)}</> : null}</>
 );
 /** 점 범례 한 줄(그 그림 옆 — 낱말 줄). */
 const dotLegend = (what: string, levels: readonly Level[]) => `점 = ${what} · ${levels.map(l => `${dotsOf(l)} ${LEVEL_KO[l]}`).join(" · ")}`;
@@ -122,14 +122,15 @@ function Chapter({ n, q, titleSub, pre, children }: { n: number; q?: string; tit
   );
 }
 
-/** 달 하나: 소제목(달 · 절기부터 · 간지 + 가장 좋은 달 · 쉬어 갈 달 작은 글자 · 입춘 전 안내) + 한 줄과 해설을 한 문단으로. */
+/** 달 하나: 소제목(달 · 절기부터 · 간지 + 가장 좋은 달 · 쉬어 갈 달 작은 글자 · 입춘 전 안내) + 달 카드 제목 줄(한 줄 — R-2.2: 본문과 떼어 놓음, 모양은 LAY-2) + 해설 문단. */
 function MonthItem({ v, mo, B }: { v: AnnualView; mo: MonthView; B: (path: string, text: string) => ReactNode }) {
   const t = v.slots.months.cards[mo.key], p = `months.cards.${mo.key}`;
   const flags = <>{mo.isBest ? <span className={ys.yrFlag}>가장 좋은 달</span> : null}{mo.isRest ? <span className={ys.yrFlag} data-k="rest">쉬어 갈 달</span> : null}</>;
   return (
     <div className={ys.yrItem} data-month={mo.key}>
       <Sub title={mo.label} meta={`${mo.termLine} · ${mo.ganjiLine}`} flags={flags} note={mo.before} />
-      {t ? <Text c={<>{B(`${p}.line`, t.line)} {B(`${p}.body`, t.body)}</>} /> : null}
+      {t?.line ? <Lead c={B(`${p}.line`, t.line)} /> : null}
+      {t ? <Text c={B(`${p}.body`, t.body)} /> : null}
     </div>
   );
 }
@@ -387,7 +388,7 @@ export function AnnualV2({ v }: { v: AnnualView }) {
           <Draft sources={v.areas.flatMap(a => (S.areas[a.id] ? [S.areas[a.id].source] : []))} />
         </Chapter>
 
-        {/* 6 열두 달 상반기 — 달 × 영역 열지도(열세 달 한 번) → 결론 · 해설 → 1월 ~ 6월(소제목 + 한 문단). */}
+        {/* 6 열두 달 상반기 — 달 × 영역 열지도(열세 달 한 번 · 범례가 읽는 법) → 결론 한 줄 → 1월 ~ 6월(소제목 + 달 제목 줄 + 해설). */}
         <Chapter n={6} titleSub={halfRange(half1)}>
           <section className={`${s.panel} ${s.rv}`} data-block="figure">
             <div className={s.panelHead}><h3 className={s.panelTitle}>달 × 영역</h3><span className={s.legend}><span><i className={s.heatMark} />좋은 달</span><span><i className={s.heatMark} data-k="rest" />쉬어 갈 달</span></span></div>
@@ -403,10 +404,9 @@ export function AnnualV2({ v }: { v: AnnualView }) {
             <p className={ys.yrLegend} data-legend=""><span className={s.swatches} aria-hidden="true">{([0, 1, 2, 3] as const).map(l => <i key={l} className={s.heatCell} data-l={l} />)}</span><span>{([0, 1, 2, 3] as const).map(l => LEVEL_KO[l]).join(" · ")} — 영역마다 견준 세기 · 빈 칸은 조용</span></p>
           </section>
           <Lead c={B("months.lead.text", S.months.lead.text)} />
-          <Text c={B("months.body.text", S.months.body.text)} />
           {half1.map(mo => <MonthItem key={mo.key} v={v} mo={mo} B={B} />)}
           <Why groups={monthWhy(half1)} />
-          <Draft sources={[S.months.lead.source, S.months.body.source, ...half1.flatMap(mo => (S.months.cards[mo.key] ? [S.months.cards[mo.key].source] : []))]} />
+          <Draft sources={[S.months.lead.source, ...half1.flatMap(mo => (S.months.cards[mo.key] ? [S.months.cards[mo.key].source] : []))]} />
         </Chapter>
 
         {/* 8 열두 달 하반기 — 시각 자료 없음. */}

@@ -14,7 +14,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { checkAnnualBook } from "@/lib/paid/v2/annualCheck";
 import type { AnnualSlots } from "@/lib/paid/v2/annualSlots";
 import { briefProblems } from "@/lib/paid/v2/annualBrief";
-import { crossBook, principleExempt } from "@/lib/paid/v2/bookRules";
+import { crossBook } from "@/lib/paid/v2/bookRules";
 import { computeFortune, fortuneInputOf } from "@/lib/paid/v2/fortune";
 import { buildAnnualView, natalOf, type AnnualBookLike } from "@/lib/paid/v2/annualView";
 import { annualFixedTexts } from "@/lib/paid/v2/interpRules";
@@ -87,8 +87,8 @@ function main() {
     L.push("", `### ${p} 해석 원칙(INT-1 — 기준선, 관문 아님) — 오류 ${g("오류")} · 경고 ${g("경고")}${groups ? ` (${groups})` : ""}`, "");
     L.push("");
   }
-  // INT-3: 사전 원리 한 줄(같은 절에 「당신에게는」이 있을 때)은 두 책 같은 문장에서 뺀다(bookRules principleExempt).
-  const cb = crossBook(r.P1.texts, r.P2.texts, { a: principleExempt(r.P1.slots, r.P1.view.callName), b: principleExempt(r.P2.slots, r.P2.view.callName) });
+  // R-2.2: 원리 칸(.why)을 지워 원리 한 줄 예외(principleExempt)도 지웠다 — 옛 시안의 원리 칸은 annualTexts가 읽지 않는다.
+  const cb = crossBook(r.P1.texts, r.P2.texts);
   L.push(`## 두 책 사이 — 같은 문장 ${cb.same.length} · 비슷한 문장(0.6 이상) ${cb.similar.length}`, "");
   for (const s of cb.same) L.push(`- 같은 문장 · ${s.path} · ${s.why} | ${s.sentence}`);
   if (cb.similar.length) L.push("", "| 다이스 | 유나(P1) | 민재(P2) |", "| --- | --- | --- |", ...cb.similar.map(s => `| ${s.score.toFixed(2)} | \`${s.pathA}\` ${s.a} | \`${s.pathB}\` ${s.b} |`));

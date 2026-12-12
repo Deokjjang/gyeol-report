@@ -5,7 +5,8 @@ import "server-only";
  *  ① 칸 검사: 길이 · 시안 설명 말 · 예언 금지(운명 카드 이름은 뺌) · 달 카드 되풀이 · 7장 칸 있음(위기 한 줄이면 null, 아니면 있어야 한다)
  *  ② 사실 대조(claimsCheck — 7장 칸 line.*은 한 줄의 영역 자리 · INT-2 규칙 6 자미: 책에 고정한 자미 값과 대조, 코드 글(fixed)도 자미 대조를 받는다 · INT-3.1 규칙 8 채움: 책에 고정한 명리 값과 대조)
  *  ③ 4층: materialsCheck layer4Hits(입력 연애 상태 전제 포함) + 소망 약속(이 파일 — 생성 글이 소망 · 고민이 이뤄진다고 약속하면 걸린다)
- *  ④ 책 안 규칙(bookRules) · INT-3 G1: 3장 사화 뜻은 장 머리에서 한 번(mutagenRepeats — 별 절이 사화 사전 문장에 기대거나 그 문장과 비슷하면)
+ *  ④ 책 안 규칙(bookRules). (INT-3 G1 「3장 사화 뜻은 장 머리에서 한 번」 mutagenRepeats는 R-2.2에서 지움 — 별 원리 칸(.why)이 없어지고,
+ *     사화 · 별 사전 문장을 옮겨 적은 문장은 어느 칸이든 해석 검사 「옮겨 적기」 경고가 본다. 브리프 쪽 「사화 뜻 단위는 장 머리에만」은 briefProblems 그대로.)
  *  ⑤ 고객 글 분리: 생성 글에 고객의 한 줄이 들어가면 걸린다 — 빈칸 · 문장 부호를 뺀 한 줄에서 10자 이상 이어진 조각이 생성 글에 있으면. 문제 글에는 한 줄 조각을 적지 않는다(진단 · 로그에 한 줄 0).
  * 리듬(그림 · 결론 · 해설 차례)은 화면 마크업을 보는 시험(annual.test)이 본다.
  * INT-5: ⑥ 성향(howCheck — 칸 있음/없음 · 사실 대조 규칙 11 성향 · 근거 둘 · persona_mismatch · 기록 없음 빈말)은 how(발행 때 고정한 렌즈 + how.ts 계획)를 받을 때 돈다.
@@ -24,8 +25,7 @@ import type { AnnualOrderInput } from "./annualInput";
 import type { Fortune } from "./fortune";
 import type { TarotDraw } from "./tarot";
 import { crisisOf } from "./lineWords";
-import { checkInterpAnnual, PRINCIPLE_SIMILAR, sentencesOf, type BriefLike, type FixedText, type InterpResult } from "./interpRules";
-import { bigrams, dice } from "./textSim";
+import { checkInterpAnnual, type BriefLike, type FixedText, type InterpResult } from "./interpRules";
 import type { AnnualOrder } from "./sections";
 import { myeongriDict } from "./myeongriDict";
 import { ziweiDict } from "./ziweiDict";
@@ -33,7 +33,7 @@ import { checkHow, clearBandPaths } from "./howCheck";
 import type { HowPlan } from "./how";
 import type { AnnualLens } from "./lens";
 
-/** 사전 원리 문장(명리 · 자미 사전의 왜 — 니다): 해석 검사가 절마다 원리 한 줄 수를 센다(INT-3 G1). */
+/** 사전 원리 문장(명리 · 자미 사전의 왜 — 니다): 해석 검사가 이 문장과 비슷한 글을 「옮겨 적기」로 본다(R-2.2 — 칸 어디서나) · 결합 칸은 「결합 되풀이」. */
 export function principleWhyLines(): string[] {
   const m = myeongriDict(), z = ziweiDict();
   const es = [...[...m.entries.values()].flatMap(x => [...x.values()]), ...m.rules.values(), ...z.mutagens.values(), ...z.stars.values(), ...z.palaces.values(), ...z.rules.values()];
@@ -41,24 +41,6 @@ export function principleWhyLines(): string[] {
 }
 
 type T = { readonly path: string; readonly text: string };
-
-/**
- * 3장 사화 뜻 되풀이(INT-3 G1 · INTERP-01 §7 「사화 뜻은 장 머리에서 한 번」): 별 절(ziwei.stars.*)의 원리 한 줄이 사화 사전 문장(자미 사전 mutagen 항목의 출처 id)에 기대거나,
- *  별 절 문장이 사화 사전의 왜와 비슷하면(PRINCIPLE_SIMILAR — 원리 한 줄 수와 같은 기준) 되풀이로 본다. 장 머리(ziwei.lead)는 사화 뜻을 말하는 자리라 보지 않는다.
- */
-export function mutagenRepeats(slots: AnnualSlots): { readonly path: string; readonly why: string; readonly sentence?: string }[] {
-  const z = ziweiDict(), whys = [...z.mutagens.values()].flatMap(e => (e.why ? [{ src: e.why.src, g: bigrams(e.why.text) }] : []));
-  const out: { path: string; why: string; sentence?: string }[] = [];
-  for (const [m, st] of Object.entries(slots.ziwei?.stars ?? {})) {
-    for (const id of st.why?.src ?? []) if (/(^|:)zw:mutagen:/.test(id)) out.push({ path: `ziwei.stars.${m}.why.text`, why: `사화 뜻은 3장 머리에서 한 번 — 별 절 원리 한 줄이 사화 사전 문장 ${id}에 기댐` });
-    const parts: [string, string][] = [[`ziwei.stars.${m}.why.text`, st.why?.text ?? ""], [`ziwei.stars.${m}.lead`, st.lead], [`ziwei.stars.${m}.body`, st.body]];
-    for (const [path, text] of parts) for (const sn of sentencesOf(text)) {
-      const hit = whys.find(w => dice(w.g, bigrams(sn)) >= PRINCIPLE_SIMILAR);
-      if (hit) out.push({ path, why: `사화 뜻은 3장 머리에서 한 번 — 사화 사전 문장 ${hit.src}와 비슷함`, sentence: sn });
-    }
-  }
-  return out;
-}
 
 /**
  * 소망 약속(4층 「결과 확정」의 소망 쪽 — SELECT-02 §2 「생성 글이 소망을 이뤄진다고 약속하면 걸림」). 운세 말투(「~하기 좋은 해예요」 · 「~기 쉬워요」)는 막지 않는다.
@@ -128,7 +110,6 @@ export function checkAnnualBook(x: AnnualCheckInput): { readonly problems: reado
     for (const w of wishPromiseHits(t.text)) add("4층", t.path, `4층 소망 약속 · ${w}`);
   }
   for (const p of checkBookRules(texts)) add("책 안 규칙", p.path, `${p.rule} · ${p.why}`, p.sentence);
-  for (const p of mutagenRepeats(x.slots)) add("책 안 규칙", p.path, p.why, p.sentence);
   const echo = lineEchoPaths(texts, line.text);
   for (const path of echo) add("고객 글 분리", path, `고객의 한 줄(${LINE_ECHO_MIN}자 이상 이어진 조각)이 생성 글에 들어갔다`);
   const hc = x.how ? checkHow({ slots: x.slots, texts, plan: x.how.plan, lens: x.how.lens, callName: x.callName, hasChart: x.ziwei.hasChart, crisis }) : null;

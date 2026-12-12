@@ -486,7 +486,7 @@ function pickZiwei(b: Book, z: AnnualZiwei, d: ZiweiDict, put: (path: string, se
   put("ziwei.lead", "ziwei", known
     ? `그해 사화 규칙 뜻 · 모습 · 사화 넷의 뜻(장 머리에 한 번) + 유년 명궁 ${v.life?.ko ?? ""} 틀 — 궁 뜻은 쉬운 말로(${v.life ? `${v.life.easy} — ${v.life.hint}` : ""}) · 자녀 · 가족 단정 금지`
     : "그해 사화 규칙 뜻 · 모습 · 사화 넷의 뜻(장 머리에 한 번 — 출생 시간 없음: 궁 · 명반 낱말 없이)", take(head));
-  // 사화 넷: 원리 한 줄(사화 × 별) → 당신에게는(궁) → 모습 → 그늘.
+  // 사화 넷: 별 뜻(사화 × 별 — R-2.2: 원리 칸 없이 결론 · 해설이 쉬운 말로) → 당신에게는(궁) → 모습 → 그늘.
   for (const r of v.rows) {
     const se = d.stars.get(r.star as MajorStarId);
     const sigS = `${r.mutagenKo} × ${r.starKo}(${STAR_NAMES[r.star].easy})`;
@@ -661,7 +661,7 @@ function pickMyeongri(b: Book, m: AnnualMyeongri, Y: FortuneUnit, d: MyeongriDic
       return [...unitOf(sig, en, frame(fr("element"), { 기운: `${ELEMENT_KO[e]}(${ELEMENT_EASY[e]})`, 판정말: MR_ELEMENT_WORD[m.balance.status[e]] }), 1, 1), ...youOf(sig, en)];
     }),
   ];
-  out.set("natal", { need: `일간 ${dmKo} · ${season} · 오행 ${marks.map(e => `${ELEMENT_KO[e]} ${m.balance.status[e]}`).join(" · ") || "많음 · 없음 없음"} — 원리 한 줄 1 · 당신에게는 · 모습`, units: natal });
+  out.set("natal", { need: `일간 ${dmKo} · ${season} · 오행 ${marks.map(e => `${ELEMENT_KO[e]} ${m.balance.status[e]}`).join(" · ") || "많음 · 없음 없음"} — 쉬운 뜻 · 당신에게는 · 모습`, units: natal });
 
   // 올해 기운: 세운 규칙 · 천간 · 지지(뜻 · 이미지) · 그해 글자 × 내 일간(22칸) · 십성 둘 · 12운성 · 신살(엔진 세운 신호).
   const ys = Y.pillar.stem, yb = Y.pillar.branch, sigY = `세운 ${Y.ganjiKo}(${Y.ganji}) · ${tg(Y.stemGod)} · ${tg(Y.branchGod)}`;
@@ -674,7 +674,7 @@ function pickMyeongri(b: Book, m: AnnualMyeongri, Y: FortuneUnit, d: MyeongriDic
     ...Y.signals.filter(s => s.kind === "stage").flatMap(s => unitOf(s.text, d.get("stage", s.ref.key), frame(fr("stage"), { 글자: charName(yb), 일간: dmKo, 단계: STAGE_KO[s.ref.key as TwelveStage] }), 1)),
     ...Y.signals.filter(s => s.kind === "shinsal").flatMap(s => unitOf(s.text, d.get("shinsal", s.ref.key), frame(fr("shinsal"), { 글자: charName(yb), 신살: SHINSAL_KO[s.ref.key as ShinsalCode] ?? s.ref.key }), 1)),
   ];
-  out.set("year", { need: `${sigY} — 원리 한 줄 1 · 당신에게는 · 모습(그해 글자 이미지 · 글자 × 일간 한 칸)`, units: year });
+  out.set("year", { need: `${sigY} — 쉬운 뜻 · 당신에게는 · 모습(그해 글자 이미지 · 글자 × 일간 한 칸)`, units: year });
 
   // 지금 10년: 대운 규칙 · 대운 천간 · 지지 십성. 엔진이 정하지 못하면 계산 값만.
   const dy = m.dayun, c = dy.cycle;
@@ -685,7 +685,7 @@ function pickMyeongri(b: Book, m: AnnualMyeongri, Y: FortuneUnit, d: MyeongriDic
       ...unitOf(`${pre}대운 ${charName(x.branch)} 본기 ${tg(x.branchGod)}`, d.get("tenGod", x.branchGod), frame(fr("tenGod"), { 글자: charName(x.branch), 십성: tg(x.branchGod) }), 1),
     ];
     const units = [...unitOf(`대운 ${cycleLine(c, tg)}`, rule("dayun"), frame(rule("dayun").forYou, { 대운: `${hanKo(c.stem)}${hanKo(c.branch)}(${c.ganji})` }), 1), ...cyc(c, ""), ...(dy.state === "transition" && dy.before ? cyc(dy.before, "전환 전 ") : [])];
-    out.set("decade", { need: `${cycleLine(c, tg)}${dy.state === "transition" ? ` · 그해 안에 바뀜(${dy.at ?? `${dy.range?.earliestKst} ~ ${dy.range?.latestKst}`})` : ""} — 원리 한 줄 1 · 당신에게는 · 모습`, units });
+    out.set("decade", { need: `${cycleLine(c, tg)}${dy.state === "transition" ? ` · 그해 안에 바뀜(${dy.at ?? `${dy.range?.earliestKst} ~ ${dy.range?.latestKst}`})` : ""} — 쉬운 뜻 · 당신에게는 · 모습`, units });
   }
 
   // 닿는 자리: 세운 × 원국 합 · 충 · 형(엔진 세운 신호 — 자리마다 그 자리 칸) · 세운 × 대운(엔진 관계).
@@ -700,7 +700,7 @@ function pickMyeongri(b: Book, m: AnnualMyeongri, Y: FortuneUnit, d: MyeongriDic
     }),
     ...m.yearDayun.flatMap(t => unitOf(`세운 × 대운 ${t.name}(${[...t.chars].map(hanKo).join("")})`, d.get("relation", t.key === "STEM_CHUNG" ? "STEM_CHUNG" : t.kind), frame(fr("relation"), { 글자: charName(t.layer === "stem" ? ys : yb), 자리: `대운 ${charName(t.layer === "stem" ? c!.stem : c!.branch)}` }), 0)),
   ];
-  out.set("touch", rels.length || m.yearDayun.length ? { need: `${rels.map(s => s.text).join(" / ")}${m.yearDayun.length ? ` / 대운과 ${m.yearDayun.map(t => t.name).join(" · ")}` : ""} — 원리 한 줄 1 · 당신에게는(자리) · 모습`, units: touch } : { need: `${NEED.calc}(세운이 원국 · 대운에 합 · 충 · 형으로 닿지 않음)`, units: touch });
+  out.set("touch", rels.length || m.yearDayun.length ? { need: `${rels.map(s => s.text).join(" / ")}${m.yearDayun.length ? ` / 대운과 ${m.yearDayun.map(t => t.name).join(" · ")}` : ""} — 쉬운 뜻 · 당신에게는(자리) · 모습`, units: touch } : { need: `${NEED.calc}(세운이 원국 · 대운에 합 · 충 · 형으로 닿지 않음)`, units: touch });
 
   // 채움(판 2.3 — INTERP-01 §4): 채움 규칙 · 조후 규칙 뜻 → 본문 고리마다(같은 글자 = 한 고리 · 좋은 쪽 2 + 넘침 1 · 출처를 나눠 — 올해 세운 / 지금 10년 바탕 대운)
   //  그 고리 첫 판정의 규칙 뜻 · 모습(보탬 · 흘림) · 틀(출처 · 글자 · 기운) · 모습(조후 = 그 계절 칸 · 흘림 = 많은 기운 항목 · 그 밖 = 그 판정 항목) · 넘침 자리면 그늘(많은 기운 항목).
@@ -744,7 +744,7 @@ function pickMyeongri(b: Book, m: AnnualMyeongri, Y: FortuneUnit, d: MyeongriDic
   ];
   const off = plan.rings.map((_, i) => i).filter(i => !plan.body.includes(i) && !plan.echo.includes(i));
   out.set("fill", plan.quiet ? { need: `${NEED.calc}(고리 없음 — 「${MR_QUIET}」 꼴: 같은 장 앞 단계(올해 기운 · 닿는 자리)와 어긋나지 않게, 아무 일도 없다고 쓰지 않음 · 조후 · 오행 판정 규칙 뜻만)`, units: fills }
-    : { need: `본문 고리 ${plan.body.map(ringText).join(" / ")} — 고리마다 원리 한 줄 1(그 판정 규칙) · 당신에게는(출처 — 올해 / 지금 대운) · 모습 · 그늘(넘침 자리만) · 세운과 대운은 나눠 말함${plan.echo.length ? ` · 같은 길(첫 고리와 같은 판정 · 같은 기운 — 본문 자리 없이 한마디만): ${plan.echo.map(i => `${ringText(i)} → 「${echoText(i)}」 꼴`).join(" / ")}` : ""}${off.length ? ` · 근거에만(본문에 안 씀): ${off.map(ringText).join(" / ")}` : ""}`, units: fills });
+    : { need: `본문 고리 ${plan.body.map(ringText).join(" / ")} — 고리마다 그 판정의 쉬운 뜻 · 당신에게는(출처 — 올해 / 지금 대운) · 모습 · 그늘(넘침 자리만) · 세운과 대운은 나눠 말함${plan.echo.length ? ` · 같은 길(첫 고리와 같은 판정 · 같은 기운 — 본문 자리 없이 한마디만): ${plan.echo.map(i => `${ringText(i)} → 「${echoText(i)}」 꼴`).join(" / ")}` : ""}${off.length ? ` · 근거에만(본문에 안 씀): ${off.map(ringText).join(" / ")}` : ""}`, units: fills });
 
   for (const k of ANNUAL_STEPS) { const x = out.get(k)!; put(STEP_PATHS[k], "flow", assumed && (k === "natal" || k === "decade" || k === "fill") ? `${x.need} · ${NOON_LINES.brief}` : x.need, x.units); }
   return {
@@ -781,7 +781,8 @@ const pairCalc = (w: HowWhat, h: HowValue): string => `${whatText(w)} × ${h.bas
 const axisCalc = (h: HowValue): BriefHowAxis => {
   const side = h.v > 0 ? 1 : -1;
   return { dim: h.dim, name: personaRow(h.dim).name, side: h.v === 0 ? "가운데" : side > 0 ? "+" : "−", pole: h.v === 0 ? "어느 쪽도 아님(균형)" : easyPoleOf(h.dim, side), source: HOW_SOURCE_KO[h.source], basis: h.basis, word: howWord(h),
-    against: h.against ? `입력 MBTI ${h.against.type}는 반대 쪽(「${easyPoleOf(h.dim, h.against.v > 0 ? 1 : -1)}」) — 측정을 앞에` : null,
+    // R-2.2(INTERP-01 §37 3): 고객 글에 그대로 나와도 되는 말로(R-2.1 C 9장 「여기서는 측정을 앞에 두고 읽어요」 ← 「— 측정을 앞에」).
+    against: h.against ? `입력 MBTI ${h.against.type}는 「${easyPoleOf(h.dim, h.against.v > 0 ? 1 : -1)}」 쪽 · 직접 답한 테스트는 「${easyPoleOf(h.dim, side)}」 쪽` : null,
     say: easySayOf(h), band: h.band ? BAND_KO[h.band] || "보통" : null, measured: !!h.facet };
 };
 /** 9장 성향 한 마디(INT-5.1 규칙 2 — 세기 말: 60~69 「조금 더 ○ 쪽」 · 70~84 「○ 쪽」 · 85+ 「뚜렷하게 ○」 · 측정 쪽 말은 무료 테스트 말 그대로). */
@@ -831,7 +832,7 @@ export function buildAnnualBrief(input: BriefInput): AnnualBrief {
   });
   // 1 한눈에 · 위로 한 줄(SELECT-02 §4): 그해 가장 센 쉬어 갈 신호의 다른 얼굴(R1) 1. 없으면 가장 센 운의 뜻 — 그 뜻 단위는 운 줄이 이미 골랐으므로(같은 신호 같은 종류는 한 번 — §4) 새 단위 없이 위로 쪽으로 쓴다.
   const restTop = byPts(Y.signals.filter(s => s.rest))[0] ?? null;
-  if (restTop) put("glance.comfort", "glance", "R1 1(그해 가장 센 쉬어 갈 신호의 다른 얼굴)", take(b, "glance", unitsOf("R1", restTop.ref.key).map(u => ({ u, rank: 0, tier: 1 as const, dom: 0, sig: restTop.text, sigKey: `R1|${restTop.ref.key}` })), 1));
+  if (restTop) put("glance.comfort", "glance", "R1 1(위로 한 줄 신호의 다른 얼굴)", take(b, "glance", unitsOf("R1", restTop.ref.key).map(u => ({ u, rank: 0, tier: 1 as const, dom: 0, sig: restTop.text, sigKey: `R1|${restTop.ref.key}` })), 1));
   else put("glance.comfort", "glance", `${NEED.topMeaning}(쉬어 갈 신호 없음 — glance.lucks.${F.lucks[0].id}의 뜻을 위로 쪽으로 · 새 단위 없음)`, []);
 
   // 고르는 차례: 7장(나의 한 줄) → 영역 카드(영역이 정해진 칸) → 영역이 없는 칸(큰 흐름 · 달 카드)은 남은 단위에서. 화면 · 브리프의 칸 차례는 책 차례(아래 BOOK_ORDER).

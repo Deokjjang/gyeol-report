@@ -4,14 +4,15 @@
  *  ① 처방 문장(풀이 구간): 「~하세요 · ~해 보세요 · ~하면 좋아요 · ~두면 · ~해야 · 채우려면 · 균형을 위해」 꼴 — 패턴 표 PRESCRIPTION(잡을 예 · 오탐 아닌 예 · 알려진 오탐을 같이 둔다).
  *     처방 칸: 풀이 구간의 「해 볼 것」 칸(*.tip)은 칸 자체가 처방이다(INTERP-01 §8 — 11장 분기 계획으로 모은다).
  *     고르기 구간: 재료 종류 「쓰는 법」(타로 「조언」 칸 포함 — annualBrief T1_KIND)은 마무리 구간에서만 고른다(브리프를 받으면).
- *  ② 말투: 문장 끝 니다체 · 해요체 · 그 밖. 문단(칸 글 하나 — INT-3: 2장 단계 · 3장 별 칸은 원리 한 줄 · 결론 · 해설이 한 문단, sections paraKeyOf)마다 니다체 2문장까지 · 니다는 문단 앞쪽(해요 뒤에 니다 없음).
- *     원리 한 줄(INT-3 · INTERP-01 §20 G1): 2장 · 3장 절(문단)마다 원리 한 줄은 하나 — 원리 칸(why) + 사전 원리 문장(principleLines)과 비슷한(0.6 이상) 니다 문장이 둘 이상이면 경고.
+ *  ② 말투: 문장 끝 니다체 · 해요체 · 그 밖. 문단(칸 글 하나 — INT-3: 2장 단계 · 3장 별 칸은 결론 · 해설이 한 문단, sections paraKeyOf)마다 니다체 2문장까지 · 니다는 문단 앞쪽(해요 뒤에 니다 없음).
+ *     R-2.2(INTERP-01 §37 2): 원리 칸(.why)을 지웠다 — 「원리 한 줄 둘」 · 「해설 니다 없음」(원리 칸 문단 전제)을 지우고, 사전 원리 문장(principleLines)과 비슷한(PRINCIPLE_SIMILAR 이상) 문장은
+ *       어느 칸이든 「옮겨 적기」 경고(재료 · 사전 글은 무슨 일이 생기는지만 — 문장은 이 사람 장면으로 새로. 결합 칸은 「결합 되풀이」가 본다).
+ *     R-2.2: 달 카드 한 줄(months.cards.*.line)은 카드 제목(짧은 명사구)이라 「니다 · 해요 밖」에서 빼고, 문장으로 끝나거나 빈칸 빼고 MONTH_TITLE_MAX자를 넘으면 「달 제목 꼴」 경고.
  *     코드 글: 값 선언 · 만든 방법 · 뒷장 고지 · 「이 책 읽는 법」(LAY-1 — INT-1 결정 2)은 모두 니다(오류). 10장 머리 글(쓰는 법)은 해요(오류).
- *     해설 문단(2문장 이상)에 니다 0 = 경고(값 · 원리 니다 문장 없음). R-2.1: 원리 칸(.why)이 있는 문단(2장 단계 · 3장 별)에만 건다 — 다른 칸은 해요체만으로 쓴다.
  *  ③ 강조(emphasis.ts 표기): 풀이 · 마무리 장마다 굵게 2~4곳 · 밑줄 0~2곳. 밑줄은 「당신에게는 · {이름}에게는」으로 시작하는 구절만. 문장 전체 굵게 · 짝 없는 표기 금지.
  *     LAY-1: 굵게 수 = 화면이 그리는 굵게(emphasis.chapterBold — 장마다 처음 나오는 운 이름 + 칸의 「**」, 4곳까지)를 화면과 같은 차례(sections annualReadingOrder)로 센다. 시각 자료(목록) 안 칸은 넣지 않는다.
  *  ④ 보조(경고): 「~일 수도 있어요 · ~기 쉬워요」 장마다 상한 HEDGE_CAP · 「~기 쉬워요 · 쉬운」 칸마다 EASY_SLOT_CAP(INT-5.2) · 풀이 장마다 좋은 면 · 그늘이 둘 다(재료 종류 강점 · 조심 + 신호 꼬리표 good · rest — 브리프를 받으면).
- *     INT-5.3 R-2 전 경고(같은 층 · 관문 아님 — R-2 뒤 승격): 한 문장 「~기보다」 두 번 이상(RATHER_SENTENCE_CAP) · 운 세기 말 「보통으로」(LEVEL_PLAIN_RE) · 결과 단정 「끊기지 않아요」 꼴(RESULT_FIX_RE — 경향 말 「덜 ~」로).
+ *     INT-5.3 R-2 전 경고(같은 층 · 관문 아님 — R-2 뒤 승격): 한 문장 「~기보다」 두 번 이상(RATHER_SENTENCE_CAP) · 보통 세기 말(LEVEL_PLAIN_RE — R-2.2: 「보통으로」에 더해 「보통 세기 · 세기는 보통」) · 결과 단정 「끊기지 않아요」 꼴(RESULT_FIX_RE — 경향 말 「덜 ~」로).
  *  ⑤ 글 / 그림 비율(chapterShare): 화면 측정(tools/paid/int1-ratio.ts)이 넘긴 블록 높이로 장마다 「해설 문단 높이 ÷ 장 높이」 — 목표 60~70%(관문 아님).
  *  ⑥ 길이: LENGTH_RANGE(비어 있음 — R-2 길이 시험 뒤 정함). 넘거나 모자라면 경고만.
  *  ⑦ 시각 자료(LAY-1): 장마다 본문 시각 자료 1개까지(화면 측정 · 렌더 시험이 센 수 — visualProblems, 오류) · 생성 글 안 점 기호(●○) = 오류(R-2.1 — 작가 지시가 막고 v17 두 권 0).
@@ -159,9 +160,10 @@ export const RATHER_SENTENCE_CAP = 1;
 export const ratherCount = (sentence: string): number => [...stripEmphasis(sentence).matchAll(/기보다/g)].length;
 /**
  * INT-5.3 b: 운 세기 말 「보통으로」(「보통으로 닿 · 들 · 흐르 · 작용」) — 「보통」은 영역 · 운 세기 이름(fortune LEVEL_KO 조용 · 은은 · 보통 · 뚜렷)이지 본문 부사가 아니다.
- *  운 세기 부사 목록은 아직 없다(INT-5.3 보고 — 지금 쓰이는 말 표). 넘으면 경고.
+ *  R-2.2(INTERP-01 §37 4 · 5 — 세기 말 경고): R-2.1부터 보통은 세기를 말하지 않는다(claimsCheck LEVEL_SAY) — 보통을 세기로 말하는 「보통 세기 · 세기는 보통 · 보통으로」를 모두 잡는다.
+ *  「보통 때 · 보통은(대개) · 보통의 하루」는 세기 말이 아니다. 경고.
  */
-export const LEVEL_PLAIN_RE = /보통으로\s?(?:닿|들|흐르|흘러|흐름|작용|이어|미치|움직|받|와|오)/g;
+export const LEVEL_PLAIN_RE = /(?<![가-힣])보통\s?세기|세기(?:가|는|도)?\s?보통(?![\s]?(?:때|날|사람))|(?<![가-힣])보통으로/g;
 export const levelPlainCount = (t: string): number => [...stripEmphasis(t).matchAll(LEVEL_PLAIN_RE)].length;
 /** INT-5.3 c: 결과 단정(보장 말 보충) — 「끊기 · 무너지 · 틀어지 · 어긋나 · 흔들리 · 망가지 + 지 않아요 / 않습니다」. 경향 말(「덜 ~」)로. 경고. */
 export const RESULT_FIX_RE = /(?:끊기|무너지|틀어지|어긋나|흔들리|망가지)지\s?않(?:아요|습니다)/g;
@@ -244,11 +246,18 @@ export type InterpInput = {
 export const CROSS_DEFINITION = /(?<![가-힣])(?:화록|화권|화과|화기|[가-힣]{1,2}궁)(?:은|는|이란|란) [^.]*(?:뜻|표시|자리|칸)(?:이에요|예요|입니다|이다)\.?$/;
 /** 원리 한 줄 비슷함 기준(사전 왜 문장 ↔ 글 니다 문장). */
 export const PRINCIPLE_SIMILAR = 0.6;
-/** 원리 한 줄 수 상한(절마다 — G1). */
-export const PRINCIPLE_MAX = 1;
-/** 원리 칸 경로(2장 단계 · 3장 별의 why). */
-export const isPrincipleSlot = (path: string): boolean => /^(flow\.steps|ziwei\.stars)\.[a-z]+\.why\.text$/.test(path);
-const PARA_PART = (path: string): number => (/\.why\.text$/.test(path) ? 0 : /\.lead$/.test(path) ? 1 : /\.body$/.test(path) ? 2 : 3);
+/** 절 안 차례(화면 차례 — 결론 → 해설 → 네 별 × 내 결). */
+const PARA_PART = (path: string): number => (/\.lead$/.test(path) ? 1 : /\.body$/.test(path) ? 2 : 3);
+/** R-2.2: 달 카드 제목(months.cards.*.line — 짧은 명사구). 빈칸 빼고 이 글자 수를 넘거나 문장으로 끝나면 「달 제목 꼴」 경고. */
+export const MONTH_TITLE_MAX = 25;
+export const isMonthTitlePath = (path: string): boolean => /^months\.cards\.m\d+\.line$/.test(path);
+/** 달 제목 꼴 문제(없으면 null): 문장 끝(니다 · 해요 · 마침표) · 길이. */
+export function monthTitleProblem(text: string): string | null {
+  const t = stripEmphasis(text).trim(), n = [...t.replace(/\s+/g, "")].length, tn = toneOf(t);
+  if (tn !== "그 밖" || /[.?!]$/.test(t)) return `달 카드 제목이 문장으로 끝남(${tn === "그 밖" ? "마침표" : `${tn}체`}) — 짧은 명사구(「…달」)로`;
+  if (n > MONTH_TITLE_MAX) return `달 카드 제목 ${n}자(빈칸 빼고 ${MONTH_TITLE_MAX}자까지)`;
+  return null;
+}
 
 /** 칸 경로에 해 볼 것 자리가 따로 있으면(「areas.*.tip」처럼 칸보다 긴 꼴) 그 장, 없으면 null. */
 const tipChapterOf = (path: string): ChapterRow | null => {
@@ -268,6 +277,7 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
   for (const b of annualBoldPlan(x.texts, x.order).values()) m(b.ch).bold += b.parts.filter(p => p.k === "bold").length;
 
   const paras = new Map<string, { ch: ChapterRow; parts: { path: string; sents: string[]; tones: Tone[] }[] }>();
+  const plGrams = (x.principleLines ?? []).map(bigrams);
   for (const t of placed) {
     const ch = t.ch;
     const r = m(ch.n), fixedSlot = x.isFixedSlot(t.path), body = !fixedSlot;
@@ -292,7 +302,7 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
     for (const s of sents) {
       const rc = ratherCount(s);
       if (rc > RATHER_SENTENCE_CAP) add("경고", "보조", "~기보다 문장 상한", ch.n, t.path, `한 문장에 「~기보다」 ${rc}번(문장마다 ${RATHER_SENTENCE_CAP}번까지)`, s);
-      if (levelPlainCount(s)) add("경고", "보조", "운 세기 말 보통으로", ch.n, t.path, "운 세기 「보통」을 부사 「보통으로」로 씀(세기 이름 · 다른 세기 말로)", s);
+      if (levelPlainCount(s)) add("경고", "보조", "보통 세기 말", ch.n, t.path, "보통을 세기로 말함(「보통 세기 · 세기는 보통 · 보통으로」 — R-2.1부터 보통은 세기를 말하지 않는다)", s);
       const fx = resultFixHits(s);
       if (fx.length) add("경고", "보조", "결과 단정", ch.n, t.path, `결과 단정 ${fx.map(f => `「${f}」`).join(" ")} — 경향 말(「덜 ~」)로`, s);
     }
@@ -301,7 +311,11 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
     // 문단 말투(니다 상한 · 니다는 앞쪽 · 해설 니다 없음)는 문단 단위로 — 아래 paras에서(2장 단계 · 3장 별은 원리 한 줄 + 결론 + 해설이 한 문단).
     const pk = paraKeyOf(t.path), pg = paras.get(pk) ?? { ch, parts: [] };
     pg.parts.push({ path: t.path, sents, tones }); paras.set(pk, pg);
-    if (ch.section !== "고정") tones.forEach((tn, i) => { if (tn === "그 밖" && !isTipPath(t.path) && !t.path.startsWith("plan.quarters")) add("경고", "말투", "니다 · 해요 밖", ch.n, t.path, `문장 끝이 니다 · 해요가 아님 「…${tail(sents[i]).slice(-8)}」`, sents[i]); });
+    // R-2.2: 달 카드 한 줄은 카드 제목(명사구 허용) — 니다 · 해요 밖에서 빼고 제목 꼴만 본다.
+    if (isMonthTitlePath(t.path)) { const w = monthTitleProblem(t.text); if (w) add("경고", "말투", "달 제목 꼴", ch.n, t.path, w, stripEmphasis(t.text).trim()); }
+    else if (ch.section !== "고정") tones.forEach((tn, i) => { if (tn === "그 밖" && !isTipPath(t.path) && !t.path.startsWith("plan.quarters")) add("경고", "말투", "니다 · 해요 밖", ch.n, t.path, `문장 끝이 니다 · 해요가 아님 「…${tail(sents[i]).slice(-8)}」`, sents[i]); });
+    // R-2.2 옮겨 적기: 사전 원리 문장과 비슷한 문장(어느 칸이든 — 결합 칸은 아래 「결합 되풀이」가 본다).
+    if (!isCrossPath(t.path)) for (const s0 of sents) if (plGrams.some(g => dice(g, bigrams(s0)) >= PRINCIPLE_SIMILAR)) add("경고", "보조", "옮겨 적기", ch.n, t.path, "사전 원리 문장과 비슷함 — 사전 · 재료 글은 무슨 일이 생기는지만, 문장은 이 사람 장면으로 새로", s0);
     for (const s of sents) {
       const hs = prescriptionHits(s), hard = hs.filter(h => h.grade === "오류"), soft = hs.filter(h => h.grade === "경고");
       if (hard.length) r.rx++; else if (soft.length) r.rxSoft++;
@@ -313,8 +327,7 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
     if (dots) { r.dots += dots; if (ch.section !== "고정") add("오류", "보조", "글 안 점 기호", ch.n, t.path, `점 기호 ${dots}곳(●○는 시각 자료 안에만 — 글에서는 말로)`); }
   }
 
-  // 문단 말투 · 원리 한 줄 수(문단 = paraKeyOf 묶음 · 화면 차례 원리 칸 → 결론 → 해설).
-  const plGrams = (x.principleLines ?? []).map(bigrams);
+  // 문단 말투(문단 = paraKeyOf 묶음 · 화면 차례 결론 → 해설).
   for (const [pk, pg] of paras) {
     const ch = pg.ch, r = m(ch.n), parts = [...pg.parts].sort((a, b) => PARA_PART(a.path) - PARA_PART(b.path));
     const sents = parts.flatMap(p => p.sents), tones = parts.flatMap(p => p.tones);
@@ -322,12 +335,8 @@ export function checkInterpAnnual(x: InterpInput): InterpResult {
     if (nida > NIDA_MAX_PER_PARA) add("오류", "말투", "니다 상한", ch.n, pk, `한 문단에 니다체 ${nida}문장(${NIDA_MAX_PER_PARA}문장까지)`);
     const firstHaeyo = tones.indexOf("해요");
     tones.forEach((tn, i) => { if (tn === "니다" && firstHaeyo >= 0 && i > firstHaeyo) add("오류", "말투", "니다는 앞쪽", ch.n, pk, "해요체 문장 뒤에 니다체(값 · 원리 니다는 문단 앞쪽)", sents[i]); });
-    // R-2.1(INTERP-01 §32 6): 「해설 니다 없음」은 원리 칸(.why)이 있는 문단에만 — 그 밖 칸은 해요체만으로 쓴다(작가 지시 「.why만 니다체」).
-    if (sents.length >= 2 && ch.section !== "고정") { r.paras++; if (nida) r.nidaParas++; else if (parts.some(p => isPrincipleSlot(p.path))) add("경고", "말투", "해설 니다 없음", ch.n, pk, `해설 문단 ${sents.length}문장에 니다체 0(원리 한 줄 칸은 니다)`); }
-    if (ch.n === 2 || ch.n === 3) {
-      const lines = parts.flatMap(p => p.sents.filter((s0, i) => isPrincipleSlot(p.path) || (p.tones[i] === "니다" && plGrams.some(g => dice(g, bigrams(s0)) >= PRINCIPLE_SIMILAR))));
-      if (lines.length > PRINCIPLE_MAX) add("경고", "보조", "원리 한 줄 둘", ch.n, pk, `한 절에 원리 한 줄 ${lines.length}개(${PRINCIPLE_MAX}개 — 원리 칸 + 사전 원리와 비슷한 니다 문장)`, lines[1]);
-    }
+    // R-2.2: 「해설 니다 없음」 · 「원리 한 줄 둘」은 원리 칸(.why) 전제라 지웠다(전부 해요체 — 사전 원리 문장 옮겨 적기는 칸마다 「옮겨 적기」).
+    if (sents.length >= 2 && ch.section !== "고정") { r.paras++; if (nida) r.nidaParas++; }
   }
 
   // 결합 되풀이(INT-4 · INTERP-01 §23 — 경고): 결합 칸(1장 한 줄 · 5장 결합 문장)은 관계와 그 영역에서 보이는 모습만. 3장 칸 문장 · 사전 원리 문장과 비슷하거나(0.6 이상)

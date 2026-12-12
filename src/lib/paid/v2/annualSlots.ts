@@ -9,6 +9,8 @@
  *  13장 나의 한 줄 답에 어떻게 살리고 · 무엇을 조심(line.how — 결합 쌍) · 자미 한 문장(line.star — 그 영역 궁에 사화가 있을 때), 3장 시간 없음 별마다 「네 별 × 내 결」(ziwei.stars.*.mine)을 더한다.
  *  새 칸은 빈 칸만 오류(문장 수 관문 없음 — 「있어야 하는데 빔」 · 「없어야 하는데 있음」은 판정을 아는 annualCheck가 how.ts 계획으로 본다). 「어느 운 · 어떤 성향 때문에」 한 마디는 코드 글(화면이 찍는다).
  *  고객의 한 줄은 칸에 넣지 않는다 — 입력(주문 값 · 시안 입력 json)에만 있고 화면이 자기 자리에 글자 그대로 찍는다. 그래서 칸 검사 · 사실 대조 · 4층 · 금지어는 생성 글에만 돈다.
+ * R-2.2(INTERP-01 §37 2): 칸 10개를 계약에서 지운다 — 원리 칸 .why 9(2장 flow.steps.*.why 5 · 3장 ziwei.stars.*.why 4 — 니다체 교과서 정의가 lead와 한 문단에서 말투를 바꾸고 고객 간 같은 문장)
+ *  · 6장 머리 표 읽는 법 months.body 1(화면 범례가 표 읽는 법을 보이고 꼭대기 달은 5장과 같은 말). 쉬운 풀이는 lead · body가 맡는다. 옛 칸 파일에 남은 그 칸은 글로 읽지 않는다(ANNUAL_REMOVED).
  */
 import { DRAFT_WORDS, sentenceCount, type SlotProblem } from "./slots";
 import type { AreaId, LuckId } from "./fortune";
@@ -18,14 +20,14 @@ import { ANNUAL_CHAPTERS } from "./sections";
 /** R-2: "writer" = 신년 작가(annualWriter — paid-writer-v17)가 쓴 글(시안 표시 없음). */
 export type AnnualSource = "redesign" | "draft" | "example" | "writer";
 export type AText = { readonly source: AnnualSource; readonly text: string };
-/** 원리 한 줄(INT-3 · INTERP-01 §5.2 꼴 첫 칸 — 니다체). src = 그 줄이 기댄 사전 문장 id(명리 · 자미 원리 사전의 왜 — 두 책 사이 같은 문장 대조에서 뺄 때 본다). */
-export type APrinciple = { readonly text: string; readonly src: readonly string[] };
 /** 2장 해석 사슬(INT-3 · INTERP-01 §4) 다섯 단계. 6 들어오는 운은 다리 한 줄(flow.bridge — 1장 TOP 3로 잇기). */
 export const ANNUAL_STEPS = ["natal", "decade", "year", "touch", "fill"] as const;
 export type AnnualStepId = (typeof ANNUAL_STEPS)[number];
 export const ANNUAL_STEP_KO: Readonly<Record<AnnualStepId, string>> = { natal: "타고난 판", decade: "지금 10년", year: "올해 기운", touch: "닿는 자리", fill: "올해 기운이 내 판에 하는 일" };
-/** 절 하나(2장 단계 · 3장 별): 원리 한 줄(why — 있으면) → 결론(lead — 「당신에게는」 밑줄 자리) → 해설(body — 모습 · 그늘). 화면은 한 문단으로 잇는다. */
-export type AStep = { readonly source: AnnualSource; readonly why?: APrinciple; readonly lead: string; readonly body: string };
+/** 절 하나(2장 단계 · 3장 별): 결론(lead) → 해설(body — 모습 · 그늘). 화면은 한 문단으로 잇는다. R-2.2: 원리 한 줄 칸(why)을 지웠다 — 쉬운 뜻은 lead · body가 풀어 준다. */
+export type AStep = { readonly source: AnnualSource; readonly lead: string; readonly body: string };
+/** R-2.2: 계약에서 지운 칸(원리 칸 .why 9 · 6장 머리 months.body). 옛 칸 파일(R-2 · R-2.1 원고 · 시안)에 남아 있어도 글로 읽지 않는다(annualTexts · annualDraftList). */
+export const ANNUAL_REMOVED = /^(?:(?:flow\.steps|ziwei\.stars)\.[a-z]+\.why|months\.body)(?:\.|$)/;
 /** 3장 별 절(INT-5): 출생 시간 없음 책에만 mine = 「네 별 × 내 결」 한 문장(별 dimensionTags × 그 사람 값이 같은 쪽으로 센 차원 — how.ts mine에 그 사화가 있을 때만). */
 export type AStar = AStep & { readonly mine?: string };
 /** 10장 쓰는 법 칸(INT-5): 영역마다 무엇 × 어떻게(결합 쌍이면 두 근거를 한 칸에 — 운 이름 · 성향 값) · 올해 전체로(채움 고리) · 내 성향으로(9장 첫 성향 × 올해 운). */
@@ -55,8 +57,8 @@ export type AnnualSlots = {
   /** 4 영역 카드 여섯: 결론 한 줄 · 해설 2~3문장(INT-5: 해 볼 것 tip → 10장 use.areas).
    *  cross(INT-4) = 5장 결합 문장 — 결합 있는 영역만(cross.ts). 관계(겹침 · 엇갈림)와 그 영역에서 보이는 모습만(사화 뜻 · 궁 설명은 3장 몫). 문장 수 관문 없음(3장처럼 분량 범위 밖으로 따로 센다). */
   readonly areas: Readonly<Record<AreaId, { readonly source: AnnualSource; readonly lead: string; readonly body: string; readonly cross?: string }>>;
-  /** 5 열두 달: 히트맵 뒤 결론 · 해설, 달 카드(m0 … m12 — fortune.ts 달 key): 한 줄 · 해설 2문장 · 해 볼 것. */
-  readonly months: { readonly lead: AText; readonly body: AText; readonly cards: Readonly<Record<string, { readonly source: AnnualSource; readonly line: string; readonly body: string; readonly tip: string }>> };
+  /** 5 열두 달: 히트맵 뒤 결론 한 줄(R-2.2: 표 읽는 법 칸 body는 지움 — 화면 범례 몫), 달 카드(m0 … m12 — fortune.ts 달 key): 한 줄(카드 제목 — 짧은 명사구) · 해설 2문장 · 해 볼 것. */
+  readonly months: { readonly lead: AText; readonly cards: Readonly<Record<string, { readonly source: AnnualSource; readonly line: string; readonly body: string; readonly tip: string }>> };
   /** 6(9장) 나와 올해의 결: 성향(렌즈 성향 id — 갈래마다: 나 + 친구 · 나만 · 기록 없음)마다 결론 · 해설. (INT-5: 해 볼 것 tip → 10장 use.self) */
   readonly traits: { readonly items: Readonly<Record<string, { readonly source: AnnualSource; readonly lead: string; readonly body: string }>> };
   /** 10 올해를 쓰는 법(INT-5). */
@@ -97,14 +99,13 @@ export function checkAnnualLengths(s: AnnualSlots): SlotProblem[] {
     const x = s.flow.steps[k];
     if (!x) { out.push({ card: `flow.${k}`, field: "steps", why: "비어 있음" }); continue; }
     filled(`flow.${k}`, "lead", x.lead); filled(`flow.${k}`, "body", x.body);
-    if (x.why) filled(`flow.${k}`, "why", x.why.text);
   }
   if (s.flow) chk("flow", "bridge", s.flow.bridge?.text ?? "", N.one);
   // 3 올해 네 별(INT-2): 빈 칸만 오류(문장 수는 보지 않는다).
   if (!s.ziwei) out.push({ card: "ziwei", field: "ziwei", why: "비어 있음(3장 칸 없음)" });
   else {
     filled("ziwei", "lead", s.ziwei.lead?.text);
-    for (const m of MUTAGENS) { const x = s.ziwei.stars?.[m]; if (!x) out.push({ card: `ziwei.${m}`, field: "stars", why: "비어 있음" }); else { filled(`ziwei.${m}`, "lead", x.lead); filled(`ziwei.${m}`, "body", x.body); if (x.why) filled(`ziwei.${m}`, "why", x.why.text); if (x.mine !== undefined) filled(`ziwei.${m}`, "mine", x.mine); } }
+    for (const m of MUTAGENS) { const x = s.ziwei.stars?.[m]; if (!x) out.push({ card: `ziwei.${m}`, field: "stars", why: "비어 있음" }); else { filled(`ziwei.${m}`, "lead", x.lead); filled(`ziwei.${m}`, "body", x.body); if (x.mine !== undefined) filled(`ziwei.${m}`, "mine", x.mine); } }
   }
   for (const [k, a] of Object.entries(s.areas)) { chk(`area.${k}`, "lead", a.lead, N.one); chk(`area.${k}`, "body", a.body, N.area); if (a.cross !== undefined) filled(`area.${k}`, "cross", a.cross); }
   // INT-5 10장 쓰는 법: 영역마다 한 칸(영역 카드가 있는 영역 모두) · 올해 전체로 · 내 성향으로(있으면) — 빈 칸만 오류(문장 수 관문 없음).
@@ -116,7 +117,7 @@ export function checkAnnualLengths(s: AnnualSlots): SlotProblem[] {
   }
   // INT-4 결합 칸: 있으면 비지 않아야 한다(있어야 하는지는 판정을 아는 annualCheck가 본다).
   if (s.glance.cross !== undefined) filled("glance", "cross", s.glance.cross?.text);
-  chk("months", "lead", s.months.lead.text, N.one); chk("months", "body", s.months.body.text, [2, 3]);
+  chk("months", "lead", s.months.lead.text, N.one);
   for (const [k, m] of Object.entries(s.months.cards)) { chk(`month.${k}`, "line", m.line, N.one); chk(`month.${k}`, "body", m.body, N.month); chk(`month.${k}`, "tip", m.tip, N.one); }
   for (const [k, t] of Object.entries(s.traits.items)) { chk(`trait.${k}`, "lead", t.lead, N.one); chk(`trait.${k}`, "body", t.body, N.trait); }
   if (s.line) { chk("line", "lead", s.line.lead, N.one); chk("line", "body", s.line.body, N.line); chk("line", "tip", s.line.tip, N.one); if (s.line.how !== undefined) filled("line", "how", s.line.how); if (s.line.star !== undefined) filled("line", "star", s.line.star); if (s.line.cheer !== undefined) filled("line", "cheer", s.line.cheer); }
@@ -127,10 +128,11 @@ export function checkAnnualLengths(s: AnnualSlots): SlotProblem[] {
   return out;
 }
 
-/** 칸 파일의 생성 글 전부(경로 · 글). 맨 위 note · book · source는 뺀다. 원리 한 줄의 출처(why.src — 사전 문장 id)도 글이 아니라 뺀다(INT-3). 고객의 한 줄은 칸에 없으므로 여기에도 없다(v2). */
+/** 칸 파일의 생성 글 전부(경로 · 글). 맨 위 note · book · source는 뺀다. 고객의 한 줄은 칸에 없으므로 여기에도 없다(v2). R-2.2: 지운 칸(ANNUAL_REMOVED — 옛 파일의 원리 칸 · 6장 머리 body)은 읽지 않는다. */
 export function annualTexts(s: AnnualSlots): { readonly path: string; readonly text: string }[] {
   const out: { path: string; text: string }[] = [];
   const walk = (v: unknown, path: string): void => {
+    if (path && ANNUAL_REMOVED.test(path)) return;
     if (typeof v === "string") { out.push({ path, text: v }); return; }
     if (Array.isArray(v)) { v.forEach((x, i) => walk(x, `${path}.${i}`)); return; }
     if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (!(path === "" && (k === "note" || k === "book" || k === "v")) && k !== "source" && k !== "src") walk(x, path ? `${path}.${k}` : k);
@@ -230,6 +232,7 @@ export function checkAnnualSlots(s: AnnualSlots, callName: string): SlotProblem[
 export function annualDraftList(s: AnnualSlots): { readonly path: string; readonly source: AnnualSource }[] {
   const out: { path: string; source: AnnualSource }[] = [];
   const walk = (v: unknown, path: string): void => {
+    if (path && ANNUAL_REMOVED.test(path)) return;
     if (Array.isArray(v)) { v.forEach((x, i) => walk(x, `${path}.${i}`)); return; }
     if (v && typeof v === "object") {
       const o = v as Record<string, unknown>;

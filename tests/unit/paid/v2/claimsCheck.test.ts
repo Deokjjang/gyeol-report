@@ -23,7 +23,7 @@ const CAUGHT: readonly (readonly [string, string, string, readonly ClaimRule[]])
   ["#5 달", "areas.people.body", "사람 칸은 2월(입춘부터)과 12월(대설부터)에 가장 밝아요.", ["3 달 목록"]],
   ["#6 달", "areas.condition.body", "공부·도움운과 귀인운이 모이는 12월(대설부터)이 컨디션 칸이 가장 밝은 달이에요.", ["3 달 목록"]],
   ["#7", "areas.change.lead", "묵은 자리를 비우고 옮기는 힘은 9월(백로부터)에 가장 커요.", ["3 달 목록"]],
-  ["#8", "months.body.text", "사랑·인연 칸은 8월부터 12월까지 내리 진해서, 사람 일은 하반기에 힘을 두면 좋아요.", ["3 달 목록"]],
+  ["#8", "months.lead.text", "사랑·인연 칸은 8월부터 12월까지 내리 진해서, 사람 일은 하반기에 힘을 두면 좋아요.", ["3 달 목록"]],
   ["#9", "months.cards.m1.body", "지지 인(寅)이 태어난 판의 묘(卯) · 진(辰)과 방합을 이뤄 인연·계약운이 강하게(●●●) 들어와요.", ["2 세기", "낱말"]],
   ["#10", "months.cards.m9.body", "지지 술(戌)이 태어난 해 · 달의 묘(卯)와 육합을 두 번 이뤄 인연·계약운이 강하게(●●●) 와요.", ["2 세기", "낱말"]],
   ["#11", "months.cards.m8.body", "새 일을 벌이기보다 자리를 옮기거나 정리하는 데 쓰면, 변화·이동운이 가장 센 이 달이 오히려 가벼운 달이 돼요.", ["1 순위"]],
@@ -118,10 +118,11 @@ describe("규칙마다", () => {
 
 const R13 = ".cache/paid/v2/r13-annual-P1-2027-slots.json";
 describe.skipIf(!existsSync(R13))("R-1.3 시안 칸(.cache)에 돌림", () => {
-  it("어긋남 목록 칸이 모두 걸리고, 대조 기록 칸(flow.paras.0 · worry · plan)은 걸리지 않는다", () => {
+  it("어긋남 목록 칸이 모두 걸리고, 대조 기록 칸(flow.paras.0 · worry · plan)은 걸리지 않는다(R-2.2: 6장 머리 months.body는 칸 계약에서 지워 글로 읽지 않는다)", () => {
     const s = JSON.parse(readFileSync(R13, "utf8")) as AnnualSlots, ps = checkClaims(annualTexts(s), { fortune: F, tarot: DEVIL });
     const paths = new Set(ps.map(p => p.path));
-    for (const p of ["flow.paras.1.text", "areas.work.body", "areas.love.lead", "areas.love.body", "areas.people.body", "areas.condition.body", "areas.change.lead", "months.body.text", "months.cards.m1.body", "months.cards.m9.body", "months.cards.m8.body", "months.cards.m11.body", "traits.items.mood.body", "fate.lead", "fate.body", "areas.money.body", "months.cards.m5.line", "months.lead.text", "glance.lucks.bond.text", "months.cards.m2.line", "months.cards.m12.line"]) expect(paths, p).toContain(p);
+    expect(paths.has("months.body.text")).toBe(false);
+    for (const p of ["flow.paras.1.text", "areas.work.body", "areas.love.lead", "areas.love.body", "areas.people.body", "areas.condition.body", "areas.change.lead", "months.cards.m1.body", "months.cards.m9.body", "months.cards.m8.body", "months.cards.m11.body", "traits.items.mood.body", "fate.lead", "fate.body", "areas.money.body", "months.cards.m5.line", "months.lead.text", "glance.lucks.bond.text", "months.cards.m2.line", "months.cards.m12.line"]) expect(paths, p).toContain(p);
     for (const p of ["flow.paras.0.text", "worry.answer", "plan.lead.text", "glance.monthLead.text", "glance.monthBody.text", "months.cards.m7.line", "months.cards.m1.line", "months.cards.m9.line"]) expect(paths, p).not.toContain(p);
   });
 });

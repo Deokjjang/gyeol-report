@@ -11,6 +11,9 @@ import "server-only";
  *     R-2.1 맥락 읽기(새 규칙 아님 — INTERP-01 §32 · R-2 §4-2): ① 달이 없는 문장은 앞 문장의 달로도 읽는다(그 달 값과 맞으면 통과)
  *       ② 절기 · 간지 달 이름(「대설 · 임자 달」 · 「입추 무신의 8월」)도 달로 읽는다 ③ 세기 말은 같은 마디의 가장 가까운 이름에 붙이고, 사이에 「나머지 · 다른 영역 · 그 밖」이 있으면 그 이름에 붙이지 않는다
  *       ④ 주어 자리의 영역 이름(「컨디션은」 · 「일과 사람이」)도 영역으로 읽는다 ⑤ 규칙 8: 「채워지」는 보탬 값이 있을 때 보탬 풀이로 본다.
+ *     R-2.2 맥락 읽기(R-2.1 정할 것 1 — 헛걸림 고침, 새 규칙 아님): ⑥ 규칙 3: 영역 이름이 없는 마디의 「좋은 달 · 움직임이 큰 달」 목록은 같은 문장 앞 마디의 주어 영역(「돈은 …, 좋은 달로 꼽은 2월 · 3월 · 4월에」)에 붙인다
+ *       ⑦ 규칙 8: 기운 낱말 없는 채움 주장(요약 — 「필요한 불은 채워지고」)은 같은 단계(결론 · 해설)의 기운 낱말 있는 주장과 함께 읽는다 — 같은 판정(「채워지」는 보탬 · 더함도)이 값으로 받쳐지면 통과
+ *       ⑧ 규칙 6 · 9: 「자미에서 · 자미로는 · 자미 쪽 · 자미 풀이」의 자미는 풀이 이름(자미두수)이지 별이 아니다.
  *  3 달 목록 — 「좋은 달 · 쉬어 갈 달 · 가장 밝은 · 가장 진한 · 움직임이 큰 · 가장 좋은 · 가장 많이 모이는」과 같은 마디의 「N월」은 그 목록(가장 좋은 달 · 쉬어 갈 달 · 영역의 좋은 달 · 「가장 진한 줄」은 여섯 영역 세기 합이 가장 큰 달)에 있어야 한다.
  *     올해 · 영역 자리에서 「가장」으로 달을 말하면 비긴 달을 모두 말해야 한다(MAT-2a.1 「비기면 모두」). 「N월부터 M월까지 내리 진한」은 그 달들이 모두 조용이 아니어야 한다.
  *  4 운 있음 — 운 이름은 그 마디 · 문장의 달(없으면 칸의 달)에 실제로 있는 운이어야 한다. 영역 칸에서 달이 없으면 그 영역에 닿은 올해 신호의 운(조용한 영역 · 운 이름 없는 영역은 세운 십성의 운도), 나머지는 올해 운.
@@ -24,7 +27,7 @@ import "server-only";
  *  8 채움(INT-3.1 · INTERP-01 §4 판 2.3) — 2장 글(flow.steps.*)의 채움 · 빈칸 채움 · 보탬 · 흘림 · 넘침 · 더함 주장을 책에 고정한 명리 값(AnnualMyeongri 채움 줄 · 고리)과 마디마다 대조한다:
  *     판정 낱말이 있는 마디의 기운(「목(나무)」 · 「나무 기운」 · 「불로」) · 출처(올해 · 세운 · 정미 · 그해 글자 / 대운 · 지금 10년 · 대운 글자)가 그 판정의 줄과 하나도 맞지 않으면 오류.
  *     부정(판정 낱말 바로 뒤 「~지 않 · ~기보다」)인데 값에 그 줄이 있으면 오류. 채움 단계(flow.steps.fill.*)에서 「판의 결이 크게 바뀌지 않는 · 아무 일 없음」 꼴인데 값에 고리가 있으면 오류.
- *     채움 단계 밖 단계는 기운 낱말이 같은 마디에 있을 때만 본다(「바탕에 더해져」 같은 맨 동사는 판정이 아니다). 원리 한 줄 칸(*.why.text) · 니다체 문장(규칙 설명)은 보지 않는다.
+ *     채움 단계 밖 단계는 기운 낱말이 같은 마디에 있을 때만 본다(「바탕에 더해져」 같은 맨 동사는 판정이 아니다). 니다체 문장(규칙 설명)은 보지 않는다(R-2.2: 원리 한 줄 칸은 계약에서 지움).
  *  9 결합(INT-4 · INTERP-01 §18 · §23) — 결합 칸(glance.cross · areas.<영역>.cross)을 결합 판정(cross.ts — 책 값 fortune × 고정 자미)과 대조한다:
  *     판정이 없는 책 · 영역(출생 시간 없음 포함)에 결합 문장 · 1장 한 줄인데 겹침 아님 → 오류. 관계 낱말(겹침: 겹치 · 함께 가리키 / 엇갈림: 엇갈 · 어긋)이 판정과 다르거나 없으면 오류.
  *     사화 · 별 · 궁 이름은 그 결합을 만든 값만 · 영역 이름은 그 영역만(1장 한 줄은 영역 이름이 있어야) · 세기 낱말은 그 영역 세기 · 운 이름은 그 영역 운.
@@ -276,7 +279,9 @@ export function checkClaims(texts: readonly { readonly path: string; readonly te
         }
         // 「가장」 없이 달 목록을 말하는 마디
         if (cMonths.length && !/가장|제일|1위|으뜸/.test(cl.text)) {
-          const areaHere = ents.find(e => e.t === "area" && e.at >= cl.from && e.at < end) ?? (ctx.area && /좋은 달|움직임이 큰/.test(cl.text) ? implicit : null);
+          // ⑥ R-2.2: 마디에 영역 이름이 없으면 같은 문장 앞 마디의 주어 영역(사이에 「나머지 · 다른 영역」이 없을 때) → 칸의 영역.
+          const subj = ents.filter(e => e.t === "area" && e.at < cl.from).pop(), subjArea = subj && !OTHERS.test(S.slice(subj.at, cl.from)) ? subj : null;
+          const areaHere = ents.find(e => e.t === "area" && e.at >= cl.from && e.at < end) ?? (/좋은 달|움직임이 큰/.test(cl.text) ? subjArea ?? (ctx.area ? implicit : null) : null);
           if (/좋은 달|움직임이 큰 달/.test(cl.text) && areaHere?.t === "area") listCheck(area(areaHere.id).bestMonths, `${areaName(areaHere.id)}의 ${AREAS.find(a => a.id === areaHere.id)!.best}`, false);
           else if (/쉬어 갈 달|쉬어 가|한 박자 쉬/.test(cl.text)) listCheck(F.rest, "쉬어 갈 달", false);
           else if (/좋은 달|좋은 신호가[^,]*모이|힘을 모으/.test(cl.text)) listCheck(F.best, "가장 좋은 달", false);
@@ -352,13 +357,15 @@ export function checkFillClaims(texts: readonly { readonly path: string; readonl
   const srcOfChar = (ch: string): FillSource[] => [...(ch === yp.stem || ch === yp.branch ? ["세운" as const] : []), ...(c && (ch === c.stem || ch === c.branch) ? ["대운" as const] : []), ...(bf && (ch === bf.stem || ch === bf.branch) ? ["전환 전 대운" as const] : [])];
   const rows = m.fill.map(f => ({ ...f, source: fillSourceOf(f.by) }));
   const has = (k: FillKind, els: ReadonlySet<FiveElement>, srcs: ReadonlySet<FillSource>) => rows.some(r => r.kind === k && (!els.size || els.has(r.element) || (!!r.flow && els.has(r.flow.from))) && (!srcs.size || srcs.has(r.source)));
+  /** 마디 하나의 채움 주장(⑦ — 두 번 읽는다: 먼저 단계마다 값으로 받쳐진 기운 낱말 있는 판정을 모으고, 기운 낱말 없는 요약을 그 단계와 함께 본다). */
+  type FillClaim = { readonly path: string; readonly S: string; readonly t: string; readonly inFill: boolean; readonly kinds: readonly { readonly k: FillKind; readonly neg: boolean }[]; readonly els: ReadonlySet<FiveElement>; readonly srcs: ReadonlySet<FillSource>; readonly fillAsAdd: boolean };
+  const claims: FillClaim[] = [];
   for (const { path, text } of texts) {
-    if (!path.startsWith("flow.steps.") || /\.why\./.test(path)) continue;
+    if (!path.startsWith("flow.steps.")) continue;
     const inFill = path.startsWith("flow.steps.fill.");
     for (const S of sentencesOf(text)) {
       if (/니다\.?$/.test(S)) continue;
-      const bad = (why: string) => out.push({ rule: "8 채움", path, sentence: S, why });
-      if (inFill && QUIET_CLAIM.test(S) && m.plan.rings.length) bad(`「${QUIET_CLAIM.exec(S)![0]}」 꼴인데 책 값에 고리 ${m.plan.rings.length}개(${m.plan.rings.map(r => `${r.source} ${r.char} ${r.kinds.join("·")}`).join(" / ")})`);
+      if (inFill && QUIET_CLAIM.test(S) && m.plan.rings.length) out.push({ rule: "8 채움", path, sentence: S, why: `「${QUIET_CLAIM.exec(S)![0]}」 꼴인데 책 값에 고리 ${m.plan.rings.length}개(${m.plan.rings.map(r => `${r.source} ${r.char} ${r.kinds.join("·")}`).join(" / ")})` });
       for (const cl of clausesOf(S)) {
         const t = cl.text, kinds: { k: FillKind; neg: boolean }[] = [];
         for (const w of FILL_WORDS) {
@@ -375,14 +382,22 @@ export function checkFillClaims(texts: readonly { readonly path: string; readonl
           ...[...t.matchAll(/\(([甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥])\)/g)].flatMap(x => srcOfChar(x[1])),
         ]);
         // ⑤ R-2.1: 「채워지」(채워지는 · 채워져)는 보탬 값이 있을 때 보탬 풀이로 본다(「모자란 쪽이 채워지는 판」 — 보탬도 적던 기운이 채워지는 것).
-        const fillAsAdd = /채워지|채워져/.test(t) && has("보탬", els, srcs);
-        for (const { k, neg } of kinds) {
-          if (k === "채움" && !neg && fillAsAdd) continue;
-          const ok = has(k, els, srcs), elKo = [...els].map(e => FILL_KO[e]).join("·") || "기운 낱말 없음", srcKo = [...srcs].join("·") || "출처 낱말 없음";
-          if (!neg && !ok) bad(`${k} 주장(${elKo} · ${srcKo}) — 책 값 채움 줄: ${rows.filter(r => r.kind === k).map(r => `${r.source} ${r.char} ${FILL_KO[r.element]}${r.flow ? `(${FILL_KO[r.flow.from]}→)` : ""}`).join(" / ") || "없음"}`);
-          if (neg && ok && els.size) bad(`${k}이 없다고 함(${elKo} · ${srcKo}) — 책 값에는 있음`);
-        }
+        claims.push({ path, S, t, inFill, kinds, els, srcs, fillAsAdd: /채워지|채워져/.test(t) && has("보탬", els, srcs) });
       }
+    }
+  }
+  const stepOf = (path: string) => path.split(".").slice(0, 3).join(".");
+  const backed = new Map<string, Set<FillKind>>();
+  for (const c of claims) if (c.els.size) for (const { k, neg } of c.kinds) if (!neg && has(k, c.els, c.srcs)) { const b = backed.get(stepOf(c.path)) ?? new Set<FillKind>(); b.add(k); backed.set(stepOf(c.path), b); }
+  for (const c of claims) {
+    const bad = (why: string) => out.push({ rule: "8 채움", path: c.path, sentence: c.S, why });
+    for (const { k, neg } of c.kinds) {
+      if (k === "채움" && !neg && c.fillAsAdd) continue;
+      const ok = has(k, c.els, c.srcs), elKo = [...c.els].map(e => FILL_KO[e]).join("·") || "기운 낱말 없음", srcKo = [...c.srcs].join("·") || "출처 낱말 없음";
+      // ⑦ R-2.2: 기운 낱말 없는 요약은 같은 단계에서 값으로 받쳐진 같은 판정(「채워지」는 보탬 · 더함도)과 함께 읽는다.
+      if (!neg && !ok && !c.els.size) { const b = backed.get(stepOf(c.path)); if (b && (b.has(k) || (k === "채움" && /채워지|채워져/.test(c.t) && (b.has("보탬") || b.has("더함"))))) continue; }
+      if (!neg && !ok) bad(`${k} 주장(${elKo} · ${srcKo}) — 책 값 채움 줄: ${rows.filter(r => r.kind === k).map(r => `${r.source} ${r.char} ${FILL_KO[r.element]}${r.flow ? `(${FILL_KO[r.flow.from]}→)` : ""}`).join(" / ") || "없음"}`);
+      if (neg && ok && c.els.size) bad(`${k}이 없다고 함(${elKo} · ${srcKo}) — 책 값에는 있음`);
     }
   }
   return out;
@@ -395,7 +410,9 @@ const M_KO = new Map(MUTAGENS.map(m => [MUTAGEN_NAMES[m].ko, m] as const));
 const S_KO = new Map(MAJOR_STARS.map(x => [STAR_NAMES[x].ko, x] as const));
 /** 궁 이름(교우궁 = 엔진 노복궁). 신궁은 칸이 아니라 표시라 대조하지 않고, 시간 없음 낱말 검사에만 든다. */
 const P_KO = new Map<string, PalaceId>([...PALACES.map(x => [PALACE_NAMES[x].ko, x] as const), ["교우궁", "nobok"]]);
-const M_ = `(?<![가-힣])(${alt([...M_KO.keys()])})`, S_ = `(?<![가-힣])(${alt([...S_KO.keys()])})(?!두수)`, P_ = `(?<![가-힣])(${alt([...P_KO.keys()])})`;
+/** ⑧ R-2.2: 「자미에서 · 자미로는 · 자미 쪽 · 자미 풀이 · 자미두수」의 자미는 풀이 이름이다(「명리에서도 … 자미에서도」). 별 자미는 「자미가 · 자미는 · 화권이 붙은 자미 · 자미에 화권이」. */
+const ZIWEI_SYSTEM_AFTER = "두수|에서|에선|로는|로도|로 보|쪽|풀이";
+const M_ = `(?<![가-힣])(${alt([...M_KO.keys()])})`, S_ = `(?<![가-힣])(${alt([...S_KO.keys()]).replace(/(^|\|)자미(?=\||$)/, `$1자미(?!${ZIWEI_SYSTEM_AFTER})`)})(?!두수)`, P_ = `(?<![가-힣])(${alt([...P_KO.keys()])})`;
 const J = "(?:이|가|은|는|도|의)?";
 /** 주장 꼴 — 각 꼴은 (사화 · 별 · 궁 · 유년 · 대한) 가운데 무엇을 잇는지와 잡는 자리. */
 const ZW_CLAIMS: readonly { readonly kind: "ms" | "sp" | "mp" | "life" | "dec"; readonly re: RegExp; readonly order: readonly ("m" | "s" | "p")[] }[] = [

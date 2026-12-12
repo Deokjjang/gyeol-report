@@ -49,9 +49,9 @@ describe("구간 표(sections.ts)", () => {
   it("글 칸 · 브리프 칸 경로 → 장(화면이 그리는 자리와 같다 — 마디가 가장 긴 꼴이 이긴다)", () => {
     const at: Record<string, number> = {
       "cover.line": 0, "glance.lucks.siksin.text": 1, "glance.comfort.text": 1, "glance.monthBody.text": 1,
-      "flow.steps.natal.lead": 2, "flow.steps.touch.body": 2, "flow.steps.fill.why.text": 2, "flow.steps.year": 2, "flow.bridge.text": 2, "ziwei.lead.text": 3, "ziwei.lead": 3, "ziwei.stars.rok.lead": 3, "ziwei.stars.gi.body": 3, "ziwei.stars.gwa": 3,
+      "flow.steps.natal.lead": 2, "flow.steps.touch.body": 2, "flow.steps.year": 2, "flow.bridge.text": 2, "ziwei.lead.text": 3, "ziwei.lead": 3, "ziwei.stars.rok.lead": 3, "ziwei.stars.gi.body": 3, "ziwei.stars.gwa": 3,
       "areas.work.lead": 5, "areas.work.body": 5, "areas.work": 5,
-      "months.lead.text": 6, "months.body.text": 6, "months.cards.m0": 6, "months.cards.m5.line": 6, "months.cards.m6.body": 8, "months.cards.m12": 8,
+      "months.lead.text": 6, "months.cards.m0": 6, "months.cards.m5.line": 6, "months.cards.m6.body": 8, "months.cards.m12": 8,
       "traits.items.plan.lead": 9, "traits.items.emo.body": 9, "ziwei.stars.gi.mine": 3,
       // INT-5: 10장 해 볼 것(areas.*.tip · flow.tip · traits.tip)은 쓰는 법 칸(use.*)으로 — 옛 tip 경로는 칸이 없다(areas.work.tip은 이제 5장 영역 칸 밑 경로).
       "use.areas.work.text": 10, "use.year.text": 10, "use.self.text": 10, "areas.work.tip": 5,

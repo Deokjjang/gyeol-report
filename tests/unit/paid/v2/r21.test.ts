@@ -150,10 +150,14 @@ describe("R-2.1 작은 고침 — 신살 · 귀인 핵심 묶음 · 규칙 4 바
     }
     expect(seen).toBeGreaterThan(0);
   }, 60_000);
-  it("작가 지시 v18: 말투 원칙 두 줄(쉬운 직설체 · 「~일 수도 있어요」 습관 금지 / 충 · 형 · 쉬어 갈 달은 판이 바뀌거나 비워지는 때)", () => {
+  it("작가 지시 v19(R-2.2): 쉬운 직설체 줄 그대로 · 「사고가 아니라」 줄은 지우고 센 신살 줄과 한 줄 · 「읽는 법」 · 「.why」 · 「.src」 없음 · 재료 줄은 한 줄로 바꿔 씀", () => {
     const s = annualWriterSystem();
     expect(s).toContain("- 초 · 중등도 읽는 쉬운 직설체. 「~일 수도 있어요」를 습관처럼 붙이지 않는다.");
-    expect(s).toContain("- 충 · 형 · 쉬어 갈 달은 사고가 아니라 판이 바뀌거나 비워지는 때로 쓴다.");
-    expect(s.split("\n").length).toBe(33);
+    expect(s).not.toContain("사고가 아니라");
+    expect(s).not.toContain("판이 바뀌거나 비워지는");
+    expect(s).toContain("- 센 신살(백호 · 양인 · 괴강 등) · 충 · 형 · 쉬어 갈 달: 겁주는 말(피 · 사고 · 수술 등) 없이 강점과 그늘을 같이, 이 사람 상황에서 무엇이 바뀌고 정리되는지를 장면으로 쓴다.");
+    expect(s).not.toMatch(/읽는 법|\.why|\.src|니다체/);
+    expect(s.split("\n").filter(l => l.includes("재료")).filter(l => l.includes("옮겨 적지 않고"))).toHaveLength(1);
+    expect(s.split("\n").length).toBe(31);
   });
 });

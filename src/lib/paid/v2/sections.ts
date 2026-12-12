@@ -35,7 +35,7 @@ export const SECTION_TABLE = {
       { n: 3, name: "올해 네 별", section: "풀이", q: "올해 네 별은 무엇을 해?", drawn: true, slots: ["ziwei.lead", "ziwei.stars"] },
       { n: 4, name: "올해 나에게 온 카드", section: "풀이", q: "", drawn: false, slots: [] },
       { n: 5, name: "영역별 운", section: "풀이", q: "일 · 돈 · 사랑 · 사람 · 컨디션 · 변화는?", drawn: true, slots: ["areas"] },
-      { n: 6, name: "열두 달 상반기", section: "풀이", q: "언제 무엇이 와?", drawn: true, slots: ["months.lead", "months.body", ...monthCards(0, ANNUAL_HALF)] },
+      { n: 6, name: "열두 달 상반기", section: "풀이", q: "언제 무엇이 와?", drawn: true, slots: ["months.lead", ...monthCards(0, ANNUAL_HALF)] },
       { n: 7, name: "하반기의 카드", section: "풀이", q: "", drawn: false, slots: [] },
       { n: 8, name: "열두 달 하반기", section: "풀이", q: "남은 반년은?", drawn: true, slots: monthCards(ANNUAL_HALF, MONTHS_N) },
       { n: 9, name: "나와 올해의 결", section: "풀이", q: "올해와 내 성향은 어떻게 맞물려?", drawn: true, slots: ["traits"] },
@@ -98,8 +98,8 @@ export const ANNUAL_NAV: readonly ChapterRow[] = ANNUAL_CHAPTERS.filter(c => c.d
 /** 「ziwei.stars」는 없어도 된다(없으면 칸 파일 차례). */
 export type AnnualOrder = Readonly<Record<"glance.lucks" | "areas" | "traits.items" | "months.cards", readonly string[]>> & { readonly "ziwei.stars"?: readonly string[] };
 /**
- * 절(문단 하나)의 열쇠(INT-3): 2장 단계(flow.steps.<단계>) · 3장 별(ziwei.stars.<사화>)은 원리 한 줄 · 결론 · 해설 칸 셋이 화면에서 한 문단이다 — 말투(니다 상한 · 니다는 앞쪽)와
- *  원리 줄 수 · 두 책 같은 문장 예외(같은 절의 「당신에게는」)가 이 열쇠로 칸을 묶는다. 그 밖 칸은 칸 경로 그대로(한 칸 = 한 문단).
+ * 절(문단 하나)의 열쇠(INT-3): 2장 단계(flow.steps.<단계>) · 3장 별(ziwei.stars.<사화>)은 결론 · 해설(3장 시간 없음은 + 네 별 × 내 결) 칸이 화면에서 한 문단이다 — 말투(니다 상한 · 니다는 앞쪽)가
+ *  이 열쇠로 칸을 묶는다(R-2.2: 원리 한 줄 칸 why는 지움). 그 밖 칸은 칸 경로 그대로(한 칸 = 한 문단).
  */
 export function paraKeyOf(path: string): string {
   const m = /^(flow\.steps\.[a-z]+|ziwei\.stars\.[a-z]+)\./.exec(path);

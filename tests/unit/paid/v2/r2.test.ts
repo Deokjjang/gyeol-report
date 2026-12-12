@@ -136,7 +136,7 @@ describe("d 무료 기록 계약 맞춤(record-contract — 23면 · tests 칸 �
   }, 120_000);
 });
 
-describe("e 신년 작가(paid-writer-v18) — 칸 계약 · 지시 · 잘림 · 경고로 내린 상한", () => {
+describe("e 신년 작가(paid-writer-v19) — 칸 계약 · 지시 · 잘림 · 경고로 내린 상한", () => {
   it("잘림: 신년 작가 판정(annualCallClass)은 length = truncated · runner 기본 판정(classifyCall — 세운 · 대운 · 종합)은 지금과 같다(본문이 있으면 성공)", () => {
     const r = { text: "{\"cover.line\": \"…\"", finishReason: "length" as const, error: undefined, observed: undefined };
     expect(classifyCall(r)).toBeUndefined();
@@ -169,17 +169,20 @@ describe("e 신년 작가(paid-writer-v18) — 칸 계약 · 지시 · 잘림 ·
     expect(paths).toContain("areas.work.cross");
     expect(paths).toContain("line.how");
     expect(fields.filter(f => f.path.startsWith("glance.lucks.")).every(f => f.role.includes("이 운 이름으로 시작"))).toBe(true);
-    expect(paths.filter(p => p.endsWith(".why"))).toHaveLength(9);
+    // R-2.2: 원리 칸 .why 9 · 6장 머리 months.body는 칸 목록에서 지움.
+    expect(paths.filter(p => p.endsWith(".why") || p === "months.body")).toEqual([]);
     const user = annualWriterUser("브리프", fields);
     for (const p of paths) expect(user).toContain(`- ${p}`);
-    const got = Object.fromEntries(fields.flatMap(f => [[f.path, "올해는 글이에요."], ...(f.why ? [[`${f.path}.src`, ["x#1"]]] : [])]));
+    const got = Object.fromEntries(fields.map(f => [f.path, "올해는 글이에요."]));
     const parsed = parseAnnualWriter(`\`\`\`json\n${JSON.stringify(got)}\n\`\`\``);
     expect(annualWriterGaps(fields, parsed)).toEqual({ missing: [], extra: [] });
     const S = assembleAnnualSlots(br, fields, parsed, "test");
     expect(S.glance.lead).toBeUndefined();
     expect(S.glance.monthLead).toBeUndefined();
     expect(S.cover.title).toBe("2027 신년운");
-    expect(S.flow.steps.natal.why).toEqual({ text: "올해는 글이에요.", src: ["x#1"] });
+    expect(S.flow.steps.natal).toEqual({ source: "writer", lead: "올해는 글이에요.", body: "올해는 글이에요." });
+    expect(Object.keys(S.months)).toEqual(["lead", "cards"]);
+    expect(annualWriterGaps(fields, { ...parsed, "flow.steps.natal.why": "x", "flow.steps.natal.why.src": ["x#1"] }).extra).toEqual(["flow.steps.natal.why", "flow.steps.natal.why.src"]);
     expect(S.plan.quarters).toHaveLength(4);
     expect(checkAnnualLengths(S).filter(p => p.why.startsWith("비어"))).toEqual([]);
     const half = assembleAnnualSlots(br, fields, { ...parsed, "areas.work.body": "" }, "test");

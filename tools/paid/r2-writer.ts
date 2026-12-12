@@ -153,7 +153,7 @@ async function repair(id: R2Id, d: Draft, budget: number): Promise<void> {
   if (!fix || !fix.text) { console.log(`${id}: 다시 쓰기 없음(상한 · 실패) — 첫 원고 그대로`); return; }
   let patch: Record<string, string | string[]>;
   try { patch = parseAnnualWriter(fix.text); } catch (e) { console.log(`${id}: 다시 쓰기 JSON 아님 — ${String(e)}`); return; }
-  const allowed = new Set(items.flatMap(i => [i.path, `${i.path}.src`]));
+  const allowed = new Set(items.map(i => i.path));
   got = { ...got, ...Object.fromEntries(Object.entries(patch).filter(([k]) => allowed.has(k))) };
   d.got = got;
   writeFileSync(MAT31_BOOKS[id].slots, `${JSON.stringify(slotsOf(x, id, got), null, 1)}\n`);

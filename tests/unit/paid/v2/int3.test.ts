@@ -19,12 +19,11 @@ import { myeongriAudit, myeongriDict, myeongriImages } from "../../../../src/lib
 import { annualDayunOf, annualMyeongriOf, type DayunPick } from "../../../../src/lib/paid/v2/myeongri";
 import { chainOf } from "../../../../src/lib/paid/v2/annualView";
 import { checkInterpAnnual, toneOf, type InterpInput } from "../../../../src/lib/paid/v2/interpRules";
-import { crossBook, principleExempt } from "../../../../src/lib/paid/v2/bookRules";
+import { crossBook } from "../../../../src/lib/paid/v2/bookRules";
 import { checkClaims, ZIWEI_CLASS_BAN } from "../../../../src/lib/paid/v2/claimsCheck";
 import { annualMade, MYEONGRI_MADE } from "../../../../src/lib/paid/v2/annualFixed";
-import { mutagenRepeats } from "../../../../src/lib/paid/v2/annualCheck";
 import { READING_GUIDES } from "../../../../src/lib/paid/v2/guide";
-import { ANNUAL_STEPS, checkAnnualLengths, type AnnualSlots, type AStep } from "../../../../src/lib/paid/v2/annualSlots";
+import { annualTexts, checkAnnualLengths, type AnnualSlots, type AStep } from "../../../../src/lib/paid/v2/annualSlots";
 import { ANNUAL_PALACE_EASY } from "../../../../src/lib/paid/v2/ziwei";
 import { computeFortune, fortuneInputOf, type NatalPillars } from "../../../../src/lib/paid/v2/fortune";
 import { TAROT_DRAW_VERSION } from "../../../../src/lib/paid/v2/tarot";
@@ -138,27 +137,21 @@ describe("채움 판정(엔진 analyzeClimate · judgeElementBalance — 억부 
   });
 });
 
-describe("원리 한 줄 수 · 문단 말투(2장 단계 · 3장 별 = 한 절)", () => {
+describe("R-2.2 옮겨 적기 · 문단 말투(2장 단계 · 3장 별 = 한 절 — 원리 칸 없음)", () => {
   const base = (texts: InterpInput["texts"], more: Partial<InterpInput> = {}) => checkInterpAnnual({ texts, callName: "유나", isFixedSlot: () => false, ...more });
   const P = "충은 정반대 기운이 맞부딪히는 관계입니다.";
-  it("한 절에 원리 칸 + 사전 원리와 비슷한 니다 문장 = 원리 한 줄 둘 → 경고(보조) · 하나면 0", () => {
-    const two = base([
-      { path: "flow.steps.touch.why.text", text: P },
-      { path: "flow.steps.touch.lead", text: "충은 정반대 기운이 맞부딪히는 관계입니다. __당신에게는 일 자리라__ 판이 흔들려요." },
-      { path: "flow.steps.touch.body", text: "손이 바빠져요." },
-    ], { principleLines: [P] });
-    expect(two.problems.filter(p => p.rule === "원리 한 줄 둘").map(p => [p.grade, p.group, p.ch, p.path])).toEqual([["경고", "보조", 2, "flow.steps.touch"]]);
-    const one = base([
-      { path: "flow.steps.touch.why.text", text: P },
-      { path: "flow.steps.touch.lead", text: "__당신에게는 일 자리라__ 판이 흔들려요." },
-      { path: "flow.steps.touch.body", text: "손이 바빠져요." },
-    ], { principleLines: [P] });
-    expect(one.problems.filter(p => p.rule === "원리 한 줄 둘")).toEqual([]);
-  });
-  it("말투는 절(문단) 단위: 원리 칸의 니다 + 결론 · 해설 해요 = 니다는 앞쪽 지킴 · 칸마다 따로 「해설 니다 없음」을 내지 않는다", () => {
+  it("사전 원리 문장과 비슷한 문장은 어느 칸이든 「옮겨 적기」 경고(보조) · 이 사람 장면으로 새로 쓴 문장은 0", () => {
     const r = base([
-      { path: "ziwei.stars.gi.why.text", text: "화기는 마음이 오래 머무는 표시입니다." },
-      { path: "ziwei.stars.gi.lead", text: "__당신에게는 말이 오래 남아요__." },
+      { path: "flow.steps.touch.lead", text: "충은 정반대 기운이 맞부딪히는 관계예요. 유나님의 일 자리라 판이 흔들려요." },
+      { path: "ziwei.stars.gi.body", text: "충은 정반대 기운이 맞부딪히는 관계입니다." },
+      { path: "months.cards.m3.body", text: "회의 자리가 자주 바뀌어 손이 바빠지는 달이에요." },
+    ], { principleLines: [P] });
+    expect(r.problems.filter(p => p.rule === "옮겨 적기").map(p => [p.grade, p.group, p.path])).toEqual([["경고", "보조", "flow.steps.touch.lead"], ["경고", "보조", "ziwei.stars.gi.body"]]);
+    expect(r.problems.filter(p => p.rule === "원리 한 줄 둘" || p.rule === "해설 니다 없음")).toEqual([]);
+  });
+  it("말투는 절(문단) 단위: 결론 · 해설 해요만으로 문제 0 · 해요 뒤 니다는 「니다는 앞쪽」", () => {
+    const r = base([
+      { path: "ziwei.stars.gi.lead", text: "말이 오래 남아요." },
       { path: "ziwei.stars.gi.body", text: "한 번 들은 말을 곱씹어요. 그래서 말을 고르는 힘이 생겨요." },
     ]);
     expect(r.problems.filter(p => p.group === "말투").map(p => [p.rule, p.path])).toEqual([]);
@@ -168,43 +161,17 @@ describe("원리 한 줄 수 · 문단 말투(2장 단계 · 3장 별 = 한 절)
     ]);
     expect(bad.problems.filter(p => p.rule === "니다는 앞쪽").map(p => p.path)).toEqual(["ziwei.stars.gi"]);
   });
-});
-
-describe("두 책 같은 문장 — 사전 원리 한 줄은 같은 절에 「당신에게는」이 있을 때만 뺀다", () => {
-  const W = "합은 두 기운이 서로 묶이는 관계입니다.";
-  const step = (why: string, lead: string): AStep => ({ source: "draft", why: { text: why, src: ["relation:YUKHAP#why"] }, lead, body: "움직임이 붙어요." });
-  const slotsOf = (lead: string) => {
-    const steps = Object.fromEntries(ANNUAL_STEPS.map(k => [k, step(`${k} 자리 원리입니다.`, "흐름이 이어져요.")])) as Record<(typeof ANNUAL_STEPS)[number], AStep>;
-    return { flow: { steps: { ...steps, touch: step(W, lead) }, bridge: { source: "draft" as const, text: "x" }, tip: { source: "draft" as const, text: "x" } }, ziwei: { lead: { source: "draft" as const, text: "x" }, stars: {} } } as unknown as Pick<AnnualSlots, "flow" | "ziwei">;
-  };
-  const texts = (lead: string) => [{ path: "flow.steps.touch.why.text", text: W }, { path: "flow.steps.touch.lead", text: lead }];
-  it("두 책 다 같은 절에 「당신에게는」 → 그 원리 한 줄은 같은 문장에서 빠진다", () => {
-    const a = "__당신에게는 일 자리라__ 묶여요.", b = "__당신에게는 돈 자리라__ 묶여요.";
-    const ex = { a: principleExempt(slotsOf(a), "유나"), b: principleExempt(slotsOf(b), "민재") };
-    expect(ex.a.has("flow.steps.touch.why.text")).toBe(true);
-    expect(crossBook(texts(a), texts(b), ex).same).toEqual([]);
-    expect(crossBook(texts(a), texts(b)).same.map(s => s.path)).toEqual(["flow.steps.touch.why.text"]);
-  });
-  it("한 책이라도 그 절에 「당신에게는」이 없으면 그대로 같은 문장", () => {
-    const a = "__당신에게는 일 자리라__ 묶여요.", b = "일 자리가 묶여요.";
-    const ex = { a: principleExempt(slotsOf(a), "유나"), b: principleExempt(slotsOf(b), "민재") };
-    expect(ex.b.has("flow.steps.touch.why.text")).toBe(false);
-    expect(crossBook(texts(a), texts(b), ex).same.map(s => s.path)).toEqual(["flow.steps.touch.why.text"]);
+  it("옛 칸 파일의 원리 칸(…why) · 6장 머리 body는 글로 읽지 않는다(annualTexts — ANNUAL_REMOVED)", () => {
+    const old = { flow: { steps: { touch: { source: "draft", why: { text: P, src: ["x#why"] }, lead: "판이 흔들려요.", body: "손이 바빠져요." } } }, months: { lead: { source: "draft", text: "가장 진한 달은 7월이에요." }, body: { source: "draft", text: "가로로 달을 읽어요." }, cards: {} } } as unknown as AnnualSlots;
+    expect(annualTexts(old).map(t => t.path)).toEqual(["flow.steps.touch.lead", "flow.steps.touch.body", "months.lead.text"]);
   });
 });
 
-describe("3장 사화 뜻은 장 머리에서 한 번(annualCheck mutagenRepeats — G1)", () => {
-  const have = existsSync(MAT31_BOOKS.P1.slots);
-  const withStar = (s: AnnualSlots, m: "rok" | "gi", x: Partial<AStep>) => ({ ...s, ziwei: { ...s.ziwei, stars: { ...s.ziwei.stars, [m]: { ...s.ziwei.stars[m], ...x } } } }) as AnnualSlots;
-  it.skipIf(!have)("시안 칸 0 · 별 절 원리 한 줄이 사화 사전 문장(출처 id)에 기대면 오류 · 사화 사전 왜와 비슷한 문장도 오류 · 장 머리는 보지 않는다", () => {
-    const s = JSON.parse(readFileSync(MAT31_BOOKS.P1.slots, "utf8")) as AnnualSlots;
-    expect(mutagenRepeats(s)).toEqual([]);
-    const bySrc = withStar(s, "rok", { why: { text: "태음은 달의 별입니다.", src: ["int2:zw:star:taeeum#why", "int2:zw:mutagen:rok#why"] } });
-    expect(mutagenRepeats(bySrc).map(p => p.path)).toEqual(["ziwei.stars.rok.why.text"]);
-    const byText = withStar(s, "gi", { body: `${s.ziwei.stars.gi.body} 화기는 붙은 별의 일에 마음이 묶여 쉽게 놓지 못하게 하는 표시입니다.` });
-    expect(mutagenRepeats(byText).map(p => p.path)).toEqual(["ziwei.stars.gi.body"]);
-    const head = { ...s, ziwei: { ...s.ziwei, lead: { source: "draft" as const, text: "화기는 붙은 별의 일에 마음이 묶여 쉽게 놓지 못하게 하는 표시입니다." } } } as AnnualSlots;
-    expect(mutagenRepeats(head)).toEqual([]);
+describe("두 책 같은 문장 — R-2.2: 원리 칸이 없어 예외 없음(사전 문장을 옮겨 적으면 두 책 사이에서도 걸린다)", () => {
+  const W = "합은 두 기운이 서로 묶이는 관계예요.";
+  it("두 책이 같은 사전 문장을 옮겨 적으면 같은 문장", () => {
+    const a = [{ path: "flow.steps.touch.lead", text: `${W} 일 자리가 묶여요.` }], b = [{ path: "flow.steps.touch.lead", text: `${W} 돈 자리가 묶여요.` }];
+    expect(crossBook(a, b).same.map(s => s.path)).toEqual(["flow.steps.touch.lead"]);
   });
 });
 
@@ -247,13 +214,11 @@ describe("고정 글 — 13장 명리 기준 · 읽는 법 자미 줄(니다체)
 
 describe("2장 칸 검사 — 빈 칸만(문장 수 관문 없음)", () => {
   const have = existsSync(MAT31_BOOKS.P1.slots);
-  it.skipIf(!have)("시안 칸 0 · 단계 결론 · 해설이 비면 오류 · 원리 한 줄은 없어도 되지만 있으면 비지 않아야", () => {
+  it.skipIf(!have)("시안 칸 0 · 단계 결론 · 해설이 비면 오류(R-2.2: 원리 칸은 계약에서 지움 — 옛 파일에 있어도 보지 않는다)", () => {
     const s = JSON.parse(readFileSync(MAT31_BOOKS.P1.slots, "utf8")) as AnnualSlots;
     expect(checkAnnualLengths(s)).toEqual([]);
     const cut = (x: Partial<AStep>) => ({ ...s, flow: { ...s.flow, steps: { ...s.flow.steps, fill: { ...s.flow.steps.fill, ...x } } } }) as AnnualSlots;
     expect(checkAnnualLengths(cut({ body: "" })).map(p => `${p.card}.${p.field}`)).toEqual(["flow.fill.body"]);
-    expect(checkAnnualLengths(cut({ why: undefined }))).toEqual([]);
-    expect(checkAnnualLengths(cut({ why: { text: " ", src: [] } })).map(p => `${p.card}.${p.field}`)).toEqual(["flow.fill.why"]);
     // 긴 해설(문장 수)은 막지 않는다.
     expect(checkAnnualLengths(cut({ body: "길어요. ".repeat(12).trim() }))).toEqual([]);
   });

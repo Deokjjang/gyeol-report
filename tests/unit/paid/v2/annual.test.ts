@@ -15,7 +15,7 @@ import { ANNUAL_CHAPTERS } from "../../../../src/lib/paid/v2/sections";
 import { parseAnnualInput } from "../../../../src/lib/paid/v2/annualInput";
 import { isAnnualZiwei, type AnnualZiwei } from "../../../../src/lib/paid/v2/ziwei";
 import { isAnnualMyeongri, type AnnualMyeongri } from "../../../../src/lib/paid/v2/myeongri";
-import { isPrincipleSlot } from "../../../../src/lib/paid/v2/interpRules";
+import { ANNUAL_REMOVED } from "../../../../src/lib/paid/v2/annualSlots";
 import { isCrossPath } from "../../../../src/lib/paid/v2/cross";
 
 const t = (text: string) => [{ path: "x", text }];
@@ -223,7 +223,7 @@ describe.skipIf(![BOOK, SLOTS, INPUT, ZIWEI, MYEONGRI].every(f => existsSync(f))
     expect(v!.factsProblems).toEqual([]);
     expect(v!.traits.map(x => x.facet)).toEqual(["imag", "mood", "gain"]);
   });
-  it("글 분량(공백 포함) 4,000~6,500자 · 해요체(니다체 문장 0 — 원리 한 줄 칸만 니다체)", () => {
+  it("글 분량(공백 포함) 4,000~6,500자 · 해요체(니다체 문장 0 — R-2.2: 원리 한 줄 칸을 지워 전부 해요체)", () => {
     // INT-2: 상한은 그 상한을 정할 때 있던 장(3장 자미 칸 빼고)에 그대로 — 3장 글자 수는 따로(INTERP-01 §3 분량은 R-3 경고).
     // INT-3: 2장 해석 사슬(flow.steps · flow.bridge — 판 2.2 새 칸)도 같은 까닭으로 상한 밖에 따로 센다. 상한 수(4,000 · 6,500)는 그대로.
     // INT-4: 1장 · 5장 결합 칸(판정이 있을 때만 서는 새 칸)도 같은 까닭으로 상한 밖에 따로 센다.
@@ -233,9 +233,8 @@ describe.skipIf(![BOOK, SLOTS, INPUT, ZIWEI, MYEONGRI].every(f => existsSync(f))
     expect([...all].length).toBeLessThan(6500);
     expect([...annualTexts(slots!).filter(x => x.path.startsWith("ziwei.")).map(x => x.text).join("")].length).toBeGreaterThan(0);
     expect([...annualTexts(slots!).filter(x => chain(x.path)).map(x => x.text).join("")].length).toBeGreaterThan(0);
-    expect(annualTexts(slots!).filter(x => !isPrincipleSlot(x.path) && /니다[.\s]?$/.test(x.text.trim()))).toEqual([]);
-    const why = annualTexts(slots!).filter(x => isPrincipleSlot(x.path));
-    expect(why.length).toBeGreaterThan(0);
-    for (const x of why) expect(x.text.trim(), x.path).toMatch(/니다\.?$/);
+    expect(annualTexts(slots!).filter(x => /니다[.\s]?$/.test(x.text.trim()))).toEqual([]);
+    // 옛 시안 파일에 남은 원리 칸 · 6장 머리 body는 글로 읽지 않는다(R-2.2 ANNUAL_REMOVED).
+    expect(annualTexts(slots!).filter(x => ANNUAL_REMOVED.test(x.path))).toEqual([]);
   });
 });

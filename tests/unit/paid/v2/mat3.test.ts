@@ -11,8 +11,8 @@ import { buildAnnualView, type AnnualBookLike } from "../../../../src/lib/paid/v
 import { buildBookV2View, type StoredBookLike } from "../../../../src/lib/paid/v2/view";
 import { checkProphecy, checkRhythm, type AnnualSlots, type BlockKind } from "../../../../src/lib/paid/v2/annualSlots";
 import type { BookSlots } from "../../../../src/lib/paid/v2/slots";
-import { checkBookRules, crossBook, FIXED_TEXT, principleExempt } from "../../../../src/lib/paid/v2/bookRules";
-import { isPrincipleSlot } from "../../../../src/lib/paid/v2/interpRules";
+import { checkBookRules, crossBook, FIXED_TEXT } from "../../../../src/lib/paid/v2/bookRules";
+import { ANNUAL_REMOVED } from "../../../../src/lib/paid/v2/annualSlots";
 import { checkProphecyExceptTarot, maskTarotNames } from "../../../../src/lib/paid/v2/claimsCheck";
 import { READING_GUIDES } from "../../../../src/lib/paid/v2/guide";
 import { ANNUAL_CHAPTERS } from "../../../../src/lib/paid/v2/sections";
@@ -128,8 +128,8 @@ for (const p of ["P1", "P2"] as const) {
       expect(x!.zwChars).toBeGreaterThan(0);
       expect(x!.chainChars).toBeGreaterThan(0); // INT-3: 2장 해석 사슬도 상한 밖에 따로(INT-2 3장과 같은 까닭 — 상한 6,000은 그대로)
       expect(x!.charsV21 + x!.zwChars + x!.chainChars + x!.crossChars + x!.howChars).toBe(x!.chars); // INT-4: 결합 칸도 · INT-5: 10장 쓰는 법 · 12장 결합 쌍 칸도 상한 밖에 따로(상한 6,000은 그대로)
-      expect(x!.texts.filter(t => !isPrincipleSlot(t.path) && /니다[.\s]?$/.test(t.text.trim()))).toEqual([]);
-      for (const t of x!.texts.filter(t => isPrincipleSlot(t.path))) expect(t.text.trim(), t.path).toMatch(/니다\.?$/); // 원리 한 줄 칸만 니다체
+      expect(x!.texts.filter(t => /니다[.\s]?$/.test(t.text.trim()))).toEqual([]); // R-2.2: 원리 한 줄 칸을 지워 전부 해요체
+      expect(x!.texts.filter(t => ANNUAL_REMOVED.test(t.path))).toEqual([]); // 옛 시안의 원리 칸 · 6장 머리 body는 글로 읽지 않는다
     });
     it("리듬: 보이는 모든 장에서 그림 연속 0 · 해설 3문단 연속 0 · 그림 뒤 글 · 소제목 뒤 글", () => {
       const chapters = ANNUAL_CHAPTERS.filter(c => c.drawn).map(({ n }) => ({ n, blocks: [...chapterHtml(n).matchAll(/data-block="(\w+)"/g)].map(m => m[1] as BlockKind) }));
@@ -158,10 +158,8 @@ for (const p of ["P1", "P2"] as const) {
 }
 
 describe.skipIf(!have("P1") || !have("P2"))("두 책 사이(SELECT §6, 로컬 .cache)", () => {
-  it("같은 문장 0(고정 글 빼고 — INT-3: 사전 원리 한 줄은 같은 절에 「당신에게는」이 있을 때만 뺀다)", () => {
-    const a = mat31Book("P1"), b = mat31Book("P2"), ex = { a: principleExempt(a.slots, a.view.callName), b: principleExempt(b.slots, b.view.callName) };
-    expect(crossBook(a.texts, b.texts, ex).same).toEqual([]);
-    // 뺀 것은 원리 한 줄 칸(…why.text)뿐 — 예외 없이 대면 남는 같은 문장은 모두 두 책 다 예외인 원리 한 줄이다.
-    for (const s of crossBook(a.texts, b.texts).same) { expect(isPrincipleSlot(s.path), s.path).toBe(true); expect(ex.b.has(s.path), s.path).toBe(true); }
+  it("같은 문장 0(고정 글 빼고 — R-2.2: 원리 칸을 지워 예외 없음, 옛 시안의 원리 칸은 글로 읽지 않는다)", () => {
+    const a = mat31Book("P1"), b = mat31Book("P2");
+    expect(crossBook(a.texts, b.texts).same).toEqual([]);
   });
 });

@@ -100,9 +100,18 @@ describe("채움 사실 대조(규칙 8 — 2장 단계 칸)", () => {
     const quiet = { ...m, fill: [], plan: fillPlanOf([]) } as AnnualMyeongri;
     expect(checkFillClaims([{ path: "flow.steps.fill.body", text: `올해는 ${MR_QUIET}예요.` }], quiet)).toEqual([]);
   });
-  it("2장 다른 단계는 기운 낱말이 있을 때만 · 원리 칸(why)은 보지 않음", () => {
+  it("2장 다른 단계는 기운 낱말이 있을 때만(R-2.2: 원리 칸 why는 칸 계약에서 지움)", () => {
     expect(bad("손으로 결과물을 내는 일이 늘어 채워지는 느낌이에요.", "flow.steps.year.body")).toEqual([]);
-    expect(bad("빈칸 채움은 없던 기운이 들어오는 것입니다.", "flow.steps.fill.why.text")).toEqual([]);
+  });
+  const F = MAT31_BOOKS.R21F, haveF = existsSync(F.slots) && existsSync(F.myeongri);
+  it.skipIf(!haveF)("R-2.2 기운 낱말 없는 맺음은 같은 단계가 값으로 받친 판정과 같이 읽는다(F fill.lead 거짓 걸림 → 0 · 받침 없으면 그대로 걸림)", () => {
+    const fm = readMyeongri(F.myeongri);
+    const lead = (JSON.parse(readFileSync(F.slots, "utf8")) as { flow: { steps: { fill: { lead: string } } } }).flow.steps.fill.lead;
+    expect(checkFillClaims([{ path: "flow.steps.fill.lead", text: lead }], fm)).toEqual([]);
+    // 같은 단계에 「정(丁) → 화(불) 더함」이 없으면 맺음 「필요한 불은 채워지고 … 대운이」는 받침이 없어 그대로 본다.
+    const last = sentencesOf(lead).at(-1)!;
+    expect(last).toContain("채워지고");
+    expect(checkFillClaims([{ path: "flow.steps.fill.lead", text: last }], fm).map(p => p.rule)).toEqual(["8 채움"]);
   });
 });
 
